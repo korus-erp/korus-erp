@@ -1,22 +1,17 @@
-> **🔴 Todas as INSTRUÇÕES devem ser apagadas após preenchido os dados da seção. Inclusive esta.**
-
 # Nome do Sistema
 
-> **🔴 INSTRUÇÃO :** Substitua este título pelo nome oficial do sistema. O nome do sistema é formado por um nome curto e uma descrição de uma frase.
->
-> **Exemplo:** FinPess: um sistema de Finanças Pessoais
+**Korus:**: um sistema completo para gerenciamento de lojas de celulares.
 
 ---
 
 ## Equipe
 
-> **🔴 INSTRUÇÃO:** Informe a identificação da equipe e do repositório.
 
 | Campo           | Valor          |
 | --------------- | -------------- |
-| **Equipe**      | LTD.2026.2-XXX |
-| **Repositório** | LTD.2026.2-XXX |
-| **Turma**       | Quinta-feira   |
+| **Equipe**      | LTD.2026.2-031 |
+| **Repositório** | LTD.2026.2-031 |
+| **Turma**       | Quarta-feira   |
 
 
 ### Integrantes
@@ -25,9 +20,11 @@
 
 | Nome | Função |
 | ---- | ------ |
-|      | Dev    |
-|      | Dev    |
-|      | Dev    |
+| Arthur Felipe Rodrigues     | Dev    |
+| Davi Samuel Fontanini     | Dev    |
+| Giovanni Albino Marinho     | Dev    |
+| Matheus Pereira da Silva     | Dev    |
+| Pedro Hayashida de Azevedo     | Dev    |
 
 ---
 
@@ -37,20 +34,16 @@
 
 | Campo                           | Valor |
 | ------------------------------- | ----- |
-| **Cliente (Nome/Razão Social)** |       |
+| **Cliente (Nome/Razão Social)** | Rodrigo Hayashida da SIlva      |
 | **CPF/CNPJ**                    |       |
-| **Contato**                     |       |
+| **Contato**                     | (19) 992540-6006      |
 | **E-mail**                      |       |
 
 ---
 
 ## Objetivo
 
-> **🔴 INSTRUÇÃO:** Descreva, em um único parágrafo, o propósito do sistema e o problema que ele resolve.
->
-> **Exemplo:** Desenvolver uma aplicação web que permita controlar receitas, despesas e acompanhar o saldo financeiro mensal dos usuários.
-
----
+Desenvolver uma plataforma de gestão de produtos para lojas de acessórios de celulares.
 
 ## Tecnologias
 
@@ -58,11 +51,11 @@
 >
 > **Exemplo:** Java 21, Spring Boot, MySQL, Gradle, ChatGPT.
 
-* **Linguagem:**
-* **Framework:**
-* **Banco de Dados:**
-* **Gerenciador de Dependências:**
-* **Ferramenta(s) de IA:**
+* **Linguagem:** Typescript
+* **Framework:** NodeJs Backend | Next.Js Frontend
+* **Banco de Dados:** PostgreSQL
+* **Gerenciador de Dependências:** npm
+* **Ferramenta(s) de IA:** Codex
 
 ---
 
