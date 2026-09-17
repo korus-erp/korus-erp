@@ -1,0 +1,190 @@
+@import "tailwindcss";
+
+:root {
+  --brand-primary: #2563eb;
+  --brand-primary-strong: #1d4ed8;
+  --brand-secondary: #0f172a;
+  --brand-success: #15803d;
+  --brand-warning: #b45309;
+  --brand-danger: #dc2626;
+  --brand-font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --brand-radius-card: 1rem;
+  --brand-radius-control: 0.75rem;
+  --app-bg: #f5f7fb;
+  --surface: #ffffff;
+  --subtle: #f8fafc;
+  --ink: #172033;
+  --muted: #657084;
+  --line: #e5e9f0;
+  --primary-soft: #dbeafe;
+  --success-soft: #dcfce7;
+  --warning-soft: #fef3c7;
+  --danger-soft: #fee2e2;
+  --sidebar: #101a32;
+  --sidebar-ink: #f8fafc;
+  --sidebar-muted: #9da9bf;
+  --sidebar-line: #24304a;
+  --sidebar-hover: #1a2744;
+  --overlay: rgb(15 23 42 / 0.58);
+}
+
+@theme inline {
+  --color-app-bg: var(--app-bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--brand-primary);
+  --color-primary-strong: var(--brand-primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--brand-secondary);
+  --color-success: var(--brand-success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--brand-warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--brand-danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-ink: var(--sidebar-ink);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-line: var(--sidebar-line);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-overlay: var(--overlay);
+  --font-sans: var(--brand-font-sans);
+  --radius-card: var(--brand-radius-card);
+  --radius-control: var(--brand-radius-control);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.03), 0 8px 24px rgb(15 23 42 / 0.04);
+  --shadow-logo: 0 8px 24px rgb(37 99 235 / 0.3);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--app-bg);
+}
+
+body {
+  margin: 0;
+  background: var(--app-bg);
+  color: var(--ink);
+  font-family: var(--brand-font-sans);
+}
+
+button,
+select,
+a {
+  outline: none;
+}
+
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--brand-primary);
+}
+
+.sidebar-item {
+  display: flex;
+  min-height: 2.75rem;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--brand-radius-control);
+  padding: 0.625rem 0.75rem;
+  color: var(--sidebar-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.sidebar-item:not(:disabled):hover {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-ink);
+}
+
+.sidebar-item-active {
+  background: color-mix(in srgb, var(--brand-primary) 20%, transparent);
+  color: #ffffff;
+}
+
+.sidebar-item-active::before {
+  position: absolute;
+  left: 0;
+  height: 1.5rem;
+  width: 0.1875rem;
+  border-radius: 0 1rem 1rem 0;
+  background: var(--brand-primary);
+  content: "";
+}
+
+.button-primary,
+.button-secondary,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--brand-radius-control);
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.button-primary {
+  min-height: 2.5rem;
+  background: var(--brand-primary);
+  padding: 0.625rem 1rem;
+  color: #ffffff;
+}
+
+.button-primary:hover {
+  background: var(--brand-primary-strong);
+}
+
+.button-secondary {
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 0.625rem 0.875rem;
+  color: var(--ink);
+}
+
+.button-secondary:disabled {
+  cursor: not-allowed;
+  background: var(--subtle);
+  color: var(--muted);
+  opacity: 0.72;
+}
+
+.icon-button {
+  height: 2.5rem;
+  width: 2.5rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.select-control {
+  min-height: 2.5rem;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: var(--brand-radius-control);
+  background: var(--surface);
+  padding: 0.5rem 2rem 0.5rem 0.75rem;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

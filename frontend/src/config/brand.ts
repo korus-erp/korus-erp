@@ -1,0 +1,40 @@
+export type BrandConfig = {
+  name: string;
+  shortName: string;
+  logoUrl?: string;
+  colors: {
+    primary: string;
+    primaryStrong: string;
+    secondary: string;
+    success: string;
+    warning: string;
+    danger: string;
+  };
+  typography: {
+    sans: string;
+  };
+  radius: {
+    card: string;
+    control: string;
+  };
+};
+
+export const korusAdminBrand: BrandConfig = {
+  name: "Korus",
+  shortName: "K",
+  colors: {
+    primary: "#2563eb",
+    primaryStrong: "#1d4ed8",
+    secondary: "#0f172a",
+    success: "#15803d",
+    warning: "#b45309",
+    danger: "#dc2626",
+  },
+  typography: {
+    sans: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  },
+  radius: {
+    card: "1rem",
+    control: "0.75rem",
+  },
+};
