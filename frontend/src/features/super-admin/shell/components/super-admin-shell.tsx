@@ -6,7 +6,7 @@ import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 import { Icon } from "@/components/ui/icons";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function SuperAdminShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const themeStyle = {

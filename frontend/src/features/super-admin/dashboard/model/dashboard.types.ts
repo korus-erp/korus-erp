@@ -3,7 +3,7 @@ export type AccessState = "enabled" | "blocked";
 export type InvitationState = "accepted" | "pending" | "expired";
 export type PeriodDays = 7 | 30 | 90;
 
-export type Company = {
+export type DashboardCompany = {
   id: string;
   name: string;
   type: CompanyType;
@@ -21,7 +21,7 @@ export type DashboardUser = {
   companyIds: string[];
 };
 
-export type Invitation = {
+export type DashboardInvitation = {
   id: string;
   recipientLabel: string;
   companyId: string;
@@ -30,7 +30,7 @@ export type Invitation = {
   expiresAt: string;
 };
 
-export type AuditAction = {
+export type DashboardAuditAction = {
   id: string;
   occurredAt: string;
   actor: string;
@@ -41,10 +41,10 @@ export type AuditAction = {
 export type DashboardData = {
   demonstration: true;
   referenceDate: string;
-  companies: Company[];
+  companies: DashboardCompany[];
   users: DashboardUser[];
-  invitations: Invitation[];
-  auditActions: AuditAction[];
+  invitations: DashboardInvitation[];
+  auditActions: DashboardAuditAction[];
 };
 
 export type DashboardMetrics = {
@@ -77,5 +77,5 @@ export type DashboardView = {
   registrations: RegistrationSummary;
   invitations: InvitationSummary;
   pendingItems: AdministrativePending[];
-  recentActions: AuditAction[];
+  recentActions: DashboardAuditAction[];
 };

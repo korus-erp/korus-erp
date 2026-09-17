@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 export type IconName =
   | "alert"
@@ -20,7 +20,7 @@ export type IconName =
 
 type IconProps = SVGProps<SVGSVGElement> & { name: IconName };
 
-const paths: Record<IconName, React.ReactNode> = {
+const paths: Record<IconName, ReactNode> = {
   alert: <path d="M12 9v4m0 4h.01M10.3 3.7 2.4 17.4A1.8 1.8 0 0 0 4 20h16a1.8 1.8 0 0 0 1.6-2.6L13.7 3.7a2 2 0 0 0-3.4 0Z" />,
   audit: <><path d="M9 5h9M9 9h9M9 13h5" /><path d="M5 3v14M3 5h4M3 9h4M3 13h4" /><path d="m16 18 2 2 4-4" /></>,
   building: <><path d="M4 21V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16" /><path d="M9 7h4M9 11h4M9 15h4M2 21h20M17 9h2a2 2 0 0 1 2 2v10" /></>,

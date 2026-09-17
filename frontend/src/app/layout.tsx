@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { AppShell } from "@/components/layout/app-shell";
+import { SuperAdminShell } from "@/features/super-admin/shell/components/super-admin-shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
       <body>
-        <AppShell>{children}</AppShell>
+        <SuperAdminShell>{children}</SuperAdminShell>
       </body>
     </html>
   );

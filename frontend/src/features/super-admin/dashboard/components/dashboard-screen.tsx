@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { DashboardData, PeriodDays } from "@/domain/dashboard";
-import { dashboardDataSource } from "@/services/dashboard";
-import { buildDashboardView } from "@/services/dashboard/dashboard-calculations";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { Icon } from "@/components/ui/icons";
+import { useDashboardData } from "../hooks/use-dashboard-data";
+import { buildDashboardView } from "../model/dashboard-calculations";
+import type { PeriodDays } from "../model/dashboard.types";
 import { MetricCard } from "./metric-card";
 import {
   AdministrativePendingList,
@@ -56,28 +56,9 @@ function PeriodSelect({
 }
 
 export function DashboardScreen() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [error, setError] = useState(false);
-  const [requestVersion, setRequestVersion] = useState(0);
+  const { data, hasError, isLoading, retry } = useDashboardData();
   const [registrationPeriod, setRegistrationPeriod] = useState<PeriodDays>(30);
   const [auditPeriod, setAuditPeriod] = useState<PeriodDays>(30);
-
-  useEffect(() => {
-    let active = true;
-
-    dashboardDataSource
-      .getDashboardData()
-      .then((result) => {
-        if (active) setData(result);
-      })
-      .catch(() => {
-        if (active) setError(true);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [requestVersion]);
 
   const view = useMemo(
     () =>
@@ -87,20 +68,17 @@ export function DashboardScreen() {
     [data, registrationPeriod, auditPeriod],
   );
 
-  if (error) {
+  if (hasError) {
     return (
       <ErrorState
-        onRetry={() => {
-          setError(false);
-          setData(null);
-          setRequestVersion((value) => value + 1);
-        }}
+        description="Os indicadores estão não disponíveis. Tente carregar novamente."
+        onRetry={retry}
       />
     );
   }
 
-  if (!data || !view) {
-    return <LoadingState />;
+  if (isLoading || !data || !view) {
+    return <LoadingState message="Carregando o dashboard…" />;
   }
 
   if (

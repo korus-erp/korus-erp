@@ -101,7 +101,7 @@ Só inclua qualquer item dessa lista mediante autorização explícita e atualiz
 ## 6. Arquitetura e tecnologias
 
 - Examine a arquitetura e os arquivos relacionados antes de implementar. Não imponha camadas, padrões ou bibliotecas ainda não adotados.
-- Preserve a estrutura obrigatória do LTD e mantenha código-fonte dentro de `src/`. A estrutura atual possui um scaffold em `frontend/app/` e não possui `src/`; trate essa divergência como decisão pendente e solicite orientação antes de mover ou ampliar o código.
+- Preserve a estrutura obrigatória do LTD e mantenha o código do frontend em `frontend/src/`. Siga as convenções adicionais de `frontend/AGENTS.md` ao criar ou mover módulos dessa aplicação.
 - Separe responsabilidades de frontend, backend e persistência; centralize regras críticas de negócio e autorização no backend.
 - Reutilize componentes e contratos quando apropriado, evite duplicação e mantenha os contratos entre frontend e backend consistentes.
 - Não introduza dependências sem necessidade demonstrável e justificativa na entrega.
@@ -169,7 +169,7 @@ Priorize testes nos seguintes pontos quando relacionados à alteração:
 - integridade e confidencialidade da auditoria;
 - origem, escopo e exatidão dos indicadores administrativos.
 
-- Use os scripts existentes no pacote afetado. Atualmente o frontend define `npm run lint` e `npm run build`, mas não define script de testes.
+- Use os scripts existentes no pacote afetado. Atualmente o frontend define `npm test`, `npm run lint`, `npm run typecheck` e `npm run build`.
 - Nunca apresente dados simulados como operação real nem use mocks para afirmar integração real.
 - Classifique cada verificação relatada como **aprovada**, **reprovada**, **não executada** ou **inconclusiva por limitação do ambiente**.
 - Nunca afirme que uma verificação passou sem executá-la.
@@ -199,7 +199,6 @@ Considere uma tarefa concluída somente quando:
 
 Não decida estes itens por inferência; obtenha definição documental ou autorização na tarefa correspondente:
 
-- organização definitiva de `src/` e destino do scaffold atual em `frontend/app/`;
 - framework e arquitetura do backend;
 - acesso ao PostgreSQL, modelagem, migrações e eventual ORM/query builder;
 - mecanismo de autenticação, autorização e recuperação de senha;

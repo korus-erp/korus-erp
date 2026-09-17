@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { DashboardData } from "@/domain/dashboard";
+import type { DashboardData } from "./dashboard.types";
 import {
   buildDashboardView,
   calculateDashboardMetrics,

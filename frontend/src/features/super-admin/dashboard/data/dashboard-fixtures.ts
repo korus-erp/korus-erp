@@ -1,4 +1,4 @@
-import type { DashboardData } from "@/domain/dashboard";
+import type { DashboardData } from "../model/dashboard.types";
 
 export const dashboardDemoData: DashboardData = {
   demonstration: true,

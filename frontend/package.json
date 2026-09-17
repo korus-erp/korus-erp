@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/services/dashboard/dashboard-calculations.test.ts"
+    "test": "node --test src/features/super-admin/dashboard/model/dashboard-calculations.test.ts"
   },
   "dependencies": {
     "next": "16.3.5",

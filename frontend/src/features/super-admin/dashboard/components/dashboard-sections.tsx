@@ -1,9 +1,10 @@
 import type {
   AdministrativePending,
-  AuditAction,
+  DashboardAuditAction,
   InvitationSummary,
   RegistrationSummary,
-} from "@/domain/dashboard";
+} from "../model/dashboard.types";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
@@ -16,7 +17,7 @@ export function SectionHeader({
 }: {
   title: string;
   description?: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -124,7 +125,7 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
-export function RecentAuditList({ actions }: { actions: AuditAction[] }) {
+export function RecentAuditList({ actions }: { actions: DashboardAuditAction[] }) {
   return (
     <div className="divide-y divide-line px-5 sm:px-6">
       {actions.length === 0 ? (

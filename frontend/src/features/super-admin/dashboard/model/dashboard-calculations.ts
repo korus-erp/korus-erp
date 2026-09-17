@@ -1,12 +1,12 @@
 import type {
   AdministrativePending,
-  Company,
+  DashboardCompany,
   DashboardData,
   DashboardMetrics,
   DashboardView,
   PeriodDays,
   RegistrationSummary,
-} from "@/domain/dashboard";
+} from "./dashboard.types";
 
 const isWithinPeriod = (
   value: string,
@@ -21,8 +21,8 @@ const isWithinPeriod = (
 };
 
 export const hasEffectiveCompanyAccess = (
-  company: Company,
-  companies: Company[],
+  company: DashboardCompany,
+  companies: DashboardCompany[],
 ) => {
   if (company.accessState === "blocked") {
     return false;

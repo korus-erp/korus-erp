@@ -1,6 +1,6 @@
-import { dashboardDemoData } from "@/data/mock/dashboard-fixtures";
-import type { DashboardData } from "@/domain/dashboard";
-import type { DashboardDataSource } from "./dashboard-service";
+import { dashboardDemoData } from "../data/dashboard-fixtures";
+import type { DashboardData } from "../model/dashboard.types";
+import type { DashboardDataSource } from "./dashboard-data-source";
 
 const MOCK_LATENCY_MS = 250;
 
