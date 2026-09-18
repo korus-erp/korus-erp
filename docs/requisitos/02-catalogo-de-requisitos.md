@@ -1,0 +1,961 @@
+# Korus — Documento 02: Catálogo de Requisitos
+
+**Versão:** 1.0  
+**Data:** 18/09/2026  
+**Equipe:** LTD.2026.2-031  
+**Status:** Aprovado pela equipe em 18/09/2026; pendências explícitas sob acompanhamento.
+
+> **Nota de fidelidade:** os textos individuais dos Domínios 01–09 foram redigidos a partir das decisões consolidadas na conversa, não transcritos literalmente de um catálogo anterior. Os Domínios 10–11 e o adendo transversal seguem as decisões finais. Esta redação não cria novas decisões de negócio. Onde há convenção não decidida, a pendência está explicitada no final.
+
+## 1. Objetivo, alcance e precedência
+
+Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessórios e assistência técnica. O Documento 01 define a visão; este Documento 02 descreve requisitos verificáveis. Decisões posteriores aprovadas prevalecem sobre documentação histórica incompatível, inclusive os documentos de Super Admin de 09/09/2026. Não reutilizar o modelo antigo de empresa principal/franquias, contratação por módulos, limites de sessões por empresa ou pagamentos de assinaturas.
+
+**Convenções:** RF = requisito funcional; RN = regra de negócio; RNF = requisito não funcional; CA = critério de aceite. Cada item possui ID estável. O texto de cada item integra a redação consolidada aprovada pela equipe. RF-193 e RF-194 estão reservados/cancelados e não integram o MVP.
+
+## 2. Escopo e exclusões
+
+**Incluído:** plataforma Super Admin administrativa; empresa e filiais; três perfis; autenticação e sessões; white-label; produtos/categorias; estoque/transferências; vendas/caixa; OS completa com autorização e terceirização; auditoria/histórico; planos e valores contratados SaaS.
+
+**Excluído do MVP:** dados operacionais para Super Admin; cadastro individual de filial para Super Admin; emissão fiscal; integração bancária/boletos e registro de pagamentos SaaS; inadimplência e bloqueio financeiro automático; cálculo de lucro/margem/comissão; geração/impressão de códigos de barras; compras de fornecedores; autenticação forte do cliente por link de OS.
+
+## 3. Catálogo integral por domínio
+
+### Domínio 01 — Multi-tenancy, hierarquia e permissões
+
+#### Requisitos funcionais
+
+- **RF-001** — Cadastrar empresa com isolamento próprio.
+- **RF-002** — Criar primeira filial automaticamente e de forma atômica.
+- **RF-003** — Permitir múltiplas filiais por empresa.
+- **RF-004** — Manter ao menos uma filial ativa.
+- **RF-005** — Disponibilizar perfis Super Admin, administrador e operacional.
+- **RF-006** — Criar administradores exclusivamente pelo Super Admin.
+- **RF-007** — Permitir múltiplos administradores por empresa.
+- **RF-008** — Permitir ao administrador cadastrar usuários operacionais.
+- **RF-009** — Vincular usuário operacional a exatamente uma filial.
+- **RF-010** — Permitir transferência de usuário operacional entre filiais da mesma empresa.
+- **RF-011** — Permitir ao administrador selecionar filial ativa.
+- **RF-012** — Permitir troca de filial sem novo login.
+- **RF-013** — Oferecer contexto Todas as filiais somente para consulta.
+- **RF-014** — Restringir operações de escrita à filial ativa selecionada.
+- **RF-015** — Restringir usuário operacional à filial vinculada.
+- **RF-016** — Permitir ações administrativas conforme matriz de permissões.
+- **RF-017** — Revogar acesso incompatível após alterações de vínculo ou estado.
+- **RF-018** — Impedir acesso entre empresas.
+
+#### Regras de negócio
+
+- **RN-001** — Empresa é a unidade de isolamento multi-tenant.
+- **RN-002** — Cada empresa possui uma ou mais filiais.
+- **RN-003** — Primeira filial nasce junto com a empresa.
+- **RN-004** — A primeira filial não depende de cadastro posterior manual.
+- **RN-005** — Somente existem três perfis aprovados.
+- **RN-006** — Super Admin cria administradores de empresa.
+- **RN-007** — Uma empresa admite vários administradores.
+- **RN-008** — Administrador cria e gerencia usuários operacionais dentro das permissões.
+- **RN-009** — Usuário operacional pertence a uma única filial por vez.
+- **RN-010** — Transferência de usuário preserva histórico de filial anterior.
+- **RN-011** — Administrador escolhe filial ativa para escrita.
+- **RN-012** — Troca de filial não exige relogin.
+- **RN-013** — Todas as filiais é contexto exclusivamente de leitura.
+- **RN-014** — Consulta consolidada inclui somente filiais ativas.
+- **RN-015** — Operacional não alterna filial livremente.
+- **RN-016** — Não existe perfil separado de administrador de filial.
+- **RN-017** — Bloqueio/desativação de contas pertence ao Super Admin.
+- **RN-018** — Permissões são verificadas pelo backend.
+
+#### Requisitos não funcionais
+
+- **RNF-001** — Isolar dados de empresas em todas as operações.
+- **RNF-002** — Validar perfil e vínculo de filial no servidor.
+- **RNF-003** — Impedir escalonamento por parâmetros de requisição.
+- **RNF-004** — Criar empresa e primeira filial em transação atômica.
+- **RNF-005** — Preservar histórico em alterações de vínculo.
+- **RNF-006** — Revogar sessões após alterações que invalidem acesso.
+- **RNF-007** — Impedir escrita em contexto consolidado.
+- **RNF-008** — Restringir agregações a filiais ativas.
+- **RNF-009** — Testar acessos cruzados entre tenants.
+
+#### Critérios de aceite
+
+- **CA-01** — Empresa e primeira filial são criadas juntas.
+- **CA-02** — Empresa não fica sem filial ativa.
+- **CA-03** — Super Admin cria administrador e admin cria operacional.
+- **CA-04** — Operacional não acessa outra filial.
+- **CA-05** — Administrador troca filial sem relogin.
+- **CA-06** — Todas as filiais não permite escrita.
+- **CA-07** — Transferência de usuário preserva histórico e revoga sessão.
+- **CA-08** — Tentativas de acesso cruzado são rejeitadas.
+
+### Domínio 02 — Autenticação e sessões
+
+#### Requisitos funcionais
+
+- **RF-019** — Autenticar por e-mail e senha.
+- **RF-020** — Convidar primeiro administrador por e-mail.
+- **RF-021** — Ativar conta por convite e definição de senha.
+- **RF-022** — Permitir login após ativação.
+- **RF-023** — Impor uma sessão simultânea por usuário.
+- **RF-024** — Revogar sessão anterior em novo login.
+- **RF-025** — Encerrar sessão por logout.
+- **RF-026** — Expirar sessão após 15 minutos de inatividade.
+- **RF-027** — Permitir redefinição de senha por link enviado por e-mail.
+- **RF-028** — Permitir ao administrador consultar sessões da empresa.
+- **RF-029** — Permitir ao administrador encerrar sessões da empresa.
+- **RF-030** — Revogar sessões após bloqueio de conta.
+- **RF-031** — Revogar sessões após bloqueio de empresa.
+- **RF-032** — Revogar sessão após transferência de filial.
+- **RF-033** — Revogar sessões operacionais após inativação de filial.
+- **RF-034** — Impedir login de contas bloqueadas ou desativadas.
+- **RF-035** — Permitir novo login após reativação válida, sem restaurar sessões antigas.
+
+#### Regras de negócio
+
+- **RN-019** — Convite inicial é destinado ao administrador criado pelo Super Admin.
+- **RN-020** — Convidado define a própria senha.
+- **RN-021** — Conta deve estar habilitada para login.
+- **RN-022** — E-mail é único globalmente, inclusive Super Admin.
+- **RN-023** — Uma nova sessão revoga a anterior.
+- **RN-024** — Uma sessão por usuário vale também para Super Admin.
+- **RN-025** — Inatividade de 15 minutos encerra sessão.
+- **RN-026** — Logout invalida a sessão.
+- **RN-027** — Administrador gerencia sessões apenas de sua empresa.
+- **RN-028** — Administrador não bloqueia nem desativa contas.
+- **RN-029** — Bloqueio de conta revoga sessão e impede login.
+- **RN-030** — Bloqueio de empresa revoga sessões de seus usuários.
+- **RN-031** — Desbloqueio não restaura sessões antigas.
+- **RN-032** — Transferência de filial revoga sessão operacional.
+- **RN-033** — Inativação revoga sessões dos operacionais vinculados.
+- **RN-034** — Reativação permite login apenas a contas habilitadas.
+- **RN-035** — Troca de filial do administrador não exige login.
+- **RN-036** — Não há limite de sessões simultâneas por empresa.
+
+#### Requisitos não funcionais
+
+- **RNF-010** — Proteger senhas e credenciais.
+- **RNF-011** — Aplicar expiração de sessão no backend.
+- **RNF-012** — Invalidar sessões revogadas em requisições posteriores.
+- **RNF-013** — Restringir administração de sessões ao tenant.
+- **RNF-014** — Proteger links de convite e recuperação.
+- **RNF-015** — Evitar enumeração de e-mails no pré-login.
+- **RNF-016** — Não registrar senhas ou tokens em logs.
+- **RNF-017** — Testar concorrência entre logins.
+
+#### Critérios de aceite
+
+- **CA-09** — Convite e ativação funcionam.
+- **CA-10** — Conta não ativada não acessa.
+- **CA-11** — Segundo login invalida primeiro.
+- **CA-12** — Sessão expira após inatividade.
+- **CA-13** — Logout invalida sessão.
+- **CA-14** — Reset de senha não expõe token.
+- **CA-15** — Administrador só vê sessões próprias da empresa.
+- **CA-16** — Bloqueio de conta encerra sessão.
+- **CA-17** — Bloqueio de empresa encerra sessões.
+- **CA-18** — Transferência de filial invalida sessão; Inativação invalida sessão operacional; Reativação exige novo login; Troca de filial admin mantém sessão; E-mail duplicado global é recusado; Pré-login aplica identidade da empresa sem expor conta inexistente; Super Admin também possui sessão única; Usuário desativado não acessa; Sem limite global artificial por empresa.
+
+### Domínio 03 — Super Admin
+
+#### Requisitos funcionais
+
+- **RF-036** — Exibir dashboard administrativo real.
+- **RF-037** — Contabilizar empresas cadastradas.
+- **RF-038** — Contabilizar empresas ativas.
+- **RF-039** — Contabilizar empresas bloqueadas.
+- **RF-040** — Contabilizar usuários habilitados.
+- **RF-041** — Contabilizar convites pendentes.
+- **RF-042** — Exibir contagem agregada de filiais ativas.
+- **RF-043** — Cadastrar empresa com primeira filial.
+- **RF-044** — Convidar primeiro administrador.
+- **RF-045** — Listar e buscar empresas por cadastro.
+- **RF-046** — Consultar cadastro administrativo de empresa.
+- **RF-047** — Editar identidade e status de empresa.
+- **RF-048** — Criar administradores adicionais.
+- **RF-049** — Consultar usuários para administração.
+- **RF-050** — Bloquear e desbloquear contas.
+- **RF-051** — Bloquear e desbloquear empresas.
+
+#### Regras de negócio
+
+- **RN-041** — Dashboard não usa métricas operacionais de tenant.
+- **RN-042** — Indicadores são derivados de dados reais.
+- **RN-043** — Contagem de filiais é agregada.
+- **RN-044** — Super Admin não vê cadastro individual de filiais.
+- **RN-045** — Super Admin não vê vendas, estoque, clientes finais ou OS.
+- **RN-046** — Cadastro de empresa cria primeira filial atomicamente.
+- **RN-047** — Primeiro administrador é convidado.
+- **RN-048** — Só Super Admin cria administradores adicionais.
+- **RN-049** — Super Admin edita identidade e status da empresa.
+- **RN-050** — Super Admin edita white-label conforme Domínio 05.
+- **RN-051** — Outros campos cadastrais são editados pelo admin da empresa conforme matriz posterior.
+- **RN-052** — Super Admin pode bloquear e reativar contas.
+- **RN-053** — Super Admin não edita dados operacionais de usuários.
+- **RN-054** — Bloqueio de empresa revoga todas as sessões.
+- **RN-055** — Desbloqueio não reativa contas individualmente desabilitadas.
+- **RN-056** — Exclusão de filial pelo Super Admin permanece desabilitada.
+- **RN-057** — Não presumir exclusão em cascata.
+- **RN-058** — Auditar criação e alteração de empresas.
+- **RN-059** — Auditar convites e bloqueios.
+
+#### Requisitos não funcionais
+
+- **RNF-018** — Restringir ambiente à plataforma.
+- **RNF-019** — Proteger dados cadastrais de empresas.
+- **RNF-020** — Não retornar dados operacionais em APIs do Super Admin.
+- **RNF-021** — Não revelar cadastro individual de filial.
+- **RNF-022** — Calcular indicadores a partir de dados reais.
+- **RNF-023** — Garantir atomicidade da criação inicial.
+- **RNF-024** — Auditar operações administrativas.
+- **RNF-025** — Revogar sessões imediatamente em bloqueio.
+- **RNF-026** — Impedir acesso de empresa bloqueada.
+- **RNF-027** — Restringir edição por campo.
+- **RNF-028** — Impedir alterações de usuário fora das ações autorizadas.
+- **RNF-029** — Testar isolamento de tenants.
+- **RNF-030** — Evitar métricas fictícias.
+
+#### Critérios de aceite
+
+- **CA-19** — Dashboard usa somente dados administrativos reais.
+- **CA-20** — Cadastro cria primeira filial.
+- **CA-21** — Primeiro admin recebe convite.
+- **CA-22** — Somente Super Admin cria admin adicional.
+- **CA-23** — Super Admin edita somente campos permitidos.
+- **CA-24** — Bloqueio de empresa revoga sessões.
+- **CA-25** — Desbloqueio não restaura sessões.
+- **CA-26** — Bloqueio de conta revoga acesso.
+- **CA-27** — Não há acesso a dados operacionais.
+- **CA-28** — Filiais aparecem apenas em agregado.
+
+### Domínio 04 — Empresas e filiais
+
+#### Requisitos funcionais
+
+- **RF-052** — Consultar cadastro da própria empresa.
+- **RF-053** — Editar campos cadastrais autorizados.
+- **RF-054** — Consultar filiais ativas da empresa.
+- **RF-055** — Criar filial.
+- **RF-056** — Cadastrar identificação da filial.
+- **RF-057** — Cadastrar CNPJ da filial.
+- **RF-058** — Cadastrar endereço da filial.
+- **RF-059** — Cadastrar contato da filial.
+- **RF-060** — Editar filial ativa.
+- **RF-061** — Inativar filial.
+- **RF-062** — Reativar filial.
+- **RF-063** — Impedir inativação da última filial ativa.
+- **RF-064** — Congelar operações de filial inativa.
+- **RF-065** — Restringir leitura direta de filial inativa.
+- **RF-066** — Exibir indicadores de filiais ativas.
+- **RF-067** — Filtrar indicadores por filial e período.
+
+#### Regras de negócio
+
+- **RN-060** — Administrador atua apenas na própria empresa.
+- **RN-061** — Identidade e status da empresa pertencem ao Super Admin.
+- **RN-062** — Demais campos são editáveis pelo administrador conforme matriz.
+- **RN-063** — Primeira filial é automática.
+- **RN-064** — Filial requer nome, CNPJ, endereço e contato.
+- **RN-065** — CNPJ de filial é editável e não sincroniza automaticamente outros cadastros.
+- **RN-066** — Administrador cria filiais adicionais.
+- **RN-067** — Somente filial ativa permite operações ordinárias.
+- **RN-068** — Inativação preserva dados e históricos.
+- **RN-069** — Inativação não exige concluir todas as operações pendentes.
+- **RN-070** — Pendências ficam congeladas salvo exceção de transferência.
+- **RN-071** — Leitura direta de filial inativa fica bloqueada até reativação.
+- **RN-072** — Usuários operacionais vinculados perdem acesso na inativação.
+- **RN-073** — Reativação não restaura sessões antigas.
+- **RN-074** — Pelo menos uma filial deve permanecer ativa.
+- **RN-075** — Todas as filiais agrega apenas filiais ativas.
+- **RN-076** — Indicadores permitem filial e período.
+- **RN-077** — Empresa bloqueada impede acesso de seus usuários.
+- **RN-078** — Super Admin não recebe cadastro individual de filial.
+- **RN-079** — Exceção de transferência não concede acesso geral.
+- **RN-080** — Não criar novas operações envolvendo filial inativa.
+- **RN-081** — Auditar inativação e reativação.
+- **RN-082** — Inativação concorrente não pode eliminar última filial ativa.
+- **RN-083** — Reativação respeita estado da empresa.
+
+#### Requisitos não funcionais
+
+- **RNF-031** — Restringir dados ao tenant.
+- **RNF-032** — Impedir acesso geral a filial inativa.
+- **RNF-033** — Verificar última filial ativa em operação concorrente.
+- **RNF-034** — Preservar dados históricos.
+- **RNF-035** — Revogar sessões de operacionais da filial inativada.
+- **RNF-036** — Aplicar filtros de indicadores no backend.
+- **RNF-037** — Não misturar filiais ativas e inativas.
+- **RNF-038** — Garantir transações de estado.
+- **RNF-039** — Auditar mudança de estado.
+- **RNF-040** — Não expor filiais ao Super Admin.
+- **RNF-041** — Verificar autorização por campo.
+- **RNF-042** — Proteger dados cadastrais.
+- **RNF-043** — Manter integridade de CNPJ cadastrado.
+- **RNF-044** — Rejeitar operações congeladas.
+
+#### Critérios de aceite
+
+- **CA-29** — Primeira filial é criada automaticamente.
+- **CA-30** — Admin cria filial adicional.
+- **CA-31** — Admin consulta e edita filial ativa.
+- **CA-32** — Inativação congela operações salvo exceção.
+- **CA-33** — Reativação restabelece elegibilidade sem sessões antigas.
+- **CA-34** — Última filial ativa não pode ser inativada.
+- **CA-35** — Indicadores incluem apenas filiais ativas.
+
+### Domínio 05 — White-label
+
+#### Requisitos funcionais
+
+- **RF-068** — Cadastrar identidade visual por empresa.
+- **RF-069** — Carregar configuração existente.
+- **RF-070** — Definir logo.
+- **RF-071** — Definir cores.
+- **RF-072** — Definir favicon.
+- **RF-073** — Definir nome de exibição.
+- **RF-074** — Configurar estilo de botões.
+- **RF-075** — Configurar aparência de cabeçalho e navegação.
+- **RF-076** — Configurar aparência de cards e formulários.
+- **RF-077** — Pré-visualizar sem publicar.
+- **RF-078** — Publicar configuração explicitamente.
+- **RF-079** — Aplicar identidade na tela de login.
+- **RF-080** — Aplicar identidade no sistema autenticado.
+- **RF-081** — Aplicar identidade em comprovantes e documentos OS.
+- **RF-082** — Aplicar identidade em página externa de autorização OS.
+- **RF-083** — Aplicar identidade padrão Korus na ausência de configuração.
+
+#### Regras de negócio
+
+- **RN-084** — White-label pertence à empresa, não à filial.
+- **RN-085** — Somente Super Admin consulta configuração de edição.
+- **RN-086** — Somente Super Admin altera white-label.
+- **RN-087** — Somente Super Admin publica.
+- **RN-088** — Admin e operacional apenas visualizam tema publicado.
+- **RN-089** — Preview não publica automaticamente.
+- **RN-090** — Publicação é explícita.
+- **RN-091** — Publicação substitui configuração ativa de modo consistente.
+- **RN-092** — Tema altera apresentação, nunca autorização.
+- **RN-093** — Logo e favicon são arquivos controlados.
+- **RN-094** — Pré-login identifica empresa pelo e-mail antes da senha.
+- **RN-095** — E-mail global único determina tenant sem ambiguidade.
+- **RN-096** — Conta Super Admin não se confunde com conta tenant.
+- **RN-097** — Tema se aplica aos documentos não fiscais.
+- **RN-098** — Tema se aplica à página externa de autorização OS.
+- **RN-099** — Tema padrão é Korus.
+- **RN-100** — Filiais compartilham identidade da empresa.
+
+#### Requisitos não funcionais
+
+- **RNF-045** — Proteger upload de arquivos.
+- **RNF-046** — Isolar configurações entre empresas.
+- **RNF-047** — Garantir publicação atômica.
+- **RNF-048** — Evitar vazamento por preview.
+- **RNF-049** — Preservar funcionamento com tema padrão.
+- **RNF-050** — Manter acessibilidade visual.
+- **RNF-051** — Não alterar regras de negócio por tema.
+- **RNF-052** — Proteger identificação de tenant no pré-login.
+- **RNF-053** — Evitar enumeração de e-mail.
+- **RNF-054** — Carregar tema sem exposição de segredo.
+- **RNF-055** — Auditar alterações e publicações.
+- **RNF-056** — Testar aplicação consistente nas interfaces.
+
+#### Critérios de aceite
+
+- **CA-36** — Super Admin edita e publica.
+- **CA-37** — Admin não edita tema.
+- **CA-38** — Preview não muda produção.
+- **CA-39** — Publicação aplica tema.
+- **CA-40** — Login exibe identidade correta.
+- **CA-41** — Sistema autenticado exibe identidade.
+- **CA-42** — Comprovantes usam identidade.
+- **CA-43** — Página externa OS usa identidade.
+- **CA-44** — Tema padrão funciona sem personalização.
+
+### Domínio 06 — Produtos e categorias
+
+#### Requisitos funcionais
+
+- **RF-084** — Cadastrar categorias pela administração.
+- **RF-085** — Editar categorias autorizadas.
+- **RF-086** — Listar categorias da empresa.
+- **RF-087** — Selecionar categoria no produto.
+- **RF-088** — Cadastrar produto em filial.
+- **RF-089** — Editar produto em filial.
+- **RF-090** — Registrar nome do produto.
+- **RF-091** — Registrar preço de venda.
+- **RF-092** — Registrar custo opcional.
+- **RF-093** — Registrar atributos opcionais de aparelho.
+- **RF-094** — Registrar unidades físicas individualizadas.
+- **RF-095** — Registrar código de barras existente.
+- **RF-096** — Consultar e buscar produtos por filial.
+- **RF-097** — Efetuar exclusão lógica de produto.
+
+#### Regras de negócio
+
+- **RN-101** — Produto pertence a uma filial.
+- **RN-102** — Catálogos de filiais são independentes.
+- **RN-103** — Produtos equivalentes podem ter preços distintos.
+- **RN-104** — Categorias são definidas pelo administrador.
+- **RN-105** — Não há categorias obrigatórias pré-codificadas.
+- **RN-106** — Todo produto exige categoria.
+- **RN-107** — Todo produto exige nome.
+- **RN-108** — Preço de venda é obrigatório.
+- **RN-109** — Custo é opcional.
+- **RN-110** — Celular admite marca/modelo/cor/armazenamento.
+- **RN-111** — Celular admite condição novo/usado e bateria.
+- **RN-112** — IMEI e garantia são opcionais quando aplicáveis.
+- **RN-113** — Unidade física pode ser individualizada.
+- **RN-114** — Código de barras existente pode ser registrado/lido.
+- **RN-115** — Geração e impressão de código de barras estão fora do MVP.
+- **RN-116** — Não calcular lucro, margem ou comissão.
+- **RN-117** — Exclusão é lógica e preserva histórico.
+- **RN-118** — Não excluir produto com estoque positivo.
+- **RN-119** — Não excluir produto com unidade física pendente; Transferência pode criar produto no destino; Produto criado no destino tem cadastro independente.
+
+#### Requisitos não funcionais
+
+- **RNF-057** — Isolar catálogo por empresa e filial.
+- **RNF-058** — Validar campos obrigatórios no backend.
+- **RNF-059** — Preservar preços independentes.
+- **RNF-060** — Preservar histórico na exclusão lógica.
+- **RNF-061** — Proteger identificadores de unidade física.
+- **RNF-062** — Evitar duplicidade indevida de unidade.
+- **RNF-063** — Restringir edição por perfil.
+- **RNF-064** — Garantir consistência com estoque.
+- **RNF-065** — Buscar sem cruzar tenants.
+- **RNF-066** — Validar categoria pertencente à empresa.
+- **RNF-067** — Evitar dependência de categorias fixas.
+
+#### Critérios de aceite
+
+- **CA-45** — Admin cria categoria.
+- **CA-46** — Operacional seleciona categoria existente.
+- **CA-47** — Produto exige nome/categoria/preço.
+- **CA-48** — Atributos de aparelho são opcionais.
+- **CA-49** — Preço independe entre filiais.
+- **CA-50** — Código existente pode ser lido.
+- **CA-51** — Exclusão lógica preserva histórico.
+
+### Domínio 07 — Estoque e transferências
+
+#### Requisitos funcionais
+
+- **RF-098** — Consultar estoque por filial/produto.
+- **RF-099** — Registrar entrada manual.
+- **RF-100** — Registrar saída manual.
+- **RF-101** — Registrar ajuste com justificativa.
+- **RF-102** — Registrar movimentos de estoque.
+- **RF-103** — Controlar unidade física individual.
+- **RF-104** — Controlar estoque próprio na loja.
+- **RF-105** — Controlar estoque próprio em terceiros.
+- **RF-106** — Iniciar transferência entre filiais da empresa.
+- **RF-107** — Enviar transferência e mover saldo para trânsito.
+- **RF-108** — Consultar transferências pendentes.
+- **RF-109** — Confirmar recebimento integral.
+- **RF-110** — Recusar recebimento integral.
+- **RF-111** — Submeter recusa à decisão do administrador.
+- **RF-112** — Determinar retorno à origem.
+- **RF-113** — Redirecionar a filial ativa.
+- **RF-114** — Registrar recebimento efetivo sem duplicar saldo.
+- **RF-115** — Criar produto independente no destino quando necessário.
+- **RF-116** — Associar devolução de venda à movimentação.
+- **RF-117** — Impedir exclusão de produto com estoque ou unidade pendente.
+
+#### Regras de negócio
+
+- **RN-120** — Estoque é associado a filial e produto.
+- **RN-121** — Saldo não pode ficar negativo.
+- **RN-122** — Entradas registram quantidade, origem, observação e custo conhecido.
+- **RN-123** — Saídas e ajustes exigem rastreabilidade.
+- **RN-124** — Movimento identifica origem/destino e operação vinculada.
+- **RN-125** — Unidade física é rastreável individualmente.
+- **RN-126** — Estoque próprio na loja difere de próprio em terceiro.
+- **RN-127** — Bem de cliente em custódia só existe na OS.
+- **RN-128** — Transferência ocorre somente dentro da empresa.
+- **RN-129** — Envio deduz da origem e coloca em trânsito.
+- **RN-130** — Em trânsito não está disponível para venda.
+- **RN-131** — Destino confirma recebimento integralmente.
+- **RN-132** — Destino pode recusar integralmente.
+- **RN-133** — Não existe recebimento parcial no MVP.
+- **RN-134** — Confirmação soma destino uma única vez.
+- **RN-135** — Recusa mantém estoque em trânsito.
+- **RN-136** — Administrador decide retorno ou redirecionamento.
+- **RN-137** — Saldo retorna apenas no recebimento efetivo.
+- **RN-138** — Redirecionamento exige filial ativa.
+- **RN-139** — Destino pode receber cadastro independente de produto.
+- **RN-140** — Transferência não sobrescreve preços do destino.
+- **RN-141** — Exclusão lógica bloqueada com saldo positivo.
+- **RN-142** — Exclusão bloqueada com unidade física não resolvida.
+- **RN-143** — Devolução depende de condição verificada.
+- **RN-144** — Nenhuma transferência nova envolve filial inativa.
+
+#### Requisitos não funcionais
+
+- **RNF-068** — Atualizar saldos atomicamente.
+- **RNF-069** — Impedir saldo negativo sob concorrência.
+- **RNF-070** — Evitar confirmação duplicada.
+- **RNF-071** — Isolar transferência por empresa.
+- **RNF-072** — Rastrear todos os movimentos.
+- **RNF-073** — Preservar vínculo entre transferência e produto.
+- **RNF-074** — Separar trânsito de saldo disponível.
+- **RNF-075** — Validar estado antes de receber.
+- **RNF-076** — Proteger operações contra repetição.
+- **RNF-077** — Manter integridade de unidades físicas.
+- **RNF-078** — Auditar movimentações.
+- **RNF-079** — Impedir acesso indevido à filial inativa.
+- **RNF-080** — Preservar saldo até recebimento efetivo.
+- **RNF-081** — Verificar restrições de exclusão de produto.
+
+#### Critérios de aceite
+
+- **CA-52** — Entrada aumenta saldo uma vez.
+- **CA-53** — Saída e ajuste não geram negativo.
+- **CA-54** — Movimentos são rastreáveis.
+- **CA-55** — Estoque próprio em terceiros fica separado.
+- **CA-56** — Bem do cliente não entra no estoque.
+- **CA-57** — Envio cria trânsito sem dupla contagem.
+- **CA-58** — Confirmação integral soma uma vez.
+- **CA-59** — Recusa integral mantém trânsito.
+- **CA-60** — Admin resolve recusa.
+- **CA-61** — Produto destino é independente; Devolução não disponibiliza automaticamente.
+
+### Domínio 08 — Vendas e caixa
+
+#### Requisitos funcionais
+
+- **RF-118** — Iniciar venda e reservar itens.
+- **RF-119** — Identificar vendedor.
+- **RF-120** — Associar CPF obrigatório do cliente.
+- **RF-121** — Adicionar produtos e quantidades.
+- **RF-122** — Aplicar preços e ajustes.
+- **RF-123** — Aceitar dinheiro.
+- **RF-124** — Aceitar PIX manualmente confirmado.
+- **RF-125** — Aceitar débito e crédito manualmente confirmados.
+- **RF-126** — Registrar número de parcelas e total.
+- **RF-127** — Aceitar pagamento misto.
+- **RF-128** — Calcular troco.
+- **RF-129** — Solicitar aprovação de desconto excedente.
+- **RF-130** — Aprovar ou rejeitar desconto na fila.
+- **RF-131** — Selecionar caixa aberto para venda.
+- **RF-132** — Permitir múltiplos caixas por filial.
+- **RF-133** — Abrir caixa por administrador.
+- **RF-134** — Registrar fundo e sangria.
+- **RF-135** — Fechar caixa por administrador.
+- **RF-136** — Contar valores por meio e registrar divergência.
+- **RF-137** — Concluir venda e efetivar baixa.
+- **RF-138** — Cancelar venda em andamento.
+- **RF-139** — Expirar reserva abandonada.
+- **RF-140** — Cancelar venda concluída com justificativa.
+- **RF-141** — Registrar devolução integral ou parcial.
+- **RF-142** — Inspecionar produto devolvido antes de reposição.
+- **RF-143** — Emitir comprovante não fiscal white-label.
+
+#### Regras de negócio
+
+- **RN-145** — Venda pertence à filial ativa.
+- **RN-146** — Vendedor é identificado.
+- **RN-147** — CPF do cliente é obrigatório.
+- **RN-148** — Nome.
+- **RN-149** — Telefone do cliente não são obrigatórios na venda.
+- **RN-150** — Busca por CPF é restrita ao tenant.
+- **RN-151** — Reserva ocorre ao iniciar venda.
+- **RN-152** — Reserva impede outras vendas do mesmo saldo.
+- **RN-153** — Conclusão deduz estoque uma única vez.
+- **RN-154** — Cancelamento em andamento libera reserva.
+- **RN-155** — Expiração usa prazo configurado pelo administrador.
+- **RN-156** — Expiração funciona mesmo com interface fechada.
+- **RN-157** — Reserva expirada não pode concluir venda.
+- **RN-158** — Caixas são independentes por filial.
+- **RN-159** — Somente administrador abre caixa.
+- **RN-160** — Somente administrador fecha caixa.
+- **RN-161** — Operacional seleciona caixa aberto.
+- **RN-162** — Movimentos financeiros vinculam-se ao caixa escolhido.
+- **RN-163** — PIX e cartão são confirmados manualmente.
+- **RN-164** — Parcelas registram número e total, sem contas a receber.
+- **RN-165** — Pagamento misto admite meios aprovados.
+- **RN-166** — Desconto/sobretaxa respeita limite configurado.
+- **RN-167** — Excesso exige aprovação administrativa em fila.
+- **RN-168** — Aprovação é vinculada à venda e valores.
+- **RN-169** — Fundo e sangria exigem ator e motivo.
+- **RN-170** — Fechamento registra contagem e diferença.
+- **RN-171** — Cancelamento de venda concluída exige justificativa.
+- **RN-172** — Devolução liga-se à venda original.
+- **RN-173** — Devolução não excede itens vendidos.
+- **RN-174** — Condição do item devolvido antecede reposição.
+- **RN-175** — Comprovante não possui validade fiscal.
+
+#### Requisitos não funcionais
+
+- **RNF-082** — Reservas e baixas são transacionais.
+- **RNF-083** — Impedir venda duplicada sob concorrência.
+- **RNF-084** — Liberar reserva uma única vez.
+- **RNF-085** — Expirar reserva no backend.
+- **RNF-086** — Validar caixa aberto antes de concluir.
+- **RNF-087** — Vincular movimentos ao caixa correto.
+- **RNF-088** — Auditar aprovações e cancelamentos.
+- **RNF-089** — Restringir CPF por tenant.
+- **RNF-090** — Proteger dados pessoais de cliente.
+- **RNF-091** — Não criar recebíveis de cartão.
+- **RNF-092** — Preservar histórico de venda cancelada.
+- **RNF-093** — Impedir devolução excessiva.
+- **RNF-094** — Testar limites de desconto no servidor.
+- **RNF-095** — Garantir integridade de fechamento.
+- **RNF-096** — Separar receita de venda e serviço.
+- **RNF-097** — Evitar confirmação dupla de pagamento.
+
+#### Critérios de aceite
+
+- **CA-62** — Perfis e caixa respeitam permissões.
+- **CA-63** — Venda reserva e conclui estoque.
+- **CA-64** — Meios de pagamento e troco funcionam.
+- **CA-65** — Desconto excedente exige aprovação.
+- **CA-66** — Admin fecha caixa com diferenças.
+- **CA-67** — Cancelamento preserva histórico.
+- **CA-68** — Devolução parcial/integral respeita quantidade.
+- **CA-69** — CPF obrigatório e isolado.
+- **CA-70** — Comprovante não fiscal emitido.
+- **CA-71** — Consulta por filial e período funciona.
+- **CA-72** — Cancelamento e expiração liberam uma vez.
+- **CA-73** — Caixa é selecionado antes da venda.
+- **CA-74** — Fila de desconto é auditada.
+
+### Domínio 09 — Ordens de serviço
+
+#### Requisitos funcionais
+
+- **RF-144** — Cadastrar OS por filial.
+- **RF-145** — Registrar cliente e contato.
+- **RF-146** — Registrar aparelho e identificadores disponíveis.
+- **RF-147** — Registrar checklist e condições de entrada.
+- **RF-148** — Emitir recibo único evolutivo não fiscal.
+- **RF-149** — Registrar diagnóstico e orçamento.
+- **RF-150** — Solicitar autorização presencial ou por link.
+- **RF-151** — Dispensar orçamento formal se preço previamente acordado.
+- **RF-152** — Atribuir técnico pelo administrador.
+- **RF-153** — Restringir execução ao técnico atribuído e administrador.
+- **RF-154** — Registrar execução interna ou terceirizada.
+- **RF-155** — Rastrear envio e retorno de prestador externo.
+- **RF-156** — Registrar peças efetivamente utilizadas.
+- **RF-157** — Registrar sinal e saldo.
+- **RF-158** — Definir garantia individual da OS.
+- **RF-159** — Registrar recusa do orçamento.
+- **RF-160** — Cobrar diagnóstico somente quando autorizado previamente.
+- **RF-161** — Concluir OS e registrar retirada.
+- **RF-162** — Consultar OS no escopo autorizado.
+- **RF-163** — Selecionar caixa aberto em cada pagamento.
+- **RF-164** — Permitir sinal e saldo em caixas distintos.
+- **RF-165** — Emitir link individual de autorização com expiração; Exigir confirmação explícita da versão exata.
+
+#### Regras de negócio
+
+- **RN-176** — OS pertence à filial e exige CPF/nome/telefone do cliente.
+- **RN-177** — Registrar dispositivo, defeito e identificador disponível.
+- **RN-178** — Checklist padronizado admite fotos e observações.
+- **RN-179** — Dispositivo do cliente é custódia, não estoque.
+- **RN-180** — Recibo lógico único evolui e preserva histórico.
+- **RN-181** — Diagnóstico e orçamento precedem execução.
+- **RN-182** — Orçamento formal pode ser dispensado com preço acordado.
+- **RN-183** — Autorização do cliente é sempre obrigatória.
+- **RN-184** — Autorização antecede execução interna.
+- **RN-185** — Autorização antecede execução externa.
+- **RN-186** — Autorização presencial ou link individual.
+- **RN-187** — Abertura do link não é autorização.
+- **RN-188** — Confirmação explícita vincula versão exata.
+- **RN-189** — Mudança material exige nova autorização.
+- **RN-190** — Link expira individualmente.
+- **RN-191** — Link não concede acesso ao sistema.
+- **RN-192** — Sem código adicional de confirmação no MVP.
+- **RN-193** — Link não comprova identidade forte.
+- **RN-194** — Administrador atribui técnico operacional.
+- **RN-195** — Apenas técnico atribuído e administrador atualizam execução.
+- **RN-196** — Terceirização registra prestador e custódia.
+- **RN-197** — Peça deve estar cadastrada e recebida antes do uso.
+- **RN-198** — Peça é baixada no uso real após autorização.
+- **RN-199** — Não permitir baixa duplicada ou negativa.
+- **RN-200** — Sinal e saldo são vinculados à OS.
+- **RN-201** — Cada pagamento escolhe caixa aberto da filial.
+- **RN-202** — Sinal e saldo podem usar caixas diferentes.
+- **RN-203** — Cada caixa recebe apenas seu pagamento.
+- **RN-204** — Garantia é individual por OS; Recusa impede reparo e permite retirada; Diagnóstico só é cobrado se autorizado antes; Conclusão e retirada preservam histórico de custódia; Super Admin não acessa OS.
+
+#### Requisitos não funcionais
+
+- **RNF-098** — Isolar OS por tenant e filial.
+- **RNF-099** — Restringir execução por atribuição.
+- **RNF-100** — Preservar versões de autorização.
+- **RNF-101** — Impedir execução sem autorização válida.
+- **RNF-102** — Impedir decisões contraditórias de link.
+- **RNF-103** — Proteger link individual e expiração.
+- **RNF-104** — Preservar histórico de custódia.
+- **RNF-105** — Controlar estoque de peças atomicamente.
+- **RNF-106** — Auditar mudanças de OS.
+- **RNF-107** — Preservar recibo evolutivo.
+- **RNF-108** — Proteger dados do cliente.
+- **RNF-109** — Vincular cada pagamento ao caixa correto.
+- **RNF-110** — Registrar método, valor, ator e momento do pagamento.
+- **RNF-111** — Evitar contagem financeira duplicada.
+- **RNF-112** — Não alegar autenticação forte pelo link.
+- **RNF-113** — Impedir alteração silenciosa de versão autorizada.
+
+#### Critérios de aceite
+
+- **CA-75** — Entrada e custódia documentadas.
+- **CA-76** — Diagnóstico e autorização precedem execução.
+- **CA-77** — Técnico atribuído controla execução.
+- **CA-78** — Terceirização rastreia custódia.
+- **CA-79** — Peça exige estoque e uso real.
+- **CA-80** — Sinal e saldo vinculados à OS.
+- **CA-81** — Garantia individual registrada.
+- **CA-82** — Recusa impede reparo e diagnóstico não autorizado.
+- **CA-83** — Recibo evolutivo preserva histórico.
+- **CA-84** — Retirada registra entrega.
+- **CA-85** — Sinal e saldo em caixas diferentes contam uma vez.
+- **CA-86** — Link expira e exige confirmação da versão.
+
+### Domínio 10 — Auditoria e histórico
+
+#### Requisitos funcionais
+
+- **RF-166** — Auditar todas as alterações de dados, inclusive simples.
+- **RF-167** — Registrar ator, data/hora, ação, empresa, filial, entidade, resultado e alterações.
+- **RF-168** — Permitir consulta administrativa da auditoria da própria empresa dentro do escopo autorizado.
+- **RF-169** — Disponibilizar tela central de auditoria operacional com autorização.
+- **RF-170** — Filtrar eventos por período, usuário, ação, entidade e filial.
+- **RF-171** — Permitir Super Admin consultar somente auditoria administrativa autorizada.
+- **RF-172** — Registrar valores anteriores e novos relevantes com mascaramento.
+- **RF-173** — Registrar logins e bloqueios como eventos de segurança.
+- **RF-174** — Impedir edição/exclusão de auditoria pela interface.
+- **RF-175** — Registrar correções como novos eventos.
+- **RF-176** — Exibir linha do tempo de venda, transferência e OS.
+- **RF-177** — Oferecer tela central e linha do tempo no escopo operacional.
+- **RF-178** — Preservar registros conforme política de retenção aprovada.
+
+#### Regras de negócio
+
+- **RN-205** — Toda alteração persistida produz evento.
+- **RN-206** — Evento contém contexto e resultado.
+- **RN-207** — Administrador consulta auditoria da empresa exceto comercial SaaS.
+- **RN-208** — Operacional consulta só operações autorizadas.
+- **RN-209** — Tela central não amplia permissões.
+- **RN-210** — Super Admin vê auditoria administrativa sem operações de tenants.
+- **RN-211** — Evento não pode ser editado pela interface.
+- **RN-212** — Correção acrescenta evento relacionado.
+- **RN-213** — Valores anteriores e novos apenas de campos relevantes.
+- **RN-214** — Nunca armazenar senhas, tokens e segredos.
+- **RN-215** — Eventos de segurança específicos são login e bloqueio.
+- **RN-216** — Demais alterações continuam auditadas.
+- **RN-217** — Retenção indefinida é decisão solicitada sujeita a validação.
+- **RN-218** — MVP oferece consulta e filtros sem exportação.
+- **RN-219** — Venda tem linha do tempo.
+- **RN-220** — Transferência tem linha do tempo.
+- **RN-221** — OS tem linha do tempo.
+
+#### Requisitos não funcionais
+
+- **RNF-114** — Aplicar autorização no backend.
+- **RNF-115** — Relacionar alteração persistida e evento.
+- **RNF-116** — Preservar ator e contexto.
+- **RNF-117** — Excluir segredos inclusive de estruturas aninhadas.
+- **RNF-118** — Proteger contra edição/exclusão por API.
+- **RNF-119** — Correções não sobrescrevem.
+- **RNF-120** — Super Admin não acessa dados operacionais.
+- **RNF-121** — Filtros não ampliam acesso.
+- **RNF-122** — Ordenar eventos por operação.
+- **RNF-123** — Não eliminar registros sem política validada.
+- **RNF-124** — Minimizar dados pessoais.
+- **RNF-125** — Evitar duplicidade e contradição.
+
+#### Critérios de aceite
+
+- **CA-87** — Alterações simples são auditadas.
+- **CA-88** — Evento registra contexto e campos relevantes sem segredo.
+- **CA-89** — Admin vê só empresa autorizada.
+- **CA-90** — Operacional vê apenas operações autorizadas.
+- **CA-91** — Super Admin não vê operações tenant.
+- **CA-92** — Correções acrescentam evento.
+- **CA-93** — Logins e bloqueios são registrados.
+- **CA-94** — Retenção depende de validação antes de produção.
+- **CA-95** — Consulta e filtros sem exportação.
+- **CA-96** — Linhas do tempo mostram só eventos autorizados.
+
+### Domínio 11 — Assinaturas SaaS e condições comerciais
+
+#### Requisitos funcionais
+
+- **RF-179** — Cadastrar planos reutilizáveis.
+- **RF-180** — Associar plano à empresa.
+- **RF-181** — Configurar condições individuais.
+- **RF-182** — Registrar mensalidade fixa e valor por usuário.
+- **RF-183** — Contar todos os usuários cadastrados inclusive bloqueados/desativados.
+- **RF-184** — Fotografar usuários no fechamento do ciclo.
+- **RF-185** — Configurar ciclo mensal e vencimento por empresa.
+- **RF-186** — Calcular primeiro período proporcional.
+- **RF-187** — Registrar composição de valores contratados.
+- **RF-188** — Alterar plano e preço com vigência no próximo ciclo.
+- **RF-189** — Preservar histórico comercial.
+- **RF-190** — Configurar descontos fixos ou percentuais com vigência.
+- **RF-191** — Restringir gestão e consulta ao Super Admin.
+- **RF-192** — Exibir empresas por plano, usuários cobráveis e valores contratados.
+
+#### Regras de negócio
+
+- **RN-222** — Só Super Admin administra planos.
+- **RN-223** — Planos podem ser reutilizados.
+- **RN-224** — Empresa admite condição individual.
+- **RN-225** — Mensalidade é fixo mais preço por usuário e descontos.
+- **RN-226** — Todos usuários cadastrados entram na contagem.
+- **RN-227** — Bloqueio/desativação não reduz cobrança.
+- **RN-228** — Fotografia no fechamento, sem proporcionalidade de usuários.
+- **RN-229** — Ciclo mensal individual.
+- **RN-230** — Vencimento definido pelo Super Admin.
+- **RN-231** — Cobrança comercial inicia no cadastro com primeiro período proporcional.
+- **RN-232** — Mudanças de plano/preço valem no ciclo seguinte.
+- **RN-233** — Preservar histórico de vigências.
+- **RN-234** — Desconto fixo/percentual por empresa com vigência e auditoria.
+- **RN-235** — Admins e operacionais não consultam assinatura.
+- **RN-236** — Indicadores somente dados reais.
+- **RN-237** — Sem boleto, gateway ou bloqueio por inadimplência.
+- **RN-238** — Sem registro de pagamentos SaaS.
+- **RN-239** — Sem geração de cobranças.
+- **RN-240** — Indicadores só três aprovados.
+- **RN-241** — Não classificar inadimplência.
+- **RN-242** — Preservar condições anteriores; Valor contratado não é receita recebida.
+
+#### Requisitos não funcionais
+
+- **RNF-126** — Restringir backend ao Super Admin.
+- **RNF-127** — Auditar alterações comerciais.
+- **RNF-128** — Usar dados reais em cálculos.
+- **RNF-129** — Preservar fotografia do ciclo.
+- **RNF-130** — Não sobrescrever vigências anteriores.
+- **RNF-131** — Isolar empresas.
+- **RNF-132** — Aplicar desconto sem duplicação.
+- **RNF-133** — Usar decimal para moeda.
+- **RNF-134** — Não expor dados operacionais.
+- **RNF-135** — Indicadores derivados de registros reais.
+- **RNF-136** — Interface não confunde contratado e recebido.
+- **RNF-137** — Preservar histórico de condições.
+
+#### Critérios de aceite
+
+- **CA-97** — Planos reutilizáveis funcionam.
+- **CA-98** — Mensalidade combina fixo e usuário.
+- **CA-99** — Usuários bloqueados/desativados entram na foto.
+- **CA-100** — Primeiro período proporcional e ciclo próprio.
+- **CA-101** — Mudanças valem no ciclo seguinte.
+- **CA-102** — Desconto respeita vigência.
+- **CA-103** — Só Super Admin acessa.
+- **CA-104** — Dashboard mostra três indicadores.
+- **CA-105** — Sem pagamentos nem cobrança financeira.
+- **CA-106** — Dashboard não exibe receitas recebidas.
+- **CA-107** — Histórico comercial preserva vigências.
+
+### Complementos RN-037–040 do Domínio 01 (numeração preservada)
+
+- **RN-037** — Inativar filial revoga sessões dos usuários operacionais vinculados.
+- **RN-038** — Usuário operacional de filial inativa não pode autenticar ou operar até transferência/reativação.
+- **RN-039** — Reativação não restaura sessões antigas.
+- **RN-040** — Exceção de transferência preexistente não reativa filial nem sessão operacional.
+
+### Adendo transversal aprovado — segregação comercial e transferência excepcional
+
+- **RN-243** — Eventos comerciais de assinatura são consultáveis exclusivamente pelo Super Admin, ainda que vinculados a uma empresa.
+- **RN-244** — Consultas de auditoria dos demais perfis excluem eventos comerciais e detalhes inclusive por filtros, contagens e API.
+- **RN-245** — Somente administrador da própria empresa confirma ou recusa por fluxo excepcional transferência enviada antes da inativação e pendente de recebimento.
+- **RN-246** — Exceção não permite reativação implícita, acesso geral nem novas transferências envolvendo filial inativa.
+- **RNF-138** — Segregação comercial é aplicada pelo backend antes de resultados, filtros e contagens.
+- **RNF-139** — Fluxo excepcional valida empresa, transferência, estado e envio anterior à inativação no backend.
+- **RNF-140** — Decisão excepcional preserva atomicidade, idempotência e rastreabilidade.
+**CA-108 — Exclusividade da auditoria comercial:** Super Admin consulta alterações comerciais; Admin e operacional não veem evento ou detalhe, nem por API; Filtros e contagens não revelam eventos; Alterações continuam auditadas.
+**CA-109 — Transferência excepcional:** Admin da própria empresa confirma/recusa transferência enviada antes da inativação e pendente; Operacional e administrador de outro tenant são rejeitados; Não há novas transferências envolvendo filial inativa; Confirmação movimenta uma vez; recusa mantém trânsito; Filial continua inativa; evento é auditado.
+
+### Identificadores fora do MVP
+
+- **RF-193** — reservado/cancelado: controle de pagamentos de assinaturas.
+- **RF-194** — reservado/cancelado: indicadores de cobranças emitidas, recebidas e pendentes.
+
+## 4. Matriz de permissões — referência normativa
+
+| Capacidade | Super Admin | Administrador da empresa | Operacional |
+|---|---|---|---|
+| Cadastrar empresas | Sim | Não | Não |
+| Criar administradores | Sim | Não | Não |
+| Cadastrar/editar usuários operacionais | Somente ações de estado autorizadas | Própria empresa | Não |
+| Bloquear/desativar contas | Sim | Não | Não |
+| Administrar filiais | Não; sem cadastro individual | Própria empresa | Não |
+| Selecionar filial de escrita | Não | Ativa da própria empresa | Filial vinculada |
+| Todas as filiais | Não | Leitura de filiais ativas | Não |
+| Abrir/fechar caixa | Não | Sim | Não |
+| Vender e operar estoque | Não | Filial ativa selecionada | Filial vinculada e ativa |
+| Aprovar desconto excedente | Não | Sim | Não |
+| Executar OS | Não | Sim | Apenas técnico atribuído |
+| Consultar auditoria operacional | Não | Própria empresa, exceto comercial SaaS | Operações autorizadas |
+| Consultar auditoria comercial SaaS | Sim | Não | Não |
+| Gerenciar planos e condições SaaS | Sim | Não | Não |
+| Confirmar/recusar transferência preexistente com filial inativa | Não | Somente fluxo excepcional | Não |
+
+**Invariantes:** permissões sempre no backend; Super Admin não vê dados operacionais nem cadastro individual de filiais; técnico não é novo perfil; filial inativa só admite exceção pontual de transferência preexistente.
+
+## 5. Matriz de rastreabilidade
+
+### 5.1. Rastreabilidade integral por domínio e faixa
+
+A matriz a seguir vincula todos os RFs ativos ao conjunto de regras, RNFs e critérios de seu domínio. Trata-se de cobertura por fluxo/domínio, **não prova de correspondência um-a-um entre itens**. A associação individual deverá ser conferida na revisão editorial; não se presume que cada CA isolado valide todos os RFs.
+
+| Domínio | RFs ativos | RNs | RNFs | CAs |
+|---|---|---|---|---|
+| 01 — Multi-tenancy, hierarquia e permissões | RF-001–018 | RN-001–018; RN-037–040 | RNF-001–009 | CA-01–08 |
+| 02 — Autenticação e sessões | RF-019–035 | RN-019–036 | RNF-010–017 | CA-09–18 |
+| 03 — Super Admin | RF-036–051 | RN-041–059 | RNF-018–030 | CA-19–28 |
+| 04 — Empresas e filiais | RF-052–067 | RN-060–083 | RNF-031–044 | CA-29–35 |
+| 05 — White-label | RF-068–083 | RN-084–100 | RNF-045–056 | CA-36–44 |
+| 06 — Produtos e categorias | RF-084–097 | RN-101–119 | RNF-057–067 | CA-45–51 |
+| 07 — Estoque e transferências | RF-098–117 | RN-120–144 | RNF-068–081 | CA-52–61 |
+| 08 — Vendas e caixa | RF-118–143 | RN-145–175 | RNF-082–097 | CA-62–74 |
+| 09 — Ordens de serviço | RF-144–165 | RN-176–204 | RNF-098–113 | CA-75–86 |
+| 10 — Auditoria e histórico | RF-166–178 | RN-205–221 | RNF-114–125 | CA-87–96 |
+| 11 — Assinaturas SaaS e condições comerciais | RF-179–192 | RN-222–242 | RNF-126–137 | CA-97–107 |
+| Adendo CT-01 | RF-168–171; RF-191 | RN-243–244 | RNF-138 | CA-108 |
+| Adendo CT-02 | Domínios 04 e 07 | RN-245–246 | RNF-139–140 | CA-109 |
+
+### 5.2. Relações críticas verificáveis
+
+- RF-166/167 → RN-205/206 → RNF-114/115/117 → CA-87/88: registro e conteúdo de auditoria.
+- RF-168/169/170/171/191 → RN-207–210/243/244 → RNF-114/120/121/138 → CA-89–91/103/108: segregação de auditoria comercial.
+- RF-184 → RN-226–228 → RNF-129 → CA-99: fotografia de usuários.
+- RF-192 → RN-235/239/242 → RNF-135/136 → CA-104/106: indicadores contratados sem pagamentos.
+- RF-098–117 → RN-120–144/245/246 → RNF-068–081/139/140 → CA-52–61/109: transferência excepcional e trânsito.
+- RF-118–143 → RN-145–175 → RNF-082–097 → CA-62–74: reservas, caixa e devolução.
+- RF-144–165 → RN-176–204 → RNF-098–113 → CA-75–86: OS, autorização, peças e pagamentos.
+
+## 6. Dependências e sequência de implementação
+
+1. Fundação: empresas/filiais, isolamento, perfis, autenticação e sessões; infraestrutura de auditoria desde o início.
+2. Super Admin, convites, white-label e contratos SaaS (sem faturamento).
+3. Categorias, produtos, unidades físicas, estoque e transferências.
+4. Vendas, reservas, caixas, cancelamentos e devoluções.
+5. OS, autorização por versão, terceirização, peças, pagamentos e custódia.
+
+A sequência é dependência técnica, não cronograma aprovado.
+
+## 7. Pendências explícitas — não são novas decisões aprovadas
+
+| ID | Pendência | Marco |
+|---|---|---|
+| P-01 | Validar retenção indefinida da auditoria à luz de proteção de dados | Antes da implantação |
+| P-02 | Definir fórmula proporcional, arredondamento e vencimento em meses curtos | Antes do cálculo SaaS |
+| P-03 | Definir correspondência de produtos independentes e deduplicação em transferências | Antes de transferências |
+| P-04 | Formalizar máquina de estados de reservas, expiração, conclusão e devolução | Antes de vendas |
+| P-05 | Formalizar estados OS, versões de autorização, peças e custódia | Antes de OS |
+| P-06 | Definir política de senha, validade de convite/reset, rate limit e sessões | Antes de autenticação em produção |
+| P-07 | Formalizar matriz de campos cadastrais editáveis por perfil | Antes de APIs cadastrais |
+| P-08 | Definir escopo de unicidade IMEI e identidade de unidade física | Antes de estoque de aparelhos |
+| P-09 | Conferir associação individual RF → RN/RNF/CA, sem criar requisitos artificiais | Revisão de rastreabilidade com a equipe, antes de considerar a matriz individual completa |
+| P-10 | Conferir redação individual reconstruída dos Domínios 01–09 contra registros aprovados | Revisão editorial com a equipe; registrar eventuais correções em versão posterior |
+
+## 8. Registro de aprovação e controle de pendências
+
+**Decisão:** Documento 02, versão 1.0, aprovado pela equipe LTD.2026.2-031 em 18/09/2026, conforme confirmação comunicada nesta conversa.
+
+**Alcance:** aprovação do catálogo consolidado, da matriz normativa de permissões e das correções transversais CT-01 e CT-02. As pendências P-01 a P-10 permanecem explícitas e serão resolvidas pela equipe nos marcos indicados na seção 7. A aprovação não equivale à validação jurídica da retenção, à definição de convenções técnicas pendentes ou à comprovação de rastreabilidade individual integral.
+
+**Controle de mudanças:** preservar esta versão como referência funcional. Registrar decisões sobre pendências e alterações posteriores em revisão versionada, sem sobrescrever silenciosamente requisitos aprovados.
