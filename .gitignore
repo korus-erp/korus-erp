@@ -48,3 +48,10 @@ htmlcov/
 # Sistema Operacional
 .DS_Store
 Thumbs.db
+node_modules/
+
+# Variáveis de ambiente locais (não versionar segredos)
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
