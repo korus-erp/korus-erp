@@ -1,11 +1,11 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.2 — candidata à aprovação final  
-**Data:** 18/09/2026  
+**Versão:** 1.3 — arquitetura do MVP aprovada  
+**Data de confirmação:** 21/09/2026  
 **Equipe:** LTD.2026.2-031  
-**Status:** redação consolidada; aprovação formal pendente  
+**Status:** arquitetura aprovada pela equipe; pendências complementares controladas  
 
-> Este documento especifica a arquitetura do MVP. Não constitui autorização para implementar, modificar o repositório ou considerar resolvidas as pendências indicadas. A versão 1.2 substitui as propostas arquiteturais das versões 1.0 e 1.1 para fins de aprovação, preservando as deliberações registradas.
+> Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementar ou modificar o repositório, nem encerra as pendências controladas. A versão 1.3 substitui a 1.2 como referência arquitetural, preservando o Documento 02 como fonte funcional.
 
 ## 1. Objetivo, fontes e precedência
 
@@ -30,12 +30,12 @@ Enxugar este documento não reduz os fluxos obrigatórios do Documento 02: espec
 
 | ID | Decisão | Estado |
 |---|---|---|
-| DA-01 | Backend como monólito modular NestJS | Aprovada |
-| DA-02 | PostgreSQL compartilhado, `empresa_id` e Row-Level Security (RLS) | Aprovada |
+| DA-01 | Backend como monólito modular NestJS com adaptador HTTP Fastify | Aprovada; Fastify confirmado em 21/09/2026 |
+| DA-02 | PostgreSQL compartilhado para Super Admin e sistema, com `empresa_id` e Row-Level Security (RLS) para dados de tenant | Aprovada e reconfirmada em 21/09/2026 |
 | DA-03 | Sessões opacas persistidas no PostgreSQL | Aprovada |
 | DA-04 | Prisma e migrações versionadas | Aprovada |
 
-Frontend: Next.js, React e TypeScript, preservando a organização por funcionalidades existente, após inspeção. PostgreSQL 18 e Docker são referências de arquitetura; a compatibilidade com versões reais será conferida em DC-09. Não exigir microserviços, Kubernetes ou mensageria externa no MVP.
+Frontend: Next.js, React e TypeScript, preservando a organização por funcionalidades existente, após inspeção. O backend NestJS utilizará o adaptador `@nestjs/platform-fastify` e o servidor HTTP Fastify, em vez do adaptador Express. Integrações HTTP, plugins, uploads, cookies e testes deverão ser compatíveis com Fastify. PostgreSQL 18 e Docker são referências de arquitetura; a compatibilidade com versões reais será conferida em DC-09. Não exigir microserviços, Kubernetes ou mensageria externa no MVP.
 
 ## 4. Componentes e organização
 
@@ -48,7 +48,7 @@ Navegador / página pública limitada de autorização de OS
                        |
                    API HTTP
                        |
-            Backend NestJS modular
+       Backend NestJS modular + Fastify
                        |
                 Prisma / SQL
                        |
@@ -71,7 +71,7 @@ backend/test
 docs/{requisitos,arquitetura}
 ```
 
-A estrutura real será preservada até inspeção e autorização para mudanças. Cada módulo expõe casos de uso/contratos internos; controllers tratam HTTP, serviços de aplicação coordenam transações, regras de domínio validam transições e componentes de persistência encapsulam consultas. Evitar dependências circulares e abstrações vazias. Vendas e OS não alteram estoque contornando seu módulo; auditoria é transversal. Comunicação entre módulos do monólito não exige HTTP interno.
+A estrutura real será preservada até inspeção e autorização para mudanças. O bootstrap da API deverá utilizar `FastifyAdapter`; nenhuma biblioteca ou middleware exclusivo de Express será pressuposto. Cada módulo expõe casos de uso/contratos internos; controllers tratam HTTP, serviços de aplicação coordenam transações, regras de domínio validam transições e componentes de persistência encapsulam consultas. Evitar dependências circulares e abstrações vazias. Vendas e OS não alteram estoque contornando seu módulo; auditoria é transversal. Comunicação entre módulos do monólito não exige HTTP interno.
 
 ## 5. Isolamento, perfis e filiais
 
@@ -141,19 +141,19 @@ Retenção definitiva está pendente de validação jurídica e de privacidade (
 
 ## 10. APIs, arquivos e integrações
 
-API HTTP com contratos documentados, DTOs validados, erros padronizados, paginação após autorização e identificação de requisições. Contratos tipados/OpenAPI são recomendação técnica, não nova funcionalidade. Chaves de idempotência ou identidades persistidas protegem comandos críticos.
+API HTTP NestJS sobre Fastify, com contratos documentados, DTOs validados, erros padronizados, paginação após autorização e identificação de requisições. Cookies, proteção CSRF, CORS, limites de requisição, uploads e plugins deverão ser configurados com soluções compatíveis com o adaptador Fastify. Contratos tipados/OpenAPI são recomendação técnica, não nova funcionalidade. Chaves de idempotência ou identidades persistidas protegem comandos críticos.
 
 Armazenamento de imagens, logos e anexos deve validar conteúdo, tipo e tamanho. Arquivos privados de OS exigem autorização própria: RLS protege linhas, não objetos em armazenamento externo. O provedor será definido na implantação. E-mail atende convites e recuperação; intenções de envio associadas a transações deverão ser recuperáveis, sem declarar envio bem-sucedido antes da confirmação do provedor.
 
 ## 11. Ambientes, operação e observabilidade
 
-Desenvolvimento reproduzível com Docker Compose e PostgreSQL 18; separar desenvolvimento, testes e produção, credenciais e dados. Produção exige HTTPS, segredos fora do repositório, persistência, backups e restauração testada. Hospedagem e armazenamento serão definidos segundo recursos disponíveis; não exigir Kubernetes.
+Desenvolvimento reproduzível com Docker Compose, backend NestJS/Fastify e PostgreSQL 18; separar desenvolvimento, testes e produção, credenciais e dados. Produção exige HTTPS, segredos fora do repositório, persistência, backups e restauração testada. Hospedagem e armazenamento serão definidos segundo recursos disponíveis; não exigir Kubernetes.
 
 Logs técnicos estruturados devem conter correlação de requisição, operação e resultado, sem senhas/tokens ou dados pessoais desnecessários. Monitorar disponibilidade, erros, latência, banco, processos periódicos e envios de e-mail. Métricas de infraestrutura não criam novos indicadores comerciais do Super Admin.
 
 ## 12. Verificações de qualidade
 
-Testes unitários para regras, integração com PostgreSQL descartável e migrações reais, contratos HTTP, fluxos críticos, isolamento e concorrência. Mocks do frontend não comprovam integração concluída.
+Testes unitários para regras, integração com PostgreSQL descartável e migrações reais, contratos HTTP executados sobre NestJS/Fastify, fluxos críticos, isolamento e concorrência. Validar cookies, CSRF, CORS, limites e uploads no adaptador HTTP escolhido. Mocks do frontend não comprovam integração concluída.
 
 **Mínimo verificável:**
 
@@ -200,11 +200,11 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-06 | Especificação detalhada de estados de OS adiada; proposta 1.1 não aprovada | Antes de implementar OS (P-05) |
 | DC-07 | Detalhamento de parâmetros de segurança delegado | Antes dos fluxos afetados; revisão obrigatória antes da produção (P-06) |
 | DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
-| DC-09 | Inspeção técnica posterior **somente de leitura** autorizada, não executada | Antes da implementação |
+| DC-09 | Inspeção técnica posterior **somente de leitura** autorizada, não executada; verificar também NestJS/Fastify e plugins | Antes da implementação |
 
 **Outras pendências do Documento 02:** P-03 (correspondência/deduplicação de produtos) antes de transferências; P-09 (rastreabilidade individual) e P-10 (revisão da redação reconstruída) nos marcos editoriais do catálogo. Nenhuma é declarada resolvida por esta arquitetura.
 
-**DC-09 — escopo da inspeção:** estrutura real, `AGENTS.md`, dependências/versões, Prisma, migrações, credenciais e viabilidade de contexto transacional RLS. Não autoriza instalar dependências, alterar arquivos, criar branches, commits ou executar implementação. Prova de integração Prisma + RLS deverá ser autorizada separadamente após inspeção.
+**DC-09 — escopo da inspeção:** estrutura real, `AGENTS.md`, dependências/versões, compatibilidade NestJS/Fastify e plugins, Prisma, migrações, credenciais e viabilidade de contexto transacional RLS. Não autoriza instalar dependências, alterar arquivos, criar branches, commits ou executar implementação. Prova de integração Prisma + RLS deverá ser autorizada separadamente após inspeção.
 
 ## 15. Riscos e condições de execução
 
@@ -219,10 +219,10 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | Incompatibilidade de versões | Inspeção DC-09 e prova autorizada de integração antes da fundação |
 | Perda de dados | Backups e restauração testada |
 
-Não há decisão arquitetural adicional identificada como bloqueante **para aprovação documental**. Pendências comerciais, jurídicas e de especificação continuam bloqueantes para seus respectivos marcos de implementação ou produção.
+Não há decisão arquitetural adicional identificada como bloqueante **para aprovação documental**, que foi confirmada pela equipe em 21/09/2026. Pendências comerciais, jurídicas e de especificação continuam bloqueantes para seus respectivos marcos de implementação ou produção.
 
-## 16. Critérios de aprovação e encaminhamento
+## 16. Aprovação e encaminhamento
 
-Para aprovar esta versão, a equipe deverá confirmar que: (a) DA-01 a DA-04 e DC-01/DC-03 estão corretamente registradas; (b) nenhuma funcionalidade do Documento 02 foi retirada; (c) as demais decisões e P-01 a P-10 não foram indevidamente declaradas resolvidas; (d) os controles de RLS, sessões, transações e auditoria são obrigatórios; e (e) a aprovação do documento não autoriza alterações no repositório.
+**Deliberação registrada em 21/09/2026:** a equipe confirmou a arquitetura descrita neste documento, com banco PostgreSQL compartilhado para Super Admin e sistema e backend NestJS utilizando Fastify. DA-01 a DA-04 e DC-01/DC-03 permanecem aprovadas; nenhuma funcionalidade do Documento 02 foi retirada. As demais decisões e P-01 a P-10 conservam seus estados e marcos expressos na seção 14. RLS, sessões, transações e auditoria são controles obrigatórios.
 
-**Situação nesta entrega:** versão 1.2 redigida e candidata à aprovação formal. Após aprovação explícita, registrar versão/data/decisão da equipe e, mediante autorização específica, incluir este arquivo no destino previsto do repositório. A geração deste Markdown para revisão não implica inclusão no repositório.
+**Situação nesta entrega:** versão 1.3 aprovada como arquitetura do MVP, com pendências complementares controladas. Não há necessidade de nova decisão arquitetural para aprovar este documento; decisões comerciais, jurídicas e especificações detalhadas deverão ser resolvidas antes dos respectivos marcos. A aprovação e a geração deste Markdown **não autorizam nem comprovam inclusão no repositório ou implementação**. Destino previsto, mediante autorização específica: `docs/arquitetura/03-arquitetura-tecnica.md`.
