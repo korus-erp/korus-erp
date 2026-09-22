@@ -627,7 +627,7 @@ Os relatórios individuais e consolidados básicos previstos na administração 
 | Camada         | Tecnologia                  |
 | -------------- | --------------------------- |
 | Frontend       | Next.js, React e TypeScript |
-| Backend        | Node.js                     |
+| Backend        | NestJS 12 com Fastify       |
 | Banco de dados | PostgreSQL 18               |
 | Contêineres    | Docker                      |
 | Versionamento  | Git e GitHub                |
@@ -648,7 +648,7 @@ O ambiente deverá contemplar:
 
 ## 17.3 Revisão da modelagem existente
 
-O pacote SQL administrativo anterior deverá ser revisado para contemplar:
+A modelagem de persistência deverá contemplar:
 
 * Hierarquia empresa–filial.
 * Três perfis do MVP.
@@ -657,7 +657,7 @@ O pacote SQL administrativo anterior deverá ser revisado para contemplar:
 * Controle de sessões.
 * Restrição do Super Admin aos dados administrativos.
 
-As migrations e os testes existentes ainda precisam ser validados em PostgreSQL 18 real.
+As migrations, os testes de persistência e a integração com PostgreSQL 18 real ainda deverão ser validados quando essa camada for implementada.
 
 Não será presumida compatibilidade automática com a nova estrutura.
 
@@ -673,7 +673,7 @@ O sistema deverá garantir:
 * Proteção de credenciais.
 * Auditoria.
 
-A implementação técnica será definida no documento de arquitetura.
+A implementação técnica segue o Documento 03 — Arquitetura Técnica v1.3, sem alterar o escopo funcional deste documento.
 
 ---
 
@@ -686,9 +686,9 @@ O frontend possui:
 * Organização por funcionalidades.
 * Componentes e testes iniciais.
 
-O backend ainda precisa ser desenvolvido.
+O backend possui estrutura inicial em NestJS 12 com FastifyAdapter, incluindo bootstrap com validação de `PORT`, os endpoints `GET /` e `GET /health`, ciclo de vida da aplicação e testes iniciais.
 
-O pacote SQL existente precisa ser revisado e validado.
+A persistência, as migrations e a integração com PostgreSQL ainda não estão presentes nesta estrutura inicial e deverão ser implementadas e validadas nas etapas correspondentes.
 
 A integração completa entre frontend, backend, autenticação e banco de dados ainda não foi concluída.
 
@@ -720,6 +720,8 @@ A capacidade semanal em horas não foi definida.
 # 20. Metodologia de desenvolvimento
 
 O Korus seguirá uma abordagem orientada por especificações (SDD).
+
+SDD orienta o processo de definição e validação; a implementação do backend adotará Programação Orientada a Objetos (POO) conforme o Documento 03. As duas diretrizes são distintas e coexistem.
 
 Sequência de trabalho:
 

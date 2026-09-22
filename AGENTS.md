@@ -103,19 +103,26 @@ Só inclua qualquer item dessa lista mediante autorização explícita e atualiz
 - Examine a arquitetura e os arquivos relacionados antes de implementar. Não imponha camadas, padrões ou bibliotecas ainda não adotados.
 - Preserve a estrutura obrigatória do LTD e mantenha o código do frontend em `frontend/src/`. Siga as convenções adicionais de `frontend/AGENTS.md` ao criar ou mover módulos dessa aplicação.
 - Separe responsabilidades de frontend, backend e persistência; centralize regras críticas de negócio e autorização no backend.
+- No backend NestJS, aplique Programação Orientada a Objetos com classes de responsabilidades bem definidas, encapsulamento quando necessário e dependências explícitas fornecidas por injeção de dependências.
+- Mantenha regras de negócio fora dos controllers, use interfaces apenas diante de fronteiras ou substituições reais e prefira composição a heranças artificiais. Preserve a testabilidade sem criar abstrações ou camadas vazias.
 - Reutilize componentes e contratos quando apropriado, evite duplicação e mantenha os contratos entre frontend e backend consistentes.
 - Não introduza dependências sem necessidade demonstrável e justificativa na entrega.
 - Não faça refatorações amplas ou mudanças arquiteturais fora do objetivo da tarefa.
 
 Tecnologias confirmadas ou declaradas:
 
-- TypeScript; npm como gerenciador de dependências.
-- Node.js declarado para o backend, ainda sem implementação ou framework confirmado.
-- PostgreSQL declarado como banco, ainda sem integração ou biblioteca cliente confirmada.
+- Frontend: Next.js, React e TypeScript.
+- Backend: NestJS 12 com `FastifyAdapter`, organizado como monólito modular sobre Node.js.
+- Persistência aprovada: PostgreSQL 18 compartilhado entre Super Admin e sistema, Prisma e migrações versionadas.
+- Multi-tenancy aprovada: `empresa_id` e PostgreSQL RLS; o contexto de tenant deve ser estabelecido na mesma transação e conexão das consultas protegidas.
+- Sessões aprovadas: tokens opacos persistidos no PostgreSQL.
+- Implementação do backend: Programação Orientada a Objetos, conforme a seção 4.1 do Documento 03.
 - Frontend existente com Next.js 16.3.5 (App Router), React 19.2.8, Tailwind CSS 4 e ESLint 9.
 - Codex como ferramenta de IA.
 
-Não presuma ORM, framework de backend, biblioteca de componentes, autenticação, serviço de e-mail, estratégia de API ou ferramenta de testes. Ao alterar Next.js, consulte primeiro a documentação local indicada por `frontend/AGENTS.md`, pois a versão instalada pode divergir de conhecimento anterior.
+O Documento 03 — Arquitetura Técnica v1.3 é a fonte normativa dos meios técnicos. Não substitua NestJS/Fastify, Prisma, PostgreSQL ou RLS por outras tecnologias sem decisão documentada. Ainda não presuma detalhes não aprovados de autenticação, serviço de e-mail, estratégia de API ou ferramenta de testes. Ao alterar Next.js, consulte primeiro a documentação local indicada por `frontend/AGENTS.md`, pois a versão instalada pode divergir de conhecimento anterior.
+
+A inspeção técnica DC-09 foi concluída. Isso registra a verificação da estrutura e das decisões técnicas; não comprova que integrações futuras, migrações ou provas de Prisma com RLS já estejam implementadas.
 
 ## 7. Segurança e isolamento
 
@@ -199,8 +206,7 @@ Considere uma tarefa concluída somente quando:
 
 Não decida estes itens por inferência; obtenha definição documental ou autorização na tarefa correspondente:
 
-- framework e arquitetura do backend;
-- acesso ao PostgreSQL, modelagem, migrações e eventual ORM/query builder;
+- detalhes de modelagem, migrações e consultas específicas de cada módulo, respeitando PostgreSQL, Prisma e RLS aprovados;
 - mecanismo de autenticação, autorização e recuperação de senha;
 - provedor de e-mail e ciclo de vida detalhado dos convites;
 - formato e versionamento dos contratos entre frontend e backend;

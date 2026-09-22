@@ -1,0 +1,64 @@
+import { NestFactory } from '@nestjs/core';
+import {
+  FastifyAdapter,
+  NestFastifyApplication,
+} from '@nestjs/platform-fastify';
+import { AppModule } from './app.module.js';
+import { AppConfig } from './config/app-config.js';
+
+type ApplicationLifecycle = {
+  enableShutdownHooks(): unknown;
+  listen(port: number): Promise<unknown>;
+  close(): Promise<unknown>;
+};
+
+type ApplicationFactory = () => Promise<ApplicationLifecycle>;
+
+const createNestApplication: ApplicationFactory = () =>
+  NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
+
+const hasErrorCode = (error: unknown, code: string): boolean => {
+  let currentError = error;
+
+  while (currentError instanceof Error) {
+    if ('code' in currentError && currentError.code === code) {
+      return true;
+    }
+
+    currentError = currentError.cause;
+  }
+
+  return false;
+};
+
+export const getStartupErrorMessage = (error: unknown): string => {
+  if (hasErrorCode(error, 'EADDRINUSE')) {
+    return 'a porta configurada já está em uso; defina outra porta em PORT';
+  }
+
+  if (error instanceof Error && error.message.startsWith('PORT inválida:')) {
+    return error.message;
+  }
+
+  return 'ocorreu uma falha ao inicializar o servidor';
+};
+
+export async function bootstrap(
+  applicationFactory: ApplicationFactory = createNestApplication,
+  config?: AppConfig,
+): Promise<void> {
+  let app: ApplicationLifecycle | undefined;
+
+  try {
+    const applicationConfig = config ?? new AppConfig();
+    app = await applicationFactory();
+    app.enableShutdownHooks();
+    await app.listen(applicationConfig.port);
+  } catch (error) {
+    await app?.close().catch(() => undefined);
+    const message = getStartupErrorMessage(error);
+    const punctuation = message.endsWith('.') ? '' : '.';
+    console.error(`Falha ao iniciar o backend: ${message}${punctuation}`);
+    process.exitCode = 1;
+  }
+}
