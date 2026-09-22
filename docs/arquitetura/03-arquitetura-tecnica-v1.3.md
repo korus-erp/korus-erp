@@ -35,7 +35,7 @@ Enxugar este documento não reduz os fluxos obrigatórios do Documento 02: espec
 | DA-03 | Sessões opacas persistidas no PostgreSQL | Aprovada |
 | DA-04 | Prisma e migrações versionadas | Aprovada |
 
-Frontend: Next.js, React e TypeScript, preservando a organização por funcionalidades existente, após inspeção. O backend NestJS utilizará o adaptador `@nestjs/platform-fastify` e o servidor HTTP Fastify, em vez do adaptador Express. Integrações HTTP, plugins, uploads, cookies e testes deverão ser compatíveis com Fastify. PostgreSQL 18 e Docker são referências de arquitetura; a compatibilidade com versões reais será conferida em DC-09. Não exigir microserviços, Kubernetes ou mensageria externa no MVP.
+Frontend: Next.js, React e TypeScript, preservando a organização por funcionalidades existente, após inspeção. O backend NestJS utilizará o adaptador `@nestjs/platform-fastify` e o servidor HTTP Fastify, em vez do adaptador Express. Integrações HTTP, plugins, uploads, cookies e testes deverão ser compatíveis com Fastify. PostgreSQL 18 e Docker são referências de arquitetura; a compatibilidade técnica foi verificada na inspeção DC-09. A prova de integração real permanece condicionada às etapas próprias de persistência. Não exigir microserviços, Kubernetes ou mensageria externa no MVP.
 
 ## 4. Componentes e organização
 
@@ -72,6 +72,20 @@ docs/{requisitos,arquitetura}
 ```
 
 A estrutura real será preservada até inspeção e autorização para mudanças. O bootstrap da API deverá utilizar `FastifyAdapter`; nenhuma biblioteca ou middleware exclusivo de Express será pressuposto. Cada módulo expõe casos de uso/contratos internos; controllers tratam HTTP, serviços de aplicação coordenam transações, regras de domínio validam transições e componentes de persistência encapsulam consultas. Evitar dependências circulares e abstrações vazias. Vendas e OS não alteram estoque contornando seu módulo; auditoria é transversal. Comunicação entre módulos do monólito não exige HTTP interno.
+
+### 4.1. Programação Orientada a Objetos no backend
+
+O backend deverá aplicar Programação Orientada a Objetos (POO) no monólito modular NestJS, sem alterar as decisões arquiteturais aprovadas. Essa diretriz orienta a implementação e coexiste com o desenvolvimento orientado por especificações (SDD), que organiza o processo de definição e validação do produto.
+
+- Classes deverão ter responsabilidades bem definidas e dependências explícitas.
+- Estado e comportamento deverão ser encapsulados quando isso proteger invariantes ou representar conceitos do domínio; não criar objetos ou camadas sem necessidade concreta.
+- Controllers deverão limitar-se ao transporte HTTP e à delegação. Regras de negócio permanecerão em serviços de aplicação e componentes de domínio, enquanto o acesso a dados será encapsulado por componentes de persistência.
+- Dependências deverão ser fornecidas pela injeção de dependências do NestJS, evitando instanciação direta de colaboradores dentro das classes consumidoras.
+- Interfaces e contratos deverão existir quando houver uma fronteira real, necessidade de substituição ou desacoplamento verificável, sem abstrações preventivas vazias.
+- Composição será preferida a hierarquias de herança artificiais.
+- Componentes deverão permitir testes isolados de regras e testes de integração das fronteiras técnicas.
+
+Essas orientações preservam NestJS com Fastify, PostgreSQL compartilhado com RLS, Prisma, sessões opacas e auditoria transacional. Elas não exigem novos frameworks, padrões arquiteturais adicionais ou camadas além das justificadas por cada caso de uso.
 
 ## 5. Isolamento, perfis e filiais
 
@@ -200,11 +214,11 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-06 | Especificação detalhada de estados de OS adiada; proposta 1.1 não aprovada | Antes de implementar OS (P-05) |
 | DC-07 | Detalhamento de parâmetros de segurança delegado | Antes dos fluxos afetados; revisão obrigatória antes da produção (P-06) |
 | DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
-| DC-09 | Inspeção técnica posterior **somente de leitura** autorizada, não executada; verificar também NestJS/Fastify e plugins | Antes da implementação |
+| DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Prova de integração Prisma + RLS antes da fundação de persistência |
 
 **Outras pendências do Documento 02:** P-03 (correspondência/deduplicação de produtos) antes de transferências; P-09 (rastreabilidade individual) e P-10 (revisão da redação reconstruída) nos marcos editoriais do catálogo. Nenhuma é declarada resolvida por esta arquitetura.
 
-**DC-09 — escopo da inspeção:** estrutura real, `AGENTS.md`, dependências/versões, compatibilidade NestJS/Fastify e plugins, Prisma, migrações, credenciais e viabilidade de contexto transacional RLS. Não autoriza instalar dependências, alterar arquivos, criar branches, commits ou executar implementação. Prova de integração Prisma + RLS deverá ser autorizada separadamente após inspeção.
+**DC-09 — resultado da inspeção:** a estrutura real, os `AGENTS.md` existentes, as dependências/versões, a compatibilidade NestJS/Fastify e plugins, a presença ou ausência de Prisma e migrações, as credenciais disponíveis e a viabilidade documental do contexto transacional RLS foram verificados em modo somente leitura. A inspeção não autoriza instalar dependências, alterar arquivos, criar branches, commits ou executar implementação. A prova de integração Prisma + RLS deverá ser autorizada separadamente antes da fundação de persistência.
 
 ## 15. Riscos e condições de execução
 
@@ -216,7 +230,7 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | Auditoria incompleta ou exposição comercial | Registro atômico, classificação e filtragem anterior a contagens |
 | Divergência de cálculos SaaS | Não implementar proporcionalidade antes de DC-02; testes determinísticos |
 | Arquivos privados expostos | Autorização independente do RLS |
-| Incompatibilidade de versões | Inspeção DC-09 e prova autorizada de integração antes da fundação |
+| Incompatibilidade de versões | DC-09 concluída; prova autorizada de integração antes da fundação |
 | Perda de dados | Backups e restauração testada |
 
 Não há decisão arquitetural adicional identificada como bloqueante **para aprovação documental**, que foi confirmada pela equipe em 21/09/2026. Pendências comerciais, jurídicas e de especificação continuam bloqueantes para seus respectivos marcos de implementação ou produção.
