@@ -5,6 +5,8 @@ import {
 } from '@nestjs/platform-fastify';
 import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
+import { DatabaseConfig } from './../src/database/database-config.js';
+import { PrismaService } from './../src/database/prisma.service.js';
 
 describe('AppController (e2e)', () => {
   let app: NestFastifyApplication;
@@ -12,7 +14,12 @@ describe('AppController (e2e)', () => {
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(DatabaseConfig)
+      .useValue({ url: 'postgresql://korus_runtime:unused@localhost/test' })
+      .overrideProvider(PrismaService)
+      .useValue({ onModuleInit: vi.fn(), onModuleDestroy: vi.fn() })
+      .compile();
 
     app = moduleFixture.createNestApplication<NestFastifyApplication>(
       new FastifyAdapter(),

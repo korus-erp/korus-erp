@@ -1,167 +1,106 @@
-# Korus — Backend
+# Korus — backend
 
-Backend da API do Korus, um sistema SaaS multi-tenant para gerenciamento de lojas de celulares. Esta fundação fornece a aplicação HTTP NestJS com Fastify, configuração validada de porta, ciclo de vida da aplicação e o health check independente de persistência.
+API do Korus em NestJS 12 com Fastify, TypeScript (ES Modules), npm e Prisma 7.10.0 para PostgreSQL 18. A instalação local inspecionada usa NestJS 12.0.4, TypeScript 6.0.3, Node.js 24.15.0 e npm 11.12.1; consulte `package-lock.json` para as versões resolvidas. Ainda não há modelos oficiais, tabelas da aplicação, políticas RLS, autenticação ou módulos de negócio.
 
-Persistência, autenticação, autorização, RLS, módulos de negócio e integrações externas pertencem a outras etapas e ainda não estão implementados neste backend.
+## Pré-requisitos e instalação
 
-## Tecnologias
-
-- NestJS 12
-- Fastify
-- TypeScript
-- npm
-
-## Pré-requisitos
-
-- Node.js instalado e compatível com NestJS 12.
-- npm disponível no `PATH`.
-
-Não é necessário PostgreSQL, Prisma, Docker ou outro serviço externo para executar esta etapa.
-
-## Instalação
-
-No CMD do Windows, a partir da raiz do repositório:
+Node.js 24, npm e Docker com Docker Compose para o PostgreSQL 18 definido em `docker-compose.yaml`. Na raiz do repositório, prepare o `.env` do Compose a partir de `.env.example` **somente se ele ainda não existir**; preencha `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` localmente. Não use valores ilustrativos como senha. Em seguida, no CMD:
 
 ```bat
-cd /d C:\Users\Pichau\Desktop\LTD.2026.2.031\backend
-npm install
+if not exist .env copy .env.example .env
+docker compose up -d postgres
+docker compose ps postgres
+cd backend
+if not exist .env copy .env.example .env
+npm ci
+npm run prisma:generate
 ```
+
+O Compose publica a porta PostgreSQL somente em `127.0.0.1` e mantém os dados no volume `postgres_data`. `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` configuram a inicialização do contêiner e seu banco inicial; não são as credenciais da API nem da CLI Prisma. As identidades `korus_runtime` e `korus_migrator` são provisionadas separadamente, por intervenção administrativa. Alterar o `.env` do Compose não reprovisiona automaticamente um volume já inicializado. Não use a conta administrativa na API ou nas migrações.
 
 ## Configuração
 
-A aplicação lê a variável de ambiente `PORT`. Quando ela não é definida, usa a porta `3000`, apropriada para desenvolvimento.
+No CMD em `backend/`, copie `backend/.env.example` para `backend/.env` **somente se o arquivo local ainda não existir** (`if not exist .env copy .env.example .env`) e substitua os valores ilustrativos localmente. O arquivo é ignorado pelo Git. A API e a CLI Prisma leem explicitamente `backend/.env` quando ele existe, usando o parser nativo do Node.js 24. A API importa apenas `PORT` e `DATABASE_URL`; a CLI importa apenas `MIGRATION_DATABASE_URL` e `SHADOW_DATABASE_URL`. Variáveis já definidas no processo têm precedência; se o arquivo não existir, configure-as no ambiente de execução. O carregamento não imprime seus valores. Nunca copie URLs reais para o repositório.
+
+| Variável | Uso |
+| --- | --- |
+| `PORT` | Porta HTTP; padrão `3000`, aceita inteiros de 1 a 65535. |
+| `DATABASE_URL` | Somente API; usuário `korus_runtime`. |
+| `MIGRATION_DATABASE_URL` | Somente Prisma CLI; usuário `korus_migrator`. |
+| `SHADOW_DATABASE_URL` | Somente `prisma migrate dev`; banco sombra distinto, também com `korus_migrator`. |
+
+As URLs devem apontar para PostgreSQL e conter usuário, senha, host e banco; caracteres especiais da senha devem ser codificados na URL. A API rejeita URL ausente ou usuário diferente de `korus_runtime`; a configuração Prisma rejeita usuário diferente de `korus_migrator` nas URLs de migração e sombra, além de rejeitar o mesmo banco para migração e sombra. As mensagens de validação não imprimem as URLs. `DATABASE_URL` não aparece na configuração da CLI; `MIGRATION_DATABASE_URL` não é lida pela API. Configure valores reais somente no ambiente local, nunca na documentação ou nos logs.
+
+## Banco sombra no desenvolvimento
+
+O usuário `korus_migrator` não possui `CREATEDB`. O comando `migrate dev` precisa de um banco sombra dedicado. Um administrador do PostgreSQL deve executar, uma única vez, em uma sessão `psql` conectada ao banco `postgres`:
+
+```sql
+CREATE DATABASE korus_shadow OWNER korus_migrator;
+```
+
+Isso concede propriedade somente sobre `korus_shadow`, sem `CREATEDB`, superusuário ou `BYPASSRLS`. Não use `korus_dev` nem qualquer banco com dados importantes como sombra: o Prisma limpa o banco sombra ao executar `migrate dev`. Para abrir a sessão administrativa pelo Compose, a partir da raiz do repositório, execute `docker compose exec postgres sh` e, dentro do contêiner, `psql -U "$POSTGRES_USER" -d postgres`. Esse passo altera o cluster e deve ser feito pelo responsável pelo ambiente. O deploy usa `migrate deploy` e dispensa banco sombra.
+
+## Prisma e migrações
+
+Os scripts existentes devem ser executados em `backend/`. Os dois primeiros não alteram o banco; os dois últimos **alteram o banco apontado por `MIGRATION_DATABASE_URL`**:
 
 ```bat
-set "PORT=3000"
+npm run prisma:generate
+npm run prisma:migrate:status
+npm run prisma:migrate:dev -- --name nome_da_mudanca
+npm run prisma:migrate:deploy
 ```
 
-Somente números inteiros entre `1` e `65535` são aceitos. Valores vazios, não numéricos, fracionários ou fora desse intervalo fazem a inicialização falhar com mensagem clara e código de saída diferente de zero.
+`prisma:generate` gera o client em `src/generated/prisma` sem conectar ao banco. `npm run build` o gera novamente antes de compilar. `migrate:status` consulta o estado das migrações; verifique visualmente o banco selecionado antes de executar. `migrate:dev` cria e aplica migrações no banco de desenvolvimento e usa o banco sombra, que pode ser redefinido pelo Prisma. Execute-o somente após conferir as duas URLs e revisar o schema. No Prisma 7, execute `prisma:generate` depois de `migrate:dev` quando gerar novo modelo. `migrate:deploy` aplica somente migrações versionadas, com credencial de migração, no ambiente escolhido. Não use `prisma db push` para evoluir o schema.
 
-O arquivo `.env.example` contém apenas a referência da variável necessária nesta etapa:
+`prisma/migrations/migration_lock.toml` prepara o histórico versionado. Não há migração SQL **oficial** nesta issue porque o schema ainda não contém modelos. A primeira migração deve ser criada e revisada na issue que introduzir o primeiro modelo real; não crie tabela fictícia ou migração vazia no histórico oficial. Migrações serão testadas antes em PostgreSQL descartável.
 
-```env
-PORT=3000
-```
-
-`.env.example` não é carregado automaticamente. O backend ainda não implementa leitura de arquivos `.env`; defina `PORT` no ambiente do processo, no shell ou no mecanismo de configuração da execução. Arquivos `.env` locais são ignorados pelo Git e não devem conter valores versionados.
-
-## Execução
-
-### Desenvolvimento
-
-```bat
-npm run start
-```
-
-Para recompilar automaticamente durante alterações:
+## Execução e ciclo de vida
 
 ```bat
 npm run start:dev
-```
-
-### Produção
-
-```bat
 npm run build
 npm run start:prod
 ```
 
-Defina `PORT` antes de iniciar o processo quando precisar de uma porta diferente de `3000`.
+O bootstrap usa `FastifyAdapter` e `enableShutdownHooks()` do NestJS. O módulo de banco mantém um pool `pg` e um Prisma Client privados, conecta durante a inicialização e desconecta e fecha o pool no encerramento. Falha de conexão ou de escuta interrompe a inicialização, fecha a aplicação e define código de saída `1`. Porta ocupada tem mensagem específica; outras falhas recebem mensagem genérica para evitar expor detalhes internos. `Ctrl+C` aciona o encerramento gracioso.
 
-## Endpoints disponíveis
+`npm run start` também inicia a API sem modo de observação; `start:prod` pressupõe um build prévio. Em outro CMD, consulte `curl -i http://127.0.0.1:3000/` e `curl -i http://127.0.0.1:3000/health` (ajuste a porta se `PORT` for diferente).
 
-| Método | Rota | Resposta |
-|---|---|---|
-| `GET` | `/` | `Hello World!` |
-| `GET` | `/health` | `{ "status": "ok" }` |
+`GET /` responde `Hello World!`. `GET /health` responde `{"status":"ok"}` e não consulta tabelas. O módulo de banco tenta conectar durante a inicialização, mas HTTP 200 nesses endpoints **não comprova uma consulta real ao PostgreSQL**, permissões de tabela nem isolamento RLS. O client não é exportado pelo módulo de infraestrutura a módulos operacionais; o acesso futuro a dados de tenant deverá ocorrer por componentes controlados, com contexto RLS na mesma transação e conexão das consultas. Esta issue não comprova esse fluxo.
 
-O endpoint `/health` não consulta banco de dados nem depende de integrações externas.
+## Verificação segura, sem alterar o banco
 
-## Testes e verificações
+Em `backend/`:
 
 ```bat
+npm run prisma:generate
 npm test
 npm run test:e2e
 npm run lint
 npm run build
 ```
 
-O teste E2E valida as rotas `/` e `/health`. Os testes unitários cobrem a validação da porta e o ciclo de inicialização.
+Os testes unitários usam mocks para o ciclo de vida. Os testes HTTP substituem o provider de banco; nenhum deles conecta ao PostgreSQL. Para testar manualmente o servidor com `DATABASE_URL` de runtime válido, execute `npm run start` e consulte os endpoints indicados acima. HTTP 200 não demonstra consulta SQL real. `npm run prisma:migrate:status` é uma consulta de estado, mas exige a URL do migrator e conexão ao banco selecionado.
 
-## Validação manual no CMD
+## Validação em bancos descartáveis e privilégios
 
-Inicie o backend em uma porta definida:
+A prova da Issue 03 usou `korus_prisma_verify`, `korus_prisma_verify_shadow` e `korus_prisma_verify_deploy`, previamente provisionados. Uma migração de prova localizada somente em `node_modules/.cache/korus-prisma-verify/` foi aplicada com `migrate dev` no primeiro banco, usando o segundo como sombra, e com `migrate deploy` no terceiro. Esse diretório é temporário e ignorado pelo Git; **não** integra `prisma/schema.prisma` nem o histórico oficial `prisma/migrations/`. Após sua remoção, os comandos dessa prova deixam de estar disponíveis. A primeira migração oficial permanece condicionada a um modelo aprovado.
 
-```bat
-set "PORT=3100"
-npm run start
-```
+Nos dois bancos de prova, a tabela da migração pertence a `korus_migrator`. O runtime não possui `CREATE`, `SUPERUSER` ou `BYPASSRLS`. Em `korus_prisma_verify`, foram configurados privilégios padrão de `SELECT`/`INSERT` para novas tabelas e `USAGE` para novas sequências criadas por `korus_migrator` em `public`; a tabela de prova, já existente, recebeu `SELECT`/`INSERT` explicitamente. Um login real de `korus_runtime` conseguiu executar `INSERT` e `SELECT` durante o teste com uma tabela auxiliar `SERIAL`. O `ROLLBACK` foi confirmado, a tabela auxiliar foi removida e a tabela de prova e o histórico da migração permaneceram intactos. O banco `korus_prisma_verify_deploy` não recebeu essas concessões no teste final de permissões.
 
-Em outro CMD, consulte as rotas:
+`ALTER DEFAULT PRIVILEGES` vale por banco, identidade que cria o objeto e schema, e **não** concede privilégios retroativamente a tabelas já criadas. O diagnóstico de `korus_dev` encontrou privilégios padrão mais amplos para objetos futuros criados por `korus_migrator` em `public`: `SELECT`, `INSERT`, `UPDATE` e `DELETE` em tabelas; `USAGE` e `SELECT` em sequências. **Essa configuração precisa de revisão e aprovação da política de acesso por modelo antes da criação de tabelas sensíveis.** A prova de permissões verifica ACLs e operações SQL com o runtime, mas não valida políticas RLS, contexto de tenant ou isolamento entre empresas. Não conceda ownership, `CREATE` ou `BYPASSRLS` ao runtime; os testes de RLS pertencem à Issue 06.
 
-```bat
-curl http://localhost:3100/
-curl http://localhost:3100/health
-```
+Antes de uma migração oficial, verifique `MIGRATION_DATABASE_URL`, o estado com `npm run prisma:migrate:status` e o SQL versionado. Teste primeiro em bancos descartáveis; aplique no destino autorizado somente após revisão. Não execute migrações ou resets em `korus_dev` nesta Issue 03.
 
-Resultados esperados:
+## Solução de problemas
 
-```text
-Hello World!
-```
+- **`.env` ausente ou incompleto:** a API exige `DATABASE_URL`; a CLI exige `MIGRATION_DATABASE_URL` ao conectar. Confira se o arquivo está em `backend/` ou se as variáveis foram definidas no processo. O `.env` do Compose, na raiz, tem outra finalidade.
+- **Credenciais inválidas:** confirme separadamente usuário, senha codificada na URL e banco. A API deve usar `korus_runtime`; a CLI, `korus_migrator`. Não publique a URL para diagnosticar o erro.
+- **Banco indisponível:** confira `docker compose ps postgres` na raiz, host/porta, banco existente e acesso TCP. O processo da API falha ao iniciar se não conseguir conectar.
+- **Permissão insuficiente:** `korus_runtime` não pode criar objetos e, sem concessão explícita, pode não conseguir consultar ou inserir nas tabelas. Verifique privilégios efetivos de schema, tabela e sequência no banco correto; não troque a API para a conta do migrator. Permissões futuras não corrigem objetos já existentes.
 
-```json
-{ "status": "ok" }
-```
+## Alertas de dependências
 
-Para verificar o padrão de desenvolvimento, remova a variável no CMD e inicie novamente:
-
-```bat
-set "PORT="
-npm run start
-```
-
-Para verificar a rejeição de uma configuração inválida:
-
-```bat
-set "PORT=abc"
-npm run start
-```
-
-O processo deve terminar com código `1` e informar que `PORT` deve ser um inteiro entre `1` e `65535`.
-
-Para verificar conflito de porta, mantenha uma instância executando e inicie outra com o mesmo valor de `PORT`. A segunda instância deve terminar com código `1`, informar que a porta está em uso e liberar os recursos da aplicação criada durante a tentativa.
-
-## Ciclo de vida
-
-- O bootstrap usa `FastifyAdapter` por meio do NestJS.
-- `enableShutdownHooks()` habilita o encerramento gracioso pelos sinais suportados pelo NestJS.
-- Ao pressionar `Ctrl+C`, o servidor deixa de aceitar novas conexões e o NestJS encerra a aplicação.
-- Se a criação ou a escuta falhar, o bootstrap tenta fechar a aplicação antes de definir `process.exitCode = 1`.
-- Conflitos `EADDRINUSE` recebem mensagem específica; outras falhas de inicialização recebem mensagem genérica para não expor detalhes internos.
-
-## Organização atual
-
-```text
-src/
-├── app.module.ts             # composição do módulo raiz
-├── app.controller.ts         # GET /
-├── app.service.ts            # comportamento da rota raiz
-├── health.controller.ts      # GET /health
-├── config/app-config.ts      # leitura e validação de PORT
-├── bootstrap.ts              # criação, hooks e falhas de inicialização
-└── main.ts                   # ponto de entrada
-```
-
-As responsabilidades são representadas por classes e providers do NestJS. A aplicação mantém regras HTTP nos controllers, configuração em sua classe própria e o ciclo de vida no bootstrap. Não há módulos de negócio ou infraestrutura de persistência nesta etapa.
-
-## Fora do escopo desta etapa
-
-Ainda não fazem parte deste backend:
-
-- PostgreSQL, Prisma, migrações ou RLS;
-- autenticação, sessões ou autorização;
-- módulos de empresas, usuários, auditoria ou operações de loja;
-- Docker, observabilidade e integrações externas;
-- carregamento automático de arquivos `.env`;
-- documentação operacional de produção além da validação básica descrita acima.
+O `npm audit` consultado nesta issue reportou 9 entradas: 6 altas, 1 moderada e 2 baixas. `prisma@7.10.0` traz `deepmerge-ts` via `@prisma/config` e `mysql2` via CLI; os avisos incluem exaustão de pilha em merge recursivo e problemas no protocolo MySQL. A API usa PostgreSQL, não MySQL, mas as dependências permanecem no pacote de desenvolvimento e os alertas continuam abertos. `@nestjs/mau` também traz alertas transitivos em `undici`/`tmp`. O relatório automático sugere Prisma 6.19.3, o que contraria a versão 7 aprovada e não foi aplicado. Reavaliar versões corrigidas compatíveis e a exposição real da CLI em tarefa própria; não considerar vulnerabilidades resolvidas. Não executar `npm audit fix --force` sem decisão da equipe.
