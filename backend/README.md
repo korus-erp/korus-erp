@@ -2,21 +2,159 @@
 
 API do Korus em NestJS 12 com Fastify, TypeScript (ES Modules), npm e Prisma 7.10.0 para PostgreSQL 18. A instalação local inspecionada usa NestJS 12.0.4, TypeScript 6.0.3, Node.js 24.15.0 e npm 11.12.1; consulte `package-lock.json` para as versões resolvidas. Ainda não há modelos oficiais, tabelas da aplicação, políticas RLS, autenticação ou módulos de negócio.
 
-## Pré-requisitos e instalação
+## Instalação do zero
 
-Node.js 24, npm e Docker com Docker Compose para o PostgreSQL 18 definido em `docker-compose.yaml`. Na raiz do repositório, prepare o `.env` do Compose a partir de `.env.example` **somente se ele ainda não existir**; preencha `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` localmente. Não use valores ilustrativos como senha. Em seguida, no CMD:
+### Pré-requisitos e clone
+
+Use Node.js 24, npm, Git, Docker e Docker Compose. O serviço usa a imagem PostgreSQL 18 declarada em `docker-compose.yaml`. As versões resolvidas do backend estão em `backend/package-lock.json` (NestJS 12.0.4, Fastify 12.0.4, Prisma 7.10.0 e TypeScript 6.0.3).
+
+No Windows CMD:
 
 ```bat
+git clone <URL_DO_REPOSITORIO> korus
+cd /d %CD%\korus
 if not exist .env copy .env.example .env
+```
+
+No Linux/macOS:
+
+```sh
+git clone <URL_DO_REPOSITORIO> korus
+cd korus
+cp -n .env.example .env
+```
+
+Edite o `.env` da raiz e substitua os valores ilustrativos de `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` e `POSTGRES_PORT`. Esse arquivo pertence exclusivamente ao Docker Compose. O Compose cria um único usuário administrativo e um único banco durante a primeira inicialização de um volume vazio; ele não cria `korus_runtime`, `korus_migrator` ou o banco sombra. Não altere nem reprovisione um volume existente para aplicar essa preparação.
+
+### Iniciar o PostgreSQL
+
+Windows CMD:
+
+```bat
 docker compose up -d postgres
 docker compose ps postgres
-cd backend
+```
+
+Linux/macOS:
+
+```sh
+docker compose up -d postgres
+docker compose ps postgres
+```
+
+A porta é publicada somente em `127.0.0.1` e os dados ficam no volume `postgres_data`. Aguarde o estado `healthy` antes de continuar.
+
+### Provisionamento inicial das identidades
+
+Não há script de provisionamento versionado neste repositório. Em uma instalação nova, um administrador deve criar as duas identidades e o banco sombra. O procedimento abaixo não concede `SUPERUSER`, `CREATEDB`, `CREATE` ou `BYPASSRLS` ao runtime; `psql` solicitará cada senha sem registrá-la no comando.
+
+Uma automação futura deve executar esse mesmo bootstrap administrativo somente após receber uma política de privilégios aprovada, exigir um destino explicitamente novo e falhar quando as identidades ou o banco sombra já existirem. Ela não deve ler senhas do repositório, reprovisionar volumes ou aplicar privilégios padrão de tabelas sem decisão por modelo. Nesta issue, o procedimento interativo é a alternativa reproduzível e auditável.
+
+Abra uma sessão administrativa no Windows CMD:
+
+```bat
+docker compose exec -it postgres psql -U korus_local_admin -d korus_dev
+```
+
+Ou no Linux/macOS:
+
+```sh
+docker compose exec -it postgres psql -U korus_local_admin -d korus_dev
+```
+
+Na sessão `psql`, execute somente em uma instalação nova:
+
+```sql
+CREATE ROLE korus_migrator LOGIN NOSUPERUSER NOCREATEDB NOBYPASSRLS;
+\password korus_migrator
+CREATE ROLE korus_runtime LOGIN NOSUPERUSER NOCREATEDB NOBYPASSRLS;
+\password korus_runtime
+CREATE DATABASE korus_shadow OWNER korus_migrator;
+GRANT CONNECT ON DATABASE korus_dev TO korus_migrator;
+GRANT CREATE, USAGE ON SCHEMA public TO korus_migrator;
+GRANT CONNECT ON DATABASE korus_dev TO korus_runtime;
+GRANT USAGE ON SCHEMA public TO korus_runtime;
+REVOKE CREATE ON DATABASE korus_dev FROM korus_runtime;
+REVOKE CREATE ON SCHEMA public FROM korus_runtime;
+```
+
+O migrator precisa criar e possuir objetos no `korus_dev`; o runtime precisa somente conectar e usar o schema nesta etapa, pois o schema oficial ainda não possui modelos. As concessões padrão de `SELECT`/`INSERT` em tabelas e de sequência não são aplicadas automaticamente: a política definitiva por modelo ainda precisa ser aprovada. Não copie os privilégios amplos atualmente observados em `korus_dev` para uma instalação nova sem essa decisão.
+
+Valide os atributos das identidades, sem exibir senhas:
+
+```sql
+SELECT rolname, rolsuper, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname IN ('korus_runtime', 'korus_migrator');
+```
+
+Saia com `\q`. Se qualquer identidade ou banco já existir, pare e revise o estado; não use `DROP ROLE`, `DROP DATABASE` ou comandos de reprovisionamento automático.
+
+### Configurar o backend e instalar dependências
+
+No Windows CMD, a partir de `backend`:
+
+```bat
+cd /d %CD%\backend
 if not exist .env copy .env.example .env
 npm ci
 npm run prisma:generate
 ```
 
-O Compose publica a porta PostgreSQL somente em `127.0.0.1` e mantém os dados no volume `postgres_data`. `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB` configuram a inicialização do contêiner e seu banco inicial; não são as credenciais da API nem da CLI Prisma. As identidades `korus_runtime` e `korus_migrator` são provisionadas separadamente, por intervenção administrativa. Alterar o `.env` do Compose não reprovisiona automaticamente um volume já inicializado. Não use a conta administrativa na API ou nas migrações.
+No Linux/macOS:
+
+```sh
+cd backend
+cp -n .env.example .env
+npm ci
+npm run prisma:generate
+```
+
+Preencha `backend/.env` localmente. Esse arquivo pertence à API e à CLI Prisma e é ignorado pelo Git. `DATABASE_URL` deve usar `korus_runtime`; `MIGRATION_DATABASE_URL` deve usar `korus_migrator`; `SHADOW_DATABASE_URL` deve apontar para `korus_shadow`, separado do banco principal. `PORT` usa `3000` por padrão. O carregamento preserva variáveis já definidas no processo e não imprime os valores.
+
+`prisma generate` usa somente `backend/prisma/schema.prisma` e não precisa de conexão com PostgreSQL. O schema oficial ainda não possui modelos e `backend/prisma/migrations/` contém somente `migration_lock.toml`; a migração fictícia usada nos testes fica em `node_modules/.cache/korus-prisma-verify/`, não deve ser reproduzida nem versionada.
+
+### Iniciar e validar
+
+Windows CMD:
+
+```bat
+npm run start:dev
+```
+
+Linux/macOS:
+
+```sh
+npm run start:dev
+```
+
+Em outro terminal, valide a API:
+
+```text
+GET http://127.0.0.1:3000/
+GET http://127.0.0.1:3000/health
+```
+
+Os dois endpoints devem responder HTTP 200. Para confirmar uma conexão real com o PostgreSQL usando o runtime, execute no diretório raiz, informando a senha quando solicitada:
+
+```bat
+docker compose exec -it postgres psql -h 127.0.0.1 -U korus_runtime -W -d korus_dev -c "SELECT current_database(), current_user;"
+```
+
+O mesmo comando funciona no Linux/macOS. HTTP 200 não comprova uma consulta SQL; `/health` é independente de tabelas.
+
+### Migrações seguras
+
+`npm run prisma:migrate:status` apenas consulta o histórico e exige a URL do migrator. `npm run prisma:migrate:dev -- --name nome_da_mudanca` cria e aplica migrações no banco de desenvolvimento e usa o banco sombra, que pode ser redefinido. Execute primeiro em um banco descartável e somente quando houver um modelo aprovado. `npm run prisma:migrate:deploy` aplica migrações já versionadas no destino escolhido e não usa banco sombra. Não use `prisma db push` ou `prisma migrate reset` para evoluir o schema.
+
+Ainda não existe migração SQL oficial nesta issue. A primeira migração real deve ser criada na issue que introduzir o primeiro modelo e testada antes em banco descartável. Não execute migrações em `korus_dev` sem revisar o SQL e as permissões do modelo.
+
+### Problemas comuns
+
+- **Compose não inicia:** confira o `.env` da raiz, `docker compose ps postgres` e se a porta configurada está livre. Um volume existente mantém as credenciais originais de sua primeira inicialização.
+- **`.env` ausente:** crie separadamente o `.env` da raiz e `backend/.env`; o primeiro é do Compose e o segundo é da API/CLI.
+- **Credencial inválida:** confirme o papel correspondente sem imprimir a URL. A API usa `korus_runtime`; migrações usam `korus_migrator`.
+- **Banco sombra indisponível:** confirme que `korus_shadow` existe, pertence a `korus_migrator` e não é o mesmo banco de `MIGRATION_DATABASE_URL`.
+- **Permissão insuficiente:** não troque a API para o migrator. Verifique `CONNECT`, `USAGE`, `CREATE` e ACLs no banco correto; privilégios padrão precisam de aprovação por modelo.
+- **Porta HTTP ocupada:** altere `PORT` em `backend/.env` ou no ambiente do processo e reinicie a API.
 
 ## Configuração
 
