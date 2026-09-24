@@ -7,5 +7,6 @@ import { PrismaService } from './prisma.service.js';
     { provide: DatabaseConfig, useFactory: () => new DatabaseConfig() },
     PrismaService,
   ],
+  exports: [PrismaService],
 })
 export class DatabaseModule {}
