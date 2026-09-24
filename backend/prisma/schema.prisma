@@ -8,3 +8,37 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum EmpresaStatus {
+  ATIVA
+  BLOQUEADA
+
+  @@map("empresa_status")
+}
+
+model Empresa {
+  id        String        @id @default(uuid()) @db.Uuid
+  status    EmpresaStatus @default(ATIVA)
+  filiais   Filial[]
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("empresas")
+}
+
+model Filial {
+  id        String   @id @default(uuid()) @db.Uuid
+  empresaId String   @map("empresa_id") @db.Uuid
+  nome      String
+  cnpj      String   @unique @db.Char(14)
+  endereco  String
+  contato   String
+  ativa     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([id, empresaId])
+  @@index([empresaId, ativa])
+  @@map("filiais")
+}

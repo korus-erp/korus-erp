@@ -16,3 +16,13 @@ import * as Prisma from './internal/prismaNamespaceBrowser.js';
 export { Prisma };
 export * as $Enums from './enums.js';
 export * from './enums.js';
+/**
+ * Model Empresa
+ *
+ */
+export type Empresa = Prisma.EmpresaModel;
+/**
+ * Model Filial
+ *
+ */
+export type Filial = Prisma.FilialModel;
