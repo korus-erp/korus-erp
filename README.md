@@ -66,7 +66,7 @@ Desenvolver uma plataforma de gestão de produtos para lojas de acessórios de c
 ```text
 .
 ├── .github/
-│   ├── AIP-LTD.md
+│   ├── AIP.md
 │   ├── ISSUE_TEMPLATE/
 │   └── pull_request_template.md
 ├── docs/
@@ -81,7 +81,7 @@ Desenvolver uma plataforma de gestão de produtos para lojas de acessórios de c
 - **README.md:** apresentação do projeto.
 - **docs/SSD.md:** especificação oficial do sistema.
 - **.github/:** não altere nenhum arquivo desta pasta, sob o risco de perder a nota da Sprint.
-- **.github/AIP-LTD.md:** protocolo de desenvolvimento com IA.
+- **.github/AIP.md:** protocolo de desenvolvimento com IA.
 - **src/:** código-fonte da aplicação.
 
 ---

@@ -16,7 +16,7 @@ Consulte as fontes conforme sua função:
 3. `super-admin-especificacao.md`: requisitos funcionais específicos do Super Admin.
 4. `super-admin-especificacao-telas-v1.md`: delimitação da primeira entrega; a versão 1.0, datada de 09/09/2026, restringe o que pode ser implementado agora.
 5. `AGENTS.md`: instruções operacionais permanentes para agentes de IA.
-6. `.github/AIP-LTD.md`: protocolo acadêmico de desenvolvimento com IA.
+6. `.github/AIP.md`: protocolo acadêmico de desenvolvimento com IA.
 
 - Use documentação ampla para orientar a evolução futura, nunca para antecipar item adiado pela especificação de telas v1.0.
 - Em caso de contradição, não escolha uma interpretação silenciosamente: identifique os trechos conflitantes e peça decisão ao responsável.
@@ -26,7 +26,7 @@ Consulte as fontes conforme sua função:
 ### Estado documental verificado em 16/09/2026
 
 - `docs/SSD.md` não está presente. Existe `docs/SDD.md`, ainda como modelo não preenchido; use-o apenas como contexto disponível, não como substituição silenciosa do documento oficial ausente.
-- `.github/AIP-LTD.md` não está presente. Existe `.github/AIP.md` (AIP v1.1); respeite esse protocolo disponível e registre a divergência de nome quando ela for relevante.
+- `.github/AIP.md` está presente como AIP v1.1; respeite esse protocolo disponível.
 - `super-admin-especificacao.md` e `super-admin-especificacao-telas-v1.md` não estão presentes no repositório. O escopo operacional abaixo registra somente as regras fornecidas para a criação deste manual; não deduza detalhes adicionais.
 
 ## 3. Escopo atual: primeira entrega do Super Admin
@@ -34,7 +34,7 @@ Consulte as fontes conforme sua função:
 Implemente apenas capacidades explicitamente solicitadas dentro destes grupos:
 
 - **Dashboard:** empresas ativas e bloqueadas; usuários habilitados; cadastros no período; convites pendentes e expirados; últimas ações administrativas. Exiba contratantes inadimplentes somente quando existir fonte de dados válida e regra confirmada.
-- **Empresas:** listagem com hierarquia expansível; pesquisa e filtros; cadastro, detalhamento e edição cadastral; vínculo entre principal e franquias; bloqueio e desbloqueio; gestão do convite do administrador.
+- **Empresas:** listagem com hierarquia expansível; pesquisa e filtros; cadastro, detalhamento e edição cadastral; vínculo entre empresa e filiais; bloqueio e desbloqueio; gestão do convite do administrador.
 - **Usuários:** listagem, cadastro, detalhamento, edição, bloqueio individual, convites e solicitação de redefinição de senha.
 - **Auditoria:** registro de ações administrativas, responsável, data e hora, entidade afetada, valores anteriores e novos quando aplicável, pesquisa e filtros.
 - **Funcionalidades compartilhadas:** navegação, formulários, validações, tabelas, paginação, pesquisa e filtros, estados de carregamento e erro, feedback de operações e confirmação de ações sensíveis.
@@ -48,20 +48,21 @@ Não crie telas, abas, endpoints, tabelas, serviços, modelos nem interfaces vaz
 - painel operacional das lojas, estoque ou vendas;
 - gestão dos funcionários internos;
 - exclusão definitiva de empresas ou usuários;
-- transferência de franquias ou usuários;
+- transferência de filiais entre empresas;
 - matriz completa de permissões.
 
 Só inclua qualquer item dessa lista mediante autorização explícita e atualização coerente do escopo aplicável.
 
 ## 5. Regras de negócio
 
-### Hierarquia empresarial
+### Empresas e filiais
 
-- Modele somente os tipos `Principal`, `Franquia` e `Independente`.
-- Limite a hierarquia a dois níveis: uma Principal pode possuir várias Franquias; uma Franquia não pode possuir Franquias.
-- Permita que uma Independente exista sem Principal.
-- Trate a Principal como entidade administrativa e não a contabilize como loja operacional.
-- Valide no backend o tipo e os vínculos permitidos, inclusive em alterações cadastrais.
+- Trate a Empresa como unidade de isolamento multi-tenant.
+- Toda Empresa deve possuir uma ou mais Filiais, e a primeira Filial deve ser criada automaticamente junto com a Empresa.
+- Permita que o administrador da Empresa atue sobre as Filiais da própria Empresa conforme os requisitos e a matriz de permissões.
+- Vincule cada usuário operacional a exatamente uma Filial por vez.
+- Não crie perfil separado de administrador de Filial.
+- Valide no backend os vínculos entre Empresa, Filial e usuários, inclusive em alterações cadastrais.
 
 ### Multi-tenancy e acesso
 
@@ -72,10 +73,10 @@ Só inclua qualquer item dessa lista mediante autorização explícita e atualiz
 ### Bloqueios
 
 - Trate bloqueio e desbloqueio como operações manuais, explícitas, justificadas e auditadas.
-- Ao bloquear uma Principal, impeça o acesso das Franquias vinculadas sem apagar os bloqueios próprios delas.
-- Ao desbloquear uma Principal, restaure apenas o efeito herdado; preserve bloqueios individuais das Franquias.
+- Ao bloquear uma Empresa, impeça o acesso dos seus usuários.
+- Ao desbloquear uma Empresa, preserve o estado ativo ou inativo de cada Filial.
 - Ao bloquear um usuário, não altere o acesso de outros usuários.
-- Distinga no modelo e nas respostas o bloqueio próprio do bloqueio herdado.
+- Distinga bloqueio de Empresa, bloqueio de usuário e inativação de Filial.
 
 ### Inadimplência
 
@@ -170,7 +171,7 @@ Priorize testes nos seguintes pontos quando relacionados à alteração:
 - formato, validação e unicidade de CNPJ;
 - tipos e limites da hierarquia empresarial;
 - isolamento de dados entre empresas;
-- bloqueios herdados da Principal e bloqueios próprios de Franquias;
+- bloqueio de empresas e inativação de filiais;
 - bloqueio individual de usuários;
 - estados, transições e segurança de convites;
 - integridade e confidencialidade da auditoria;
@@ -185,7 +186,7 @@ Priorize testes nos seguintes pontos quando relacionados à alteração:
 
 - Preserve a estrutura acadêmica obrigatória do LTD.
 - Não modifique nenhum arquivo em `.github/`.
-- Respeite o protocolo disponível em `.github/AIP.md` e, quando disponibilizado, o documento normativo `.github/AIP-LTD.md`.
+- Respeite o protocolo disponível em `.github/AIP.md`.
 - Não altere `README.md` ou a especificação oficial salvo quando uma tarefa autorizar explicitamente essa documentação.
 - Mantenha todo código-fonte em `src/` após a equipe resolver a divergência da estrutura atual.
 - Não crie arquivos, abstrações, endpoints, tabelas ou documentação sem necessidade para a tarefa.

@@ -1,6 +1,6 @@
 # Korus — backend
 
-API do Korus em NestJS 12 com Fastify, TypeScript (ES Modules), npm e Prisma 7.10.0 para PostgreSQL 18. A instalação local inspecionada usa NestJS 12.0.4, TypeScript 6.0.3, Node.js 24.15.0 e npm 11.12.1; consulte `package-lock.json` para as versões resolvidas. Ainda não há modelos oficiais, tabelas da aplicação, políticas RLS, autenticação ou módulos de negócio.
+API do Korus em NestJS 12 com Fastify, TypeScript (ES Modules), npm e Prisma 7.10.0 para PostgreSQL 18. A instalação local inspecionada usa NestJS 12.0.4, TypeScript 6.0.3, Node.js 24.15.0 e npm 11.12.1; consulte `package-lock.json` para as versões resolvidas. O schema oficial já contém os modelos `Empresa` e `Filial`, com migration versionada e criação atômica da empresa com sua primeira filial. Políticas RLS, autenticação e os demais módulos de negócio ainda não estão implementados.
 
 ## Instalação do zero
 
@@ -78,7 +78,7 @@ REVOKE CREATE ON DATABASE korus_dev FROM korus_runtime;
 REVOKE CREATE ON SCHEMA public FROM korus_runtime;
 ```
 
-O migrator precisa criar e possuir objetos no `korus_dev`; o runtime precisa somente conectar e usar o schema nesta etapa, pois o schema oficial ainda não possui modelos. As concessões padrão de `SELECT`/`INSERT` em tabelas e de sequência não são aplicadas automaticamente: a política definitiva por modelo ainda precisa ser aprovada. Não copie os privilégios amplos atualmente observados em `korus_dev` para uma instalação nova sem essa decisão.
+O migrator precisa criar e possuir objetos no `korus_dev`; o runtime precisa somente conectar e usar o schema. A migration oficial de empresas e filiais concede explicitamente `SELECT` e `INSERT` nessas tabelas ao runtime. Concessões padrão para objetos futuros não são aplicadas automaticamente: a política definitiva de cada novo modelo ainda precisa ser aprovada. Não copie privilégios amplos observados em `korus_dev` para uma instalação nova sem essa decisão.
 
 Valide os atributos das identidades, sem exibir senhas:
 
@@ -110,7 +110,7 @@ npm run prisma:generate
 
 Preencha `backend/.env` localmente. Esse arquivo pertence à API e à CLI Prisma e é ignorado pelo Git. `DATABASE_URL` deve usar `korus_runtime`; `MIGRATION_DATABASE_URL` deve usar `korus_migrator`; `SHADOW_DATABASE_URL` deve apontar para `korus_shadow`, separado do banco principal. `PORT` usa `3000` por padrão. O carregamento preserva variáveis já definidas no processo e não imprime os valores.
 
-`prisma generate` usa somente `backend/prisma/schema.prisma` e não precisa de conexão com PostgreSQL. O schema oficial ainda não possui modelos e `backend/prisma/migrations/` contém somente `migration_lock.toml`; a migração fictícia usada nos testes fica em `node_modules/.cache/korus-prisma-verify/`, não deve ser reproduzida nem versionada.
+`prisma generate` usa somente `backend/prisma/schema.prisma` e não precisa de conexão com PostgreSQL. O schema oficial contém os modelos `Empresa` e `Filial`, e `backend/prisma/migrations/` contém a migration versionada `20260924024406_create_empresas_filiais`, além de `migration_lock.toml`.
 
 ### Iniciar e validar
 
@@ -145,7 +145,7 @@ O mesmo comando funciona no Linux/macOS. HTTP 200 não comprova uma consulta SQL
 
 `npm run prisma:migrate:status` apenas consulta o histórico e exige a URL do migrator. `npm run prisma:migrate:dev -- --name nome_da_mudanca` cria e aplica migrações no banco de desenvolvimento e usa o banco sombra, que pode ser redefinido. Execute primeiro em um banco descartável e somente quando houver um modelo aprovado. `npm run prisma:migrate:deploy` aplica migrações já versionadas no destino escolhido e não usa banco sombra. Não use `prisma db push` ou `prisma migrate reset` para evoluir o schema.
 
-Ainda não existe migração SQL oficial nesta issue. A primeira migração real deve ser criada na issue que introduzir o primeiro modelo e testada antes em banco descartável. Não execute migrações em `korus_dev` sem revisar o SQL e as permissões do modelo.
+A migration SQL oficial `20260924024406_create_empresas_filiais` introduz os primeiros modelos do sistema. Teste migrations primeiro em banco descartável e não as execute em `korus_dev` sem revisar o SQL, as permissões e o destino configurado.
 
 ### Problemas comuns
 
@@ -192,7 +192,7 @@ npm run prisma:migrate:deploy
 
 `prisma:generate` gera o client em `src/generated/prisma` sem conectar ao banco. `npm run build` o gera novamente antes de compilar. `migrate:status` consulta o estado das migrações; verifique visualmente o banco selecionado antes de executar. `migrate:dev` cria e aplica migrações no banco de desenvolvimento e usa o banco sombra, que pode ser redefinido pelo Prisma. Execute-o somente após conferir as duas URLs e revisar o schema. No Prisma 7, execute `prisma:generate` depois de `migrate:dev` quando gerar novo modelo. `migrate:deploy` aplica somente migrações versionadas, com credencial de migração, no ambiente escolhido. Não use `prisma db push` para evoluir o schema.
 
-`prisma/migrations/migration_lock.toml` prepara o histórico versionado. Não há migração SQL **oficial** nesta issue porque o schema ainda não contém modelos. A primeira migração deve ser criada e revisada na issue que introduzir o primeiro modelo real; não crie tabela fictícia ou migração vazia no histórico oficial. Migrações serão testadas antes em PostgreSQL descartável.
+`prisma/migrations/migration_lock.toml` registra o provedor do histórico versionado. A migration oficial `20260924024406_create_empresas_filiais/migration.sql` cria as tabelas `empresas` e `filiais`, suas restrições e a proteção da última filial ativa. Novas migrations devem ser revisadas e testadas em PostgreSQL descartável antes de qualquer destino autorizado.
 
 ## Execução e ciclo de vida
 
@@ -224,13 +224,13 @@ Os testes unitários usam mocks para o ciclo de vida. Os testes HTTP substituem 
 
 ## Validação em bancos descartáveis e privilégios
 
-A prova da Issue 03 usou `korus_prisma_verify`, `korus_prisma_verify_shadow` e `korus_prisma_verify_deploy`, previamente provisionados. Uma migração de prova localizada somente em `node_modules/.cache/korus-prisma-verify/` foi aplicada com `migrate dev` no primeiro banco, usando o segundo como sombra, e com `migrate deploy` no terceiro. Esse diretório é temporário e ignorado pelo Git; **não** integra `prisma/schema.prisma` nem o histórico oficial `prisma/migrations/`. Após sua remoção, os comandos dessa prova deixam de estar disponíveis. A primeira migração oficial permanece condicionada a um modelo aprovado.
+A prova da Issue 03 usou `korus_prisma_verify`, `korus_prisma_verify_shadow` e `korus_prisma_verify_deploy`, previamente provisionados. Uma migração de prova localizada somente em `node_modules/.cache/korus-prisma-verify/` foi aplicada com `migrate dev` no primeiro banco, usando o segundo como sombra, e com `migrate deploy` no terceiro. Esse diretório é temporário e ignorado pelo Git; **não** integra `prisma/schema.prisma` nem o histórico oficial `prisma/migrations/`. A migration oficial atual de empresas e filiais é independente daquela prova temporária.
 
 Nos dois bancos de prova, a tabela da migração pertence a `korus_migrator`. O runtime não possui `CREATE`, `SUPERUSER` ou `BYPASSRLS`. Em `korus_prisma_verify`, foram configurados privilégios padrão de `SELECT`/`INSERT` para novas tabelas e `USAGE` para novas sequências criadas por `korus_migrator` em `public`; a tabela de prova, já existente, recebeu `SELECT`/`INSERT` explicitamente. Um login real de `korus_runtime` conseguiu executar `INSERT` e `SELECT` durante o teste com uma tabela auxiliar `SERIAL`. O `ROLLBACK` foi confirmado, a tabela auxiliar foi removida e a tabela de prova e o histórico da migração permaneceram intactos. O banco `korus_prisma_verify_deploy` não recebeu essas concessões no teste final de permissões.
 
-`ALTER DEFAULT PRIVILEGES` vale por banco, identidade que cria o objeto e schema, e **não** concede privilégios retroativamente a tabelas já criadas. O diagnóstico de `korus_dev` encontrou privilégios padrão mais amplos para objetos futuros criados por `korus_migrator` em `public`: `SELECT`, `INSERT`, `UPDATE` e `DELETE` em tabelas; `USAGE` e `SELECT` em sequências. **Essa configuração precisa de revisão e aprovação da política de acesso por modelo antes da criação de tabelas sensíveis.** A prova de permissões verifica ACLs e operações SQL com o runtime, mas não valida políticas RLS, contexto de tenant ou isolamento entre empresas. Não conceda ownership, `CREATE` ou `BYPASSRLS` ao runtime; os testes de RLS pertencem à Issue 06.
+`ALTER DEFAULT PRIVILEGES` vale por banco, identidade que cria o objeto e schema, e **não** concede privilégios retroativamente a tabelas já criadas. O diagnóstico de `korus_dev` encontrou privilégios padrão mais amplos para objetos futuros criados por `korus_migrator` em `public`: `SELECT`, `INSERT`, `UPDATE` e `DELETE` em tabelas; `USAGE` e `SELECT` em sequências. **Essa configuração precisa de revisão e aprovação da política de acesso de cada novo modelo antes da criação de novas tabelas sensíveis.** A prova de permissões verifica ACLs e operações SQL com o runtime, mas não valida políticas RLS, contexto de tenant ou isolamento entre empresas. Não conceda ownership, `CREATE` ou `BYPASSRLS` ao runtime; os testes de RLS pertencem à Issue 06.
 
-Antes de uma migração oficial, verifique `MIGRATION_DATABASE_URL`, o estado com `npm run prisma:migrate:status` e o SQL versionado. Teste primeiro em bancos descartáveis; aplique no destino autorizado somente após revisão. Não execute migrações ou resets em `korus_dev` nesta Issue 03.
+Antes de aplicar uma migration oficial, verifique `MIGRATION_DATABASE_URL`, o estado com `npm run prisma:migrate:status` e o SQL versionado. Teste primeiro em bancos descartáveis e aplique no destino autorizado somente após revisão. Não execute migrations ou resets em `korus_dev` sem autorização explícita.
 
 ## Solução de problemas
 
