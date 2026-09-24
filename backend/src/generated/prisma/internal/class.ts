@@ -19,7 +19,7 @@ const config: runtime.GetPrismaClientConfig = {
   engineVersion: '0edf323efd1d98336f3f0a68684b56f689b900d3',
   activeProvider: 'postgresql',
   inlineSchema:
-    'generator client {\n  provider            = "prisma-client"\n  output              = "../src/generated/prisma"\n  moduleFormat        = "esm"\n  importFileExtension = "js"\n}\n\ndatasource db {\n  provider = "postgresql"\n}\n',
+    'generator client {\n  provider            = "prisma-client"\n  output              = "../src/generated/prisma"\n  moduleFormat        = "esm"\n  importFileExtension = "js"\n}\n\ndatasource db {\n  provider = "postgresql"\n}\n\nenum EmpresaStatus {\n  ATIVA\n  BLOQUEADA\n\n  @@map("empresa_status")\n}\n\nmodel Empresa {\n  id        String        @id @default(uuid()) @db.Uuid\n  status    EmpresaStatus @default(ATIVA)\n  filiais   Filial[]\n  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)\n  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)\n\n  @@map("empresas")\n}\n\nmodel Filial {\n  id        String   @id @default(uuid()) @db.Uuid\n  empresaId String   @map("empresa_id") @db.Uuid\n  nome      String\n  cnpj      String   @unique @db.Char(14)\n  endereco  String\n  contato   String\n  ativa     Boolean  @default(true)\n  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)\n  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)\n  empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)\n\n  @@unique([id, empresaId])\n  @@index([empresaId, ativa])\n  @@map("filiais")\n}\n',
   runtimeDataModel: {
     models: {},
     enums: {},
@@ -31,10 +31,15 @@ const config: runtime.GetPrismaClientConfig = {
   },
 };
 
-config.runtimeDataModel = JSON.parse('{"models":{},"enums":{},"types":{}}');
+config.runtimeDataModel = JSON.parse(
+  '{"models":{"Empresa":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"EmpresaStatus"},{"name":"filiais","kind":"object","type":"Filial","relationName":"EmpresaToFilial"},{"name":"createdAt","kind":"scalar","type":"DateTime","dbName":"created_at"},{"name":"updatedAt","kind":"scalar","type":"DateTime","dbName":"updated_at"}],"dbName":"empresas","schema":null},"Filial":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"empresaId","kind":"scalar","type":"String","dbName":"empresa_id"},{"name":"nome","kind":"scalar","type":"String"},{"name":"cnpj","kind":"scalar","type":"String"},{"name":"endereco","kind":"scalar","type":"String"},{"name":"contato","kind":"scalar","type":"String"},{"name":"ativa","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime","dbName":"created_at"},{"name":"updatedAt","kind":"scalar","type":"DateTime","dbName":"updated_at"},{"name":"empresa","kind":"object","type":"Empresa","relationName":"EmpresaToFilial"}],"dbName":"filiais","schema":null}},"enums":{},"types":{}}',
+);
 config.parameterizationSchema = {
-  strings: JSON.parse('[]'),
-  graph: 'AAAA',
+  strings: JSON.parse(
+    '["where","orderBy","cursor","empresa","filiais","_count","Empresa.findUnique","Empresa.findUniqueOrThrow","Empresa.findFirst","Empresa.findFirstOrThrow","Empresa.findMany","data","Empresa.createOne","Empresa.createMany","Empresa.createManyAndReturn","Empresa.updateOne","Empresa.updateMany","Empresa.updateManyAndReturn","create","update","Empresa.upsertOne","Empresa.deleteOne","Empresa.deleteMany","having","_min","_max","Empresa.groupBy","Empresa.aggregate","Filial.findUnique","Filial.findUniqueOrThrow","Filial.findFirst","Filial.findFirstOrThrow","Filial.findMany","Filial.createOne","Filial.createMany","Filial.createManyAndReturn","Filial.updateOne","Filial.updateMany","Filial.updateManyAndReturn","Filial.upsertOne","Filial.deleteOne","Filial.deleteMany","Filial.groupBy","Filial.aggregate","AND","OR","NOT","id","empresaId","nome","cnpj","endereco","contato","ativa","createdAt","updatedAt","equals","in","notIn","lt","lte","gt","gte","not","contains","startsWith","endsWith","EmpresaStatus","status","every","some","none","id_empresaId","is","isNot","connectOrCreate","upsert","createMany","set","disconnect","delete","connect","updateMany","deleteMany"]',
+  ),
+  graph:
+    'chIgCAQAAEoAICwAAEYAMC0AAAkAEC4AAEYAMC8BAAAAATZAAEkAITdAAEkAIUQAAEhEIgEAAAABACANAwAAUAAgLAAATQAwLQAAAwAQLgAATQAwLwEARwAhMAEARwAhMQEATgAhMgEATgAhMwEATgAhNAEATgAhNSAATwAhNkAASQAhN0AASQAhAQMAAGwAIA4DAABQACAsAABNADAtAAADABAuAABNADAvAQAAAAEwAQBHACExAQBOACEyAQAAAAEzAQBOACE0AQBOACE1IABPACE2QABJACE3QABJACFIAABMACADAAAAAwAgAQAABAAwAgAABQAgAQAAAAMAIAEAAAABACAIBAAASgAgLAAARgAwLQAACQAQLgAARgAwLwEARwAhNkAASQAhN0AASQAhRAAASEQiAQQAAGsAIAMAAAAJACABAAAKADACAAABACADAAAACQAgAQAACgAwAgAAAQAgAwAAAAkAIAEAAAoAMAIAAAEAIAUEAABqACAvAQAAAAE2QAAAAAE3QAAAAAFEAAAARAIBCwAADgAgBC8BAAAAATZAAAAAATdAAAAAAUQAAABEAgELAAAQADABCwAAEAAwBQQAAF0AIC8BAFQAITZAAFYAITdAAFYAIUQAAFxEIgIAAAABACALAAATACAELwEAVAAhNkAAVgAhN0AAVgAhRAAAXEQiAgAAAAkAIAsAABUAIAIAAAAJACALAAAVACADAAAAAQAgEgAADgAgEwAAEwAgAQAAAAEAIAEAAAAJACADBQAAWQAgGAAAWwAgGQAAWgAgBywAAEIAMC0AABwAEC4AAEIAMC8BADYAITZAADkAITdAADkAIUQAAENEIgMAAAAJACABAAAbADAXAAAcACADAAAACQAgAQAACgAwAgAAAQAgAQAAAAUAIAEAAAAFACADAAAAAwAgAQAABAAwAgAABQAgAwAAAAMAIAEAAAQAMAIAAAUAIAMAAAADACABAAAEADACAAAFACAKAwAAWAAgLwEAAAABMAEAAAABMQEAAAABMgEAAAABMwEAAAABNAEAAAABNSAAAAABNkAAAAABN0AAAAABAQsAACQAIAkvAQAAAAEwAQAAAAExAQAAAAEyAQAAAAEzAQAAAAE0AQAAAAE1IAAAAAE2QAAAAAE3QAAAAAEBCwAAJgAwAQsAACYAMAoDAABXACAvAQBUACEwAQBUACExAQBUACEyAQBUACEzAQBUACE0AQBUACE1IABVACE2QABWACE3QABWACECAAAABQAgCwAAKQAgCS8BAFQAITABAFQAITEBAFQAITIBAFQAITMBAFQAITQBAFQAITUgAFUAITZAAFYAITdAAFYAIQIAAAADACALAAArACACAAAAAwAgCwAAKwAgAwAAAAUAIBIAACQAIBMAACkAIAEAAAAFACABAAAAAwAgAwUAAFEAIBgAAFMAIBkAAFIAIAwsAAA1ADAtAAAyABAuAAA1ADAvAQA2ACEwAQA2ACExAQA3ACEyAQA3ACEzAQA3ACE0AQA3ACE1IAA4ACE2QAA5ACE3QAA5ACEDAAAAAwAgAQAAMQAwFwAAMgAgAwAAAAMAIAEAAAQAMAIAAAUAIAwsAAA1ADAtAAAyABAuAAA1ADAvAQA2ACEwAQA2ACExAQA3ACEyAQA3ACEzAQA3ACE0AQA3ACE1IAA4ACE2QAA5ACE3QAA5ACELBQAAOwAgGAAAQAAgGQAAQAAgOAEAAAABOQEAAAAEOgEAAAAEOwEAAAABPAEAAAABPQEAAAABPgEAAAABPwEAQQAhDgUAADsAIBgAAEAAIBkAAEAAIDgBAAAAATkBAAAABDoBAAAABDsBAAAAATwBAAAAAT0BAAAAAT4BAAAAAT8BAD8AIUABAAAAAUEBAAAAAUIBAAAAAQUFAAA7ACAYAAA-ACAZAAA-ACA4IAAAAAE_IAA9ACELBQAAOwAgGAAAPAAgGQAAPAAgOEAAAAABOUAAAAAEOkAAAAAEO0AAAAABPEAAAAABPUAAAAABPkAAAAABP0AAOgAhCwUAADsAIBgAADwAIBkAADwAIDhAAAAAATlAAAAABDpAAAAABDtAAAAAATxAAAAAAT1AAAAAAT5AAAAAAT9AADoAIQg4AgAAAAE5AgAAAAQ6AgAAAAQ7AgAAAAE8AgAAAAE9AgAAAAE-AgAAAAE_AgA7ACEIOEAAAAABOUAAAAAEOkAAAAAEO0AAAAABPEAAAAABPUAAAAABPkAAAAABP0AAPAAhBQUAADsAIBgAAD4AIBkAAD4AIDggAAAAAT8gAD0AIQI4IAAAAAE_IAA-ACEOBQAAOwAgGAAAQAAgGQAAQAAgOAEAAAABOQEAAAAEOgEAAAAEOwEAAAABPAEAAAABPQEAAAABPgEAAAABPwEAPwAhQAEAAAABQQEAAAABQgEAAAABCzgBAAAAATkBAAAABDoBAAAABDsBAAAAATwBAAAAAT0BAAAAAT4BAAAAAT8BAEAAIUABAAAAAUEBAAAAAUIBAAAAAQsFAAA7ACAYAABAACAZAABAACA4AQAAAAE5AQAAAAQ6AQAAAAQ7AQAAAAE8AQAAAAE9AQAAAAE-AQAAAAE_AQBBACEHLAAAQgAwLQAAHAAQLgAAQgAwLwEANgAhNkAAOQAhN0AAOQAhRAAAQ0QiBwUAADsAIBgAAEUAIBkAAEUAIDgAAABEAjkAAABECDoAAABECD8AAEREIgcFAAA7ACAYAABFACAZAABFACA4AAAARAI5AAAARAg6AAAARAg_AABERCIEOAAAAEQCOQAAAEQIOgAAAEQIPwAARUQiCAQAAEoAICwAAEYAMC0AAAkAEC4AAEYAMC8BAEcAITZAAEkAITdAAEkAIUQAAEhEIgg4AQAAAAE5AQAAAAQ6AQAAAAQ7AQAAAAE8AQAAAAE9AQAAAAE-AQAAAAE_AQBLACEEOAAAAEQCOQAAAEQIOgAAAEQIPwAARUQiCDhAAAAAATlAAAAABDpAAAAABDtAAAAAATxAAAAAAT1AAAAAAT5AAAAAAT9AADwAIQNFAAADACBGAAADACBHAAADACAIOAEAAAABOQEAAAAEOgEAAAAEOwEAAAABPAEAAAABPQEAAAABPgEAAAABPwEASwAhAi8BAAAAATABAAAAAQ0DAABQACAsAABNADAtAAADABAuAABNADAvAQBHACEwAQBHACExAQBOACEyAQBOACEzAQBOACE0AQBOACE1IABPACE2QABJACE3QABJACELOAEAAAABOQEAAAAEOgEAAAAEOwEAAAABPAEAAAABPQEAAAABPgEAAAABPwEAQAAhQAEAAAABQQEAAAABQgEAAAABAjggAAAAAT8gAD4AIQoEAABKACAsAABGADAtAAAJABAuAABGADAvAQBHACE2QABJACE3QABJACFEAABIRCJJAAAJACBKAAAJACAAAAABTgEAAAABAU4gAAAAAQFOQAAAAAEFEgAAbgAgEwAAcQAgSwAAbwAgTAAAcAAgUQAAAQAgAxIAAG4AIEsAAG8AIFEAAAEAIAAAAAFOAAAARAILEgAAXgAwEwAAYwAwSwAAXwAwTAAAYAAwTQAAYQAgTgAAYgAwTwAAYgAwUAAAYgAwUQAAYgAwUgAAZAAwUwAAZQAwCC8BAAAAATEBAAAAATIBAAAAATMBAAAAATQBAAAAATUgAAAAATZAAAAAATdAAAAAAQIAAAAFACASAABpACADAAAABQAgEgAAaQAgEwAAaAAgAQsAAG0AMA4DAABQACAsAABNADAtAAADABAuAABNADAvAQAAAAEwAQBHACExAQBOACEyAQAAAAEzAQBOACE0AQBOACE1IABPACE2QABJACE3QABJACFIAABMACACAAAABQAgCwAAaAAgAgAAAGYAIAsAAGcAIAwsAABlADAtAABmABAuAABlADAvAQBHACEwAQBHACExAQBOACEyAQBOACEzAQBOACE0AQBOACE1IABPACE2QABJACE3QABJACEMLAAAZQAwLQAAZgAQLgAAZQAwLwEARwAhMAEARwAhMQEATgAhMgEATgAhMwEATgAhNAEATgAhNSAATwAhNkAASQAhN0AASQAhCC8BAFQAITEBAFQAITIBAFQAITMBAFQAITQBAFQAITUgAFUAITZAAFYAITdAAFYAIQgvAQBUACExAQBUACEyAQBUACEzAQBUACE0AQBUACE1IABVACE2QABWACE3QABWACEILwEAAAABMQEAAAABMgEAAAABMwEAAAABNAEAAAABNSAAAAABNkAAAAABN0AAAAABBBIAAF4AMEsAAF8AME0AAGEAIFEAAGIAMAABBAAAawAgCC8BAAAAATEBAAAAATIBAAAAATMBAAAAATQBAAAAATUgAAAAATZAAAAAATdAAAAAAQQvAQAAAAE2QAAAAAE3QAAAAAFEAAAARAICAAAAAQAgEgAAbgAgAwAAAAkAIBIAAG4AIBMAAHIAIAYAAAAJACALAAByACAvAQBUACE2QABWACE3QABWACFEAABcRCIELwEAVAAhNkAAVgAhN0AAVgAhRAAAXEQiAgQGAgUAAwEDAAEBBAcAAAAAAwUACBgACRkACgAAAAMFAAgYAAkZAAoBAwABAQMAAQMFAA8YABAZABEAAAADBQAPGAAQGQARBgIBBwgBCAsBCQwBCg0BDA8BDREEDhIFDxQBEBYEERcGFBgBFRkBFhoEGh0HGx4LHB8CHSACHiECHyICICMCISUCIicEIygMJCoCJSwEJi0NJy4CKC8CKTAEKjMOKzQS',
 };
 
 async function decodeBase64AsWasm(
@@ -75,8 +80,8 @@ export interface PrismaClientConstructor {
    * const prisma = new PrismaClient({
    *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
    * })
-   * // Fetch zero or more Users
-   * const users = await prisma.user.findMany()
+   * // Fetch zero or more Empresas
+   * const empresas = await prisma.empresa.findMany()
    * ```
    *
    * Read more in our [docs](https://pris.ly/d/client).
@@ -106,8 +111,8 @@ export interface PrismaClientConstructor {
  * const prisma = new PrismaClient({
  *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
  * })
- * // Fetch zero or more Users
- * const users = await prisma.user.findMany()
+ * // Fetch zero or more Empresas
+ * const empresas = await prisma.empresa.findMany()
  * ```
  *
  * Read more in our [docs](https://pris.ly/d/client).
@@ -241,6 +246,26 @@ export interface PrismaClient<
       }
     >
   >;
+
+  /**
+   * `prisma.empresa`: Exposes CRUD operations for the **Empresa** model.
+   * Example usage:
+   * ```ts
+   * // Fetch zero or more Empresas
+   * const empresas = await prisma.empresa.findMany()
+   * ```
+   */
+  get empresa(): Prisma.EmpresaDelegate<ExtArgs, { omit: OmitOpts }>;
+
+  /**
+   * `prisma.filial`: Exposes CRUD operations for the **Filial** model.
+   * Example usage:
+   * ```ts
+   * // Fetch zero or more Filials
+   * const filials = await prisma.filial.findMany()
+   * ```
+   */
+  get filial(): Prisma.FilialDelegate<ExtArgs, { omit: OmitOpts }>;
 }
 
 export function getPrismaClientClass(): PrismaClientConstructor {
