@@ -28,7 +28,9 @@ class PrismaEmpresasTransaction extends EmpresasTransaction {
   ): Promise<FilialPersistida> {
     const criada = await this.transaction.filial.create({
       data: {
-        ...filial,
+        nome: filial.nome,
+        endereco: filial.endereco,
+        contato: filial.contato,
         cnpj: filial.cnpj.value,
         empresaId,
         ativa: true,

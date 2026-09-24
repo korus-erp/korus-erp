@@ -18,10 +18,20 @@ export type CriarEmpresaInput = {
 export class CriarEmpresaService {
   constructor(private readonly empresas: EmpresasRepository) {}
 
-  execute(input: CriarEmpresaInput): Promise<EmpresaCriada> {
+  async execute(input: CriarEmpresaInput): Promise<EmpresaCriada> {
+    const nome = (input.primeiraFilial.nome ?? '').trim();
+    const endereco = (input.primeiraFilial.endereco ?? '').trim();
+    const contato = (input.primeiraFilial.contato ?? '').trim();
+
+    if (!nome || !endereco || !contato) {
+      throw new Error('Campos obrigatórios da filial não podem ser vazios.');
+    }
+
     const primeiraFilial = {
-      ...input.primeiraFilial,
+      nome,
       cnpj: Cnpj.from(input.primeiraFilial.cnpj),
+      endereco,
+      contato,
     };
 
     return this.empresas.transaction(async (transaction) => {
