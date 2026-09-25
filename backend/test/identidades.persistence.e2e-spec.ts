@@ -88,6 +88,49 @@ describe('persistencia de identidades, credenciais e vinculos', () => {
     expect(administrador.filialId).toBeNull();
   });
 
+  it('rejeita Super Admin com empresa preenchida', async () => {
+    const { empresa } = await criarEmpresaComFilial('Centro');
+
+    await expect(
+      database.usuario.create({
+        data: {
+          email: 'super-com-empresa@korus.test',
+          nome: 'Super Admin invalido',
+          perfil: 'SUPER_ADMIN',
+          empresaId: empresa.id,
+        },
+      }),
+    ).rejects.toThrow(/violates check constraint|P2004|constraint/);
+  });
+
+  it('rejeita usuario pendente de ativacao habilitado', async () => {
+    await expect(
+      database.usuario.create({
+        data: {
+          email: 'pendente-habilitado@korus.test',
+          nome: 'Usuario pendente invalido',
+          perfil: 'SUPER_ADMIN',
+          estado: 'PENDENTE_ATIVACAO',
+          habilitada: true,
+        },
+      }),
+    ).rejects.toThrow(/violates check constraint|P2004|constraint/);
+  });
+
+  it('rejeita usuario desativado habilitado', async () => {
+    await expect(
+      database.usuario.create({
+        data: {
+          email: 'desativado-habilitado@korus.test',
+          nome: 'Usuario desativado invalido',
+          perfil: 'SUPER_ADMIN',
+          estado: 'DESATIVADA',
+          habilitada: true,
+        },
+      }),
+    ).rejects.toThrow(/violates check constraint|P2004|constraint/);
+  });
+
   it('rejeita perfil com vinculo organizacional incompativel', async () => {
     const { empresa } = await criarEmpresaComFilial('Centro');
 
@@ -161,5 +204,111 @@ describe('persistencia de identidades, credenciais e vinculos', () => {
     expect(credencial.senhaHash).not.toContain(senha);
     expect(historico.filialId).toBe(filial.id);
     expect(historico.empresaId).toBe(empresa.id);
+  });
+
+  it('rejeita dois historicos ativos para o mesmo usuario', async () => {
+    const { empresa, filial } = await criarEmpresaComFilial('Centro');
+    const outraFilial = await database.filial.create({
+      data: {
+        empresaId: empresa.id,
+        nome: 'Norte',
+        cnpj: '11222333000262',
+        endereco: 'Rua Norte, 2',
+        contato: 'norte@empresa.test',
+      },
+    });
+    const usuario = await database.usuario.create({
+      data: {
+        email: 'historico-duplicado@korus.test',
+        nome: 'Operacional',
+        perfil: 'OPERACIONAL',
+        estado: 'ATIVA',
+        habilitada: true,
+        empresaId: empresa.id,
+        filialId: filial.id,
+      },
+    });
+
+    await database.usuarioFilialHistorico.create({
+      data: {
+        usuarioId: usuario.id,
+        empresaId: empresa.id,
+        filialId: filial.id,
+      },
+    });
+
+    await expect(
+      database.usuarioFilialHistorico.create({
+        data: {
+          usuarioId: usuario.id,
+          empresaId: empresa.id,
+          filialId: outraFilial.id,
+        },
+      }),
+    ).rejects.toThrow(/P2002|Unique constraint/);
+  });
+
+  it('permite novo historico ativo depois de encerrar o anterior', async () => {
+    const { empresa, filial } = await criarEmpresaComFilial('Centro');
+    const outraFilial = await database.filial.create({
+      data: {
+        empresaId: empresa.id,
+        nome: 'Norte',
+        cnpj: '11222333000262',
+        endereco: 'Rua Norte, 2',
+        contato: 'norte@empresa.test',
+      },
+    });
+    const usuario = await database.usuario.create({
+      data: {
+        email: 'novo-historico@korus.test',
+        nome: 'Operacional',
+        perfil: 'OPERACIONAL',
+        estado: 'ATIVA',
+        habilitada: true,
+        empresaId: empresa.id,
+        filialId: filial.id,
+      },
+    });
+    const anterior = await database.usuarioFilialHistorico.create({
+      data: {
+        usuarioId: usuario.id,
+        empresaId: empresa.id,
+        filialId: filial.id,
+      },
+    });
+
+    await database.$transaction([
+      database.usuarioFilialHistorico.update({
+        where: { id: anterior.id },
+        data: { encerradoEm: new Date() },
+      }),
+      database.usuario.update({
+        where: { id: usuario.id },
+        data: { filialId: outraFilial.id },
+      }),
+    ]);
+
+    await expect(
+      database.usuarioFilialHistorico.create({
+        data: {
+          usuarioId: usuario.id,
+          empresaId: empresa.id,
+          filialId: outraFilial.id,
+        },
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        usuarioId: usuario.id,
+        filialId: outraFilial.id,
+        encerradoEm: null,
+      }),
+    );
+
+    await expect(
+      database.usuarioFilialHistorico.count({
+        where: { usuarioId: usuario.id, encerradoEm: null },
+      }),
+    ).resolves.toBe(1);
   });
 });
