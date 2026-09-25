@@ -1,0 +1,79 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from './prisma.service.js';
+import {
+  GlobalTransactionExecutor,
+  InvalidTenantIdError,
+  TenantTransactionExecutor,
+  TransactionOperation,
+  type TrustedEmpresaId,
+} from './transaction-executors.js';
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+class PrismaTransactionOperation<T> extends TransactionOperation<T> {
+  constructor(
+    private readonly operation: (
+      transaction: Prisma.TransactionClient,
+    ) => Promise<T>,
+  ) {
+    super();
+  }
+
+  execute(transaction: Prisma.TransactionClient): Promise<T> {
+    return this.operation(transaction);
+  }
+}
+
+export function prismaTransactionOperation<T>(
+  operation: (transaction: Prisma.TransactionClient) => Promise<T>,
+): TransactionOperation<T> {
+  return new PrismaTransactionOperation(operation);
+}
+
+function executePrismaOperation<T>(
+  operation: TransactionOperation<T>,
+  transaction: Prisma.TransactionClient,
+): Promise<T> {
+  if (!(operation instanceof PrismaTransactionOperation)) {
+    throw new TypeError('A operação transacional não pertence ao adaptador Prisma.');
+  }
+  return operation.execute(transaction);
+}
+
+@Injectable()
+export class PrismaGlobalTransactionExecutor extends GlobalTransactionExecutor {
+  constructor(private readonly database: PrismaService) {
+    super();
+  }
+
+  execute<T>(operation: TransactionOperation<T>): Promise<T> {
+    return this.database.executeTransaction((transaction) =>
+      executePrismaOperation(operation, transaction),
+    );
+  }
+}
+
+@Injectable()
+export class PrismaTenantTransactionExecutor extends TenantTransactionExecutor {
+  constructor(private readonly database: PrismaService) {
+    super();
+  }
+
+  execute<T>(
+    empresaId: TrustedEmpresaId,
+    operation: TransactionOperation<T>,
+  ): Promise<T> {
+    if (!UUID_PATTERN.test(empresaId)) {
+      throw new InvalidTenantIdError();
+    }
+
+    return this.database.executeTransaction(async (transaction) => {
+      await transaction.$queryRaw`
+        SELECT set_config('app.current_empresa_id', ${empresaId}, true)
+      `;
+      return executePrismaOperation(operation, transaction);
+    });
+  }
+}

@@ -206,7 +206,7 @@ O bootstrap usa `FastifyAdapter` e `enableShutdownHooks()` do NestJS. O módulo 
 
 `npm run start` também inicia a API sem modo de observação; `start:prod` pressupõe um build prévio. Em outro CMD, consulte `curl -i http://127.0.0.1:3000/` e `curl -i http://127.0.0.1:3000/health` (ajuste a porta se `PORT` for diferente).
 
-`GET /` responde `Hello World!`. `GET /health` responde `{"status":"ok"}` e não consulta tabelas. O módulo de banco tenta conectar durante a inicialização, mas HTTP 200 nesses endpoints **não comprova uma consulta real ao PostgreSQL**, permissões de tabela nem isolamento RLS. O client não é exportado pelo módulo de infraestrutura a módulos operacionais; o acesso futuro a dados de tenant deverá ocorrer por componentes controlados, com contexto RLS na mesma transação e conexão das consultas. Esta issue não comprova esse fluxo.
+`GET /` responde `Hello World!`. `GET /health` responde `{"status":"ok"}` e não consulta tabelas. O módulo de banco tenta conectar durante a inicialização, mas HTTP 200 nesses endpoints **não comprova uma consulta real ao PostgreSQL**, permissões de tabela nem isolamento RLS. O client não é exportado pelo módulo de infraestrutura a módulos operacionais. A Issue 05 comprova, em PostgreSQL real, que componentes controlados aplicam o contexto de tenant na mesma transação e conexão das consultas, sem propagá-lo entre operações ou após commit e rollback. As políticas RLS permanecem para a Issue 06.
 
 ## Verificação segura, sem alterar o banco
 
