@@ -4,6 +4,7 @@ import { Pool } from 'pg';
 import { CriarEmpresaService } from '../src/empresas/application/criar-empresa.service.js';
 import { PrismaEmpresasRepository } from '../src/empresas/infrastructure/prisma-empresas.repository.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { PrismaGlobalTransactionExecutor } from '../src/database/prisma-transaction-executors.js';
 import type { CriarEmpresaInput } from '../src/empresas/application/criar-empresa.service.js';
 
 const runtimeUrl = process.env.TEST_DATABASE_URL;
@@ -30,12 +31,14 @@ describe('persistência de empresas e filiais', () => {
     await migrationClient.$connect();
 
     criarEmpresa = new CriarEmpresaService(
-      new PrismaEmpresasRepository(runtimeDatabase),
+      new PrismaEmpresasRepository(
+        new PrismaGlobalTransactionExecutor(runtimeDatabase),
+      ),
     );
   });
 
   beforeEach(async () => {
-    await migrationClient.$executeRaw`TRUNCATE TABLE "filiais", "empresas"`;
+    await migrationClient.$executeRaw`TRUNCATE TABLE "usuario_filial_historico", "usuario_credenciais", "usuarios", "filiais", "empresas"`;
   });
 
   afterAll(async () => {

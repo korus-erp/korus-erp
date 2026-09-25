@@ -2,6 +2,10 @@ import { Test } from '@nestjs/testing';
 import { DatabaseConfig } from './database-config.js';
 import { DatabaseModule } from './database.module.js';
 import { PrismaService } from './prisma.service.js';
+import {
+  GlobalTransactionExecutor,
+  TenantTransactionExecutor,
+} from './transaction-executors.js';
 
 describe('DatabaseModule', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -22,8 +26,11 @@ describe('DatabaseModule', () => {
     try {
       await moduleRef.init();
       expect(moduleRef.get(DatabaseConfig).url).toContain('korus_runtime');
+      expect(moduleRef.get(GlobalTransactionExecutor)).toBeDefined();
+      expect(moduleRef.get(TenantTransactionExecutor)).toBeDefined();
     } finally {
       await moduleRef.close();
     }
   });
+
 });

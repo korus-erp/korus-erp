@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { PrismaService } from '../../database/prisma.service.js';
+import { prismaTransactionOperation } from '../../database/prisma-transaction-executors.js';
+import { GlobalTransactionExecutor } from '../../database/transaction-executors.js';
 import {
   type EmpresaPersistida,
   EmpresasRepository,
@@ -43,15 +44,17 @@ class PrismaEmpresasTransaction extends EmpresasTransaction {
 
 @Injectable()
 export class PrismaEmpresasRepository extends EmpresasRepository {
-  constructor(private readonly database: PrismaService) {
+  constructor(private readonly transactions: GlobalTransactionExecutor) {
     super();
   }
 
   transaction<T>(
     operation: (transaction: EmpresasTransaction) => Promise<T>,
   ): Promise<T> {
-    return this.database.transaction(async (transaction) => {
-      return operation(new PrismaEmpresasTransaction(transaction));
-    });
+    return this.transactions.execute(
+      prismaTransactionOperation(async (transaction) => {
+        return operation(new PrismaEmpresasTransaction(transaction));
+      }),
+    );
   }
 }

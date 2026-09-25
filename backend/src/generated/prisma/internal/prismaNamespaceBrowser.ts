@@ -56,6 +56,9 @@ export const AnyNull = runtime.AnyNull;
 export const ModelName = {
   Empresa: 'Empresa',
   Filial: 'Filial',
+  Usuario: 'Usuario',
+  UsuarioCredencial: 'UsuarioCredencial',
+  UsuarioFilialHistorico: 'UsuarioFilialHistorico',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -99,6 +102,45 @@ export const FilialScalarFieldEnum = {
 export type FilialScalarFieldEnum =
   (typeof FilialScalarFieldEnum)[keyof typeof FilialScalarFieldEnum];
 
+export const UsuarioScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  nome: 'nome',
+  perfil: 'perfil',
+  estado: 'estado',
+  habilitada: 'habilitada',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type UsuarioScalarFieldEnum =
+  (typeof UsuarioScalarFieldEnum)[keyof typeof UsuarioScalarFieldEnum];
+
+export const UsuarioCredencialScalarFieldEnum = {
+  id: 'id',
+  usuarioId: 'usuarioId',
+  senhaHash: 'senhaHash',
+  algoritmo: 'algoritmo',
+  atualizadaEm: 'atualizadaEm',
+} as const;
+
+export type UsuarioCredencialScalarFieldEnum =
+  (typeof UsuarioCredencialScalarFieldEnum)[keyof typeof UsuarioCredencialScalarFieldEnum];
+
+export const UsuarioFilialHistoricoScalarFieldEnum = {
+  id: 'id',
+  usuarioId: 'usuarioId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  iniciadoEm: 'iniciadoEm',
+  encerradoEm: 'encerradoEm',
+} as const;
+
+export type UsuarioFilialHistoricoScalarFieldEnum =
+  (typeof UsuarioFilialHistoricoScalarFieldEnum)[keyof typeof UsuarioFilialHistoricoScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -112,3 +154,10 @@ export const QueryMode = {
 } as const;
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode];
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last',
+} as const;
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder];

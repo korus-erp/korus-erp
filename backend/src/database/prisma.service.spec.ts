@@ -33,6 +33,7 @@ vi.mock('../generated/prisma/client.js', () => ({
 }));
 
 import { PrismaService } from './prisma.service.js';
+import { DatabaseConfig } from './database-config.js';
 
 describe('PrismaService lifecycle', () => {
   beforeEach(() => {
@@ -40,6 +41,12 @@ describe('PrismaService lifecycle', () => {
     mocks.connect.mockResolvedValue(undefined);
     mocks.disconnect.mockResolvedValue(undefined);
     mocks.end.mockResolvedValue(undefined);
+  });
+
+  it('declares DatabaseConfig as its Nest injection token', () => {
+    expect(Reflect.getOwnMetadata('self:paramtypes', PrismaService)).toEqual([
+      { index: 0, param: DatabaseConfig },
+    ]);
   });
 
   it('creates one pool and client, connects and closes both', async () => {
@@ -57,13 +64,28 @@ describe('PrismaService lifecycle', () => {
     expect(mocks.end).toHaveBeenCalledOnce();
   });
 
+  it('accepts a pool limit for deterministic persistence tests', () => {
+    new PrismaService({
+      url: 'postgresql://korus_runtime:secret@localhost:5432/korus_test',
+      poolMax: 1,
+    });
+
+    expect(mocks.pool).toHaveBeenCalledWith({
+      connectionString:
+        'postgresql://korus_runtime:secret@localhost:5432/korus_test',
+      max: 1,
+    });
+  });
+
   it('closes the pool even if disconnect fails', async () => {
     mocks.disconnect.mockRejectedValueOnce(new Error('disconnect failed'));
     const service = new PrismaService({
       url: 'postgresql://korus_runtime:secret@localhost:5432/korus_dev',
     });
 
-    await expect(service.onModuleDestroy()).rejects.toThrow('disconnect failed');
+    await expect(service.onModuleDestroy()).rejects.toThrow(
+      'disconnect failed',
+    );
     expect(mocks.end).toHaveBeenCalledOnce();
   });
 
@@ -73,7 +95,9 @@ describe('PrismaService lifecycle', () => {
       url: 'postgresql://korus_runtime:secret@localhost:5432/korus_dev',
     });
 
-    await expect(service.onModuleInit()).rejects.toThrow('database unavailable');
+    await expect(service.onModuleInit()).rejects.toThrow(
+      'database unavailable',
+    );
     await service.onModuleDestroy();
     expect(mocks.disconnect).toHaveBeenCalledOnce();
     expect(mocks.end).toHaveBeenCalledOnce();

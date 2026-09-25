@@ -1,17 +1,29 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseConfig } from './database-config.js';
 
+type PrismaServiceConfig = Pick<DatabaseConfig, 'url'> & {
+  readonly poolMax?: number;
+};
+
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
   private readonly pool: Pool;
   private readonly client: PrismaClient;
 
-  constructor(config: DatabaseConfig) {
-    this.pool = new Pool({ connectionString: config.url });
+  constructor(@Inject(DatabaseConfig) config: PrismaServiceConfig) {
+    this.pool = new Pool({
+      connectionString: config.url,
+      ...(config.poolMax === undefined ? {} : { max: config.poolMax }),
+    });
     this.client = new PrismaClient({ adapter: new PrismaPg(this.pool) });
   }
 
@@ -27,7 +39,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  transaction<T>(
+  executeTransaction<T>(
     operation: (transaction: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
     return this.client.$transaction(operation);
