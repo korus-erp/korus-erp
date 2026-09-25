@@ -14,3 +14,20 @@ export const EmpresaStatus = {
 } as const;
 
 export type EmpresaStatus = (typeof EmpresaStatus)[keyof typeof EmpresaStatus];
+
+export const UsuarioPerfil = {
+  SUPER_ADMIN: 'SUPER_ADMIN',
+  ADMINISTRADOR: 'ADMINISTRADOR',
+  OPERACIONAL: 'OPERACIONAL',
+} as const;
+
+export type UsuarioPerfil = (typeof UsuarioPerfil)[keyof typeof UsuarioPerfil];
+
+export const UsuarioEstado = {
+  PENDENTE_ATIVACAO: 'PENDENTE_ATIVACAO',
+  ATIVA: 'ATIVA',
+  BLOQUEADA: 'BLOQUEADA',
+  DESATIVADA: 'DESATIVADA',
+} as const;
+
+export type UsuarioEstado = (typeof UsuarioEstado)[keyof typeof UsuarioEstado];

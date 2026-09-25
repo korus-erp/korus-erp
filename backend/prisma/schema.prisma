@@ -16,10 +16,28 @@ enum EmpresaStatus {
   @@map("empresa_status")
 }
 
+enum UsuarioPerfil {
+  SUPER_ADMIN
+  ADMINISTRADOR
+  OPERACIONAL
+
+  @@map("usuario_perfil")
+}
+
+enum UsuarioEstado {
+  PENDENTE_ATIVACAO
+  ATIVA
+  BLOQUEADA
+  DESATIVADA
+
+  @@map("usuario_estado")
+}
+
 model Empresa {
   id        String        @id @default(uuid()) @db.Uuid
   status    EmpresaStatus @default(ATIVA)
   filiais   Filial[]
+  usuarios  Usuario[]
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -37,8 +55,57 @@ model Filial {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
   empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usuarios  Usuario[]
+  historicoVinculos UsuarioFilialHistorico[]
 
   @@unique([id, empresaId])
   @@index([empresaId, ativa])
   @@map("filiais")
+}
+
+model Usuario {
+  id                String                   @id @default(uuid()) @db.Uuid
+  email             String                   @unique
+  nome              String
+  perfil            UsuarioPerfil
+  estado            UsuarioEstado            @default(PENDENTE_ATIVACAO)
+  habilitada        Boolean                  @default(false)
+  empresaId         String?                  @map("empresa_id") @db.Uuid
+  filialId          String?                  @map("filial_id") @db.Uuid
+  empresa           Empresa?                 @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  filial            Filial?                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Cascade)
+  credencial        UsuarioCredencial?
+  historicoVinculos UsuarioFilialHistorico[]
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([empresaId, perfil])
+  @@index([filialId])
+  @@map("usuarios")
+}
+
+model UsuarioCredencial {
+  id           String   @id @default(uuid()) @db.Uuid
+  usuarioId    String   @unique @map("usuario_id") @db.Uuid
+  senhaHash    String   @map("senha_hash")
+  algoritmo    String   @default("scrypt")
+  atualizadaEm DateTime @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  usuario      Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("usuario_credenciais")
+}
+
+model UsuarioFilialHistorico {
+  id          String    @id @default(uuid()) @db.Uuid
+  usuarioId   String    @map("usuario_id") @db.Uuid
+  empresaId   String    @map("empresa_id") @db.Uuid
+  filialId    String    @map("filial_id") @db.Uuid
+  iniciadoEm  DateTime  @default(now()) @map("iniciado_em") @db.Timestamptz(3)
+  encerradoEm DateTime? @map("encerrado_em") @db.Timestamptz(3)
+  usuario     Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  filial      Filial    @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([usuarioId, iniciadoEm])
+  @@index([empresaId, filialId])
+  @@map("usuario_filial_historico")
 }

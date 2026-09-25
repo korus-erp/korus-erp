@@ -1,6 +1,6 @@
 # Korus — backend
 
-API do Korus em NestJS 12 com Fastify, TypeScript (ES Modules), npm e Prisma 7.10.0 para PostgreSQL 18. A instalação local inspecionada usa NestJS 12.0.4, TypeScript 6.0.3, Node.js 24.15.0 e npm 11.12.1; consulte `package-lock.json` para as versões resolvidas. Ainda não há modelos oficiais, tabelas da aplicação, políticas RLS, autenticação ou módulos de negócio.
+API do Korus em NestJS 12 com Fastify, TypeScript (ES Modules), npm e Prisma 7.10.0 para PostgreSQL 18. A instalação local inspecionada usa NestJS 12.0.4, TypeScript 6.0.3, Node.js 24.15.0 e npm 11.12.1; consulte `package-lock.json` para as versões resolvidas. O schema oficial contém a persistência inicial de empresas, filiais, identidades, credenciais e vínculos organizacionais; autenticação HTTP, sessões, políticas RLS e CRUD de usuários continuam fora deste módulo.
 
 ## Instalação do zero
 
@@ -78,7 +78,7 @@ REVOKE CREATE ON DATABASE korus_dev FROM korus_runtime;
 REVOKE CREATE ON SCHEMA public FROM korus_runtime;
 ```
 
-O migrator precisa criar e possuir objetos no `korus_dev`; o runtime precisa somente conectar e usar o schema nesta etapa, pois o schema oficial ainda não possui modelos. As concessões padrão de `SELECT`/`INSERT` em tabelas e de sequência não são aplicadas automaticamente: a política definitiva por modelo ainda precisa ser aprovada. Não copie os privilégios amplos atualmente observados em `korus_dev` para uma instalação nova sem essa decisão.
+O migrator precisa criar e possuir objetos no `korus_dev`; o runtime precisa somente conectar e usar as tabelas concedidas pelas migrações. As concessões padrão de `SELECT`/`INSERT` em tabelas e de sequência não são aplicadas automaticamente: a política definitiva por modelo ainda precisa ser aprovada. Não copie os privilégios amplos atualmente observados em `korus_dev` para uma instalação nova sem essa decisão.
 
 Valide os atributos das identidades, sem exibir senhas:
 
@@ -110,7 +110,7 @@ npm run prisma:generate
 
 Preencha `backend/.env` localmente. Esse arquivo pertence à API e à CLI Prisma e é ignorado pelo Git. `DATABASE_URL` deve usar `korus_runtime`; `MIGRATION_DATABASE_URL` deve usar `korus_migrator`; `SHADOW_DATABASE_URL` deve apontar para `korus_shadow`, separado do banco principal. `PORT` usa `3000` por padrão. O carregamento preserva variáveis já definidas no processo e não imprime os valores.
 
-`prisma generate` usa somente `backend/prisma/schema.prisma` e não precisa de conexão com PostgreSQL. O schema oficial ainda não possui modelos e `backend/prisma/migrations/` contém somente `migration_lock.toml`; a migração fictícia usada nos testes fica em `node_modules/.cache/korus-prisma-verify/`, não deve ser reproduzida nem versionada.
+`prisma generate` usa somente `backend/prisma/schema.prisma` e não precisa de conexão com PostgreSQL. O schema oficial possui migrações versionadas para empresas/filiais e para identidades, credenciais e vínculos; novas alterações devem continuar sendo feitas por migrações revisadas e testadas em banco descartável.
 
 ### Iniciar e validar
 
@@ -145,7 +145,7 @@ O mesmo comando funciona no Linux/macOS. HTTP 200 não comprova uma consulta SQL
 
 `npm run prisma:migrate:status` apenas consulta o histórico e exige a URL do migrator. `npm run prisma:migrate:dev -- --name nome_da_mudanca` cria e aplica migrações no banco de desenvolvimento e usa o banco sombra, que pode ser redefinido. Execute primeiro em um banco descartável e somente quando houver um modelo aprovado. `npm run prisma:migrate:deploy` aplica migrações já versionadas no destino escolhido e não usa banco sombra. Não use `prisma db push` ou `prisma migrate reset` para evoluir o schema.
 
-Ainda não existe migração SQL oficial nesta issue. A primeira migração real deve ser criada na issue que introduzir o primeiro modelo e testada antes em banco descartável. Não execute migrações em `korus_dev` sem revisar o SQL e as permissões do modelo.
+As migrações SQL oficiais devem ser revisadas e testadas antes em banco descartável. Não execute migrações em `korus_dev` sem revisar o SQL e as permissões do modelo.
 
 ### Problemas comuns
 

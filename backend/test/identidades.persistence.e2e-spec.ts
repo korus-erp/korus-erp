@@ -1,0 +1,165 @@
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+import { Pool } from 'pg';
+import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
+
+const runtimeUrl = process.env.TEST_DATABASE_URL;
+const migrationUrl = process.env.TEST_MIGRATION_DATABASE_URL;
+
+describe('persistencia de identidades, credenciais e vinculos', () => {
+  let pool: Pool;
+  let database: PrismaClient;
+
+  beforeAll(async () => {
+    if (!runtimeUrl || !migrationUrl) {
+      throw new Error('As URLs do banco descartavel nao foram configuradas.');
+    }
+
+    pool = new Pool({ connectionString: migrationUrl });
+    database = new PrismaClient({ adapter: new PrismaPg(pool) });
+    await database.$connect();
+  });
+
+  beforeEach(async () => {
+    await database.$executeRaw`TRUNCATE TABLE "usuario_filial_historico", "usuario_credenciais", "usuarios", "filiais", "empresas"`;
+  });
+
+  afterAll(async () => {
+    await database.$disconnect();
+    await pool.end();
+  });
+
+  async function criarEmpresaComFilial(nome: string) {
+    return database.$transaction(async (transaction) => {
+      const empresa = await transaction.empresa.create({ data: {} });
+      const filial = await transaction.filial.create({
+        data: {
+          empresaId: empresa.id,
+          nome,
+          cnpj: nome === 'Centro' ? '11222333000181' : '11222333000262',
+          endereco: 'Rua de Teste, 1',
+          contato: 'teste@empresa.test',
+        },
+      });
+      return { empresa, filial };
+    });
+  }
+
+  it('rejeita e-mail duplicado globalmente entre perfis', async () => {
+    await database.usuario.create({
+      data: {
+        email: 'global@korus.test',
+        nome: 'Super Admin',
+        perfil: 'SUPER_ADMIN',
+      },
+    });
+
+    await expect(
+      database.usuario.create({
+        data: {
+          email: 'global@korus.test',
+          nome: 'Outro usuario',
+          perfil: 'SUPER_ADMIN',
+        },
+      }),
+    ).rejects.toThrow(/P2002|Unique constraint/);
+  });
+
+  it('permite Super Admin sem empresa e administrador somente com empresa', async () => {
+    const { empresa } = await criarEmpresaComFilial('Centro');
+    const superAdmin = await database.usuario.create({
+      data: {
+        email: 'super@korus.test',
+        nome: 'Super Admin',
+        perfil: 'SUPER_ADMIN',
+      },
+    });
+    const administrador = await database.usuario.create({
+      data: {
+        email: 'admin@korus.test',
+        nome: 'Administrador',
+        perfil: 'ADMINISTRADOR',
+        empresaId: empresa.id,
+      },
+    });
+
+    expect(superAdmin.empresaId).toBeNull();
+    expect(administrador.empresaId).toBe(empresa.id);
+    expect(administrador.filialId).toBeNull();
+  });
+
+  it('rejeita perfil com vinculo organizacional incompativel', async () => {
+    const { empresa } = await criarEmpresaComFilial('Centro');
+
+    await expect(
+      database.usuario.create({
+        data: {
+          email: 'admin-sem-empresa@korus.test',
+          nome: 'Administrador invalido',
+          perfil: 'ADMINISTRADOR',
+        },
+      }),
+    ).rejects.toThrow(/violates check constraint|P2004|constraint/);
+
+    await expect(
+      database.usuario.create({
+        data: {
+          email: 'operacional-sem-filial@korus.test',
+          nome: 'Operacional invalido',
+          perfil: 'OPERACIONAL',
+          empresaId: empresa.id,
+        },
+      }),
+    ).rejects.toThrow(/violates check constraint|P2004|constraint/);
+  });
+
+  it('rejeita operacional apontando para filial de outra empresa', async () => {
+    await criarEmpresaComFilial('Centro');
+    const outra = await criarEmpresaComFilial('Norte');
+
+    await expect(
+      database.usuario.create({
+        data: {
+          email: 'operacional@korus.test',
+          nome: 'Operacional',
+          perfil: 'OPERACIONAL',
+          empresaId: (await database.empresa.findFirstOrThrow()).id,
+          filialId: outra.filial.id,
+        },
+      }),
+    ).rejects.toThrow(/P2003|Foreign key constraint/);
+  });
+
+  it('armazena somente hash scrypt e preserva historico do vinculo', async () => {
+    const { empresa, filial } = await criarEmpresaComFilial('Centro');
+    const senha = 'senha-de-teste-nao-persistida';
+    const senhaHash = await criarHashDeSenha(senha);
+    const usuario = await database.usuario.create({
+      data: {
+        email: 'operacional@korus.test',
+        nome: 'Operacional',
+        perfil: 'OPERACIONAL',
+        estado: 'ATIVA',
+        habilitada: true,
+        empresaId: empresa.id,
+        filialId: filial.id,
+      },
+    });
+
+    const credencial = await database.usuarioCredencial.create({
+      data: { usuarioId: usuario.id, senhaHash },
+    });
+    const historico = await database.usuarioFilialHistorico.create({
+      data: {
+        usuarioId: usuario.id,
+        empresaId: empresa.id,
+        filialId: filial.id,
+      },
+    });
+
+    expect(credencial.senhaHash).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
+    expect(credencial.senhaHash).not.toContain(senha);
+    expect(historico.filialId).toBe(filial.id);
+    expect(historico.empresaId).toBe(empresa.id);
+  });
+});
