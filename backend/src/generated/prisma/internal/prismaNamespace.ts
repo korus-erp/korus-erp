@@ -429,6 +429,9 @@ type FieldRefInputType<Model, FieldType> = Model extends never
 export const ModelName = {
   Empresa: 'Empresa',
   Filial: 'Filial',
+  Usuario: 'Usuario',
+  UsuarioCredencial: 'UsuarioCredencial',
+  UsuarioFilialHistorico: 'UsuarioFilialHistorico',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -450,7 +453,12 @@ export type TypeMap<
     omit: GlobalOmitOptions;
   };
   meta: {
-    modelProps: 'empresa' | 'filial';
+    modelProps:
+      | 'empresa'
+      | 'filial'
+      | 'usuario'
+      | 'usuarioCredencial'
+      | 'usuarioFilialHistorico';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -606,6 +614,234 @@ export type TypeMap<
         };
       };
     };
+    Usuario: {
+      payload: Prisma.$UsuarioPayload<ExtArgs>;
+      fields: Prisma.UsuarioFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.UsuarioFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.UsuarioFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload>;
+        };
+        findFirst: {
+          args: Prisma.UsuarioFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.UsuarioFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload>;
+        };
+        findMany: {
+          args: Prisma.UsuarioFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload>[];
+        };
+        create: {
+          args: Prisma.UsuarioCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload>;
+        };
+        createMany: {
+          args: Prisma.UsuarioCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.UsuarioCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload>[];
+        };
+        delete: {
+          args: Prisma.UsuarioDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload>;
+        };
+        update: {
+          args: Prisma.UsuarioUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload>;
+        };
+        deleteMany: {
+          args: Prisma.UsuarioDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.UsuarioUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.UsuarioUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload>[];
+        };
+        upsert: {
+          args: Prisma.UsuarioUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioPayload>;
+        };
+        aggregate: {
+          args: Prisma.UsuarioAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUsuario>;
+        };
+        groupBy: {
+          args: Prisma.UsuarioGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.UsuarioGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.UsuarioCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.UsuarioCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    UsuarioCredencial: {
+      payload: Prisma.$UsuarioCredencialPayload<ExtArgs>;
+      fields: Prisma.UsuarioCredencialFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.UsuarioCredencialFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.UsuarioCredencialFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload>;
+        };
+        findFirst: {
+          args: Prisma.UsuarioCredencialFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.UsuarioCredencialFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload>;
+        };
+        findMany: {
+          args: Prisma.UsuarioCredencialFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload>[];
+        };
+        create: {
+          args: Prisma.UsuarioCredencialCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload>;
+        };
+        createMany: {
+          args: Prisma.UsuarioCredencialCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.UsuarioCredencialCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload>[];
+        };
+        delete: {
+          args: Prisma.UsuarioCredencialDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload>;
+        };
+        update: {
+          args: Prisma.UsuarioCredencialUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload>;
+        };
+        deleteMany: {
+          args: Prisma.UsuarioCredencialDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.UsuarioCredencialUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.UsuarioCredencialUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload>[];
+        };
+        upsert: {
+          args: Prisma.UsuarioCredencialUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioCredencialPayload>;
+        };
+        aggregate: {
+          args: Prisma.UsuarioCredencialAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUsuarioCredencial>;
+        };
+        groupBy: {
+          args: Prisma.UsuarioCredencialGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.UsuarioCredencialGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.UsuarioCredencialCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.UsuarioCredencialCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    UsuarioFilialHistorico: {
+      payload: Prisma.$UsuarioFilialHistoricoPayload<ExtArgs>;
+      fields: Prisma.UsuarioFilialHistoricoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.UsuarioFilialHistoricoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.UsuarioFilialHistoricoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload>;
+        };
+        findFirst: {
+          args: Prisma.UsuarioFilialHistoricoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.UsuarioFilialHistoricoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload>;
+        };
+        findMany: {
+          args: Prisma.UsuarioFilialHistoricoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload>[];
+        };
+        create: {
+          args: Prisma.UsuarioFilialHistoricoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload>;
+        };
+        createMany: {
+          args: Prisma.UsuarioFilialHistoricoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.UsuarioFilialHistoricoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload>[];
+        };
+        delete: {
+          args: Prisma.UsuarioFilialHistoricoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload>;
+        };
+        update: {
+          args: Prisma.UsuarioFilialHistoricoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.UsuarioFilialHistoricoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.UsuarioFilialHistoricoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.UsuarioFilialHistoricoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload>[];
+        };
+        upsert: {
+          args: Prisma.UsuarioFilialHistoricoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UsuarioFilialHistoricoPayload>;
+        };
+        aggregate: {
+          args: Prisma.UsuarioFilialHistoricoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUsuarioFilialHistorico>;
+        };
+        groupBy: {
+          args: Prisma.UsuarioFilialHistoricoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.UsuarioFilialHistoricoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.UsuarioFilialHistoricoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.UsuarioFilialHistoricoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -670,6 +906,45 @@ export const FilialScalarFieldEnum = {
 export type FilialScalarFieldEnum =
   (typeof FilialScalarFieldEnum)[keyof typeof FilialScalarFieldEnum];
 
+export const UsuarioScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  nome: 'nome',
+  perfil: 'perfil',
+  estado: 'estado',
+  habilitada: 'habilitada',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type UsuarioScalarFieldEnum =
+  (typeof UsuarioScalarFieldEnum)[keyof typeof UsuarioScalarFieldEnum];
+
+export const UsuarioCredencialScalarFieldEnum = {
+  id: 'id',
+  usuarioId: 'usuarioId',
+  senhaHash: 'senhaHash',
+  algoritmo: 'algoritmo',
+  atualizadaEm: 'atualizadaEm',
+} as const;
+
+export type UsuarioCredencialScalarFieldEnum =
+  (typeof UsuarioCredencialScalarFieldEnum)[keyof typeof UsuarioCredencialScalarFieldEnum];
+
+export const UsuarioFilialHistoricoScalarFieldEnum = {
+  id: 'id',
+  usuarioId: 'usuarioId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  iniciadoEm: 'iniciadoEm',
+  encerradoEm: 'encerradoEm',
+} as const;
+
+export type UsuarioFilialHistoricoScalarFieldEnum =
+  (typeof UsuarioFilialHistoricoScalarFieldEnum)[keyof typeof UsuarioFilialHistoricoScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -683,6 +958,13 @@ export const QueryMode = {
 } as const;
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode];
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last',
+} as const;
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder];
 
 /**
  * Field references
@@ -741,6 +1023,34 @@ export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<
   $PrismaModel,
   'Boolean'
 >;
+
+/**
+ * Reference to a field of type 'UsuarioPerfil'
+ */
+export type EnumUsuarioPerfilFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'UsuarioPerfil'
+>;
+
+/**
+ * Reference to a field of type 'UsuarioPerfil[]'
+ */
+export type ListEnumUsuarioPerfilFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'UsuarioPerfil[]'>;
+
+/**
+ * Reference to a field of type 'UsuarioEstado'
+ */
+export type EnumUsuarioEstadoFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'UsuarioEstado'
+>;
+
+/**
+ * Reference to a field of type 'UsuarioEstado[]'
+ */
+export type ListEnumUsuarioEstadoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'UsuarioEstado[]'>;
 
 /**
  * Reference to a field of type 'Int'
@@ -917,6 +1227,9 @@ export type PrismaClientOptions =
 export type GlobalOmitConfig = {
   empresa?: Prisma.EmpresaOmit;
   filial?: Prisma.FilialOmit;
+  usuario?: Prisma.UsuarioOmit;
+  usuarioCredencial?: Prisma.UsuarioCredencialOmit;
+  usuarioFilialHistorico?: Prisma.UsuarioFilialHistoricoOmit;
 };
 
 /* Types for Logging */
