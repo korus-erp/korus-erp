@@ -6,11 +6,12 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
+    fileParallelism: false,
     include: [
       'test/empresas.persistence.e2e-spec.ts',
+      'test/identidades.persistence.e2e-spec.ts',
       'test/tenant-transactions.persistence.e2e-spec.ts',
     ],
-    fileParallelism: false,
     globalSetup: ['./test/persistence.global-setup.ts'],
   },
 });
