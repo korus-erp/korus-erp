@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { prismaTransactionOperation } from '../../database/prisma-transaction-executors.js';
-import { GlobalTransactionExecutor } from '../../database/transaction-executors.js';
+import {
+  TenantTransactionExecutor,
+  type TrustedEmpresaId,
+} from '../../database/transaction-executors.js';
 import {
   type EmpresaPersistida,
   EmpresasRepository,
@@ -11,13 +15,16 @@ import {
 } from '../domain/empresas.repository.js';
 
 class PrismaEmpresasTransaction extends EmpresasTransaction {
-  constructor(private readonly transaction: Prisma.TransactionClient) {
+  constructor(
+    private readonly transaction: Prisma.TransactionClient,
+    private readonly empresaId: TrustedEmpresaId,
+  ) {
     super();
   }
 
   async criarEmpresa(): Promise<EmpresaPersistida> {
     const empresa = await this.transaction.empresa.create({
-      data: { status: 'ATIVA' },
+      data: { id: this.empresaId, status: 'ATIVA' },
       select: { id: true, status: true },
     });
     return { id: empresa.id, status: 'ATIVA' };
@@ -44,16 +51,18 @@ class PrismaEmpresasTransaction extends EmpresasTransaction {
 
 @Injectable()
 export class PrismaEmpresasRepository extends EmpresasRepository {
-  constructor(private readonly transactions: GlobalTransactionExecutor) {
+  constructor(private readonly transactions: TenantTransactionExecutor) {
     super();
   }
 
   transaction<T>(
     operation: (transaction: EmpresasTransaction) => Promise<T>,
   ): Promise<T> {
+    const empresaId = randomUUID() as TrustedEmpresaId;
     return this.transactions.execute(
+      empresaId,
       prismaTransactionOperation(async (transaction) => {
-        return operation(new PrismaEmpresasTransaction(transaction));
+        return operation(new PrismaEmpresasTransaction(transaction, empresaId));
       }),
     );
   }
