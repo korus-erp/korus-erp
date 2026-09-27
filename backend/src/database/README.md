@@ -3,7 +3,7 @@
 Os módulos devem escolher explicitamente a fronteira adequada para cada operação de persistência:
 
 - `TenantTransactionExecutor` é obrigatório para dados pertencentes a uma Empresa. Ele valida o identificador, inicia a transação, aplica `app.current_empresa_id` na mesma conexão e somente então executa o adaptador de persistência.
-- `GlobalTransactionExecutor` é reservado a operações administrativas que não pertencem a uma Empresa, como a criação atômica de uma Empresa e sua primeira Filial. Ele não concede privilégios adicionais nem contorna RLS.
+- `GlobalTransactionExecutor` é reservado a operações administrativas que não pertencem a uma Empresa. Ele não concede privilégios adicionais nem contorna RLS. A criação atômica de uma Empresa e sua primeira Filial gera internamente o novo identificador e usa `TenantTransactionExecutor`, de modo que ambas as inserções já ocorram sob o contexto protegido desse novo tenant.
 
 Serviços de aplicação não recebem o cliente Prisma nem chamam os executores diretamente. O serviço depende de uma porta de repositório do próprio módulo; o adaptador Prisma usa o executor adequado e converte o cliente transacional para o contrato do repositório. O `DatabaseModule` exporta contratos que aceitam somente `TransactionOperation`, uma operação opaca e independente do ORM. Apenas adaptadores de infraestrutura criam a implementação Prisma por meio de `prismaTransactionOperation`; o cliente transacional não aparece no contrato compartilhado nem nas camadas de aplicação e domínio.
 

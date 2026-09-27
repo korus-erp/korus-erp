@@ -105,7 +105,14 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await migrationClient.$executeRaw`TRUNCATE TABLE "filiais", "empresas"`;
+    await migrationClient.$executeRaw`
+      TRUNCATE TABLE
+        "usuario_filial_historico",
+        "usuario_credenciais",
+        "usuarios",
+        "filiais",
+        "empresas"
+    `;
   });
 
   afterAll(async () => {
@@ -184,8 +191,8 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
     await rollbackDatabase.onModuleInit();
 
     try {
-      const empresaId = await rollbackGlobalTransactions.execute(
-        prismaTransactionOperation(async (transaction) => {
+      const empresaId = await migrationClient.$transaction(
+        async (transaction) => {
           const empresa = await transaction.empresa.create({
             data: { status: 'ATIVA' },
             select: { id: true },
@@ -201,7 +208,7 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
             },
           });
           return empresa.id;
-        }),
+        },
       );
       let contextoAntesDoRollback: ContextSnapshot | undefined;
 
