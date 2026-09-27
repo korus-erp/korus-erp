@@ -106,6 +106,23 @@ describe('isolamento RLS dos dados de tenant', () => {
     return { ...tenant, usuario, credencial, historico };
   }
 
+  async function consultarRegistrosDoTenant(empresaId: string) {
+    return tenantTransactions.execute(
+      trustedEmpresaId(empresaId),
+      prismaTransactionOperation(async (transaction) => ({
+        empresas: await transaction.empresa.findMany({ select: { id: true } }),
+        filiais: await transaction.filial.findMany({ select: { id: true } }),
+        usuarios: await transaction.usuario.findMany({ select: { id: true } }),
+        credenciais: await transaction.usuarioCredencial.findMany({
+          select: { id: true },
+        }),
+        historicos: await transaction.usuarioFilialHistorico.findMany({
+          select: { id: true },
+        }),
+      })),
+    );
+  }
+
   it('versiona policies FOR ALL com USING e WITH CHECK em todas as tabelas protegidas', async () => {
     const policies = await migrationClient.$queryRaw<
       Array<{
@@ -246,31 +263,28 @@ describe('isolamento RLS dos dados de tenant', () => {
     );
   });
 
-  it('SELECT retorna somente os registros do tenant em todas as tabelas protegidas', async () => {
+  it('isola leituras dos tenants A e B mesmo sem filtro explícito', async () => {
     const tenantA = await criarTenantCompleto('A');
-    await criarTenantCompleto('B');
+    const tenantB = await criarTenantCompleto('B');
 
-    const registrosDoTenant = await tenantTransactions.execute(
-      trustedEmpresaId(tenantA.empresa.id),
-      prismaTransactionOperation(async (transaction) => ({
-        empresas: await transaction.empresa.findMany({ select: { id: true } }),
-        filiais: await transaction.filial.findMany({ select: { id: true } }),
-        usuarios: await transaction.usuario.findMany({ select: { id: true } }),
-        credenciais: await transaction.usuarioCredencial.findMany({
-          select: { id: true },
-        }),
-        historicos: await transaction.usuarioFilialHistorico.findMany({
-          select: { id: true },
-        }),
-      })),
-    );
+    const [registrosDoTenantA, registrosDoTenantB] = await Promise.all([
+      consultarRegistrosDoTenant(tenantA.empresa.id),
+      consultarRegistrosDoTenant(tenantB.empresa.id),
+    ]);
 
-    expect(registrosDoTenant).toEqual({
+    expect(registrosDoTenantA).toEqual({
       empresas: [{ id: tenantA.empresa.id }],
       filiais: [{ id: tenantA.filial.id }],
       usuarios: [{ id: tenantA.usuario.id }],
       credenciais: [{ id: tenantA.credencial.id }],
       historicos: [{ id: tenantA.historico.id }],
+    });
+    expect(registrosDoTenantB).toEqual({
+      empresas: [{ id: tenantB.empresa.id }],
+      filiais: [{ id: tenantB.filial.id }],
+      usuarios: [{ id: tenantB.usuario.id }],
+      credenciais: [{ id: tenantB.credencial.id }],
+      historicos: [{ id: tenantB.historico.id }],
     });
   });
 
@@ -324,6 +338,50 @@ describe('isolamento RLS dos dados de tenant', () => {
         ),
       ),
     ).rejects.toThrow(/row-level security|P2004|policy/i);
+  });
+
+  it('permite escrita legítima somente no tenant do contexto', async () => {
+    const tenantA = await criarEmpresaComFilial('A');
+    const tenantB = await criarEmpresaComFilial('B');
+
+    const filialCriada = await tenantTransactions.execute(
+      trustedEmpresaId(tenantA.empresa.id),
+      prismaTransactionOperation((transaction) =>
+        transaction.filial.create({
+          data: {
+            empresaId: tenantA.empresa.id,
+            nome: 'Filial adicional A',
+            cnpj: '11222333000343',
+            endereco: 'Rua adicional A',
+            contato: 'adicional-a@empresa.test',
+          },
+          select: { id: true, empresaId: true },
+        }),
+      ),
+    );
+
+    await expect(
+      tenantTransactions.execute(
+        trustedEmpresaId(tenantA.empresa.id),
+        prismaTransactionOperation((transaction) =>
+          transaction.filial.findUnique({
+            where: { id: filialCriada.id },
+            select: { empresaId: true },
+          }),
+        ),
+      ),
+    ).resolves.toEqual({ empresaId: tenantA.empresa.id });
+    await expect(
+      tenantTransactions.execute(
+        trustedEmpresaId(tenantB.empresa.id),
+        prismaTransactionOperation((transaction) =>
+          transaction.filial.findUnique({
+            where: { id: filialCriada.id },
+            select: { empresaId: true },
+          }),
+        ),
+      ),
+    ).resolves.toBeNull();
   });
 
   it('INSERT rejeita tenant incompatível em todas as tabelas protegidas', async () => {
