@@ -231,17 +231,37 @@ Os testes unitários usam mocks para o ciclo de vida. Os testes HTTP substituem 
 
 ### Prova reproduzível em banco limpo
 
-`npm run test:persistence` aplica as migrations pendentes e executa a suíte em um PostgreSQL descartável existente. Para produzir a evidência adicional de banco limpo exigida pela Issue 06, use:
+O comando recomendado para a prova da Issue 07 cria um projeto Docker Compose exclusivo, usa credenciais geradas somente para a execução, publica o PostgreSQL em uma porta aleatória de `127.0.0.1`, aplica todas as migrations versionadas, executa a suíte e remove o contêiner e o volume ao final:
+
+```bat
+npm run test:persistence:isolated
+```
+
+O Docker precisa estar iniciado, mas o comando não usa o `.env` local nem o banco de desenvolvimento. O nome único do projeto Compose impede compartilhamento de contêiner, rede ou volume entre execuções. A porta é descoberta depois que o contêiner fica saudável; as URLs do migrator e do runtime são fornecidas somente ao processo de teste e não são impressas.
+
+Para demonstrar que a suíte detecta uma regressão relevante de isolamento, execute:
+
+```bat
+npm run test:persistence:regression
+```
+
+Esse comando primeiro exige que a suíte completa passe no banco limpo. Em seguida, desabilita controladamente o RLS apenas da tabela `filiais`, executa novamente o cenário bidirecional de leitura e exige que ele falhe ao enxergar a filial do outro tenant. Por fim, restaura o RLS e exige que o mesmo cenário volte a passar. A saída intermediária com `1 failed` é a evidência esperada da mutação; o comando completo só termina com código zero quando a falha é detectada, a proteção é restaurada e a confirmação final passa. O banco continua sendo removido ao final.
+
+Para usar um PostgreSQL descartável já provisionado, `npm run test:persistence` aplica migrations pendentes e executa a suíte. A variante abaixo acrescenta a exigência de schema `public` inicialmente vazio:
 
 ```bat
 npm run test:persistence:clean
 ```
 
-Esse comando exige `TEST_DATABASE_URL` com `korus_runtime` e `TEST_MIGRATION_DATABASE_URL` com `korus_migrator`, ambas apontando para o mesmo banco cujo nome contenha `test`. Antes de `prisma migrate deploy`, a execução verifica que o schema `public` não contém tabelas, views, sequences ou foreign tables. Se qualquer objeto já existir, a prova falha em vez de reutilizar silenciosamente um banco migrado.
+Esses dois comandos manuais exigem `TEST_DATABASE_URL` com `korus_runtime` e `TEST_MIGRATION_DATABASE_URL` com `korus_migrator`, ambas apontando para o mesmo banco cujo nome contenha `test`. Antes de `prisma migrate deploy`, a variante `clean` verifica que o schema `public` não contém tabelas, views, sequences ou foreign tables. Se qualquer objeto já existir, a prova falha em vez de reutilizar silenciosamente um banco migrado.
 
 Crie o banco descartável em um projeto Docker Compose isolado e volume novo. O `docker-compose.yaml` provisiona as roles restritas e o banco sombra durante a primeira inicialização. Use uma porta e um nome de projeto exclusivos, configure as URLs de teste somente no ambiente local e remova o projeto com `docker compose --project-name <nome> down --volumes` depois da evidência. Nunca aponte o comando clean para desenvolvimento, homologação ou produção.
 
-A evidência válida deve mostrar, na mesma execução, as migrations do histórico sendo aplicadas e todas as suítes de persistência aprovadas. Uma segunda execução contra o mesmo banco deve falhar na verificação de schema vazio; isso impede apresentar um banco reutilizado como prova limpa.
+A evidência válida deve mostrar, na mesma execução, as migrations do histórico sendo aplicadas e todas as suítes de persistência aprovadas. A suíte confirma leitura própria e bloqueio cruzado nos dois sentidos sem filtros explícitos de `empresa_id`, escrita legítima e rejeição de escrita incompatível, ausência e invalidade de contexto, rollback, troca sequencial de tenant, reutilização e concorrência de conexões, além dos privilégios restritos do runtime. Exclusões permanecem negadas pelo modelo de privilégios atual; autenticação, autorização por perfil/filial e módulos ainda não implementados continuam fora do escopo.
+
+Ao usar a variante manual `clean`, uma segunda execução contra o mesmo banco deve falhar na verificação de schema vazio; isso impede apresentar um banco reutilizado como prova limpa. Nos comandos isolados, cada execução começa com outro projeto e volume, portanto execuções consecutivas são independentes.
+
+**Resultado verificado em 27/09/2026:** PostgreSQL 18 iniciado em projeto Docker isolado; 4 migrations aplicadas em schema inicialmente vazio; 4 arquivos e 37 testes de persistência aprovados. Na prova de sensibilidade, a remoção do RLS de `filiais` causou a única falha esperada no teste bidirecional; após a restauração, o mesmo teste foi aprovado. O comando encerrou com código zero e removeu o contêiner, a rede e o volume exclusivos da execução. Essa evidência local não substitui a validação do desenvolvedor nem comprova os itens explicitamente fora do escopo acima.
 
 ## Validação em bancos descartáveis e privilégios
 
