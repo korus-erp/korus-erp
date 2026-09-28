@@ -5,6 +5,7 @@ import { SESSION_COOKIE } from './session-cookie.js';
 import type { IdentidadeAutenticada } from './auth.repository.js';
 
 export type AuthenticatedRequest = FastifyRequest & {
+  cookies: Record<string, string | undefined>;
   identidade: IdentidadeAutenticada;
 };
 

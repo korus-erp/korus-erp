@@ -6,14 +6,12 @@ import {
   InternalTenantTransactionExecutor,
   InvalidAuthorizationContextError,
   InvalidTenantIdError,
+  isValidUuid,
   TenantTransactionExecutor,
   TransactionOperation,
   type TenantTransactionAuthorization,
   type TrustedEmpresaId,
 } from './transaction-executors.js';
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 class PrismaTransactionOperation<T> extends TransactionOperation<T> {
   constructor(
@@ -69,7 +67,7 @@ export class PrismaTenantTransactionExecutor extends TenantTransactionExecutor {
     operation: TransactionOperation<T>,
     authorization: TenantTransactionAuthorization,
   ): Promise<T> {
-    if (!UUID_PATTERN.test(empresaId)) {
+    if (!isValidUuid(empresaId)) {
       throw new InvalidTenantIdError();
     }
 
@@ -114,7 +112,7 @@ export class PrismaInternalTenantTransactionExecutor extends InternalTenantTrans
     empresaId: TrustedEmpresaId,
     operation: TransactionOperation<T>,
   ): Promise<T> {
-    if (!UUID_PATTERN.test(empresaId)) {
+    if (!isValidUuid(empresaId)) {
       throw new InvalidTenantIdError();
     }
 
