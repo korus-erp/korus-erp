@@ -5,7 +5,7 @@ import { PrismaClient, type Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import {
   PrismaGlobalTransactionExecutor,
-  PrismaTenantTransactionExecutor,
+  PrismaInternalTenantTransactionExecutor,
   prismaTransactionOperation,
 } from '../src/database/prisma-transaction-executors.js';
 import type { TrustedEmpresaId } from '../src/database/transaction-executors.js';
@@ -28,7 +28,7 @@ function trustedEmpresaId(value: string): TrustedEmpresaId {
 describe('isolamento RLS dos dados de tenant', () => {
   let runtimeDatabase: PrismaService;
   let globalTransactions: PrismaGlobalTransactionExecutor;
-  let tenantTransactions: PrismaTenantTransactionExecutor;
+  let tenantTransactions: PrismaInternalTenantTransactionExecutor;
   let migrationPool: Pool;
   let migrationClient: PrismaClient;
 
@@ -40,7 +40,9 @@ describe('isolamento RLS dos dados de tenant', () => {
     runtimeDatabase = new PrismaService({ url: runtimeUrl });
     await runtimeDatabase.onModuleInit();
     globalTransactions = new PrismaGlobalTransactionExecutor(runtimeDatabase);
-    tenantTransactions = new PrismaTenantTransactionExecutor(runtimeDatabase);
+    tenantTransactions = new PrismaInternalTenantTransactionExecutor(
+      runtimeDatabase,
+    );
 
     migrationPool = new Pool({ connectionString: migrationUrl });
     migrationClient = new PrismaClient({

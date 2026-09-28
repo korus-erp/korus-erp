@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { prismaTransactionOperation } from '../../database/prisma-transaction-executors.js';
 import {
-  TenantTransactionExecutor,
+  InternalTenantTransactionExecutor,
   type TrustedEmpresaId,
 } from '../../database/transaction-executors.js';
 import {
@@ -51,7 +51,7 @@ class PrismaEmpresasTransaction extends EmpresasTransaction {
 
 @Injectable()
 export class PrismaEmpresasRepository extends EmpresasRepository {
-  constructor(private readonly transactions: TenantTransactionExecutor) {
+  constructor(private readonly transactions: InternalTenantTransactionExecutor) {
     super();
   }
 

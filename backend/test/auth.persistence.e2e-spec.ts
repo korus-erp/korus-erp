@@ -17,7 +17,7 @@ import { AppModule } from '../src/app.module.js';
 import { DatabaseConfig } from '../src/database/database-config.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import {
-  PrismaTenantTransactionExecutor,
+  PrismaInternalTenantTransactionExecutor,
   PrismaGlobalTransactionExecutor,
   prismaTransactionOperation,
 } from '../src/database/prisma-transaction-executors.js';
@@ -887,7 +887,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
     const result = await auth.login(a.email, senha);
     const claims = await auth.validar(result.token);
     expect(claims.empresaId).toBe(a.empresaId);
-    const transactions = new PrismaTenantTransactionExecutor(
+    const transactions = new PrismaInternalTenantTransactionExecutor(
       app.get(PrismaService),
     );
     const rows = await transactions.execute(
