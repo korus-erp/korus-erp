@@ -29,6 +29,7 @@ export type UsuarioCredencialMinAggregateOutputType = {
   usuarioId: string | null;
   senhaHash: string | null;
   algoritmo: string | null;
+  versao: string | null;
   atualizadaEm: Date | null;
 };
 
@@ -37,6 +38,7 @@ export type UsuarioCredencialMaxAggregateOutputType = {
   usuarioId: string | null;
   senhaHash: string | null;
   algoritmo: string | null;
+  versao: string | null;
   atualizadaEm: Date | null;
 };
 
@@ -45,6 +47,7 @@ export type UsuarioCredencialCountAggregateOutputType = {
   usuarioId: number;
   senhaHash: number;
   algoritmo: number;
+  versao: number;
   atualizadaEm: number;
   _all: number;
 };
@@ -54,6 +57,7 @@ export type UsuarioCredencialMinAggregateInputType = {
   usuarioId?: true;
   senhaHash?: true;
   algoritmo?: true;
+  versao?: true;
   atualizadaEm?: true;
 };
 
@@ -62,6 +66,7 @@ export type UsuarioCredencialMaxAggregateInputType = {
   usuarioId?: true;
   senhaHash?: true;
   algoritmo?: true;
+  versao?: true;
   atualizadaEm?: true;
 };
 
@@ -70,6 +75,7 @@ export type UsuarioCredencialCountAggregateInputType = {
   usuarioId?: true;
   senhaHash?: true;
   algoritmo?: true;
+  versao?: true;
   atualizadaEm?: true;
   _all?: true;
 };
@@ -163,6 +169,7 @@ export type UsuarioCredencialGroupByOutputType = {
   usuarioId: string;
   senhaHash: string;
   algoritmo: string;
+  versao: string;
   atualizadaEm: Date;
   _count: UsuarioCredencialCountAggregateOutputType | null;
   _min: UsuarioCredencialMinAggregateOutputType | null;
@@ -195,6 +202,7 @@ export type UsuarioCredencialWhereInput = {
   usuarioId?: Prisma.UuidFilter<'UsuarioCredencial'> | string;
   senhaHash?: Prisma.StringFilter<'UsuarioCredencial'> | string;
   algoritmo?: Prisma.StringFilter<'UsuarioCredencial'> | string;
+  versao?: Prisma.UuidFilter<'UsuarioCredencial'> | string;
   atualizadaEm?: Prisma.DateTimeFilter<'UsuarioCredencial'> | Date | string;
   usuario?: Prisma.XOR<
     Prisma.UsuarioScalarRelationFilter,
@@ -207,6 +215,7 @@ export type UsuarioCredencialOrderByWithRelationInput = {
   usuarioId?: Prisma.SortOrder;
   senhaHash?: Prisma.SortOrder;
   algoritmo?: Prisma.SortOrder;
+  versao?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
   usuario?: Prisma.UsuarioOrderByWithRelationInput;
 };
@@ -222,6 +231,7 @@ export type UsuarioCredencialWhereUniqueInput = Prisma.AtLeast<
       Prisma.UsuarioCredencialWhereInput | Prisma.UsuarioCredencialWhereInput[];
     senhaHash?: Prisma.StringFilter<'UsuarioCredencial'> | string;
     algoritmo?: Prisma.StringFilter<'UsuarioCredencial'> | string;
+    versao?: Prisma.UuidFilter<'UsuarioCredencial'> | string;
     atualizadaEm?: Prisma.DateTimeFilter<'UsuarioCredencial'> | Date | string;
     usuario?: Prisma.XOR<
       Prisma.UsuarioScalarRelationFilter,
@@ -236,6 +246,7 @@ export type UsuarioCredencialOrderByWithAggregationInput = {
   usuarioId?: Prisma.SortOrder;
   senhaHash?: Prisma.SortOrder;
   algoritmo?: Prisma.SortOrder;
+  versao?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
   _count?: Prisma.UsuarioCredencialCountOrderByAggregateInput;
   _max?: Prisma.UsuarioCredencialMaxOrderByAggregateInput;
@@ -254,6 +265,7 @@ export type UsuarioCredencialScalarWhereWithAggregatesInput = {
   usuarioId?: Prisma.UuidWithAggregatesFilter<'UsuarioCredencial'> | string;
   senhaHash?: Prisma.StringWithAggregatesFilter<'UsuarioCredencial'> | string;
   algoritmo?: Prisma.StringWithAggregatesFilter<'UsuarioCredencial'> | string;
+  versao?: Prisma.UuidWithAggregatesFilter<'UsuarioCredencial'> | string;
   atualizadaEm?:
     Prisma.DateTimeWithAggregatesFilter<'UsuarioCredencial'> | Date | string;
 };
@@ -262,6 +274,7 @@ export type UsuarioCredencialCreateInput = {
   id?: string;
   senhaHash: string;
   algoritmo?: string;
+  versao?: string;
   atualizadaEm?: Date | string;
   usuario: Prisma.UsuarioCreateNestedOneWithoutCredencialInput;
 };
@@ -271,6 +284,7 @@ export type UsuarioCredencialUncheckedCreateInput = {
   usuarioId: string;
   senhaHash: string;
   algoritmo?: string;
+  versao?: string;
   atualizadaEm?: Date | string;
 };
 
@@ -278,6 +292,7 @@ export type UsuarioCredencialUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   senhaHash?: Prisma.StringFieldUpdateOperationsInput | string;
   algoritmo?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   usuario?: Prisma.UsuarioUpdateOneRequiredWithoutCredencialNestedInput;
 };
@@ -287,6 +302,7 @@ export type UsuarioCredencialUncheckedUpdateInput = {
   usuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   senhaHash?: Prisma.StringFieldUpdateOperationsInput | string;
   algoritmo?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -295,6 +311,7 @@ export type UsuarioCredencialCreateManyInput = {
   usuarioId: string;
   senhaHash: string;
   algoritmo?: string;
+  versao?: string;
   atualizadaEm?: Date | string;
 };
 
@@ -302,6 +319,7 @@ export type UsuarioCredencialUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   senhaHash?: Prisma.StringFieldUpdateOperationsInput | string;
   algoritmo?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -310,6 +328,7 @@ export type UsuarioCredencialUncheckedUpdateManyInput = {
   usuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   senhaHash?: Prisma.StringFieldUpdateOperationsInput | string;
   algoritmo?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -323,6 +342,7 @@ export type UsuarioCredencialCountOrderByAggregateInput = {
   usuarioId?: Prisma.SortOrder;
   senhaHash?: Prisma.SortOrder;
   algoritmo?: Prisma.SortOrder;
+  versao?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
 };
 
@@ -331,6 +351,7 @@ export type UsuarioCredencialMaxOrderByAggregateInput = {
   usuarioId?: Prisma.SortOrder;
   senhaHash?: Prisma.SortOrder;
   algoritmo?: Prisma.SortOrder;
+  versao?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
 };
 
@@ -339,6 +360,7 @@ export type UsuarioCredencialMinOrderByAggregateInput = {
   usuarioId?: Prisma.SortOrder;
   senhaHash?: Prisma.SortOrder;
   algoritmo?: Prisma.SortOrder;
+  versao?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
 };
 
@@ -402,6 +424,7 @@ export type UsuarioCredencialCreateWithoutUsuarioInput = {
   id?: string;
   senhaHash: string;
   algoritmo?: string;
+  versao?: string;
   atualizadaEm?: Date | string;
 };
 
@@ -409,6 +432,7 @@ export type UsuarioCredencialUncheckedCreateWithoutUsuarioInput = {
   id?: string;
   senhaHash: string;
   algoritmo?: string;
+  versao?: string;
   atualizadaEm?: Date | string;
 };
 
@@ -444,6 +468,7 @@ export type UsuarioCredencialUpdateWithoutUsuarioInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   senhaHash?: Prisma.StringFieldUpdateOperationsInput | string;
   algoritmo?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -451,6 +476,7 @@ export type UsuarioCredencialUncheckedUpdateWithoutUsuarioInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   senhaHash?: Prisma.StringFieldUpdateOperationsInput | string;
   algoritmo?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -463,6 +489,7 @@ export type UsuarioCredencialSelect<
     usuarioId?: boolean;
     senhaHash?: boolean;
     algoritmo?: boolean;
+    versao?: boolean;
     atualizadaEm?: boolean;
     usuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   },
@@ -478,6 +505,7 @@ export type UsuarioCredencialSelectCreateManyAndReturn<
     usuarioId?: boolean;
     senhaHash?: boolean;
     algoritmo?: boolean;
+    versao?: boolean;
     atualizadaEm?: boolean;
     usuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   },
@@ -493,6 +521,7 @@ export type UsuarioCredencialSelectUpdateManyAndReturn<
     usuarioId?: boolean;
     senhaHash?: boolean;
     algoritmo?: boolean;
+    versao?: boolean;
     atualizadaEm?: boolean;
     usuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   },
@@ -504,6 +533,7 @@ export type UsuarioCredencialSelectScalar = {
   usuarioId?: boolean;
   senhaHash?: boolean;
   algoritmo?: boolean;
+  versao?: boolean;
   atualizadaEm?: boolean;
 };
 
@@ -511,7 +541,7 @@ export type UsuarioCredencialOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-  'id' | 'usuarioId' | 'senhaHash' | 'algoritmo' | 'atualizadaEm',
+  'id' | 'usuarioId' | 'senhaHash' | 'algoritmo' | 'versao' | 'atualizadaEm',
   ExtArgs['result']['usuarioCredencial']
 >;
 export type UsuarioCredencialInclude<
@@ -547,6 +577,7 @@ export type $UsuarioCredencialPayload<
       usuarioId: string;
       senhaHash: string;
       algoritmo: string;
+      versao: string;
       atualizadaEm: Date;
     },
     ExtArgs['result']['usuarioCredencial']
@@ -1174,6 +1205,7 @@ export interface UsuarioCredencialFieldRefs {
   readonly usuarioId: Prisma.FieldRef<'UsuarioCredencial', 'String'>;
   readonly senhaHash: Prisma.FieldRef<'UsuarioCredencial', 'String'>;
   readonly algoritmo: Prisma.FieldRef<'UsuarioCredencial', 'String'>;
+  readonly versao: Prisma.FieldRef<'UsuarioCredencial', 'String'>;
   readonly atualizadaEm: Prisma.FieldRef<'UsuarioCredencial', 'DateTime'>;
 }
 

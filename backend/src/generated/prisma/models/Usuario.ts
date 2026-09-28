@@ -238,6 +238,8 @@ export type UsuarioWhereInput = {
     Prisma.UsuarioCredencialNullableScalarRelationFilter,
     Prisma.UsuarioCredencialWhereInput
   > | null;
+  sessoes?: Prisma.SessaoListRelationFilter;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoListRelationFilter;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoListRelationFilter;
 };
 
@@ -255,6 +257,8 @@ export type UsuarioOrderByWithRelationInput = {
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
   filial?: Prisma.FilialOrderByWithRelationInput;
   credencial?: Prisma.UsuarioCredencialOrderByWithRelationInput;
+  sessoes?: Prisma.SessaoOrderByRelationAggregateInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoOrderByRelationAggregateInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoOrderByRelationAggregateInput;
 };
 
@@ -285,6 +289,8 @@ export type UsuarioWhereUniqueInput = Prisma.AtLeast<
       Prisma.UsuarioCredencialNullableScalarRelationFilter,
       Prisma.UsuarioCredencialWhereInput
     > | null;
+    sessoes?: Prisma.SessaoListRelationFilter;
+    eventosAutenticacao?: Prisma.EventoAutenticacaoListRelationFilter;
     historicoVinculos?: Prisma.UsuarioFilialHistoricoListRelationFilter;
   },
   'id' | 'email'
@@ -343,6 +349,8 @@ export type UsuarioCreateInput = {
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
 };
 
@@ -358,6 +366,8 @@ export type UsuarioUncheckedCreateInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
 };
 
@@ -375,6 +385,8 @@ export type UsuarioUpdateInput = {
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
 };
 
@@ -392,6 +404,8 @@ export type UsuarioUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
 };
 
@@ -708,6 +722,58 @@ export type UsuarioUpdateOneRequiredWithoutCredencialNestedInput = {
   >;
 };
 
+export type UsuarioCreateNestedOneWithoutSessoesInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutSessoesInput,
+    Prisma.UsuarioUncheckedCreateWithoutSessoesInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutSessoesInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+};
+
+export type UsuarioUpdateOneRequiredWithoutSessoesNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutSessoesInput,
+    Prisma.UsuarioUncheckedCreateWithoutSessoesInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutSessoesInput;
+  upsert?: Prisma.UsuarioUpsertWithoutSessoesInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UsuarioUpdateToOneWithWhereWithoutSessoesInput,
+      Prisma.UsuarioUpdateWithoutSessoesInput
+    >,
+    Prisma.UsuarioUncheckedUpdateWithoutSessoesInput
+  >;
+};
+
+export type UsuarioCreateNestedOneWithoutEventosAutenticacaoInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutEventosAutenticacaoInput,
+    Prisma.UsuarioUncheckedCreateWithoutEventosAutenticacaoInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutEventosAutenticacaoInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+};
+
+export type UsuarioUpdateOneRequiredWithoutEventosAutenticacaoNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutEventosAutenticacaoInput,
+    Prisma.UsuarioUncheckedCreateWithoutEventosAutenticacaoInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutEventosAutenticacaoInput;
+  upsert?: Prisma.UsuarioUpsertWithoutEventosAutenticacaoInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UsuarioUpdateToOneWithWhereWithoutEventosAutenticacaoInput,
+      Prisma.UsuarioUpdateWithoutEventosAutenticacaoInput
+    >,
+    Prisma.UsuarioUncheckedUpdateWithoutEventosAutenticacaoInput
+  >;
+};
+
 export type UsuarioCreateNestedOneWithoutHistoricoVinculosInput = {
   create?: Prisma.XOR<
     Prisma.UsuarioCreateWithoutHistoricoVinculosInput,
@@ -745,6 +811,8 @@ export type UsuarioCreateWithoutEmpresaInput = {
   updatedAt?: Date | string;
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
 };
 
@@ -759,6 +827,8 @@ export type UsuarioUncheckedCreateWithoutEmpresaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
 };
 
@@ -832,6 +902,8 @@ export type UsuarioCreateWithoutFilialInput = {
   updatedAt?: Date | string;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
 };
 
@@ -845,6 +917,8 @@ export type UsuarioUncheckedCreateWithoutFilialInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
 };
 
@@ -901,6 +975,8 @@ export type UsuarioCreateWithoutCredencialInput = {
   updatedAt?: Date | string;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
 };
 
@@ -915,6 +991,8 @@ export type UsuarioUncheckedCreateWithoutCredencialInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
 };
 
@@ -959,6 +1037,8 @@ export type UsuarioUpdateWithoutCredencialInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
 };
 
@@ -975,6 +1055,200 @@ export type UsuarioUncheckedUpdateWithoutCredencialInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+};
+
+export type UsuarioCreateWithoutSessoesInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
+  filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+};
+
+export type UsuarioUncheckedCreateWithoutSessoesInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  empresaId?: string | null;
+  filialId?: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+};
+
+export type UsuarioCreateOrConnectWithoutSessoesInput = {
+  where: Prisma.UsuarioWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutSessoesInput,
+    Prisma.UsuarioUncheckedCreateWithoutSessoesInput
+  >;
+};
+
+export type UsuarioUpsertWithoutSessoesInput = {
+  update: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutSessoesInput,
+    Prisma.UsuarioUncheckedUpdateWithoutSessoesInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutSessoesInput,
+    Prisma.UsuarioUncheckedCreateWithoutSessoesInput
+  >;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+export type UsuarioUpdateToOneWithWhereWithoutSessoesInput = {
+  where?: Prisma.UsuarioWhereInput;
+  data: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutSessoesInput,
+    Prisma.UsuarioUncheckedUpdateWithoutSessoesInput
+  >;
+};
+
+export type UsuarioUpdateWithoutSessoesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
+  filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+};
+
+export type UsuarioUncheckedUpdateWithoutSessoesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+};
+
+export type UsuarioCreateWithoutEventosAutenticacaoInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
+  filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+};
+
+export type UsuarioUncheckedCreateWithoutEventosAutenticacaoInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  empresaId?: string | null;
+  filialId?: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+};
+
+export type UsuarioCreateOrConnectWithoutEventosAutenticacaoInput = {
+  where: Prisma.UsuarioWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutEventosAutenticacaoInput,
+    Prisma.UsuarioUncheckedCreateWithoutEventosAutenticacaoInput
+  >;
+};
+
+export type UsuarioUpsertWithoutEventosAutenticacaoInput = {
+  update: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutEventosAutenticacaoInput,
+    Prisma.UsuarioUncheckedUpdateWithoutEventosAutenticacaoInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutEventosAutenticacaoInput,
+    Prisma.UsuarioUncheckedCreateWithoutEventosAutenticacaoInput
+  >;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+export type UsuarioUpdateToOneWithWhereWithoutEventosAutenticacaoInput = {
+  where?: Prisma.UsuarioWhereInput;
+  data: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutEventosAutenticacaoInput,
+    Prisma.UsuarioUncheckedUpdateWithoutEventosAutenticacaoInput
+  >;
+};
+
+export type UsuarioUpdateWithoutEventosAutenticacaoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
+  filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+};
+
+export type UsuarioUncheckedUpdateWithoutEventosAutenticacaoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
 };
 
@@ -990,6 +1264,8 @@ export type UsuarioCreateWithoutHistoricoVinculosInput = {
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutHistoricoVinculosInput = {
@@ -1004,6 +1280,8 @@ export type UsuarioUncheckedCreateWithoutHistoricoVinculosInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutHistoricoVinculosInput = {
@@ -1048,6 +1326,8 @@ export type UsuarioUpdateWithoutHistoricoVinculosInput = {
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutHistoricoVinculosInput = {
@@ -1064,6 +1344,8 @@ export type UsuarioUncheckedUpdateWithoutHistoricoVinculosInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
 };
 
 export type UsuarioCreateManyEmpresaInput = {
@@ -1091,6 +1373,8 @@ export type UsuarioUpdateWithoutEmpresaInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
 };
 
@@ -1107,6 +1391,8 @@ export type UsuarioUncheckedUpdateWithoutEmpresaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
 };
 
@@ -1148,6 +1434,8 @@ export type UsuarioUpdateWithoutFilialInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
 };
 
@@ -1163,6 +1451,8 @@ export type UsuarioUncheckedUpdateWithoutFilialInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
 };
 
@@ -1184,6 +1474,8 @@ export type UsuarioUncheckedUpdateManyWithoutFilialInput = {
  */
 
 export type UsuarioCountOutputType = {
+  sessoes: number;
+  eventosAutenticacao: number;
   historicoVinculos: number;
 };
 
@@ -1191,6 +1483,9 @@ export type UsuarioCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  sessoes?: boolean | UsuarioCountOutputTypeCountSessoesArgs;
+  eventosAutenticacao?:
+    boolean | UsuarioCountOutputTypeCountEventosAutenticacaoArgs;
   historicoVinculos?:
     boolean | UsuarioCountOutputTypeCountHistoricoVinculosArgs;
 };
@@ -1206,6 +1501,26 @@ export type UsuarioCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the UsuarioCountOutputType
    */
   select?: Prisma.UsuarioCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountSessoesArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.SessaoWhereInput;
+};
+
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountEventosAutenticacaoArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.EventoAutenticacaoWhereInput;
 };
 
 /**
@@ -1236,6 +1551,9 @@ export type UsuarioSelect<
     empresa?: boolean | Prisma.Usuario$empresaArgs<ExtArgs>;
     filial?: boolean | Prisma.Usuario$filialArgs<ExtArgs>;
     credencial?: boolean | Prisma.Usuario$credencialArgs<ExtArgs>;
+    sessoes?: boolean | Prisma.Usuario$sessoesArgs<ExtArgs>;
+    eventosAutenticacao?:
+      boolean | Prisma.Usuario$eventosAutenticacaoArgs<ExtArgs>;
     historicoVinculos?: boolean | Prisma.Usuario$historicoVinculosArgs<ExtArgs>;
     _count?: boolean | Prisma.UsuarioCountOutputTypeDefaultArgs<ExtArgs>;
   },
@@ -1320,6 +1638,9 @@ export type UsuarioInclude<
   empresa?: boolean | Prisma.Usuario$empresaArgs<ExtArgs>;
   filial?: boolean | Prisma.Usuario$filialArgs<ExtArgs>;
   credencial?: boolean | Prisma.Usuario$credencialArgs<ExtArgs>;
+  sessoes?: boolean | Prisma.Usuario$sessoesArgs<ExtArgs>;
+  eventosAutenticacao?:
+    boolean | Prisma.Usuario$eventosAutenticacaoArgs<ExtArgs>;
   historicoVinculos?: boolean | Prisma.Usuario$historicoVinculosArgs<ExtArgs>;
   _count?: boolean | Prisma.UsuarioCountOutputTypeDefaultArgs<ExtArgs>;
 };
@@ -1347,6 +1668,8 @@ export type $UsuarioPayload<
     empresa: Prisma.$EmpresaPayload<ExtArgs> | null;
     filial: Prisma.$FilialPayload<ExtArgs> | null;
     credencial: Prisma.$UsuarioCredencialPayload<ExtArgs> | null;
+    sessoes: Prisma.$SessaoPayload<ExtArgs>[];
+    eventosAutenticacao: Prisma.$EventoAutenticacaoPayload<ExtArgs>[];
     historicoVinculos: Prisma.$UsuarioFilialHistoricoPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
@@ -1950,6 +2273,30 @@ export interface Prisma__UsuarioClient<
     ExtArgs,
     GlobalOmitOptions
   >;
+  sessoes<T extends Prisma.Usuario$sessoesArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Usuario$sessoesArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$SessaoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  eventosAutenticacao<
+    T extends Prisma.Usuario$eventosAutenticacaoArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.Usuario$eventosAutenticacaoArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$EventoAutenticacaoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   historicoVinculos<
     T extends Prisma.Usuario$historicoVinculosArgs<ExtArgs> = {},
   >(
@@ -2538,6 +2885,66 @@ export type Usuario$credencialArgs<
    */
   include?: Prisma.UsuarioCredencialInclude<ExtArgs> | null;
   where?: Prisma.UsuarioCredencialWhereInput;
+};
+
+/**
+ * Usuario.sessoes
+ */
+export type Usuario$sessoesArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Sessao
+   */
+  select?: Prisma.SessaoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Sessao
+   */
+  omit?: Prisma.SessaoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SessaoInclude<ExtArgs> | null;
+  where?: Prisma.SessaoWhereInput;
+  orderBy?:
+    | Prisma.SessaoOrderByWithRelationInput
+    | Prisma.SessaoOrderByWithRelationInput[];
+  cursor?: Prisma.SessaoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?: Prisma.SessaoScalarFieldEnum | Prisma.SessaoScalarFieldEnum[];
+};
+
+/**
+ * Usuario.eventosAutenticacao
+ */
+export type Usuario$eventosAutenticacaoArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the EventoAutenticacao
+   */
+  select?: Prisma.EventoAutenticacaoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the EventoAutenticacao
+   */
+  omit?: Prisma.EventoAutenticacaoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EventoAutenticacaoInclude<ExtArgs> | null;
+  where?: Prisma.EventoAutenticacaoWhereInput;
+  orderBy?:
+    | Prisma.EventoAutenticacaoOrderByWithRelationInput
+    | Prisma.EventoAutenticacaoOrderByWithRelationInput[];
+  cursor?: Prisma.EventoAutenticacaoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.EventoAutenticacaoScalarFieldEnum
+    | Prisma.EventoAutenticacaoScalarFieldEnum[];
 };
 
 /**

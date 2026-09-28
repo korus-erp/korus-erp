@@ -629,10 +629,6 @@ export type UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput =
       | Prisma.UsuarioFilialHistoricoScalarWhereInput[];
   };
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null;
-};
-
 export type UsuarioFilialHistoricoCreateWithoutFilialInput = {
   id?: string;
   iniciadoEm?: Date | string;

@@ -431,6 +431,8 @@ export const ModelName = {
   Filial: 'Filial',
   Usuario: 'Usuario',
   UsuarioCredencial: 'UsuarioCredencial',
+  Sessao: 'Sessao',
+  EventoAutenticacao: 'EventoAutenticacao',
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
 } as const;
 
@@ -458,6 +460,8 @@ export type TypeMap<
       | 'filial'
       | 'usuario'
       | 'usuarioCredencial'
+      | 'sessao'
+      | 'eventoAutenticacao'
       | 'usuarioFilialHistorico';
     txIsolationLevel: TransactionIsolationLevel;
   };
@@ -766,6 +770,158 @@ export type TypeMap<
         };
       };
     };
+    Sessao: {
+      payload: Prisma.$SessaoPayload<ExtArgs>;
+      fields: Prisma.SessaoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.SessaoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.SessaoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload>;
+        };
+        findFirst: {
+          args: Prisma.SessaoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.SessaoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload>;
+        };
+        findMany: {
+          args: Prisma.SessaoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload>[];
+        };
+        create: {
+          args: Prisma.SessaoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload>;
+        };
+        createMany: {
+          args: Prisma.SessaoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.SessaoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload>[];
+        };
+        delete: {
+          args: Prisma.SessaoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload>;
+        };
+        update: {
+          args: Prisma.SessaoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.SessaoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.SessaoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.SessaoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload>[];
+        };
+        upsert: {
+          args: Prisma.SessaoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoPayload>;
+        };
+        aggregate: {
+          args: Prisma.SessaoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSessao>;
+        };
+        groupBy: {
+          args: Prisma.SessaoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.SessaoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.SessaoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.SessaoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    EventoAutenticacao: {
+      payload: Prisma.$EventoAutenticacaoPayload<ExtArgs>;
+      fields: Prisma.EventoAutenticacaoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.EventoAutenticacaoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.EventoAutenticacaoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload>;
+        };
+        findFirst: {
+          args: Prisma.EventoAutenticacaoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.EventoAutenticacaoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload>;
+        };
+        findMany: {
+          args: Prisma.EventoAutenticacaoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload>[];
+        };
+        create: {
+          args: Prisma.EventoAutenticacaoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload>;
+        };
+        createMany: {
+          args: Prisma.EventoAutenticacaoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.EventoAutenticacaoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload>[];
+        };
+        delete: {
+          args: Prisma.EventoAutenticacaoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload>;
+        };
+        update: {
+          args: Prisma.EventoAutenticacaoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.EventoAutenticacaoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.EventoAutenticacaoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.EventoAutenticacaoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload>[];
+        };
+        upsert: {
+          args: Prisma.EventoAutenticacaoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAutenticacaoPayload>;
+        };
+        aggregate: {
+          args: Prisma.EventoAutenticacaoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEventoAutenticacao>;
+        };
+        groupBy: {
+          args: Prisma.EventoAutenticacaoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.EventoAutenticacaoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.EventoAutenticacaoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.EventoAutenticacaoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
     UsuarioFilialHistorico: {
       payload: Prisma.$UsuarioFilialHistoricoPayload<ExtArgs>;
       fields: Prisma.UsuarioFilialHistoricoFieldRefs;
@@ -927,11 +1083,33 @@ export const UsuarioCredencialScalarFieldEnum = {
   usuarioId: 'usuarioId',
   senhaHash: 'senhaHash',
   algoritmo: 'algoritmo',
+  versao: 'versao',
   atualizadaEm: 'atualizadaEm',
 } as const;
 
 export type UsuarioCredencialScalarFieldEnum =
   (typeof UsuarioCredencialScalarFieldEnum)[keyof typeof UsuarioCredencialScalarFieldEnum];
+
+export const SessaoScalarFieldEnum = {
+  tokenHash: 'tokenHash',
+  usuarioId: 'usuarioId',
+  createdAt: 'createdAt',
+  lastActivityAt: 'lastActivityAt',
+  revokedAt: 'revokedAt',
+} as const;
+
+export type SessaoScalarFieldEnum =
+  (typeof SessaoScalarFieldEnum)[keyof typeof SessaoScalarFieldEnum];
+
+export const EventoAutenticacaoScalarFieldEnum = {
+  id: 'id',
+  usuarioId: 'usuarioId',
+  acao: 'acao',
+  createdAt: 'createdAt',
+} as const;
+
+export type EventoAutenticacaoScalarFieldEnum =
+  (typeof EventoAutenticacaoScalarFieldEnum)[keyof typeof EventoAutenticacaoScalarFieldEnum];
 
 export const UsuarioFilialHistoricoScalarFieldEnum = {
   id: 'id',
@@ -1229,6 +1407,8 @@ export type GlobalOmitConfig = {
   filial?: Prisma.FilialOmit;
   usuario?: Prisma.UsuarioOmit;
   usuarioCredencial?: Prisma.UsuarioCredencialOmit;
+  sessao?: Prisma.SessaoOmit;
+  eventoAutenticacao?: Prisma.EventoAutenticacaoOmit;
   usuarioFilialHistorico?: Prisma.UsuarioFilialHistoricoOmit;
 };
 

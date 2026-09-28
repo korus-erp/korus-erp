@@ -75,6 +75,8 @@ model Usuario {
   empresa           Empresa?                 @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   filial            Filial?                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Cascade)
   credencial        UsuarioCredencial?
+  sessoes           Sessao[]
+  eventosAutenticacao EventoAutenticacao[]
   historicoVinculos UsuarioFilialHistorico[]
   createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -89,10 +91,34 @@ model UsuarioCredencial {
   usuarioId    String   @unique @map("usuario_id") @db.Uuid
   senhaHash    String   @map("senha_hash")
   algoritmo    String   @default("scrypt")
+  versao       String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   atualizadaEm DateTime @default(now()) @map("atualizada_em") @db.Timestamptz(3)
   usuario      Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   @@map("usuario_credenciais")
+}
+
+model Sessao {
+  tokenHash      String    @id @map("token_hash") @db.Char(64)
+  usuarioId      String    @map("usuario_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastActivityAt DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  usuario        Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  // A migration acrescenta unicidade parcial por usuario_id WHERE revoked_at IS NULL.
+  @@index([usuarioId])
+  @@map("sessoes")
+}
+
+model EventoAutenticacao {
+  id        String   @id @default(uuid()) @db.Uuid
+  usuarioId String   @map("usuario_id") @db.Uuid
+  acao      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@map("eventos_autenticacao")
 }
 
 model UsuarioFilialHistorico {
