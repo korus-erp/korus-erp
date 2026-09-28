@@ -5,11 +5,11 @@ import { PrismaClient, type Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import {
   PrismaGlobalTransactionExecutor,
-  PrismaTenantTransactionExecutor,
+  PrismaInternalTenantTransactionExecutor,
   prismaTransactionOperation,
 } from '../src/database/prisma-transaction-executors.js';
 import type {
-  TenantTransactionExecutor,
+  InternalTenantTransactionExecutor,
   TrustedEmpresaId,
 } from '../src/database/transaction-executors.js';
 
@@ -50,7 +50,7 @@ async function readContextSnapshot(
 
 class PrismaContextoTenantProbeRepository extends ContextoTenantProbeRepository {
   constructor(
-    private readonly transactions: TenantTransactionExecutor,
+    private readonly transactions: InternalTenantTransactionExecutor,
     private readonly synchronize?: () => Promise<void>,
   ) {
     super();
@@ -79,7 +79,7 @@ class ConsultarContextoTenantService {
 describe('contexto transacional de tenant no PostgreSQL', () => {
   let runtimeDatabase: PrismaService;
   let globalTransactions: PrismaGlobalTransactionExecutor;
-  let tenantTransactions: PrismaTenantTransactionExecutor;
+  let tenantTransactions: PrismaInternalTenantTransactionExecutor;
   let service: ConsultarContextoTenantService;
   let migrationPool: Pool;
   let migrationClient: PrismaClient;
@@ -92,7 +92,9 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
     runtimeDatabase = new PrismaService({ url: runtimeUrl, poolMax: 2 });
     await runtimeDatabase.onModuleInit();
     globalTransactions = new PrismaGlobalTransactionExecutor(runtimeDatabase);
-    tenantTransactions = new PrismaTenantTransactionExecutor(runtimeDatabase);
+    tenantTransactions = new PrismaInternalTenantTransactionExecutor(
+      runtimeDatabase,
+    );
     service = new ConsultarContextoTenantService(
       new PrismaContextoTenantProbeRepository(tenantTransactions),
     );
@@ -187,9 +189,8 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
     const rollbackGlobalTransactions = new PrismaGlobalTransactionExecutor(
       rollbackDatabase,
     );
-    const rollbackTenantTransactions = new PrismaTenantTransactionExecutor(
-      rollbackDatabase,
-    );
+    const rollbackTenantTransactions =
+      new PrismaInternalTenantTransactionExecutor(rollbackDatabase);
     await rollbackDatabase.onModuleInit();
 
     try {

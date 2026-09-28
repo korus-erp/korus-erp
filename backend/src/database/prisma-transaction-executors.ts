@@ -3,9 +3,12 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from './prisma.service.js';
 import {
   GlobalTransactionExecutor,
+  InternalTenantTransactionExecutor,
+  InvalidAuthorizationContextError,
   InvalidTenantIdError,
   TenantTransactionExecutor,
   TransactionOperation,
+  type TenantTransactionAuthorization,
   type TrustedEmpresaId,
 } from './transaction-executors.js';
 
@@ -57,6 +60,52 @@ export class PrismaGlobalTransactionExecutor extends GlobalTransactionExecutor {
 
 @Injectable()
 export class PrismaTenantTransactionExecutor extends TenantTransactionExecutor {
+  constructor(private readonly database: PrismaService) {
+    super();
+  }
+
+  execute<T>(
+    empresaId: TrustedEmpresaId,
+    operation: TransactionOperation<T>,
+    authorization: TenantTransactionAuthorization,
+  ): Promise<T> {
+    if (!UUID_PATTERN.test(empresaId)) {
+      throw new InvalidTenantIdError();
+    }
+
+    return this.database.executeTransaction(async (transaction) => {
+      if (authorization.access === 'READ_ONLY') {
+        await transaction.$executeRaw`SET TRANSACTION READ ONLY`;
+      }
+      const [validation] = await transaction.$queryRaw<
+        Array<{ authorized: boolean }>
+      >`
+        SELECT public.korus_authorization_contexto_valido(
+          ${authorization.usuarioId}::UUID,
+          ${authorization.perfil}::public.usuario_perfil,
+          ${empresaId}::UUID,
+          ${authorization.filialId}::UUID,
+          ${authorization.access}
+        ) AS authorized
+      `;
+      if (!validation?.authorized) {
+        throw new InvalidAuthorizationContextError();
+      }
+      await transaction.$queryRaw`
+        SELECT
+          set_config('app.current_usuario_id', ${authorization.usuarioId}, true),
+          set_config('app.current_perfil', ${authorization.perfil}, true),
+          set_config('app.current_empresa_id', ${empresaId}, true),
+          set_config('app.current_filial_id', ${authorization.filialId ?? ''}, true),
+          set_config('app.current_access', ${authorization.access}, true)
+      `;
+      return executePrismaOperation(operation, transaction);
+    });
+  }
+}
+
+@Injectable()
+export class PrismaInternalTenantTransactionExecutor extends InternalTenantTransactionExecutor {
   constructor(private readonly database: PrismaService) {
     super();
   }

@@ -1,0 +1,57 @@
+import type { FastifyRequest } from 'fastify';
+import type { IdentidadeAutenticada } from '../auth/auth.repository.js';
+import type {
+  TrustedEmpresaId,
+  TrustedFilialId,
+} from '../database/transaction-executors.js';
+
+export type GlobalAuthorizationContext = {
+  scope: 'GLOBAL';
+  usuarioId: string;
+  perfil: 'SUPER_ADMIN';
+  state: {
+    usuario: 'ATIVA';
+    empresa: null;
+    filial: null;
+  };
+};
+
+export type FilialAuthorizationContext = {
+  scope: 'FILIAL';
+  access: 'READ_WRITE';
+  usuarioId: string;
+  perfil: 'ADMINISTRADOR' | 'OPERACIONAL';
+  empresaId: TrustedEmpresaId;
+  filialId: TrustedFilialId;
+  state: {
+    usuario: 'ATIVA';
+    empresa: 'ATIVA';
+    filial: 'ATIVA';
+  };
+};
+
+export type ConsolidatedAuthorizationContext = {
+  scope: 'CONSOLIDATED';
+  access: 'READ_ONLY';
+  usuarioId: string;
+  perfil: 'ADMINISTRADOR';
+  empresaId: TrustedEmpresaId;
+  filialId: null;
+  activeFilialIds: readonly TrustedFilialId[];
+  state: {
+    usuario: 'ATIVA';
+    empresa: 'ATIVA';
+    filial: 'SOMENTE_ATIVAS';
+  };
+};
+
+export type TenantAuthorizationContext =
+  FilialAuthorizationContext | ConsolidatedAuthorizationContext;
+
+export type AuthorizationContext =
+  GlobalAuthorizationContext | TenantAuthorizationContext;
+
+export type AuthorizationRequest = FastifyRequest & {
+  identidade: IdentidadeAutenticada;
+  authorizationContext: AuthorizationContext;
+};

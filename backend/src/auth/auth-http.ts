@@ -3,7 +3,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { FastifyRequest } from 'fastify';
 import { AuthConfig } from './auth.config.js';
 
-export const SESSION_COOKIE = 'korus_session';
+export { SESSION_COOKIE } from './session-cookie.js';
 export function cookieOptions(
   config: AuthConfig,
   request: Pick<FastifyRequest, 'protocol'>,

@@ -3,10 +3,12 @@ import { DatabaseConfig } from './database-config.js';
 import { PrismaService } from './prisma.service.js';
 import {
   PrismaGlobalTransactionExecutor,
+  PrismaInternalTenantTransactionExecutor,
   PrismaTenantTransactionExecutor,
 } from './prisma-transaction-executors.js';
 import {
   GlobalTransactionExecutor,
+  InternalTenantTransactionExecutor,
   TenantTransactionExecutor,
 } from './transaction-executors.js';
 
@@ -22,7 +24,15 @@ import {
       provide: TenantTransactionExecutor,
       useClass: PrismaTenantTransactionExecutor,
     },
+    {
+      provide: InternalTenantTransactionExecutor,
+      useClass: PrismaInternalTenantTransactionExecutor,
+    },
   ],
-  exports: [GlobalTransactionExecutor, TenantTransactionExecutor],
+  exports: [
+    GlobalTransactionExecutor,
+    TenantTransactionExecutor,
+    InternalTenantTransactionExecutor,
+  ],
 })
 export class DatabaseModule {}

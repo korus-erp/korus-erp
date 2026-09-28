@@ -4,7 +4,7 @@ import { Pool } from 'pg';
 import { CriarEmpresaService } from '../src/empresas/application/criar-empresa.service.js';
 import { PrismaEmpresasRepository } from '../src/empresas/infrastructure/prisma-empresas.repository.js';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { PrismaTenantTransactionExecutor } from '../src/database/prisma-transaction-executors.js';
+import { PrismaInternalTenantTransactionExecutor } from '../src/database/prisma-transaction-executors.js';
 import type { CriarEmpresaInput } from '../src/empresas/application/criar-empresa.service.js';
 
 const runtimeUrl = process.env.TEST_DATABASE_URL;
@@ -32,7 +32,7 @@ describe('persistência de empresas e filiais', () => {
 
     criarEmpresa = new CriarEmpresaService(
       new PrismaEmpresasRepository(
-        new PrismaTenantTransactionExecutor(runtimeDatabase),
+        new PrismaInternalTenantTransactionExecutor(runtimeDatabase),
       ),
     );
   });
