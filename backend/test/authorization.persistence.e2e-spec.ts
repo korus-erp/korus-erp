@@ -185,6 +185,82 @@ describe('autorização HTTP integrada a sessão, transação e RLS', () => {
     });
   });
 
+  it('nega a sessão anteriormente válida após desativar o usuário', async () => {
+    const { usuario, headers } = await session('ADMINISTRADOR');
+    const url = `/authorization/example/tenants/${usuario.empresaId}/branches/${usuario.filialTesteId}`;
+    const acessoInicial = await app.inject({ method: 'GET', url, headers });
+    expect(acessoInicial.statusCode).toBe(200);
+
+    await database.usuario.update({
+      where: { id: usuario.id },
+      data: { habilitada: false },
+    });
+
+    const acessoComMesmaSessao = await app.inject({
+      method: 'GET',
+      url,
+      headers,
+    });
+    expect(acessoComMesmaSessao.statusCode).toBe(401);
+
+    await expect(
+      app.get(AuthorizedTenantTransactionExecutor).read(
+        acessoInicial.json() as FilialAuthorizationContext,
+        prismaTransactionOperation((transaction) =>
+          transaction.filial.update({
+            where: { id: usuario.filialTesteId! },
+            data: { contato: 'alteração indevida' },
+          }),
+        ),
+      ),
+    ).rejects.toThrow('O contexto de autorização não é mais válido.');
+    expect(
+      (
+        await database.filial.findUniqueOrThrow({
+          where: { id: usuario.filialTesteId! },
+        })
+      ).contato,
+    ).toBe('teste');
+  });
+
+  it('nega o operacional quando a própria filial se torna inativa', async () => {
+    const { usuario, headers } = await session('OPERACIONAL');
+    const url = `/authorization/example/tenants/${usuario.empresaId}/branches/${usuario.filialTesteId}`;
+    const acessoInicial = await app.inject({ method: 'GET', url, headers });
+    expect(acessoInicial.statusCode).toBe(200);
+
+    await database.filial.update({
+      where: { id: usuario.filialTesteId! },
+      data: { ativa: false },
+    });
+
+    const acessoComMesmaSessao = await app.inject({
+      method: 'GET',
+      url,
+      headers,
+    });
+    expect(acessoComMesmaSessao.statusCode).toBe(401);
+
+    await expect(
+      app.get(AuthorizedTenantTransactionExecutor).read(
+        acessoInicial.json() as FilialAuthorizationContext,
+        prismaTransactionOperation((transaction) =>
+          transaction.filial.update({
+            where: { id: usuario.filialTesteId! },
+            data: { contato: 'alteração indevida' },
+          }),
+        ),
+      ),
+    ).rejects.toThrow('O contexto de autorização não é mais válido.');
+    expect(
+      (
+        await database.filial.findUniqueOrThrow({
+          where: { id: usuario.filialTesteId! },
+        })
+      ).contato,
+    ).toBe('teste');
+  });
+
   it('rejeita tenant alheio, filial alheia ou inativa e mantém operacional na filial fixa', async () => {
     const admin = await session('ADMINISTRADOR');
     const outraEmpresa = await criarUsuario('ADMINISTRADOR');
