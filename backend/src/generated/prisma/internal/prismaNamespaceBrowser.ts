@@ -58,6 +58,8 @@ export const ModelName = {
   Filial: 'Filial',
   Usuario: 'Usuario',
   UsuarioCredencial: 'UsuarioCredencial',
+  Sessao: 'Sessao',
+  EventoAutenticacao: 'EventoAutenticacao',
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
 } as const;
 
@@ -123,11 +125,33 @@ export const UsuarioCredencialScalarFieldEnum = {
   usuarioId: 'usuarioId',
   senhaHash: 'senhaHash',
   algoritmo: 'algoritmo',
+  versao: 'versao',
   atualizadaEm: 'atualizadaEm',
 } as const;
 
 export type UsuarioCredencialScalarFieldEnum =
   (typeof UsuarioCredencialScalarFieldEnum)[keyof typeof UsuarioCredencialScalarFieldEnum];
+
+export const SessaoScalarFieldEnum = {
+  tokenHash: 'tokenHash',
+  usuarioId: 'usuarioId',
+  createdAt: 'createdAt',
+  lastActivityAt: 'lastActivityAt',
+  revokedAt: 'revokedAt',
+} as const;
+
+export type SessaoScalarFieldEnum =
+  (typeof SessaoScalarFieldEnum)[keyof typeof SessaoScalarFieldEnum];
+
+export const EventoAutenticacaoScalarFieldEnum = {
+  id: 'id',
+  usuarioId: 'usuarioId',
+  acao: 'acao',
+  createdAt: 'createdAt',
+} as const;
+
+export type EventoAutenticacaoScalarFieldEnum =
+  (typeof EventoAutenticacaoScalarFieldEnum)[keyof typeof EventoAutenticacaoScalarFieldEnum];
 
 export const UsuarioFilialHistoricoScalarFieldEnum = {
   id: 'id',

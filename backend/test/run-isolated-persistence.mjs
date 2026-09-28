@@ -57,6 +57,30 @@ function requireSuccess(result, action) {
   }
 }
 
+// Compose's socket healthcheck can succeed during the temporary init server.
+// Wait for the published TCP port and the restricted runtime role to work.
+async function waitForRuntime(connectionString) {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const probe = new Pool({
+      connectionString,
+      max: 1,
+      connectionTimeoutMillis: 1000,
+    });
+    try {
+      await probe.query('SELECT 1');
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    } finally {
+      await probe.end();
+    }
+  }
+  throw new Error(
+    'PostgreSQL descartável não disponibilizou a conexão de runtime.',
+  );
+}
+
 function runVitest(testEnvironment, cleanDatabase, testName, outputFile) {
   const args = [
     vitestCli,
@@ -161,6 +185,7 @@ try {
     TEST_MIGRATION_DATABASE_URL: migrationUrl,
   };
 
+  await waitForRuntime(runtimeUrl);
   const baseline = runVitest(testEnvironment, true);
   requireSuccess(baseline, 'A suíte de persistência em banco limpo');
 
