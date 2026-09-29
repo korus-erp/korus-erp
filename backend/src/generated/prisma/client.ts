@@ -77,6 +77,11 @@ export type Sessao = Prisma.SessaoModel;
  */
 export type EventoAutenticacao = Prisma.EventoAutenticacaoModel;
 /**
+ * Model EventoAuditoria
+ *
+ */
+export type EventoAuditoria = Prisma.EventoAuditoriaModel;
+/**
  * Model UsuarioFilialHistorico
  *
  */

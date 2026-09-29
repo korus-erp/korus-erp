@@ -2,6 +2,8 @@ import cookie from '@fastify/cookie';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { FastifyRequest } from 'fastify';
 import { AuthConfig } from './auth.config.js';
+import { ApplicationError } from '../common/errors/application-error.js';
+import { httpErrorResponse } from '../common/errors/http-error-response.js';
 
 export { SESSION_COOKIE } from './session-cookie.js';
 export function cookieOptions(
@@ -37,11 +39,12 @@ export async function configureAuthHttp(
       if (!origin || !config.origins.includes(origin)) {
         return reply
           .code(403)
-          .send({
-            statusCode: 403,
-            message: 'Origem não permitida.',
-            error: 'Forbidden',
-          });
+          .send(
+            httpErrorResponse(
+              new ApplicationError('AUTHORIZATION', 'Origem não permitida.'),
+              request.id,
+            ),
+          );
       }
     });
 }

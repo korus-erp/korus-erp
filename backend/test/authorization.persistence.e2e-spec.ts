@@ -101,7 +101,7 @@ describe('autorização HTTP integrada a sessão, transação e RLS', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
   });
 
   afterAll(async () => {

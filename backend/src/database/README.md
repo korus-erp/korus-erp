@@ -12,7 +12,7 @@ O identificador entregue ao executor tenant-scoped deve vir de uma fonte interna
 
 Os contratos representam essa fronteira com os tipos opacos `TrustedEmpresaId` e `TrustedFilialId`, que não aceitam uma `string` comum. A conversão de produção permanece restrita aos componentes que validam a sessão e os vínculos autorizados.
 
-Falhas na configuração ou na operação são propagadas e provocam rollback; não existe tenant padrão. A estratégia de composição entre transações tenant-scoped não é definida nesta issue e deve ser decidida antes de um caso de uso depender dela.
+Falhas na configuração ou na operação são propagadas e provocam rollback; não existe tenant padrão. Para compor uma mutação e sua auditoria, o adaptador fornece o mesmo `Prisma.TransactionClient` ao repositório de negócio e à `PrismaAuditRepositoryFactory.forTransaction`. O contrato transacional expõe `AuditRepository` à aplicação, que aguarda `append` dentro do callback. Nenhum participante abre outra transação. Veja `../empresas/infrastructure/prisma-empresas.repository.ts` e `../../AGENTS.md`. Isso não permite aninhar executores: novos participantes devem receber a transação já aberta na infraestrutura.
 
 Testes de persistência devem usar PostgreSQL real. A suíte confirma a reutilização observando o mesmo PID em operações sequenciais e permite duas conexões para sobrepor transações concorrentes, verificar PIDs distintos e demonstrar que seus contextos não se propagam.
 

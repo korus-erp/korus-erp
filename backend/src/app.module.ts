@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { ApplicationExceptionFilter } from './common/errors/application-exception.filter.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { HealthController } from './health.controller.js';
@@ -10,6 +12,9 @@ import { AuthorizationModule } from './authorization/authorization.module.js';
 @Module({
   imports: [DatabaseModule, EmpresasModule, AuthModule, AuthorizationModule],
   controllers: [AppController, HealthController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_FILTER, useClass: ApplicationExceptionFilter },
+  ],
 })
 export class AppModule {}

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client.js';
+import type { AuditRepository } from '../../audit/audit.repository.js';
+import { PrismaAuditRepositoryFactory } from '../../audit/infrastructure/prisma-audit.repository.js';
 import { prismaTransactionOperation } from '../../database/prisma-transaction-executors.js';
 import {
   InternalTenantTransactionExecutor,
@@ -18,6 +20,7 @@ class PrismaEmpresasTransaction extends EmpresasTransaction {
   constructor(
     private readonly transaction: Prisma.TransactionClient,
     private readonly empresaId: TrustedEmpresaId,
+    readonly auditoria: AuditRepository,
   ) {
     super();
   }
@@ -51,7 +54,10 @@ class PrismaEmpresasTransaction extends EmpresasTransaction {
 
 @Injectable()
 export class PrismaEmpresasRepository extends EmpresasRepository {
-  constructor(private readonly transactions: InternalTenantTransactionExecutor) {
+  constructor(
+    private readonly transactions: InternalTenantTransactionExecutor,
+    private readonly audit: PrismaAuditRepositoryFactory,
+  ) {
     super();
   }
 
@@ -62,7 +68,13 @@ export class PrismaEmpresasRepository extends EmpresasRepository {
     return this.transactions.execute(
       empresaId,
       prismaTransactionOperation(async (transaction) => {
-        return operation(new PrismaEmpresasTransaction(transaction, empresaId));
+        return operation(
+          new PrismaEmpresasTransaction(
+            transaction,
+            empresaId,
+            this.audit.forTransaction(transaction),
+          ),
+        );
       }),
     );
   }
