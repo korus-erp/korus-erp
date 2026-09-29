@@ -433,6 +433,7 @@ export const ModelName = {
   UsuarioCredencial: 'UsuarioCredencial',
   Sessao: 'Sessao',
   EventoAutenticacao: 'EventoAutenticacao',
+  EventoAuditoria: 'EventoAuditoria',
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
 } as const;
 
@@ -462,6 +463,7 @@ export type TypeMap<
       | 'usuarioCredencial'
       | 'sessao'
       | 'eventoAutenticacao'
+      | 'eventoAuditoria'
       | 'usuarioFilialHistorico';
     txIsolationLevel: TransactionIsolationLevel;
   };
@@ -922,6 +924,82 @@ export type TypeMap<
         };
       };
     };
+    EventoAuditoria: {
+      payload: Prisma.$EventoAuditoriaPayload<ExtArgs>;
+      fields: Prisma.EventoAuditoriaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.EventoAuditoriaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.EventoAuditoriaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload>;
+        };
+        findFirst: {
+          args: Prisma.EventoAuditoriaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.EventoAuditoriaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload>;
+        };
+        findMany: {
+          args: Prisma.EventoAuditoriaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload>[];
+        };
+        create: {
+          args: Prisma.EventoAuditoriaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload>;
+        };
+        createMany: {
+          args: Prisma.EventoAuditoriaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.EventoAuditoriaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload>[];
+        };
+        delete: {
+          args: Prisma.EventoAuditoriaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload>;
+        };
+        update: {
+          args: Prisma.EventoAuditoriaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.EventoAuditoriaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.EventoAuditoriaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.EventoAuditoriaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload>[];
+        };
+        upsert: {
+          args: Prisma.EventoAuditoriaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EventoAuditoriaPayload>;
+        };
+        aggregate: {
+          args: Prisma.EventoAuditoriaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEventoAuditoria>;
+        };
+        groupBy: {
+          args: Prisma.EventoAuditoriaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.EventoAuditoriaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.EventoAuditoriaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.EventoAuditoriaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
     UsuarioFilialHistorico: {
       payload: Prisma.$UsuarioFilialHistoricoPayload<ExtArgs>;
       fields: Prisma.UsuarioFilialHistoricoFieldRefs;
@@ -1111,6 +1189,24 @@ export const EventoAutenticacaoScalarFieldEnum = {
 export type EventoAutenticacaoScalarFieldEnum =
   (typeof EventoAutenticacaoScalarFieldEnum)[keyof typeof EventoAutenticacaoScalarFieldEnum];
 
+export const EventoAuditoriaScalarFieldEnum = {
+  id: 'id',
+  atorId: 'atorId',
+  ocorridoEm: 'ocorridoEm',
+  acao: 'acao',
+  entidade: 'entidade',
+  entidadeId: 'entidadeId',
+  resultado: 'resultado',
+  escopo: 'escopo',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  antes: 'antes',
+  depois: 'depois',
+} as const;
+
+export type EventoAuditoriaScalarFieldEnum =
+  (typeof EventoAuditoriaScalarFieldEnum)[keyof typeof EventoAuditoriaScalarFieldEnum];
+
 export const UsuarioFilialHistoricoScalarFieldEnum = {
   id: 'id',
   usuarioId: 'usuarioId',
@@ -1130,6 +1226,14 @@ export const SortOrder = {
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder];
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+} as const;
+
+export type NullableJsonNullValueInput =
+  (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput];
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive',
@@ -1143,6 +1247,15 @@ export const NullsOrder = {
 } as const;
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder];
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull,
+} as const;
+
+export type JsonNullValueFilter =
+  (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter];
 
 /**
  * Field references
@@ -1229,6 +1342,22 @@ export type EnumUsuarioEstadoFieldRefInput<$PrismaModel> = FieldRefInputType<
  */
 export type ListEnumUsuarioEstadoFieldRefInput<$PrismaModel> =
   FieldRefInputType<$PrismaModel, 'UsuarioEstado[]'>;
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'Json'
+>;
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'QueryMode'
+>;
 
 /**
  * Reference to a field of type 'Int'
@@ -1409,6 +1538,7 @@ export type GlobalOmitConfig = {
   usuarioCredencial?: Prisma.UsuarioCredencialOmit;
   sessao?: Prisma.SessaoOmit;
   eventoAutenticacao?: Prisma.EventoAutenticacaoOmit;
+  eventoAuditoria?: Prisma.EventoAuditoriaOmit;
   usuarioFilialHistorico?: Prisma.UsuarioFilialHistoricoOmit;
 };
 

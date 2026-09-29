@@ -90,7 +90,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
     logs.length = 0;
     prismaQueries.length = 0;
   });
@@ -214,7 +214,13 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
     const invalida = await login(user.email, 'incorreta');
     const ausente = await login('inexistente@korus.test');
     expect(invalida.statusCode).toBe(401);
-    expect(ausente.json()).toEqual(invalida.json());
+    // Correlation differs per request; every authentication outcome field stays
+    // identical so an unknown email cannot be distinguished from a bad password.
+    expect(invalida.json().requestId).toEqual(expect.any(String));
+    expect(ausente.json()).toEqual({
+      ...invalida.json(),
+      requestId: expect.any(String),
+    });
     expect(invalida.headers['set-cookie']).toBeUndefined();
     expect(await database.sessao.count()).toBe(0);
   });
@@ -225,7 +231,10 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       const user = await criarUsuario('ADMINISTRADOR', estado);
       const response = await login(user.email);
       expect(response.statusCode).toBe(401);
-      expect(response.json().message).toBe('E-mail ou senha inválidos.');
+      expect(response.json().message).toBe(
+        'Autenticação necessária ou inválida.',
+      );
+      expect(response.json().code).toBe('AUTHENTICATION');
       expect(await database.sessao.count()).toBe(0);
     },
   );
@@ -944,7 +953,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       const response = await login(user.email);
       expect(response.statusCode).toBe(503);
       expect(response.json().message).toBe(
-        'Autenticação indisponível. Tente novamente.',
+        'Não foi possível concluir a operação.',
       );
       for (const secret of [
         senha,

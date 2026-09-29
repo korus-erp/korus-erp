@@ -13,5 +13,6 @@ export type * from './models/Usuario.js';
 export type * from './models/UsuarioCredencial.js';
 export type * from './models/Sessao.js';
 export type * from './models/EventoAutenticacao.js';
+export type * from './models/EventoAuditoria.js';
 export type * from './models/UsuarioFilialHistorico.js';
 export type * from './commonInputTypes.js';

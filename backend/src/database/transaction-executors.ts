@@ -1,7 +1,7 @@
 declare const transactionResultBrand: unique symbol;
 
 export abstract class TransactionOperation<T> {
-  protected declare readonly [transactionResultBrand]: T;
+  declare protected readonly [transactionResultBrand]: T;
 }
 
 declare const trustedEmpresaIdBrand: unique symbol;
@@ -49,16 +49,17 @@ export abstract class InternalTenantTransactionExecutor {
   ): Promise<T>;
 }
 
-export class InvalidTenantIdError extends Error {
+export class InvalidTenantIdError extends ApplicationError {
   constructor() {
-    super('O identificador da Empresa deve ser um UUID válido.');
+    super('VALIDATION', 'O identificador da Empresa deve ser um UUID válido.');
     this.name = 'InvalidTenantIdError';
   }
 }
 
-export class InvalidAuthorizationContextError extends Error {
+export class InvalidAuthorizationContextError extends ApplicationError {
   constructor() {
-    super('O contexto de autorização não é mais válido.');
+    super('AUTHORIZATION', 'O contexto de autorização não é mais válido.');
     this.name = 'InvalidAuthorizationContextError';
   }
 }
+import { ApplicationError } from '../common/errors/application-error.js';

@@ -109,6 +109,7 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
   beforeEach(async () => {
     await migrationClient.$executeRaw`
       TRUNCATE TABLE
+        "eventos_auditoria",
         "eventos_autenticacao", "sessoes",
         "usuario_filial_historico",
         "usuario_credenciais",
@@ -183,7 +184,8 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
   }, 2_000);
 
   it('reverte as escritas e encerra o contexto quando a operação falha', async () => {
-    if (!runtimeUrl) throw new Error('URL do banco descartável não configurada.');
+    if (!runtimeUrl)
+      throw new Error('URL do banco descartável não configurada.');
     const failure = new Error('falha controlada');
     const rollbackDatabase = new PrismaService({ url: runtimeUrl, poolMax: 1 });
     const rollbackGlobalTransactions = new PrismaGlobalTransactionExecutor(
@@ -239,10 +241,9 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
         migrationClient.filial.count({ where: { empresaId } }),
       ).resolves.toBe(1);
 
-      const contextoDepoisDoRollback =
-        await rollbackGlobalTransactions.execute(
-          prismaTransactionOperation(readContextSnapshot),
-        );
+      const contextoDepoisDoRollback = await rollbackGlobalTransactions.execute(
+        prismaTransactionOperation(readContextSnapshot),
+      );
       expect(contextoAntesDoRollback).toBeDefined();
       expect(contextoDepoisDoRollback).toEqual({
         empresaId: null,

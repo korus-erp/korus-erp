@@ -38,6 +38,7 @@ model Empresa {
   status    EmpresaStatus @default(ATIVA)
   filiais   Filial[]
   usuarios  Usuario[]
+  eventosAuditoria EventoAuditoria[]
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -57,6 +58,7 @@ model Filial {
   empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   usuarios  Usuario[]
   historicoVinculos UsuarioFilialHistorico[]
+  eventosAuditoria EventoAuditoria[]
 
   @@unique([id, empresaId])
   @@index([empresaId, ativa])
@@ -77,6 +79,7 @@ model Usuario {
   credencial        UsuarioCredencial?
   sessoes           Sessao[]
   eventosAutenticacao EventoAutenticacao[]
+  eventosAuditoria EventoAuditoria[]
   historicoVinculos UsuarioFilialHistorico[]
   createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -119,6 +122,27 @@ model EventoAutenticacao {
   usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
 
   @@map("eventos_autenticacao")
+}
+
+model EventoAuditoria {
+  id         String   @id @default(uuid()) @db.Uuid
+  atorId     String   @map("ator_id") @db.Uuid
+  ocorridoEm DateTime @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  acao       String
+  entidade   String
+  entidadeId String   @map("entidade_id") @db.Uuid
+  resultado  String
+  escopo     String
+  empresaId  String?  @map("empresa_id") @db.Uuid
+  filialId   String?  @map("filial_id") @db.Uuid
+  antes      Json?
+  depois     Json?
+  ator       Usuario  @relation(fields: [atorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  empresa    Empresa? @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial     Filial?  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([empresaId, ocorridoEm, id])
+  @@map("eventos_auditoria")
 }
 
 model UsuarioFilialHistorico {
