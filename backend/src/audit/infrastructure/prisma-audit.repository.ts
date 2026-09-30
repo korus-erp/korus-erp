@@ -11,11 +11,17 @@ class PrismaAuditRepository extends AuditRepository {
   async append(event: AuditEvent): Promise<void> {
     const antes = redactAuditChanges(event.antes);
     const depois = redactAuditChanges(event.depois);
+    const atorUsuarioId =
+      event.ator.tipo === 'USUARIO' ? event.ator.usuarioId : null;
+    const atorIdentificadorTecnico =
+      event.ator.tipo === 'SISTEMA' ? event.ator.identificadorTecnico : null;
     // No RETURNING: runtime has INSERT only, not access to audit contents.
     await this.transaction.eventoAuditoria.createMany({
       data: [
         {
-          atorId: event.atorId,
+          atorTipo: event.ator.tipo,
+          atorUsuarioId,
+          atorIdentificadorTecnico,
           acao: event.acao,
           entidade: event.entidade,
           entidadeId: event.entidadeId,

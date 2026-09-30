@@ -156,7 +156,9 @@ export type EventoAutenticacaoScalarFieldEnum =
 
 export const EventoAuditoriaScalarFieldEnum = {
   id: 'id',
-  atorId: 'atorId',
+  atorTipo: 'atorTipo',
+  atorUsuarioId: 'atorUsuarioId',
+  atorIdentificadorTecnico: 'atorIdentificadorTecnico',
   ocorridoEm: 'ocorridoEm',
   acao: 'acao',
   entidade: 'entidade',

@@ -1191,7 +1191,9 @@ export type EventoAutenticacaoScalarFieldEnum =
 
 export const EventoAuditoriaScalarFieldEnum = {
   id: 'id',
-  atorId: 'atorId',
+  atorTipo: 'atorTipo',
+  atorUsuarioId: 'atorUsuarioId',
+  atorIdentificadorTecnico: 'atorIdentificadorTecnico',
   ocorridoEm: 'ocorridoEm',
   acao: 'acao',
   entidade: 'entidade',
@@ -1342,6 +1344,18 @@ export type EnumUsuarioEstadoFieldRefInput<$PrismaModel> = FieldRefInputType<
  */
 export type ListEnumUsuarioEstadoFieldRefInput<$PrismaModel> =
   FieldRefInputType<$PrismaModel, 'UsuarioEstado[]'>;
+
+/**
+ * Reference to a field of type 'AtorAuditoriaTipo'
+ */
+export type EnumAtorAuditoriaTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'AtorAuditoriaTipo'>;
+
+/**
+ * Reference to a field of type 'AtorAuditoriaTipo[]'
+ */
+export type ListEnumAtorAuditoriaTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'AtorAuditoriaTipo[]'>;
 
 /**
  * Reference to a field of type 'Json'

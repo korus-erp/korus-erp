@@ -18,10 +18,6 @@ const secretSegments = new Set([
   'secrets',
   'segredo',
   'segredos',
-  'key',
-  'keys',
-  'chave',
-  'chaves',
   'otp',
   'otps',
   'pin',
@@ -43,10 +39,6 @@ const secretFieldNames = new Set([
   'sessionids',
   'sessaoid',
   'sessaoids',
-  'credential',
-  'credentials',
-  'credencial',
-  'credenciais',
   'authorization',
   'authorizations',
   'autorizacao',
@@ -57,11 +49,15 @@ const secretFieldNames = new Set([
   'autorizacaoheaders',
   'apikey',
   'privatekey',
+  'secretkey',
+  'integrationkey',
   'accesskey',
   'clientkey',
   'signingkey',
   'chaveapi',
   'chaveprivada',
+  'chavesecreta',
+  'chaveintegracao',
   'chaveacesso',
   'recoverycode',
   'recoverycodes',
@@ -69,6 +65,13 @@ const secretFieldNames = new Set([
   'codigosrecuperacao',
   'mfacode',
   'mfacodes',
+]);
+
+const credentialContainerNames = new Set([
+  'credential',
+  'credentials',
+  'credencial',
+  'credenciais',
 ]);
 
 function normalizedFieldNameParts(field: string): {
@@ -94,6 +97,14 @@ function isSecretField(field: string): boolean {
   );
 }
 
+function redactedCredentialContainer(
+  value: AuditValue,
+): AuditValue | undefined {
+  if (Array.isArray(value)) return [];
+  if (value !== null && typeof value === 'object') return {};
+  return undefined;
+}
+
 /** Defense in depth after the caller's explicit projection of relevant fields. */
 export function redactAuditChanges(value: AuditValue, depth = 0): AuditValue {
   if (depth > 30) {
@@ -103,11 +114,17 @@ export function redactAuditChanges(value: AuditValue, depth = 0): AuditValue {
     return value.map((item) => redactAuditChanges(item, depth + 1));
   }
   if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([key]) => !isSecretField(key))
-        .map(([key, item]) => [key, redactAuditChanges(item, depth + 1)]),
-    );
+    const redactedEntries: [string, AuditValue][] = [];
+    for (const [key, item] of Object.entries(value)) {
+      const { compact } = normalizedFieldNameParts(key);
+      if (credentialContainerNames.has(compact)) {
+        const container = redactedCredentialContainer(item);
+        if (container !== undefined) redactedEntries.push([key, container]);
+      } else if (!isSecretField(key)) {
+        redactedEntries.push([key, redactAuditChanges(item, depth + 1)]);
+      }
+    }
+    return Object.fromEntries(redactedEntries);
   }
   return value;
 }

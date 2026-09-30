@@ -26,6 +26,11 @@ const filial = {
   contato: 'contato@test',
 };
 
+const atorTecnico = {
+  tipo: 'SISTEMA',
+  identificadorTecnico: 'korus.foundation',
+} as const satisfies AuditActor;
+
 describe('auditoria transacional em PostgreSQL real', () => {
   let runtime: PrismaService;
   let pool: Pool;
@@ -33,7 +38,6 @@ describe('auditoria transacional em PostgreSQL real', () => {
   let database: PrismaClient;
   let repository: PrismaEmpresasRepository;
   let service: CriarEmpresaService;
-  let ator: AuditActor;
   const audit = new PrismaAuditRepositoryFactory();
 
   beforeAll(async () => {
@@ -59,16 +63,6 @@ describe('auditoria transacional em PostgreSQL real', () => {
 
   beforeEach(async () => {
     await database.$executeRaw`TRUNCATE TABLE public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
-    const usuario = await database.usuario.create({
-      data: {
-        nome: 'Super Admin',
-        email: 'audit@test',
-        perfil: 'SUPER_ADMIN',
-        estado: 'ATIVA',
-        habilitada: true,
-      },
-    });
-    ator = { usuarioId: usuario.id };
   });
 
   afterAll(async () => {
@@ -80,7 +74,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
 
   function event(empresaId: string): AuditEvent {
     return {
-      atorId: ator.usuarioId,
+      ator: atorTecnico,
       acao: 'CRIAR_EMPRESA',
       entidade: 'EMPRESA',
       entidadeId: empresaId,
@@ -94,16 +88,26 @@ describe('auditoria transacional em PostgreSQL real', () => {
   }
 
   function create(cnpj = filial.cnpj) {
-    return service.execute(ator, { primeiraFilial: { ...filial, cnpj } });
+    return service.execute({ primeiraFilial: { ...filial, cnpj } });
   }
 
-  it('persiste evento com ator real, identificador, horário, contexto e alterações junto à criação', async () => {
+  it('persiste evento com ator técnico, identificador, horário, contexto e alterações junto à criação', async () => {
     const start = Date.now();
     const created = await create();
     const events = await database.eventoAuditoria.findMany();
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
-      ...event(created.empresa.id),
+      atorTipo: 'SISTEMA',
+      atorUsuarioId: null,
+      atorIdentificadorTecnico: 'korus.foundation',
+      acao: 'CRIAR_EMPRESA',
+      entidade: 'EMPRESA',
+      entidadeId: created.empresa.id,
+      resultado: 'SUCESSO',
+      escopo: 'ADMINISTRATIVO',
+      empresaId: created.empresa.id,
+      filialId: null,
+      antes: null,
       depois: { status: 'ATIVA', primeiraFilialCriada: true },
     });
     expect(events[0].id).toMatch(/^[0-9a-f-]{36}$/);
@@ -111,6 +115,9 @@ describe('auditoria transacional em PostgreSQL real', () => {
     expect(events[0].ocorridoEm.getTime()).toBeLessThanOrEqual(Date.now());
     expect(await database.empresa.count()).toBe(1);
     expect(await database.filial.count()).toBe(1);
+    expect(await database.usuario.count()).toBe(0);
+    expect(await database.usuarioCredencial.count()).toBe(0);
+    expect(await database.sessao.count()).toBe(0);
     // No individual branch registration data in administrative audit.
     expect(JSON.stringify(events)).not.toContain(filial.contato);
     expect(JSON.stringify(events)).not.toContain(filial.cnpj);
@@ -247,13 +254,24 @@ describe('auditoria transacional em PostgreSQL real', () => {
     expect(persisted.antes).toEqual({ status: 'PENDENTE' });
     expect(persisted.depois).toEqual({
       status: 'ATIVA',
-      nested: [{ ativa: true }],
+      nested: [{ credentials: {}, ativa: true }],
     });
     expect(JSON.stringify(persisted)).not.toContain('SECRET');
   });
 
   it('runtime não pode consultar, editar, excluir ou truncar eventos', async () => {
     await create();
+    const [protection] = await database.$queryRaw<
+      Array<{ relrowsecurity: boolean; relforcerowsecurity: boolean }>
+    >`
+      SELECT relrowsecurity, relforcerowsecurity
+      FROM pg_class
+      WHERE oid = 'public.eventos_auditoria'::regclass
+    `;
+    expect(protection).toEqual({
+      relrowsecurity: true,
+      relforcerowsecurity: true,
+    });
     for (const sql of [
       'SELECT * FROM public.eventos_auditoria',
       "UPDATE public.eventos_auditoria SET resultado = 'ALTERADO'",
@@ -289,27 +307,102 @@ describe('auditoria transacional em PostgreSQL real', () => {
     expect(await database.eventoAuditoria.count()).toBe(2);
   });
 
-  it('constraint composta impede filial de outra empresa e ator inexistente', async () => {
+  it('constraints impedem filial de outra empresa e usuário inexistente', async () => {
     const a = await create();
     const b = await create('11222333000262');
     await expect(
       database.eventoAuditoria.create({
         data: {
-          ...event(a.empresa.id),
-          antes: undefined,
-          depois: undefined,
+          atorTipo: 'SISTEMA',
+          atorUsuarioId: null,
+          atorIdentificadorTecnico: 'korus.test',
+          acao: 'CRIAR_EMPRESA',
+          entidade: 'EMPRESA',
+          entidadeId: a.empresa.id,
+          resultado: 'SUCESSO',
+          escopo: 'ADMINISTRATIVO',
+          empresaId: a.empresa.id,
           filialId: b.primeiraFilial.id,
         },
       }),
     ).rejects.toThrow(/P2003|Foreign key constraint/);
     await expect(
-      service.execute(
-        { usuarioId: randomUUID() },
-        { primeiraFilial: { ...filial, cnpj: '11222333000343' } },
-      ),
+      database.eventoAuditoria.create({
+        data: {
+          atorTipo: 'USUARIO',
+          atorUsuarioId: randomUUID(),
+          atorIdentificadorTecnico: null,
+          acao: 'TESTAR_ATOR',
+          entidade: 'EMPRESA',
+          entidadeId: a.empresa.id,
+          resultado: 'SUCESSO',
+          escopo: 'ADMINISTRATIVO',
+          empresaId: a.empresa.id,
+          filialId: null,
+        },
+      }),
     ).rejects.toThrow(/P2003|Foreign key constraint/);
     expect(await database.empresa.count()).toBe(2);
     expect(await database.eventoAuditoria.count()).toBe(2);
+  });
+
+  it('constraint exige uma identificação de ator coerente com o tipo', async () => {
+    const created = await create();
+    const user = await database.usuario.create({
+      data: {
+        nome: 'Admin real',
+        email: 'admin-real@test',
+        perfil: 'ADMINISTRADOR',
+        estado: 'ATIVA',
+        habilitada: true,
+        empresaId: created.empresa.id,
+      },
+    });
+    const base = {
+      acao: 'TESTAR_ATOR',
+      entidade: 'EMPRESA',
+      entidadeId: created.empresa.id,
+      resultado: 'SUCESSO',
+      escopo: 'ADMINISTRATIVO',
+      empresaId: created.empresa.id,
+      filialId: null,
+    } as const;
+    const invalidActors = [
+      {
+        atorTipo: 'USUARIO' as const,
+        atorUsuarioId: null,
+        atorIdentificadorTecnico: null,
+      },
+      {
+        atorTipo: 'SISTEMA' as const,
+        atorUsuarioId: null,
+        atorIdentificadorTecnico: null,
+      },
+      {
+        atorTipo: 'SISTEMA' as const,
+        atorUsuarioId: null,
+        atorIdentificadorTecnico: '   ',
+      },
+      {
+        atorTipo: 'USUARIO' as const,
+        atorUsuarioId: user.id,
+        atorIdentificadorTecnico: 'korus.invalid',
+      },
+      {
+        atorTipo: 'SISTEMA' as const,
+        atorUsuarioId: user.id,
+        atorIdentificadorTecnico: 'korus.invalid',
+      },
+    ];
+
+    for (const invalidActor of invalidActors) {
+      await expect(
+        database.eventoAuditoria.create({
+          data: { ...base, ...invalidActor },
+        }),
+      ).rejects.toThrow(/P2004|constraint/i);
+    }
+    expect(await database.eventoAuditoria.count()).toBe(1);
   });
 
   it('participa do executor autenticado existente e restringe ator, filial e escopo', async () => {
@@ -335,7 +428,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
     const executor = new PrismaTenantTransactionExecutor(runtime);
     const operational: AuditEvent = {
       ...event(empresaId),
-      atorId: user.id,
+      ator: { tipo: 'USUARIO', usuarioId: user.id },
       filialId,
       escopo: 'OPERACIONAL',
       acao: 'ATUALIZAR_FILIAL',
@@ -351,8 +444,22 @@ describe('auditoria transacional em PostgreSQL real', () => {
         authorization,
       );
     await append(operational);
+    await expect(
+      database.eventoAuditoria.findFirstOrThrow({
+        where: { acao: 'ATUALIZAR_FILIAL' },
+        select: {
+          atorTipo: true,
+          atorUsuarioId: true,
+          atorIdentificadorTecnico: true,
+        },
+      }),
+    ).resolves.toEqual({
+      atorTipo: 'USUARIO',
+      atorUsuarioId: user.id,
+      atorIdentificadorTecnico: null,
+    });
     for (const value of [
-      { ...operational, atorId: ator.usuarioId },
+      { ...operational, ator: atorTecnico },
       { ...operational, filialId: null },
       { ...operational, escopo: 'COMERCIAL' as const },
     ]) {

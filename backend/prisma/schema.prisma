@@ -33,6 +33,13 @@ enum UsuarioEstado {
   @@map("usuario_estado")
 }
 
+enum AtorAuditoriaTipo {
+  USUARIO
+  SISTEMA
+
+  @@map("ator_auditoria_tipo")
+}
+
 model Empresa {
   id        String        @id @default(uuid()) @db.Uuid
   status    EmpresaStatus @default(ATIVA)
@@ -125,21 +132,23 @@ model EventoAutenticacao {
 }
 
 model EventoAuditoria {
-  id         String   @id @default(uuid()) @db.Uuid
-  atorId     String   @map("ator_id") @db.Uuid
-  ocorridoEm DateTime @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
-  acao       String
-  entidade   String
-  entidadeId String   @map("entidade_id") @db.Uuid
-  resultado  String
-  escopo     String
-  empresaId  String?  @map("empresa_id") @db.Uuid
-  filialId   String?  @map("filial_id") @db.Uuid
-  antes      Json?
-  depois     Json?
-  ator       Usuario  @relation(fields: [atorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  empresa    Empresa? @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  filial     Filial?  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  id                       String            @id @default(uuid()) @db.Uuid
+  atorTipo                 AtorAuditoriaTipo @map("ator_tipo")
+  atorUsuarioId            String?           @map("ator_usuario_id") @db.Uuid
+  atorIdentificadorTecnico String?           @map("ator_identificador_tecnico")
+  ocorridoEm               DateTime          @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  acao                     String
+  entidade                 String
+  entidadeId               String            @map("entidade_id") @db.Uuid
+  resultado                String
+  escopo                   String
+  empresaId                String?           @map("empresa_id") @db.Uuid
+  filialId                 String?           @map("filial_id") @db.Uuid
+  antes                    Json?
+  depois                   Json?
+  atorUsuario              Usuario?          @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  empresa                  Empresa?          @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial                   Filial?           @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([empresaId, ocorridoEm, id])
   @@map("eventos_auditoria")

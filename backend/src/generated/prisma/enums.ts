@@ -31,3 +31,11 @@ export const UsuarioEstado = {
 } as const;
 
 export type UsuarioEstado = (typeof UsuarioEstado)[keyof typeof UsuarioEstado];
+
+export const AtorAuditoriaTipo = {
+  USUARIO: 'USUARIO',
+  SISTEMA: 'SISTEMA',
+} as const;
+
+export type AtorAuditoriaTipo =
+  (typeof AtorAuditoriaTipo)[keyof typeof AtorAuditoriaTipo];

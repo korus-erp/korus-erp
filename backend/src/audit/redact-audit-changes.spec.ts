@@ -9,25 +9,37 @@ describe('redactAuditChanges', () => {
     'SessionId',
     'SESSION_ID',
     'sessionToken',
+    'sessionHash',
     'senha',
+    'senhaHash',
     'password',
+    'passwordHash',
     'passwds',
     'token',
+    'accessToken',
+    'refreshToken',
     'cookie',
     'cookies',
     'hash',
     'secret',
+    'clientSecret',
+    'apiSecret',
     'credential',
     'authorization',
     'authorizations',
     'authorizationHeaders',
     'api_key',
     'privateKey',
+    'apiKey',
+    'secretKey',
+    'integrationKey',
     'sessão',
     'autorização',
     'autorizações',
     'autorizacaoHeaders',
     'chave_api',
+    'chaveApi',
+    'chavePrivada',
     'chave-secreta',
     'access_key',
     'chave_acesso',
@@ -82,12 +94,15 @@ describe('redactAuditChanges', () => {
     expect(redactAuditChanges(changes)).toEqual({
       status: 'ATIVA',
       nested: [{ nome: 'Loja' }],
+      credentials: {},
     });
     expect(changes.senha).toBe('secret');
   });
 
-  it('preserva nomes semelhantes e metadados que não contêm segredos', () => {
+  it('preserva chaves genéricas legítimas e nomes semelhantes', () => {
     const changes = {
+      primaryKeyDescription: 'PK da tabela',
+      roomKey: 'sala-1',
       keyboardLayout: 'ABNT2',
       monkeyCount: 2,
       chaveiroResponsavel: 'Fornecedor A',
@@ -102,6 +117,30 @@ describe('redactAuditChanges', () => {
     };
 
     expect(redactAuditChanges(changes)).toEqual(changes);
+  });
+
+  it('preserva campos legítimos e remove credenciais em objetos aninhados', () => {
+    expect(
+      redactAuditChanges({
+        metadata: {
+          primaryKeyDescription: 'PK da tabela',
+          credentials: { apiKey: 'SEGREDO' },
+        },
+      }),
+    ).toEqual({
+      metadata: {
+        primaryKeyDescription: 'PK da tabela',
+        credentials: {},
+      },
+    });
+  });
+
+  it('preserva campos legítimos e remove credenciais em arrays', () => {
+    expect(
+      redactAuditChanges({
+        integrations: [{ roomKey: 'sala-1', apiKey: 'SEGREDO' }],
+      }),
+    ).toEqual({ integrations: [{ roomKey: 'sala-1' }] });
   });
 
   it('rejeita estruturas cíclicas antes de persistir', () => {
