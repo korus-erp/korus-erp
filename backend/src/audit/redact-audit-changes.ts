@@ -2,7 +2,7 @@ import { ApplicationError } from '../common/errors/application-error.js';
 import type { AuditValue } from './audit.repository.js';
 
 const secretField =
-  /senha|password|passwd|token|cookie|session|sessao|hash|secret|segredo|credencia|credential|authorization|autorizacao|apikey|chaveapi|privatekey|chaveprivada/;
+  /senha|password|passwd|token|cookie|session|sessao|hash|secret|segredo|credencia|credential|authorization|autorizacao|key|chave/;
 
 function normalizeFieldName(field: string): string {
   return field
