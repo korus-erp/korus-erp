@@ -11,22 +11,45 @@ describe('redactAuditChanges', () => {
     'sessionToken',
     'senha',
     'password',
+    'passwds',
     'token',
     'cookie',
+    'cookies',
     'hash',
     'secret',
     'credential',
     'authorization',
+    'authorizations',
+    'authorizationHeaders',
     'api_key',
     'privateKey',
     'sessão',
     'autorização',
+    'autorizações',
+    'autorizacaoHeaders',
     'chave_api',
     'chave-secreta',
     'access_key',
     'chave_acesso',
     'client_key',
     'signing_key',
+    'otp',
+    'otps',
+    'pin',
+    'pins',
+    'passphrase',
+    'passphrases',
+    'recoveryCode',
+    'recoveryCodes',
+    'codigoRecuperacao',
+    'codigosRecuperacao',
+    'mfaCode',
+    'mfaCodes',
+    'totp',
+    'totps',
+    'hotp',
+    'hotps',
+    'sessionIds',
   ])('exclui %s na raiz, em objetos e em arrays aninhados', (field) => {
     const changes = {
       [field]: 'sensitive-value',
@@ -63,11 +86,19 @@ describe('redactAuditChanges', () => {
     expect(changes.senha).toBe('secret');
   });
 
-  it('preserva campos cujo nome apenas contém key ou chave sem representar segredo', () => {
+  it('preserva nomes semelhantes e metadados que não contêm segredos', () => {
     const changes = {
       keyboardLayout: 'ABNT2',
       monkeyCount: 2,
       chaveiroResponsavel: 'Fornecedor A',
+      clientKeyboardLayout: 'ABNT2',
+      accessKeyboardMode: 'atalhos',
+      signingKeyboardLayout: 'ABNT2',
+      apiKeyboardLayout: 'ABNT2',
+      authorizationStatus: 'REVOGADA',
+      autorizacaoStatus: 'REVOGADA',
+      sessionExpiredAt: '2026-09-29T12:00:00.000Z',
+      sessaoExpiradaEm: '29/09/2026',
     };
 
     expect(redactAuditChanges(changes)).toEqual(changes);

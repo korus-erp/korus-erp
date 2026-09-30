@@ -1,9 +1,75 @@
 import { ApplicationError } from '../common/errors/application-error.js';
 import type { AuditValue } from './audit.repository.js';
 
-const secretField =
-  /senha|password|passwd|token|cookie|session|sessao|hash|secret|segredo|credencia|credential|authorization|autorizacao|apikey|privatekey|accesskey|clientkey|signingkey|chaveapi|chaveprivada|chaveacesso/;
-const secretSegments = new Set(['key', 'chave']);
+const secretSegments = new Set([
+  'senha',
+  'senhas',
+  'password',
+  'passwords',
+  'passwd',
+  'passwds',
+  'token',
+  'tokens',
+  'cookie',
+  'cookies',
+  'hash',
+  'hashes',
+  'secret',
+  'secrets',
+  'segredo',
+  'segredos',
+  'key',
+  'keys',
+  'chave',
+  'chaves',
+  'otp',
+  'otps',
+  'pin',
+  'pins',
+  'passphrase',
+  'passphrases',
+  'totp',
+  'totps',
+  'hotp',
+  'hotps',
+]);
+
+const secretFieldNames = new Set([
+  'session',
+  'sessions',
+  'sessao',
+  'sessoes',
+  'sessionid',
+  'sessionids',
+  'sessaoid',
+  'sessaoids',
+  'credential',
+  'credentials',
+  'credencial',
+  'credenciais',
+  'authorization',
+  'authorizations',
+  'autorizacao',
+  'autorizacoes',
+  'authorizationheader',
+  'authorizationheaders',
+  'autorizacaoheader',
+  'autorizacaoheaders',
+  'apikey',
+  'privatekey',
+  'accesskey',
+  'clientkey',
+  'signingkey',
+  'chaveapi',
+  'chaveprivada',
+  'chaveacesso',
+  'recoverycode',
+  'recoverycodes',
+  'codigorecuperacao',
+  'codigosrecuperacao',
+  'mfacode',
+  'mfacodes',
+]);
 
 function normalizedFieldNameParts(field: string): {
   compact: string;
@@ -23,7 +89,7 @@ function normalizedFieldNameParts(field: string): {
 function isSecretField(field: string): boolean {
   const { compact, segments } = normalizedFieldNameParts(field);
   return (
-    secretField.test(compact) ||
+    secretFieldNames.has(compact) ||
     segments.some((segment) => secretSegments.has(segment))
   );
 }
