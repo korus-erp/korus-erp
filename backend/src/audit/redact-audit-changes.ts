@@ -2,14 +2,30 @@ import { ApplicationError } from '../common/errors/application-error.js';
 import type { AuditValue } from './audit.repository.js';
 
 const secretField =
-  /senha|password|passwd|token|cookie|session|sessao|hash|secret|segredo|credencia|credential|authorization|autorizacao|key|chave/;
+  /senha|password|passwd|token|cookie|session|sessao|hash|secret|segredo|credencia|credential|authorization|autorizacao|apikey|privatekey|accesskey|clientkey|signingkey|chaveapi|chaveprivada|chaveacesso/;
+const secretSegments = new Set(['key', 'chave']);
 
-function normalizeFieldName(field: string): string {
-  return field
+function normalizedFieldNameParts(field: string): {
+  compact: string;
+  segments: string[];
+} {
+  const segments = field
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .toLowerCase()
-    .replace(/[^a-z]/g, '');
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+
+  return { compact: segments.join(''), segments };
+}
+
+function isSecretField(field: string): boolean {
+  const { compact, segments } = normalizedFieldNameParts(field);
+  return (
+    secretField.test(compact) ||
+    segments.some((segment) => secretSegments.has(segment))
+  );
 }
 
 /** Defense in depth after the caller's explicit projection of relevant fields. */
@@ -23,7 +39,7 @@ export function redactAuditChanges(value: AuditValue, depth = 0): AuditValue {
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key]) => !secretField.test(normalizeFieldName(key)))
+        .filter(([key]) => !isSecretField(key))
         .map(([key, item]) => [key, redactAuditChanges(item, depth + 1)]),
     );
   }

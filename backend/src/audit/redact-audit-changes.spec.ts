@@ -63,6 +63,16 @@ describe('redactAuditChanges', () => {
     expect(changes.senha).toBe('secret');
   });
 
+  it('preserva campos cujo nome apenas contém key ou chave sem representar segredo', () => {
+    const changes = {
+      keyboardLayout: 'ABNT2',
+      monkeyCount: 2,
+      chaveiroResponsavel: 'Fornecedor A',
+    };
+
+    expect(redactAuditChanges(changes)).toEqual(changes);
+  });
+
   it('rejeita estruturas cíclicas antes de persistir', () => {
     const cyclic: Record<string, AuditValue> = {};
     cyclic.nested = cyclic;
