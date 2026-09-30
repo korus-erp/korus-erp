@@ -19,6 +19,10 @@ describe('redactAuditChanges', () => {
     'authorization',
     'api_key',
     'privateKey',
+    'sessão',
+    'autorização',
+    'chave_api',
+    'chave-secreta',
   ])('exclui %s na raiz, em objetos e em arrays aninhados', (field) => {
     const changes = {
       [field]: 'sensitive-value',
