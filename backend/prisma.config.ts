@@ -1,7 +1,7 @@
 import { defineConfig } from 'prisma/config';
 import { loadLocalEnv } from './src/config/load-local-env.js';
 
-loadLocalEnv(new URL('./.env', import.meta.url), [
+loadLocalEnv(new URL('../.env', import.meta.url), [
   'MIGRATION_DATABASE_URL',
   'SHADOW_DATABASE_URL',
 ]);

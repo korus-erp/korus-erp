@@ -23,7 +23,7 @@ describe('Prisma CLI configuration', () => {
     );
 
     const { default: config } = await import('../../prisma.config.js');
-    expect(loadLocalEnv).toHaveBeenCalledWith(new URL('../../.env', import.meta.url), [
+    expect(loadLocalEnv).toHaveBeenCalledWith(new URL('../../../.env', import.meta.url), [
       'MIGRATION_DATABASE_URL',
       'SHADOW_DATABASE_URL',
     ]);

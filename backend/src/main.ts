@@ -1,6 +1,6 @@
 import { loadLocalEnv } from './config/load-local-env.js';
 
-loadLocalEnv(new URL('../.env', import.meta.url), [
+loadLocalEnv(new URL('../../.env', import.meta.url), [
   'PORT',
   'DATABASE_URL',
   'AUTH_TRUSTED_ORIGINS',
