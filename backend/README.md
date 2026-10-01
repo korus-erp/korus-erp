@@ -4,139 +4,9 @@ API do Korus em NestJS 12 com Fastify, TypeScript (ES Modules), npm e Prisma 7.1
 
 ## Instalação do zero
 
-### Pré-requisitos e clone
+Para o tutorial completo de onboarding local (clone, dependências, banco de dados, frontend e backend), consulte o [Guia de Execução Local no README principal](../README.md#executando-localmente).
 
-Use Node.js 24, npm, Git, Docker e Docker Compose. O serviço usa a imagem PostgreSQL 18 declarada em `docker-compose.yaml`. As versões resolvidas do backend estão em `backend/package-lock.json` (NestJS 12.0.4, Fastify 12.0.4, Prisma 7.10.0 e TypeScript 6.0.3).
-
-No Windows CMD:
-
-```bat
-git clone <URL_DO_REPOSITORIO> korus
-cd /d %CD%\korus
-if not exist .env copy .env.example .env
-```
-
-No Linux/macOS:
-
-```sh
-git clone <URL_DO_REPOSITORIO> korus
-cd korus
-cp -n .env.example .env
-```
-
-O Korus utiliza um único `.env` na raiz do repositório. O `.env.example` da raiz é a referência versionada única para Docker Compose, PostgreSQL, Prisma, backend e autenticação. Edite o `.env` local e substitua os valores ilustrativos sem versionar o arquivo. Na primeira inicialização de um volume vazio, o Compose executa `docker/postgres/init/10-korus-roles.sh`, cria `korus_migrator`, `korus_runtime` e o banco sombra configurado, e aplica os atributos restritos das roles. Não altere nem reprovisione um volume existente para aplicar essa preparação; nesse caso, valide o estado antes de continuar.
-
-### Iniciar o PostgreSQL
-
-Windows CMD:
-
-```bat
-docker compose up -d postgres
-docker compose ps postgres
-```
-
-Linux/macOS:
-
-```sh
-docker compose up -d postgres
-docker compose ps postgres
-```
-
-A porta é publicada somente em `127.0.0.1` e os dados ficam no volume `postgres_data`. Aguarde o estado `healthy` antes de continuar.
-
-### Provisionamento inicial das identidades
-
-O script versionado `docker/postgres/init/10-korus-roles.sh` é montado pelo Compose e executado somente na primeira inicialização de um volume vazio. Ele cria ou atualiza `korus_migrator`, `korus_runtime` e o banco sombra sem conceder `SUPERUSER`, `CREATEDB`, `CREATEROLE` ou `BYPASSRLS` ao runtime. As senhas são recebidas por variáveis do ambiente e não devem ser registradas na documentação, nos comandos ou nos logs.
-
-Para um volume já existente, não execute comandos de reprovisionamento nem crie roles manualmente sem revisar o estado. Valide as roles com o comando abaixo e trate qualquer divergência como uma operação administrativa separada.
-
-Abra uma sessão administrativa no Windows CMD:
-
-```bat
-docker compose exec -it postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB>
-```
-
-Ou no Linux/macOS:
-
-```sh
-docker compose exec -it postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB>
-```
-
-Valide os atributos das identidades, sem exibir senhas:
-
-```sql
-SELECT rolname, rolsuper, rolcreatedb, rolbypassrls FROM pg_roles WHERE rolname IN ('korus_runtime', 'korus_migrator');
-```
-
-O migrator cria e possui os objetos necessários às migrations; o runtime somente conecta e usa o schema com privilégios explícitos. As migrations concedem apenas os privilégios usados pela aplicação e a migration de RLS revoga concessões mais amplas que possam ter sido herdadas. Concessões padrão para objetos futuros não são aplicadas automaticamente: a política definitiva de cada novo modelo ainda precisa ser aprovada.
-
-Saia com `\q`. Se qualquer identidade ou banco já existir, pare e revise o estado; não use `DROP ROLE`, `DROP DATABASE` ou comandos de reprovisionamento automático.
-
-### Configurar o backend e instalar dependências
-
-No Windows CMD, a partir da raiz:
-
-```bat
-cd backend
-npm ci
-npm run prisma:generate
-```
-
-No Linux/macOS, a partir da raiz:
-
-```sh
-cd backend
-npm ci
-npm run prisma:generate
-```
-
-O backend e a CLI Prisma carregam explicitamente o `.env` da raiz, independentemente do diretório corrente. `DATABASE_URL` deve usar `korus_runtime`; `MIGRATION_DATABASE_URL` deve usar `korus_migrator`; `SHADOW_DATABASE_URL` deve apontar para o banco sombra separado. `PORT` usa `3000` por padrão. Variáveis já definidas no processo têm precedência, o que permite aos runners isolados injetar credenciais temporárias sem usar o banco de desenvolvimento. O carregamento não imprime os valores.
-
-`prisma generate` usa somente `backend/prisma/schema.prisma` e não precisa de conexão com PostgreSQL. O schema oficial contém os modelos de empresas, filiais, identidades, sessões e auditoria; `backend/prisma/migrations/` contém o histórico versionado de estrutura, integridade e RLS, além de `migration_lock.toml`.
-
-### Iniciar e validar
-
-Windows CMD:
-
-```bat
-npm run start:dev
-```
-
-Linux/macOS:
-
-```sh
-npm run start:dev
-```
-
-Em outro terminal, valide a API:
-
-```text
-GET http://127.0.0.1:3000/
-GET http://127.0.0.1:3000/health
-```
-
-Os dois endpoints devem responder HTTP 200. Para confirmar uma conexão real com o PostgreSQL usando o runtime, execute no diretório raiz, informando a senha quando solicitada:
-
-```bat
-docker compose exec -it postgres psql -h 127.0.0.1 -U korus_runtime -W -d korus_dev -c "SELECT current_database(), current_user;"
-```
-
-O mesmo comando funciona no Linux/macOS. HTTP 200 não comprova uma consulta SQL; `/health` é independente de tabelas.
-
-### Migrações seguras
-
-`npm run prisma:migrate:status` apenas consulta o histórico e exige a URL do migrator. `npm run prisma:migrate:dev -- --name nome_da_mudanca` cria e aplica migrações no banco de desenvolvimento e usa o banco sombra, que pode ser redefinido. Execute primeiro em um banco descartável e somente quando houver um modelo aprovado. `npm run prisma:migrate:deploy` aplica migrações já versionadas no destino escolhido e não usa banco sombra. Não use `prisma db push` ou `prisma migrate reset` para evoluir o schema.
-
-As migrations SQL versionadas em `backend/prisma/migrations/` introduzem os modelos, integridade, sessões, autorização, RLS e auditoria da fundação. Teste migrations primeiro em banco descartável e não as execute em `korus_dev` sem revisar o SQL, as permissões e o destino configurado.
-
-### Problemas comuns
-
-- **Compose não inicia:** confira o `.env` da raiz, `docker compose ps postgres` e se a porta configurada está livre. Um volume existente mantém as credenciais originais de sua primeira inicialização.
-- **`.env` ausente:** copie `.env.example` para `.env` na raiz e substitua os placeholders localmente. Não crie um segundo arquivo de ambiente dentro de `backend/`.
-- **Credencial inválida:** confirme o papel correspondente sem imprimir a URL. A API usa `korus_runtime`; migrações usam `korus_migrator`.
-- **Banco sombra indisponível:** confirme que `korus_shadow` existe, pertence a `korus_migrator` e não é o mesmo banco de `MIGRATION_DATABASE_URL`.
-- **Permissão insuficiente:** não troque a API para o migrator. Verifique `CONNECT`, `USAGE`, `CREATE` e ACLs no banco correto; privilégios padrão precisam de aprovação por modelo.
-- **Porta HTTP ocupada:** altere `PORT` no `.env` da raiz ou no ambiente do processo e reinicie a API.
+Os tópicos a seguir detalham as responsabilidades específicas do backend e do Prisma.
 
 ## Configuração
 
@@ -194,7 +64,7 @@ O bootstrap usa `FastifyAdapter` e `enableShutdownHooks()` do NestJS. O módulo 
 
 A fundação disponibiliza `POST /auth/login`, `GET /auth/session` e `POST /auth/logout`. O login usa sessão opaca persistida no PostgreSQL, com uma sessão válida por usuário, revogação no segundo login, expiração por 15 minutos de inatividade e cookie protegido. A autorização revalida sessão, perfil, empresa, filial e estados de conta; as rotas `/authorization/example` são probes de demonstração da infraestrutura, não CRUDs completos dos módulos do produto. Convites, redefinição de senha e os fluxos administrativos completos permanecem dependentes de suas implementações próprias.
 
-## Verificação segura, sem alterar o banco
+## Verificação e validação do backend
 
 Em `backend/`:
 
