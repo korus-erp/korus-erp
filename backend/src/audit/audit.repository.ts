@@ -6,11 +6,13 @@ export type AuditValue =
   | AuditValue[]
   | { [field: string]: AuditValue };
 
-export type AuditActor = { usuarioId: string };
+export type AuditActor =
+  | { tipo: 'USUARIO'; usuarioId: string }
+  | { tipo: 'SISTEMA'; identificadorTecnico: string };
 
 /** Internal contract, never a request DTO. Select relevant fields explicitly. */
 export type AuditEvent = {
-  atorId: string;
+  ator: AuditActor;
   acao: string;
   entidade: string;
   entidadeId: string;

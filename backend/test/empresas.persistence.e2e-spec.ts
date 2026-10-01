@@ -1,6 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaAuditRepositoryFactory } from '../src/audit/infrastructure/prisma-audit.repository.js';
-import type { AuditActor } from '../src/audit/audit.repository.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { Pool } from 'pg';
 import { CriarEmpresaService } from '../src/empresas/application/criar-empresa.service.js';
@@ -17,7 +16,6 @@ describe('persistência de empresas e filiais', () => {
   let migrationPool: Pool;
   let migrationClient: PrismaClient;
   let criarEmpresa: CriarEmpresaService;
-  let ator: AuditActor;
 
   beforeAll(async () => {
     if (!runtimeUrl || !migrationUrl) {
@@ -43,16 +41,6 @@ describe('persistência de empresas e filiais', () => {
 
   beforeEach(async () => {
     await migrationClient.$executeRaw`TRUNCATE TABLE "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "filiais", "empresas"`;
-    const usuario = await migrationClient.usuario.create({
-      data: {
-        email: 'auditor@empresa.test',
-        nome: 'Super Admin',
-        perfil: 'SUPER_ADMIN',
-        estado: 'ATIVA',
-        habilitada: true,
-      },
-    });
-    ator = { usuarioId: usuario.id };
   });
 
   afterAll(async () => {
@@ -62,7 +50,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   it('cria a empresa e sua primeira filial ativa na mesma transação', async () => {
-    const criada = await criarEmpresa.execute(ator, {
+    const criada = await criarEmpresa.execute({
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -88,10 +76,25 @@ describe('persistência de empresas e filiais', () => {
         ativa: true,
       }),
     ]);
+    await expect(migrationClient.usuario.count()).resolves.toBe(0);
+    await expect(
+      migrationClient.eventoAuditoria.findFirstOrThrow({
+        where: { empresaId: empresa.id },
+        select: {
+          atorTipo: true,
+          atorUsuarioId: true,
+          atorIdentificadorTecnico: true,
+        },
+      }),
+    ).resolves.toEqual({
+      atorTipo: 'SISTEMA',
+      atorUsuarioId: null,
+      atorIdentificadorTecnico: 'korus.foundation',
+    });
   });
 
   it('permite múltiplas filiais da mesma empresa', async () => {
-    const criada = await criarEmpresa.execute(ator, {
+    const criada = await criarEmpresa.execute({
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -118,7 +121,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   it('desfaz a empresa quando a criação da primeira filial falha', async () => {
-    await criarEmpresa.execute(ator, {
+    await criarEmpresa.execute({
       primeiraFilial: {
         nome: 'Loja Existente',
         cnpj: '11222333000181',
@@ -128,7 +131,7 @@ describe('persistência de empresas e filiais', () => {
     });
 
     await expect(
-      criarEmpresa.execute(ator, {
+      criarEmpresa.execute({
         primeiraFilial: {
           nome: 'Loja Duplicada',
           cnpj: '11222333000181',
@@ -169,7 +172,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   it('impede inativar a última filial ativa da empresa', async () => {
-    const criada = await criarEmpresa.execute(ator, {
+    const criada = await criarEmpresa.execute({
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -194,7 +197,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   it('serializa inativações concorrentes e preserva uma filial ativa', async () => {
-    const criada = await criarEmpresa.execute(ator, {
+    const criada = await criarEmpresa.execute({
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -264,7 +267,7 @@ describe('persistência de empresas e filiais', () => {
 
     for (const cenario of cenarios) {
       await expect(
-        criarEmpresa.execute(ator, {
+        criarEmpresa.execute({
           primeiraFilial: {
             nome: cenario.nome,
             cnpj: '11222333000181',
@@ -277,7 +280,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   it('normaliza strings válidas contendo espaços nas extremidades', async () => {
-    const criada = await criarEmpresa.execute(ator, {
+    const criada = await criarEmpresa.execute({
       primeiraFilial: {
         nome: '  Loja Espaço  ',
         cnpj: '11222333000181',
@@ -316,7 +319,7 @@ describe('persistência de empresas e filiais', () => {
       updatedAt: new Date('1999-01-01'),
     };
 
-    const criada = await criarEmpresa.execute(ator, {
+    const criada = await criarEmpresa.execute({
       primeiraFilial: payloadAdversarial,
     });
 
@@ -338,7 +341,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   it('impede excluir a última filial ativa de uma empresa', async () => {
-    const criada = await criarEmpresa.execute(ator, {
+    const criada = await criarEmpresa.execute({
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -361,7 +364,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   it('impede mover a única filial ativa para outra empresa', async () => {
-    const empresaA = await criarEmpresa.execute(ator, {
+    const empresaA = await criarEmpresa.execute({
       primeiraFilial: {
         nome: 'Loja A',
         cnpj: '11222333000181',
@@ -369,7 +372,7 @@ describe('persistência de empresas e filiais', () => {
         contato: 'a@test',
       },
     });
-    const empresaB = await criarEmpresa.execute(ator, {
+    const empresaB = await criarEmpresa.execute({
       primeiraFilial: {
         nome: 'Loja B',
         cnpj: '11222333000262',

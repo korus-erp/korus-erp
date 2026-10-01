@@ -26,7 +26,9 @@ export type AggregateEventoAuditoria = {
 
 export type EventoAuditoriaMinAggregateOutputType = {
   id: string | null;
-  atorId: string | null;
+  atorTipo: $Enums.AtorAuditoriaTipo | null;
+  atorUsuarioId: string | null;
+  atorIdentificadorTecnico: string | null;
   ocorridoEm: Date | null;
   acao: string | null;
   entidade: string | null;
@@ -39,7 +41,9 @@ export type EventoAuditoriaMinAggregateOutputType = {
 
 export type EventoAuditoriaMaxAggregateOutputType = {
   id: string | null;
-  atorId: string | null;
+  atorTipo: $Enums.AtorAuditoriaTipo | null;
+  atorUsuarioId: string | null;
+  atorIdentificadorTecnico: string | null;
   ocorridoEm: Date | null;
   acao: string | null;
   entidade: string | null;
@@ -52,7 +56,9 @@ export type EventoAuditoriaMaxAggregateOutputType = {
 
 export type EventoAuditoriaCountAggregateOutputType = {
   id: number;
-  atorId: number;
+  atorTipo: number;
+  atorUsuarioId: number;
+  atorIdentificadorTecnico: number;
   ocorridoEm: number;
   acao: number;
   entidade: number;
@@ -68,7 +74,9 @@ export type EventoAuditoriaCountAggregateOutputType = {
 
 export type EventoAuditoriaMinAggregateInputType = {
   id?: true;
-  atorId?: true;
+  atorTipo?: true;
+  atorUsuarioId?: true;
+  atorIdentificadorTecnico?: true;
   ocorridoEm?: true;
   acao?: true;
   entidade?: true;
@@ -81,7 +89,9 @@ export type EventoAuditoriaMinAggregateInputType = {
 
 export type EventoAuditoriaMaxAggregateInputType = {
   id?: true;
-  atorId?: true;
+  atorTipo?: true;
+  atorUsuarioId?: true;
+  atorIdentificadorTecnico?: true;
   ocorridoEm?: true;
   acao?: true;
   entidade?: true;
@@ -94,7 +104,9 @@ export type EventoAuditoriaMaxAggregateInputType = {
 
 export type EventoAuditoriaCountAggregateInputType = {
   id?: true;
-  atorId?: true;
+  atorTipo?: true;
+  atorUsuarioId?: true;
+  atorIdentificadorTecnico?: true;
   ocorridoEm?: true;
   acao?: true;
   entidade?: true;
@@ -193,7 +205,9 @@ export type EventoAuditoriaGroupByArgs<
 
 export type EventoAuditoriaGroupByOutputType = {
   id: string;
-  atorId: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorUsuarioId: string | null;
+  atorIdentificadorTecnico: string | null;
   ocorridoEm: Date;
   acao: string;
   entidade: string;
@@ -230,7 +244,12 @@ export type EventoAuditoriaWhereInput = {
   OR?: Prisma.EventoAuditoriaWhereInput[];
   NOT?: Prisma.EventoAuditoriaWhereInput | Prisma.EventoAuditoriaWhereInput[];
   id?: Prisma.UuidFilter<'EventoAuditoria'> | string;
-  atorId?: Prisma.UuidFilter<'EventoAuditoria'> | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFilter<'EventoAuditoria'>
+    | $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?: Prisma.UuidNullableFilter<'EventoAuditoria'> | string | null;
+  atorIdentificadorTecnico?:
+    Prisma.StringNullableFilter<'EventoAuditoria'> | string | null;
   ocorridoEm?: Prisma.DateTimeFilter<'EventoAuditoria'> | Date | string;
   acao?: Prisma.StringFilter<'EventoAuditoria'> | string;
   entidade?: Prisma.StringFilter<'EventoAuditoria'> | string;
@@ -241,10 +260,10 @@ export type EventoAuditoriaWhereInput = {
   filialId?: Prisma.UuidNullableFilter<'EventoAuditoria'> | string | null;
   antes?: Prisma.JsonNullableFilter<'EventoAuditoria'>;
   depois?: Prisma.JsonNullableFilter<'EventoAuditoria'>;
-  ator?: Prisma.XOR<
-    Prisma.UsuarioScalarRelationFilter,
+  atorUsuario?: Prisma.XOR<
+    Prisma.UsuarioNullableScalarRelationFilter,
     Prisma.UsuarioWhereInput
-  >;
+  > | null;
   empresa?: Prisma.XOR<
     Prisma.EmpresaNullableScalarRelationFilter,
     Prisma.EmpresaWhereInput
@@ -257,7 +276,9 @@ export type EventoAuditoriaWhereInput = {
 
 export type EventoAuditoriaOrderByWithRelationInput = {
   id?: Prisma.SortOrder;
-  atorId?: Prisma.SortOrder;
+  atorTipo?: Prisma.SortOrder;
+  atorUsuarioId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  atorIdentificadorTecnico?: Prisma.SortOrderInput | Prisma.SortOrder;
   ocorridoEm?: Prisma.SortOrder;
   acao?: Prisma.SortOrder;
   entidade?: Prisma.SortOrder;
@@ -268,7 +289,7 @@ export type EventoAuditoriaOrderByWithRelationInput = {
   filialId?: Prisma.SortOrderInput | Prisma.SortOrder;
   antes?: Prisma.SortOrderInput | Prisma.SortOrder;
   depois?: Prisma.SortOrderInput | Prisma.SortOrder;
-  ator?: Prisma.UsuarioOrderByWithRelationInput;
+  atorUsuario?: Prisma.UsuarioOrderByWithRelationInput;
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
   filial?: Prisma.FilialOrderByWithRelationInput;
 };
@@ -279,7 +300,13 @@ export type EventoAuditoriaWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.EventoAuditoriaWhereInput | Prisma.EventoAuditoriaWhereInput[];
     OR?: Prisma.EventoAuditoriaWhereInput[];
     NOT?: Prisma.EventoAuditoriaWhereInput | Prisma.EventoAuditoriaWhereInput[];
-    atorId?: Prisma.UuidFilter<'EventoAuditoria'> | string;
+    atorTipo?:
+      | Prisma.EnumAtorAuditoriaTipoFilter<'EventoAuditoria'>
+      | $Enums.AtorAuditoriaTipo;
+    atorUsuarioId?:
+      Prisma.UuidNullableFilter<'EventoAuditoria'> | string | null;
+    atorIdentificadorTecnico?:
+      Prisma.StringNullableFilter<'EventoAuditoria'> | string | null;
     ocorridoEm?: Prisma.DateTimeFilter<'EventoAuditoria'> | Date | string;
     acao?: Prisma.StringFilter<'EventoAuditoria'> | string;
     entidade?: Prisma.StringFilter<'EventoAuditoria'> | string;
@@ -290,10 +317,10 @@ export type EventoAuditoriaWhereUniqueInput = Prisma.AtLeast<
     filialId?: Prisma.UuidNullableFilter<'EventoAuditoria'> | string | null;
     antes?: Prisma.JsonNullableFilter<'EventoAuditoria'>;
     depois?: Prisma.JsonNullableFilter<'EventoAuditoria'>;
-    ator?: Prisma.XOR<
-      Prisma.UsuarioScalarRelationFilter,
+    atorUsuario?: Prisma.XOR<
+      Prisma.UsuarioNullableScalarRelationFilter,
       Prisma.UsuarioWhereInput
-    >;
+    > | null;
     empresa?: Prisma.XOR<
       Prisma.EmpresaNullableScalarRelationFilter,
       Prisma.EmpresaWhereInput
@@ -308,7 +335,9 @@ export type EventoAuditoriaWhereUniqueInput = Prisma.AtLeast<
 
 export type EventoAuditoriaOrderByWithAggregationInput = {
   id?: Prisma.SortOrder;
-  atorId?: Prisma.SortOrder;
+  atorTipo?: Prisma.SortOrder;
+  atorUsuarioId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  atorIdentificadorTecnico?: Prisma.SortOrderInput | Prisma.SortOrder;
   ocorridoEm?: Prisma.SortOrder;
   acao?: Prisma.SortOrder;
   entidade?: Prisma.SortOrder;
@@ -333,7 +362,15 @@ export type EventoAuditoriaScalarWhereWithAggregatesInput = {
     | Prisma.EventoAuditoriaScalarWhereWithAggregatesInput
     | Prisma.EventoAuditoriaScalarWhereWithAggregatesInput[];
   id?: Prisma.UuidWithAggregatesFilter<'EventoAuditoria'> | string;
-  atorId?: Prisma.UuidWithAggregatesFilter<'EventoAuditoria'> | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoWithAggregatesFilter<'EventoAuditoria'>
+    | $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?:
+    Prisma.UuidNullableWithAggregatesFilter<'EventoAuditoria'> | string | null;
+  atorIdentificadorTecnico?:
+    | Prisma.StringNullableWithAggregatesFilter<'EventoAuditoria'>
+    | string
+    | null;
   ocorridoEm?:
     Prisma.DateTimeWithAggregatesFilter<'EventoAuditoria'> | Date | string;
   acao?: Prisma.StringWithAggregatesFilter<'EventoAuditoria'> | string;
@@ -351,6 +388,8 @@ export type EventoAuditoriaScalarWhereWithAggregatesInput = {
 
 export type EventoAuditoriaCreateInput = {
   id?: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -359,14 +398,16 @@ export type EventoAuditoriaCreateInput = {
   escopo: string;
   antes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
-  ator: Prisma.UsuarioCreateNestedOneWithoutEventosAuditoriaInput;
+  atorUsuario?: Prisma.UsuarioCreateNestedOneWithoutEventosAuditoriaInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutEventosAuditoriaInput;
   filial?: Prisma.FilialCreateNestedOneWithoutEventosAuditoriaInput;
 };
 
 export type EventoAuditoriaUncheckedCreateInput = {
   id?: string;
-  atorId: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?: string | null;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -381,6 +422,11 @@ export type EventoAuditoriaUncheckedCreateInput = {
 
 export type EventoAuditoriaUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -389,14 +435,20 @@ export type EventoAuditoriaUpdateInput = {
   escopo?: Prisma.StringFieldUpdateOperationsInput | string;
   antes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
-  ator?: Prisma.UsuarioUpdateOneRequiredWithoutEventosAuditoriaNestedInput;
+  atorUsuario?: Prisma.UsuarioUpdateOneWithoutEventosAuditoriaNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutEventosAuditoriaNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutEventosAuditoriaNestedInput;
 };
 
 export type EventoAuditoriaUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  atorId?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -411,7 +463,9 @@ export type EventoAuditoriaUncheckedUpdateInput = {
 
 export type EventoAuditoriaCreateManyInput = {
   id?: string;
-  atorId: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?: string | null;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -426,6 +480,11 @@ export type EventoAuditoriaCreateManyInput = {
 
 export type EventoAuditoriaUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -438,7 +497,13 @@ export type EventoAuditoriaUpdateManyMutationInput = {
 
 export type EventoAuditoriaUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  atorId?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -463,7 +528,9 @@ export type EventoAuditoriaOrderByRelationAggregateInput = {
 
 export type EventoAuditoriaCountOrderByAggregateInput = {
   id?: Prisma.SortOrder;
-  atorId?: Prisma.SortOrder;
+  atorTipo?: Prisma.SortOrder;
+  atorUsuarioId?: Prisma.SortOrder;
+  atorIdentificadorTecnico?: Prisma.SortOrder;
   ocorridoEm?: Prisma.SortOrder;
   acao?: Prisma.SortOrder;
   entidade?: Prisma.SortOrder;
@@ -478,7 +545,9 @@ export type EventoAuditoriaCountOrderByAggregateInput = {
 
 export type EventoAuditoriaMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder;
-  atorId?: Prisma.SortOrder;
+  atorTipo?: Prisma.SortOrder;
+  atorUsuarioId?: Prisma.SortOrder;
+  atorIdentificadorTecnico?: Prisma.SortOrder;
   ocorridoEm?: Prisma.SortOrder;
   acao?: Prisma.SortOrder;
   entidade?: Prisma.SortOrder;
@@ -491,7 +560,9 @@ export type EventoAuditoriaMaxOrderByAggregateInput = {
 
 export type EventoAuditoriaMinOrderByAggregateInput = {
   id?: Prisma.SortOrder;
-  atorId?: Prisma.SortOrder;
+  atorTipo?: Prisma.SortOrder;
+  atorUsuarioId?: Prisma.SortOrder;
+  atorIdentificadorTecnico?: Prisma.SortOrder;
   ocorridoEm?: Prisma.SortOrder;
   acao?: Prisma.SortOrder;
   entidade?: Prisma.SortOrder;
@@ -722,55 +793,55 @@ export type EventoAuditoriaUncheckedUpdateManyWithoutFilialNestedInput = {
     | Prisma.EventoAuditoriaScalarWhereInput[];
 };
 
-export type EventoAuditoriaCreateNestedManyWithoutAtorInput = {
+export type EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput = {
   create?:
     | Prisma.XOR<
-        Prisma.EventoAuditoriaCreateWithoutAtorInput,
-        Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput
+        Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput,
+        Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput
       >
-    | Prisma.EventoAuditoriaCreateWithoutAtorInput[]
-    | Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput[];
+    | Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput[]
+    | Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput[];
   connectOrCreate?:
-    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorInput
-    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorInput[];
-  createMany?: Prisma.EventoAuditoriaCreateManyAtorInputEnvelope;
+    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorUsuarioInput[];
+  createMany?: Prisma.EventoAuditoriaCreateManyAtorUsuarioInputEnvelope;
   connect?:
     | Prisma.EventoAuditoriaWhereUniqueInput
     | Prisma.EventoAuditoriaWhereUniqueInput[];
 };
 
-export type EventoAuditoriaUncheckedCreateNestedManyWithoutAtorInput = {
+export type EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput = {
   create?:
     | Prisma.XOR<
-        Prisma.EventoAuditoriaCreateWithoutAtorInput,
-        Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput
+        Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput,
+        Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput
       >
-    | Prisma.EventoAuditoriaCreateWithoutAtorInput[]
-    | Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput[];
+    | Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput[]
+    | Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput[];
   connectOrCreate?:
-    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorInput
-    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorInput[];
-  createMany?: Prisma.EventoAuditoriaCreateManyAtorInputEnvelope;
+    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorUsuarioInput[];
+  createMany?: Prisma.EventoAuditoriaCreateManyAtorUsuarioInputEnvelope;
   connect?:
     | Prisma.EventoAuditoriaWhereUniqueInput
     | Prisma.EventoAuditoriaWhereUniqueInput[];
 };
 
-export type EventoAuditoriaUpdateManyWithoutAtorNestedInput = {
+export type EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput = {
   create?:
     | Prisma.XOR<
-        Prisma.EventoAuditoriaCreateWithoutAtorInput,
-        Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput
+        Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput,
+        Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput
       >
-    | Prisma.EventoAuditoriaCreateWithoutAtorInput[]
-    | Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput[];
+    | Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput[]
+    | Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput[];
   connectOrCreate?:
-    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorInput
-    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorInput[];
+    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorUsuarioInput[];
   upsert?:
-    | Prisma.EventoAuditoriaUpsertWithWhereUniqueWithoutAtorInput
-    | Prisma.EventoAuditoriaUpsertWithWhereUniqueWithoutAtorInput[];
-  createMany?: Prisma.EventoAuditoriaCreateManyAtorInputEnvelope;
+    | Prisma.EventoAuditoriaUpsertWithWhereUniqueWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaUpsertWithWhereUniqueWithoutAtorUsuarioInput[];
+  createMany?: Prisma.EventoAuditoriaCreateManyAtorUsuarioInputEnvelope;
   set?:
     | Prisma.EventoAuditoriaWhereUniqueInput
     | Prisma.EventoAuditoriaWhereUniqueInput[];
@@ -784,31 +855,31 @@ export type EventoAuditoriaUpdateManyWithoutAtorNestedInput = {
     | Prisma.EventoAuditoriaWhereUniqueInput
     | Prisma.EventoAuditoriaWhereUniqueInput[];
   update?:
-    | Prisma.EventoAuditoriaUpdateWithWhereUniqueWithoutAtorInput
-    | Prisma.EventoAuditoriaUpdateWithWhereUniqueWithoutAtorInput[];
+    | Prisma.EventoAuditoriaUpdateWithWhereUniqueWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaUpdateWithWhereUniqueWithoutAtorUsuarioInput[];
   updateMany?:
-    | Prisma.EventoAuditoriaUpdateManyWithWhereWithoutAtorInput
-    | Prisma.EventoAuditoriaUpdateManyWithWhereWithoutAtorInput[];
+    | Prisma.EventoAuditoriaUpdateManyWithWhereWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaUpdateManyWithWhereWithoutAtorUsuarioInput[];
   deleteMany?:
     | Prisma.EventoAuditoriaScalarWhereInput
     | Prisma.EventoAuditoriaScalarWhereInput[];
 };
 
-export type EventoAuditoriaUncheckedUpdateManyWithoutAtorNestedInput = {
+export type EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput = {
   create?:
     | Prisma.XOR<
-        Prisma.EventoAuditoriaCreateWithoutAtorInput,
-        Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput
+        Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput,
+        Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput
       >
-    | Prisma.EventoAuditoriaCreateWithoutAtorInput[]
-    | Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput[];
+    | Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput[]
+    | Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput[];
   connectOrCreate?:
-    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorInput
-    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorInput[];
+    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaCreateOrConnectWithoutAtorUsuarioInput[];
   upsert?:
-    | Prisma.EventoAuditoriaUpsertWithWhereUniqueWithoutAtorInput
-    | Prisma.EventoAuditoriaUpsertWithWhereUniqueWithoutAtorInput[];
-  createMany?: Prisma.EventoAuditoriaCreateManyAtorInputEnvelope;
+    | Prisma.EventoAuditoriaUpsertWithWhereUniqueWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaUpsertWithWhereUniqueWithoutAtorUsuarioInput[];
+  createMany?: Prisma.EventoAuditoriaCreateManyAtorUsuarioInputEnvelope;
   set?:
     | Prisma.EventoAuditoriaWhereUniqueInput
     | Prisma.EventoAuditoriaWhereUniqueInput[];
@@ -822,18 +893,24 @@ export type EventoAuditoriaUncheckedUpdateManyWithoutAtorNestedInput = {
     | Prisma.EventoAuditoriaWhereUniqueInput
     | Prisma.EventoAuditoriaWhereUniqueInput[];
   update?:
-    | Prisma.EventoAuditoriaUpdateWithWhereUniqueWithoutAtorInput
-    | Prisma.EventoAuditoriaUpdateWithWhereUniqueWithoutAtorInput[];
+    | Prisma.EventoAuditoriaUpdateWithWhereUniqueWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaUpdateWithWhereUniqueWithoutAtorUsuarioInput[];
   updateMany?:
-    | Prisma.EventoAuditoriaUpdateManyWithWhereWithoutAtorInput
-    | Prisma.EventoAuditoriaUpdateManyWithWhereWithoutAtorInput[];
+    | Prisma.EventoAuditoriaUpdateManyWithWhereWithoutAtorUsuarioInput
+    | Prisma.EventoAuditoriaUpdateManyWithWhereWithoutAtorUsuarioInput[];
   deleteMany?:
     | Prisma.EventoAuditoriaScalarWhereInput
     | Prisma.EventoAuditoriaScalarWhereInput[];
+};
+
+export type EnumAtorAuditoriaTipoFieldUpdateOperationsInput = {
+  set?: $Enums.AtorAuditoriaTipo;
 };
 
 export type EventoAuditoriaCreateWithoutEmpresaInput = {
   id?: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -842,13 +919,15 @@ export type EventoAuditoriaCreateWithoutEmpresaInput = {
   escopo: string;
   antes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
-  ator: Prisma.UsuarioCreateNestedOneWithoutEventosAuditoriaInput;
+  atorUsuario?: Prisma.UsuarioCreateNestedOneWithoutEventosAuditoriaInput;
   filial?: Prisma.FilialCreateNestedOneWithoutEventosAuditoriaInput;
 };
 
 export type EventoAuditoriaUncheckedCreateWithoutEmpresaInput = {
   id?: string;
-  atorId: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?: string | null;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -912,7 +991,12 @@ export type EventoAuditoriaScalarWhereInput = {
     | Prisma.EventoAuditoriaScalarWhereInput
     | Prisma.EventoAuditoriaScalarWhereInput[];
   id?: Prisma.UuidFilter<'EventoAuditoria'> | string;
-  atorId?: Prisma.UuidFilter<'EventoAuditoria'> | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFilter<'EventoAuditoria'>
+    | $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?: Prisma.UuidNullableFilter<'EventoAuditoria'> | string | null;
+  atorIdentificadorTecnico?:
+    Prisma.StringNullableFilter<'EventoAuditoria'> | string | null;
   ocorridoEm?: Prisma.DateTimeFilter<'EventoAuditoria'> | Date | string;
   acao?: Prisma.StringFilter<'EventoAuditoria'> | string;
   entidade?: Prisma.StringFilter<'EventoAuditoria'> | string;
@@ -927,6 +1011,8 @@ export type EventoAuditoriaScalarWhereInput = {
 
 export type EventoAuditoriaCreateWithoutFilialInput = {
   id?: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -935,13 +1021,15 @@ export type EventoAuditoriaCreateWithoutFilialInput = {
   escopo: string;
   antes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
-  ator: Prisma.UsuarioCreateNestedOneWithoutEventosAuditoriaInput;
+  atorUsuario?: Prisma.UsuarioCreateNestedOneWithoutEventosAuditoriaInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutEventosAuditoriaInput;
 };
 
 export type EventoAuditoriaUncheckedCreateWithoutFilialInput = {
   id?: string;
-  atorId: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?: string | null;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -995,8 +1083,10 @@ export type EventoAuditoriaUpdateManyWithWhereWithoutFilialInput = {
   >;
 };
 
-export type EventoAuditoriaCreateWithoutAtorInput = {
+export type EventoAuditoriaCreateWithoutAtorUsuarioInput = {
   id?: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -1009,8 +1099,10 @@ export type EventoAuditoriaCreateWithoutAtorInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutEventosAuditoriaInput;
 };
 
-export type EventoAuditoriaUncheckedCreateWithoutAtorInput = {
+export type EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput = {
   id?: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -1023,52 +1115,54 @@ export type EventoAuditoriaUncheckedCreateWithoutAtorInput = {
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 };
 
-export type EventoAuditoriaCreateOrConnectWithoutAtorInput = {
+export type EventoAuditoriaCreateOrConnectWithoutAtorUsuarioInput = {
   where: Prisma.EventoAuditoriaWhereUniqueInput;
   create: Prisma.XOR<
-    Prisma.EventoAuditoriaCreateWithoutAtorInput,
-    Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput
+    Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput,
+    Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput
   >;
 };
 
-export type EventoAuditoriaCreateManyAtorInputEnvelope = {
+export type EventoAuditoriaCreateManyAtorUsuarioInputEnvelope = {
   data:
-    | Prisma.EventoAuditoriaCreateManyAtorInput
-    | Prisma.EventoAuditoriaCreateManyAtorInput[];
+    | Prisma.EventoAuditoriaCreateManyAtorUsuarioInput
+    | Prisma.EventoAuditoriaCreateManyAtorUsuarioInput[];
   skipDuplicates?: boolean;
 };
 
-export type EventoAuditoriaUpsertWithWhereUniqueWithoutAtorInput = {
+export type EventoAuditoriaUpsertWithWhereUniqueWithoutAtorUsuarioInput = {
   where: Prisma.EventoAuditoriaWhereUniqueInput;
   update: Prisma.XOR<
-    Prisma.EventoAuditoriaUpdateWithoutAtorInput,
-    Prisma.EventoAuditoriaUncheckedUpdateWithoutAtorInput
+    Prisma.EventoAuditoriaUpdateWithoutAtorUsuarioInput,
+    Prisma.EventoAuditoriaUncheckedUpdateWithoutAtorUsuarioInput
   >;
   create: Prisma.XOR<
-    Prisma.EventoAuditoriaCreateWithoutAtorInput,
-    Prisma.EventoAuditoriaUncheckedCreateWithoutAtorInput
+    Prisma.EventoAuditoriaCreateWithoutAtorUsuarioInput,
+    Prisma.EventoAuditoriaUncheckedCreateWithoutAtorUsuarioInput
   >;
 };
 
-export type EventoAuditoriaUpdateWithWhereUniqueWithoutAtorInput = {
+export type EventoAuditoriaUpdateWithWhereUniqueWithoutAtorUsuarioInput = {
   where: Prisma.EventoAuditoriaWhereUniqueInput;
   data: Prisma.XOR<
-    Prisma.EventoAuditoriaUpdateWithoutAtorInput,
-    Prisma.EventoAuditoriaUncheckedUpdateWithoutAtorInput
+    Prisma.EventoAuditoriaUpdateWithoutAtorUsuarioInput,
+    Prisma.EventoAuditoriaUncheckedUpdateWithoutAtorUsuarioInput
   >;
 };
 
-export type EventoAuditoriaUpdateManyWithWhereWithoutAtorInput = {
+export type EventoAuditoriaUpdateManyWithWhereWithoutAtorUsuarioInput = {
   where: Prisma.EventoAuditoriaScalarWhereInput;
   data: Prisma.XOR<
     Prisma.EventoAuditoriaUpdateManyMutationInput,
-    Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorInput
+    Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioInput
   >;
 };
 
 export type EventoAuditoriaCreateManyEmpresaInput = {
   id?: string;
-  atorId: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?: string | null;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -1082,6 +1176,11 @@ export type EventoAuditoriaCreateManyEmpresaInput = {
 
 export type EventoAuditoriaUpdateWithoutEmpresaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1090,13 +1189,19 @@ export type EventoAuditoriaUpdateWithoutEmpresaInput = {
   escopo?: Prisma.StringFieldUpdateOperationsInput | string;
   antes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
-  ator?: Prisma.UsuarioUpdateOneRequiredWithoutEventosAuditoriaNestedInput;
+  atorUsuario?: Prisma.UsuarioUpdateOneWithoutEventosAuditoriaNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutEventosAuditoriaNestedInput;
 };
 
 export type EventoAuditoriaUncheckedUpdateWithoutEmpresaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  atorId?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1110,7 +1215,13 @@ export type EventoAuditoriaUncheckedUpdateWithoutEmpresaInput = {
 
 export type EventoAuditoriaUncheckedUpdateManyWithoutEmpresaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  atorId?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1124,7 +1235,9 @@ export type EventoAuditoriaUncheckedUpdateManyWithoutEmpresaInput = {
 
 export type EventoAuditoriaCreateManyFilialInput = {
   id?: string;
-  atorId: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?: string | null;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -1137,6 +1250,11 @@ export type EventoAuditoriaCreateManyFilialInput = {
 
 export type EventoAuditoriaUpdateWithoutFilialInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1145,13 +1263,19 @@ export type EventoAuditoriaUpdateWithoutFilialInput = {
   escopo?: Prisma.StringFieldUpdateOperationsInput | string;
   antes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
-  ator?: Prisma.UsuarioUpdateOneRequiredWithoutEventosAuditoriaNestedInput;
+  atorUsuario?: Prisma.UsuarioUpdateOneWithoutEventosAuditoriaNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutEventosAuditoriaNestedInput;
 };
 
 export type EventoAuditoriaUncheckedUpdateWithoutFilialInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  atorId?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1164,7 +1288,13 @@ export type EventoAuditoriaUncheckedUpdateWithoutFilialInput = {
 
 export type EventoAuditoriaUncheckedUpdateManyWithoutFilialInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  atorId?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1175,8 +1305,10 @@ export type EventoAuditoriaUncheckedUpdateManyWithoutFilialInput = {
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 };
 
-export type EventoAuditoriaCreateManyAtorInput = {
+export type EventoAuditoriaCreateManyAtorUsuarioInput = {
   id?: string;
+  atorTipo: $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?: string | null;
   ocorridoEm?: Date | string;
   acao: string;
   entidade: string;
@@ -1189,8 +1321,13 @@ export type EventoAuditoriaCreateManyAtorInput = {
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 };
 
-export type EventoAuditoriaUpdateWithoutAtorInput = {
+export type EventoAuditoriaUpdateWithoutAtorUsuarioInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1203,8 +1340,13 @@ export type EventoAuditoriaUpdateWithoutAtorInput = {
   filial?: Prisma.FilialUpdateOneWithoutEventosAuditoriaNestedInput;
 };
 
-export type EventoAuditoriaUncheckedUpdateWithoutAtorInput = {
+export type EventoAuditoriaUncheckedUpdateWithoutAtorUsuarioInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1217,8 +1359,13 @@ export type EventoAuditoriaUncheckedUpdateWithoutAtorInput = {
   depois?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 };
 
-export type EventoAuditoriaUncheckedUpdateManyWithoutAtorInput = {
+export type EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorTipo?:
+    | Prisma.EnumAtorAuditoriaTipoFieldUpdateOperationsInput
+    | $Enums.AtorAuditoriaTipo;
+  atorIdentificadorTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
   entidade?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1237,7 +1384,9 @@ export type EventoAuditoriaSelect<
 > = runtime.Types.Extensions.GetSelect<
   {
     id?: boolean;
-    atorId?: boolean;
+    atorTipo?: boolean;
+    atorUsuarioId?: boolean;
+    atorIdentificadorTecnico?: boolean;
     ocorridoEm?: boolean;
     acao?: boolean;
     entidade?: boolean;
@@ -1248,7 +1397,7 @@ export type EventoAuditoriaSelect<
     filialId?: boolean;
     antes?: boolean;
     depois?: boolean;
-    ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    atorUsuario?: boolean | Prisma.EventoAuditoria$atorUsuarioArgs<ExtArgs>;
     empresa?: boolean | Prisma.EventoAuditoria$empresaArgs<ExtArgs>;
     filial?: boolean | Prisma.EventoAuditoria$filialArgs<ExtArgs>;
   },
@@ -1261,7 +1410,9 @@ export type EventoAuditoriaSelectCreateManyAndReturn<
 > = runtime.Types.Extensions.GetSelect<
   {
     id?: boolean;
-    atorId?: boolean;
+    atorTipo?: boolean;
+    atorUsuarioId?: boolean;
+    atorIdentificadorTecnico?: boolean;
     ocorridoEm?: boolean;
     acao?: boolean;
     entidade?: boolean;
@@ -1272,7 +1423,7 @@ export type EventoAuditoriaSelectCreateManyAndReturn<
     filialId?: boolean;
     antes?: boolean;
     depois?: boolean;
-    ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    atorUsuario?: boolean | Prisma.EventoAuditoria$atorUsuarioArgs<ExtArgs>;
     empresa?: boolean | Prisma.EventoAuditoria$empresaArgs<ExtArgs>;
     filial?: boolean | Prisma.EventoAuditoria$filialArgs<ExtArgs>;
   },
@@ -1285,7 +1436,9 @@ export type EventoAuditoriaSelectUpdateManyAndReturn<
 > = runtime.Types.Extensions.GetSelect<
   {
     id?: boolean;
-    atorId?: boolean;
+    atorTipo?: boolean;
+    atorUsuarioId?: boolean;
+    atorIdentificadorTecnico?: boolean;
     ocorridoEm?: boolean;
     acao?: boolean;
     entidade?: boolean;
@@ -1296,7 +1449,7 @@ export type EventoAuditoriaSelectUpdateManyAndReturn<
     filialId?: boolean;
     antes?: boolean;
     depois?: boolean;
-    ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    atorUsuario?: boolean | Prisma.EventoAuditoria$atorUsuarioArgs<ExtArgs>;
     empresa?: boolean | Prisma.EventoAuditoria$empresaArgs<ExtArgs>;
     filial?: boolean | Prisma.EventoAuditoria$filialArgs<ExtArgs>;
   },
@@ -1305,7 +1458,9 @@ export type EventoAuditoriaSelectUpdateManyAndReturn<
 
 export type EventoAuditoriaSelectScalar = {
   id?: boolean;
-  atorId?: boolean;
+  atorTipo?: boolean;
+  atorUsuarioId?: boolean;
+  atorIdentificadorTecnico?: boolean;
   ocorridoEm?: boolean;
   acao?: boolean;
   entidade?: boolean;
@@ -1323,7 +1478,9 @@ export type EventoAuditoriaOmit<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
   | 'id'
-  | 'atorId'
+  | 'atorTipo'
+  | 'atorUsuarioId'
+  | 'atorIdentificadorTecnico'
   | 'ocorridoEm'
   | 'acao'
   | 'entidade'
@@ -1340,7 +1497,7 @@ export type EventoAuditoriaInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
-  ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  atorUsuario?: boolean | Prisma.EventoAuditoria$atorUsuarioArgs<ExtArgs>;
   empresa?: boolean | Prisma.EventoAuditoria$empresaArgs<ExtArgs>;
   filial?: boolean | Prisma.EventoAuditoria$filialArgs<ExtArgs>;
 };
@@ -1348,7 +1505,7 @@ export type EventoAuditoriaIncludeCreateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
-  ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  atorUsuario?: boolean | Prisma.EventoAuditoria$atorUsuarioArgs<ExtArgs>;
   empresa?: boolean | Prisma.EventoAuditoria$empresaArgs<ExtArgs>;
   filial?: boolean | Prisma.EventoAuditoria$filialArgs<ExtArgs>;
 };
@@ -1356,7 +1513,7 @@ export type EventoAuditoriaIncludeUpdateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
-  ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  atorUsuario?: boolean | Prisma.EventoAuditoria$atorUsuarioArgs<ExtArgs>;
   empresa?: boolean | Prisma.EventoAuditoria$empresaArgs<ExtArgs>;
   filial?: boolean | Prisma.EventoAuditoria$filialArgs<ExtArgs>;
 };
@@ -1367,14 +1524,16 @@ export type $EventoAuditoriaPayload<
 > = {
   name: 'EventoAuditoria';
   objects: {
-    ator: Prisma.$UsuarioPayload<ExtArgs>;
+    atorUsuario: Prisma.$UsuarioPayload<ExtArgs> | null;
     empresa: Prisma.$EmpresaPayload<ExtArgs> | null;
     filial: Prisma.$FilialPayload<ExtArgs> | null;
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
       id: string;
-      atorId: string;
+      atorTipo: $Enums.AtorAuditoriaTipo;
+      atorUsuarioId: string | null;
+      atorIdentificadorTecnico: string | null;
       ocorridoEm: Date;
       acao: string;
       entidade: string;
@@ -1947,17 +2106,16 @@ export interface Prisma__EventoAuditoriaClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
-  ator<T extends Prisma.UsuarioDefaultArgs<ExtArgs> = {}>(
-    args?: Prisma.Subset<T, Prisma.UsuarioDefaultArgs<ExtArgs>>,
+  atorUsuario<T extends Prisma.EventoAuditoria$atorUsuarioArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.EventoAuditoria$atorUsuarioArgs<ExtArgs>>,
   ): Prisma.Prisma__UsuarioClient<
-    | runtime.Types.Result.GetResult<
-        Prisma.$UsuarioPayload<ExtArgs>,
-        T,
-        'findUniqueOrThrow',
-        GlobalOmitOptions
-      >
-    | Null,
-    Null,
+    runtime.Types.Result.GetResult<
+      Prisma.$UsuarioPayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
     ExtArgs,
     GlobalOmitOptions
   >;
@@ -2024,7 +2182,12 @@ export interface Prisma__EventoAuditoriaClient<
  */
 export interface EventoAuditoriaFieldRefs {
   readonly id: Prisma.FieldRef<'EventoAuditoria', 'String'>;
-  readonly atorId: Prisma.FieldRef<'EventoAuditoria', 'String'>;
+  readonly atorTipo: Prisma.FieldRef<'EventoAuditoria', 'AtorAuditoriaTipo'>;
+  readonly atorUsuarioId: Prisma.FieldRef<'EventoAuditoria', 'String'>;
+  readonly atorIdentificadorTecnico: Prisma.FieldRef<
+    'EventoAuditoria',
+    'String'
+  >;
   readonly ocorridoEm: Prisma.FieldRef<'EventoAuditoria', 'DateTime'>;
   readonly acao: Prisma.FieldRef<'EventoAuditoria', 'String'>;
   readonly entidade: Prisma.FieldRef<'EventoAuditoria', 'String'>;
@@ -2508,6 +2671,28 @@ export type EventoAuditoriaDeleteManyArgs<
    * Limit how many EventoAuditorias to delete.
    */
   limit?: number;
+};
+
+/**
+ * EventoAuditoria.atorUsuario
+ */
+export type EventoAuditoria$atorUsuarioArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Usuario
+   */
+  select?: Prisma.UsuarioSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Usuario
+   */
+  omit?: Prisma.UsuarioOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UsuarioInclude<ExtArgs> | null;
+  where?: Prisma.UsuarioWhereInput;
 };
 
 /**

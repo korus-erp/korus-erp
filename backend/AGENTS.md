@@ -80,10 +80,13 @@ fire-and-forget para registrar mutação obrigatória.
 
 O contrato `AuditEvent` inclui ator, ação, entidade/ID, resultado, classificação,
 empresa/filial quando aplicável e antes/depois; o banco/Prisma geram horário e ID.
-O ator é obrigatório e deve vir da identidade autorizada no chamador, nunca do
-corpo HTTP ou de um usuário fictício. A criação ainda é um serviço interno sem
-endpoint: seu parâmetro `AuditActor` atribui autoria, não substitui autenticação
-ou autorização. Um futuro endpoint deverá validar Super Admin antes de chamá-lo.
+Informe ator humano como `{ tipo: 'USUARIO', usuarioId }`, sempre derivado da
+identidade autorizada, e ator técnico como
+`{ tipo: 'SISTEMA', identificadorTecnico }`, sem criar usuário, e-mail, senha ou
+sessão fictícios. A criação inicial usa `korus.foundation` enquanto permanece um
+serviço interno sem identidade autenticada integrada. Um futuro endpoint deverá
+validar Super Admin antes de informar o usuário autenticado. Nos dois casos,
+grave a mutação e `auditoria.append` com a mesma `TransactionClient` recebida.
 
 Projete explicitamente os campos relevantes; nunca envie objetos inteiros de
 requisição, usuário, credencial ou sessão. Não inclua segredos em campos de texto

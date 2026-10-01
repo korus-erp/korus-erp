@@ -16,13 +16,18 @@ export type CriarEmpresaInput = {
   };
 };
 
+const atorTecnicoFundacao = {
+  tipo: 'SISTEMA',
+  identificadorTecnico: 'korus.foundation',
+} as const satisfies AuditActor;
+
 @Injectable()
 export class CriarEmpresaService {
   constructor(private readonly empresas: EmpresasRepository) {}
 
   async execute(
-    ator: AuditActor,
     input: CriarEmpresaInput,
+    ator: AuditActor = atorTecnicoFundacao,
   ): Promise<EmpresaCriada> {
     const nome = (input.primeiraFilial.nome ?? '').trim();
     const endereco = (input.primeiraFilial.endereco ?? '').trim();
@@ -46,7 +51,7 @@ export class CriarEmpresaService {
       const empresa = await transaction.criarEmpresa();
       const filial = await transaction.criarFilial(empresa.id, primeiraFilial);
       await transaction.auditoria.append({
-        atorId: ator.usuarioId,
+        ator,
         acao: 'CRIAR_EMPRESA',
         entidade: 'EMPRESA',
         entidadeId: empresa.id,
