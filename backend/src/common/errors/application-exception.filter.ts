@@ -10,7 +10,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { httpErrorResponse } from './http-error-response.js';
 import { ApplicationError } from './application-error.js';
 
-function unexpectedDiagnostic(error: Error) {
+export function unexpectedDiagnostic(error: Error) {
   const exceptionType = [
     'Error',
     'TypeError',
@@ -33,7 +33,7 @@ function unexpectedDiagnostic(error: Error) {
         .split('\n')
         .flatMap((line) => {
           const location =
-            /^\s+at (?:.* \()?((?:file:\/\/\/|\/|node:)[A-Za-z0-9_./:@+-]+:\d+:\d+)\)?$/.exec(
+            /^\s+at (?:.* \()?((?:file:\/\/\/|[A-Za-z]:[\\/]|\/|node:)[A-Za-z0-9_./\\:@+-]+:\d+:\d+)\)?$/.exec(
               line,
             )?.[1];
           return location ? [`    at ${location}`] : [];

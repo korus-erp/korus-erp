@@ -25,6 +25,29 @@ import { InvalidAuthorizationContextError } from '../src/database/transaction-ex
 const sensitive =
   'SELECT senha_hash FROM usuarios; Prisma PostgreSQL token=secret cookie=secret';
 
+function expectUsefulSanitizedDiagnostic(
+  value: unknown,
+  exceptionType: string,
+): void {
+  expect(value).toEqual(expect.any(String));
+  const lines = String(value).split('\n');
+  expect(lines[0]).toBe(exceptionType);
+  const locations = lines.slice(1);
+  expect(locations.length).toBeGreaterThan(0);
+  for (const location of locations) {
+    expect(location).toMatch(
+      /^ {4}at (?:file:\/\/\/|[A-Za-z]:[\\/]|\/|node:)[A-Za-z0-9_./\\:@+-]+:\d+:\d+$/,
+    );
+  }
+  expect(
+    locations.some(
+      (location) =>
+        !location.startsWith('    at node:') &&
+        !/[\\/]node_modules[\\/]/.test(location),
+    ),
+  ).toBe(true);
+}
+
 @Controller('error-probe')
 class ErrorProbeController {
   @Get('known/:category')
@@ -156,8 +179,9 @@ describe('contrato global de erros NestJS/Fastify', () => {
         result: 'INTERNAL',
         exceptionType: 'Error',
       }),
-      expect.stringMatching(/errors\.e2e-spec\.ts:\d+:\d+/),
+      expect.any(String),
     );
+    expectUsefulSanitizedDiagnostic(log.mock.calls[0]?.[1], 'Error');
     expect(response.json()).not.toHaveProperty('stack');
     expect(response.json()).not.toHaveProperty('trace');
     expect(response.body).not.toContain('errors.e2e-spec.ts');
@@ -192,8 +216,9 @@ describe('contrato global de erros NestJS/Fastify', () => {
       });
       expect(log).toHaveBeenCalledWith(
         expect.objectContaining({ exceptionType, result: 'INTERNAL' }),
-        expect.stringMatching(/errors\.e2e-spec\.ts:\d+:\d+/),
+        expect.any(String),
       );
+      expectUsefulSanitizedDiagnostic(log.mock.calls[0]?.[1], exceptionType);
       expect(JSON.stringify(log.mock.calls)).not.toContain(sensitive);
     },
   );
