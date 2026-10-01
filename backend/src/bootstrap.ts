@@ -5,6 +5,8 @@ import {
 } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
 import { AppConfig } from './config/app-config.js';
+import { AuthConfig } from './auth/auth.config.js';
+import { configureAuthHttp } from './auth/auth-http.js';
 
 type ApplicationLifecycle = {
   enableShutdownHooks(): unknown;
@@ -14,8 +16,19 @@ type ApplicationLifecycle = {
 
 type ApplicationFactory = () => Promise<ApplicationLifecycle>;
 
-const createNestApplication: ApplicationFactory = () =>
-  NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
+const createNestApplication: ApplicationFactory = async () => {
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    new FastifyAdapter(),
+  );
+  try {
+    await configureAuthHttp(app, app.get(AuthConfig));
+    return app;
+  } catch (error) {
+    await app.close();
+    throw error;
+  }
+};
 
 const hasErrorCode = (error: unknown, code: string): boolean => {
   let currentError = error;

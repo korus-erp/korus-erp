@@ -657,7 +657,7 @@ A modelagem de persistência deverá contemplar:
 * Controle de sessões.
 * Restrição do Super Admin aos dados administrativos.
 
-As migrations, os testes de persistência e a integração com PostgreSQL 18 real ainda deverão ser validados quando essa camada for implementada.
+As migrations, os testes de persistência e a integração com PostgreSQL 18 real foram validados na fundação técnica da Sprint 01. Novos modelos e módulos ainda deverão passar por validação própria antes de serem considerados implementados.
 
 Não será presumida compatibilidade automática com a nova estrutura.
 
@@ -686,9 +686,9 @@ O frontend possui:
 * Organização por funcionalidades.
 * Componentes e testes iniciais.
 
-O backend possui estrutura inicial em NestJS 12 com FastifyAdapter, incluindo bootstrap com validação de `PORT`, os endpoints `GET /` e `GET /health`, ciclo de vida da aplicação e testes iniciais.
+O backend possui a fundação técnica da Sprint 01 implementada e validada: NestJS 12 com FastifyAdapter, PostgreSQL 18, Prisma e migrations versionadas, isolamento multi-tenant com RLS, persistência de empresas e filiais, identidades, autenticação e sessões opacas, autorização por perfil/empresa/filial e infraestrutura de auditoria transacional. A validação utilizou PostgreSQL real e credenciais restritas de runtime.
 
-A persistência, as migrations e a integração com PostgreSQL ainda não estão presentes nesta estrutura inicial e deverão ser implementadas e validadas nas etapas correspondentes.
+A fundação foi validada por testes de persistência, HTTP/E2E e unitários, mas isso não representa a implementação de todos os módulos funcionais do MVP.
 
 A integração completa entre frontend, backend, autenticação e banco de dados ainda não foi concluída.
 

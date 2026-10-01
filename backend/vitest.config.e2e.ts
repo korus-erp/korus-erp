@@ -7,9 +7,6 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
-    exclude: [
-      'test/empresas.persistence.e2e-spec.ts',
-      'test/tenant-transactions.persistence.e2e-spec.ts',
-    ],
+    exclude: ['test/*.persistence.e2e-spec.ts'],
   },
 });

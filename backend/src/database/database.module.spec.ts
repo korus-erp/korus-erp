@@ -4,6 +4,7 @@ import { DatabaseModule } from './database.module.js';
 import { PrismaService } from './prisma.service.js';
 import {
   GlobalTransactionExecutor,
+  InternalTenantTransactionExecutor,
   TenantTransactionExecutor,
 } from './transaction-executors.js';
 
@@ -28,9 +29,9 @@ describe('DatabaseModule', () => {
       expect(moduleRef.get(DatabaseConfig).url).toContain('korus_runtime');
       expect(moduleRef.get(GlobalTransactionExecutor)).toBeDefined();
       expect(moduleRef.get(TenantTransactionExecutor)).toBeDefined();
+      expect(moduleRef.get(InternalTenantTransactionExecutor)).toBeDefined();
     } finally {
       await moduleRef.close();
     }
   });
-
 });

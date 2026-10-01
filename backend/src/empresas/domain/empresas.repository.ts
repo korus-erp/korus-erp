@@ -1,4 +1,5 @@
 import type { Cnpj } from './cnpj.js';
+import type { AuditRepository } from '../../audit/audit.repository.js';
 
 export type PrimeiraFilialParaCriacao = {
   nome: string;
@@ -23,6 +24,8 @@ export type EmpresaPersistida = EmpresaCriada['empresa'];
 export type FilialPersistida = EmpresaCriada['primeiraFilial'];
 
 export abstract class EmpresasTransaction {
+  abstract readonly auditoria: AuditRepository;
+
   abstract criarEmpresa(): Promise<EmpresaPersistida>;
 
   abstract criarFilial(

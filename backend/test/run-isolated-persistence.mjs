@@ -1,0 +1,209 @@
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Pool } from 'pg';
+
+const backendDirectory = fileURLToPath(new URL('..', import.meta.url));
+const repositoryDirectory = fileURLToPath(new URL('../..', import.meta.url));
+const vitestCli = fileURLToPath(
+  new URL('../node_modules/vitest/vitest.mjs', import.meta.url),
+);
+const regressionTestName =
+  'isola leituras dos tenants A e B mesmo sem filtro explícito';
+const suffix = randomBytes(6).toString('hex');
+const projectName = `korus-issue7-${suffix}`;
+const databaseName = `korus_test_${suffix}`;
+const adminPassword = randomBytes(24).toString('hex');
+const migratorPassword = randomBytes(24).toString('hex');
+const runtimePassword = randomBytes(24).toString('hex');
+const composeEnvironment = {
+  ...process.env,
+  POSTGRES_USER: 'korus_test_admin',
+  POSTGRES_PASSWORD: adminPassword,
+  POSTGRES_DB: databaseName,
+  POSTGRES_PORT: '0',
+  KORUS_MIGRATOR_PASSWORD: migratorPassword,
+  KORUS_RUNTIME_PASSWORD: runtimePassword,
+  KORUS_SHADOW_DB: `${databaseName}_shadow`,
+};
+
+function run(command, args, options = {}) {
+  const result = spawnSync(command, args, {
+    cwd: repositoryDirectory,
+    env: composeEnvironment,
+    encoding: 'utf8',
+    ...options,
+  });
+  if (result.error) throw result.error;
+  return result;
+}
+
+function runCompose(args, options = {}) {
+  return run(
+    'docker',
+    ['compose', '--project-name', projectName, ...args],
+    options,
+  );
+}
+
+function requireSuccess(result, action) {
+  if (result.status !== 0) {
+    throw new Error(
+      `${action} falhou com código ${result.status ?? 'desconhecido'}.`,
+    );
+  }
+}
+
+// Compose's socket healthcheck can succeed during the temporary init server.
+// Wait for the published TCP port and the restricted runtime role to work.
+async function waitForRuntime(connectionString) {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const probe = new Pool({
+      connectionString,
+      max: 1,
+      connectionTimeoutMillis: 1000,
+    });
+    try {
+      await probe.query('SELECT 1');
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    } finally {
+      await probe.end();
+    }
+  }
+  throw new Error(
+    'PostgreSQL descartável não disponibilizou a conexão de runtime.',
+  );
+}
+
+function runVitest(testEnvironment, cleanDatabase, testName, outputFile) {
+  const args = [
+    vitestCli,
+    'run',
+    '--config',
+    cleanDatabase
+      ? './vitest.config.persistence-clean.ts'
+      : './vitest.config.persistence.ts',
+  ];
+  if (testName) {
+    args.push('./test/rls.persistence.e2e-spec.ts', '-t', testName);
+  }
+  if (outputFile) {
+    args.push('--reporter=json', `--outputFile=${outputFile}`);
+  }
+  return spawnSync(process.execPath, args, {
+    cwd: backendDirectory,
+    env: testEnvironment,
+    stdio: 'inherit',
+  });
+}
+
+async function setFiliaisRlsEnabled(migrationUrl, enabled) {
+  const pool = new Pool({ connectionString: migrationUrl, max: 1 });
+  try {
+    await pool.query(
+      `ALTER TABLE "filiais" ${enabled ? 'ENABLE' : 'DISABLE'} ROW LEVEL SECURITY`,
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
+async function proveRegressionSensitivity(testEnvironment, migrationUrl) {
+  const reportFile = join(tmpdir(), `korus-issue7-${suffix}.json`);
+  console.log(
+    '\n[regressão] Desabilitando o RLS de filiais no banco descartável.',
+  );
+  await setFiliaisRlsEnabled(migrationUrl, false);
+  try {
+    const unprotected = runVitest(
+      testEnvironment,
+      false,
+      regressionTestName,
+      reportFile,
+    );
+    if (unprotected.status !== 1 || !existsSync(reportFile)) {
+      throw new Error(
+        'A execução mutada não produziu o relatório de falha esperado.',
+      );
+    }
+
+    const report = JSON.parse(readFileSync(reportFile, 'utf8'));
+    const failedAssertions = (report.testResults ?? [])
+      .flatMap((testResult) => testResult.assertionResults ?? [])
+      .filter((assertion) => assertion.status === 'failed');
+    if (
+      report.numFailedTests !== 1 ||
+      failedAssertions.length !== 1 ||
+      failedAssertions[0]?.title !== regressionTestName
+    ) {
+      throw new Error(
+        'A falha observada não correspondeu ao cenário de isolamento mutado.',
+      );
+    }
+    console.log(
+      '[regressão] Falha esperada detectada; a proteção será restaurada.',
+    );
+  } finally {
+    if (existsSync(reportFile)) unlinkSync(reportFile);
+    await setFiliaisRlsEnabled(migrationUrl, true);
+  }
+
+  const restored = runVitest(testEnvironment, false, regressionTestName);
+  requireSuccess(restored, 'A confirmação após restaurar o RLS');
+}
+
+let containerStarted = false;
+try {
+  console.log(`[isolado] Iniciando PostgreSQL descartável (${projectName}).`);
+  const up = runCompose(['up', '-d', '--wait', 'postgres'], {
+    stdio: 'inherit',
+  });
+  requireSuccess(up, 'A inicialização do PostgreSQL descartável');
+  containerStarted = true;
+
+  const portResult = runCompose(['port', 'postgres', '5432']);
+  requireSuccess(portResult, 'A descoberta da porta do PostgreSQL');
+  const portMatch = portResult.stdout.trim().match(/:(\d+)$/);
+  if (!portMatch) {
+    throw new Error(
+      'Não foi possível identificar a porta publicada pelo Docker.',
+    );
+  }
+
+  const port = portMatch[1];
+  const runtimeUrl = `postgresql://korus_runtime:${runtimePassword}@127.0.0.1:${port}/${databaseName}`;
+  const migrationUrl = `postgresql://korus_migrator:${migratorPassword}@127.0.0.1:${port}/${databaseName}`;
+  const testEnvironment = {
+    ...process.env,
+    TEST_DATABASE_URL: runtimeUrl,
+    TEST_MIGRATION_DATABASE_URL: migrationUrl,
+  };
+
+  await waitForRuntime(runtimeUrl);
+  const baseline = runVitest(testEnvironment, true);
+  requireSuccess(baseline, 'A suíte de persistência em banco limpo');
+
+  if (process.argv.includes('--regression-proof')) {
+    await proveRegressionSensitivity(testEnvironment, migrationUrl);
+  }
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+} finally {
+  if (containerStarted) {
+    console.log(`\n[isolado] Removendo contêiner e volume (${projectName}).`);
+  }
+  const down = runCompose(['down', '--volumes', '--remove-orphans'], {
+    stdio: 'inherit',
+  });
+  if (down.status !== 0) {
+    console.error('A limpeza do PostgreSQL descartável falhou.');
+    process.exitCode = 1;
+  }
+}

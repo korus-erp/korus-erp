@@ -21,7 +21,7 @@ describe('persistencia de identidades, credenciais e vinculos', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE "usuario_filial_historico", "usuario_credenciais", "usuarios", "filiais", "empresas"`;
+    await database.$executeRaw`TRUNCATE TABLE "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "filiais", "empresas"`;
   });
 
   afterAll(async () => {
@@ -200,7 +200,9 @@ describe('persistencia de identidades, credenciais e vinculos', () => {
       },
     });
 
-    expect(credencial.senhaHash).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
+    expect(credencial.senhaHash).toMatch(
+      /^scrypt\$[0-9a-f]{32}\$[0-9a-f]{128}$/,
+    );
     expect(credencial.senhaHash).not.toContain(senha);
     expect(historico.filialId).toBe(filial.id);
     expect(historico.empresaId).toBe(empresa.id);

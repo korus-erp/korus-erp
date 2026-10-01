@@ -20,7 +20,7 @@ export class Cnpj {
       .replace(/[.\-/\s]/g, '');
 
     if (!/^[A-Z0-9]{12}[0-9]{2}$/.test(value) || new Set(value).size === 1) {
-      throw new Error('CNPJ inválido.');
+      throw new ApplicationError('VALIDATION', 'CNPJ inválido.');
     }
 
     const base = value.slice(0, 12);
@@ -30,9 +30,10 @@ export class Cnpj {
       SEGUNDO_DIGITO_PESOS,
     );
     if (value.slice(12) !== `${primeiroDigito}${segundoDigito}`) {
-      throw new Error('CNPJ inválido.');
+      throw new ApplicationError('VALIDATION', 'CNPJ inválido.');
     }
 
     return new Cnpj(value);
   }
 }
+import { ApplicationError } from '../../common/errors/application-error.js';

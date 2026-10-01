@@ -5,11 +5,11 @@ import { PrismaClient, type Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import {
   PrismaGlobalTransactionExecutor,
-  PrismaTenantTransactionExecutor,
+  PrismaInternalTenantTransactionExecutor,
   prismaTransactionOperation,
 } from '../src/database/prisma-transaction-executors.js';
 import type {
-  TenantTransactionExecutor,
+  InternalTenantTransactionExecutor,
   TrustedEmpresaId,
 } from '../src/database/transaction-executors.js';
 
@@ -50,7 +50,7 @@ async function readContextSnapshot(
 
 class PrismaContextoTenantProbeRepository extends ContextoTenantProbeRepository {
   constructor(
-    private readonly transactions: TenantTransactionExecutor,
+    private readonly transactions: InternalTenantTransactionExecutor,
     private readonly synchronize?: () => Promise<void>,
   ) {
     super();
@@ -79,7 +79,7 @@ class ConsultarContextoTenantService {
 describe('contexto transacional de tenant no PostgreSQL', () => {
   let runtimeDatabase: PrismaService;
   let globalTransactions: PrismaGlobalTransactionExecutor;
-  let tenantTransactions: PrismaTenantTransactionExecutor;
+  let tenantTransactions: PrismaInternalTenantTransactionExecutor;
   let service: ConsultarContextoTenantService;
   let migrationPool: Pool;
   let migrationClient: PrismaClient;
@@ -92,7 +92,9 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
     runtimeDatabase = new PrismaService({ url: runtimeUrl, poolMax: 2 });
     await runtimeDatabase.onModuleInit();
     globalTransactions = new PrismaGlobalTransactionExecutor(runtimeDatabase);
-    tenantTransactions = new PrismaTenantTransactionExecutor(runtimeDatabase);
+    tenantTransactions = new PrismaInternalTenantTransactionExecutor(
+      runtimeDatabase,
+    );
     service = new ConsultarContextoTenantService(
       new PrismaContextoTenantProbeRepository(tenantTransactions),
     );
@@ -105,7 +107,16 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await migrationClient.$executeRaw`TRUNCATE TABLE "filiais", "empresas"`;
+    await migrationClient.$executeRaw`
+      TRUNCATE TABLE
+        "eventos_auditoria",
+        "eventos_autenticacao", "sessoes",
+        "usuario_filial_historico",
+        "usuario_credenciais",
+        "usuarios",
+        "filiais",
+        "empresas"
+    `;
   });
 
   afterAll(async () => {
@@ -173,19 +184,20 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
   }, 2_000);
 
   it('reverte as escritas e encerra o contexto quando a operação falha', async () => {
+    if (!runtimeUrl)
+      throw new Error('URL do banco descartável não configurada.');
     const failure = new Error('falha controlada');
     const rollbackDatabase = new PrismaService({ url: runtimeUrl, poolMax: 1 });
     const rollbackGlobalTransactions = new PrismaGlobalTransactionExecutor(
       rollbackDatabase,
     );
-    const rollbackTenantTransactions = new PrismaTenantTransactionExecutor(
-      rollbackDatabase,
-    );
+    const rollbackTenantTransactions =
+      new PrismaInternalTenantTransactionExecutor(rollbackDatabase);
     await rollbackDatabase.onModuleInit();
 
     try {
-      const empresaId = await rollbackGlobalTransactions.execute(
-        prismaTransactionOperation(async (transaction) => {
+      const empresaId = await migrationClient.$transaction(
+        async (transaction) => {
           const empresa = await transaction.empresa.create({
             data: { status: 'ATIVA' },
             select: { id: true },
@@ -201,7 +213,7 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
             },
           });
           return empresa.id;
-        }),
+        },
       );
       let contextoAntesDoRollback: ContextSnapshot | undefined;
 
@@ -229,10 +241,9 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
         migrationClient.filial.count({ where: { empresaId } }),
       ).resolves.toBe(1);
 
-      const contextoDepoisDoRollback =
-        await rollbackGlobalTransactions.execute(
-          prismaTransactionOperation(readContextSnapshot),
-        );
+      const contextoDepoisDoRollback = await rollbackGlobalTransactions.execute(
+        prismaTransactionOperation(readContextSnapshot),
+      );
       expect(contextoAntesDoRollback).toBeDefined();
       expect(contextoDepoisDoRollback).toEqual({
         empresaId: null,

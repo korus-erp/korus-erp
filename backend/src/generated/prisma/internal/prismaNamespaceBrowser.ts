@@ -58,6 +58,9 @@ export const ModelName = {
   Filial: 'Filial',
   Usuario: 'Usuario',
   UsuarioCredencial: 'UsuarioCredencial',
+  Sessao: 'Sessao',
+  EventoAutenticacao: 'EventoAutenticacao',
+  EventoAuditoria: 'EventoAuditoria',
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
 } as const;
 
@@ -123,11 +126,53 @@ export const UsuarioCredencialScalarFieldEnum = {
   usuarioId: 'usuarioId',
   senhaHash: 'senhaHash',
   algoritmo: 'algoritmo',
+  versao: 'versao',
   atualizadaEm: 'atualizadaEm',
 } as const;
 
 export type UsuarioCredencialScalarFieldEnum =
   (typeof UsuarioCredencialScalarFieldEnum)[keyof typeof UsuarioCredencialScalarFieldEnum];
+
+export const SessaoScalarFieldEnum = {
+  tokenHash: 'tokenHash',
+  usuarioId: 'usuarioId',
+  createdAt: 'createdAt',
+  lastActivityAt: 'lastActivityAt',
+  revokedAt: 'revokedAt',
+} as const;
+
+export type SessaoScalarFieldEnum =
+  (typeof SessaoScalarFieldEnum)[keyof typeof SessaoScalarFieldEnum];
+
+export const EventoAutenticacaoScalarFieldEnum = {
+  id: 'id',
+  usuarioId: 'usuarioId',
+  acao: 'acao',
+  createdAt: 'createdAt',
+} as const;
+
+export type EventoAutenticacaoScalarFieldEnum =
+  (typeof EventoAutenticacaoScalarFieldEnum)[keyof typeof EventoAutenticacaoScalarFieldEnum];
+
+export const EventoAuditoriaScalarFieldEnum = {
+  id: 'id',
+  atorTipo: 'atorTipo',
+  atorUsuarioId: 'atorUsuarioId',
+  atorIdentificadorTecnico: 'atorIdentificadorTecnico',
+  ocorridoEm: 'ocorridoEm',
+  acao: 'acao',
+  entidade: 'entidade',
+  entidadeId: 'entidadeId',
+  resultado: 'resultado',
+  escopo: 'escopo',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  antes: 'antes',
+  depois: 'depois',
+} as const;
+
+export type EventoAuditoriaScalarFieldEnum =
+  (typeof EventoAuditoriaScalarFieldEnum)[keyof typeof EventoAuditoriaScalarFieldEnum];
 
 export const UsuarioFilialHistoricoScalarFieldEnum = {
   id: 'id',
@@ -148,6 +193,14 @@ export const SortOrder = {
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder];
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+} as const;
+
+export type NullableJsonNullValueInput =
+  (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput];
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive',
@@ -161,3 +214,12 @@ export const NullsOrder = {
 } as const;
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder];
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull,
+} as const;
+
+export type JsonNullValueFilter =
+  (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter];

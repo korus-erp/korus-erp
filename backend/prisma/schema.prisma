@@ -33,11 +33,19 @@ enum UsuarioEstado {
   @@map("usuario_estado")
 }
 
+enum AtorAuditoriaTipo {
+  USUARIO
+  SISTEMA
+
+  @@map("ator_auditoria_tipo")
+}
+
 model Empresa {
   id        String        @id @default(uuid()) @db.Uuid
   status    EmpresaStatus @default(ATIVA)
   filiais   Filial[]
   usuarios  Usuario[]
+  eventosAuditoria EventoAuditoria[]
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -57,6 +65,7 @@ model Filial {
   empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   usuarios  Usuario[]
   historicoVinculos UsuarioFilialHistorico[]
+  eventosAuditoria EventoAuditoria[]
 
   @@unique([id, empresaId])
   @@index([empresaId, ativa])
@@ -75,6 +84,9 @@ model Usuario {
   empresa           Empresa?                 @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   filial            Filial?                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Cascade)
   credencial        UsuarioCredencial?
+  sessoes           Sessao[]
+  eventosAutenticacao EventoAutenticacao[]
+  eventosAuditoria EventoAuditoria[]
   historicoVinculos UsuarioFilialHistorico[]
   createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -89,10 +101,57 @@ model UsuarioCredencial {
   usuarioId    String   @unique @map("usuario_id") @db.Uuid
   senhaHash    String   @map("senha_hash")
   algoritmo    String   @default("scrypt")
+  versao       String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   atualizadaEm DateTime @default(now()) @map("atualizada_em") @db.Timestamptz(3)
   usuario      Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   @@map("usuario_credenciais")
+}
+
+model Sessao {
+  tokenHash      String    @id @map("token_hash") @db.Char(64)
+  usuarioId      String    @map("usuario_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastActivityAt DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  usuario        Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  // A migration acrescenta unicidade parcial por usuario_id WHERE revoked_at IS NULL.
+  @@index([usuarioId])
+  @@map("sessoes")
+}
+
+model EventoAutenticacao {
+  id        String   @id @default(uuid()) @db.Uuid
+  usuarioId String   @map("usuario_id") @db.Uuid
+  acao      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@map("eventos_autenticacao")
+}
+
+model EventoAuditoria {
+  id                       String            @id @default(uuid()) @db.Uuid
+  atorTipo                 AtorAuditoriaTipo @map("ator_tipo")
+  atorUsuarioId            String?           @map("ator_usuario_id") @db.Uuid
+  atorIdentificadorTecnico String?           @map("ator_identificador_tecnico")
+  ocorridoEm               DateTime          @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  acao                     String
+  entidade                 String
+  entidadeId               String            @map("entidade_id") @db.Uuid
+  resultado                String
+  escopo                   String
+  empresaId                String?           @map("empresa_id") @db.Uuid
+  filialId                 String?           @map("filial_id") @db.Uuid
+  antes                    Json?
+  depois                   Json?
+  atorUsuario              Usuario?          @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  empresa                  Empresa?          @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial                   Filial?           @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([empresaId, ocorridoEm, id])
+  @@map("eventos_auditoria")
 }
 
 model UsuarioFilialHistorico {

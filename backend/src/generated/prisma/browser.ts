@@ -37,6 +37,21 @@ export type Usuario = Prisma.UsuarioModel;
  */
 export type UsuarioCredencial = Prisma.UsuarioCredencialModel;
 /**
+ * Model Sessao
+ *
+ */
+export type Sessao = Prisma.SessaoModel;
+/**
+ * Model EventoAutenticacao
+ *
+ */
+export type EventoAutenticacao = Prisma.EventoAutenticacaoModel;
+/**
+ * Model EventoAuditoria
+ *
+ */
+export type EventoAuditoria = Prisma.EventoAuditoriaModel;
+/**
  * Model UsuarioFilialHistorico
  *
  */

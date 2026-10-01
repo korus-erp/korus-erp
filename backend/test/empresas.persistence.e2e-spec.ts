@@ -1,10 +1,11 @@
 import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaAuditRepositoryFactory } from '../src/audit/infrastructure/prisma-audit.repository.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { Pool } from 'pg';
 import { CriarEmpresaService } from '../src/empresas/application/criar-empresa.service.js';
 import { PrismaEmpresasRepository } from '../src/empresas/infrastructure/prisma-empresas.repository.js';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { PrismaGlobalTransactionExecutor } from '../src/database/prisma-transaction-executors.js';
+import { PrismaInternalTenantTransactionExecutor } from '../src/database/prisma-transaction-executors.js';
 import type { CriarEmpresaInput } from '../src/empresas/application/criar-empresa.service.js';
 
 const runtimeUrl = process.env.TEST_DATABASE_URL;
@@ -32,13 +33,14 @@ describe('persistência de empresas e filiais', () => {
 
     criarEmpresa = new CriarEmpresaService(
       new PrismaEmpresasRepository(
-        new PrismaGlobalTransactionExecutor(runtimeDatabase),
+        new PrismaInternalTenantTransactionExecutor(runtimeDatabase),
+        new PrismaAuditRepositoryFactory(),
       ),
     );
   });
 
   beforeEach(async () => {
-    await migrationClient.$executeRaw`TRUNCATE TABLE "usuario_filial_historico", "usuario_credenciais", "usuarios", "filiais", "empresas"`;
+    await migrationClient.$executeRaw`TRUNCATE TABLE "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "filiais", "empresas"`;
   });
 
   afterAll(async () => {
@@ -74,6 +76,21 @@ describe('persistência de empresas e filiais', () => {
         ativa: true,
       }),
     ]);
+    await expect(migrationClient.usuario.count()).resolves.toBe(0);
+    await expect(
+      migrationClient.eventoAuditoria.findFirstOrThrow({
+        where: { empresaId: empresa.id },
+        select: {
+          atorTipo: true,
+          atorUsuarioId: true,
+          atorIdentificadorTecnico: true,
+        },
+      }),
+    ).resolves.toEqual({
+      atorTipo: 'SISTEMA',
+      atorUsuarioId: null,
+      atorIdentificadorTecnico: 'korus.foundation',
+    });
   });
 
   it('permite múltiplas filiais da mesma empresa', async () => {
