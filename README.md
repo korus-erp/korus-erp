@@ -52,8 +52,9 @@ Desenvolver uma plataforma de gestão de produtos para lojas de acessórios de c
 > **Exemplo:** Java 21, Spring Boot, MySQL, Gradle, ChatGPT.
 
 * **Linguagem:** Typescript
-* **Framework:** NodeJs Backend | Next.Js Frontend
-* **Banco de Dados:** PostgreSQL
+* **Framework:** NestJS 12 com Fastify no backend | Next.js e React no frontend
+* **Banco de Dados:** PostgreSQL 18 com Prisma e migrations versionadas
+* **Infraestrutura:** Docker Compose, PostgreSQL RLS e sessões opacas persistidas
 * **Gerenciador de Dependências:** npm
 * **Ferramenta(s) de IA:** Codex
 
@@ -70,8 +71,11 @@ Desenvolver uma plataforma de gestão de produtos para lojas de acessórios de c
 │   ├── ISSUE_TEMPLATE/
 │   └── pull_request_template.md
 ├── docs/
-│   └── SSD.md
-├── src/
+│   ├── requisitos/
+│   ├── arquitetura/
+│   └── SDD.md
+├── backend/
+├── frontend/
 ├── .gitignore
 └── README.md
 ```
@@ -79,10 +83,13 @@ Desenvolver uma plataforma de gestão de produtos para lojas de acessórios de c
 ### Descrição
 
 - **README.md:** apresentação do projeto.
-- **docs/SSD.md:** especificação oficial do sistema.
+- **docs/requisitos/:** visão, escopo e catálogo normativo de requisitos.
+- **docs/arquitetura/:** arquitetura técnica aprovada.
+- **docs/SDD.md:** modelo de contexto SDD; não substitui os documentos normativos acima.
 - **.github/:** não altere nenhum arquivo desta pasta, sob o risco de perder a nota da Sprint.
 - **.github/AIP.md:** protocolo de desenvolvimento com IA.
-- **src/:** código-fonte da aplicação.
+- **backend/:** API NestJS/Fastify, Prisma, migrations e testes de persistência.
+- **frontend/:** aplicação Next.js/React.
 
 ---
 
@@ -95,6 +102,26 @@ Desenvolver uma plataforma de gestão de produtos para lojas de acessórios de c
 | **Sprint Atual** | Sprint 1           |
 | **Versão**       | MVP 1.0            |
 | **Situação**     | Em desenvolvimento |
+
+### Fundação técnica da Sprint 01
+
+A fundação backend foi implementada e validada com NestJS 12/Fastify, PostgreSQL 18, Prisma, migrations versionadas, RLS multi-tenant, empresas e filiais atômicas, autenticação, sessões opacas, autorização e auditoria transacional. A validação registrou 103/103 testes de persistência, 27/27 testes E2E e 133/133 testes unitários, além de typecheck, lint, build e validação do schema Prisma.
+
+A validação da fundação não encerra o MVP nem significa integração completa entre frontend e backend. Produtos, estoque, vendas, caixa, ordens de serviço e outros módulos funcionais continuam em desenvolvimento.
+
+### Configuração local
+
+O Korus utiliza um único `.env` na raiz do repositório. O `.env.example` da raiz é a referência versionada única para Docker Compose, PostgreSQL, Prisma e backend; copie-o para `.env` e substitua somente os placeholders no arquivo local, que não deve ser versionado.
+
+```powershell
+copy .env.example .env
+docker compose up -d postgres
+cd backend
+npm ci
+npm.cmd run prisma:generate
+npm.cmd run prisma:migrate:status
+npm.cmd run start:dev
+```
 
 ---
 
