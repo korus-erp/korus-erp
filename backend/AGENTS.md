@@ -3,7 +3,7 @@
 Siga o `../AGENTS.md`, o protocolo `../.github/AIP.md` e os Documentos
 [01](../docs/requisitos/01-visao-e-escopo.md),
 [02](../docs/requisitos/02-catalogo-de-requisitos.md) e
-[03 §4.1, §§5–7, §9–12](../docs/arquitetura/03-arquitetura-tecnica-v1.3.md).
+[03 §4.1, §§5–7, §9–12](../docs/arquitetura/03-arquitetura-tecnica-v1.4.md).
 Implemente somente a issue atual. Não crie módulos futuros, endpoints ou decisões
 comerciais para completar esta estrutura.
 

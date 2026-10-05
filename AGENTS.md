@@ -121,7 +121,7 @@ Tecnologias confirmadas ou declaradas:
 - Frontend existente com Next.js 16.3.5 (App Router), React 19.2.8, Tailwind CSS 4 e ESLint 9.
 - Codex como ferramenta de IA.
 
-O Documento 03 — Arquitetura Técnica v1.3 é a fonte normativa dos meios técnicos. Não substitua NestJS/Fastify, Prisma, PostgreSQL ou RLS por outras tecnologias sem decisão documentada. Ainda não presuma detalhes não aprovados de autenticação, serviço de e-mail, estratégia de API ou ferramenta de testes. Ao alterar Next.js, consulte primeiro a documentação local indicada por `frontend/AGENTS.md`, pois a versão instalada pode divergir de conhecimento anterior.
+O Documento 03 — Arquitetura Técnica v1.4 é a fonte normativa dos meios técnicos. Não substitua NestJS/Fastify, Prisma, PostgreSQL ou RLS por outras tecnologias sem decisão documentada. Ainda não presuma detalhes não aprovados de autenticação, serviço de e-mail, estratégia de API ou ferramenta de testes. Ao alterar Next.js, consulte primeiro a documentação local indicada por `frontend/AGENTS.md`, pois a versão instalada pode divergir de conhecimento anterior.
 
 A inspeção técnica DC-09 foi concluída. Isso registra a verificação da estrutura e das decisões técnicas; não comprova que integrações futuras, migrações ou provas de Prisma com RLS já estejam implementadas.
 

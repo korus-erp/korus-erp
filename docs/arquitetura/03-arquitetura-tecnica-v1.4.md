@@ -1,18 +1,19 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.3 — arquitetura do MVP aprovada  
+**Versão:** 1.4 — arquitetura do MVP aprovada
 **Data de confirmação:** 21/09/2026  
+**Data de revisão normativa:** 04/10/2026
 **Equipe:** LTD.2026.2-031  
 **Status:** arquitetura aprovada pela equipe; pendências complementares controladas  
 
-> Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementar ou modificar o repositório, nem encerra as pendências controladas. A versão 1.3 substitui a 1.2 como referência arquitetural, preservando o Documento 02 como fonte funcional.
+> Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementar ou modificar o repositório, nem encerra as pendências controladas. A versão 1.4 substitui a 1.3 como referência arquitetural, preservando o Documento 02 como fonte funcional.
 
 ## 1. Objetivo, fontes e precedência
 
 Definir componentes, limites dos módulos, segurança, persistência, consistência, implantação e critérios de verificação para o Korus, SaaS multi-tenant de gestão de lojas de celulares, acessórios e assistência técnica.
 
 - **Documento 01 — Visão e Escopo:** define o produto e o limite do MVP.
-- **Documento 02 — Catálogo de Requisitos, versão 1.0, aprovado em 18/09/2026:** fonte normativa de RF, RN, RNF e CA. Suas pendências P-01 a P-10 permanecem sob acompanhamento.
+- **Documento 02 — Catálogo de Requisitos, versão 1.1, com P-07 resolvida em 04/10/2026:** fonte normativa de RF, RN, RNF e CA. Suas pendências P-01 a P-10 permanecem sob acompanhamento, exceto P-07.
 - **Documento 03:** define meios técnicos, sem alterar decisões funcionais. Documentos históricos de Super Admin não prevalecem sobre o Documento 02.
 - **`AGENTS.md` e estrutura real do repositório:** serão inspecionados antes da implementação, sem presumir seu conteúdo atual.
 
@@ -24,7 +25,7 @@ O MVP contempla os 11 domínios do Documento 02: multi-tenancy, autenticação, 
 
 Permanecem fora do MVP: acesso do Super Admin a dados operacionais e a registros individuais de filiais; emissão fiscal; integração bancária, boletos e registro de pagamentos de assinaturas; inadimplência e bloqueio financeiro automático; cálculo de lucro, margem e comissão; geração/impressão de códigos de barras; compras de fornecedores; autenticação forte de cliente por link de OS. RF-193 e RF-194 continuam reservados/cancelados. Não serão criados perfis além de Super Admin, administrador da empresa e operacional.
 
-Enxugar este documento não reduz os fluxos obrigatórios do Documento 02: especificações de estados e matrizes de campos serão produzidas antes dos módulos correspondentes.
+Enxugar este documento não reduz os fluxos obrigatórios do Documento 02: especificações de estados serão produzidas antes dos módulos correspondentes. A matriz de campos cadastrais editáveis por perfil foi formalizada no Documento 02, seção 4.1, pela decisão da Sprint 02.
 
 ## 3. Decisões arquiteturais aprovadas
 
@@ -102,6 +103,14 @@ Credenciais de aplicação, migração e administração são distintas. A aplic
 
 A criação da empresa e da primeira filial é atômica; deve sempre existir pelo menos uma filial ativa. Inativação, bloqueios e transferência de operacional revogam sessões pertinentes. Operações concorrentes devem preservar essas invariantes.
 
+### 5.1. Campos cadastrais e invariantes de edição
+
+A Empresa possui identidade cadastral própria, persistida por `razaoSocial`, `nomeFantasia`, `cnpj` da matriz e `status`. O Super Admin cria e administra esses campos; o Administrador da Empresa somente os visualiza. `id`, `createdAt` e `updatedAt` são técnicos e não são livremente editáveis.
+
+Cada Filial mantém seu próprio `cnpj` e possui `nome`, `endereco`, `contato` e `ativa`, além de `id`, `empresaId`, `createdAt` e `updatedAt`. Durante o onboarding, o Super Admin manipula os dados da primeira Filial; após o onboarding, não administra Filiais individualmente. O Administrador da Empresa administra os dados da própria empresa, inclusive o CNPJ de Filial, respeitando a raiz da Empresa.
+
+No onboarding, Empresa e primeira Filial são criadas na mesma transação. A primeira Filial pode compartilhar exatamente o CNPJ da Empresa, mas apenas uma Filial pode fazê-lo; as demais Filiais utilizam CNPJ próprio da mesma raiz da Empresa. A regra de raiz também se aplica a alterações: o Administrador não altera o CNPJ da Empresa, e Filiais com CNPJ próprio não podem ser alteradas para outra raiz. Se existirem Filiais com CNPJ próprio, a Empresa não pode mudar para outra raiz. A criação ou alteração conjunta da Empresa e da unidade-matriz que compartilha seu CNPJ deve ser atômica. A validação ocorre no backend; o detalhamento funcional permanece no Documento 02, seção 4.1.
+
 ## 6. Autenticação e segurança
 
 E-mail globalmente único; login por e-mail e senha, com identificação prévia da empresa sem enumeração de contas. Senhas armazenadas com hash apropriado, jamais em texto puro. Sessões utilizam tokens opacos aleatórios enviados por cookie protegido em HTTPS; somente hash do token é persistido. Validar sessão, conta, empresa, perfil e filial no backend.
@@ -135,7 +144,7 @@ Processos automáticos, como expiração de reservas e fechamento de ciclos, pre
 | Auditoria | Alterações persistidas auditadas atomicamente; correção por novo evento; segregação comercial e proteção de segredos. |
 | Assinaturas | Planos e condições versionados; valores decimais exatos; usuários registrados inclusive bloqueados/desativados no fechamento; valores contratados, não recebidos; sem cobrança SaaS. |
 
-As máquinas de estados de vendas e OS, a correspondência/deduplicação de produtos e a matriz campo a campo serão especificadas antes de implementar os módulos correspondentes, conforme P-03 a P-05 e P-07. Não considerar aprovadas as tabelas propostas na versão 1.1 sem deliberação específica.
+As máquinas de estados de vendas e OS e a correspondência/deduplicação de produtos serão especificadas antes de implementar os módulos correspondentes, conforme P-03 a P-05. A matriz de campos cadastrais de Empresa e Filial está formalizada no Documento 02, seção 4.1. Não considerar aprovadas as tabelas propostas na versão 1.1 sem deliberação específica.
 
 ### 8.1. DC-01 — IMEI e unidade física: aprovada
 
@@ -209,7 +218,7 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-01 | Aprovada: unicidade global de IMEI e múltiplos IMEIs por unidade | Modelagem e testes antes do estoque de aparelhos (P-08) |
 | DC-02 | Pendente de definição comercial: fórmula de proporcionalidade SaaS | Antes do cálculo do primeiro ciclo (P-02) |
 | DC-03 | Aprovada: decimal, `HALF_UP` e vencimento em meses curtos | Aplicar nos cálculos; pontos de arredondamento proporcional dependem de DC-02 |
-| DC-04 | Matriz existente aprovada **condicionalmente à conferência**, ainda não verificada | Antes das APIs cadastrais afetadas (P-07) |
+| DC-04 | **APROVADA**: matriz de campos cadastrais conferida e invariantes de Empresa, Filial e CNPJ formalizados no Documento 02, seção 4.1 | Aplicar antes das APIs cadastrais afetadas |
 | DC-05 | Especificação detalhada de estados de vendas adiada; proposta 1.1 não aprovada | Antes de implementar vendas (P-04) |
 | DC-06 | Especificação detalhada de estados de OS adiada; proposta 1.1 não aprovada | Antes de implementar OS (P-05) |
 | DC-07 | Detalhamento de parâmetros de segurança delegado | Antes dos fluxos afetados; revisão obrigatória antes da produção (P-06) |
@@ -239,4 +248,4 @@ Não há decisão arquitetural adicional identificada como bloqueante **para apr
 
 **Deliberação registrada em 21/09/2026:** a equipe confirmou a arquitetura descrita neste documento, com banco PostgreSQL compartilhado para Super Admin e sistema e backend NestJS utilizando Fastify. DA-01 a DA-04 e DC-01/DC-03 permanecem aprovadas; nenhuma funcionalidade do Documento 02 foi retirada. As demais decisões e P-01 a P-10 conservam seus estados e marcos expressos na seção 14. RLS, sessões, transações e auditoria são controles obrigatórios.
 
-**Situação nesta entrega:** versão 1.3 aprovada como arquitetura do MVP, com pendências complementares controladas. Não há necessidade de nova decisão arquitetural para aprovar este documento; decisões comerciais, jurídicas e especificações detalhadas deverão ser resolvidas antes dos respectivos marcos. A aprovação e a geração deste Markdown **não autorizam nem comprovam implementação**. O documento aprovado está versionado em `docs/arquitetura/03-arquitetura-tecnica-v1.3.md`.
+**Situação nesta entrega:** versão 1.4 aprovada como revisão normativa da arquitetura do MVP, com pendências complementares controladas. A DC-04 está aprovada; decisões comerciais, jurídicas e especificações detalhadas não relacionadas deverão ser resolvidas antes dos respectivos marcos. A aprovação e a geração deste Markdown **não autorizam nem comprovam implementação**. O documento aprovado está versionado em `docs/arquitetura/03-arquitetura-tecnica-v1.4.md`.
