@@ -18,6 +18,9 @@
 | ---- | ------ |
 | Arthur Felipe Rodrigues     | Dev    |
 | Davi Samuel Fontanini     | Dev    |
+| Giovanni Albino Marinho     | Dev    |
+| Matheus Pereira da Silva     | Dev    |
+| Pedro Hayashida de Azevedo     | Dev    |
 
 ---
 
