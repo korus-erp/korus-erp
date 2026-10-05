@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icons";
 
 export function SuperAdminShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const themeStyle = {
     "--brand-primary": korusAdminBrand.colors.primary,
@@ -27,8 +28,15 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
       data-admin-theme="korus"
       style={themeStyle}
     >
-      <div className="fixed inset-y-0 left-0 z-40 hidden lg:block">
-        <Sidebar />
+      <div
+        className={`fixed inset-y-0 left-0 z-40 hidden border-r border-sidebar-line bg-sidebar transition-[width] duration-200 ease-out lg:block ${
+          sidebarCollapsed ? "w-16" : "w-60"
+        }`}
+      >
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
+        />
       </div>
 
       {menuOpen && (
@@ -39,11 +47,11 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
             onClick={() => setMenuOpen(false)}
             type="button"
           />
-          <div className="relative h-full w-[17rem] shadow-2xl">
+          <div className="relative h-full w-60 border-r border-sidebar-line bg-sidebar shadow-xl">
             <Sidebar onNavigate={() => setMenuOpen(false)} />
             <button
               aria-label="Fechar menu principal"
-              className="icon-button absolute right-3 top-5 border-sidebar-line bg-sidebar-hover text-white"
+              className="icon-button absolute right-3 top-3 h-8 w-8 border-sidebar-line bg-surface text-ink"
               onClick={() => setMenuOpen(false)}
               type="button"
             >
@@ -53,9 +61,13 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className="min-w-0 lg:pl-[17rem]">
+      <div
+        className={`min-w-0 transition-[padding] duration-200 ease-out ${
+          sidebarCollapsed ? "lg:pl-16" : "lg:pl-60"
+        }`}
+      >
         <Header onOpenMenu={() => setMenuOpen(true)} />
-        <main className="mx-auto w-full max-w-[100rem] p-4 sm:p-6 lg:p-8">
+        <main className="mx-auto w-full max-w-[96rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
           {children}
         </main>
       </div>

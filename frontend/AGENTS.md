@@ -13,12 +13,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Estrutura e dependências
 
 - Mantenha rotas e arquivos especiais do App Router em `src/app/`.
+- Mantenha o `RootLayout` neutro, limitado a responsabilidades globais. Shells de ambiente pertencem aos respectivos Route Groups; atualmente, `(super-admin)` aplica o `SuperAdminShell` às rotas administrativas.
+- Use `src/app/` para routing, layouts e composição de páginas, sem concentrar regras de domínio nessa camada.
 - Agrupe código exclusivo de uma funcionalidade em `src/features/<área>/<funcionalidade>/`. No Super Admin, use `src/features/super-admin/`.
 - Dentro de uma funcionalidade, crie somente as pastas exigidas pelo caso real: `components/` para apresentação, `hooks/` para estado e efeitos React, `model/` para contratos e regras puras, `services/` para acesso a dados e `data/` para fixtures locais.
 - Mantenha componentes realmente reutilizáveis e sem conhecimento de funcionalidades em `src/components/ui/`.
 - Direcione dependências da apresentação para hooks/modelos/serviços da própria funcionalidade e para UI compartilhada. Não faça componentes compartilhados importarem features, serviços ou mocks.
 - Prefira imports relativos dentro da mesma funcionalidade e o alias `@/` ao cruzar limites de módulos. Não crie arquivos de exportação apenas para encurtar imports; use-os quando forem um ponto de composição real.
 - Não mova um módulo para a camada compartilhada antes de existir reutilização concreta e semântica estável.
+- Componentes compartilhados não devem importar features nem conhecer Super Admin, tenant ou regras específicas de uma funcionalidade.
+- Não introduza repositories, casos de uso, ports/adapters ou outras abstrações preventivas sem uso concreto comprovado pela issue atual.
 
 ## Componentes e React
 
@@ -30,6 +34,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Domínio e acesso a dados
 
+- Trate o frontend como consumidor das decisões de acesso; autenticação, autorização e isolamento são garantidos pelo backend, não por condicionais de interface.
 - Mantenha regras de negócio e transformações em funções puras dentro de `model/`, sem dependência de React, DOM ou implementação de transporte.
 - Nomeie projeções parciais conforme seu contexto; não apresente um DTO do Dashboard como entidade completa do domínio.
 - Faça componentes consumirem contratos da funcionalidade, nunca fixtures diretamente.
