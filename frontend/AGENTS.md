@@ -48,6 +48,59 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Centralize configuração de marca em `src/config/` e consuma cores por tokens semânticos. Não espalhe valores de marca pelos componentes.
 - Um futuro tema de tenant deve fornecer seus próprios tokens sem alterar ou duplicar os componentes compartilhados. Não implemente resolução dinâmica de tenant sem requisito específico.
 
+## Interação e acessibilidade
+
+Estas regras são transversais e obrigatórias para toda interface do frontend. Elas complementam os requisitos de acessibilidade visual e consistência de apresentação do Documento 02, sem alterar regras de negócio ou decisões arquiteturais do Documento 03.
+
+### Política de cursor e interatividade
+
+- Todo elemento acionável deve comunicar visualmente que é interativo.
+- Controles habilitados, especialmente botões, devem utilizar `cursor-pointer` ou o comportamento equivalente definido pela primitive compartilhada.
+- Controles `disabled` ou em `loading` bloqueante devem utilizar `cursor-not-allowed` ou o comportamento visual equivalente do Design System.
+- Elementos não interativos não devem utilizar `cursor-pointer` apenas por aparência.
+- Use `button` para ações e `a` para navegação; não substitua elementos semânticos por `div` ou `span` interativos quando houver elemento HTML apropriado.
+- Links devem preservar semântica, destino e comportamento de navegação apropriados.
+- Resolva essa política preferencialmente nas primitives compartilhadas, para que as features não precisem repetir `cursor-pointer` em cada uso do Button oficial.
+- Estados de loading que bloqueiam interação devem impedir acionamentos duplicados e comunicar a indisponibilidade de forma coerente com o cursor e a semântica do controle.
+
+### Política mínima de acessibilidade
+
+- Use HTML semântico: `button` para ações, `a` para navegação, `label` associado a campos, tabelas semânticas e headings hierarquicamente corretos.
+- Toda funcionalidade essencial deve ser operável sem mouse. Preserve a navegação de teclado das primitives headless adotadas, sem contornar seus mecanismos nativos.
+- Todo controle interativo deve possuir foco visível e perceptível. Não remova `outline` ou `focus` sem fornecer alternativa adequada, inclusive em temas white-label.
+- Ações representadas somente por ícones devem possuir nome acessível por `aria-label`, texto `sr-only` ou mecanismo semanticamente equivalente. Ícones decorativos devem ser ocultados de tecnologias assistivas quando apropriado.
+- Campos devem possuir label associado ou nome acessível equivalente, estado `disabled` coerente e estado `invalid` acessível quando aplicável. Mensagens de erro devem estar associadas ao campo; placeholder não substitui label persistente.
+- Informações importantes não podem depender exclusivamente de cor. Estados como ativo, bloqueado, erro, sucesso e alerta devem possuir texto ou semântica equivalente.
+- Texto, controles, estados, foco, botões e badges devem manter contraste adequado. Customizações white-label não podem reduzir legibilidade ou acessibilidade visual.
+- Controles `disabled` devem impedir interação, usar semântica correta e possuir indicação visual coerente, sem depender apenas de uma alteração sutil de cor.
+- Ações em processamento devem impedir envio ou acionamento duplicado quando aplicável, comunicar o estado ocupado com `aria-busy` ou equivalente quando apropriado e manter feedback compreensível.
+- Dialogs devem possuir título acessível, descrição quando aplicável, navegação por teclado, fechamento adequado, gerenciamento de foco e retorno de foco. Não implemente manualmente focus trap quando a primitive oficial já o fornecer.
+- Menus e dropdowns devem preservar teclado, foco, estados `disabled`, submenus, seleção e nomes acessíveis.
+- Tabelas administrativas devem usar HTML semântico, com cabeçalhos identificáveis como cabeçalhos; não substitua tabelas por conjuntos arbitrários de `div` apenas por estética.
+- Layouts responsivos não podem remover conteúdo essencial, ações, labels, nomes acessíveis ou capacidade de navegação por teclado.
+- Temas white-label podem alterar tokens visuais, mas não podem alterar semântica, regras de interação, comportamento de teclado ou requisitos de contraste.
+
+### Responsabilidade das primitives do Design System
+
+- Requisitos transversais de acessibilidade e interação devem ser resolvidos prioritariamente nas primitives compartilhadas do Design System.
+- `Button` deve centralizar cursor, `disabled`, loading e `focus-visible`.
+- `Input` deve centralizar foco, `disabled` e suporte a `aria-invalid`.
+- `Dialog` e `DropdownMenu` devem preservar o comportamento acessível fornecido pelas primitives headless adotadas.
+- Features devem consumir essas primitives e não recriar localmente semântica, gerenciamento de foco, atalhos de teclado ou estados comuns.
+
+### Critérios de verificação
+
+Antes de concluir uma alteração de frontend, confirme que:
+
+- botões habilitados indicam cursor interativo e controles indisponíveis comunicam visual e semanticamente sua indisponibilidade;
+- nenhuma ação usa `div` ou `span` quando `button` ou `a` forem semanticamente apropriados;
+- interfaces principais são operáveis por teclado e elementos interativos possuem foco visível;
+- campos possuem nome acessível e ações exclusivamente por ícone possuem nome acessível;
+- status e mensagens importantes não dependem exclusivamente de cor;
+- dialogs e menus preservam gerenciamento de foco e navegação por teclado;
+- temas white-label preservam contraste e legibilidade;
+- regras comuns permanecem implementadas por padrão nas primitives compartilhadas.
+
 ## Testes e validação
 
 - Coloque testes de regras puras junto ao arquivo de `model/` correspondente.
