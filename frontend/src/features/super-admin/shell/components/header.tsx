@@ -1,17 +1,19 @@
+import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 
 export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-6 lg:px-8">
       <div className="flex items-center gap-3">
-        <button
+        <Button
           aria-label="Abrir menu principal"
-          className="icon-button lg:hidden"
+          className="lg:hidden"
           onClick={onOpenMenu}
-          type="button"
+          size="icon"
+          variant="secondary"
         >
           <Icon name="menu" />
-        </button>
+        </Button>
         <div className="hidden sm:block">
           <p className="text-sm font-medium text-ink">Administração</p>
           <p className="text-[11px] text-muted">Plataforma Korus</p>

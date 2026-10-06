@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
 import { korusAdminBrand } from "@/config/brand";
 import { Header } from "./header";
 import { Sidebar } from "./sidebar";
-import { Icon } from "@/components/ui/icons";
 
 export function SuperAdminShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,20 +44,21 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             aria-label="Fechar menu principal"
-            className="absolute inset-0 bg-overlay"
+            className="absolute inset-0 cursor-pointer bg-overlay"
             onClick={() => setMenuOpen(false)}
             type="button"
           />
           <div className="relative h-full w-60 border-r border-sidebar-line bg-sidebar shadow-xl">
             <Sidebar onNavigate={() => setMenuOpen(false)} />
-            <button
+            <Button
               aria-label="Fechar menu principal"
-              className="icon-button absolute right-3 top-3 h-8 w-8 border-sidebar-line bg-surface text-ink"
+              className="absolute right-3 top-3 h-8 w-8 border-sidebar-line bg-surface text-ink"
               onClick={() => setMenuOpen(false)}
-              type="button"
+              size="icon"
+              variant="secondary"
             >
               <Icon name="x" />
-            </button>
+            </Button>
           </div>
         </div>
       )}

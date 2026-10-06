@@ -1,0 +1,60 @@
+import type { EmpresaListItem } from "../model/empresa-list-item";
+
+export const empresasFixture = [
+  {
+    id: "emp-001",
+    razaoSocial: "Aurora Mobile Comércio Ltda.",
+    nomeFantasia: "Aurora Mobile",
+    cnpj: "12.345.678/0001-95",
+    totalFiliais: 1,
+    status: "ativa",
+  },
+  {
+    id: "emp-002",
+    razaoSocial: "Conecta Telecomunicações Ltda.",
+    nomeFantasia: "Conecta",
+    cnpj: "23.456.789/0001-95",
+    totalFiliais: 3,
+    status: "ativa",
+  },
+  {
+    id: "emp-003",
+    razaoSocial: "Nexo Celulares e Acessórios Ltda.",
+    nomeFantasia: "Nexo Celulares",
+    cnpj: "34.567.890/0001-30",
+    totalFiliais: 2,
+    status: "bloqueada",
+  },
+  {
+    id: "emp-004",
+    razaoSocial: "Viva Device Comércio Ltda.",
+    nomeFantasia: "Viva Device",
+    cnpj: "45.678.901/0001-75",
+    totalFiliais: 4,
+    status: "ativa",
+  },
+  {
+    id: "emp-005",
+    razaoSocial: "Ponto Smart Tecnologia Ltda.",
+    nomeFantasia: "Ponto Smart",
+    cnpj: "56.789.012/0001-00",
+    totalFiliais: 1,
+    status: "bloqueada",
+  },
+  {
+    id: "emp-006",
+    razaoSocial: "Horizonte Tecnologia Móvel Ltda.",
+    nomeFantasia: "Horizonte Mobile",
+    cnpj: "67.890.123/0001-16",
+    totalFiliais: 2,
+    status: "ativa",
+  },
+  {
+    id: "emp-007",
+    razaoSocial: "Central Phone Comércio Ltda.",
+    nomeFantasia: "Central Phone",
+    cnpj: "78.901.234/0001-05",
+    totalFiliais: 5,
+    status: "ativa",
+  },
+] satisfies readonly EmpresaListItem[];

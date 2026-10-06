@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { korusAdminBrand } from "@/config/brand";
 import { Icon, type IconName } from "@/components/ui/icons";
 
@@ -22,7 +23,7 @@ const navigationGroups: Array<{
   {
     label: "Gestão",
     items: [
-      { label: "Empresas", icon: "building" },
+      { label: "Empresas", icon: "building", href: "/empresas" },
       { label: "Usuários", icon: "users" },
       { label: "Logs de auditoria", icon: "audit" },
     ],
@@ -123,12 +124,13 @@ export function Sidebar({
         </div>
 
         {onToggle && (
-          <button
+          <Button
             aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
-            className="absolute -right-3 top-[1.125rem] hidden h-7 w-7 items-center justify-center rounded-full border border-sidebar-line bg-surface text-sidebar-muted shadow-sm transition-colors hover:bg-subtle hover:text-sidebar-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:inline-flex"
+            className="absolute -right-3 top-[1.125rem] hidden h-7 w-7 rounded-full border-sidebar-line bg-surface text-sidebar-muted shadow-sm hover:bg-subtle hover:text-sidebar-ink lg:inline-flex"
             onClick={onToggle}
+            size="icon"
             title={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
-            type="button"
+            variant="secondary"
           >
             <Icon
               name="chevron"
@@ -136,13 +138,13 @@ export function Sidebar({
                 collapsed ? "" : "rotate-180"
               }`}
             />
-          </button>
+          </Button>
         )}
       </div>
 
       <nav
         aria-label="Navegação principal"
-        className={`flex-1 overflow-y-auto py-5 ${collapsed ? "px-2" : "px-3"}`}
+        className={`flex-1 overflow-x-hidden overflow-y-auto py-5 ${collapsed ? "px-2" : "px-3"}`}
       >
         <div className="space-y-6">
           {navigationGroups.map((group) => (
