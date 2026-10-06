@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { Icon } from "./icons";
 
 export function LoadingState({ message = "Carregando…" }: { message?: string }) {
@@ -28,10 +29,10 @@ export function ErrorState({
         </span>
         <h2 className="mt-4 text-lg font-bold text-ink">{title}</h2>
         <p className="mt-2 text-sm text-muted">{description}</p>
-        <button className="button-primary mt-5" onClick={onRetry} type="button">
+        <Button className="mt-5" onClick={onRetry}>
           <Icon name="refresh" className="h-4 w-4" />
           Tentar novamente
-        </button>
+        </Button>
       </div>
     </div>
   );

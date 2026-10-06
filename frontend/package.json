@@ -8,12 +8,17 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/app/app-boundaries.test.mts"
+    "test": "node --test src/app/app-boundaries.test.mts src/components/ui/dialog.test.mts src/components/ui/dropdown-menu.test.mts src/components/ui/textarea.test.mts src/lib/utils.test.mts"
   },
   "dependencies": {
+    "@radix-ui/react-dialog": "^1.2.0",
+    "@radix-ui/react-dropdown-menu": "^2.1.25",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.52.0",
     "next": "16.3.5",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
