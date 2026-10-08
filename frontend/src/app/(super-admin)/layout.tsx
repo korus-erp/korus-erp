@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { SuperAdminShell } from "@/features/super-admin/shell/components/super-admin-shell";
 
 export const metadata: Metadata = {
   title: "Korus Super Admin",
@@ -12,5 +11,5 @@ export default function SuperAdminLayout({
 }: {
   children: ReactNode;
 }) {
-  return <SuperAdminShell>{children}</SuperAdminShell>;
+  return children;
 }

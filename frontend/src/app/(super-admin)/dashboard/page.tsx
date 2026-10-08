@@ -1,5 +1,5 @@
-import { DashboardScreen } from "@/features/super-admin/dashboard/components/dashboard-screen";
+import { redirect } from "next/navigation";
 
 export default function DashboardPage() {
-  return <DashboardScreen />;
+  redirect("/admin/dashboard");
 }
