@@ -46,9 +46,9 @@ export function autorizaAmbiente(perfil: Perfil, ambiente: Ambiente): boolean {
 export function resolveAccess(
   session: SessionResult,
   ambiente: Ambiente,
-): "allowed" | "login" | "denied" | "unavailable" {
+): "allowed" | "login" | "redirect" | "denied" | "unavailable" {
   if (session.status === "unauthenticated") return "login";
   if (session.status === "unavailable") return "unavailable";
   if (session.status === "forbidden") return "denied";
-  return autorizaAmbiente(session.identity.perfil, ambiente) ? "allowed" : "denied";
+  return autorizaAmbiente(session.identity.perfil, ambiente) ? "allowed" : "redirect";
 }

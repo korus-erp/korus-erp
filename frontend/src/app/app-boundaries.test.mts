@@ -67,3 +67,14 @@ test("mantém as páginas oficiais protegidas por ambiente", async () => {
   assert.match(adminPage, /RouteAccess ambiente="super-admin"/);
   assert.match(appPage, /RouteAccess ambiente="empresa"/);
 });
+
+test("RouteAccess redireciona no servidor somente para o destino resolvido", async () => {
+  const routeAccess = await readAppFile(
+    "../features/session/components/route-access.tsx",
+  );
+
+  assert.match(routeAccess, /import \{ redirect \} from "next\/navigation"/);
+  assert.match(routeAccess, /view\.status === "login"\) redirect\("\/login"\)/);
+  assert.match(routeAccess, /view\.status === "redirect"\) redirect\(view\.destination\)/);
+  assert.doesNotMatch(routeAccess, /["']use client["']/);
+});

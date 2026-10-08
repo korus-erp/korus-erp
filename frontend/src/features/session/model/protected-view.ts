@@ -1,5 +1,6 @@
 import { createElement, type ComponentType, type ReactNode } from "react";
 import {
+  destinoDoPerfil,
   resolveAccess,
   type Ambiente,
   type IdentidadeAutenticada,
@@ -21,12 +22,22 @@ export async function protectedView(
 ): Promise<
   | { status: "allowed"; content: ReactNode }
   | { status: "login" }
+  | { status: "redirect"; destination: string }
   | { status: "denied" }
   | { status: "unavailable" }
 > {
   const sessionResult = await session;
   const access = resolveAccess(sessionResult, ambiente);
   if (access === "login") return { status: "login" };
+  if (access === "redirect") {
+    if (sessionResult.status !== "authenticated") {
+      return { status: "unavailable" };
+    }
+    return {
+      status: "redirect",
+      destination: destinoDoPerfil(sessionResult.identity.perfil),
+    };
+  }
   if (access === "denied") return { status: "denied" };
   if (access === "unavailable") return { status: "unavailable" };
   if (sessionResult.status !== "authenticated") {

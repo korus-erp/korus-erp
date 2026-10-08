@@ -59,24 +59,28 @@ test("SUPER_ADMIN recebe shell e conteúdo administrativo", async () => {
   assert.match(html, /Conteúdo restrito/);
 });
 
-test("ADMINISTRADOR e OPERACIONAL não recebem shell administrativo", async () => {
+test("ADMINISTRADOR e OPERACIONAL são redirecionados ao ambiente empresarial", async () => {
   for (const perfil of ["ADMINISTRADOR", "OPERACIONAL"] as const) {
     const result = await protectedView(
       Promise.resolve({ status: "authenticated", identity: identity(perfil) }),
       "super-admin", restricted, Shell,
     );
-    assert.deepEqual(result, { status: "denied" });
+    assert.deepEqual(result, { status: "redirect", destination: "/app/dashboard" });
   }
 });
 
-test("sessão expirada e backend indisponível não recebem shell", async () => {
+test("sessão expirada ou revogada e backend indisponível não recebem shell", async () => {
   const expired = await protectedView(
     Promise.resolve({ status: "unauthenticated" }), "super-admin", restricted, Shell,
+  );
+  const revoked = await protectedView(
+    Promise.resolve({ status: "unauthenticated" }), "empresa", restricted, EmpresaShell,
   );
   const unavailable = await protectedView(
     Promise.resolve({ status: "unavailable" }), "super-admin", restricted, Shell,
   );
   assert.deepEqual(expired, { status: "login" });
+  assert.deepEqual(revoked, { status: "login" });
   assert.deepEqual(unavailable, { status: "unavailable" });
 });
 
@@ -105,7 +109,7 @@ test("não renderiza shell nem conteúdo enquanto a autorização está pendente
   assert.equal(contentRenders, 0);
 });
 
-test("o ambiente da empresa preserva os dois perfis e nega SUPER_ADMIN", async () => {
+test("o ambiente da empresa preserva os dois perfis e redireciona SUPER_ADMIN", async () => {
   for (const perfil of ["ADMINISTRADOR", "OPERACIONAL"] as const) {
     const result = await protectedView(
       Promise.resolve({ status: "authenticated", identity: identity(perfil) }),
@@ -122,5 +126,34 @@ test("o ambiente da empresa preserva os dois perfis e nega SUPER_ADMIN", async (
   assert.deepEqual(await protectedView(
     Promise.resolve({ status: "authenticated", identity: superAdmin }),
     "empresa", restricted, EmpresaShell,
-  ), { status: "denied" });
+  ), { status: "redirect", destination: "/admin/dashboard" });
+});
+
+test("destinos de perfil não produzem loop de redirecionamento", async () => {
+  const admin = identity("ADMINISTRADOR");
+  const redirectedAdmin = await protectedView(
+    Promise.resolve({ status: "authenticated", identity: admin }),
+    "super-admin", restricted, Shell,
+  );
+  assert.deepEqual(redirectedAdmin, {
+    status: "redirect",
+    destination: "/app/dashboard",
+  });
+  assert.equal((await protectedView(
+    Promise.resolve({ status: "authenticated", identity: admin }),
+    "empresa", restricted, EmpresaShell,
+  )).status, "allowed");
+
+  const redirectedSuperAdmin = await protectedView(
+    Promise.resolve({ status: "authenticated", identity: superAdmin }),
+    "empresa", restricted, EmpresaShell,
+  );
+  assert.deepEqual(redirectedSuperAdmin, {
+    status: "redirect",
+    destination: "/admin/dashboard",
+  });
+  assert.equal((await protectedView(
+    Promise.resolve({ status: "authenticated", identity: superAdmin }),
+    "super-admin", restricted, Shell,
+  )).status, "allowed");
 });
