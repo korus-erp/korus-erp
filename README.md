@@ -194,7 +194,51 @@ npm run prisma:migrate:status
 - `migrate:deploy`: Aplica o histórico versionado de SQL e RLS do repositório no banco de dados já existente.
 - `migrate:status`: Analisa o banco para garantir que todas as migrations pendentes foram aplicadas com sucesso e o esquema está atualizado.
 
-### 6. Iniciar backend
+### 6. Provisionar o primeiro Super Admin (operação manual)
+
+Depois que o PostgreSQL estiver saudável e as migrations versionadas tiverem
+sido aplicadas, o primeiro Super Admin pode ser provisionado uma única vez por
+ambiente. O comando não é executado automaticamente por Docker Compose,
+migrations, instalação, `npm start` ou inicialização HTTP.
+
+O `.env` deve permanecer somente na raiz do repositório. Para esta operação,
+confirme que `MIGRATION_DATABASE_URL` aponta para o banco correto usando a role
+administrativa `korus_migrator`, e que ela é diferente de `DATABASE_URL`, usada
+pela API com `korus_runtime`. Não copie URLs, senhas ou outros valores reais
+para este README, para o frontend ou para o histórico do shell.
+
+Com as migrations já aplicadas e conferidas no passo anterior, execute em um
+terminal privado, a partir de `backend/`:
+
+```bash
+npm run bootstrap:super-admin
+```
+
+O comando não aceita credenciais em argumentos, URL, redirecionamento ou
+arquivo. Ele solicita interativamente o nome e o e-mail, exige a confirmação
+literal `PROVISIONAR` e lê a senha e sua confirmação sem eco no terminal.
+
+O bootstrap usa o mesmo scrypt do login e grava identidade global
+`SUPER_ADMIN`, credencial e auditoria na mesma transação. Um lock transacional
+serializa execuções concorrentes. Se já existir qualquer Super Admin, o comando
+é idempotente: não cria outra identidade e não redefine a senha. Conflitos de
+e-mail, configuração incorreta, falta de privilégio, falha de conexão ou erro
+de auditoria interrompem a operação sem manter alterações parciais; nenhuma
+sessão é criada.
+
+Para confirmar a criação, use somente uma consulta administrativa de leitura
+que conte identidades `SUPER_ADMIN` ativas e habilitadas, globais e com
+credencial associada. Não selecione senha, hash, e-mail, token ou sessão. Se já
+existir um Super Admin, não tente corrigir a conta executando o bootstrap outra
+vez; use um procedimento corretivo separado, autorizado e auditado.
+
+Não use `prisma migrate reset` neste ambiente. Também não use
+`docker compose down -v`, pois essa opção remove o volume do PostgreSQL e seus
+dados. O bootstrap é uma operação inicial controlada e não substitui os fluxos
+futuros de convite, ativação, criação cotidiana de administradores ou
+recuperação de senha.
+
+### 7. Iniciar backend
 Ainda dentro de `backend/`, inicie a API de desenvolvimento:
 
 ```bash
@@ -202,7 +246,7 @@ npm run start:dev
 ```
 A API NestJS ficará disponível na porta `3333` (conforme configurado no `PORT` do `.env`).
 
-### 7. Validar backend
+### 8. Validar backend
 Verifique as respostas abertas HTTP.
 A partir de um navegador ou de outro terminal, usando `curl`:
 
@@ -220,7 +264,7 @@ curl -i http://127.0.0.1:3333/health
 
 A rota `/` retornará texto base ("Hello World!"). A rota `/health` comprova que o serviço HTTP está online com um `{"status":"ok"}` em JSON (status 200 OK). *(Nota: A rota `/health` comprova disponibilidade HTTP, mas sozinha não garante integridade ou queries RLS com o banco).*
 
-### 8. Instalar dependências do frontend
+### 9. Instalar dependências do frontend
 Acesse a pasta `frontend` em outro terminal limpo (a partir da raiz) para preparar o React:
 
 ```bash
@@ -228,14 +272,14 @@ cd frontend
 npm ci
 ```
 
-### 9. Iniciar frontend
+### 10. Iniciar frontend
 Dentro da pasta `frontend/`, inicie o ambiente de desenvolvimento Next.js:
 
 ```bash
 npm run dev
 ```
 
-### 10. Validar frontend
+### 11. Validar frontend
 
 O Next.js iniciará na porta 3000.
 
@@ -243,6 +287,13 @@ Acesse no navegador:
 
 ```text
 http://localhost:3000
+```
+
+Com uma conta autorizada e já provisionada, a tela de autenticação fica
+disponível em:
+
+```text
+http://localhost:3000/login
 ```
 
 Como o backend foi configurado para a porta 3333 no passo 2, não haverá disputa de porta e ambas as aplicações funcionarão simultaneamente no ambiente local.
