@@ -6,16 +6,7 @@ const readAppFile = (relativePath: string) =>
   readFile(new URL(relativePath, import.meta.url), "utf8");
 
 test("mantém os shells atrás dos limites autenticados de cada ambiente", async () => {
-  const [
-    rootLayout,
-    superAdminLayout,
-    adminLayout,
-    adminTemplate,
-    appLayout,
-    appTemplate,
-    adminDashboardPage,
-    empresaDashboardPage,
-  ] = await Promise.all([
+  const [rootLayout, superAdminLayout, adminLayout, adminTemplate, appLayout, appTemplate, adminDashboardPage, empresaDashboardPage] = await Promise.all([
     readAppFile("./layout.tsx"),
     readAppFile("./(super-admin)/layout.tsx"),
     readAppFile("./(super-admin)/admin/layout.tsx"),
@@ -38,11 +29,12 @@ test("mantém os shells atrás dos limites autenticados de cada ambiente", async
   assert.match(empresaDashboardPage, /EmpresaDashboardScreen/);
 });
 
-test("reutiliza o núcleo responsivo sem duplicar o shell administrativo", async () => {
-  const [sharedShell, adminShell, empresaShell] = await Promise.all([
+test("reutiliza o núcleo responsivo sem duplicar os shells por ambiente", async () => {
+  const [sharedShell, adminShell, empresaShell, empresaNavigation] = await Promise.all([
     readAppFile("../components/application-shell/application-shell.tsx"),
     readAppFile("../features/super-admin/shell/components/super-admin-shell.tsx"),
     readAppFile("../features/empresa/shell/components/empresa-shell.tsx"),
+    readAppFile("../features/empresa/shell/model/navigation.ts"),
   ]);
 
   assert.match(adminShell, /ApplicationShell/);
@@ -54,25 +46,20 @@ test("reutiliza o núcleo responsivo sem duplicar o shell administrativo", async
   assert.match(sharedShell, /sidebarCollapsed/);
   assert.match(sharedShell, /Abrir menu principal/);
   assert.match(sharedShell, /Fechar menu principal/);
+  assert.match(empresaNavigation, /\/app\/dashboard/);
+  assert.doesNotMatch(empresaNavigation, /Produtos|Estoque|Vendas|Caixa|Manutenção/);
 });
 
-test("isola o preview visual das rotas oficiais protegidas", async () => {
-  const [previewPage, adminLayout, appLayout] = await Promise.all([
-    readAppFile("./dev/super-admin-shell/page.tsx"),
+test("mantém as páginas oficiais protegidas por ambiente", async () => {
+  const [adminLayout, appLayout, adminPage, appPage] = await Promise.all([
     readAppFile("./(super-admin)/admin/layout.tsx"),
     readAppFile("./app/layout.tsx"),
+    readAppFile("./(super-admin)/admin/dashboard/page.tsx"),
+    readAppFile("./app/dashboard/page.tsx"),
   ]);
 
-  assert.match(previewPage, /assertDevelopmentPreview\(process\.env\.NODE_ENV, notFound\)/);
-  assert.match(previewPage, /SuperAdminShell/);
-  assert.match(
-    previewPage,
-    /SuperAdminShell activeNavigationHref="\/admin\/dashboard"/,
-  );
-  assert.doesNotMatch(
-    previewPage,
-    /RouteAccess|getServerSession|consultSession|cookies\(|korus_session|usuarioId|empresaId|filialId|NEXT_PUBLIC_/,
-  );
   assert.match(adminLayout, /RouteAccess ambiente="super-admin"/);
   assert.match(appLayout, /RouteAccess ambiente="empresa"/);
+  assert.match(adminPage, /RouteAccess ambiente="super-admin"/);
+  assert.match(appPage, /RouteAccess ambiente="empresa"/);
 });
