@@ -20,6 +20,7 @@ type ApplicationShellProps = {
   headerTitle: string;
   navigationLabel: string;
   navigationItems: readonly ApplicationNavigationItem[];
+  profileAction: ReactNode;
   profileInitials: string;
   profileLabel: string;
 };
@@ -167,11 +168,12 @@ function ApplicationHeader({
   contextStatus,
   headerTitle,
   onOpenMenu,
+  profileAction,
   profileInitials,
   profileLabel,
 }: Pick<
   ApplicationShellProps,
-  "contextStatus" | "headerTitle" | "profileInitials" | "profileLabel"
+  "contextStatus" | "headerTitle" | "profileAction" | "profileInitials" | "profileLabel"
 > & { onOpenMenu: () => void }) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
@@ -205,15 +207,7 @@ function ApplicationHeader({
         >
           {profileInitials}
         </span>
-        <Button
-          className="disabled:hover:bg-transparent"
-          disabled
-          size="sm"
-          title="Saída indisponível nesta etapa"
-          variant="ghost"
-        >
-          Sair
-        </Button>
+        {profileAction}
       </div>
     </header>
   );
@@ -228,6 +222,7 @@ export function ApplicationShell({
   headerTitle,
   navigationLabel,
   navigationItems,
+  profileAction,
   profileInitials,
   profileLabel,
 }: ApplicationShellProps) {
@@ -305,6 +300,7 @@ export function ApplicationShell({
           contextStatus={contextStatus}
           headerTitle={headerTitle}
           onOpenMenu={() => setMenuOpen(true)}
+          profileAction={profileAction}
           profileInitials={profileInitials}
           profileLabel={profileLabel}
         />
