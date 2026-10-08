@@ -7,7 +7,13 @@ import { korusAdminBrand } from "@/config/brand";
 import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 
-export function SuperAdminShell({ children }: { children: ReactNode }) {
+export function SuperAdminShell({
+  activeNavigationHref,
+  children,
+}: {
+  activeNavigationHref?: string;
+  children: ReactNode;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -35,6 +41,7 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
         }`}
       >
         <Sidebar
+          activePathname={activeNavigationHref}
           collapsed={sidebarCollapsed}
           onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
         />
@@ -49,7 +56,10 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
             type="button"
           />
           <div className="relative h-full w-60 border-r border-sidebar-line bg-sidebar shadow-xl">
-            <Sidebar onNavigate={() => setMenuOpen(false)} />
+            <Sidebar
+              activePathname={activeNavigationHref}
+              onNavigate={() => setMenuOpen(false)}
+            />
             <Button
               aria-label="Fechar menu principal"
               className="absolute right-3 top-3 h-8 w-8 border-sidebar-line bg-surface text-ink"

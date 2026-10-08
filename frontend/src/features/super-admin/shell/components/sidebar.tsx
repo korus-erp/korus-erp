@@ -66,15 +66,18 @@ function SidebarItem({
 }
 
 export function Sidebar({
+  activePathname,
   collapsed = false,
   onNavigate,
   onToggle,
 }: {
+  activePathname?: string;
   collapsed?: boolean;
   onNavigate?: () => void;
   onToggle?: () => void;
 }) {
   const pathname = usePathname();
+  const navigationPathname = activePathname ?? pathname;
 
   return (
     <aside className="relative flex h-full w-full flex-col bg-sidebar text-sidebar-ink">
@@ -129,7 +132,7 @@ export function Sidebar({
                 {...item}
                 collapsed={collapsed}
                 onNavigate={onNavigate}
-                pathname={pathname}
+                pathname={navigationPathname}
               />
             </li>
           ))}

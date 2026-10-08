@@ -34,6 +34,10 @@ test("isola o preview visual das rotas oficiais protegidas", async () => {
 
   assert.match(previewPage, /assertDevelopmentPreview\(process\.env\.NODE_ENV, notFound\)/);
   assert.match(previewPage, /SuperAdminShell/);
+  assert.match(
+    previewPage,
+    /SuperAdminShell activeNavigationHref="\/admin\/dashboard"/,
+  );
   assert.doesNotMatch(
     previewPage,
     /RouteAccess|getServerSession|consultSession|cookies\(|korus_session|usuarioId|empresaId|filialId|NEXT_PUBLIC_/,
