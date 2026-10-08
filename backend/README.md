@@ -64,6 +64,46 @@ O bootstrap usa `FastifyAdapter` e `enableShutdownHooks()` do NestJS. O módulo 
 
 A fundação disponibiliza `POST /auth/login`, `GET /auth/session` e `POST /auth/logout`. O login usa sessão opaca persistida no PostgreSQL, com uma sessão válida por usuário, revogação no segundo login, expiração por 15 minutos de inatividade e cookie protegido. A autorização revalida sessão, perfil, empresa, filial e estados de conta; as rotas `/authorization/example` são probes de demonstração da infraestrutura, não CRUDs completos dos módulos do produto. Convites, redefinição de senha e os fluxos administrativos completos permanecem dependentes de suas implementações próprias.
 
+### Bootstrap manual do primeiro Super Admin
+
+O primeiro Super Admin é provisionado por um comando operacional explícito. Ele
+não é executado por migrations, Docker Compose, instalação, `npm start` ou pelo
+bootstrap HTTP. Antes de usá-lo, aplique as migrations revisadas no destino,
+confirme que o `.env` único da raiz contém `MIGRATION_DATABASE_URL` da role
+`korus_migrator` e execute o comando em terminal privado a partir de `backend/`:
+
+```bat
+npm run bootstrap:super-admin
+```
+
+O comando não aceita argumentos. Nome e e-mail são lidos interativamente, a
+operação exige a confirmação literal `PROVISIONAR`, e senha e confirmação são
+lidas sem eco no terminal. Não use redirecionamento, histórico de shell, variável
+`NEXT_PUBLIC_*`, URL, argumento ou arquivo versionado para a senha. A URL
+administrativa nunca é impressa e deve ser diferente da `DATABASE_URL` de
+runtime.
+
+O comando exige efetivamente a role `korus_migrator`, usa o mesmo scrypt da
+autenticação e cria identidade global `SUPER_ADMIN`, credencial e evento de
+auditoria na mesma transação. Um lock consultivo transacional serializa execuções
+concorrentes. Se qualquer Super Admin já existir, termina sem criar conta e sem
+alterar senha; se o e-mail pertencer a outra identidade, falha sem alteração.
+Não há criação de sessão durante o provisionamento.
+
+Para confirmar sem revelar dados pessoais ou credenciais, faça uma consulta
+administrativa somente leitura que conte identidades `SUPER_ADMIN` com estado
+`ATIVA`, habilitadas, sem Empresa/Filial e com credencial associada. Não selecione
+`senha_hash`, e-mail, tokens ou sessões. Em seguida, valide o login pelo fluxo HTTP
+normal. Se já existir Super Admin incompleto ou inacessível, não tente corrigir
+reexecutando o comando: ele é deliberadamente idempotente e não redefine senha.
+Use somente um procedimento corretivo separado, autorizado e auditado.
+
+Em produção, restrinja acesso ao terminal e à credencial de migração, confirme o
+banco de destino sem imprimir sua URL, mantenha backup e trilha operacional e
+execute o comando uma única vez por ambiente. O mecanismo não substitui os
+futuros fluxos cotidianos de convite, ativação, criação de administradores ou
+recuperação de senha.
+
 ## Verificação e validação do backend
 
 Em `backend/`:

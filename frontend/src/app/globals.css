@@ -112,7 +112,7 @@ a:focus-visible {
   transition: background-color 160ms ease, color 160ms ease;
 }
 
-.sidebar-item:not(:disabled):hover {
+a.sidebar-item:hover {
   background: var(--sidebar-hover);
   color: var(--sidebar-ink);
 }
@@ -124,9 +124,15 @@ a:focus-visible {
 }
 
 .sidebar-item-active {
-  background: var(--sidebar-hover);
+  background: var(--primary-soft);
   color: var(--sidebar-ink);
   font-weight: 650;
+  box-shadow: inset 3px 0 0 var(--brand-primary-strong);
+}
+
+a.sidebar-item.sidebar-item-active:hover {
+  background: var(--primary-soft);
+  color: var(--sidebar-ink);
 }
 
 .select-control {
