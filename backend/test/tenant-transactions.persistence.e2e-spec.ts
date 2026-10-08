@@ -1,3 +1,4 @@
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -199,7 +200,7 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
       const empresaId = await migrationClient.$transaction(
         async (transaction) => {
           const empresa = await transaction.empresa.create({
-            data: { status: 'ATIVA' },
+            data: { ...cadastroPersistidoParaTeste(), status: 'ATIVA' },
             select: { id: true },
           });
           await transaction.filial.create({

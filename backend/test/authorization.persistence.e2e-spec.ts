@@ -1,3 +1,4 @@
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -116,7 +117,9 @@ describe('autorização HTTP integrada a sessão, transação e RLS', () => {
       let filialId: string | null = null;
       let outraFilialId: string | null = null;
       if (perfil !== 'SUPER_ADMIN') {
-        const empresa = await transaction.empresa.create({ data: {} });
+        const empresa = await transaction.empresa.create({
+          data: { ...cadastroPersistidoParaTeste() },
+        });
         empresaId = empresa.id;
         const filial = await transaction.filial.create({
           data: {

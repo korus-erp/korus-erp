@@ -41,6 +41,9 @@ enum AtorAuditoriaTipo {
 }
 
 model Empresa {
+  razaoSocial String @map("razao_social")
+  nomeFantasia String @map("nome_fantasia")
+  cnpj String @unique @db.Char(14)
   id        String        @id @default(uuid()) @db.Uuid
   status    EmpresaStatus @default(ATIVA)
   filiais   Filial[]

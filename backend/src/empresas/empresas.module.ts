@@ -4,11 +4,22 @@ import { DatabaseModule } from '../database/database.module.js';
 import { CriarEmpresaService } from './application/criar-empresa.service.js';
 import { EmpresasRepository } from './domain/empresas.repository.js';
 import { PrismaEmpresasRepository } from './infrastructure/prisma-empresas.repository.js';
+import { AuthorizationModule } from '../authorization/authorization.module.js';
+import { AdministrarEmpresasService } from './application/administrar-empresas.service.js';
+import { EmpresasAdministrativasRepository } from './domain/empresas-administrativas.repository.js';
+import { PrismaEmpresasAdministrativasRepository } from './infrastructure/prisma-empresas-administrativas.repository.js';
+import { EmpresasAdministrativasController } from './empresas-administrativas.controller.js';
 
 @Module({
-  imports: [DatabaseModule, AuditModule],
+  imports: [DatabaseModule, AuditModule, AuthorizationModule],
+  controllers: [EmpresasAdministrativasController],
   providers: [
     CriarEmpresaService,
+    AdministrarEmpresasService,
+    {
+      provide: EmpresasAdministrativasRepository,
+      useClass: PrismaEmpresasAdministrativasRepository,
+    },
     { provide: EmpresasRepository, useClass: PrismaEmpresasRepository },
   ],
   exports: [CriarEmpresaService],

@@ -1116,6 +1116,9 @@ export type TransactionIsolationLevel =
   (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel];
 
 export const EmpresaScalarFieldEnum = {
+  razaoSocial: 'razaoSocial',
+  nomeFantasia: 'nomeFantasia',
+  cnpj: 'cnpj',
   id: 'id',
   status: 'status',
   createdAt: 'createdAt',

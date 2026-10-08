@@ -1,0 +1,641 @@
+import { Test } from '@nestjs/testing';
+import {
+  FastifyAdapter,
+  type NestFastifyApplication,
+} from '@nestjs/platform-fastify';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import {
+  PrismaClient,
+  type UsuarioPerfil,
+} from '../src/generated/prisma/client.js';
+import { AppModule } from '../src/app.module.js';
+import { DatabaseConfig } from '../src/database/database-config.js';
+import { AuthConfig } from '../src/auth/auth.config.js';
+import { configureAuthHttp } from '../src/auth/auth-http.js';
+import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
+import { GlobalTransactionExecutor } from '../src/database/transaction-executors.js';
+import { prismaTransactionOperation } from '../src/database/prisma-transaction-executors.js';
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
+import { CriarEmpresaService } from '../src/empresas/application/criar-empresa.service.js';
+
+const origin = 'http://localhost:3000';
+const cadastro = {
+  razaoSocial: 'Korus Teste Ltda',
+  nomeFantasia: 'Loja Centro',
+  cnpj: '11222333000181',
+  primeiraFilial: {
+    nome: 'Matriz',
+    cnpj: '11222333000181',
+    endereco: 'Rua privada da filial',
+    contato: 'contato-privado@test',
+  },
+};
+const campos = [
+  'cnpj',
+  'createdAt',
+  'id',
+  'nomeFantasia',
+  'razaoSocial',
+  'status',
+  'updatedAt',
+];
+
+describe('APIs administrativas de empresas em PostgreSQL real', () => {
+  let app: NestFastifyApplication;
+  let database: PrismaClient;
+  let pool: Pool;
+  let runtimePool: Pool;
+  let senhaHash: string;
+  beforeAll(async () => {
+    if (
+      !process.env.TEST_DATABASE_URL ||
+      !process.env.TEST_MIGRATION_DATABASE_URL
+    )
+      throw new Error('Banco descartável obrigatório.');
+    pool = new Pool({
+      connectionString: process.env.TEST_MIGRATION_DATABASE_URL,
+    });
+    runtimePool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    database = new PrismaClient({ adapter: new PrismaPg(pool) });
+    senhaHash = await criarHashDeSenha('senha-de-teste');
+    const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(DatabaseConfig)
+      .useValue({ url: process.env.TEST_DATABASE_URL })
+      .overrideProvider(AuthConfig)
+      .useValue(config)
+      .compile();
+    app = module.createNestApplication<NestFastifyApplication>(
+      new FastifyAdapter(),
+      { logger: false },
+    );
+    await configureAuthHttp(app, config);
+    await app.init();
+  });
+  beforeEach(async () => {
+    await database.$executeRaw`TRUNCATE TABLE public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
+  });
+  afterAll(async () => {
+    await app?.close();
+    await database?.$disconnect();
+    await pool?.end();
+    await runtimePool?.end();
+  });
+
+  async function session(perfil: UsuarioPerfil = 'SUPER_ADMIN') {
+    const user = await database.$transaction(async (tx) => {
+      let empresaId: string | null = null,
+        filialId: string | null = null;
+      if (perfil !== 'SUPER_ADMIN') {
+        const empresa = await tx.empresa.create({
+          data: cadastroPersistidoParaTeste(),
+        });
+        empresaId = empresa.id;
+        const filial = await tx.filial.create({
+          data: {
+            empresaId,
+            nome: 'Outra empresa',
+            cnpj: empresa.cnpj,
+            endereco: 'Privado',
+            contato: 'Privado',
+          },
+        });
+        filialId = perfil === 'OPERACIONAL' ? filial.id : null;
+      }
+      return tx.usuario.create({
+        data: {
+          nome: 'Ator',
+          email: `${randomUUID()}@test`,
+          perfil,
+          empresaId,
+          filialId,
+          estado: 'ATIVA',
+          habilitada: true,
+          credencial: { create: { senhaHash } },
+        },
+      });
+    });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      headers: { origin },
+      payload: { email: user.email, senha: 'senha-de-teste' },
+    });
+    expect(response.statusCode).toBe(200);
+    const cookie = response.cookies.find((c) => c.name === 'korus_session');
+    if (!cookie) throw new Error('Cookie de sessão obrigatório.');
+    return {
+      user,
+      headers: { origin, cookie: `korus_session=${cookie.value}` },
+    };
+  }
+  async function create(headers: Record<string, string>, payload = cadastro) {
+    return app.inject({
+      method: 'POST',
+      url: '/super-admin/empresas',
+      headers,
+      payload,
+    });
+  }
+
+  it('cria empresa, primeira filial e auditoria sem devolver cadastro de filial', async () => {
+    const { user, headers } = await session();
+    const response = await create(headers);
+    expect(response.statusCode).toBe(201);
+    expect(Object.keys(response.json()).sort()).toEqual(campos);
+    const empresa = response.json();
+    expect(
+      await database.filial.findMany({ where: { empresaId: empresa.id } }),
+    ).toEqual([expect.objectContaining({ cnpj: cadastro.cnpj, ativa: true })]);
+    const event = await database.eventoAuditoria.findFirstOrThrow();
+    expect(event).toMatchObject({
+      atorTipo: 'USUARIO',
+      atorUsuarioId: user.id,
+      entidadeId: empresa.id,
+      empresaId: empresa.id,
+      filialId: null,
+      acao: 'CRIAR_EMPRESA',
+      depois: { primeiraFilialCriada: true, cnpj: cadastro.cnpj },
+    });
+    expect(JSON.stringify(event)).not.toContain(
+      cadastro.primeiraFilial.contato,
+    );
+  });
+
+  it.each(['ADMINISTRADOR', 'OPERACIONAL'] as const)(
+    'rejeita todas as operações para %s e sessões ausentes',
+    async (perfil) => {
+      const { headers } = await session(perfil);
+      for (const method of ['GET', 'POST', 'PATCH'] as const) {
+        const url =
+          method === 'PATCH'
+            ? `/super-admin/empresas/${randomUUID()}`
+            : '/super-admin/empresas';
+        const payload = method === 'GET' ? undefined : cadastro;
+        expect(
+          (await app.inject({ method, url, headers, payload })).statusCode,
+        ).toBe(403);
+        expect(
+          (await app.inject({ method, url, headers: { origin }, payload }))
+            .statusCode,
+        ).toBe(401);
+      }
+      expect(
+        (
+          await app.inject({
+            method: 'GET',
+            url: `/super-admin/empresas/${randomUUID()}`,
+            headers,
+          })
+        ).statusCode,
+      ).toBe(403);
+      expect(await database.eventoAuditoria.count()).toBe(0);
+    },
+  );
+
+  it('aplica CSRF às novas mutações', async () => {
+    const { headers } = await session();
+    expect((await create({ cookie: headers.cookie })).statusCode).toBe(403);
+    expect(await database.empresa.count()).toBe(0);
+  });
+
+  it('aceita primeira filial com CNPJ próprio da mesma raiz e rejeita outra raiz', async () => {
+    const { headers } = await session();
+    expect(
+      (
+        await create(headers, {
+          ...cadastro,
+          primeiraFilial: {
+            ...cadastro.primeiraFilial,
+            cnpj: '00000000E08G12',
+          },
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await create(headers, {
+          ...cadastro,
+          primeiraFilial: {
+            ...cadastro.primeiraFilial,
+            cnpj: '11222333000262',
+          },
+        })
+      ).statusCode,
+    ).toBe(201);
+  });
+
+  it('consulta e lista apenas campos administrativos com busca literal, status e paginação', async () => {
+    const { headers } = await session();
+    const empresa = (await create(headers)).json();
+    await database.empresa.update({
+      where: { id: empresa.id },
+      data: { status: 'BLOQUEADA' },
+    });
+    const detail = await app.inject({
+      url: `/super-admin/empresas/${empresa.id}`,
+      headers,
+    });
+    expect(Object.keys(detail.json()).sort()).toEqual(campos);
+    const result = await app.inject({
+      url: '/super-admin/empresas?busca=loja&status=BLOQUEADA&limite=1&pagina=1',
+      headers,
+    });
+    expect(result.json()).toEqual({
+      itens: [detail.json()],
+      total: 1,
+      pagina: 1,
+      limite: 1,
+    });
+    expect(
+      (
+        await app.inject({
+          url: '/super-admin/empresas?pagina=2&limite=1',
+          headers,
+        })
+      ).json(),
+    ).toMatchObject({ itens: [], total: 1 });
+    expect(
+      (
+        await app.inject({ url: '/super-admin/empresas?busca=%25', headers })
+      ).json(),
+    ).toMatchObject({ itens: [], total: 0 });
+    expect(
+      (
+        await app.inject({
+          url: '/super-admin/empresas?cnpj=11.222.333%2F0001-81',
+          headers,
+        })
+      ).json(),
+    ).toMatchObject({ total: 1 });
+    expect(
+      (
+        await app.inject({
+          url: `/super-admin/empresas/${randomUUID()}`,
+          headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (await app.inject({ url: '/super-admin/empresas/invalido', headers }))
+        .statusCode,
+    ).toBe(400);
+  });
+
+  it('rejeita mass assignment sem alterar cadastro ou auditoria', async () => {
+    const { headers } = await session();
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/super-admin/empresas',
+          headers,
+          payload: { ...cadastro, empresa_id: randomUUID() },
+        })
+      ).statusCode,
+    ).toBe(400);
+    const empresa = (await create(headers)).json();
+    for (const payload of [
+      { status: 'BLOQUEADA' },
+      { primeiraFilial: cadastro.primeiraFilial },
+      { id: randomUUID() },
+      { cnpj: 123 },
+      {},
+    ]) {
+      expect(
+        (
+          await app.inject({
+            method: 'PATCH',
+            url: `/super-admin/empresas/${empresa.id}`,
+            headers,
+            payload,
+          })
+        ).statusCode,
+      ).toBe(400);
+    }
+    expect(await database.eventoAuditoria.count()).toBe(1);
+  });
+
+  it('edita nome e CNPJ da empresa com a unidade-matriz, preservando estado e autoria', async () => {
+    const { user, headers } = await session();
+    const empresa = (await create(headers)).json();
+    const response = await app.inject({
+      method: 'PATCH',
+      url: `/super-admin/empresas/${empresa.id}`,
+      headers,
+      payload: { nomeFantasia: ' Novo nome ', cnpj: '00000000E08G12' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      nomeFantasia: 'Novo nome',
+      razaoSocial: cadastro.razaoSocial,
+      cnpj: '00000000E08G12',
+      status: 'ATIVA',
+    });
+    expect((await database.filial.findFirstOrThrow()).cnpj).toBe(
+      '00000000E08G12',
+    );
+    expect(
+      await database.eventoAuditoria.findFirstOrThrow({
+        where: { acao: 'EDITAR_EMPRESA' },
+      }),
+    ).toMatchObject({
+      atorUsuarioId: user.id,
+      antes: { cnpj: cadastro.cnpj, nomeFantasia: cadastro.nomeFantasia },
+      depois: { cnpj: '00000000E08G12', nomeFantasia: 'Novo nome' },
+    });
+  });
+
+  it('preserva raiz quando existem filiais com CNPJ próprio', async () => {
+    const { headers } = await session();
+    const empresa = (await create(headers)).json();
+    await database.filial.create({
+      data: {
+        ...cadastro.primeiraFilial,
+        empresaId: empresa.id,
+        cnpj: '11222333000262',
+      },
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: `/super-admin/empresas/${empresa.id}`,
+          headers,
+          payload: { cnpj: '00000000E08G12' },
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: `/super-admin/empresas/${empresa.id}`,
+          headers,
+          payload: { cnpj: '11222333000343' },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await database.filial.findMany()).map((f) => f.cnpj).sort(),
+    ).toEqual(['11222333000262', '11222333000343']);
+  });
+
+  it('rejeita duplicidade concorrente e não deixa empresa sem filial', async () => {
+    const { headers } = await session();
+    const results = await Promise.all([create(headers), create(headers)]);
+    expect(results.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
+    expect(await database.empresa.count()).toBe(1);
+    expect(await database.filial.count()).toBe(1);
+    expect(await database.eventoAuditoria.count()).toBe(1);
+  });
+
+  it.each([true, false])(
+    'impede colisão cruzada entre os cadastros interno e administrativo (interno primeiro: %s)',
+    async (internoPrimeiro) => {
+      const { headers } = await session();
+      const interno = app.get(CriarEmpresaService);
+      const cadastroInterno = {
+        ...cadastro,
+        primeiraFilial: { ...cadastro.primeiraFilial, cnpj: '11222333000262' },
+      };
+      const cadastroAdministrativo = {
+        ...cadastro,
+        cnpj: '11222333000262',
+        primeiraFilial: { ...cadastro.primeiraFilial, cnpj: '11222333000343' },
+      };
+      if (internoPrimeiro) {
+        await interno.execute(cadastroInterno);
+        expect((await create(headers, cadastroAdministrativo)).statusCode).toBe(
+          409,
+        );
+      } else {
+        expect((await create(headers, cadastroAdministrativo)).statusCode).toBe(
+          201,
+        );
+        await expect(interno.execute(cadastroInterno)).rejects.toThrow();
+      }
+      expect(await database.empresa.count()).toBe(1);
+      expect(await database.filial.count()).toBe(1);
+      expect(await database.eventoAuditoria.count()).toBe(1);
+    },
+  );
+
+  it('serializa cadastros interno e administrativo concorrentes com colisão cruzada', async () => {
+    const { headers } = await session();
+    const [interno, administrativo] = await Promise.allSettled([
+      app.get(CriarEmpresaService).execute({
+        ...cadastro,
+        primeiraFilial: { ...cadastro.primeiraFilial, cnpj: '11222333000262' },
+      }),
+      create(headers, {
+        ...cadastro,
+        cnpj: '11222333000262',
+        primeiraFilial: { ...cadastro.primeiraFilial, cnpj: '11222333000343' },
+      }),
+    ]);
+    expect(administrativo.status).toBe('fulfilled');
+    if (administrativo.status !== 'fulfilled') throw administrativo.reason;
+    expect(administrativo.value.statusCode).toBe(
+      interno.status === 'fulfilled' ? 409 : 201,
+    );
+    expect(await database.empresa.count()).toBe(1);
+    expect(await database.filial.count()).toBe(1);
+    expect(await database.eventoAuditoria.count()).toBe(1);
+  });
+
+  it('falha real de auditoria reverte cadastro e edição conjunta de CNPJ', async () => {
+    const { headers } = await session();
+    const empresa = (await create(headers)).json();
+    await pool.query(
+      'REVOKE INSERT ON public.eventos_auditoria FROM korus_runtime',
+    );
+    try {
+      expect(
+        (
+          await create(headers, {
+            ...cadastro,
+            cnpj: '00000000E08G12',
+            primeiraFilial: {
+              ...cadastro.primeiraFilial,
+              cnpj: '00000000E08G12',
+            },
+          })
+        ).statusCode,
+      ).toBe(500);
+      expect(
+        (
+          await app.inject({
+            method: 'PATCH',
+            url: `/super-admin/empresas/${empresa.id}`,
+            headers,
+            payload: { cnpj: '00000000E08G12' },
+          })
+        ).statusCode,
+      ).toBe(500);
+    } finally {
+      await pool.query(
+        'GRANT INSERT ON public.eventos_auditoria TO korus_runtime',
+      );
+    }
+    expect(await database.empresa.count()).toBe(1);
+    expect((await database.empresa.findFirstOrThrow()).cnpj).toBe(
+      cadastro.cnpj,
+    );
+    expect((await database.filial.findFirstOrThrow()).cnpj).toBe(cadastro.cnpj);
+    expect(await database.eventoAuditoria.count()).toBe(1);
+  });
+
+  it('falha da primeira filial reverte empresa sem gerar auditoria órfã', async () => {
+    const { headers } = await session();
+    await pool.query(
+      `CREATE FUNCTION public.issue34_rejeitar_filial() RETURNS TRIGGER LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'falha controlada'; END $$; CREATE TRIGGER issue34_rejeitar_filial BEFORE INSERT ON public.filiais FOR EACH ROW EXECUTE FUNCTION public.issue34_rejeitar_filial();`,
+    );
+    try {
+      expect((await create(headers)).statusCode).toBe(500);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER issue34_rejeitar_filial ON public.filiais; DROP FUNCTION public.issue34_rejeitar_filial()',
+      );
+    }
+    expect(await database.empresa.count()).toBe(0);
+    expect(await database.eventoAuditoria.count()).toBe(0);
+  });
+
+  it('contexto administrativo não habilita leitura operacional nem persiste no pool', async () => {
+    const { user, headers } = await session();
+    await create(headers);
+    const executor = app.get(GlobalTransactionExecutor);
+    await executor.execute(
+      prismaTransactionOperation(async (tx) => {
+        await tx.$queryRaw`SELECT public.korus_admin_contexto(${user.id}::UUID)::TEXT`;
+        expect(await tx.filial.findMany()).toEqual([]);
+        expect(await tx.usuario.findMany()).toEqual([]);
+      }),
+    );
+    await executor.execute(
+      prismaTransactionOperation(async (tx) => {
+        const [row] = await tx.$queryRaw<
+          Array<{ access: string | null }>
+        >`SELECT NULLIF(current_setting('app.current_access', true), '') AS access`;
+        expect(row.access).toBeNull();
+      }),
+    );
+    await expect(
+      runtimePool.query(
+        'SELECT public.korus_admin_listar_empresas(NULL, NULL, NULL, 1, 20)',
+      ),
+    ).rejects.toMatchObject({ code: 'K0403' });
+  });
+
+  it('migração bloqueia cadastro antigo sem dados reais e não fabrica valores', async () => {
+    const { headers } = await session();
+    await create(headers);
+    const sql = readFileSync(
+      new URL(
+        '../prisma/migrations/20261007010000_empresas_cadastro_administrativo/migration.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    const precondition = sql.match(/DO \$\$[\s\S]*?END \$\$;/)?.[0];
+    if (!precondition)
+      throw new Error('Pré-condição obrigatória da migration ausente.');
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        'ALTER TABLE public.empresas ALTER COLUMN razao_social DROP NOT NULL',
+      );
+      await client.query('UPDATE public.empresas SET razao_social = NULL');
+      await expect(client.query(precondition)).rejects.toThrow(
+        'Preencha os dados cadastrais reais',
+      );
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+    expect((await database.empresa.findFirstOrThrow()).razaoSocial).toBe(
+      cadastro.razaoSocial,
+    );
+  });
+
+  it.each([
+    ['11222333000182', 'CNPJ empresarial existente inválido'],
+    ['00000000E08G12', 'Raiz de CNPJ incompatível'],
+  ])('migração rejeita backfill inconsistente: %s', async (cnpj, mensagem) => {
+    const { headers } = await session();
+    await create(headers);
+    const sql = readFileSync(
+      new URL(
+        '../prisma/migrations/20261007010000_empresas_cadastro_administrativo/migration.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    const precondition = sql.match(/DO \$\$[\s\S]*?END \$\$;/)?.[0];
+    if (!precondition) throw new Error('Pré-condição obrigatória ausente.');
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('UPDATE public.empresas SET cnpj = $1', [cnpj]);
+      await expect(client.query(precondition)).rejects.toThrow(mensagem);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+    expect((await database.empresa.findFirstOrThrow()).cnpj).toBe(
+      cadastro.cnpj,
+    );
+  });
+
+  it('migração rejeita coincidência com CNPJ de filial de outra empresa', async () => {
+    const { headers } = await session();
+    const empresaA = (
+      await create(headers, {
+        ...cadastro,
+        primeiraFilial: { ...cadastro.primeiraFilial, cnpj: '11222333000262' },
+      })
+    ).json();
+    const empresaB = (
+      await create(headers, {
+        ...cadastro,
+        cnpj: '11222333000343',
+        primeiraFilial: { ...cadastro.primeiraFilial, cnpj: '11222333000343' },
+      })
+    ).json();
+    expect(empresaA.id).toBeDefined();
+    const sql = readFileSync(
+      new URL(
+        '../prisma/migrations/20261007010000_empresas_cadastro_administrativo/migration.sql',
+        import.meta.url,
+      ),
+      'utf8',
+    );
+    const precondition = sql.match(/DO \$\$[\s\S]*?END \$\$;/)?.[0];
+    if (!precondition) throw new Error('Pré-condição obrigatória ausente.');
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('UPDATE public.empresas SET cnpj = $1 WHERE id = $2', [
+        '11222333000262',
+        empresaB.id,
+      ]);
+      await expect(client.query(precondition)).rejects.toThrow(
+        'CNPJ empresarial colide com filial de outra empresa',
+      );
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
+    expect(
+      (await database.empresa.findUniqueOrThrow({ where: { id: empresaB.id } }))
+        .cnpj,
+    ).toBe('11222333000343');
+  });
+});

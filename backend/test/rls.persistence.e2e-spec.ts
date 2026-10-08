@@ -1,3 +1,4 @@
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -72,7 +73,9 @@ describe('isolamento RLS dos dados de tenant', () => {
 
   async function criarEmpresaComFilial(sufixo: string) {
     return migrationClient.$transaction(async (transaction) => {
-      const empresa = await transaction.empresa.create({ data: {} });
+      const empresa = await transaction.empresa.create({
+        data: { ...cadastroPersistidoParaTeste() },
+      });
       const filial = await transaction.filial.create({
         data: {
           empresaId: empresa.id,
@@ -407,7 +410,7 @@ describe('isolamento RLS dos dados de tenant', () => {
           trustedEmpresaId(tenantA.empresa.id),
           prismaTransactionOperation((transaction) =>
             transaction.empresa.create({
-              data: { id: randomUUID() },
+              data: { ...cadastroPersistidoParaTeste(), id: randomUUID() },
             }),
           ),
         ),

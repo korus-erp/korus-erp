@@ -1,3 +1,4 @@
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -112,7 +113,9 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       let filialId: string | null = null;
       let outraFilialId: string | null = null;
       if (perfil !== 'SUPER_ADMIN') {
-        const empresa = await tx.empresa.create({ data: {} });
+        const empresa = await tx.empresa.create({
+          data: { ...cadastroPersistidoParaTeste() },
+        });
         empresaId = empresa.id;
         const filial = await tx.filial.create({
           data: {

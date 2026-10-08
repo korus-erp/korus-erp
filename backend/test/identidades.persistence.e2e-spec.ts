@@ -1,3 +1,4 @@
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { Pool } from 'pg';
@@ -31,7 +32,9 @@ describe('persistencia de identidades, credenciais e vinculos', () => {
 
   async function criarEmpresaComFilial(nome: string) {
     return database.$transaction(async (transaction) => {
-      const empresa = await transaction.empresa.create({ data: {} });
+      const empresa = await transaction.empresa.create({
+        data: { ...cadastroPersistidoParaTeste() },
+      });
       const filial = await transaction.filial.create({
         data: {
           empresaId: empresa.id,

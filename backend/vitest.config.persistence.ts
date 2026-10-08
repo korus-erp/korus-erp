@@ -8,6 +8,7 @@ export default defineConfig({
     root: './',
     fileParallelism: false,
     include: [
+      'test/empresas-administrativas.persistence.e2e-spec.ts',
       'test/audit.persistence.e2e-spec.ts',
       'test/authorization.persistence.e2e-spec.ts',
       'test/auth.persistence.e2e-spec.ts',

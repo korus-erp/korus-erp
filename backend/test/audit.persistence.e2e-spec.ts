@@ -1,3 +1,4 @@
+import { cadastroEmpresaParaTeste } from './empresa-cadastro.fixture.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -88,7 +89,10 @@ describe('auditoria transacional em PostgreSQL real', () => {
   }
 
   function create(cnpj = filial.cnpj) {
-    return service.execute({ primeiraFilial: { ...filial, cnpj } });
+    return service.execute({
+      ...cadastroEmpresaParaTeste(cnpj),
+      primeiraFilial: { ...filial, cnpj },
+    });
   }
 
   it('persiste evento com ator técnico, identificador, horário, contexto e alterações junto à criação', async () => {
@@ -120,7 +124,8 @@ describe('auditoria transacional em PostgreSQL real', () => {
     expect(await database.sessao.count()).toBe(0);
     // No individual branch registration data in administrative audit.
     expect(JSON.stringify(events)).not.toContain(filial.contato);
-    expect(JSON.stringify(events)).not.toContain(filial.cnpj);
+    // Company CNPJ is administrative, even when shared with the matrix branch.
+    expect(events[0].depois).toMatchObject({ cnpj: filial.cnpj });
   });
 
   it('falha real da auditoria provoca rollback da empresa e da filial', async () => {
@@ -150,7 +155,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
   it('reverte evento já inserido se uma mutação subsequente falhar', async () => {
     await expect(
       repository.transaction(async (tx) => {
-        const empresa = await tx.criarEmpresa();
+        const empresa = await tx.criarEmpresa(cadastroEmpresaParaTeste());
         await tx.criarFilial(empresa.id, {
           ...filial,
           cnpj: Cnpj.from(filial.cnpj),
@@ -170,7 +175,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
   it('falha de constraint diferida no commit também reverte o evento', async () => {
     await expect(
       repository.transaction(async (tx) => {
-        const empresa = await tx.criarEmpresa();
+        const empresa = await tx.criarEmpresa(cadastroEmpresaParaTeste());
         await tx.auditoria.append(event(empresa.id));
       }),
     ).rejects.toThrow(/empresa deve possuir ao menos uma filial ativa/);
@@ -229,7 +234,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
 
   it('remove segredos aninhados antes da gravação e preserva campos relevantes', async () => {
     await repository.transaction(async (tx) => {
-      const empresa = await tx.criarEmpresa();
+      const empresa = await tx.criarEmpresa(cadastroEmpresaParaTeste());
       await tx.criarFilial(empresa.id, {
         ...filial,
         cnpj: Cnpj.from(filial.cnpj),

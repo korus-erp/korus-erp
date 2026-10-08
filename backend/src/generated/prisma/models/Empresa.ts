@@ -25,6 +25,9 @@ export type AggregateEmpresa = {
 };
 
 export type EmpresaMinAggregateOutputType = {
+  razaoSocial: string | null;
+  nomeFantasia: string | null;
+  cnpj: string | null;
   id: string | null;
   status: $Enums.EmpresaStatus | null;
   createdAt: Date | null;
@@ -32,6 +35,9 @@ export type EmpresaMinAggregateOutputType = {
 };
 
 export type EmpresaMaxAggregateOutputType = {
+  razaoSocial: string | null;
+  nomeFantasia: string | null;
+  cnpj: string | null;
   id: string | null;
   status: $Enums.EmpresaStatus | null;
   createdAt: Date | null;
@@ -39,6 +45,9 @@ export type EmpresaMaxAggregateOutputType = {
 };
 
 export type EmpresaCountAggregateOutputType = {
+  razaoSocial: number;
+  nomeFantasia: number;
+  cnpj: number;
   id: number;
   status: number;
   createdAt: number;
@@ -47,6 +56,9 @@ export type EmpresaCountAggregateOutputType = {
 };
 
 export type EmpresaMinAggregateInputType = {
+  razaoSocial?: true;
+  nomeFantasia?: true;
+  cnpj?: true;
   id?: true;
   status?: true;
   createdAt?: true;
@@ -54,6 +66,9 @@ export type EmpresaMinAggregateInputType = {
 };
 
 export type EmpresaMaxAggregateInputType = {
+  razaoSocial?: true;
+  nomeFantasia?: true;
+  cnpj?: true;
   id?: true;
   status?: true;
   createdAt?: true;
@@ -61,6 +76,9 @@ export type EmpresaMaxAggregateInputType = {
 };
 
 export type EmpresaCountAggregateInputType = {
+  razaoSocial?: true;
+  nomeFantasia?: true;
+  cnpj?: true;
   id?: true;
   status?: true;
   createdAt?: true;
@@ -148,6 +166,9 @@ export type EmpresaGroupByArgs<
 };
 
 export type EmpresaGroupByOutputType = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id: string;
   status: $Enums.EmpresaStatus;
   createdAt: Date;
@@ -174,6 +195,9 @@ export type EmpresaWhereInput = {
   AND?: Prisma.EmpresaWhereInput | Prisma.EmpresaWhereInput[];
   OR?: Prisma.EmpresaWhereInput[];
   NOT?: Prisma.EmpresaWhereInput | Prisma.EmpresaWhereInput[];
+  razaoSocial?: Prisma.StringFilter<'Empresa'> | string;
+  nomeFantasia?: Prisma.StringFilter<'Empresa'> | string;
+  cnpj?: Prisma.StringFilter<'Empresa'> | string;
   id?: Prisma.UuidFilter<'Empresa'> | string;
   status?: Prisma.EnumEmpresaStatusFilter<'Empresa'> | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
@@ -184,6 +208,9 @@ export type EmpresaWhereInput = {
 };
 
 export type EmpresaOrderByWithRelationInput = {
+  razaoSocial?: Prisma.SortOrder;
+  nomeFantasia?: Prisma.SortOrder;
+  cnpj?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
@@ -195,10 +222,13 @@ export type EmpresaOrderByWithRelationInput = {
 
 export type EmpresaWhereUniqueInput = Prisma.AtLeast<
   {
+    cnpj?: string;
     id?: string;
     AND?: Prisma.EmpresaWhereInput | Prisma.EmpresaWhereInput[];
     OR?: Prisma.EmpresaWhereInput[];
     NOT?: Prisma.EmpresaWhereInput | Prisma.EmpresaWhereInput[];
+    razaoSocial?: Prisma.StringFilter<'Empresa'> | string;
+    nomeFantasia?: Prisma.StringFilter<'Empresa'> | string;
     status?: Prisma.EnumEmpresaStatusFilter<'Empresa'> | $Enums.EmpresaStatus;
     createdAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
@@ -206,10 +236,13 @@ export type EmpresaWhereUniqueInput = Prisma.AtLeast<
     usuarios?: Prisma.UsuarioListRelationFilter;
     eventosAuditoria?: Prisma.EventoAuditoriaListRelationFilter;
   },
-  'id'
+  'id' | 'cnpj'
 >;
 
 export type EmpresaOrderByWithAggregationInput = {
+  razaoSocial?: Prisma.SortOrder;
+  nomeFantasia?: Prisma.SortOrder;
+  cnpj?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
@@ -227,6 +260,9 @@ export type EmpresaScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.EmpresaScalarWhereWithAggregatesInput
     | Prisma.EmpresaScalarWhereWithAggregatesInput[];
+  razaoSocial?: Prisma.StringWithAggregatesFilter<'Empresa'> | string;
+  nomeFantasia?: Prisma.StringWithAggregatesFilter<'Empresa'> | string;
+  cnpj?: Prisma.StringWithAggregatesFilter<'Empresa'> | string;
   id?: Prisma.UuidWithAggregatesFilter<'Empresa'> | string;
   status?:
     | Prisma.EnumEmpresaStatusWithAggregatesFilter<'Empresa'>
@@ -236,6 +272,9 @@ export type EmpresaScalarWhereWithAggregatesInput = {
 };
 
 export type EmpresaCreateInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id?: string;
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
@@ -246,6 +285,9 @@ export type EmpresaCreateInput = {
 };
 
 export type EmpresaUncheckedCreateInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id?: string;
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
@@ -256,6 +298,9 @@ export type EmpresaUncheckedCreateInput = {
 };
 
 export type EmpresaUpdateInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -267,6 +312,9 @@ export type EmpresaUpdateInput = {
 };
 
 export type EmpresaUncheckedUpdateInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -278,6 +326,9 @@ export type EmpresaUncheckedUpdateInput = {
 };
 
 export type EmpresaCreateManyInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id?: string;
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
@@ -285,6 +336,9 @@ export type EmpresaCreateManyInput = {
 };
 
 export type EmpresaUpdateManyMutationInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -293,6 +347,9 @@ export type EmpresaUpdateManyMutationInput = {
 };
 
 export type EmpresaUncheckedUpdateManyInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -301,6 +358,9 @@ export type EmpresaUncheckedUpdateManyInput = {
 };
 
 export type EmpresaCountOrderByAggregateInput = {
+  razaoSocial?: Prisma.SortOrder;
+  nomeFantasia?: Prisma.SortOrder;
+  cnpj?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
@@ -308,6 +368,9 @@ export type EmpresaCountOrderByAggregateInput = {
 };
 
 export type EmpresaMaxOrderByAggregateInput = {
+  razaoSocial?: Prisma.SortOrder;
+  nomeFantasia?: Prisma.SortOrder;
+  cnpj?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
@@ -315,6 +378,9 @@ export type EmpresaMaxOrderByAggregateInput = {
 };
 
 export type EmpresaMinOrderByAggregateInput = {
+  razaoSocial?: Prisma.SortOrder;
+  nomeFantasia?: Prisma.SortOrder;
+  cnpj?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   status?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
@@ -426,6 +492,9 @@ export type EmpresaUpdateOneWithoutEventosAuditoriaNestedInput = {
 };
 
 export type EmpresaCreateWithoutFiliaisInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id?: string;
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
@@ -435,6 +504,9 @@ export type EmpresaCreateWithoutFiliaisInput = {
 };
 
 export type EmpresaUncheckedCreateWithoutFiliaisInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id?: string;
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
@@ -472,6 +544,9 @@ export type EmpresaUpdateToOneWithWhereWithoutFiliaisInput = {
 };
 
 export type EmpresaUpdateWithoutFiliaisInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -482,6 +557,9 @@ export type EmpresaUpdateWithoutFiliaisInput = {
 };
 
 export type EmpresaUncheckedUpdateWithoutFiliaisInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -492,6 +570,9 @@ export type EmpresaUncheckedUpdateWithoutFiliaisInput = {
 };
 
 export type EmpresaCreateWithoutUsuariosInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id?: string;
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
@@ -501,6 +582,9 @@ export type EmpresaCreateWithoutUsuariosInput = {
 };
 
 export type EmpresaUncheckedCreateWithoutUsuariosInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id?: string;
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
@@ -538,6 +622,9 @@ export type EmpresaUpdateToOneWithWhereWithoutUsuariosInput = {
 };
 
 export type EmpresaUpdateWithoutUsuariosInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -548,6 +635,9 @@ export type EmpresaUpdateWithoutUsuariosInput = {
 };
 
 export type EmpresaUncheckedUpdateWithoutUsuariosInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -558,6 +648,9 @@ export type EmpresaUncheckedUpdateWithoutUsuariosInput = {
 };
 
 export type EmpresaCreateWithoutEventosAuditoriaInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id?: string;
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
@@ -567,6 +660,9 @@ export type EmpresaCreateWithoutEventosAuditoriaInput = {
 };
 
 export type EmpresaUncheckedCreateWithoutEventosAuditoriaInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   id?: string;
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
@@ -604,6 +700,9 @@ export type EmpresaUpdateToOneWithWhereWithoutEventosAuditoriaInput = {
 };
 
 export type EmpresaUpdateWithoutEventosAuditoriaInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -614,6 +713,9 @@ export type EmpresaUpdateWithoutEventosAuditoriaInput = {
 };
 
 export type EmpresaUncheckedUpdateWithoutEventosAuditoriaInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   status?:
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
@@ -690,6 +792,9 @@ export type EmpresaSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    razaoSocial?: boolean;
+    nomeFantasia?: boolean;
+    cnpj?: boolean;
     id?: boolean;
     status?: boolean;
     createdAt?: boolean;
@@ -707,6 +812,9 @@ export type EmpresaSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    razaoSocial?: boolean;
+    nomeFantasia?: boolean;
+    cnpj?: boolean;
     id?: boolean;
     status?: boolean;
     createdAt?: boolean;
@@ -720,6 +828,9 @@ export type EmpresaSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    razaoSocial?: boolean;
+    nomeFantasia?: boolean;
+    cnpj?: boolean;
     id?: boolean;
     status?: boolean;
     createdAt?: boolean;
@@ -729,6 +840,9 @@ export type EmpresaSelectUpdateManyAndReturn<
 >;
 
 export type EmpresaSelectScalar = {
+  razaoSocial?: boolean;
+  nomeFantasia?: boolean;
+  cnpj?: boolean;
   id?: boolean;
   status?: boolean;
   createdAt?: boolean;
@@ -739,7 +853,13 @@ export type EmpresaOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-  'id' | 'status' | 'createdAt' | 'updatedAt',
+  | 'razaoSocial'
+  | 'nomeFantasia'
+  | 'cnpj'
+  | 'id'
+  | 'status'
+  | 'createdAt'
+  | 'updatedAt',
   ExtArgs['result']['empresa']
 >;
 export type EmpresaInclude<
@@ -772,6 +892,9 @@ export type $EmpresaPayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      razaoSocial: string;
+      nomeFantasia: string;
+      cnpj: string;
       id: string;
       status: $Enums.EmpresaStatus;
       createdAt: Date;
@@ -920,8 +1043,8 @@ export interface EmpresaDelegate<
    * // Get first 10 Empresas
    * const empresas = await prisma.empresa.findMany({ take: 10 })
    *
-   * // Only select the `id`
-   * const empresaWithIdOnly = await prisma.empresa.findMany({ select: { id: true } })
+   * // Only select the `razaoSocial`
+   * const empresaWithRazaoSocialOnly = await prisma.empresa.findMany({ select: { razaoSocial: true } })
    *
    */
   findMany<T extends EmpresaFindManyArgs>(
@@ -988,9 +1111,9 @@ export interface EmpresaDelegate<
    *   ]
    * })
    *
-   * // Create many Empresas and only return the `id`
-   * const empresaWithIdOnly = await prisma.empresa.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many Empresas and only return the `razaoSocial`
+   * const empresaWithRazaoSocialOnly = await prisma.empresa.createManyAndReturn({
+   *   select: { razaoSocial: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -1116,9 +1239,9 @@ export interface EmpresaDelegate<
    *   ]
    * })
    *
-   * // Update zero or more Empresas and only return the `id`
-   * const empresaWithIdOnly = await prisma.empresa.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more Empresas and only return the `razaoSocial`
+   * const empresaWithRazaoSocialOnly = await prisma.empresa.updateManyAndReturn({
+   *   select: { razaoSocial: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -1395,6 +1518,9 @@ export interface Prisma__EmpresaClient<
  * Fields of the Empresa model
  */
 export interface EmpresaFieldRefs {
+  readonly razaoSocial: Prisma.FieldRef<'Empresa', 'String'>;
+  readonly nomeFantasia: Prisma.FieldRef<'Empresa', 'String'>;
+  readonly cnpj: Prisma.FieldRef<'Empresa', 'String'>;
   readonly id: Prisma.FieldRef<'Empresa', 'String'>;
   readonly status: Prisma.FieldRef<'Empresa', 'EmpresaStatus'>;
   readonly createdAt: Prisma.FieldRef<'Empresa', 'DateTime'>;
