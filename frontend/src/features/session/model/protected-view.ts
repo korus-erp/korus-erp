@@ -1,7 +1,17 @@
 import { createElement, type ComponentType, type ReactNode } from "react";
-import { resolveAccess, type Ambiente, type SessionResult } from "./session.ts";
+import {
+  resolveAccess,
+  type Ambiente,
+  type IdentidadeAutenticada,
+  type SessionResult,
+} from "./session.ts";
 
-type Shell = ComponentType<{ children: ReactNode }>;
+type ShellProps = {
+  children: ReactNode;
+  identity: IdentidadeAutenticada;
+};
+
+type Shell = ComponentType<ShellProps>;
 
 export async function protectedView(
   session: Promise<SessionResult>,
@@ -14,12 +24,22 @@ export async function protectedView(
   | { status: "denied" }
   | { status: "unavailable" }
 > {
-  const access = resolveAccess(await session, ambiente);
+  const sessionResult = await session;
+  const access = resolveAccess(sessionResult, ambiente);
   if (access === "login") return { status: "login" };
   if (access === "denied") return { status: "denied" };
   if (access === "unavailable") return { status: "unavailable" };
+  if (sessionResult.status !== "authenticated") {
+    return { status: "unavailable" };
+  }
   return {
     status: "allowed",
-    content: shell ? createElement(shell, null, children) : children,
+    content: shell
+      ? createElement(
+          shell,
+          { identity: sessionResult.identity } as ShellProps,
+          children,
+        )
+      : children,
   };
 }

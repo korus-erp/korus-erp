@@ -1,0 +1,317 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
+import type { BrandConfig } from "@/config/brand";
+import {
+  isNavigationItemActive,
+  type ApplicationNavigationItem,
+} from "./navigation";
+
+type ApplicationShellProps = {
+  activeNavigationHref?: string;
+  brand: BrandConfig;
+  children: ReactNode;
+  contextLabel: string;
+  contextStatus?: string;
+  headerTitle: string;
+  navigationLabel: string;
+  navigationItems: readonly ApplicationNavigationItem[];
+  profileInitials: string;
+  profileLabel: string;
+};
+
+function SidebarItem({
+  label,
+  icon,
+  href,
+  collapsed,
+  pathname,
+  onNavigate,
+}: ApplicationNavigationItem & {
+  collapsed: boolean;
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const active = isNavigationItemActive(pathname, href);
+  const itemClassName = `sidebar-item ${
+    collapsed ? "sidebar-item-collapsed" : ""
+  } ${active ? "sidebar-item-active" : ""}`;
+  const content = (
+    <>
+      <Icon name={icon} className="h-[1.125rem] w-[1.125rem] shrink-0" />
+      <span className={collapsed ? "sr-only" : "flex-1"}>
+        {label}{collapsed && !href ? " — Em breve" : ""}
+      </span>
+      {!href && !collapsed && (
+        <span className="rounded-full bg-sidebar-hover px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sidebar-muted">
+          Em breve
+        </span>
+      )}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        aria-current={active ? "page" : undefined}
+        className={itemClassName}
+        href={href}
+        onClick={onNavigate}
+        title={collapsed ? label : undefined}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <span
+      className={`${itemClassName} cursor-not-allowed opacity-55`}
+      title={collapsed ? `${label} — Em breve` : undefined}
+    >
+      {content}
+    </span>
+  );
+}
+
+function ApplicationSidebar({
+  activePathname,
+  brand,
+  collapsed = false,
+  contextLabel,
+  navigationLabel,
+  navigationItems,
+  onNavigate,
+  onToggle,
+}: {
+  activePathname?: string;
+  brand: BrandConfig;
+  collapsed?: boolean;
+  contextLabel: string;
+  navigationLabel: string;
+  navigationItems: readonly ApplicationNavigationItem[];
+  onNavigate?: () => void;
+  onToggle?: () => void;
+}) {
+  const pathname = usePathname();
+  const navigationPathname = activePathname ?? pathname;
+
+  return (
+    <aside className="relative flex h-full w-full flex-col bg-sidebar text-sidebar-ink">
+      <div
+        className={`flex h-16 shrink-0 items-center border-b border-sidebar-line ${
+          collapsed ? "justify-center px-2" : "px-4"
+        }`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink text-sm font-black text-white shadow-logo">
+            {brand.shortName}
+          </span>
+          {!collapsed && (
+            <div className="min-w-0">
+              <p className="truncate text-base font-bold tracking-tight">
+                {brand.name}
+              </p>
+              <p className="truncate text-[11px] text-sidebar-muted">
+                {contextLabel}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {onToggle && (
+          <Button
+            aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
+            className="absolute -right-3 top-[1.125rem] hidden h-7 w-7 rounded-full border-sidebar-line bg-surface text-sidebar-muted shadow-sm hover:bg-subtle hover:text-sidebar-ink lg:inline-flex"
+            onClick={onToggle}
+            size="icon"
+            title={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
+            variant="secondary"
+          >
+            <Icon
+              name="chevron"
+              className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                collapsed ? "" : "rotate-180"
+              }`}
+            />
+          </Button>
+        )}
+      </div>
+
+      <nav
+        aria-label={navigationLabel}
+        className={`flex-1 overflow-x-hidden overflow-y-auto py-6 ${collapsed ? "px-2" : "px-3"}`}
+      >
+        <ul className="space-y-1">
+          {navigationItems.map((item) => (
+            <li key={item.label}>
+              <SidebarItem
+                {...item}
+                collapsed={collapsed}
+                onNavigate={onNavigate}
+                pathname={navigationPathname}
+              />
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </aside>
+  );
+}
+
+function ApplicationHeader({
+  contextStatus,
+  headerTitle,
+  onOpenMenu,
+  profileInitials,
+  profileLabel,
+}: Pick<
+  ApplicationShellProps,
+  "contextStatus" | "headerTitle" | "profileInitials" | "profileLabel"
+> & { onOpenMenu: () => void }) {
+  return (
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
+      <div className="flex min-w-0 items-center gap-3">
+        <Button
+          aria-label="Abrir menu principal"
+          className="lg:hidden"
+          onClick={onOpenMenu}
+          size="icon"
+          variant="secondary"
+        >
+          <Icon name="menu" />
+        </Button>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-ink sm:text-base">
+            {headerTitle}
+          </p>
+          {contextStatus && (
+            <p className="truncate text-xs text-muted">{contextStatus}</p>
+          )}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="hidden text-right sm:block">
+          <p className="text-xs text-muted">Perfil</p>
+          <p className="text-sm font-semibold text-ink">{profileLabel}</p>
+        </div>
+        <span
+          aria-hidden="true"
+          className="grid h-9 w-9 place-items-center rounded-full border border-line bg-subtle text-[11px] font-bold text-ink"
+        >
+          {profileInitials}
+        </span>
+        <Button
+          className="disabled:hover:bg-transparent"
+          disabled
+          size="sm"
+          title="Saída indisponível nesta etapa"
+          variant="ghost"
+        >
+          Sair
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+export function ApplicationShell({
+  activeNavigationHref,
+  brand,
+  children,
+  contextLabel,
+  contextStatus,
+  headerTitle,
+  navigationLabel,
+  navigationItems,
+  profileInitials,
+  profileLabel,
+}: ApplicationShellProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const themeStyle = {
+    "--brand-primary": brand.colors.primary,
+    "--brand-primary-strong": brand.colors.primaryStrong,
+    "--brand-secondary": brand.colors.secondary,
+    "--brand-success": brand.colors.success,
+    "--brand-warning": brand.colors.warning,
+    "--brand-danger": brand.colors.danger,
+    "--brand-font-sans": brand.typography.sans,
+    "--brand-radius-card": brand.radius.card,
+    "--brand-radius-control": brand.radius.control,
+  } as CSSProperties;
+
+  const sidebar = (mobile = false) => (
+    <ApplicationSidebar
+      activePathname={activeNavigationHref}
+      brand={brand}
+      collapsed={mobile ? false : sidebarCollapsed}
+      contextLabel={contextLabel}
+      navigationLabel={navigationLabel}
+      navigationItems={navigationItems}
+      onNavigate={mobile ? () => setMenuOpen(false) : undefined}
+      onToggle={mobile ? undefined : () => setSidebarCollapsed((collapsed) => !collapsed)}
+    />
+  );
+
+  return (
+    <div
+      className="min-h-screen bg-surface text-ink"
+      data-application-shell="true"
+      style={themeStyle}
+    >
+      <div
+        className={`fixed inset-y-0 left-0 z-40 hidden border-r border-sidebar-line bg-sidebar transition-[width] duration-200 ease-out lg:block ${
+          sidebarCollapsed ? "w-16" : "w-60"
+        }`}
+      >
+        {sidebar()}
+      </div>
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            aria-label="Fechar menu principal"
+            className="absolute inset-0 cursor-pointer bg-overlay"
+            onClick={() => setMenuOpen(false)}
+            type="button"
+          />
+          <div className="relative h-full w-60 border-r border-sidebar-line bg-sidebar shadow-xl">
+            {sidebar(true)}
+            <Button
+              aria-label="Fechar menu principal"
+              className="absolute right-3 top-3 h-8 w-8 border-sidebar-line bg-surface text-ink"
+              onClick={() => setMenuOpen(false)}
+              size="icon"
+              variant="secondary"
+            >
+              <Icon name="x" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div
+        className={`min-w-0 transition-[padding] duration-200 ease-out ${
+          sidebarCollapsed ? "lg:pl-16" : "lg:pl-60"
+        }`}
+      >
+        <ApplicationHeader
+          contextStatus={contextStatus}
+          headerTitle={headerTitle}
+          onOpenMenu={() => setMenuOpen(true)}
+          profileInitials={profileInitials}
+          profileLabel={profileLabel}
+        />
+        <main className="mx-auto min-h-[calc(100dvh-4rem)] w-full max-w-[96rem] bg-surface px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

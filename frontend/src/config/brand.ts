@@ -19,7 +19,7 @@ export type BrandConfig = {
   };
 };
 
-export const korusAdminBrand: BrandConfig = {
+export const korusBrand: BrandConfig = {
   name: "Korus",
   shortName: "K",
   colors: {
@@ -39,3 +39,5 @@ export const korusAdminBrand: BrandConfig = {
     control: "0.75rem",
   },
 };
+
+export const korusAdminBrand = korusBrand;

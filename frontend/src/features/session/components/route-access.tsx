@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ComponentType, ReactNode } from "react";
 import { protectedView } from "../model/protected-view";
-import type { Ambiente } from "../model/session";
+import type { Ambiente, IdentidadeAutenticada } from "../model/session";
 import { getServerSession } from "../services/server-session";
 
 export async function RouteAccess({
@@ -11,7 +11,10 @@ export async function RouteAccess({
 }: {
   ambiente: Ambiente;
   children: ReactNode;
-  shell?: ComponentType<{ children: ReactNode }>;
+  shell?: ComponentType<{
+    children: ReactNode;
+    identity: IdentidadeAutenticada;
+  }>;
 }) {
   const view = await protectedView(getServerSession(), ambiente, children, shell);
   if (view.status === "login") redirect("/login");

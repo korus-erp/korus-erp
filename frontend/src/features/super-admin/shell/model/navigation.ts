@@ -1,10 +1,10 @@
-import type { IconName } from "@/components/ui/icons";
+import {
+  isNavigationItemActive,
+  type ApplicationNavigationItem,
+} from "../../../../components/application-shell/navigation.ts";
 
-export type NavigationItem = {
-  label: string;
-  icon: IconName;
-  href?: string;
-};
+export type NavigationItem = ApplicationNavigationItem;
+export { isNavigationItemActive };
 
 export const navigationItems: readonly NavigationItem[] = [
   { label: "Dashboard", icon: "dashboard", href: "/admin/dashboard" },
@@ -12,7 +12,3 @@ export const navigationItems: readonly NavigationItem[] = [
   { label: "Usuários", icon: "users" },
   { label: "Auditoria", icon: "audit" },
 ];
-
-export function isNavigationItemActive(pathname: string, href?: string): boolean {
-  return !!href && (pathname === href || pathname.startsWith(`${href}/`));
-}

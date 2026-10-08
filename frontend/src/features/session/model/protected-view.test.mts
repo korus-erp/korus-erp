@@ -16,8 +16,32 @@ function identity(perfil: "ADMINISTRADOR" | "OPERACIONAL"): IdentidadeAutenticad
   };
 }
 
-function Shell({ children }: { children: ReactNode }) {
-  return createElement("nav", { "data-shell": "administrativo" }, children);
+function Shell({
+  children,
+  identity,
+}: {
+  children: ReactNode;
+  identity: IdentidadeAutenticada;
+}) {
+  return createElement(
+    "nav",
+    { "data-shell": "administrativo", "data-profile": identity.perfil },
+    children,
+  );
+}
+
+function EmpresaShell({
+  children,
+  identity,
+}: {
+  children: ReactNode;
+  identity: IdentidadeAutenticada;
+}) {
+  return createElement(
+    "nav",
+    { "data-shell": "empresa", "data-profile": identity.perfil },
+    children,
+  );
 }
 
 const restricted = createElement("p", null, "Conteúdo restrito");
@@ -31,6 +55,7 @@ test("SUPER_ADMIN recebe shell e conteúdo administrativo", async () => {
   if (result.status !== "allowed") return;
   const html = renderToStaticMarkup(result.content);
   assert.match(html, /data-shell="administrativo"/);
+  assert.match(html, /data-profile="SUPER_ADMIN"/);
   assert.match(html, /Conteúdo restrito/);
 });
 
@@ -84,15 +109,18 @@ test("o ambiente da empresa preserva os dois perfis e nega SUPER_ADMIN", async (
   for (const perfil of ["ADMINISTRADOR", "OPERACIONAL"] as const) {
     const result = await protectedView(
       Promise.resolve({ status: "authenticated", identity: identity(perfil) }),
-      "empresa", restricted,
+      "empresa", restricted, EmpresaShell,
     );
     assert.equal(result.status, "allowed");
     if (result.status === "allowed") {
+      const html = renderToStaticMarkup(result.content);
+      assert.match(html, /data-shell="empresa"/);
+      assert.match(html, new RegExp(`data-profile="${perfil}"`));
       assert.match(renderToStaticMarkup(result.content), /Conteúdo restrito/);
     }
   }
   assert.deepEqual(await protectedView(
     Promise.resolve({ status: "authenticated", identity: superAdmin }),
-    "empresa", restricted,
+    "empresa", restricted, EmpresaShell,
   ), { status: "denied" });
 });
