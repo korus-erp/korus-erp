@@ -25,7 +25,7 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="min-h-screen bg-app-bg text-ink"
+      className="min-h-screen bg-surface text-ink"
       data-admin-theme="korus"
       style={themeStyle}
     >
@@ -69,7 +69,7 @@ export function SuperAdminShell({ children }: { children: ReactNode }) {
         }`}
       >
         <Header onOpenMenu={() => setMenuOpen(true)} />
-        <main className="mx-auto w-full max-w-[96rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+        <main className="mx-auto min-h-[calc(100dvh-4rem)] w-full max-w-[96rem] bg-surface px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
           {children}
         </main>
       </div>
