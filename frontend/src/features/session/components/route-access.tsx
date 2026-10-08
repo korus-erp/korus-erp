@@ -18,6 +18,7 @@ export async function RouteAccess({
 }) {
   const view = await protectedView(getServerSession(), ambiente, children, shell);
   if (view.status === "login") redirect("/login");
+  if (view.status === "redirect") redirect(view.destination);
   if (view.status === "unavailable") {
     return (
       <section role="alert" className="p-8">

@@ -1,6 +1,28 @@
 import { isIdentidadeAutenticada, type SessionResult } from "../model/session.ts";
+import { isSessionToken, SESSION_COOKIE } from "./session-cookie.ts";
 
 export const SESSION_TIMEOUT_MS = 5_000;
+
+export function resolveBackendBaseUrl(
+  backendUrl: string | undefined,
+): URL | undefined {
+  if (!backendUrl) return undefined;
+
+  try {
+    const baseUrl = new URL(backendUrl);
+    if (
+      !["http:", "https:"].includes(baseUrl.protocol) ||
+      baseUrl.origin !== backendUrl ||
+      baseUrl.username ||
+      baseUrl.password
+    ) {
+      return undefined;
+    }
+    return baseUrl;
+  } catch {
+    return undefined;
+  }
+}
 
 export async function consultSession(
   sessionCookie: string | undefined,
@@ -8,27 +30,17 @@ export async function consultSession(
   request: typeof fetch = fetch,
   timeoutMs = SESSION_TIMEOUT_MS,
 ): Promise<SessionResult> {
-  if (!sessionCookie || !/^[A-Za-z0-9_-]{43}$/.test(sessionCookie)) {
+  if (!isSessionToken(sessionCookie)) {
     return { status: "unauthenticated" };
   }
 
-  let baseUrl: URL;
-  try {
-    if (!backendUrl) return { status: "unavailable" };
-    baseUrl = new URL(backendUrl);
-    if (
-      !["http:", "https:"].includes(baseUrl.protocol) ||
-      baseUrl.origin !== backendUrl ||
-      baseUrl.username || baseUrl.password
-    ) return { status: "unavailable" };
-  } catch {
-    return { status: "unavailable" };
-  }
+  const baseUrl = resolveBackendBaseUrl(backendUrl);
+  if (!baseUrl) return { status: "unavailable" };
 
   try {
     const response = await request(new URL("/auth/session", baseUrl), {
       method: "GET",
-      headers: { Cookie: `korus_session=${sessionCookie}` },
+      headers: { Cookie: `${SESSION_COOKIE}=${sessionCookie}` },
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     });

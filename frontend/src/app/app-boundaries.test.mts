@@ -39,8 +39,12 @@ test("reutiliza o núcleo responsivo sem duplicar os shells por ambiente", async
 
   assert.match(adminShell, /ApplicationShell/);
   assert.match(empresaShell, /ApplicationShell/);
+  assert.match(adminShell, /profileAction=\{<LogoutButton \/>\}/);
+  assert.match(empresaShell, /profileAction=\{<LogoutButton \/>\}/);
   assert.doesNotMatch(adminShell, /useState|usePathname|fixed inset-0 z-50/);
   assert.doesNotMatch(empresaShell, /useState|usePathname|fixed inset-0 z-50/);
+  assert.doesNotMatch(sharedShell, /features\/session|LogoutButton/);
+  assert.match(sharedShell, /\{profileAction\}/);
   assert.match(sharedShell, /lg:block/);
   assert.match(sharedShell, /lg:hidden/);
   assert.match(sharedShell, /sidebarCollapsed/);
@@ -62,4 +66,15 @@ test("mantém as páginas oficiais protegidas por ambiente", async () => {
   assert.match(appLayout, /RouteAccess ambiente="empresa"/);
   assert.match(adminPage, /RouteAccess ambiente="super-admin"/);
   assert.match(appPage, /RouteAccess ambiente="empresa"/);
+});
+
+test("RouteAccess redireciona no servidor somente para o destino resolvido", async () => {
+  const routeAccess = await readAppFile(
+    "../features/session/components/route-access.tsx",
+  );
+
+  assert.match(routeAccess, /import \{ redirect \} from "next\/navigation"/);
+  assert.match(routeAccess, /view\.status === "login"\) redirect\("\/login"\)/);
+  assert.match(routeAccess, /view\.status === "redirect"\) redirect\(view\.destination\)/);
+  assert.doesNotMatch(routeAccess, /["']use client["']/);
 });
