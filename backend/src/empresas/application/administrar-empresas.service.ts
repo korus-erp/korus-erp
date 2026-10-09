@@ -206,4 +206,38 @@ export class AdministrarEmpresasService {
       return empresa;
     });
   }
+
+  bloquear(context: GlobalAuthorizationContext, id: string) {
+    return this.alterarStatus(context, id, 'BLOQUEADA');
+  }
+
+  desbloquear(context: GlobalAuthorizationContext, id: string) {
+    return this.alterarStatus(context, id, 'ATIVA');
+  }
+
+  private async alterarStatus(
+    context: GlobalAuthorizationContext,
+    id: string,
+    status: EmpresaAdministrativa['status'],
+  ) {
+    autorizar(context);
+    idValido(id);
+    return this.empresas.transaction(context, async (tx) => {
+      const antes = await tx.consultar(id, true);
+      const empresa = await tx.alterarStatus(id, status);
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: status === 'BLOQUEADA' ? 'BLOQUEAR_EMPRESA' : 'DESBLOQUEAR_EMPRESA',
+        entidade: 'EMPRESA',
+        entidadeId: id,
+        resultado: 'SUCESSO',
+        escopo: 'ADMINISTRATIVO',
+        empresaId: id,
+        filialId: null,
+        antes: { status: antes.status },
+        depois: { status: empresa.status },
+      });
+      return empresa;
+    });
+  }
 }

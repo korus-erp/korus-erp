@@ -10,6 +10,17 @@ export type EmpresaAdministrativa = {
   createdAt: Date;
   updatedAt: Date;
 };
+export type EstadoContaAdministrativa =
+  | 'PENDENTE_ATIVACAO'
+  | 'ATIVA'
+  | 'BLOQUEADA'
+  | 'DESATIVADA';
+export type AlteracaoEstadoConta = {
+  id: string;
+  empresaId: string | null;
+  antes: { estado: EstadoContaAdministrativa; habilitada: boolean };
+  depois: { estado: EstadoContaAdministrativa; habilitada: boolean };
+};
 
 export type CadastroEmpresa = Pick<
   EmpresaAdministrativa,
@@ -44,6 +55,14 @@ export type EmpresasAdministrativasTransaction = {
   listar(busca: BuscaEmpresas): Promise<PaginaEmpresas>;
   consultar(id: string, bloquear?: boolean): Promise<EmpresaAdministrativa>;
   editar(id: string, cadastro: CadastroEmpresa): Promise<EmpresaAdministrativa>;
+  alterarStatus(
+    id: string,
+    status: EmpresaAdministrativa['status'],
+  ): Promise<EmpresaAdministrativa>;
+  alterarEstadoConta(
+    id: string,
+    estado: Extract<EstadoContaAdministrativa, 'ATIVA' | 'BLOQUEADA'>,
+  ): Promise<AlteracaoEstadoConta>;
 };
 
 export abstract class EmpresasAdministrativasRepository {

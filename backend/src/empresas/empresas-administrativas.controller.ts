@@ -53,4 +53,18 @@ export class EmpresasAdministrativasController {
       body,
     );
   }
+  @Post(':id/bloquear')
+  bloquear(@Req() request: AuthorizationRequest, @Param('id') id: string) {
+    return this.empresas.bloquear(
+      request.authorizationContext as GlobalAuthorizationContext,
+      id,
+    );
+  }
+  @Post(':id/desbloquear')
+  desbloquear(@Req() request: AuthorizationRequest, @Param('id') id: string) {
+    return this.empresas.desbloquear(
+      request.authorizationContext as GlobalAuthorizationContext,
+      id,
+    );
+  }
 }
