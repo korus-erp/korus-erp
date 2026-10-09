@@ -12,6 +12,7 @@ import { AuthService } from '../src/auth/auth.service.js';
 import { PrismaAuthRepository } from '../src/auth/prisma-auth.repository.js';
 import { PrismaGlobalTransactionExecutor } from '../src/database/prisma-transaction-executors.js';
 import { PrismaService } from '../src/database/prisma.service.js';
+import { cadastroEmpresaParaTeste } from './empresa-cadastro.fixture.js';
 
 const input = {
   nome: 'Super Admin Inicial',
@@ -36,7 +37,7 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
   });
 
   afterAll(async () => {
@@ -52,7 +53,9 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
 
   function criarEmpresaComFilial() {
     return database.$transaction(async (transaction) => {
-      const empresa = await transaction.empresa.create({ data: {} });
+      const empresa = await transaction.empresa.create({
+        data: cadastroEmpresaParaTeste(),
+      });
       await transaction.filial.create({
         data: {
           empresaId: empresa.id,

@@ -429,10 +429,6 @@ export type SessaoUncheckedUpdateManyWithoutUsuarioNestedInput = {
   deleteMany?: Prisma.SessaoScalarWhereInput | Prisma.SessaoScalarWhereInput[];
 };
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null;
-};
-
 export type SessaoCreateWithoutUsuarioInput = {
   tokenHash: string;
   createdAt?: Date | string;

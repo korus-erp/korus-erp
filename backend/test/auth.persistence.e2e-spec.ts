@@ -91,7 +91,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
     logs.length = 0;
     prismaQueries.length = 0;
   });

@@ -9,6 +9,7 @@ const context: GlobalAuthorizationContext = {
   state: { usuario: 'ATIVA', empresa: null, filial: null },
 };
 const input = {
+  administrador: { nome: 'Administrador', email: 'admin@empresa.test' },
   razaoSocial: 'Empresa Teste',
   nomeFantasia: 'Teste',
   cnpj: '11222333000181',
@@ -28,9 +29,15 @@ const empresa = {
   createdAt: new Date('2026-10-07T12:00:00Z'),
   updatedAt: new Date('2026-10-07T12:00:00Z'),
 };
+const administrador = {
+  id: '33333333-3333-4333-8333-333333333333',
+  empresaId: empresa.id,
+  estado: 'PENDENTE_ATIVACAO' as const,
+};
 
 function setup() {
   const tx = {
+    criarAdministrador: vi.fn().mockResolvedValue(administrador),
     criar: vi.fn().mockResolvedValue(empresa),
     listar: vi.fn(),
     consultar: vi.fn().mockResolvedValue(empresa),
@@ -85,7 +92,11 @@ describe('cadastro administrativo de empresas', () => {
         razaoSocial: ' Empresa Teste ',
         cnpj: '11.222.333/0001-81',
       }),
-    ).resolves.toEqual(empresa);
+    ).resolves.toEqual({ ...empresa, administrador });
+    expect(tx.criarAdministrador).toHaveBeenCalledWith(
+      empresa.id,
+      input.administrador,
+    );
     expect(tx.criar).toHaveBeenCalledWith(
       {
         razaoSocial: 'Empresa Teste',
@@ -118,6 +129,8 @@ describe('cadastro administrativo de empresas', () => {
       primeiraFilial: { ...input.primeiraFilial, empresaId: empresa.id },
     },
     { ...input, ator: context.usuarioId },
+    { ...input, administrador: undefined },
+    { ...input, administrador: null },
   ])('rejeita cadastro inválido sem abrir transação: %j', async (payload) => {
     const { service, transaction } = setup();
     await expect(service.criar(context, payload)).rejects.toMatchObject({

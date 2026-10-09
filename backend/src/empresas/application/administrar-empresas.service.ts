@@ -1,4 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { validarCadastroAdministrador } from '../../administradores/cadastro-administrador.js';
+import type {
+  CadastroAdministrador,
+  AdministradorCriado,
+} from '../../administradores/administradores.repository.js';
 import type { GlobalAuthorizationContext } from '../../authorization/authorization-context.js';
 import { ApplicationError } from '../../common/errors/application-error.js';
 import { isValidUuid } from '../../database/transaction-executors.js';
@@ -36,12 +41,14 @@ function texto(value: unknown): string {
 function validarCadastroEmpresa(input: unknown): {
   empresa: CadastroEmpresa;
   primeiraFilial: CadastroPrimeiraFilial;
+  administrador: CadastroAdministrador;
 } {
   const body = objeto(input, [
     'razaoSocial',
     'nomeFantasia',
     'cnpj',
     'primeiraFilial',
+    'administrador',
   ]);
   const filial = objeto(body.primeiraFilial, [
     'nome',
@@ -61,6 +68,7 @@ function validarCadastroEmpresa(input: unknown): {
     },
   });
   return {
+    administrador: validarCadastroAdministrador(body.administrador),
     empresa: dados.empresa,
     primeiraFilial: {
       ...dados.primeiraFilial,
@@ -103,11 +111,15 @@ export class AdministrarEmpresasService {
   async criar(
     context: GlobalAuthorizationContext,
     input: unknown,
-  ): Promise<EmpresaAdministrativa> {
+  ): Promise<EmpresaAdministrativa & { administrador: AdministradorCriado }> {
     autorizar(context);
     const dados = validarCadastroEmpresa(input);
     return this.empresas.transaction(context, async (tx) => {
       const empresa = await tx.criar(dados.empresa, dados.primeiraFilial);
+      const administrador = await tx.criarAdministrador(
+        empresa.id,
+        dados.administrador,
+      );
       await tx.auditoria.append({
         ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
         acao: 'CRIAR_EMPRESA',
@@ -120,7 +132,7 @@ export class AdministrarEmpresasService {
         antes: null,
         depois: { ...alteracoes(empresa), primeiraFilialCriada: true },
       });
-      return empresa;
+      return { ...empresa, administrador };
     });
   }
 

@@ -2,7 +2,10 @@ import type { NextConfig } from "next";
 
 import { loadCentralEnv } from "./src/config/load-central-env";
 
-loadCentralEnv(new URL("../.env", import.meta.url), ["KORUS_BACKEND_URL"]);
+loadCentralEnv(new URL("../.env", import.meta.url), [
+  "KORUS_BACKEND_URL",
+  "KORUS_PUBLIC_BACKEND_URL",
+]);
 
 const nextConfig: NextConfig = {
   experimental: {

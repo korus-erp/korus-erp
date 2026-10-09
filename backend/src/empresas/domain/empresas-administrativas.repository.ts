@@ -1,5 +1,9 @@
 import type { AuditRepository } from '../../audit/audit.repository.js';
 import type { GlobalAuthorizationContext } from '../../authorization/authorization-context.js';
+import type {
+  CadastroAdministrador,
+  AdministradorCriado,
+} from '../../administradores/administradores.repository.js';
 
 export type EmpresaAdministrativa = {
   id: string;
@@ -37,6 +41,10 @@ export type PaginaEmpresas = {
 
 export type EmpresasAdministrativasTransaction = {
   auditoria: AuditRepository;
+  criarAdministrador(
+    empresaId: string,
+    cadastro: CadastroAdministrador,
+  ): Promise<AdministradorCriado>;
   criar(
     cadastro: CadastroEmpresa,
     filial: CadastroPrimeiraFilial,

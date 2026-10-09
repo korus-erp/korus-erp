@@ -76,7 +76,7 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     await app.init();
   });
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
   });
   afterAll(async () => {
     await app?.close();
@@ -137,7 +137,13 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
       method: 'POST',
       url: '/super-admin/empresas',
       headers,
-      payload,
+      payload: {
+        ...payload,
+        administrador: {
+          nome: 'Admin Teste',
+          email: `${randomUUID()}@empresa.test`,
+        },
+      },
     });
   }
 
@@ -145,12 +151,17 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     const { user, headers } = await session();
     const response = await create(headers);
     expect(response.statusCode).toBe(201);
-    expect(Object.keys(response.json()).sort()).toEqual(campos);
+    expect(Object.keys(response.json()).sort()).toEqual([
+      'administrador',
+      ...campos,
+    ]);
     const empresa = response.json();
     expect(
       await database.filial.findMany({ where: { empresaId: empresa.id } }),
     ).toEqual([expect.objectContaining({ cnpj: cadastro.cnpj, ativa: true })]);
-    const event = await database.eventoAuditoria.findFirstOrThrow();
+    const event = await database.eventoAuditoria.findFirstOrThrow({
+      where: { acao: 'CRIAR_EMPRESA' },
+    });
     expect(event).toMatchObject({
       atorTipo: 'USUARIO',
       atorUsuarioId: user.id,
@@ -316,7 +327,9 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
         ).statusCode,
       ).toBe(400);
     }
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidade: 'EMPRESA' } }),
+    ).toBe(1);
   });
 
   it('edita nome e CNPJ da empresa com a unidade-matriz, preservando estado e autoria', async () => {
@@ -392,7 +405,9 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     ]);
     expect(await database.empresa.count()).toBe(1);
     expect(await database.filial.count()).toBe(1);
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidade: 'EMPRESA' } }),
+    ).toBe(1);
   });
 
   it.each([true, false])(
@@ -422,7 +437,11 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
       }
       expect(await database.empresa.count()).toBe(1);
       expect(await database.filial.count()).toBe(1);
-      expect(await database.eventoAuditoria.count()).toBe(1);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: 'EMPRESA' },
+        }),
+      ).toBe(1);
     },
   );
 
@@ -446,7 +465,9 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     );
     expect(await database.empresa.count()).toBe(1);
     expect(await database.filial.count()).toBe(1);
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidade: 'EMPRESA' } }),
+    ).toBe(1);
   });
 
   it('falha real de auditoria reverte cadastro e edição conjunta de CNPJ', async () => {
@@ -488,7 +509,9 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
       cadastro.cnpj,
     );
     expect((await database.filial.findFirstOrThrow()).cnpj).toBe(cadastro.cnpj);
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidade: 'EMPRESA' } }),
+    ).toBe(1);
   });
 
   it('falha da primeira filial reverte empresa sem gerar auditoria órfã', async () => {
