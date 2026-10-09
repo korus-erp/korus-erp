@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { criarAdministradorNaTransacao } from '../../administradores/prisma-administradores.repository.js';
+import type { CadastroAdministrador } from '../../administradores/administradores.repository.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { GlobalAuthorizationContext } from '../../authorization/authorization-context.js';
 import { PrismaAuditRepositoryFactory } from '../../audit/infrastructure/prisma-audit.repository.js';
@@ -35,6 +37,9 @@ function empresaFromJson(value: EmpresaJson): EmpresaAdministrativa {
 }
 
 class PrismaEmpresasAdministrativasTransaction {
+  criarAdministrador(empresaId: string, cadastro: CadastroAdministrador) {
+    return criarAdministradorNaTransacao(this.tx, empresaId, cadastro);
+  }
   readonly auditoria;
   constructor(
     private readonly tx: Prisma.TransactionClient,

@@ -10,6 +10,8 @@
 export type * from './models/Empresa.js';
 export type * from './models/Filial.js';
 export type * from './models/Usuario.js';
+export type * from './models/ConviteAdministrador.js';
+export type * from './models/ConviteLimite.js';
 export type * from './models/UsuarioCredencial.js';
 export type * from './models/Sessao.js';
 export type * from './models/EventoAutenticacao.js';

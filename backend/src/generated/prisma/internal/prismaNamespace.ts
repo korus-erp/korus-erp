@@ -430,6 +430,8 @@ export const ModelName = {
   Empresa: 'Empresa',
   Filial: 'Filial',
   Usuario: 'Usuario',
+  ConviteAdministrador: 'ConviteAdministrador',
+  ConviteLimite: 'ConviteLimite',
   UsuarioCredencial: 'UsuarioCredencial',
   Sessao: 'Sessao',
   EventoAutenticacao: 'EventoAutenticacao',
@@ -460,6 +462,8 @@ export type TypeMap<
       | 'empresa'
       | 'filial'
       | 'usuario'
+      | 'conviteAdministrador'
+      | 'conviteLimite'
       | 'usuarioCredencial'
       | 'sessao'
       | 'eventoAutenticacao'
@@ -692,6 +696,158 @@ export type TypeMap<
           args: Prisma.UsuarioCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.UsuarioCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    ConviteAdministrador: {
+      payload: Prisma.$ConviteAdministradorPayload<ExtArgs>;
+      fields: Prisma.ConviteAdministradorFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ConviteAdministradorFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ConviteAdministradorFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload>;
+        };
+        findFirst: {
+          args: Prisma.ConviteAdministradorFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ConviteAdministradorFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload>;
+        };
+        findMany: {
+          args: Prisma.ConviteAdministradorFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload>[];
+        };
+        create: {
+          args: Prisma.ConviteAdministradorCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload>;
+        };
+        createMany: {
+          args: Prisma.ConviteAdministradorCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ConviteAdministradorCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload>[];
+        };
+        delete: {
+          args: Prisma.ConviteAdministradorDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload>;
+        };
+        update: {
+          args: Prisma.ConviteAdministradorUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ConviteAdministradorDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ConviteAdministradorUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ConviteAdministradorUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload>[];
+        };
+        upsert: {
+          args: Prisma.ConviteAdministradorUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteAdministradorPayload>;
+        };
+        aggregate: {
+          args: Prisma.ConviteAdministradorAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateConviteAdministrador>;
+        };
+        groupBy: {
+          args: Prisma.ConviteAdministradorGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ConviteAdministradorGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ConviteAdministradorCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ConviteAdministradorCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    ConviteLimite: {
+      payload: Prisma.$ConviteLimitePayload<ExtArgs>;
+      fields: Prisma.ConviteLimiteFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ConviteLimiteFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ConviteLimiteFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload>;
+        };
+        findFirst: {
+          args: Prisma.ConviteLimiteFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ConviteLimiteFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload>;
+        };
+        findMany: {
+          args: Prisma.ConviteLimiteFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload>[];
+        };
+        create: {
+          args: Prisma.ConviteLimiteCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload>;
+        };
+        createMany: {
+          args: Prisma.ConviteLimiteCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ConviteLimiteCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload>[];
+        };
+        delete: {
+          args: Prisma.ConviteLimiteDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload>;
+        };
+        update: {
+          args: Prisma.ConviteLimiteUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload>;
+        };
+        deleteMany: {
+          args: Prisma.ConviteLimiteDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ConviteLimiteUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ConviteLimiteUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload>[];
+        };
+        upsert: {
+          args: Prisma.ConviteLimiteUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConviteLimitePayload>;
+        };
+        aggregate: {
+          args: Prisma.ConviteLimiteAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateConviteLimite>;
+        };
+        groupBy: {
+          args: Prisma.ConviteLimiteGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ConviteLimiteGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ConviteLimiteCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ConviteLimiteCountAggregateOutputType>
             | number;
         };
       };
@@ -1159,6 +1315,32 @@ export const UsuarioScalarFieldEnum = {
 export type UsuarioScalarFieldEnum =
   (typeof UsuarioScalarFieldEnum)[keyof typeof UsuarioScalarFieldEnum];
 
+export const ConviteAdministradorScalarFieldEnum = {
+  usuarioId: 'usuarioId',
+  estado: 'estado',
+  tokenHash: 'tokenHash',
+  expiraEm: 'expiraEm',
+  consumidoEm: 'consumidoEm',
+  tentativaId: 'tentativaId',
+  leaseAte: 'leaseAte',
+  proximaTentativaEm: 'proximaTentativaEm',
+  tentativas: 'tentativas',
+  enviadoEm: 'enviadoEm',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type ConviteAdministradorScalarFieldEnum =
+  (typeof ConviteAdministradorScalarFieldEnum)[keyof typeof ConviteAdministradorScalarFieldEnum];
+
+export const ConviteLimiteScalarFieldEnum = {
+  ipHash: 'ipHash',
+  inicio: 'inicio',
+  tentativas: 'tentativas',
+} as const;
+
+export type ConviteLimiteScalarFieldEnum =
+  (typeof ConviteLimiteScalarFieldEnum)[keyof typeof ConviteLimiteScalarFieldEnum];
+
 export const UsuarioCredencialScalarFieldEnum = {
   id: 'id',
   usuarioId: 'usuarioId',
@@ -1349,6 +1531,22 @@ export type ListEnumUsuarioEstadoFieldRefInput<$PrismaModel> =
   FieldRefInputType<$PrismaModel, 'UsuarioEstado[]'>;
 
 /**
+ * Reference to a field of type 'Int'
+ */
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'Int'
+>;
+
+/**
+ * Reference to a field of type 'Int[]'
+ */
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'Int[]'
+>;
+
+/**
  * Reference to a field of type 'AtorAuditoriaTipo'
  */
 export type EnumAtorAuditoriaTipoFieldRefInput<$PrismaModel> =
@@ -1377,19 +1575,19 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
- * Reference to a field of type 'Int'
+ * Reference to a field of type 'Float'
  */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<
   $PrismaModel,
-  'Int'
+  'Float'
 >;
 
 /**
- * Reference to a field of type 'Int[]'
+ * Reference to a field of type 'Float[]'
  */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<
+export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<
   $PrismaModel,
-  'Int[]'
+  'Float[]'
 >;
 
 /**
@@ -1552,6 +1750,8 @@ export type GlobalOmitConfig = {
   empresa?: Prisma.EmpresaOmit;
   filial?: Prisma.FilialOmit;
   usuario?: Prisma.UsuarioOmit;
+  conviteAdministrador?: Prisma.ConviteAdministradorOmit;
+  conviteLimite?: Prisma.ConviteLimiteOmit;
   usuarioCredencial?: Prisma.UsuarioCredencialOmit;
   sessao?: Prisma.SessaoOmit;
   eventoAutenticacao?: Prisma.EventoAutenticacaoOmit;

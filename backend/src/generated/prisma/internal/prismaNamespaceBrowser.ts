@@ -57,6 +57,8 @@ export const ModelName = {
   Empresa: 'Empresa',
   Filial: 'Filial',
   Usuario: 'Usuario',
+  ConviteAdministrador: 'ConviteAdministrador',
+  ConviteLimite: 'ConviteLimite',
   UsuarioCredencial: 'UsuarioCredencial',
   Sessao: 'Sessao',
   EventoAutenticacao: 'EventoAutenticacao',
@@ -123,6 +125,32 @@ export const UsuarioScalarFieldEnum = {
 
 export type UsuarioScalarFieldEnum =
   (typeof UsuarioScalarFieldEnum)[keyof typeof UsuarioScalarFieldEnum];
+
+export const ConviteAdministradorScalarFieldEnum = {
+  usuarioId: 'usuarioId',
+  estado: 'estado',
+  tokenHash: 'tokenHash',
+  expiraEm: 'expiraEm',
+  consumidoEm: 'consumidoEm',
+  tentativaId: 'tentativaId',
+  leaseAte: 'leaseAte',
+  proximaTentativaEm: 'proximaTentativaEm',
+  tentativas: 'tentativas',
+  enviadoEm: 'enviadoEm',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type ConviteAdministradorScalarFieldEnum =
+  (typeof ConviteAdministradorScalarFieldEnum)[keyof typeof ConviteAdministradorScalarFieldEnum];
+
+export const ConviteLimiteScalarFieldEnum = {
+  ipHash: 'ipHash',
+  inicio: 'inicio',
+  tentativas: 'tentativas',
+} as const;
+
+export type ConviteLimiteScalarFieldEnum =
+  (typeof ConviteLimiteScalarFieldEnum)[keyof typeof ConviteLimiteScalarFieldEnum];
 
 export const UsuarioCredencialScalarFieldEnum = {
   id: 'id',

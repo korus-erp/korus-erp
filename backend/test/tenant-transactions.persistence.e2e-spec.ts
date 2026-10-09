@@ -110,7 +110,7 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
   beforeEach(async () => {
     await migrationClient.$executeRaw`
       TRUNCATE TABLE
-        "eventos_auditoria",
+        "convites_administrador", "convite_limites", "eventos_auditoria",
         "eventos_autenticacao", "sessoes",
         "usuario_filial_historico",
         "usuario_credenciais",

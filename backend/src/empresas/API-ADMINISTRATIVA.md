@@ -4,12 +4,12 @@ Referências: Issue #34, decisão #29 e Documento 02 §§4.1–4.2. Todas as rot
 exigem sessão opaca válida com perfil `SUPER_ADMIN`. Mutações usam a proteção
 de origem/CSRF existente. O ator vem da sessão, nunca do corpo da requisição.
 
-| Método e rota | Contrato |
-|---|---|
-| `POST /super-admin/empresas` | Cadastro de empresa e primeira filial; retorna 201 |
-| `GET /super-admin/empresas` | Busca paginada; retorna 200 |
-| `GET /super-admin/empresas/:id` | Cadastro administrativo; retorna 200 ou 404 |
-| `PATCH /super-admin/empresas/:id` | Edição parcial autorizada; retorna 200 |
+| Método e rota                     | Contrato                                           |
+| --------------------------------- | -------------------------------------------------- |
+| `POST /super-admin/empresas`      | Cadastro de empresa e primeira filial; retorna 201 |
+| `GET /super-admin/empresas`       | Busca paginada; retorna 200                        |
+| `GET /super-admin/empresas/:id`   | Cadastro administrativo; retorna 200 ou 404        |
+| `PATCH /super-admin/empresas/:id` | Edição parcial autorizada; retorna 200             |
 
 ## Cadastro
 
@@ -23,6 +23,10 @@ de origem/CSRF existente. O ator vem da sessão, nunca do corpo da requisição.
     "cnpj": "11222333000181",
     "endereco": "Rua Exemplo, 100",
     "contato": "contato@example.test"
+  },
+  "administrador": {
+    "nome": "Administrador Exemplo",
+    "email": "admin@example.test"
   }
 }
 ```
@@ -33,15 +37,20 @@ e formato alfanumérico. A primeira filial deve compartilhar o CNPJ da empresa
 ou possuir CNPJ próprio com a mesma raiz. Empresa nasce `ATIVA`, filial nasce
 ativa; cliente não escolhe IDs, estado, vínculos, horários nem ator. Campos
 desconhecidos, inclusive dentro de `primeiraFilial`, são rejeitados com 400.
-Cadastro não cria administrador nem envia convite.
+A Issue #35 acrescenta o campo obrigatório `administrador: { nome, email }` ao
+onboarding. O cadastro cria o administrador pendente na mesma transação e
+retorna também `administrador: { id, empresaId, estado }`. Consumidores do
+contrato anterior devem enviar esse campo. Cadastro não envia convite automaticamente.
+Veja [convites e ativação](../administradores/CONVITES.md).
 
 ## Respostas e consulta
 
-Cadastro, consulta e edição retornam exclusivamente `id`, `razaoSocial`,
+Consulta e edição retornam exclusivamente `id`, `razaoSocial`,
 `nomeFantasia`, `cnpj`, `status`, `createdAt` e `updatedAt`. Datas do contrato
 HTTP usam ISO 8601; a apresentação em português deve formatá-las como
 `DD/MM/AAAA`. Nenhuma resposta contém registro individual, identificador ou
-cadastro de filial, usuários, credenciais ou dados operacionais.
+cadastro de filial, credenciais ou dados operacionais. O cadastro retorna também
+a projeção do primeiro administrador descrita acima; consulta e edição não retornam usuários.
 
 A listagem aceita apenas `busca` (substring literal, sem distinção entre
 maiúsculas/minúsculas, em razão social ou nome fantasia), `cnpj` (CNPJ completo

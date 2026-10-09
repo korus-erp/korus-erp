@@ -32,6 +32,16 @@ export type Filial = Prisma.FilialModel;
  */
 export type Usuario = Prisma.UsuarioModel;
 /**
+ * Model ConviteAdministrador
+ *
+ */
+export type ConviteAdministrador = Prisma.ConviteAdministradorModel;
+/**
+ * Model ConviteLimite
+ *
+ */
+export type ConviteLimite = Prisma.ConviteLimiteModel;
+/**
  * Model UsuarioCredencial
  *
  */
