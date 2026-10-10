@@ -4,6 +4,16 @@ Referências: Issue #34, decisão #29 e Documento 02 §§4.1–4.2. Todas as rot
 exigem sessão opaca válida com perfil `SUPER_ADMIN`. Mutações usam a proteção
 de origem/CSRF existente. O ator vem da sessão, nunca do corpo da requisição.
 
+## Dashboard Super Admin
+
+`GET /super-admin/dashboard` retorna contagens administrativas reais de Empresas
+cadastradas, ativas e bloqueadas, usuários com `habilitada = true` e Filiais
+ativas. Filiais aparecem somente como agregado; não são retornados cadastros
+individuais nem dados operacionais.
+`convitesPendentes` conta `SOLICITADO`, `PROCESSANDO` e `ENVIADO` ainda válido,
+conforme decisão informada para a integração do PR #46. Contas em
+`PENDENTE_ATIVACAO` sem convite não entram na contagem.
+
 | Método e rota                     | Contrato                                           |
 | --------------------------------- | -------------------------------------------------- |
 | `POST /super-admin/empresas`      | Cadastro de empresa e primeira filial; retorna 201 |
