@@ -25,7 +25,7 @@ export function EmpresaShell({
       brand={korusBrand}
       contextLabel="Ambiente da empresa"
       contextStatus={rotuloDoContextoFilial(contexto.filial)}
-      headerTitle="Ambiente da empresa"
+      headerTitle={`Empresa: ${contexto.empresaId}`}
       navigationLabel="Navegação da empresa"
       navigationItems={empresaNavigationItems}
       profileAction={<LogoutButton />}
