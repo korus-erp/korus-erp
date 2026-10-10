@@ -9,6 +9,7 @@ import { ApplicationError } from '../../common/errors/application-error.js';
 import { isValidUuid } from '../../database/transaction-executors.js';
 import { Cnpj } from '../domain/cnpj.js';
 import { normalizarCadastroEmpresa } from '../domain/cadastro-empresa.js';
+import { validarJustificativaAdministrativa } from '../domain/justificativa-administrativa.js';
 import {
   EmpresasAdministrativasRepository,
   type CadastroEmpresa,
@@ -214,6 +215,42 @@ export class AdministrarEmpresasService {
         filialId: null,
         antes: alteracoes(antes),
         depois: alteracoes(empresa),
+      });
+      return empresa;
+    });
+  }
+
+  bloquear(context: GlobalAuthorizationContext, id: string, input: unknown) {
+    return this.alterarStatus(context, id, 'BLOQUEADA', input);
+  }
+
+  desbloquear(context: GlobalAuthorizationContext, id: string, input: unknown) {
+    return this.alterarStatus(context, id, 'ATIVA', input);
+  }
+
+  private async alterarStatus(
+    context: GlobalAuthorizationContext,
+    id: string,
+    status: EmpresaAdministrativa['status'],
+    input: unknown,
+  ) {
+    autorizar(context);
+    idValido(id);
+    const justificativa = validarJustificativaAdministrativa(input);
+    return this.empresas.transaction(context, async (tx) => {
+      const antes = await tx.consultar(id, true);
+      const empresa = await tx.alterarStatus(id, status);
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: status === 'BLOQUEADA' ? 'BLOQUEAR_EMPRESA' : 'DESBLOQUEAR_EMPRESA',
+        entidade: 'EMPRESA',
+        entidadeId: id,
+        resultado: 'SUCESSO',
+        escopo: 'ADMINISTRATIVO',
+        empresaId: id,
+        filialId: null,
+        antes: { status: antes.status },
+        depois: { status: empresa.status, justificativa },
       });
       return empresa;
     });
