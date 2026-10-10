@@ -146,6 +146,46 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
       },
     });
   }
+  async function criarConta(
+    empresaId: string,
+    perfil: 'ADMINISTRADOR' | 'OPERACIONAL',
+    estado: 'ATIVA' | 'BLOQUEADA' | 'DESATIVADA' = 'ATIVA',
+    habilitada = estado === 'ATIVA',
+    filialId: string | null = null,
+  ) {
+    return database.usuario.create({
+      data: {
+        nome: 'Conta de teste',
+        email: `${randomUUID()}@test`,
+        perfil,
+        estado,
+        habilitada,
+        empresaId,
+        filialId: perfil === 'OPERACIONAL' ? filialId : null,
+        credencial: { create: { senhaHash } },
+      },
+    });
+  }
+  async function login(email: string) {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      headers: { origin },
+      payload: { email, senha: 'senha-de-teste' },
+    });
+    return {
+      response,
+      token: response.cookies.find((cookie) => cookie.name === 'korus_session')
+        ?.value,
+    };
+  }
+  function validarSessao(token: string) {
+    return app.inject({
+      method: 'GET',
+      url: '/auth/session',
+      cookies: { korus_session: token },
+    });
+  }
 
   it('cria empresa, primeira filial e auditoria sem devolver cadastro de filial', async () => {
     const { user, headers } = await session();
@@ -194,6 +234,16 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
             .statusCode,
         ).toBe(401);
       }
+          for (const url of [
+            `/super-admin/empresas/${randomUUID()}/bloquear`,
+            `/super-admin/usuarios/${randomUUID()}/bloquear`,
+          ]) {
+            expect(
+              (
+                await app.inject({ method: 'POST', url, headers })
+              ).statusCode,
+            ).toBe(403);
+          }
       expect(
         (
           await app.inject({
@@ -361,6 +411,291 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
       depois: { cnpj: '00000000E08G12', nomeFantasia: 'Novo nome' },
     });
   });
+
+  it('bloqueia e desbloqueia empresa, revoga sessões antigas e preserva estados de conta', async () => {
+    const { user: ator, headers } = await session();
+    const empresa = (await create(headers)).json();
+    const filial = await database.filial.findFirstOrThrow({
+      where: { empresaId: empresa.id },
+    });
+    const administrador = await criarConta(empresa.id, 'ADMINISTRADOR');
+    const operacional = await criarConta(
+      empresa.id,
+      'OPERACIONAL',
+      'ATIVA',
+      true,
+      filial.id,
+    );
+    const contaBloqueada = await criarConta(
+      empresa.id,
+      'ADMINISTRADOR',
+      'BLOQUEADA',
+      false,
+    );
+    const contaDesativada = await criarConta(
+      empresa.id,
+      'ADMINISTRADOR',
+      'DESATIVADA',
+      false,
+    );
+    const sessaoAdministrador = await login(administrador.email);
+    const sessaoOperacional = await login(operacional.email);
+    expect(sessaoAdministrador.response.statusCode).toBe(200);
+    expect(sessaoOperacional.response.statusCode).toBe(200);
+    const url = `/super-admin/empresas/${empresa.id}`;
+
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `${url}/bloquear`,
+          headers,
+          payload: { justificativa: 'Bloqueio administrativo' },
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      await database.sessao.count({
+        where: {
+          usuarioId: { in: [administrador.id, operacional.id] },
+          revokedAt: { not: null },
+        },
+      }),
+    ).toBe(2);
+    expect(
+      (await validarSessao(sessaoAdministrador.token!)).statusCode,
+    ).toBe(401);
+    expect((await login(administrador.email)).response.statusCode).toBe(401);
+
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `${url}/desbloquear`,
+          headers,
+          payload: { justificativa: 'Regularização' },
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (await validarSessao(sessaoOperacional.token!)).statusCode,
+    ).toBe(401);
+    expect((await login(administrador.email)).response.statusCode).toBe(200);
+    expect((await login(operacional.email)).response.statusCode).toBe(200);
+    expect(
+      await database.usuario.findMany({
+        where: { id: { in: [contaBloqueada.id, contaDesativada.id] } },
+        select: { id: true, estado: true, habilitada: true },
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        { id: contaBloqueada.id, estado: 'BLOQUEADA', habilitada: false },
+        { id: contaDesativada.id, estado: 'DESATIVADA', habilitada: false },
+      ]),
+    );
+    expect(
+      await database.eventoAuditoria.findMany({
+        where: { entidadeId: empresa.id, acao: { in: ['BLOQUEAR_EMPRESA', 'DESBLOQUEAR_EMPRESA'] } },
+        orderBy: { ocorridoEm: 'asc' },
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        atorUsuarioId: ator.id,
+        acao: 'BLOQUEAR_EMPRESA',
+        antes: { status: 'ATIVA' },
+        depois: { status: 'BLOQUEADA', justificativa: 'Bloqueio administrativo' },
+      }),
+      expect.objectContaining({
+        atorUsuarioId: ator.id,
+        acao: 'DESBLOQUEAR_EMPRESA',
+        antes: { status: 'BLOQUEADA' },
+        depois: { status: 'ATIVA', justificativa: 'Regularização' },
+      }),
+    ]);
+  });
+
+  it('bloqueia conta, revoga a sessão e exige novo login após desbloqueio', async () => {
+    const { user: ator, headers } = await session();
+    const empresa = (await create(headers)).json();
+    const conta = await criarConta(empresa.id, 'ADMINISTRADOR');
+    const sessao = await login(conta.email);
+    expect(sessao.response.statusCode).toBe(200);
+
+    const endpoint = `/super-admin/usuarios/${conta.id}`;
+    const bloqueio = await app.inject({
+      method: 'POST',
+      url: `${endpoint}/bloquear`,
+      headers,
+      payload: { justificativa: 'Revisão de acesso' },
+    });
+    expect(bloqueio.statusCode).toBe(201);
+    expect(bloqueio.json()).toMatchObject({
+      id: conta.id,
+      estado: 'BLOQUEADA',
+      habilitada: true,
+    });
+    expect((await validarSessao(sessao.token!)).statusCode).toBe(401);
+    expect((await login(conta.email)).response.statusCode).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `${endpoint}/bloquear`,
+          headers,
+          payload: { justificativa: 'Repetição' },
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    const desbloqueio = await app.inject({
+      method: 'POST',
+      url: `${endpoint}/desbloquear`,
+      headers,
+      payload: { justificativa: 'Liberação' },
+    });
+    expect(desbloqueio.statusCode).toBe(201);
+    expect(desbloqueio.json()).toMatchObject({
+      id: conta.id,
+      estado: 'ATIVA',
+      habilitada: true,
+    });
+    expect((await validarSessao(sessao.token!)).statusCode).toBe(401);
+    const novaSessao = await login(conta.email);
+    expect(novaSessao.response.statusCode).toBe(200);
+
+    await pool.query(
+      'REVOKE INSERT ON public.eventos_auditoria FROM korus_runtime',
+    );
+    try {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: `${endpoint}/bloquear`,
+            headers,
+            payload: { justificativa: 'Falha de auditoria' },
+          })
+        ).statusCode,
+      ).toBe(500);
+    } finally {
+      await pool.query(
+        'GRANT INSERT ON public.eventos_auditoria TO korus_runtime',
+      );
+    }
+    expect(
+      (
+        await database.usuario.findUniqueOrThrow({ where: { id: conta.id } })
+      ).estado,
+    ).toBe('ATIVA');
+    expect((await validarSessao(novaSessao.token!)).statusCode).toBe(200);
+    expect(
+      await database.eventoAuditoria.findMany({
+        where: { entidadeId: conta.id },
+        orderBy: { ocorridoEm: 'asc' },
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        atorUsuarioId: ator.id,
+        acao: 'BLOQUEAR_CONTA',
+        entidade: 'USUARIO',
+        antes: { estado: 'ATIVA', habilitada: true },
+        depois: { estado: 'BLOQUEADA', habilitada: true, justificativa: 'Revisão de acesso' },
+      }),
+      expect.objectContaining({
+        atorUsuarioId: ator.id,
+        acao: 'DESBLOQUEAR_CONTA',
+        entidade: 'USUARIO',
+        antes: { estado: 'BLOQUEADA', habilitada: true },
+        depois: { estado: 'ATIVA', habilitada: true, justificativa: 'Liberação' },
+      }),
+    ]);
+  });
+
+  it('rejeita justificativa ausente nas quatro operações sem alterar estado ou auditoria', async () => {
+    const { headers } = await session();
+    const empresa = (await create(headers)).json();
+    const conta = await criarConta(empresa.id, 'ADMINISTRADOR');
+    const before = await database.eventoAuditoria.count();
+    for (const url of [
+      `/super-admin/empresas/${empresa.id}/bloquear`,
+      `/super-admin/empresas/${empresa.id}/desbloquear`,
+      `/super-admin/usuarios/${conta.id}/bloquear`,
+      `/super-admin/usuarios/${conta.id}/desbloquear`,
+    ]) {
+      const response = await app.inject({ method: 'POST', url, headers, payload: { justificativa: '  ' } });
+      expect(response.statusCode).toBe(400);
+    }
+    expect((await database.empresa.findUniqueOrThrow({ where: { id: empresa.id } })).status).toBe('ATIVA');
+    expect((await database.usuario.findUniqueOrThrow({ where: { id: conta.id } })).estado).toBe('ATIVA');
+    expect(await database.eventoAuditoria.count()).toBe(before);
+  });
+
+  it.each(['ADMINISTRADOR', 'OPERACIONAL'] as const)(
+    'nega as quatro rotas de estado ao perfil %s',
+    async (perfil) => {
+      const { headers } = await session();
+      const empresa = (await create(headers)).json();
+      const conta = await criarConta(empresa.id, 'ADMINISTRADOR');
+      const naoAutorizado = await session(perfil);
+      for (const url of [
+        `/super-admin/empresas/${empresa.id}/bloquear`,
+        `/super-admin/empresas/${empresa.id}/desbloquear`,
+        `/super-admin/usuarios/${conta.id}/bloquear`,
+        `/super-admin/usuarios/${conta.id}/desbloquear`,
+      ]) {
+        const response = await app.inject({
+          method: 'POST', url, headers: naoAutorizado.headers,
+          payload: { justificativa: 'Tentativa não autorizada' },
+        });
+        expect(response.statusCode).toBe(403);
+      }
+      expect((await database.empresa.findUniqueOrThrow({ where: { id: empresa.id } })).status).toBe('ATIVA');
+      expect((await database.usuario.findUniqueOrThrow({ where: { id: conta.id } })).estado).toBe('ATIVA');
+    },
+  );
+
+  it.each(['empresa', 'conta'] as const)(
+    'serializa bloqueio de %s com login e validação de sessão em andamento',
+    async (alvo) => {
+      const { headers } = await session();
+      const empresa = (await create(headers)).json();
+      const conta = await criarConta(empresa.id, 'ADMINISTRADOR');
+      const anterior = await login(conta.email);
+      expect(anterior.response.statusCode).toBe(200);
+      const client = await pool.connect();
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM public.usuarios WHERE id = $1 FOR UPDATE', [conta.id]);
+      const url = alvo === 'empresa'
+        ? `/super-admin/empresas/${empresa.id}/bloquear`
+        : `/super-admin/usuarios/${conta.id}/bloquear`;
+      const bloqueio = app.inject({ method: 'POST', url, headers, payload: { justificativa: 'Bloqueio concorrente' } });
+      const novoLogin = login(conta.email);
+      const validacao = validarSessao(anterior.token!);
+      try {
+        await vi.waitFor(async () => {
+          const waiting = await runtimePool.query<{ n: number }>(
+            `SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
+             WHERE usename = 'korus_runtime' AND wait_event_type = 'Lock'
+               AND (query LIKE '%korus_admin_alterar_%'
+                 OR query LIKE '%korus_auth_login%'
+                 OR query LIKE '%korus_auth_validar%')`,
+          );
+          expect(waiting.rows[0].n).toBe(3);
+        }, { timeout: 5000, interval: 20 });
+      } finally {
+        await client.query('COMMIT');
+        client.release();
+      }
+      const [bloqueado, tentativaLogin, tentativaValidacao] = await Promise.all([bloqueio, novoLogin, validacao]);
+      expect(bloqueado.statusCode).toBe(201);
+      expect([200, 401]).toContain(tentativaLogin.response.statusCode);
+      expect([200, 401]).toContain(tentativaValidacao.statusCode);
+      expect((await validarSessao(anterior.token!)).statusCode).toBe(401);
+      if (tentativaLogin.token) expect((await validarSessao(tentativaLogin.token)).statusCode).toBe(401);
+      expect((await login(conta.email)).response.statusCode).toBe(401);
+      expect(await database.sessao.count({ where: { usuarioId: conta.id, revokedAt: null } })).toBe(0);
+    },
+  );
 
   it('preserva raiz quando existem filiais com CNPJ próprio', async () => {
     const { headers } = await session();
