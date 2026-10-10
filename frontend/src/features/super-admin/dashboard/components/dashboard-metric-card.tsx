@@ -6,9 +6,11 @@ import type {
 } from "../model/dashboard-data";
 
 const metricIcon: Record<DashboardMetric["id"], IconName> = {
+  "registered-companies": "building",
   "active-companies": "building",
   "blocked-companies": "lock",
   "enabled-users": "users",
+  "active-branches": "building",
   "period-registrations": "calendar",
   "pending-invitations": "mail",
   "expired-invitations": "alert",
@@ -24,7 +26,7 @@ const toneClasses: Record<DashboardMetricTone, string> = {
 export function DashboardMetricCard({ metric }: { metric: DashboardMetric }) {
   return (
     <Card
-      aria-label={`${metric.label}: ${metric.value}. ${metric.description}`}
+      aria-label={`${metric.label}: ${metric.value ?? "Indisponível"}. ${metric.description}`}
       className="p-4"
     >
       <div className="flex items-start justify-between gap-3">
@@ -33,7 +35,7 @@ export function DashboardMetricCard({ metric }: { metric: DashboardMetric }) {
             {metric.label}
           </p>
           <p className="mt-1 text-2xl font-bold tracking-tight text-ink">
-            {metric.value}
+            {metric.value ?? "Indisponível"}
           </p>
         </div>
         <span
