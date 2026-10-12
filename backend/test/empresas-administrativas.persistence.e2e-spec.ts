@@ -20,6 +20,8 @@ import { GlobalTransactionExecutor } from '../src/database/transaction-executors
 import { prismaTransactionOperation } from '../src/database/prisma-transaction-executors.js';
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { CriarEmpresaService } from '../src/empresas/application/criar-empresa.service.js';
+import { AdministrarContasService } from '../src/empresas/application/administrar-contas.service.js';
+import type { GlobalAuthorizationContext } from '../src/authorization/authorization-context.js';
 
 const origin = 'http://localhost:3000';
 const cadastro = {
@@ -514,6 +516,93 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     ]);
   });
 
+  it.each([false, true])('recusa autobloqueio sem revogar sessão ou auditar (UUID maiúsculo: %s)', async (maiusculo) => {
+    const { user, headers } = await session();
+    const id = maiusculo ? user.id.toUpperCase() : user.id;
+    const response = await app.inject({
+      method: 'POST', url: `/super-admin/usuarios/${id}/bloquear`, headers,
+      payload: { justificativa: 'Autobloqueio não permitido' },
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().code).toBe('CONFLICT');
+    expect((await database.usuario.findUniqueOrThrow({ where: { id: user.id } })).estado).toBe('ATIVA');
+    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect((await app.inject({ url: '/auth/session', headers })).statusCode).toBe(200);
+  });
+
+  it('serializa bloqueios cruzados de Super Admins sem deadlock e com uma auditoria', async () => {
+    const a = await session();
+    const b = await session();
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    await blocker.query('SELECT id FROM public.usuarios WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE', [[a.user.id, b.user.id]]);
+    const contas = app.get(AdministrarContasService);
+    const contexto = (usuarioId: string): GlobalAuthorizationContext => ({
+      scope: 'GLOBAL', perfil: 'SUPER_ADMIN', usuarioId,
+      state: { usuario: 'ATIVA', empresa: null, filial: null },
+    });
+    // Exercise the real application/repository transactions after authentication.
+    // The shared external locks let both old principal locks be acquired before
+    // either target update; the fixed path instead waits before locking the actor.
+    const responses = Promise.allSettled([
+      contas.bloquear(contexto(a.user.id), b.user.id, { justificativa: 'Bloqueio concorrente A' }),
+      contas.bloquear(contexto(b.user.id), a.user.id, { justificativa: 'Bloqueio concorrente B' }),
+    ]);
+    try {
+      await vi.waitFor(async () => {
+        const waiting = await runtimePool.query<{ n: number }>(
+          `SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
+           WHERE usename = 'korus_runtime' AND wait_event_type = 'Lock'
+             AND (query LIKE '%korus_admin_contexto%' OR query LIKE '%korus_admin_alterar_estado_conta%')`,
+        );
+        expect(waiting.rows[0].n).toBe(2);
+      }, { timeout: 5000, interval: 20 });
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+    }
+    const results = await responses;
+    expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find(r => r.status === 'rejected');
+    expect(rejected).toMatchObject({ status: 'rejected', reason: { category: 'AUTHORIZATION' } });
+    expect(await database.usuario.count({ where: { estado: 'BLOQUEADA' } })).toBe(1);
+    expect(await database.eventoAuditoria.count({ where: { acao: 'BLOQUEAR_CONTA' } })).toBe(1);
+    const auditoria = await database.eventoAuditoria.findFirstOrThrow({ where: { acao: 'BLOQUEAR_CONTA' } });
+    expect(auditoria.atorUsuarioId).not.toBe(auditoria.entidadeId);
+    const alvo = await database.usuario.findUniqueOrThrow({ where: { id: auditoria.entidadeId } });
+    expect(alvo.estado).toBe('BLOQUEADA');
+    const cookieAlvo = alvo.id === a.user.id ? a.headers : b.headers;
+    expect((await app.inject({ url: '/auth/session', headers: cookieAlvo })).statusCode).toBe(401);
+  }, 15000);
+
+  it('preserva lock compartilhado no ator ao bloquear conta com UUID menor', async () => {
+    const { user, headers } = await session();
+    const empresa = (await create(headers)).json();
+    const conta = await criarConta(empresa.id, 'ADMINISTRADOR');
+    const contaId = '00000000-0000-4000-8000-000000000001';
+    await database.usuario.update({ where: { id: conta.id }, data: { id: contaId } });
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    await blocker.query('SELECT id FROM public.usuarios WHERE id = $1 FOR SHARE', [user.id]);
+    const contexto: GlobalAuthorizationContext = {
+      scope: 'GLOBAL', perfil: 'SUPER_ADMIN', usuarioId: user.id,
+      state: { usuario: 'ATIVA', empresa: null, filial: null },
+    };
+    let concluido = false;
+    const bloqueio = app.get(AdministrarContasService).bloquear(contexto, contaId, {
+      justificativa: 'Lock compartilhado do ator',
+    }).then(result => { concluido = true; return result; });
+    try {
+      await vi.waitFor(() => expect(concluido).toBe(true), { timeout: 2000, interval: 20 });
+      expect(await bloqueio).toMatchObject({ estado: 'BLOQUEADA' });
+      expect(await database.eventoAuditoria.count({ where: { entidadeId: contaId, acao: 'BLOQUEAR_CONTA' } })).toBe(1);
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+      await bloqueio;
+    }
+  });
+
   it('bloqueia conta, revoga a sessão e exige novo login após desbloqueio', async () => {
     const { user: ator, headers } = await session();
     const empresa = (await create(headers)).json();
@@ -677,6 +766,7 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
             `SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
              WHERE usename = 'korus_runtime' AND wait_event_type = 'Lock'
                AND (query LIKE '%korus_admin_alterar_%'
+                 OR query LIKE '%korus_admin_contexto%'
                  OR query LIKE '%korus_auth_login%'
                  OR query LIKE '%korus_auth_validar%')`,
           );

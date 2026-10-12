@@ -169,7 +169,11 @@ describe('cadastro administrativo de empresas', () => {
     const { service, tx } = setup();
     tx.alterarStatus.mockResolvedValue({ ...empresa, status: 'BLOQUEADA' });
 
-    await expect(service.bloquear(context, empresa.id, { justificativa: ' Revisão de acesso ' })).resolves.toMatchObject({
+    await expect(
+      service.bloquear(context, empresa.id, {
+        justificativa: ' Revisão de acesso ',
+      }),
+    ).resolves.toMatchObject({
       status: 'BLOQUEADA',
     });
     expect(tx.alterarStatus).toHaveBeenCalledWith(empresa.id, 'BLOQUEADA');
@@ -182,6 +186,18 @@ describe('cadastro administrativo de empresas', () => {
       }),
     );
   });
+
+  it.each([context.usuarioId, context.usuarioId.toUpperCase()])(
+    'recusa autobloqueio antes de abrir transação: %s',
+    async (id) => {
+      const transaction = vi.fn();
+      const contas = new AdministrarContasService({ transaction });
+      await expect(
+        contas.bloquear(context, id, { justificativa: 'Teste' }),
+      ).rejects.toMatchObject({ category: 'CONFLICT' });
+      expect(transaction).not.toHaveBeenCalled();
+    },
+  );
 
   it('bloqueia conta e audita sem alterar habilitada', async () => {
     const { tx } = setup();
@@ -196,7 +212,11 @@ describe('cadastro administrativo de empresas', () => {
       depois: { estado: 'BLOQUEADA', habilitada: true },
     });
 
-    await expect(contas.bloquear(context, contaId, { justificativa: 'Conta comprometida' })).resolves.toEqual({
+    await expect(
+      contas.bloquear(context, contaId, {
+        justificativa: 'Conta comprometida',
+      }),
+    ).resolves.toEqual({
       id: contaId,
       estado: 'BLOQUEADA',
       habilitada: true,
@@ -208,7 +228,11 @@ describe('cadastro administrativo de empresas', () => {
         entidade: 'USUARIO',
         empresaId: empresa.id,
         antes: { estado: 'ATIVA', habilitada: true },
-        depois: { estado: 'BLOQUEADA', habilitada: true, justificativa: 'Conta comprometida' },
+        depois: {
+          estado: 'BLOQUEADA',
+          habilitada: true,
+          justificativa: 'Conta comprometida',
+        },
       }),
     );
   });
