@@ -4,6 +4,29 @@ Referências: Issue #34, decisão #29 e Documento 02 §§4.1–4.2. Todas as rot
 exigem sessão opaca válida com perfil `SUPER_ADMIN`. Mutações usam a proteção
 de origem/CSRF existente. O ator vem da sessão, nunca do corpo da requisição.
 
+## Bloqueio de contas — correções do PR #48
+
+`POST /super-admin/usuarios/:id/bloquear` e `POST /super-admin/usuarios/:id/desbloquear`
+exigem justificativa não vazia e sessão Super Admin. O autobloqueio é recusado
+com 409 (`CONFLICT`), preservando conta, sessão e auditoria; diferenças de caixa
+na representação do UUID não contornam essa regra.
+
+A migration `20261011010000_order_admin_account_locks` acrescenta o contexto
+administrativo de contas que trava ator e alvo em ordem de UUID antes de
+revalidar o ator. Bloqueios cruzados são serializados: a operação que aguarda
+é recusada por autorização se seu ator tiver sido bloqueado, sem erro interno
+de deadlock. Mutação, revogação e auditoria continuam na mesma transação.
+
+## Dashboard Super Admin
+
+`GET /super-admin/dashboard` retorna contagens administrativas reais de Empresas
+cadastradas, ativas e bloqueadas, usuários com `habilitada = true` e Filiais
+ativas. Filiais aparecem somente como agregado; não são retornados cadastros
+individuais nem dados operacionais.
+`convitesPendentes` conta `SOLICITADO`, `PROCESSANDO` e `ENVIADO` ainda válido,
+conforme decisão informada para a integração do PR #46. Contas em
+`PENDENTE_ATIVACAO` sem convite não entram na contagem.
+
 | Método e rota                     | Contrato                                           |
 | --------------------------------- | -------------------------------------------------- |
 | `POST /super-admin/empresas`      | Cadastro de empresa e primeira filial; retorna 201 |

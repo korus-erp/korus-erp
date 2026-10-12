@@ -5,10 +5,12 @@ import type {
   AdministradorCriado,
 } from '../../administradores/administradores.repository.js';
 import type { GlobalAuthorizationContext } from '../../authorization/authorization-context.js';
+import { assertGlobalAuthorization } from '../../authorization/assert-global-authorization.js';
 import { ApplicationError } from '../../common/errors/application-error.js';
 import { isValidUuid } from '../../database/transaction-executors.js';
 import { Cnpj } from '../domain/cnpj.js';
 import { normalizarCadastroEmpresa } from '../domain/cadastro-empresa.js';
+import { validarJustificativaAdministrativa } from '../domain/justificativa-administrativa.js';
 import {
   EmpresasAdministrativasRepository,
   type CadastroEmpresa,
@@ -82,19 +84,6 @@ function idValido(id: string): void {
     throw new ApplicationError('VALIDATION', 'Identificador inválido.');
 }
 
-function autorizar(context: GlobalAuthorizationContext): void {
-  if (
-    context?.scope !== 'GLOBAL' ||
-    context.perfil !== 'SUPER_ADMIN' ||
-    context.state?.usuario !== 'ATIVA' ||
-    !isValidUuid(context.usuarioId)
-  )
-    throw new ApplicationError(
-      'AUTHORIZATION',
-      'Acesso administrativo necessário.',
-    );
-}
-
 function alteracoes(empresa: EmpresaAdministrativa) {
   return {
     razaoSocial: empresa.razaoSocial,
@@ -112,7 +101,7 @@ export class AdministrarEmpresasService {
     context: GlobalAuthorizationContext,
     input: unknown,
   ): Promise<EmpresaAdministrativa & { administrador: AdministradorCriado }> {
-    autorizar(context);
+    assertGlobalAuthorization(context);
     const dados = validarCadastroEmpresa(input);
     return this.empresas.transaction(context, async (tx) => {
       const empresa = await tx.criar(dados.empresa, dados.primeiraFilial);
@@ -137,7 +126,7 @@ export class AdministrarEmpresasService {
   }
 
   async listar(context: GlobalAuthorizationContext, input: unknown) {
-    autorizar(context);
+    assertGlobalAuthorization(context);
     const query = objeto(input, [
       'busca',
       'cnpj',
@@ -172,7 +161,7 @@ export class AdministrarEmpresasService {
   }
 
   async consultar(context: GlobalAuthorizationContext, id: string) {
-    autorizar(context);
+    assertGlobalAuthorization(context);
     idValido(id);
     return this.empresas.transaction(context, (tx) => tx.consultar(id));
   }
@@ -182,7 +171,7 @@ export class AdministrarEmpresasService {
     id: string,
     input: unknown,
   ) {
-    autorizar(context);
+    assertGlobalAuthorization(context);
     idValido(id);
     const body = objeto(input, ['razaoSocial', 'nomeFantasia', 'cnpj']);
     if (!Object.keys(body).length)
@@ -214,6 +203,43 @@ export class AdministrarEmpresasService {
         filialId: null,
         antes: alteracoes(antes),
         depois: alteracoes(empresa),
+      });
+      return empresa;
+    });
+  }
+
+  bloquear(context: GlobalAuthorizationContext, id: string, input: unknown) {
+    return this.alterarStatus(context, id, 'BLOQUEADA', input);
+  }
+
+  desbloquear(context: GlobalAuthorizationContext, id: string, input: unknown) {
+    return this.alterarStatus(context, id, 'ATIVA', input);
+  }
+
+  private async alterarStatus(
+    context: GlobalAuthorizationContext,
+    id: string,
+    status: EmpresaAdministrativa['status'],
+    input: unknown,
+  ) {
+    assertGlobalAuthorization(context);
+    idValido(id);
+    const justificativa = validarJustificativaAdministrativa(input);
+    return this.empresas.transaction(context, async (tx) => {
+      const antes = await tx.consultar(id, true);
+      const empresa = await tx.alterarStatus(id, status);
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao:
+          status === 'BLOQUEADA' ? 'BLOQUEAR_EMPRESA' : 'DESBLOQUEAR_EMPRESA',
+        entidade: 'EMPRESA',
+        entidadeId: id,
+        resultado: 'SUCESSO',
+        escopo: 'ADMINISTRATIVO',
+        empresaId: id,
+        filialId: null,
+        antes: { status: antes.status },
+        depois: { status: empresa.status, justificativa },
       });
       return empresa;
     });

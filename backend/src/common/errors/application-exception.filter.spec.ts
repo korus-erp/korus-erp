@@ -12,6 +12,8 @@ describe('unexpectedDiagnostic', () => {
     String.raw`C:\Users\test\project\src\file.ts:10:20`,
     '/file/project/src/file.ts:10:20',
     'file:///C:/Users/test/project/src/file.ts:10:20',
+    'C:/Users/Test User/project/src/file.ts:10:20',
+    'file:///C:/Users/Test%20User/project/src/file.ts:10:20',
   ])('preserva a localização segura %s', (location) => {
     const diagnostic = unexpectedDiagnostic(
       errorWithStack(`Error: sensitive message\n    at handler (${location})`),
@@ -30,6 +32,7 @@ describe('unexpectedDiagnostic', () => {
           'Error: sensitive message',
           '    at SELECT token=secret',
           '    at unsafe (C:/project/src/file.ts?token=secret:10:20)',
+          '    at unsafe (file:///project/src/file.ts%3Ftoken%3Dsecret:10:20)',
           '    at usefulHandler (C:/project/src/file.ts:10:20)',
         ].join('\n'),
       ),

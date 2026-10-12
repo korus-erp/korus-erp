@@ -9,6 +9,7 @@ import { EmpresasModule } from './empresas/empresas.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AuthorizationModule } from './authorization/authorization.module.js';
 import { AdministradoresModule } from './administradores/administradores.module.js';
+import { SuperAdminDashboardModule } from './super-admin-dashboard/super-admin-dashboard.module.js';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { AdministradoresModule } from './administradores/administradores.module.
     AuthModule,
     AuthorizationModule,
     AdministradoresModule,
+    SuperAdminDashboardModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

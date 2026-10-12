@@ -1,5 +1,5 @@
-import type { DashboardIllustrativeData } from "../model/dashboard-data";
+import type { DashboardCounts } from "../model/dashboard-data";
 
 export interface DashboardService {
-  getIllustrativeData(): Promise<DashboardIllustrativeData>;
+  getData(): Promise<DashboardCounts | null>;
 }

@@ -77,6 +77,20 @@ class PrismaEmpresasAdministrativasTransaction {
     >`SELECT public.korus_admin_editar_empresa(${id}::UUID, ${dados.razaoSocial}, ${dados.nomeFantasia}, ${dados.cnpj}) AS dados`;
     return empresaFromJson(row.dados);
   }
+  async alterarStatus(id: string, status: EmpresaAdministrativa['status']) {
+    const [row] = await this.tx.$queryRaw<
+      Array<{ dados: EmpresaJson }>
+    >`SELECT public.korus_admin_alterar_status_empresa(${id}::UUID, ${status}) AS dados`;
+    return empresaFromJson(row.dados);
+  }
+  async alterarEstadoConta(id: string, estado: 'ATIVA' | 'BLOQUEADA') {
+    const [row] = await this.tx.$queryRaw<
+      Array<{
+        dados: import('../domain/empresas-administrativas.repository.js').AlteracaoEstadoConta;
+      }>
+    >`SELECT public.korus_admin_alterar_estado_conta(${id}::UUID, ${estado}) AS dados`;
+    return row.dados;
+  }
 }
 
 @Injectable()
@@ -91,11 +105,16 @@ export class PrismaEmpresasAdministrativasRepository extends EmpresasAdministrat
   async transaction<T>(
     context: GlobalAuthorizationContext,
     operation: (transaction: EmpresasAdministrativasTransaction) => Promise<T>,
+    contaIdParaBloqueio?: string,
   ): Promise<T> {
     try {
       return await this.transactions.execute(
         prismaTransactionOperation(async (tx) => {
-          await tx.$queryRaw`SELECT public.korus_admin_contexto(${context.usuarioId}::UUID)::TEXT`;
+          if (contaIdParaBloqueio !== undefined) {
+            await tx.$queryRaw`SELECT public.korus_admin_contexto(${context.usuarioId}::UUID, ${contaIdParaBloqueio}::UUID)::TEXT`;
+          } else {
+            await tx.$queryRaw`SELECT public.korus_admin_contexto(${context.usuarioId}::UUID)::TEXT`;
+          }
           return operation(
             new PrismaEmpresasAdministrativasTransaction(tx, this.audit),
           );

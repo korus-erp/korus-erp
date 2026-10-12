@@ -1,121 +1,56 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dashboardIllustrativeFixture } from "../data/dashboard-fixture.ts";
-import {
-  formatBranchCount,
-  formatDatePtBr,
-  formatDateTimePtBr,
-  getRegistrationChartMaximum,
-  getRegistrationStatusPresentation,
-} from "./dashboard-data.ts";
+import { dashboardMetrics, formatDatePtBr } from "./dashboard-data.ts";
+import { fetchDashboard } from "../services/api-dashboard-service.ts";
 
-test("mantém os seis indicadores explicitamente ilustrativos", () => {
-  assert.equal(dashboardIllustrativeFixture.illustrative, true);
-  assert.equal(dashboardIllustrativeFixture.periodDays, 30);
-  assert.deepEqual(
-    dashboardIllustrativeFixture.metrics.map(({ label, value }) => ({
-      label,
-      value,
-    })),
-    [
-      { label: "Empresas ativas", value: 42 },
-      { label: "Empresas bloqueadas", value: 3 },
-      { label: "Usuários habilitados", value: 187 },
-      { label: "Cadastros no período", value: 8 },
-      { label: "Convites pendentes", value: 5 },
-      { label: "Convites expirados", value: 2 },
-    ],
-  );
+const token = "a".repeat(43);
+
+test("projeta apenas as seis contagens administrativas recebidas da API", () => {
+  const metrics = dashboardMetrics({
+    empresasCadastradas: 9,
+    empresasAtivas: 7,
+    empresasBloqueadas: 2,
+    usuariosHabilitados: 23,
+    filiaisAtivas: 12,
+    convitesPendentes: 3,
+  });
+  assert.deepEqual(metrics.map(({ value }) => value), [9, 7, 2, 23, 12, 3]);
+  assert.equal(metrics.some(({ label }) => /vendas|estoque/i.test(label)), false);
 });
 
-test("distribui os cadastros do período entre as quatro semanas", () => {
-  assert.equal(dashboardIllustrativeFixture.registrationsByWeek.length, 4);
-  assert.equal(
-    dashboardIllustrativeFixture.registrationsByWeek.reduce(
-      (total, week) => total + week.value,
-      0,
-    ),
-    8,
-  );
-  assert.equal(
-    getRegistrationChartMaximum(
-      dashboardIllustrativeFixture.registrationsByWeek,
-    ),
-    3,
-  );
-});
-
-test("representa apenas os três tipos de ação solicitados", () => {
-  assert.deepEqual(
-    dashboardIllustrativeFixture.administrativeActions.map(({ kind }) => kind),
-    ["company-created", "invitation-sent", "company-blocked"],
-  );
-  assert.deepEqual(
-    dashboardIllustrativeFixture.administrativeActions.map(
-      ({ description, occurredAt }) => ({ description, occurredAt }),
-    ),
-    [
-      {
-        description: "Aurora Mobile",
-        occurredAt: "2026-10-07T09:10:00-03:00",
-      },
-      {
-        description: "Aurora Mobile",
-        occurredAt: "2026-10-06T16:20:00-03:00",
-      },
-      {
-        description: "Conecta",
-        occurredAt: "2026-10-05T14:32:00-03:00",
-      },
-    ],
-  );
-});
-
-test("formata datas, filiais e estados para português brasileiro", () => {
+test("preserva indisponibilidade sem fabricar contagem de convites", () => {
+  const metrics = dashboardMetrics({
+    empresasCadastradas: 0,
+    empresasAtivas: 0,
+    empresasBloqueadas: 0,
+    usuariosHabilitados: 0,
+    filiaisAtivas: 0,
+    convitesPendentes: null,
+  });
+  assert.equal(metrics.at(-1)?.value, null);
   assert.equal(formatDatePtBr("2026-10-07"), "07/10/2026");
-  assert.equal(formatDatePtBr("valor-inválido"), "Data indisponível");
-  assert.equal(
-    formatDateTimePtBr("2026-10-07T09:10:00-03:00"),
-    "07/10/2026 às 09:10",
-  );
-  assert.equal(
-    formatDateTimePtBr("valor-inválido"),
-    "Data e hora indisponíveis",
-  );
-  assert.equal(formatBranchCount(1), "1 filial");
-  assert.equal(formatBranchCount(3), "3 filiais");
-  assert.deepEqual(getRegistrationStatusPresentation("active"), {
-    label: "Ativa",
-    tone: "success",
-  });
-  assert.deepEqual(getRegistrationStatusPresentation("blocked"), {
-    label: "Bloqueada",
-    tone: "danger",
-  });
 });
 
-test("mantém os cadastros recentes definidos no Figma", () => {
-  assert.deepEqual(dashboardIllustrativeFixture.recentRegistrations, [
-    {
-      id: "company-001",
-      companyName: "Aurora Mobile",
-      branches: 5,
-      status: "active",
-      registeredAt: "2026-10-07",
-    },
-    {
-      id: "company-002",
-      companyName: "Conecta",
-      branches: 3,
-      status: "blocked",
-      registeredAt: "2026-10-03",
-    },
-    {
-      id: "company-003",
-      companyName: "Nexo Celulares",
-      branches: 2,
-      status: "active",
-      registeredAt: "2026-10-01",
-    },
-  ]);
+test("busca o dashboard com cookie de sessão e sem cache", async () => {
+  let seen: { url: string; init: RequestInit } | undefined;
+  const request = async (input: URL | RequestInfo, init?: RequestInit) => {
+    seen = { url: String(input), init: init ?? {} };
+    return Response.json({
+      empresasCadastradas: 3, empresasAtivas: 2, empresasBloqueadas: 1,
+      usuariosHabilitados: 4, filiaisAtivas: 5, convitesPendentes: 2,
+    });
+  };
+  const data = await fetchDashboard(token, "http://127.0.0.1:3333", request as typeof fetch);
+  assert.equal(data?.empresasCadastradas, 3);
+  assert.equal(seen?.url, "http://127.0.0.1:3333/super-admin/dashboard");
+  assert.equal((seen?.init.headers as Record<string, string>).Cookie, `korus_session=${token}`);
+  assert.equal(seen?.init.cache, "no-store");
+});
+
+test("não inventa indicadores quando a API falha ou retorna contrato inválido", async () => {
+  const failed = async () => new Response(null, { status: 503 });
+  const malformed = async () => Response.json({ filiaisAtivas: ["filial"] });
+  assert.equal(await fetchDashboard(token, "http://127.0.0.1:3333", failed as typeof fetch), null);
+  assert.equal(await fetchDashboard(token, "http://127.0.0.1:3333", malformed as typeof fetch), null);
+  assert.equal(await fetchDashboard(undefined, "http://127.0.0.1:3333", failed as typeof fetch), null);
 });

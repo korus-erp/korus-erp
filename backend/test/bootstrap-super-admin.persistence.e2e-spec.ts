@@ -53,14 +53,15 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
 
   function criarEmpresaComFilial() {
     return database.$transaction(async (transaction) => {
+      const cadastro = cadastroEmpresaParaTeste();
       const empresa = await transaction.empresa.create({
-        data: cadastroEmpresaParaTeste(),
+        data: cadastro,
       });
       await transaction.filial.create({
         data: {
           empresaId: empresa.id,
           nome: 'Centro',
-          cnpj: '11222333000181',
+          cnpj: cadastro.cnpj,
           endereco: 'Rua de Teste, 1',
           contato: 'teste@empresa.test',
         },
