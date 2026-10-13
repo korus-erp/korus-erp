@@ -1,3 +1,3 @@
-import { mockEmpresasService } from "./mock-empresas-service";
+import { httpEmpresasService } from "./http-empresas-service";
 
-export const empresasService = mockEmpresasService;
+export const empresasService = httpEmpresasService;

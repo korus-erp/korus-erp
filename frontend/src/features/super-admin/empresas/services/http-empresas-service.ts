@@ -1,0 +1,43 @@
+import { empresasSearchParams, isEmpresasPage } from "../model/empresa-list-item.ts";
+import type { EmpresasService } from "./empresas-service";
+
+export class EmpresasRequestError extends Error {
+  readonly kind: "unauthenticated" | "forbidden" | "invalid-query" | "unavailable";
+
+  constructor(kind: EmpresasRequestError["kind"]) {
+    super(kind);
+    this.name = "EmpresasRequestError";
+    this.kind = kind;
+  }
+}
+
+export async function listEmpresas(
+  query: Parameters<EmpresasService["list"]>[0],
+  signal?: AbortSignal,
+  request: typeof fetch = fetch,
+): ReturnType<EmpresasService["list"]> {
+  let response: Response;
+  try {
+    response = await request(`/api/super-admin/empresas?${empresasSearchParams(query)}`, {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+      signal,
+    });
+  } catch {
+    throw new EmpresasRequestError("unavailable");
+  }
+  if (response.status === 401) throw new EmpresasRequestError("unauthenticated");
+  if (response.status === 403) throw new EmpresasRequestError("forbidden");
+  if (response.status === 400) throw new EmpresasRequestError("invalid-query");
+  if (!response.ok) throw new EmpresasRequestError("unavailable");
+  try {
+    const page: unknown = await response.json();
+    if (!isEmpresasPage(page)) throw new Error("Invalid response");
+    return page;
+  } catch {
+    throw new EmpresasRequestError("unavailable");
+  }
+}
+
+export const httpEmpresasService: EmpresasService = { list: listEmpresas };
