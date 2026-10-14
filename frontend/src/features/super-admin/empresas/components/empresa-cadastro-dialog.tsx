@@ -8,7 +8,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createLatestRequest } from "../model/latest-request";
-import { companyPatch, firstInvalidCompanyField, normalizeCadastro, normalizeCnpj, normalizeCompany, type CadastroEmpresa, type EmpresaFields } from "../model/empresa-cadastro";
+import { companyPatch, firstInvalidCompanyField, normalizeAdminEmail, normalizeAdminName, normalizeCadastro, normalizeCnpj, normalizeCompany, type CadastroEmpresa, type EmpresaFields } from "../model/empresa-cadastro";
 import type { EmpresaListItem } from "../model/empresa-list-item";
 import { empresasService } from "../services";
 import { EmpresasRequestError } from "../services/http-empresas-service";
@@ -17,26 +17,30 @@ type Mode = { type: "create" } | { type: "details"; id: string };
 const emptyForm: CadastroEmpresa = {
   razaoSocial: "", nomeFantasia: "", cnpj: "",
   primeiraFilial: { nome: "", cnpj: "", endereco: "", contato: "" },
+  administrador: { nome: "", email: "" },
 };
 
-function requestMessage(error: unknown): string {
+function requestMessage(error: unknown, creating = false): string {
   if (!(error instanceof EmpresasRequestError)) return "Não foi possível concluir a operação. Tente novamente.";
   switch (error.kind) {
     case "invalid-request": return "Confira os campos informados. Os dados foram mantidos para correção.";
-    case "conflict": return "CNPJ já cadastrado ou incompatível com os CNPJs das filiais existentes.";
+    case "conflict": return creating
+      ? "CNPJ ou e-mail já cadastrado, ou CNPJ incompatível com os das filiais existentes."
+      : "CNPJ já cadastrado ou incompatível com os CNPJs das filiais existentes.";
     case "not-found": return "Empresa não encontrada. Atualize a lista.";
     case "forbidden": return "Seu perfil não permite esta operação.";
     default: return "Serviço indisponível. Tente novamente em instantes.";
   }
 }
 
-function FormField({ id, label, value, onChange, disabled, invalid, help, errorMessage }: {
+function FormField({ id, label, value, onChange, disabled, invalid, help, errorMessage, type = "text", autoComplete, maxLength }: {
   id: string; label: string; value: string; onChange: (value: string) => void;
   disabled: boolean; invalid?: boolean; help?: string; errorMessage?: string;
+  type?: "text" | "email"; autoComplete?: string; maxLength?: number;
 }) {
   return <div className="space-y-2">
     <Label htmlFor={id}>{label}</Label>
-    <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled}
+    <Input id={id} type={type} autoComplete={autoComplete} maxLength={maxLength} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled}
       required aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-error` : help ? `${id}-help` : undefined} />
     {help && <p id={`${id}-help`} className="text-xs text-muted">{help}</p>}
     {invalid && <p id={`${id}-error`} className="text-xs text-danger" role="alert">{errorMessage ?? (label === "CNPJ" ? "Informe um CNPJ válido." : "Campo obrigatório.")}</p>}
@@ -104,6 +108,10 @@ export function EmpresaCadastroDialog({ mode, onClose, onChanged }: {
     setForm((current) => ({ ...current, primeiraFilial: { ...current.primeiraFilial, [key]: value } }));
   }
 
+  function setAdministrator(key: keyof CadastroEmpresa["administrador"], value: string) {
+    setForm((current) => ({ ...current, administrador: { ...current.administrador, [key]: value } }));
+  }
+
   const creating = mode?.type === "create";
   const valid = creating ? normalizeCadastro(form) : normalizeCompany({ razaoSocial: form.razaoSocial, nomeFantasia: form.nomeFantasia, cnpj: form.cnpj });
   const patch = details ? companyPatch(details, form) : null;
@@ -134,7 +142,7 @@ export function EmpresaCadastroDialog({ mode, onClose, onChanged }: {
       }
     } catch (cause) {
       if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") router.replace("/login");
-      else setError(requestMessage(cause));
+      else setError(requestMessage(cause, creating));
     } finally { lock.current = false; setBusy(false); }
   }
 
@@ -145,7 +153,7 @@ export function EmpresaCadastroDialog({ mode, onClose, onChanged }: {
       <DialogHeader>
         <DialogTitle>{creating ? "Nova empresa" : editing ? "Editar empresa" : "Detalhes da empresa"}</DialogTitle>
         <DialogDescription>{creating
-          ? "A primeira filial será criada automaticamente na mesma operação. O cadastro não envia convite ao administrador."
+          ? "Empresa, primeira filial e primeiro administrador serão cadastrados na mesma operação. O cadastro não envia convite nem ativa a conta."
           : editing ? "Altere apenas os dados cadastrais da empresa. O status é administrado pelas ações de bloqueio."
           : "Cadastro administrativo retornado pelo sistema."}</DialogDescription>
       </DialogHeader>
@@ -185,6 +193,15 @@ export function EmpresaCadastroDialog({ mode, onClose, onChanged }: {
               errorMessage={differentRoot ? "A raiz do CNPJ da filial deve ser igual à da empresa." : undefined} />
             <FormField id="filial-endereco" label="Endereço" value={form.primeiraFilial.endereco} onChange={(value) => setBranch("endereco", value)} disabled={busy} invalid={touched && !form.primeiraFilial.endereco.trim()} />
             <FormField id="filial-contato" label="Contato" value={form.primeiraFilial.contato} onChange={(value) => setBranch("contato", value)} disabled={busy} invalid={touched && !form.primeiraFilial.contato.trim()} />
+          </section>}
+          {creating && <section className="space-y-4 border-t border-line pt-5" aria-labelledby="primeiro-administrador-title">
+            <h3 id="primeiro-administrador-title" className="font-semibold">Primeiro administrador</h3>
+            <FormField id="administrador-nome" label="Nome do administrador" value={form.administrador.nome} onChange={(value) => setAdministrator("nome", value)} disabled={busy}
+              invalid={touched && !normalizeAdminName(form.administrador.nome)} autoComplete="name"
+              errorMessage="Informe um nome de até 200 caracteres." />
+            <FormField id="administrador-email" label="E-mail do administrador" value={form.administrador.email} onChange={(value) => setAdministrator("email", value)} disabled={busy}
+              invalid={touched && !normalizeAdminEmail(form.administrador.email)} maxLength={254} type="email" autoComplete="email"
+              errorMessage="Informe um e-mail válido de até 254 caracteres." />
           </section>}
           {!creating && !changed && <p className="text-sm text-muted">Nenhuma alteração para salvar.</p>}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}

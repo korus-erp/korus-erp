@@ -230,7 +230,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
   }
 
   function changedCadastro() {
-    setFeedback(cadastroMode?.type === "create" ? "Empresa e primeira filial cadastradas com sucesso. O administrador ainda não recebeu convite." : "Cadastro da empresa atualizado com sucesso.");
+    setFeedback(cadastroMode?.type === "create" ? "Empresa, primeira filial e primeiro administrador cadastrados com sucesso. A conta do administrador está pendente de ativação; nenhum convite foi enviado." : "Cadastro da empresa atualizado com sucesso.");
     setView({ status: "loading" });
     setRetry((value) => value + 1);
   }

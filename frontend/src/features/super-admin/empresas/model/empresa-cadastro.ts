@@ -1,11 +1,18 @@
-import type { EmpresaListItem } from "./empresa-list-item.ts";
+import { isEmpresaListItem, type EmpresaListItem } from "./empresa-list-item.ts";
 
 export type EmpresaFields = { razaoSocial: string; nomeFantasia: string; cnpj: string };
 export type PrimeiraFilialFields = { nome: string; cnpj: string; endereco: string; contato: string };
-export type CadastroEmpresa = EmpresaFields & { primeiraFilial: PrimeiraFilialFields };
+export type AdministradorInicialFields = { nome: string; email: string };
+export type CadastroEmpresa = EmpresaFields & { primeiraFilial: PrimeiraFilialFields; administrador: AdministradorInicialFields };
+export type EmpresaCriada = EmpresaListItem & {
+  administrador: { id: string; empresaId: string; estado: "PENDENTE_ATIVACAO" };
+};
 
 const COMPANY_KEYS = ["razaoSocial", "nomeFantasia", "cnpj"] as const;
 const BRANCH_KEYS = ["nome", "cnpj", "endereco", "contato"] as const;
+const ADMIN_KEYS = ["nome", "email"] as const;
+const ADMIN_EMAIL_FORMAT = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function exactObject(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value) &&
@@ -32,6 +39,26 @@ function required(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+export function normalizeAdminName(value: unknown): string | null {
+  const name = required(value);
+  return name && name.length <= 200 ? name : null;
+}
+
+export function normalizeAdminEmail(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 254) return null;
+  const email = value.trim();
+  return ADMIN_EMAIL_FORMAT.test(email) ? email : null;
+}
+
+export function isEmpresaCriada(value: unknown): value is EmpresaCriada {
+  if (!isEmpresaListItem(value)) return false;
+  const admin = (value as { administrador?: unknown }).administrador;
+  if (!admin || typeof admin !== "object" || Array.isArray(admin)) return false;
+  const fields = admin as Record<string, unknown>;
+  return typeof fields.id === "string" && UUID.test(fields.id) &&
+    fields.empresaId === value.id && fields.estado === "PENDENTE_ATIVACAO";
+}
+
 export function normalizeCompany(input: unknown, partial = false): Partial<EmpresaFields> | null {
   if (!exactObject(input, COMPANY_KEYS)) return null;
   if (!partial && COMPANY_KEYS.some((key) => !Object.hasOwn(input, key))) return null;
@@ -47,18 +74,23 @@ export function normalizeCompany(input: unknown, partial = false): Partial<Empre
 }
 
 export function normalizeCadastro(input: unknown): CadastroEmpresa | null {
-  if (!exactObject(input, [...COMPANY_KEYS, "primeiraFilial"]) ||
-    Object.keys(input).length !== 4 || !exactObject(input.primeiraFilial, BRANCH_KEYS) ||
-    Object.keys(input.primeiraFilial).length !== 4) return null;
+  if (!exactObject(input, [...COMPANY_KEYS, "primeiraFilial", "administrador"]) ||
+    Object.keys(input).length !== 5 || !exactObject(input.primeiraFilial, BRANCH_KEYS) ||
+    Object.keys(input.primeiraFilial).length !== 4 || !exactObject(input.administrador, ADMIN_KEYS) ||
+    Object.keys(input.administrador).length !== 2) return null;
   const company = normalizeCompany({ razaoSocial: input.razaoSocial, nomeFantasia: input.nomeFantasia, cnpj: input.cnpj });
   const branch = input.primeiraFilial;
+  const admin = input.administrador;
   const nome = required(branch.nome);
   const cnpj = normalizeCnpj(branch.cnpj);
   const endereco = required(branch.endereco);
   const contato = required(branch.contato);
+  const adminName = normalizeAdminName(admin.nome);
+  const adminEmail = normalizeAdminEmail(admin.email);
   if (!company || !nome || !cnpj || !endereco || !contato ||
-    company.cnpj!.slice(0, 8) !== cnpj.slice(0, 8)) return null;
-  return { ...company as EmpresaFields, primeiraFilial: { nome, cnpj, endereco, contato } };
+    !adminName || !adminEmail || company.cnpj!.slice(0, 8) !== cnpj.slice(0, 8)) return null;
+  return { ...company as EmpresaFields, primeiraFilial: { nome, cnpj, endereco, contato },
+    administrador: { nome: adminName, email: adminEmail } };
 }
 
 export function companyPatch(current: EmpresaListItem, values: EmpresaFields): Partial<EmpresaFields> | null {
@@ -81,5 +113,7 @@ export function firstInvalidCompanyField(form: CadastroEmpresa, creating: boolea
   if (!branchCnpj || branchCnpj.slice(0, 8) !== normalizeCnpj(form.cnpj)!.slice(0, 8)) return "filial-cnpj";
   if (!required(form.primeiraFilial.endereco)) return "filial-endereco";
   if (!required(form.primeiraFilial.contato)) return "filial-contato";
+  if (!normalizeAdminName(form.administrador.nome)) return "administrador-nome";
+  if (!normalizeAdminEmail(form.administrador.email)) return "administrador-email";
   return null;
 }

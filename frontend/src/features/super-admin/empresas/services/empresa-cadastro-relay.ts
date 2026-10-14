@@ -1,9 +1,9 @@
 import { readSessionToken, SESSION_COOKIE } from "../../../session/services/session-cookie.ts";
 import { resolveBackendBaseUrl } from "../../../session/services/session-service.ts";
 import { isEmpresaListItem } from "../model/empresa-list-item.ts";
-import { normalizeCadastro, normalizeCompany } from "../model/empresa-cadastro.ts";
+import { isEmpresaCriada, normalizeCadastro, normalizeCompany } from "../model/empresa-cadastro.ts";
 
-// Seven free-text fields, including address/contact, fit comfortably in 64 KiB.
+// Nine free-text fields, including address/contact, fit comfortably in 64 KiB.
 // The cap bounds memory for a request body the backend does not size-limit.
 export const EMPRESA_BODY_LIMIT_BYTES = 65_536;
 export const EMPRESA_RELAY_TIMEOUT_MS = 5_000;
@@ -94,15 +94,19 @@ async function relay(
   if (response.status === 401) return fail(401, "SESSION_INVALID");
   if (response.status === 403) return fail(403, "ACCESS_DENIED");
   if (response.status === 404) return fail(404, "EMPRESA_NOT_FOUND");
-  if (response.status === 409) return fail(409, "CNPJ_CONFLICT");
+  if (response.status === 409) return fail(409, method === "POST" ? "CADASTRO_CONFLICT" : "CNPJ_CONFLICT");
   const expected = method === "POST" ? 201 : 200;
   if (response.status !== expected) return fail(503, "SERVICE_UNAVAILABLE");
   try {
     const data: unknown = await response.json();
-    if (!isEmpresaListItem(data) || (id && data.id !== id)) return fail(503, "SERVICE_UNAVAILABLE");
+    if (!isEmpresaListItem(data) || (id && data.id !== id) || (method === "POST" && !isEmpresaCriada(data)))
+      return fail(503, "SERVICE_UNAVAILABLE");
     return Response.json({
       id: data.id, razaoSocial: data.razaoSocial, nomeFantasia: data.nomeFantasia,
       cnpj: data.cnpj, status: data.status, createdAt: data.createdAt, updatedAt: data.updatedAt,
+      ...(method === "POST" && isEmpresaCriada(data) ? { administrador: {
+        id: data.administrador.id, empresaId: data.administrador.empresaId, estado: data.administrador.estado,
+      } } : {}),
     }, { status: expected, headers: { "Cache-Control": "no-store" } });
   } catch { return fail(503, "SERVICE_UNAVAILABLE"); }
 }

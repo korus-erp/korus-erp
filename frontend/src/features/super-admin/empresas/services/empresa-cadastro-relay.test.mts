@@ -9,7 +9,9 @@ const cookie = `korus_session=${"a".repeat(43)}`;
 const item = { id, razaoSocial: "Exemplo Ltda", nomeFantasia: "Exemplo", cnpj: "11222333000181",
   status: "ATIVA", createdAt: "2026-10-13T19:00:00.000Z", updatedAt: "2026-10-13T19:00:00.000Z" };
 const cadastro = { razaoSocial: item.razaoSocial, nomeFantasia: item.nomeFantasia, cnpj: item.cnpj,
-  primeiraFilial: { nome: "Matriz", cnpj: item.cnpj, endereco: "Rua A", contato: "email@exemplo.test" } };
+  primeiraFilial: { nome: "Matriz", cnpj: item.cnpj, endereco: "Rua A", contato: "email@exemplo.test" },
+  administrador: { nome: "Administrador Exemplo", email: "Admin@exemplo.test" } };
+const created = { ...item, administrador: { id: "014675bc-d16f-4d2d-b6a7-687996784c26", empresaId: id, estado: "PENDENTE_ATIVACAO" } };
 
 function request(method: string, body?: unknown, headers: Record<string, string> = {}, path = "") {
   return new Request(`${origin}/api/super-admin/empresas${path}`, {
@@ -19,7 +21,7 @@ function request(method: string, body?: unknown, headers: Record<string, string>
 }
 const never: typeof fetch = async () => { throw Error("backend não deve receber requisição"); };
 
-test("POST encaminha empresa e primeira filial em uma única chamada com destino fixo e sessão protegida", async () => {
+test("POST encaminha empresa, filial e administrador em uma única chamada com destino fixo e sessão protegida", async () => {
   let calls = 0;
   const response = await relayCreateEmpresa(request("POST", cadastro), backendUrl, async (input, init) => {
     calls++;
@@ -29,11 +31,12 @@ test("POST encaminha empresa e primeira filial em uma única chamada com destino
     assert.deepEqual([...new Headers(init?.headers).keys()].sort(), ["content-type", "cookie", "origin"]);
     assert.equal(new Headers(init?.headers).get("Cookie"), cookie);
     assert.equal(init?.redirect, "error");
-    return Response.json({ ...item, extra: "não vazar" }, { status: 201, headers: { "Set-Cookie": "segredo=nao" } });
+    return Response.json({ ...created, administrador: { ...created.administrador, token: "não vazar" }, extra: "não vazar" },
+      { status: 201, headers: { "Set-Cookie": "segredo=nao" } });
   });
   assert.equal(calls, 1);
   assert.equal(response.status, 201);
-  assert.deepEqual(await response.json(), item);
+  assert.deepEqual(await response.json(), created);
   assert.equal(response.headers.get("Set-Cookie"), null);
 });
 
@@ -60,7 +63,13 @@ test("rejeita método, origem, sessão, UUID, JSON malformado e campos desconhec
   assert.equal((await relayGetEmpresa(request("GET", undefined, {}, "/invalid"), "invalid", backendUrl, never)).status, 400);
   assert.equal((await relayEditEmpresa(request("PATCH", { nomeFantasia: "X" }, {}, `/${id}?outro=1`), id, backendUrl, never)).status, 400);
   for (const body of ["{", { ...cadastro, extra: true }, { ...cadastro, cnpj: "inválido" },
-    { ...cadastro, primeiraFilial: { ...cadastro.primeiraFilial, cnpj: "00000000000191" } }]) {
+    { ...cadastro, primeiraFilial: { ...cadastro.primeiraFilial, cnpj: "00000000000191" } },
+    { ...cadastro, primeiraFilial: { ...cadastro.primeiraFilial, nome: "" } },
+    { ...cadastro, administrador: { ...cadastro.administrador, nome: "" } },
+    { ...cadastro, administrador: { ...cadastro.administrador, email: "" } },
+    { ...cadastro, administrador: { ...cadastro.administrador, email: "inválido" } },
+    { ...cadastro, administrador: { ...cadastro.administrador, extra: true } },
+    { ...cadastro, administrador: undefined }]) {
     assert.equal((await relayCreateEmpresa(request("POST", body), backendUrl, never)).status, 400);
   }
   for (const body of [{}, { status: "BLOQUEADA" }, { nomeFantasia: "" }, { cnpj: "inválido" }]) {
@@ -81,6 +90,7 @@ test("preserva códigos HTTP e rejeita resposta inválida, falha e timeout do ba
   for (const status of [400, 401, 403, 409, 500]) {
     const result = await relayCreateEmpresa(request("POST", cadastro), backendUrl, async () => new Response(null, { status }));
     assert.equal(result.status, status === 500 ? 503 : status);
+    if (status === 409) assert.deepEqual(await result.json(), { code: "CADASTRO_CONFLICT" });
   }
   for (const status of [400, 401, 403, 404, 409, 500]) {
     const result = await relayEditEmpresa(request("PATCH", { nomeFantasia: "Outro" }, {}, `/${id}`), id, backendUrl, async () => new Response(null, { status }));
@@ -88,5 +98,6 @@ test("preserva códigos HTTP e rejeita resposta inválida, falha e timeout do ba
   }
   assert.equal((await relayGetEmpresa(request("GET", undefined, {}, `/${id}`), id, backendUrl, async () => new Response(null, { status: 404 }))).status, 404);
   assert.equal((await relayGetEmpresa(request("GET", undefined, {}, `/${id}`), id, backendUrl, async () => Response.json({ id }))).status, 503);
+  assert.equal((await relayCreateEmpresa(request("POST", cadastro), backendUrl, async () => Response.json(item, { status: 201 }))).status, 503);
   assert.equal((await relayGetEmpresa(request("GET", undefined, {}, `/${id}`), id, backendUrl, async () => { throw Error("rede"); })).status, 503);
 });

@@ -24,6 +24,10 @@ test("cadastro e edição impedem envio duplicado e reconsultam dados após resp
   assert.match(dialog, /else await empresasService\.edit/);
   assert.match(dialog, /reloadDetails\(\);/);
   assert.match(dialog, /onChanged\(\);/);
+  assert.match(screen, /Empresa, primeira filial e primeiro administrador cadastrados com sucesso/);
+  assert.match(dialog, /setError\(requestMessage\(cause, creating\)\)/);
+  assert.match(dialog, /administrador-nome/);
+  assert.match(dialog, /administrador-email/);
 });
 
 test("validação React executa em tentativa inválida, foca o primeiro erro e não chama serviço", async () => {
