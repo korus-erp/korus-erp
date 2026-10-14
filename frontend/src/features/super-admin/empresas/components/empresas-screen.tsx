@@ -33,6 +33,7 @@ import { createStatusChangeLock, normalizeStatusJustification, type EmpresaStatu
 import { empresasService } from "../services";
 import { reloadEmpresasAfterStatusChange } from "../services/empresas-service";
 import { EmpresasRequestError } from "../services/http-empresas-service";
+import { EmpresaCadastroDialog } from "./empresa-cadastro-dialog";
 
 type ViewState =
   | { status: "loading" }
@@ -70,6 +71,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
   const [justificativa, setJustificativa] = useState("");
   const [justificativaTouched, setJustificativaTouched] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [cadastroMode, setCadastroMode] = useState<{ type: "create" } | { type: "details"; id: string } | null>(null);
   const latest = useRef(createLatestRequest());
   const statusLock = useRef(createStatusChangeLock());
   const activeQuery = useRef(query);
@@ -227,6 +229,12 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
     setRetry((value) => value + 1);
   }
 
+  function changedCadastro() {
+    setFeedback(cadastroMode?.type === "create" ? "Empresa e primeira filial cadastradas com sucesso. O administrador ainda não recebeu convite." : "Cadastro da empresa atualizado com sucesso.");
+    setView({ status: "loading" });
+    setRetry((value) => value + 1);
+  }
+
   const page = view.status === "success" ? view.page : null;
   const normalizedJustificativa = normalizeStatusJustification(justificativa);
   const totalPages = page ? getTotalPages(page.total, page.limite) : 0;
@@ -234,12 +242,15 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Super Admin</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]">Empresas</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
           Consulte cadastros e acompanhe o status de acesso das empresas.
         </p>
+        </div>
+        <Button disabled={operationBusy} onClick={() => { setFeedback(null); setCadastroMode({ type: "create" }); }}>Nova empresa</Button>
       </header>
 
       {feedback && (
@@ -326,6 +337,9 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => { setFeedback(null); setCadastroMode({ type: "details", id: empresa.id }); }}>
+                              Consultar e editar cadastro
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                               className={empresa.status === "ATIVA" ? "text-danger" : "text-success"}
                               onSelect={() => requestStatusChange(empresa)}
@@ -416,6 +430,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {cadastroMode && <EmpresaCadastroDialog mode={cadastroMode} onClose={() => setCadastroMode(null)} onChanged={changedCadastro} />}
     </div>
   );
 }
