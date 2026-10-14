@@ -36,7 +36,7 @@ function expectUsefulSanitizedDiagnostic(
   expect(locations.length).toBeGreaterThan(0);
   for (const location of locations) {
     expect(location).toMatch(
-      /^ {4}at (?:file:\/\/\/|[A-Za-z]:[\\/]|\/|node:)[A-Za-z0-9_./\\:@+-]+:\d+:\d+$/,
+      /^ {4}at (?:file:\/\/\/|[A-Za-z]:[\\/]|\/|node:)(?:[A-Za-z0-9_./\\:@+ -]|%20)+:\d+:\d+$/,
     );
   }
   expect(

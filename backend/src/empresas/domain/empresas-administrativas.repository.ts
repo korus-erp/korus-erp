@@ -15,10 +15,7 @@ export type EmpresaAdministrativa = {
   updatedAt: Date;
 };
 export type EstadoContaAdministrativa =
-  | 'PENDENTE_ATIVACAO'
-  | 'ATIVA'
-  | 'BLOQUEADA'
-  | 'DESATIVADA';
+  'PENDENTE_ATIVACAO' | 'ATIVA' | 'BLOQUEADA' | 'DESATIVADA';
 export type AlteracaoEstadoConta = {
   id: string;
   empresaId: string | null;
@@ -77,5 +74,6 @@ export abstract class EmpresasAdministrativasRepository {
   abstract transaction<T>(
     context: GlobalAuthorizationContext,
     operation: (transaction: EmpresasAdministrativasTransaction) => Promise<T>,
+    contaIdParaBloqueio?: string,
   ): Promise<T>;
 }

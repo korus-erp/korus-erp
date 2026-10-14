@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 async function DashboardContent() {
-  const data = await dashboardService.getIllustrativeData();
+  const data = await dashboardService.getData();
   return <DashboardScreen data={data} />;
 }
 

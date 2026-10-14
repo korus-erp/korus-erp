@@ -75,8 +75,11 @@ describe('Dashboard Super Admin em PostgreSQL real', () => {
 
   async function session(perfil: UsuarioPerfil = 'SUPER_ADMIN') {
     let empresaId: string | null = null;
+    let filialId: string | null = null;
     if (perfil !== 'SUPER_ADMIN') {
-      empresaId = (await criarEmpresa('ATIVA')).empresa.id;
+      const cadastro = await criarEmpresa('ATIVA');
+      empresaId = cadastro.empresa.id;
+      if (perfil === 'OPERACIONAL') filialId = cadastro.filial.id;
     }
     const user = await database.usuario.create({
       data: {
@@ -84,6 +87,7 @@ describe('Dashboard Super Admin em PostgreSQL real', () => {
         email: `${randomUUID()}@test`,
         perfil,
         empresaId,
+        filialId,
         estado: 'ATIVA',
         habilitada: true,
         credencial: { create: { senhaHash } },
@@ -148,7 +152,7 @@ describe('Dashboard Super Admin em PostgreSQL real', () => {
       empresasBloqueadas: 1,
       usuariosHabilitados: 3,
       filiaisAtivas: 2,
-      convitesPendentes: null,
+      convitesPendentes: 0,
     });
     expect(Object.keys(response.json()).sort()).toEqual([
       'convitesPendentes',
@@ -162,8 +166,38 @@ describe('Dashboard Super Admin em PostgreSQL real', () => {
     expect(JSON.stringify(response.json())).not.toContain('Endereço privado');
   });
 
-  it('rejeita perfil sem acesso Super Admin', async () => {
-    const { headers } = await session('ADMINISTRADOR');
+  it('conta convites solicitados, em processamento e enviados válidos sem inferir da conta', async () => {
+    const { headers } = await session();
+    const empresa = (await criarEmpresa('ATIVA')).empresa;
+    const criarConvidado = async () => database.usuario.create({
+      data: {
+        nome: 'Convidado', email: `${randomUUID()}@test`, perfil: 'ADMINISTRADOR',
+        empresaId: empresa.id, estado: 'PENDENTE_ATIVACAO', habilitada: false,
+      },
+    });
+    await criarConvidado(); // Cadastro sem convite não entra na contagem.
+    const estados = ['SOLICITADO', 'PROCESSANDO', 'ENVIADO', 'ENVIADO', 'CONSUMIDO'] as const;
+    for (const [indice, estado] of estados.entries()) {
+      const usuario = await criarConvidado();
+      const expiraEm = new Date(Date.now() + (indice === 3 ? -60_000 : 60_000));
+      await database.conviteAdministrador.create({
+        data: {
+          usuarioId: usuario.id,
+          estado,
+          ...(estado === 'SOLICITADO' ? {} : { tokenHash: indice.toString(16).padStart(64, '0'), expiraEm }),
+          ...(estado === 'PROCESSANDO' ? { tentativaId: randomUUID(), leaseAte: expiraEm } : {}),
+          ...(estado === 'ENVIADO' || estado === 'CONSUMIDO' ? { enviadoEm: new Date() } : {}),
+          ...(estado === 'CONSUMIDO' ? { consumidoEm: new Date() } : {}),
+        },
+      });
+    }
+    const response = await app.inject({ url: '/super-admin/dashboard', headers });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().convitesPendentes).toBe(3);
+  });
+
+  it.each(['ADMINISTRADOR', 'OPERACIONAL'] as const)('rejeita perfil %s', async (perfil) => {
+    const { headers } = await session(perfil);
     const response = await app.inject({
       url: '/super-admin/dashboard',
       headers,

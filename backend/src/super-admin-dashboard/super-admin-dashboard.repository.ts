@@ -6,6 +6,7 @@ export type SuperAdminDashboardCounts = {
   empresasBloqueadas: number;
   usuariosHabilitados: number;
   filiaisAtivas: number;
+  convitesPendentes: number;
 };
 
 export abstract class SuperAdminDashboardRepository {

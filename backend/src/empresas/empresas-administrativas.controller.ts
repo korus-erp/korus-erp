@@ -14,12 +14,6 @@ import type {
   GlobalAuthorizationContext,
 } from '../authorization/authorization-context.js';
 import { AdministrarEmpresasService } from './application/administrar-empresas.service.js';
-import { ApplicationError } from '../common/errors/application-error.js';
-
-function semQuery(query: Record<string, unknown>): void {
-  if (Object.keys(query).length)
-    throw new ApplicationError('VALIDATION', 'Parâmetros de consulta inválidos.');
-}
 
 @Controller('super-admin/empresas')
 @RequireGlobalAccess()
@@ -60,9 +54,7 @@ export class EmpresasAdministrativasController {
     );
   }
   @Post(':id/bloquear')
-  bloquear(@Req() request: AuthorizationRequest, @Param('id') id: string,
-    @Body() body: unknown, @Query() query: Record<string, unknown>) {
-    semQuery(query);
+  bloquear(@Req() request: AuthorizationRequest, @Param('id') id: string, @Body() body: unknown) {
     return this.empresas.bloquear(
       request.authorizationContext as GlobalAuthorizationContext,
       id,
@@ -70,9 +62,7 @@ export class EmpresasAdministrativasController {
     );
   }
   @Post(':id/desbloquear')
-  desbloquear(@Req() request: AuthorizationRequest, @Param('id') id: string,
-    @Body() body: unknown, @Query() query: Record<string, unknown>) {
-    semQuery(query);
+  desbloquear(@Req() request: AuthorizationRequest, @Param('id') id: string, @Body() body: unknown) {
     return this.empresas.desbloquear(
       request.authorizationContext as GlobalAuthorizationContext,
       id,

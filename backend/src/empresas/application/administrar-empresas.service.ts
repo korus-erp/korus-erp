@@ -5,10 +5,12 @@ import type {
   AdministradorCriado,
 } from '../../administradores/administradores.repository.js';
 import type { GlobalAuthorizationContext } from '../../authorization/authorization-context.js';
+import { assertGlobalAuthorization } from '../../authorization/assert-global-authorization.js';
 import { ApplicationError } from '../../common/errors/application-error.js';
 import { isValidUuid } from '../../database/transaction-executors.js';
 import { Cnpj } from '../domain/cnpj.js';
 import { normalizarCadastroEmpresa } from '../domain/cadastro-empresa.js';
+import { validarJustificativaAdministrativa } from '../domain/justificativa-administrativa.js';
 import {
   EmpresasAdministrativasRepository,
   type CadastroEmpresa,
@@ -82,35 +84,6 @@ function idValido(id: string): void {
     throw new ApplicationError('VALIDATION', 'Identificador inválido.');
 }
 
-function justificativaValida(input: unknown): string {
-  const body = objeto(input, ['justificativa']);
-  const value = body.justificativa;
-  if (typeof value !== 'string')
-    throw new ApplicationError('VALIDATION', 'Justificativa inválida.');
-  const normalized = value.trim();
-  const characters = Array.from(normalized);
-  if (characters.length < 10 || characters.length > 500 ||
-      characters.some((character) => {
-        const point = character.codePointAt(0)!;
-        return point >= 0xd800 && point <= 0xdfff;
-      }))
-    throw new ApplicationError('VALIDATION', 'Justificativa inválida.');
-  return normalized;
-}
-
-function autorizar(context: GlobalAuthorizationContext): void {
-  if (
-    context?.scope !== 'GLOBAL' ||
-    context.perfil !== 'SUPER_ADMIN' ||
-    context.state?.usuario !== 'ATIVA' ||
-    !isValidUuid(context.usuarioId)
-  )
-    throw new ApplicationError(
-      'AUTHORIZATION',
-      'Acesso administrativo necessário.',
-    );
-}
-
 function alteracoes(empresa: EmpresaAdministrativa) {
   return {
     razaoSocial: empresa.razaoSocial,
@@ -128,7 +101,7 @@ export class AdministrarEmpresasService {
     context: GlobalAuthorizationContext,
     input: unknown,
   ): Promise<EmpresaAdministrativa & { administrador: AdministradorCriado }> {
-    autorizar(context);
+    assertGlobalAuthorization(context);
     const dados = validarCadastroEmpresa(input);
     return this.empresas.transaction(context, async (tx) => {
       const empresa = await tx.criar(dados.empresa, dados.primeiraFilial);
@@ -153,7 +126,7 @@ export class AdministrarEmpresasService {
   }
 
   async listar(context: GlobalAuthorizationContext, input: unknown) {
-    autorizar(context);
+    assertGlobalAuthorization(context);
     const query = objeto(input, [
       'busca',
       'cnpj',
@@ -188,7 +161,7 @@ export class AdministrarEmpresasService {
   }
 
   async consultar(context: GlobalAuthorizationContext, id: string) {
-    autorizar(context);
+    assertGlobalAuthorization(context);
     idValido(id);
     return this.empresas.transaction(context, (tx) => tx.consultar(id));
   }
@@ -198,7 +171,7 @@ export class AdministrarEmpresasService {
     id: string,
     input: unknown,
   ) {
-    autorizar(context);
+    assertGlobalAuthorization(context);
     idValido(id);
     const body = objeto(input, ['razaoSocial', 'nomeFantasia', 'cnpj']);
     if (!Object.keys(body).length)
@@ -249,15 +222,16 @@ export class AdministrarEmpresasService {
     status: EmpresaAdministrativa['status'],
     input: unknown,
   ) {
-    autorizar(context);
+    assertGlobalAuthorization(context);
     idValido(id);
-    const justificativa = justificativaValida(input);
+    const justificativa = validarJustificativaAdministrativa(input);
     return this.empresas.transaction(context, async (tx) => {
       const antes = await tx.consultar(id, true);
       const empresa = await tx.alterarStatus(id, status);
       await tx.auditoria.append({
         ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
-        acao: status === 'BLOQUEADA' ? 'BLOQUEAR_EMPRESA' : 'DESBLOQUEAR_EMPRESA',
+        acao:
+          status === 'BLOQUEADA' ? 'BLOQUEAR_EMPRESA' : 'DESBLOQUEAR_EMPRESA',
         entidade: 'EMPRESA',
         entidadeId: id,
         resultado: 'SUCESSO',

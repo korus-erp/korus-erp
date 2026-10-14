@@ -33,7 +33,7 @@ export function unexpectedDiagnostic(error: Error) {
         .split('\n')
         .flatMap((line) => {
           const location =
-            /^\s+at (?:.* \()?((?:file:\/\/\/|[A-Za-z]:[\\/]|\/|node:)[A-Za-z0-9_./\\:@+-]+:\d+:\d+)\)?$/.exec(
+            /^\s+at (?:.* \()?((?:file:\/\/\/|[A-Za-z]:[\\/]|\/|node:)(?:[A-Za-z0-9_./\\:@+ -]|%20)+:\d+:\d+)\)?$/.exec(
               line,
             )?.[1];
           return location ? [`    at ${location}`] : [];
