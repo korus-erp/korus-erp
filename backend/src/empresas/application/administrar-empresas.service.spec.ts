@@ -156,7 +156,7 @@ describe('cadastro administrativo de empresas', () => {
     const { service, tx } = setup();
     tx.alterarStatus.mockResolvedValue({ ...empresa, status: 'BLOQUEADA' });
 
-    await expect(service.bloquear(context, empresa.id)).resolves.toMatchObject({
+    await expect(service.bloquear(context, empresa.id, { justificativa: '  Solicitação formal  ' })).resolves.toMatchObject({
       status: 'BLOQUEADA',
     });
     expect(tx.alterarStatus).toHaveBeenCalledWith(empresa.id, 'BLOQUEADA');
@@ -165,9 +165,45 @@ describe('cadastro administrativo de empresas', () => {
         ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
         acao: 'BLOQUEAR_EMPRESA',
         antes: { status: 'ATIVA' },
-        depois: { status: 'BLOQUEADA' },
+        depois: { status: 'BLOQUEADA', justificativa: 'Solicitação formal' },
       }),
     );
+  });
+
+  it('desbloqueia com justificativa normalizada e auditoria do estado', async () => {
+    const { service, tx } = setup();
+    tx.consultar.mockResolvedValue({ ...empresa, status: 'BLOQUEADA' });
+    await service.desbloquear(context, empresa.id, { justificativa: '  Acesso autorizado  ' });
+    expect(tx.alterarStatus).toHaveBeenCalledWith(empresa.id, 'ATIVA');
+    expect(tx.auditoria.append).toHaveBeenCalledWith(expect.objectContaining({
+      acao: 'DESBLOQUEAR_EMPRESA',
+      antes: { status: 'BLOQUEADA' },
+      depois: { status: 'ATIVA', justificativa: 'Acesso autorizado' },
+    }));
+  });
+
+  it.each([10, 500])('aceita justificativa com %i caracteres Unicode', async (length) => {
+    const { service, tx } = setup();
+    tx.alterarStatus.mockResolvedValue({ ...empresa, status: 'BLOQUEADA' });
+    const justificativa = '😀'.repeat(length);
+    await service.bloquear(context, empresa.id, { justificativa });
+    expect(tx.auditoria.append).toHaveBeenCalledWith(expect.objectContaining({
+      depois: { status: 'BLOQUEADA', justificativa },
+    }));
+  });
+
+  it.each([
+    undefined, null, {}, { justificativa: null }, { justificativa: '' },
+    { justificativa: ' '.repeat(12) }, { justificativa: 'x'.repeat(9) },
+    { justificativa: 'x'.repeat(501) }, { justificativa: 123 },
+    { justificativa: '\ud800'.repeat(10) },
+    { justificativa: 'Motivo formal', ator: context.usuarioId },
+  ])('rejeita justificativa inválida antes da transação: %j', async (payload) => {
+    const { service, transaction } = setup();
+    await expect(service.bloquear(context, empresa.id, payload)).rejects.toMatchObject({
+      category: 'VALIDATION',
+    });
+    expect(transaction).not.toHaveBeenCalled();
   });
 
   it('bloqueia conta e audita sem alterar habilitada', async () => {

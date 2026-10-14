@@ -198,6 +198,8 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **RN-058** — Auditar criação e alteração de empresas.
 - **RN-059** — Auditar convites e bloqueios.
 
+**Adendo aprovado na Sprint 02 (13/10/2026):** bloqueio e desbloqueio manuais de Empresa pelo Super Admin exigem justificativa textual de 10 a 500 pontos de código Unicode após remoção de espaços nas extremidades. O evento de auditoria registra a justificativa na mesma transação da alteração de status. A revogação de sessões no bloqueio permanece obrigatória.
+
 #### Requisitos não funcionais
 
 - **RNF-018** — Restringir ambiente à plataforma.

@@ -437,6 +437,7 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
           method: 'POST',
           url: `${url}/bloquear`,
           headers,
+          payload: { justificativa: '  Bloqueio administrativo  ' },
         })
       ).statusCode,
     ).toBe(201);
@@ -459,6 +460,7 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
           method: 'POST',
           url: `${url}/desbloquear`,
           headers,
+          payload: { justificativa: '  Desbloqueio autorizado  ' },
         })
       ).statusCode,
     ).toBe(201);
@@ -488,15 +490,81 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
         atorUsuarioId: ator.id,
         acao: 'BLOQUEAR_EMPRESA',
         antes: { status: 'ATIVA' },
-        depois: { status: 'BLOQUEADA' },
+        depois: { status: 'BLOQUEADA', justificativa: 'Bloqueio administrativo' },
       }),
       expect.objectContaining({
         atorUsuarioId: ator.id,
         acao: 'DESBLOQUEAR_EMPRESA',
         antes: { status: 'BLOQUEADA' },
-        depois: { status: 'ATIVA' },
+        depois: { status: 'ATIVA', justificativa: 'Desbloqueio autorizado' },
       }),
     ]);
+  });
+
+  it('valida justificativa em ambos os endpoints e rejeita query, campos extras e transições inválidas', async () => {
+    const { headers } = await session();
+    const empresa = (await create(headers)).json();
+    const url = `/super-admin/empresas/${empresa.id}`;
+    const invalidos = [
+      undefined, {}, { justificativa: null }, { justificativa: '' },
+      { justificativa: ' '.repeat(12) }, { justificativa: 'x'.repeat(9) },
+      { justificativa: 'x'.repeat(501) }, { justificativa: 42 },
+      { justificativa: 'Motivo válido', ator: randomUUID() },
+    ];
+    for (const action of ['bloquear', 'desbloquear']) {
+      for (const payload of invalidos) {
+        const response = await app.inject({ method: 'POST', url: `${url}/${action}`, headers, payload });
+        expect(response.statusCode).toBe(400);
+        expect(response.json().code).toBe('VALIDATION');
+      }
+      expect((await app.inject({ method: 'POST', url: `${url}/${action}`,
+        headers: { ...headers, 'content-type': 'application/json' }, payload: 'null' })).statusCode).toBe(400);
+      expect((await app.inject({ method: 'POST', url: `${url}/${action}?justificativa=Motivo%20formal`,
+        headers, payload: { justificativa: 'Motivo formal' } })).statusCode).toBe(400);
+    }
+    expect((await database.empresa.findUniqueOrThrow({ where: { id: empresa.id } })).status).toBe('ATIVA');
+    expect(await database.eventoAuditoria.count({ where: { entidadeId: empresa.id, acao: 'BLOQUEAR_EMPRESA' } })).toBe(0);
+
+    const bloqueio = await app.inject({ method: 'POST', url: `${url}/bloquear`, headers,
+      payload: { justificativa: '😀'.repeat(10) } });
+    expect(bloqueio.statusCode).toBe(201);
+    expect(Object.keys(bloqueio.json()).sort()).toEqual(campos);
+    expect((await app.inject({ method: 'POST', url: `${url}/bloquear`, headers,
+      payload: { justificativa: 'Outra decisão formal' } })).statusCode).toBe(409);
+    expect((await app.inject({ method: 'POST', url: `/super-admin/empresas/${randomUUID()}/desbloquear`,
+      headers, payload: { justificativa: 'Motivo formal' } })).statusCode).toBe(404);
+    const desbloqueio = await app.inject({ method: 'POST', url: `${url}/desbloquear`, headers,
+      payload: { justificativa: '😀'.repeat(500) } });
+    expect(desbloqueio.statusCode).toBe(201);
+    expect((await database.eventoAuditoria.findMany({ where: {
+      entidadeId: empresa.id,
+      acao: { in: ['BLOQUEAR_EMPRESA', 'DESBLOQUEAR_EMPRESA'] },
+    }, orderBy: { ocorridoEm: 'asc' } })).map((event) => event.depois)).toEqual([
+      { status: 'BLOQUEADA', justificativa: '😀'.repeat(10) },
+      { status: 'ATIVA', justificativa: '😀'.repeat(500) },
+    ]);
+  });
+
+  it('reverte estado e revogação de sessões quando a auditoria falha', async () => {
+    const { headers } = await session();
+    const empresa = (await create(headers)).json();
+    const administrador = await criarConta(empresa.id, 'ADMINISTRADOR');
+    const sessao = await login(administrador.email);
+    expect(sessao.response.statusCode).toBe(200);
+    await pool.query('REVOKE INSERT ON public.eventos_auditoria FROM korus_runtime');
+    try {
+      const response = await app.inject({ method: 'POST',
+        url: `/super-admin/empresas/${empresa.id}/bloquear`, headers,
+        payload: { justificativa: 'Falha de auditoria controlada' } });
+      expect(response.statusCode).toBe(500);
+    } finally {
+      await pool.query('GRANT INSERT ON public.eventos_auditoria TO korus_runtime');
+    }
+    expect((await database.empresa.findUniqueOrThrow({ where: { id: empresa.id } })).status).toBe('ATIVA');
+    expect((await validarSessao(sessao.token!)).statusCode).toBe(200);
+    expect(await database.eventoAuditoria.count({ where: {
+      entidadeId: empresa.id, acao: 'BLOQUEAR_EMPRESA',
+    } })).toBe(0);
   });
 
   it('bloqueia conta, revoga a sessão e exige novo login após desbloqueio', async () => {

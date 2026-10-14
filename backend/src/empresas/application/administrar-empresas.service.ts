@@ -74,6 +74,22 @@ function idValido(id: string): void {
     throw new ApplicationError('VALIDATION', 'Identificador inválido.');
 }
 
+function justificativaValida(input: unknown): string {
+  const body = objeto(input, ['justificativa']);
+  const value = body.justificativa;
+  if (typeof value !== 'string')
+    throw new ApplicationError('VALIDATION', 'Justificativa inválida.');
+  const normalized = value.trim();
+  const characters = Array.from(normalized);
+  if (characters.length < 10 || characters.length > 500 ||
+      characters.some((character) => {
+        const point = character.codePointAt(0)!;
+        return point >= 0xd800 && point <= 0xdfff;
+      }))
+    throw new ApplicationError('VALIDATION', 'Justificativa inválida.');
+  return normalized;
+}
+
 function autorizar(context: GlobalAuthorizationContext): void {
   if (
     context?.scope !== 'GLOBAL' ||
@@ -207,21 +223,23 @@ export class AdministrarEmpresasService {
     });
   }
 
-  bloquear(context: GlobalAuthorizationContext, id: string) {
-    return this.alterarStatus(context, id, 'BLOQUEADA');
+  bloquear(context: GlobalAuthorizationContext, id: string, input: unknown) {
+    return this.alterarStatus(context, id, 'BLOQUEADA', input);
   }
 
-  desbloquear(context: GlobalAuthorizationContext, id: string) {
-    return this.alterarStatus(context, id, 'ATIVA');
+  desbloquear(context: GlobalAuthorizationContext, id: string, input: unknown) {
+    return this.alterarStatus(context, id, 'ATIVA', input);
   }
 
   private async alterarStatus(
     context: GlobalAuthorizationContext,
     id: string,
     status: EmpresaAdministrativa['status'],
+    input: unknown,
   ) {
     autorizar(context);
     idValido(id);
+    const justificativa = justificativaValida(input);
     return this.empresas.transaction(context, async (tx) => {
       const antes = await tx.consultar(id, true);
       const empresa = await tx.alterarStatus(id, status);
@@ -235,7 +253,7 @@ export class AdministrarEmpresasService {
         empresaId: id,
         filialId: null,
         antes: { status: antes.status },
-        depois: { status: empresa.status },
+        depois: { status: empresa.status, justificativa },
       });
       return empresa;
     });

@@ -67,15 +67,17 @@ export function isEmpresasPage(value: unknown): value is EmpresasPage {
     !Number.isSafeInteger(page.total) || Number(page.total) < 0 ||
     !Number.isSafeInteger(page.pagina) || Number(page.pagina) < 1 ||
     !Number.isSafeInteger(page.limite) || Number(page.limite) < 1 || Number(page.limite) > 100) return false;
-  return page.itens.every((item: unknown) => {
-    if (typeof item !== "object" || item === null) return false;
-    const empresa = item as Record<string, unknown>;
-    return typeof empresa.id === "string" && !!empresa.id &&
-      typeof empresa.razaoSocial === "string" &&
-      typeof empresa.nomeFantasia === "string" &&
-      typeof empresa.cnpj === "string" &&
-      (empresa.status === "ATIVA" || empresa.status === "BLOQUEADA") &&
-      typeof empresa.createdAt === "string" && !Number.isNaN(Date.parse(empresa.createdAt)) &&
-      typeof empresa.updatedAt === "string" && !Number.isNaN(Date.parse(empresa.updatedAt));
-  });
+  return page.itens.every(isEmpresaListItem);
+}
+
+export function isEmpresaListItem(value: unknown): value is EmpresaListItem {
+  if (typeof value !== "object" || value === null) return false;
+  const empresa = value as Record<string, unknown>;
+  return typeof empresa.id === "string" && !!empresa.id &&
+    typeof empresa.razaoSocial === "string" &&
+    typeof empresa.nomeFantasia === "string" &&
+    typeof empresa.cnpj === "string" &&
+    (empresa.status === "ATIVA" || empresa.status === "BLOQUEADA") &&
+    typeof empresa.createdAt === "string" && !Number.isNaN(Date.parse(empresa.createdAt)) &&
+    typeof empresa.updatedAt === "string" && !Number.isNaN(Date.parse(empresa.updatedAt));
 }

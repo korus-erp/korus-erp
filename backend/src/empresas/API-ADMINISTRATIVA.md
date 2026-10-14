@@ -21,6 +21,29 @@ pois cadastro e envio são operações distintas.
 | `GET /super-admin/empresas` | Busca paginada; retorna 200 |
 | `GET /super-admin/empresas/:id` | Cadastro administrativo; retorna 200 ou 404 |
 | `PATCH /super-admin/empresas/:id` | Edição parcial autorizada; retorna 200 |
+| `POST /super-admin/empresas/:id/bloquear` | Bloqueio manual justificado; retorna 201 |
+| `POST /super-admin/empresas/:id/desbloquear` | Desbloqueio manual justificado; retorna 201 |
+
+## Bloqueio e desbloqueio manual
+
+As duas operações exigem exclusivamente o corpo JSON
+`{"justificativa":"Solicitação administrativa formalmente registrada."}`.
+O campo é obrigatório, string, aparado com `trim()` e deve conter de 10 a 500
+pontos de código Unicode após a normalização. Campos adicionais e justificativa
+em query string são rejeitados com 400. O backend valida novamente a entrada;
+respostas de sucesso preservam os sete campos administrativos da Empresa e o
+status HTTP 201. Sessão inválida retorna 401, acesso negado 403, Empresa
+inexistente 404 e transição incompatível 409.
+
+A ação, o executor autenticado, a Empresa, os estados anterior e novo e a
+justificativa normalizada ficam no evento de auditoria administrativo (`depois`
+JSON). O `PrismaEmpresasAdministrativasRepository.transaction` compartilha o
+mesmo cliente transacional com `PrismaAuditRepositoryFactory`; falha na auditoria
+reverte também a alteração. O gatilho existente revoga as sessões dos usuários
+ao bloquear a Empresa; o desbloqueio não as restaura. Não há coluna adicional
+nem mudança de função SQL para esta decisão aprovada na Sprint 02. A sequência
+documental vigente termina em DC-09; este registro não atribui novo identificador
+DC sem deliberação sobre sua numeração.
 
 ## Cadastro
 
