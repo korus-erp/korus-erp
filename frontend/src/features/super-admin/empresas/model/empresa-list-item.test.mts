@@ -1,49 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  filterEmpresas,
-  formatTotalFiliais,
-  getTotalPages,
-  paginateEmpresas,
-  type EmpresaListItem,
+  DEFAULT_EMPRESAS_QUERY, empresasSearchParams, getTotalPages,
+  isEmpresasPage, readEmpresasQuery,
 } from "./empresa-list-item.ts";
 
-const empresas: EmpresaListItem[] = [
-  {
-    id: "emp-001",
-    razaoSocial: "Aurora Mobile Comércio Ltda.",
-    nomeFantasia: "Aurora Mobile",
-    cnpj: "12.345.678/0001-95",
-    totalFiliais: 1,
-    status: "ativa",
-  },
-  {
-    id: "emp-002",
-    razaoSocial: "Conecta Telecomunicações Ltda.",
-    nomeFantasia: "Conecta",
-    cnpj: "23.456.789/0001-95",
-    totalFiliais: 3,
-    status: "bloqueada",
-  },
-];
+const item = {
+  id: "b03c6164-29dd-48e1-a0b2-9c3552ef23d9",
+  razaoSocial: "Empresa Exemplo Ltda",
+  nomeFantasia: "Exemplo",
+  cnpj: "11222333000181",
+  status: "ATIVA",
+  createdAt: "2026-10-13T19:00:00.000Z",
+  updatedAt: "2026-10-13T19:00:00.000Z",
+};
 
-test("busca a projeção administrativa pelos campos cadastrais disponíveis", () => {
-  assert.deepEqual(
-    filterEmpresas(empresas, "comercio").map(({ id }) => id),
-    ["emp-001"],
-  );
-  assert.deepEqual(
-    filterEmpresas(empresas, "23.456").map(({ id }) => id),
-    ["emp-002"],
-  );
+test("serializa busca, CNPJ exato, status e paginação para o backend", () => {
+  const params = empresasSearchParams({
+    busca: "  Loja & Cia  ", cnpj: "11.222.333/0001-81",
+    status: "BLOQUEADA", pagina: 3, limite: 20,
+  });
+  assert.equal(params.toString(), "busca=Loja+%26+Cia&cnpj=11.222.333%2F0001-81&status=BLOQUEADA&pagina=3&limite=20");
+  assert.deepEqual(readEmpresasQuery(params), {
+    busca: "Loja & Cia", cnpj: "11.222.333/0001-81",
+    status: "BLOQUEADA", pagina: 3, limite: 20,
+  });
+  assert.equal(empresasSearchParams(DEFAULT_EMPRESAS_QUERY).toString(), "pagina=1&limite=20");
+  assert.deepEqual(readEmpresasQuery(new URLSearchParams("pagina=-1&limite=999&status=OUTRO")), DEFAULT_EMPRESAS_QUERY);
 });
 
-test("pagina sem transformar a fixture em contrato de API", () => {
-  assert.equal(getTotalPages(7, 5), 2);
-  assert.deepEqual(paginateEmpresas(empresas, 2, 1), [empresas[1]]);
+test("aceita páginas com empresas ativas, bloqueadas e resultado vazio sem totalFiliais", () => {
+  assert.equal(isEmpresasPage({ itens: [item, { ...item, status: "BLOQUEADA" }], total: 2, pagina: 1, limite: 20 }), true);
+  assert.equal(isEmpresasPage({ itens: [], total: 0, pagina: 1, limite: 20 }), true);
+  assert.equal(isEmpresasPage({ itens: [{ ...item, status: "INVÁLIDO" }], total: 1, pagina: 1, limite: 20 }), false);
+  assert.equal("totalFiliais" in item, false);
 });
 
-test("formata somente a contagem agregada de filiais", () => {
-  assert.equal(formatTotalFiliais(1), "1 filial");
-  assert.equal(formatTotalFiliais(3), "3 filiais");
+test("calcula páginas a partir do total do servidor", () => {
+  assert.equal(getTotalPages(41, 20), 3);
+  assert.equal(getTotalPages(0, 20), 0);
 });

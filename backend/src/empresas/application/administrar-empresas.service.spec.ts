@@ -1,4 +1,5 @@
 import { AdministrarEmpresasService } from './administrar-empresas.service.js';
+import { AdministrarContasService } from './administrar-contas.service.js';
 import type { GlobalAuthorizationContext } from '../../authorization/authorization-context.js';
 import type { EmpresasAdministrativasTransaction } from '../domain/empresas-administrativas.repository.js';
 
@@ -42,6 +43,13 @@ function setup() {
     listar: vi.fn(),
     consultar: vi.fn().mockResolvedValue(empresa),
     editar: vi.fn().mockResolvedValue(empresa),
+    alterarStatus: vi.fn().mockResolvedValue(empresa),
+    alterarEstadoConta: vi.fn().mockResolvedValue({
+      id: '33333333-3333-4333-8333-333333333333',
+      empresaId: empresa.id,
+      antes: { estado: 'ATIVA', habilitada: true },
+      depois: { estado: 'BLOQUEADA', habilitada: true },
+    }),
     auditoria: { append: vi.fn() },
   } satisfies EmpresasAdministrativasTransaction;
   const transaction = vi.fn(
@@ -153,6 +161,90 @@ describe('cadastro administrativo de empresas', () => {
         acao: 'EDITAR_EMPRESA',
         antes: expect.objectContaining({ nomeFantasia: 'Teste' }),
         depois: expect.objectContaining({ nomeFantasia: 'Novo nome' }),
+      }),
+    );
+  });
+
+  it('bloqueia empresa e registra estado anterior e novo na auditoria', async () => {
+    const { service, tx } = setup();
+    tx.alterarStatus.mockResolvedValue({ ...empresa, status: 'BLOQUEADA' });
+
+    await expect(service.bloquear(context, empresa.id, { justificativa: '  Solicitação formal  ' })).resolves.toMatchObject({
+      status: 'BLOQUEADA',
+    });
+    expect(tx.alterarStatus).toHaveBeenCalledWith(empresa.id, 'BLOQUEADA');
+    expect(tx.auditoria.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'BLOQUEAR_EMPRESA',
+        antes: { status: 'ATIVA' },
+        depois: { status: 'BLOQUEADA', justificativa: 'Solicitação formal' },
+      }),
+    );
+  });
+
+  it('desbloqueia com justificativa normalizada e auditoria do estado', async () => {
+    const { service, tx } = setup();
+    tx.consultar.mockResolvedValue({ ...empresa, status: 'BLOQUEADA' });
+    await service.desbloquear(context, empresa.id, { justificativa: '  Acesso autorizado  ' });
+    expect(tx.alterarStatus).toHaveBeenCalledWith(empresa.id, 'ATIVA');
+    expect(tx.auditoria.append).toHaveBeenCalledWith(expect.objectContaining({
+      acao: 'DESBLOQUEAR_EMPRESA',
+      antes: { status: 'BLOQUEADA' },
+      depois: { status: 'ATIVA', justificativa: 'Acesso autorizado' },
+    }));
+  });
+
+  it.each([10, 500])('aceita justificativa com %i caracteres Unicode', async (length) => {
+    const { service, tx } = setup();
+    tx.alterarStatus.mockResolvedValue({ ...empresa, status: 'BLOQUEADA' });
+    const justificativa = '😀'.repeat(length);
+    await service.bloquear(context, empresa.id, { justificativa });
+    expect(tx.auditoria.append).toHaveBeenCalledWith(expect.objectContaining({
+      depois: { status: 'BLOQUEADA', justificativa },
+    }));
+  });
+
+  it.each([
+    undefined, null, {}, { justificativa: null }, { justificativa: '' },
+    { justificativa: ' '.repeat(12) }, { justificativa: 'x'.repeat(9) },
+    { justificativa: 'x'.repeat(501) }, { justificativa: 123 },
+    { justificativa: '\ud800'.repeat(10) },
+    { justificativa: 'Motivo formal', ator: context.usuarioId },
+  ])('rejeita justificativa inválida antes da transação: %j', async (payload) => {
+    const { service, transaction } = setup();
+    await expect(service.bloquear(context, empresa.id, payload)).rejects.toMatchObject({
+      category: 'VALIDATION',
+    });
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it('bloqueia conta e audita sem alterar habilitada', async () => {
+    const { tx } = setup();
+    const contaId = '33333333-3333-4333-8333-333333333333';
+    const contas = new AdministrarContasService({
+      transaction: async (_context, operation) => operation(tx),
+    });
+    tx.alterarEstadoConta.mockResolvedValue({
+      id: contaId,
+      empresaId: empresa.id,
+      antes: { estado: 'ATIVA', habilitada: true },
+      depois: { estado: 'BLOQUEADA', habilitada: true },
+    });
+
+    await expect(contas.bloquear(context, contaId)).resolves.toEqual({
+      id: contaId,
+      estado: 'BLOQUEADA',
+      habilitada: true,
+    });
+    expect(tx.auditoria.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'BLOQUEAR_CONTA',
+        entidade: 'USUARIO',
+        empresaId: empresa.id,
+        antes: { estado: 'ATIVA', habilitada: true },
+        depois: { estado: 'BLOQUEADA', habilitada: true },
       }),
     );
   });

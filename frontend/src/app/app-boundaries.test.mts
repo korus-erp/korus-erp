@@ -68,6 +68,14 @@ test("mantém as páginas oficiais protegidas por ambiente", async () => {
   assert.match(appPage, /RouteAccess ambiente="empresa"/);
 });
 
+test("sincroniza filtros de empresas com os parâmetros recebidos na navegação", async () => {
+  const empresasPage = await readAppFile("./(super-admin)/admin/empresas/page.tsx");
+
+  assert.match(empresasPage, /searchParams: Promise<Record<string, string \| string\[\] \| undefined>>/);
+  assert.match(empresasPage, /key=\{params\.toString\(\)\}/);
+  assert.match(empresasPage, /initialQuery=\{readEmpresasQuery\(params\)\}/);
+});
+
 test("RouteAccess redireciona no servidor somente para o destino resolvido", async () => {
   const routeAccess = await readAppFile(
     "../features/session/components/route-access.tsx",

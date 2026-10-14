@@ -12,7 +12,7 @@ import { AuthService } from '../src/auth/auth.service.js';
 import { PrismaAuthRepository } from '../src/auth/prisma-auth.repository.js';
 import { PrismaGlobalTransactionExecutor } from '../src/database/prisma-transaction-executors.js';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { cadastroEmpresaParaTeste } from './empresa-cadastro.fixture.js';
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 
 const input = {
   nome: 'Super Admin Inicial',
@@ -53,14 +53,15 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
 
   function criarEmpresaComFilial() {
     return database.$transaction(async (transaction) => {
+      const cadastro = cadastroPersistidoParaTeste();
       const empresa = await transaction.empresa.create({
-        data: cadastroEmpresaParaTeste(),
+        data: cadastro,
       });
       await transaction.filial.create({
         data: {
           empresaId: empresa.id,
           nome: 'Centro',
-          cnpj: '11222333000181',
+          cnpj: cadastro.cnpj,
           endereco: 'Rua de Teste, 1',
           contato: 'teste@empresa.test',
         },
