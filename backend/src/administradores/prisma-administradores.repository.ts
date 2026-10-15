@@ -12,7 +12,29 @@ import {
   type CadastroAdministrador,
   type AdministradorCriado,
   type EntregaConvite,
+  type AdministradorAdministrativo,
+  type PaginaAdministradores,
 } from './administradores.repository.js';
+
+type AdministradorJson = Omit<
+  AdministradorAdministrativo,
+  'createdAt' | 'updatedAt'
+> & { createdAt: string; updatedAt: string };
+
+function administradorFromJson(
+  value: AdministradorJson,
+): AdministradorAdministrativo {
+  return {
+    id: value.id,
+    nome: value.nome,
+    email: value.email,
+    empresaId: value.empresaId,
+    estado: value.estado,
+    habilitada: value.habilitada,
+    createdAt: new Date(value.createdAt),
+    updatedAt: new Date(value.updatedAt),
+  };
+}
 
 // Also used by the onboarding participant, on the very same transaction client.
 export async function criarAdministradorNaTransacao(
@@ -63,6 +85,38 @@ export class PrismaAdministradoresRepository extends AdministradoresRepository {
         );
       throw error;
     }
+  }
+
+  listar(
+    context: GlobalAuthorizationContext,
+    empresaId: string,
+    pagina: number,
+    limite: number,
+  ): Promise<PaginaAdministradores> {
+    return this.execute(async (tx) => {
+      await tx.$queryRaw`SELECT public.korus_admin_contexto(${context.usuarioId}::UUID)::TEXT`;
+      const [row] = await tx.$queryRaw<
+        Array<{ dados: { itens: AdministradorJson[]; total: number } }>
+      >`SELECT public.korus_admin_listar_administradores(${empresaId}::UUID, ${pagina}, ${limite}) AS dados`;
+      return {
+        itens: row.dados.itens.map(administradorFromJson),
+        total: row.dados.total,
+        pagina,
+        limite,
+      };
+    });
+  }
+  consultar(
+    context: GlobalAuthorizationContext,
+    empresaId: string,
+    usuarioId: string,
+  ): Promise<AdministradorAdministrativo> {
+    return this.execute(async (tx) => {
+      await tx.$queryRaw`SELECT public.korus_admin_contexto(${context.usuarioId}::UUID)::TEXT`;
+      const [row] = await tx.$queryRaw<Array<{ dados: AdministradorJson }>>`
+        SELECT public.korus_admin_consultar_administrador(${empresaId}::UUID, ${usuarioId}::UUID) AS dados`;
+      return administradorFromJson(row.dados);
+    });
   }
 
   criar(

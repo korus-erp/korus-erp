@@ -6,6 +6,22 @@ export type AdministradorCriado = {
   empresaId: string;
   estado: 'PENDENTE_ATIVACAO';
 };
+export type AdministradorAdministrativo = {
+  id: string;
+  nome: string;
+  email: string;
+  empresaId: string;
+  estado: 'PENDENTE_ATIVACAO' | 'ATIVA' | 'BLOQUEADA' | 'DESATIVADA';
+  habilitada: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+export type PaginaAdministradores = {
+  itens: AdministradorAdministrativo[];
+  total: number;
+  pagina: number;
+  limite: number;
+};
 export type EntregaConvite = {
   usuarioId: string;
   email: string;
@@ -13,6 +29,17 @@ export type EntregaConvite = {
 };
 
 export abstract class AdministradoresRepository {
+  abstract listar(
+    context: GlobalAuthorizationContext,
+    empresaId: string,
+    pagina: number,
+    limite: number,
+  ): Promise<PaginaAdministradores>;
+  abstract consultar(
+    context: GlobalAuthorizationContext,
+    empresaId: string,
+    usuarioId: string,
+  ): Promise<AdministradorAdministrativo>;
   abstract criar(
     context: GlobalAuthorizationContext,
     empresaId: string,

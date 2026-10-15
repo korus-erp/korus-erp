@@ -25,6 +25,44 @@ export class AdministradoresService {
     if (!isValidUuid(id))
       throw new ApplicationError('VALIDATION', 'Identificador inválido.');
   }
+  listar(
+    context: GlobalAuthorizationContext,
+    empresaId: string,
+    input: unknown,
+  ) {
+    this.autorizar(context, empresaId);
+    if (!input || typeof input !== 'object' || Array.isArray(input))
+      throw new ApplicationError('VALIDATION', 'Paginação inválida.');
+    const query = input as Record<string, unknown>;
+    if (Object.keys(query).some((key) => !['pagina', 'limite'].includes(key)))
+      throw new ApplicationError('VALIDATION', 'Paginação inválida.');
+    const inteiro = (value: unknown, padrao: number, maximo: number) => {
+      if (value === undefined) return padrao;
+      if (
+        typeof value !== 'string' ||
+        !/^[1-9]\d*$/.test(value) ||
+        !Number.isSafeInteger(Number(value)) ||
+        Number(value) > maximo
+      )
+        throw new ApplicationError('VALIDATION', 'Paginação inválida.');
+      return Number(value);
+    };
+    return this.repository.listar(
+      context,
+      empresaId,
+      inteiro(query.pagina, 1, 100000),
+      inteiro(query.limite, 20, 100),
+    );
+  }
+  consultar(
+    context: GlobalAuthorizationContext,
+    empresaId: string,
+    usuarioId: string,
+  ) {
+    this.autorizar(context, empresaId);
+    this.autorizar(context, usuarioId);
+    return this.repository.consultar(context, empresaId, usuarioId);
+  }
   criar(
     context: GlobalAuthorizationContext,
     empresaId: string,

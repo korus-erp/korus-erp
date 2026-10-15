@@ -13,6 +13,8 @@ const context: GlobalAuthorizationContext = {
 };
 function setup() {
   const repository = {
+    listar: vi.fn(),
+    consultar: vi.fn(),
     criar: vi.fn(),
     solicitar: vi.fn(),
     reservarTentativa: vi.fn().mockResolvedValue(true),
@@ -25,6 +27,72 @@ function setup() {
 }
 
 describe('contratos de administrador e ativação', () => {
+  it('limita a consulta ao contexto global ativo e aos UUIDs válidos', () => {
+    const { service, repository } = setup();
+    const empresaId = randomUUID();
+    const usuarioId = randomUUID();
+    for (const invalid of [
+      { ...context, perfil: 'ADMINISTRADOR' },
+      { ...context, state: { ...context.state, usuario: 'BLOQUEADA' } },
+      { ...context, scope: 'FILIAL' },
+    ]) {
+      expect(() =>
+        service.listar(invalid as GlobalAuthorizationContext, empresaId, {}),
+      ).toThrow();
+      expect(() =>
+        service.consultar(
+          invalid as GlobalAuthorizationContext,
+          empresaId,
+          usuarioId,
+        ),
+      ).toThrow();
+    }
+    expect(() => service.listar(context, 'inválido', {})).toThrow();
+    expect(() => service.consultar(context, empresaId, 'inválido')).toThrow();
+    expect(repository.listar).not.toHaveBeenCalled();
+    expect(repository.consultar).not.toHaveBeenCalled();
+  });
+  it('normaliza paginação e rejeita parâmetros desconhecidos ou fora do limite', async () => {
+    const { service, repository } = setup();
+    const empresaId = randomUUID();
+    await service.listar(context, empresaId, {});
+    await service.listar(context, empresaId, {
+      pagina: '100000',
+      limite: '100',
+    });
+    expect(repository.listar).toHaveBeenNthCalledWith(
+      1,
+      context,
+      empresaId,
+      1,
+      20,
+    );
+    expect(repository.listar).toHaveBeenNthCalledWith(
+      2,
+      context,
+      empresaId,
+      100000,
+      100,
+    );
+    for (const query of [
+      null,
+      [],
+      { pagina: '0' },
+      { pagina: '100001' },
+      { pagina: '1.5' },
+      { pagina: '-1' },
+      { pagina: '01' },
+      { pagina: ['1', '2'] },
+      { limite: '0' },
+      { limite: '101' },
+      { limite: 'NaN' },
+      { limite: 10 },
+      { perfil: 'SUPER_ADMIN' },
+    ]) {
+      expect(() => service.listar(context, empresaId, query)).toThrow();
+    }
+    expect(repository.listar).toHaveBeenCalledTimes(2);
+  });
   it('consulta convite por hash sem definir senha nem consumir token', async () => {
     const { service, repository } = setup();
     expect(

@@ -1,10 +1,12 @@
 import {
   Body,
   Controller,
+  Get,
   Header,
   HttpCode,
   Param,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
@@ -19,6 +21,30 @@ import { AdministradoresService } from './administradores.service.js';
 @RequireGlobalAccess()
 export class AdministradoresController {
   constructor(private readonly service: AdministradoresService) {}
+  @Get('empresas/:empresaId/administradores')
+  listar(
+    @Req() request: AuthorizationRequest,
+    @Param('empresaId') empresaId: string,
+    @Query() query: unknown,
+  ) {
+    return this.service.listar(
+      request.authorizationContext as GlobalAuthorizationContext,
+      empresaId,
+      query,
+    );
+  }
+  @Get('empresas/:empresaId/administradores/:usuarioId')
+  consultar(
+    @Req() request: AuthorizationRequest,
+    @Param('empresaId') empresaId: string,
+    @Param('usuarioId') usuarioId: string,
+  ) {
+    return this.service.consultar(
+      request.authorizationContext as GlobalAuthorizationContext,
+      empresaId,
+      usuarioId,
+    );
+  }
   @Post('empresas/:empresaId/administradores')
   criar(
     @Req() request: AuthorizationRequest,

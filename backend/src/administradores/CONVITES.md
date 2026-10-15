@@ -13,16 +13,60 @@ não é aparada.
 
 ## Contratos HTTP
 
-As operações administrativas exigem sessão `SUPER_ADMIN` e o `Origin`
-permitido pela proteção CSRF existente. O ator vem da sessão, não do corpo.
+As operações administrativas exigem sessão `SUPER_ADMIN`; mutações exigem
+também o `Origin` permitido pela proteção CSRF existente. O ator vem da sessão,
+não do corpo.
 
-| Operação                                                | Entrada                                                                            | Resultado                                                     |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `POST /super-admin/empresas`                            | Cadastro existente, com `administrador: { nome, email }` para onboarding integrado | 201; Empresa com `administrador: { id, empresaId, estado }`   |
-| `POST /super-admin/empresas/:empresaId/administradores` | `{ nome, email }`                                                                  | 201; `{ id, empresaId, estado: "PENDENTE_ATIVACAO" }`         |
-| `POST /super-admin/administradores/:usuarioId/convite`  | Sem corpo                                                                          | 202; `{ estado: "SOLICITADO" }`; não significa e-mail enviado |
-| `POST /auth/ativacao`                                   | `{ token, senha }`                                                                 | 200; `{ estado: "ATIVA" }`; não cria sessão                   |
-| `POST /auth/ativacao/validar` | `{ token }` | 200; `{ estado: "VALIDO" }`; somente consulta, não consome nem ativa |
+| Operação                                                          | Entrada                                                                            | Resultado                                                            |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `POST /super-admin/empresas`                                      | Cadastro existente, com `administrador: { nome, email }` para onboarding integrado | 201; Empresa com `administrador: { id, empresaId, estado }`          |
+| `POST /super-admin/empresas/:empresaId/administradores`           | `{ nome, email }`                                                                  | 201; `{ id, empresaId, estado: "PENDENTE_ATIVACAO" }`                |
+| `GET /super-admin/empresas/:empresaId/administradores`            | `pagina`, `limite` opcionais                                                       | 200; página de administradores da empresa                            |
+| `GET /super-admin/empresas/:empresaId/administradores/:usuarioId` | Sem query                                                                          | 200; cadastro administrativo do administrador                        |
+| `POST /super-admin/administradores/:usuarioId/convite`            | Sem corpo                                                                          | 202; `{ estado: "SOLICITADO" }`; não significa e-mail enviado        |
+| `POST /auth/ativacao`                                             | `{ token, senha }`                                                                 | 200; `{ estado: "ATIVA" }`; não cria sessão                          |
+| `POST /auth/ativacao/validar`                                     | `{ token }`                                                                        | 200; `{ estado: "VALIDO" }`; somente consulta, não consome nem ativa |
+
+### Consultas administrativas — Entrega 04A-1
+
+Ambos os GETs exigem sessão global ativa de `SUPER_ADMIN`. Sem sessão retornam
+401; outros perfis retornam 403. `empresaId` e `usuarioId` devem ser UUIDs válidos,
+caso contrário retornam 400. A listagem aceita somente `pagina` (1 a 100000,
+padrão 1) e `limite` (1 a 100, padrão 20), ambos inteiros decimais positivos.
+Parâmetros desconhecidos ou inválidos retornam 400. Empresa inexistente retorna
+404; página além do resultado retorna `itens: []` e preserva `total`.
+
+```json
+{
+  "itens": [
+    {
+      "id": "uuid",
+      "nome": "Administrador Exemplo",
+      "email": "admin@empresa.com.br",
+      "empresaId": "uuid",
+      "estado": "PENDENTE_ATIVACAO",
+      "habilitada": false,
+      "createdAt": "2026-10-14T12:00:00.000Z",
+      "updatedAt": "2026-10-14T12:00:00.000Z"
+    }
+  ],
+  "total": 1,
+  "pagina": 1,
+  "limite": 20
+}
+```
+
+A consulta individual retorna um item com essa mesma projeção; retorna 404
+se o usuário não existir, pertencer a outra empresa ou não tiver perfil
+`ADMINISTRADOR`. A listagem filtra `empresa_id` e perfil no banco antes da
+contagem e da paginação. Ordena por `created_at DESC, id DESC`, inclusive
+em empate de horário. A contagem e a página usam o mesmo snapshot SQL.
+Estados permitidos pelo modelo, inclusive `PENDENTE_ATIVACAO`, são visíveis;
+o estado não comprova convite enviado. As respostas não incluem credenciais,
+hashes, sessões, convites, filiais ou dados operacionais. As funções de leitura
+revalidam o contexto global dentro da transação e expõem somente campos fixos;
+não há novo grant de SELECT direto sobre `usuarios`. Erros usam o envelope
+padronizado `{ statusCode, code, message, requestId }`.
 
 O cadastro público de empresa exige `administrador`; ausência, nulo ou cadastro
 inválido são rejeitados antes de abrir a transação. Administrador, Empresa,

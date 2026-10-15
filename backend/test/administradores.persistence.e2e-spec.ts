@@ -125,6 +125,24 @@ describe('administradores e convites em PostgreSQL descartável', () => {
       headers: requestHeaders,
     });
   }
+  function listar(empresaId: string, query = '', requestHeaders = headers) {
+    return app.inject({
+      method: 'GET',
+      url: `/super-admin/empresas/${empresaId}/administradores${query}`,
+      headers: requestHeaders,
+    });
+  }
+  function consultar(
+    empresaId: string,
+    usuarioId: string,
+    requestHeaders = headers,
+  ) {
+    return app.inject({
+      method: 'GET',
+      url: `/super-admin/empresas/${empresaId}/administradores/${usuarioId}`,
+      headers: requestHeaders,
+    });
+  }
   function ativar(token: string, password = senha) {
     return app.inject({
       method: 'POST',
@@ -261,6 +279,236 @@ describe('administradores e convites em PostgreSQL descartável', () => {
       }),
     ).toBe(1);
     expect(await database.conviteAdministrador.count()).toBe(0);
+  });
+
+  it('restringe as consultas ao Super Admin ativo e à sessão autenticada', async () => {
+    const first = await onboarding();
+    const empresaId = first.empresaId!;
+    expect((await listar(empresaId, '', {})).statusCode).toBe(401);
+    expect((await consultar(empresaId, first.id, {})).statusCode).toBe(401);
+    expect((await listar(empresaId)).statusCode).toBe(200);
+    expect((await consultar(empresaId, first.id)).statusCode).toBe(200);
+
+    const filial = await database.filial.findFirstOrThrow({
+      where: { empresaId },
+    });
+    for (const perfil of ['ADMINISTRADOR', 'OPERACIONAL'] as const) {
+      const user = await database.usuario.create({
+        data: {
+          nome: perfil,
+          email: `${perfil.toLowerCase()}@empresa.test`,
+          perfil,
+          estado: 'ATIVA',
+          habilitada: true,
+          empresaId,
+          filialId: perfil === 'OPERACIONAL' ? filial.id : null,
+          credencial: { create: { senhaHash: await criarHashDeSenha(senha) } },
+        },
+      });
+      const login = await app.inject({
+        method: 'POST',
+        url: '/auth/login',
+        headers: { origin },
+        payload: { email: user.email, senha },
+      });
+      expect(login.statusCode).toBe(200);
+      const cookie = login.cookies.find(
+        (item) => item.name === 'korus_session',
+      );
+      const requestHeaders = { cookie: `korus_session=${cookie?.value}` };
+      expect((await listar(empresaId, '', requestHeaders)).statusCode).toBe(
+        403,
+      );
+      expect(
+        (await consultar(empresaId, first.id, requestHeaders)).statusCode,
+      ).toBe(403);
+    }
+
+    await database.usuario.update({
+      where: { id: atorId },
+      data: { estado: 'BLOQUEADA', habilitada: false },
+    });
+    expect((await listar(empresaId)).statusCode).toBe(401);
+    expect((await consultar(empresaId, first.id)).statusCode).toBe(401);
+  });
+
+  it('filtra empresa e perfil no banco e retorna apenas a projeção administrativa', async () => {
+    const first = await onboarding();
+    const empresaId = first.empresaId!;
+    const dados = cadastroPersistidoParaTeste();
+    const second = await database.empresa.create({
+      data: {
+        ...dados,
+        filiais: {
+          create: {
+            nome: 'Outra matriz',
+            cnpj: dados.cnpj,
+            endereco: 'Rua B',
+            contato: 'Contato B',
+          },
+        },
+      },
+    });
+    const other = await database.usuario.create({
+      data: {
+        nome: 'Outro admin',
+        email: 'outro@empresa.test',
+        perfil: 'ADMINISTRADOR',
+        estado: 'BLOQUEADA',
+        empresaId: second.id,
+      },
+    });
+    const active = await database.usuario.create({
+      data: {
+        nome: 'Admin ativo',
+        email: 'ativo@empresa.test',
+        perfil: 'ADMINISTRADOR',
+        estado: 'ATIVA',
+        habilitada: true,
+        empresaId,
+        credencial: { create: { senhaHash: await criarHashDeSenha(senha) } },
+      },
+    });
+    const disabled = await database.usuario.create({
+      data: {
+        nome: 'Admin desativado',
+        email: 'desativado@empresa.test',
+        perfil: 'ADMINISTRADOR',
+        estado: 'DESATIVADA',
+        empresaId,
+      },
+    });
+    const filial = await database.filial.findFirstOrThrow({
+      where: { empresaId },
+    });
+    const operational = await database.usuario.create({
+      data: {
+        nome: 'Operacional',
+        email: 'operacional@empresa.test',
+        perfil: 'OPERACIONAL',
+        empresaId,
+        filialId: filial.id,
+      },
+    });
+    await database.conviteAdministrador.create({
+      data: {
+        usuarioId: first.id,
+        tokenHash: 'a'.repeat(64),
+        expiraEm: new Date(Date.now() + 60_000),
+      },
+    });
+
+    const response = await listar(empresaId);
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body).toMatchObject({ total: 3, pagina: 1, limite: 20 });
+    expect(body.itens.map((item: { id: string }) => item.id).sort()).toEqual(
+      [first.id, active.id, disabled.id].sort(),
+    );
+    for (const item of body.itens) {
+      expect(Object.keys(item).sort()).toEqual(
+        [
+          'id',
+          'nome',
+          'email',
+          'empresaId',
+          'estado',
+          'habilitada',
+          'createdAt',
+          'updatedAt',
+        ].sort(),
+      );
+      expect(item.empresaId).toBe(empresaId);
+      expect(new Date(item.createdAt).toISOString()).toBe(item.createdAt);
+    }
+    expect(response.body).not.toContain('senhaHash');
+    expect(response.body).not.toContain('tokenHash');
+    expect(response.body).not.toContain('a'.repeat(64));
+    expect((await listar(second.id)).json().itens).toMatchObject([
+      { id: other.id, estado: 'BLOQUEADA' },
+    ]);
+    expect((await consultar(empresaId, first.id)).json()).toEqual(
+      body.itens.find((item: { id: string }) => item.id === first.id),
+    );
+    expect((await consultar(empresaId, disabled.id)).json().estado).toBe(
+      'DESATIVADA',
+    );
+    expect((await consultar(second.id, other.id)).json().estado).toBe(
+      'BLOQUEADA',
+    );
+    for (const [companyId, userId] of [
+      [empresaId, other.id],
+      [second.id, first.id],
+      [empresaId, operational.id],
+      [empresaId, atorId],
+      [empresaId, randomUUID()],
+    ]) {
+      expect((await consultar(companyId, userId)).statusCode).toBe(404);
+    }
+    expect((await listar(randomUUID())).statusCode).toBe(404);
+  });
+
+  it('pagina e ordena por criação e ID, inclusive empate e página vazia', async () => {
+    const first = await onboarding();
+    const empresaId = first.empresaId!;
+    const timestamp = new Date('2026-10-14T12:00:00.000Z');
+    const ids = Array.from({ length: 4 }, () => randomUUID());
+    await database.usuario.update({
+      where: { id: first.id },
+      data: { createdAt: timestamp, updatedAt: timestamp },
+    });
+    await database.usuario.createMany({
+      data: ids.map((id, index) => ({
+        id,
+        nome: `Admin ${index}`,
+        email: `admin${index}@empresa.test`,
+        perfil: 'ADMINISTRADOR' as const,
+        empresaId,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      })),
+    });
+    const ordered = [first.id, ...ids].sort().reverse();
+    for (const [query, expected] of [
+      ['?pagina=1&limite=2', ordered.slice(0, 2)],
+      ['?pagina=2&limite=2', ordered.slice(2, 4)],
+      ['?pagina=3&limite=2', ordered.slice(4)],
+      ['?pagina=4&limite=2', []],
+    ] as const) {
+      const response = await listar(empresaId, query);
+      expect(response.statusCode).toBe(200);
+      expect(response.json().total).toBe(5);
+      expect(
+        response.json().itens.map((item: { id: string }) => item.id),
+      ).toEqual(expected);
+    }
+    expect((await listar(empresaId)).json()).toMatchObject({
+      total: 5,
+      pagina: 1,
+      limite: 20,
+    });
+    expect(
+      (await listar(empresaId, '?pagina=1&limite=100')).json(),
+    ).toMatchObject({ total: 5, limite: 100 });
+    expect(
+      (await listar(empresaId, '?pagina=100000&limite=100')).json(),
+    ).toMatchObject({ itens: [], total: 5 });
+    for (const query of [
+      '?pagina=0',
+      '?pagina=100001',
+      '?pagina=-1',
+      '?pagina=1.5',
+      '?pagina=01',
+      '?limite=0',
+      '?limite=101',
+      '?limite=NaN',
+      '?perfil=ADMINISTRADOR',
+      '?pagina=1&pagina=2',
+    ]) {
+      expect((await listar(empresaId, query)).statusCode).toBe(400);
+    }
+    expect((await consultar('inválido', first.id)).statusCode).toBe(400);
+    expect((await consultar(empresaId, 'inválido')).statusCode).toBe(400);
   });
 
   it('autoriza somente Super Admin, exige sessão/Origin e rejeita campos de escalonamento', async () => {
@@ -679,6 +927,66 @@ describe('administradores e convites em PostgreSQL descartável', () => {
         [randomUUID(), 'Ataque', 'ataque@empresa.test'],
       ),
     ).rejects.toMatchObject({ code: 'K0403' });
+  });
+
+  it('funções de consulta exigem contexto global, grants restritos e não abrem SELECT direto no runtime', async () => {
+    const first = await onboarding();
+    const empresaId = first.empresaId!;
+    for (const signature of [
+      'public.korus_admin_listar_administradores(uuid,integer,integer)',
+      'public.korus_admin_consultar_administrador(uuid,uuid)',
+    ]) {
+      const { rows } = await pool.query(
+        `
+        SELECT pg_get_userbyid(p.proowner) AS owner, p.prosecdef AS definer,
+          'search_path=pg_catalog, pg_temp' = ANY(p.proconfig) AS safe_path,
+          has_function_privilege('korus_runtime', p.oid, 'EXECUTE') AS runtime_execute,
+          COALESCE((SELECT bool_or(a.privilege_type = 'EXECUTE')
+            FROM aclexplode(p.proacl) a WHERE a.grantee = 0), false) AS public_execute
+        FROM pg_proc p WHERE p.oid = $1::regprocedure`,
+        [signature],
+      );
+      expect(rows[0]).toMatchObject({
+        owner: 'korus_migrator',
+        definer: true,
+        safe_path: true,
+        runtime_execute: true,
+        public_execute: false,
+      });
+    }
+    await expect(
+      runtime.query(
+        'SELECT public.korus_admin_listar_administradores($1::uuid, 1, 20)',
+        [empresaId],
+      ),
+    ).rejects.toMatchObject({ code: 'K0403' });
+    await expect(
+      runtime.query(
+        'SELECT public.korus_admin_consultar_administrador($1::uuid, $2::uuid)',
+        [empresaId, first.id],
+      ),
+    ).rejects.toMatchObject({ code: 'K0403' });
+
+    const client = await runtime.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT public.korus_admin_contexto($1::uuid)', [
+        atorId,
+      ]);
+      const direct = await client.query(
+        'SELECT count(*)::integer AS total FROM public.usuarios',
+      );
+      expect(direct.rows[0].total).toBe(0);
+      const projected = await client.query(
+        'SELECT public.korus_admin_listar_administradores($1::uuid, 1, 20) AS dados',
+        [empresaId],
+      );
+      expect(projected.rows[0].dados.total).toBe(1);
+      expect(projected.rows[0].dados.itens[0].id).toBe(first.id);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+    }
   });
 
   it('falha de auditoria reverte onboarding e ativação sem consumir convite', async () => {
