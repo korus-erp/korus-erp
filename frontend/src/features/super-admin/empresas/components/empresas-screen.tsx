@@ -24,6 +24,7 @@ import {
   Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { AdministradoresDialog } from "@/features/super-admin/administradores/components/administradores-dialog";
 import {
   empresasSearchParams, getTotalPages, readEmpresasQuery,
   type EmpresaListItem, type EmpresaStatus, type EmpresasPage, type EmpresasQuery,
@@ -72,6 +73,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
   const [justificativaTouched, setJustificativaTouched] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [cadastroMode, setCadastroMode] = useState<{ type: "create" } | { type: "details"; id: string } | null>(null);
+  const [adminCompany, setAdminCompany] = useState<EmpresaListItem | null>(null);
   const latest = useRef(createLatestRequest());
   const statusLock = useRef(createStatusChangeLock());
   const activeQuery = useRef(query);
@@ -430,7 +432,10 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {cadastroMode && <EmpresaCadastroDialog mode={cadastroMode} onClose={() => setCadastroMode(null)} onChanged={changedCadastro} />}
+      {cadastroMode && <EmpresaCadastroDialog mode={cadastroMode} onClose={() => setCadastroMode(null)} onChanged={changedCadastro}
+        onManageAdministradores={(empresa) => { setCadastroMode(null); setAdminCompany(empresa); }} />}
+      {adminCompany && <AdministradoresDialog empresa={adminCompany} onClose={() => setAdminCompany(null)}
+        onBackToCompany={() => { setCadastroMode({ type: "details", id: adminCompany.id }); setAdminCompany(null); }} />}
     </div>
   );
 }

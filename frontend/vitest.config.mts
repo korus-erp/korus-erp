@@ -6,7 +6,10 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     environment: "jsdom",
-    include: ["src/features/super-admin/empresas/components/*.interaction.test.tsx"],
+    include: [
+      "src/features/super-admin/empresas/components/*.interaction.test.tsx",
+      "src/features/super-admin/administradores/components/*.interaction.test.tsx",
+    ],
     testTimeout: 15000,
   },
 });

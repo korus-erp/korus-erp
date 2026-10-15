@@ -49,8 +49,9 @@ function FormField({ id, label, value, onChange, disabled, invalid, help, errorM
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
-export function EmpresaCadastroDialog({ mode, onClose, onChanged }: {
+export function EmpresaCadastroDialog({ mode, onClose, onChanged, onManageAdministradores }: {
   mode: Mode; onClose: () => void; onChanged: () => void;
+  onManageAdministradores?: (empresa: EmpresaListItem) => void;
 }) {
   const router = useRouter();
   const [details, setDetails] = useState<EmpresaListItem | null>(null);
@@ -174,7 +175,9 @@ export function EmpresaCadastroDialog({ mode, onClose, onChanged }: {
             <div><dt className="text-muted">Última atualização</dt><dd>{dateFormatter.format(new Date(details.updatedAt))}</dd></div>
           </dl>
         </DialogBody>
-        <DialogFooter><Button onClick={close} variant="secondary">Fechar</Button><Button onClick={() => { setEditing(true); setTouched(false); setError(null); }}>Editar cadastro</Button></DialogFooter>
+        <DialogFooter><Button onClick={close} variant="secondary">Fechar</Button>
+          {onManageAdministradores && <Button onClick={() => onManageAdministradores(details)} variant="secondary">Administradores</Button>}
+          <Button onClick={() => { setEditing(true); setTouched(false); setError(null); }}>Editar cadastro</Button></DialogFooter>
       </>}
       {(creating || (editing && details)) && <form noValidate aria-busy={busy || undefined} onSubmit={(event) => void submit(event)}>
         <DialogBody className="space-y-5">
