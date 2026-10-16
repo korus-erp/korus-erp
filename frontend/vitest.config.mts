@@ -9,6 +9,7 @@ export default defineConfig({
     include: [
       "src/features/super-admin/empresas/components/*.interaction.test.tsx",
       "src/features/super-admin/administradores/components/*.interaction.test.tsx",
+      "src/features/super-admin/dashboard/components/*.interaction.test.tsx",
       "src/components/ui/*.interaction.test.tsx",
     ],
     testTimeout: 15000,
