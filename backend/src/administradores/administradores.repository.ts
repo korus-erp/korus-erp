@@ -22,6 +22,10 @@ export type PaginaAdministradores = {
   pagina: number;
   limite: number;
 };
+export type ConviteAdministrativo = {
+  estado: 'SOLICITADO' | 'PROCESSANDO' | 'ENVIADO' | 'CONSUMIDO' | null;
+  podeSolicitar: boolean;
+};
 export type EntregaConvite = {
   usuarioId: string;
   email: string;
@@ -40,6 +44,11 @@ export abstract class AdministradoresRepository {
     empresaId: string,
     usuarioId: string,
   ): Promise<AdministradorAdministrativo>;
+  abstract consultarConvite(
+    context: GlobalAuthorizationContext,
+    empresaId: string,
+    usuarioId: string,
+  ): Promise<ConviteAdministrativo>;
   abstract criar(
     context: GlobalAuthorizationContext,
     empresaId: string,

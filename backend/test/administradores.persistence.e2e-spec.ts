@@ -143,6 +143,17 @@ describe('administradores e convites em PostgreSQL descartável', () => {
       headers: requestHeaders,
     });
   }
+  function consultarEstadoConvite(
+    empresaId: string,
+    usuarioId: string,
+    requestHeaders = headers,
+  ) {
+    return app.inject({
+      method: 'GET',
+      url: `/super-admin/empresas/${empresaId}/administradores/${usuarioId}/convite`,
+      headers: requestHeaders,
+    });
+  }
   function ativar(token: string, password = senha) {
     return app.inject({
       method: 'POST',
@@ -286,6 +297,7 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     const empresaId = first.empresaId!;
     expect((await listar(empresaId, '', {})).statusCode).toBe(401);
     expect((await consultar(empresaId, first.id, {})).statusCode).toBe(401);
+    expect((await consultarEstadoConvite(empresaId, first.id, {})).statusCode).toBe(401);
     expect((await listar(empresaId)).statusCode).toBe(200);
     expect((await consultar(empresaId, first.id)).statusCode).toBe(200);
 
@@ -322,6 +334,7 @@ describe('administradores e convites em PostgreSQL descartável', () => {
       expect(
         (await consultar(empresaId, first.id, requestHeaders)).statusCode,
       ).toBe(403);
+      expect((await consultarEstadoConvite(empresaId, first.id, requestHeaders)).statusCode).toBe(403);
     }
 
     await database.usuario.update({
@@ -330,6 +343,41 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     });
     expect((await listar(empresaId)).statusCode).toBe(401);
     expect((await consultar(empresaId, first.id)).statusCode).toBe(401);
+    expect((await consultarEstadoConvite(empresaId, first.id)).statusCode).toBe(401);
+  });
+
+  it('projeta estado real do convite e habilita nova solicitação somente quando permitida', async () => {
+    const first = await onboarding();
+    const empresaId = first.empresaId!;
+    const initial = await consultarEstadoConvite(empresaId, first.id);
+    expect(initial.statusCode).toBe(200);
+    expect(initial.json()).toEqual({ estado: null, podeSolicitar: true });
+    expect(initial.body).not.toContain('token');
+    expect((await solicitar(first.id)).statusCode).toBe(202);
+    expect((await consultarEstadoConvite(empresaId, first.id)).json()).toEqual({
+      estado: 'SOLICITADO', podeSolicitar: false,
+    });
+    const worker = new EntregarConvitesService(
+      repository,
+      { enviar: async () => {} },
+      'http://localhost:3000/ativar',
+    );
+    expect(await worker.executar()).toBe('ENVIADO');
+    expect((await consultarEstadoConvite(empresaId, first.id)).json()).toEqual({
+      estado: 'ENVIADO', podeSolicitar: false,
+    });
+    await database.conviteAdministrador.update({
+      where: { usuarioId: first.id }, data: { expiraEm: new Date(Date.now() - 1_000) },
+    });
+    expect((await consultarEstadoConvite(empresaId, first.id)).json()).toEqual({
+      estado: 'ENVIADO', podeSolicitar: true,
+    });
+    expect((await solicitar(first.id)).statusCode).toBe(202);
+    expect((await consultarEstadoConvite(empresaId, first.id)).json()).toEqual({
+      estado: 'SOLICITADO', podeSolicitar: false,
+    });
+    expect((await consultarEstadoConvite(randomUUID(), first.id)).statusCode).toBe(404);
+    expect((await consultarEstadoConvite(empresaId, randomUUID())).statusCode).toBe(404);
   });
 
   it('filtra empresa e perfil no banco e retorna apenas a projeção administrativa', async () => {
@@ -935,6 +983,7 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     for (const signature of [
       'public.korus_admin_listar_administradores(uuid,integer,integer)',
       'public.korus_admin_consultar_administrador(uuid,uuid)',
+      'public.korus_admin_consultar_convite(uuid,uuid)',
     ]) {
       const { rows } = await pool.query(
         `
@@ -963,6 +1012,12 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     await expect(
       runtime.query(
         'SELECT public.korus_admin_consultar_administrador($1::uuid, $2::uuid)',
+        [empresaId, first.id],
+      ),
+    ).rejects.toMatchObject({ code: 'K0403' });
+    await expect(
+      runtime.query(
+        'SELECT public.korus_admin_consultar_convite($1::uuid, $2::uuid)',
         [empresaId, first.id],
       ),
     ).rejects.toMatchObject({ code: 'K0403' });

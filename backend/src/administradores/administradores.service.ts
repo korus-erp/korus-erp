@@ -63,6 +63,15 @@ export class AdministradoresService {
     this.autorizar(context, usuarioId);
     return this.repository.consultar(context, empresaId, usuarioId);
   }
+  consultarConvite(
+    context: GlobalAuthorizationContext,
+    empresaId: string,
+    usuarioId: string,
+  ) {
+    this.autorizar(context, empresaId);
+    this.autorizar(context, usuarioId);
+    return this.repository.consultarConvite(context, empresaId, usuarioId);
+  }
   criar(
     context: GlobalAuthorizationContext,
     empresaId: string,

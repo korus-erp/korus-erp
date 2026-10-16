@@ -14,6 +14,7 @@ import {
   type EntregaConvite,
   type AdministradorAdministrativo,
   type PaginaAdministradores,
+  type ConviteAdministrativo,
 } from './administradores.repository.js';
 
 type AdministradorJson = Omit<
@@ -116,6 +117,19 @@ export class PrismaAdministradoresRepository extends AdministradoresRepository {
       const [row] = await tx.$queryRaw<Array<{ dados: AdministradorJson }>>`
         SELECT public.korus_admin_consultar_administrador(${empresaId}::UUID, ${usuarioId}::UUID) AS dados`;
       return administradorFromJson(row.dados);
+    });
+  }
+
+  consultarConvite(
+    context: GlobalAuthorizationContext,
+    empresaId: string,
+    usuarioId: string,
+  ): Promise<ConviteAdministrativo> {
+    return this.execute(async (tx) => {
+      await tx.$queryRaw`SELECT public.korus_admin_contexto(${context.usuarioId}::UUID)::TEXT`;
+      const [row] = await tx.$queryRaw<Array<{ dados: ConviteAdministrativo }>>`
+        SELECT public.korus_admin_consultar_convite(${empresaId}::UUID, ${usuarioId}::UUID) AS dados`;
+      return row.dados;
     });
   }
 

@@ -23,9 +23,20 @@ não do corpo.
 | `POST /super-admin/empresas/:empresaId/administradores`           | `{ nome, email }`                                                                  | 201; `{ id, empresaId, estado: "PENDENTE_ATIVACAO" }`                |
 | `GET /super-admin/empresas/:empresaId/administradores`            | `pagina`, `limite` opcionais                                                       | 200; página de administradores da empresa                            |
 | `GET /super-admin/empresas/:empresaId/administradores/:usuarioId` | Sem query                                                                          | 200; cadastro administrativo do administrador                        |
+| `GET /super-admin/empresas/:empresaId/administradores/:usuarioId/convite` | Sem query | 200; `{ estado, podeSolicitar }`, sem token nem datas |
 | `POST /super-admin/administradores/:usuarioId/convite`            | Sem corpo                                                                          | 202; `{ estado: "SOLICITADO" }`; não significa e-mail enviado        |
 | `POST /auth/ativacao`                                             | `{ token, senha }`                                                                 | 200; `{ estado: "ATIVA" }`; não cria sessão                          |
 | `POST /auth/ativacao/validar`                                     | `{ token }`                                                                        | 200; `{ estado: "VALIDO" }`; somente consulta, não consome nem ativa |
+
+`GET .../convite` retorna somente o estado persistido (`SOLICITADO`,
+`PROCESSANDO`, `ENVIADO`, `CONSUMIDO` ou `null` quando não há convite) e
+`podeSolicitar`. Este booleano é verdadeiro para uma conta pendente sem convite
+ou com convite `ENVIADO` expirado. A mutação revalida as condições no banco.
+`ENVIADO` indica aceite pelo servidor SMTP, não entrega na caixa. A consulta
+exige sessão global Super Admin, empresa e administrador vinculados, usa uma
+projeção fixa e não expõe token, hash, expiração, tentativas ou metadados de
+entrega. A função SQL tem `EXECUTE` restrito ao runtime, sem conceder leitura
+direta da tabela de convites.
 
 ### Consultas administrativas — Entrega 04A-1
 

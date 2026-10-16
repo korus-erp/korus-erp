@@ -15,6 +15,7 @@ function setup() {
   const repository = {
     listar: vi.fn(),
     consultar: vi.fn(),
+    consultarConvite: vi.fn(),
     criar: vi.fn(),
     solicitar: vi.fn(),
     reservarTentativa: vi.fn().mockResolvedValue(true),
@@ -51,6 +52,20 @@ describe('contratos de administrador e ativação', () => {
     expect(() => service.consultar(context, empresaId, 'inválido')).toThrow();
     expect(repository.listar).not.toHaveBeenCalled();
     expect(repository.consultar).not.toHaveBeenCalled();
+    expect(() => service.consultarConvite(context, empresaId, 'inválido')).toThrow();
+    expect(repository.consultarConvite).not.toHaveBeenCalled();
+  });
+  it('consulta somente o estado de convite do administrador da empresa autorizada', async () => {
+    const { service, repository } = setup();
+    const empresaId = randomUUID();
+    const usuarioId = randomUUID();
+    repository.consultarConvite.mockResolvedValue({ estado: null, podeSolicitar: true });
+    expect(await service.consultarConvite(context, empresaId, usuarioId)).toEqual({
+      estado: null, podeSolicitar: true,
+    });
+    expect(repository.consultarConvite).toHaveBeenCalledWith(context, empresaId, usuarioId);
+    expect(() => service.consultarConvite({ ...context, perfil: 'ADMINISTRADOR' } as unknown as GlobalAuthorizationContext, empresaId, usuarioId)).toThrow();
+    expect(repository.consultarConvite).toHaveBeenCalledTimes(1);
   });
   it('normaliza paginação e rejeita parâmetros desconhecidos ou fora do limite', async () => {
     const { service, repository } = setup();

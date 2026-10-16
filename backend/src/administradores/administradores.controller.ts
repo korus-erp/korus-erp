@@ -45,6 +45,19 @@ export class AdministradoresController {
       usuarioId,
     );
   }
+  @Get('empresas/:empresaId/administradores/:usuarioId/convite')
+  @Header('Cache-Control', 'no-store')
+  consultarConvite(
+    @Req() request: AuthorizationRequest,
+    @Param('empresaId') empresaId: string,
+    @Param('usuarioId') usuarioId: string,
+  ) {
+    return this.service.consultarConvite(
+      request.authorizationContext as GlobalAuthorizationContext,
+      empresaId,
+      usuarioId,
+    );
+  }
   @Post('empresas/:empresaId/administradores')
   criar(
     @Req() request: AuthorizationRequest,
