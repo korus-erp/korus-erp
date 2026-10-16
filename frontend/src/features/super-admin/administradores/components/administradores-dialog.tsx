@@ -48,17 +48,19 @@ function requestMessage(error: unknown): string {
   }
 }
 
-export function AdministradoresDialog({ empresa, onClose, onBackToCompany }: {
+export function AdministradoresDialog({ empresa, onClose, onBackToCompany, initialMode = "list", initialDetailId = null }: {
   empresa: { id: string; nomeFantasia: string; razaoSocial: string };
   onClose: () => void;
   onBackToCompany: () => void;
+  initialMode?: Mode;
+  initialDetailId?: string | null;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("list");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [pagina, setPagina] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [list, setList] = useState<ListView>({ status: "loading" });
-  const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(initialDetailId);
   const [detail, setDetail] = useState<DetailView>({ status: "loading" });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

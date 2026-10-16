@@ -1,12 +1,13 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
-import { DEFAULT_EMPRESAS_QUERY } from "../../empresas/model/empresa-list-item";
-import { EmpresasScreen } from "../../empresas/components/empresas-screen";
+import { EmpresaDetailScreen } from "../../empresas/components/empresa-detail-screen";
+import { AdministradorCreateScreen } from "./administrador-create-screen";
+import { AdministradorDetailScreen } from "./administrador-detail-screen";
 import { AdministradoresDialog } from "./administradores-dialog";
 
-const router = vi.hoisted(() => ({ replace: vi.fn() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const company = { id: "b03c6164-29dd-48e1-a0b2-9c3552ef23d9", nomeFantasia: "Loja A", razaoSocial: "Loja A Ltda",
@@ -37,7 +38,7 @@ function renderDialog(empresa = company) {
   return user;
 }
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); router.replace.mockClear(); });
+afterEach(() => { cleanup(); window.sessionStorage.clear(); vi.unstubAllGlobals(); router.push.mockClear(); router.replace.mockClear(); });
 
 test("lista somente a empresa selecionada, distingue estados e pagina pelo backend", async () => {
   const urls: string[] = [];
@@ -233,23 +234,136 @@ test("detalhe antigo não substitui outra conta selecionada", async () => {
   expect(screen.queryByText(first.id)).toBeNull();
 });
 
-test("gestão abre no detalhe da empresa e retorna ao mesmo cadastro", async () => {
+test("detalhe da empresa exibe administradores reais e liga às páginas próprias preservando retorno", async () => {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
+    if (url.endsWith(`/${first.id}`)) return json(first);
     if (url.includes("/administradores")) return json(page([first]));
     if (url === `/api/super-admin/empresas/${company.id}`) return json(company);
-    return json({ itens: [company], total: 1, pagina: 1, limite: 20 });
+    return json(company);
+  }));
+  render(<EmpresaDetailScreen id={company.id} />);
+  await screen.findByRole("heading", { name: "Detalhes da empresa" });
+  await screen.findByText("Ana");
+  expect(screen.getByRole("link", { name: "Ver administrador Ana" }).getAttribute("href"))
+    .toContain(`/admin/empresas/${company.id}/administradores/${first.id}`);
+  expect(screen.getByRole("link", { name: "Novo administrador" }).getAttribute("href"))
+    .toContain(`/admin/empresas/${company.id}/administradores/novo`);
+  expect(screen.getAllByText("Loja A Ltda").length).toBeGreaterThan(0);
+});
+
+test("página de novo administrador valida, preserva dados no 409 e não solicita convite", async () => {
+  const posts: Record<string, unknown>[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      posts.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+      return posts.length === 1 ? new Response(null, { status: 409 })
+        : json({ id: first.id, empresaId: company.id, estado: "PENDENTE_ATIVACAO" }, 201);
+    }
+    return json(company);
   }));
   const user = userEvent.setup();
-  render(<EmpresasScreen initialQuery={DEFAULT_EMPRESAS_QUERY} />);
-  await screen.findByText("Loja A");
-  await user.click(screen.getByRole("button", { name: "Ações da empresa Loja A" }));
-  await user.click(screen.getByRole("menuitem", { name: "Consultar e editar cadastro" }));
-  await screen.findByRole("dialog", { name: "Detalhes da empresa" });
-  await user.click(screen.getByRole("button", { name: "Administradores" }));
-  expect(await screen.findByRole("dialog", { name: "Administradores da empresa" })).toBeTruthy();
-  await screen.findByText("Ana");
-  await user.click(screen.getByRole("button", { name: "Voltar à empresa" }));
-  expect(await screen.findByRole("dialog", { name: "Detalhes da empresa" })).toBeTruthy();
-  expect(within(screen.getByRole("dialog")).getByText("Loja A Ltda")).toBeTruthy();
+  render(<AdministradorCreateScreen empresaId={company.id} returnHref="/admin/empresas?pagina=2" />);
+  await screen.findByRole("textbox", { name: "Empresa" });
+  await user.click(screen.getByRole("button", { name: "Cadastrar administrador" }));
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Nome completo" }));
+  expect(posts).toHaveLength(0);
+  await user.type(screen.getByRole("textbox", { name: "Nome completo" }), "Ana");
+  await user.type(screen.getByRole("textbox", { name: "E-mail" }), "ana@empresa.test");
+  await user.click(screen.getByRole("button", { name: "Cadastrar administrador" }));
+  expect(await screen.findByText("Este e-mail já está cadastrado. Corrija o endereço e tente novamente.")).toBeTruthy();
+  expect((screen.getByRole("textbox", { name: "Nome completo" }) as HTMLInputElement).value).toBe("Ana");
+  const email = screen.getByRole("textbox", { name: "E-mail" });
+  await user.clear(email);
+  await user.type(email, "outra@empresa.test");
+  await user.click(screen.getByRole("button", { name: "Cadastrar administrador" }));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith(
+    `/admin/empresas/${company.id}/administradores/${first.id}?retorno=%2Fadmin%2Fempresas%3Fpagina%3D2`,
+  ));
+  expect(posts).toEqual([{ nome: "Ana", email: "ana@empresa.test" }, { nome: "Ana", email: "outra@empresa.test" }]);
+});
+
+test("detalhe consulta convite real, solicita separadamente e só confirma pedido após 202", async () => {
+  let invite = { estado: null as null | "SOLICITADO", podeSolicitar: true };
+  let requests = 0;
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === `/api/super-admin/empresas/${company.id}`) return json(company);
+    if (url === `/api/super-admin/administradores/${first.id}/convite` && init?.method === "POST") {
+      requests++;
+      invite = { estado: "SOLICITADO", podeSolicitar: false };
+      return json({ estado: "SOLICITADO" }, 202);
+    }
+    if (url.endsWith(`/${first.id}/convite`)) return json(invite);
+    if (url.endsWith(`/${first.id}`)) return json(first);
+    throw Error(`Rota inesperada: ${url}`);
+  }));
+  const user = userEvent.setup();
+  render(<AdministradorDetailScreen empresaId={company.id} usuarioId={first.id} returnHref="/admin/empresas" />);
+  expect(await screen.findByText("Convite ainda não solicitado")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Solicitar convite" }));
+  expect(screen.getByRole("dialog", { name: "Solicitar convite de acesso?" })).toBeTruthy();
+  expect(requests).toBe(0);
+  await user.keyboard("{Escape}");
+  expect(requests).toBe(0);
+  await user.click(screen.getByRole("button", { name: "Solicitar convite" }));
+  await user.click(screen.getByRole("button", { name: "Confirmar solicitação" }));
+  expect(await screen.findByText("Solicitação registrada")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("O envio ainda não foi confirmado");
+  expect(screen.queryByRole("button", { name: "Solicitar convite" })).toBeNull();
+  expect(requests).toBe(1);
+});
+
+test("troca de administrador limpa dados anteriores antes da nova consulta", async () => {
+  const pendingSecond = deferred<Response>();
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === `/api/super-admin/empresas/${company.id}`) return json(company);
+    if (url.endsWith(`/${second.id}`)) return pendingSecond.promise;
+    if (url.endsWith(`/${first.id}/convite`) || url.endsWith(`/${second.id}/convite`))
+      return json({ estado: null, podeSolicitar: true });
+    if (url.endsWith(`/${first.id}`)) return json(first);
+    throw Error(`Rota inesperada: ${url}`);
+  }));
+  const view = render(<AdministradorDetailScreen key={first.id} empresaId={company.id} usuarioId={first.id} returnHref="/admin/empresas" />);
+  await screen.findByRole("heading", { name: first.nome });
+  view.rerender(<AdministradorDetailScreen key={second.id} empresaId={company.id} usuarioId={second.id} returnHref="/admin/empresas" />);
+  expect(screen.queryByRole("heading", { name: first.nome })).toBeNull();
+  expect(screen.getByText("Carregando administrador…")).toBeTruthy();
+  await act(async () => { pendingSecond.resolve(json(second)); });
+  expect(await screen.findByRole("heading", { name: second.nome })).toBeTruthy();
+});
+
+test("bloqueio individual exige justificativa, reconsulta estado e não altera outros usuários", async () => {
+  let state: "ATIVA" | "BLOQUEADA" = "ATIVA";
+  const posts: string[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === `/api/super-admin/empresas/${company.id}`) return json(company);
+    if (url.endsWith(`/${first.id}/convite`)) return json({ estado: "CONSUMIDO", podeSolicitar: false });
+    if (url.endsWith(`/${first.id}`)) return json({ ...first, estado: state, habilitada: true });
+    if (url.includes(`/usuarios/${first.id}/`) && init?.method === "POST") {
+      posts.push(url);
+      state = url.endsWith("/bloquear") ? "BLOQUEADA" : "ATIVA";
+      return json({ id: first.id, estado: state, habilitada: true }, 201);
+    }
+    throw Error(`Rota inesperada: ${url}`);
+  }));
+  const user = userEvent.setup();
+  render(<AdministradorDetailScreen empresaId={company.id} usuarioId={first.id} returnHref="/admin/empresas" />);
+  await screen.findByRole("button", { name: "Bloquear administrador" });
+  await user.click(screen.getByRole("button", { name: "Bloquear administrador" }));
+  expect((screen.getByRole("button", { name: "Confirmar bloqueio" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(posts).toHaveLength(0);
+  await user.type(screen.getByRole("textbox", { name: "Justificativa obrigatória" }), "Revisão de acesso");
+  await user.click(screen.getByRole("button", { name: "Confirmar bloqueio" }));
+  expect(await screen.findByRole("button", { name: "Desbloquear administrador" })).toBeTruthy();
+  expect(screen.getByText("O acesso desta conta está bloqueado.").className).toContain("bg-danger-soft");
+  expect(posts).toEqual([`/api/super-admin/usuarios/${first.id}/bloquear`]);
+  await user.click(screen.getByRole("button", { name: "Desbloquear administrador" }));
+  await user.type(screen.getByRole("textbox", { name: "Justificativa obrigatória" }), "Situação regularizada");
+  await user.click(screen.getByRole("button", { name: "Confirmar desbloqueio" }));
+  expect(await screen.findByRole("button", { name: "Bloquear administrador" })).toBeTruthy();
+  expect(posts).toEqual([`/api/super-admin/usuarios/${first.id}/bloquear`,
+    `/api/super-admin/usuarios/${first.id}/desbloquear`]);
 });

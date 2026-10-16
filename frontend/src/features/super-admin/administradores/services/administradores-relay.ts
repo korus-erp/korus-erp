@@ -20,7 +20,7 @@ function project(item: Administrador): Administrador {
   };
 }
 
-async function readBody(request: Request, timeoutMs: number): Promise<unknown | null> {
+export async function readBoundedAdminBody(request: Request, timeoutMs: number): Promise<unknown | null> {
   if (!request.body) return null;
   let reader: ReadableStreamDefaultReader<Uint8Array>;
   try { reader = request.body.getReader(); } catch { return null; }
@@ -85,7 +85,7 @@ export async function relayAdministradores(
   if (method === "POST") {
     if (request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() !== "application/json")
       return fail(400, "INVALID_REQUEST");
-    body = normalizeCadastroAdministrador(await readBody(request, timeoutMs));
+    body = normalizeCadastroAdministrador(await readBoundedAdminBody(request, timeoutMs));
     if (!body) return fail(400, "INVALID_REQUEST");
   }
   const base = resolveBackendBaseUrl(backendUrl);

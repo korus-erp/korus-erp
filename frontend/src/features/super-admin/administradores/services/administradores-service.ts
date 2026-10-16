@@ -1,7 +1,9 @@
 import {
   isAdministrador, isAdministradorCriado, isAdministradoresPage, isUuid,
+  isConviteAdministrativo, isAlteracaoEstadoConta, normalizeAccountJustification,
   normalizeCadastroAdministrador, sameUuid,
   type Administrador, type AdministradorCriado, type AdministradoresPage, type CadastroAdministrador,
+  type ConviteAdministrativo, type AlteracaoEstadoConta, type ContaStatusAction,
 } from "../model/administrador.ts";
 
 export class AdministradoresRequestError extends Error {
@@ -22,7 +24,7 @@ function fail(status: number): never {
   throw new AdministradoresRequestError("unavailable");
 }
 
-async function requestJson(path: string, method: "GET" | "POST", expected: number, body?: CadastroAdministrador,
+async function requestJson(path: string, method: "GET" | "POST", expected: number, body?: unknown,
   signal?: AbortSignal, request: typeof fetch = fetch): Promise<unknown> {
   let response: Response;
   try {
@@ -71,6 +73,36 @@ export const administradoresService = {
       `/api/super-admin/empresas/${empresaId}/administradores`, "POST", 201, body, undefined, request,
     );
     if (!isAdministradorCriado(result) || !sameUuid(result.empresaId, empresaId))
+      throw new AdministradoresRequestError("unavailable");
+    return result;
+  },
+  async getInviteStatus(empresaId: string, usuarioId: string, signal?: AbortSignal,
+    request: typeof fetch = fetch): Promise<ConviteAdministrativo> {
+    if (!isUuid(empresaId) || !isUuid(usuarioId)) throw new AdministradoresRequestError("invalid");
+    const result = await requestJson(
+      `/api/super-admin/empresas/${empresaId}/administradores/${usuarioId}/convite`,
+      "GET", 200, undefined, signal, request,
+    );
+    if (!isConviteAdministrativo(result)) throw new AdministradoresRequestError("unavailable");
+    return result;
+  },
+  async requestInvite(usuarioId: string, request: typeof fetch = fetch): Promise<{ estado: "SOLICITADO" }> {
+    if (!isUuid(usuarioId)) throw new AdministradoresRequestError("invalid");
+    const result = await requestJson(`/api/super-admin/administradores/${usuarioId}/convite`,
+      "POST", 202, undefined, undefined, request);
+    if (!result || typeof result !== "object" || (result as { estado?: unknown }).estado !== "SOLICITADO")
+      throw new AdministradoresRequestError("unavailable");
+    return { estado: "SOLICITADO" };
+  },
+  async changeAccountStatus(usuarioId: string, action: ContaStatusAction, justificativa: string,
+    request: typeof fetch = fetch): Promise<AlteracaoEstadoConta> {
+    const reason = normalizeAccountJustification(justificativa);
+    if (!isUuid(usuarioId) || !reason || (action !== "bloquear" && action !== "desbloquear"))
+      throw new AdministradoresRequestError("invalid");
+    const result = await requestJson(`/api/super-admin/usuarios/${usuarioId}/${action}`,
+      "POST", 201, { justificativa: reason }, undefined, request);
+    if (!isAlteracaoEstadoConta(result) || !sameUuid(result.id, usuarioId) ||
+      result.estado !== (action === "bloquear" ? "BLOQUEADA" : "ATIVA"))
       throw new AdministradoresRequestError("unavailable");
     return result;
   },

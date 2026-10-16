@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import "./administradores-actions-relay.test.mts";
 import { MAX_ADMIN_BODY_BYTES, relayAdministradorDetail, relayAdministradores } from "./administradores-relay.ts";
 
 const empresaId = "b03c6164-29dd-48e1-a0b2-9c3552ef23d9";

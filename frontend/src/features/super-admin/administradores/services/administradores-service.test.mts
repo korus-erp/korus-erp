@@ -25,6 +25,20 @@ test("cliente usa a empresa da URL, credenciais same-origin e paginação do bac
     assert.deepEqual(JSON.parse(String(init?.body)), { nome: "Admin", email: "Admin@empresa.test" });
     return Response.json({ id: usuarioId, empresaId, estado: "PENDENTE_ATIVACAO" }, { status: 201 });
   });
+  await administradoresService.getInviteStatus(empresaId, usuarioId, undefined, async (input) => {
+    assert.equal(input, `/api/super-admin/empresas/${empresaId}/administradores/${usuarioId}/convite`);
+    return Response.json({ estado: null, podeSolicitar: true });
+  });
+  await administradoresService.requestInvite(usuarioId, async (input, init) => {
+    assert.equal(input, `/api/super-admin/administradores/${usuarioId}/convite`);
+    assert.equal(init?.body, undefined);
+    return Response.json({ estado: "SOLICITADO" }, { status: 202 });
+  });
+  await administradoresService.changeAccountStatus(usuarioId, "bloquear", " Motivo ", async (input, init) => {
+    assert.equal(input, `/api/super-admin/usuarios/${usuarioId}/bloquear`);
+    assert.deepEqual(JSON.parse(String(init?.body)), { justificativa: "Motivo" });
+    return Response.json({ id: usuarioId, estado: "BLOQUEADA", habilitada: true }, { status: 201 });
+  });
 });
 
 test("cliente classifica erros e rejeita resposta de outra empresa", async () => {
@@ -42,4 +56,9 @@ test("cliente classifica erros e rejeita resposta de outra empresa", async () =>
   (error) => error instanceof AdministradoresRequestError && error.kind === "unavailable");
   await assert.rejects(administradoresService.list(empresaId, 1, 20, undefined, async () => { throw Error("rede"); }),
     (error) => error instanceof AdministradoresRequestError && error.kind === "unavailable");
+  await assert.rejects(administradoresService.getInviteStatus(empresaId, usuarioId, undefined,
+    async () => Response.json({ estado: "FICTICIO", podeSolicitar: true })),
+  (error) => error instanceof AdministradoresRequestError && error.kind === "unavailable");
+  await assert.rejects(administradoresService.changeAccountStatus(usuarioId, "bloquear", "  ", async () => { throw Error(); }),
+    (error) => error instanceof AdministradoresRequestError && error.kind === "invalid");
 });

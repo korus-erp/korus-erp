@@ -22,6 +22,12 @@ export type AdministradoresPage = {
 
 export type CadastroAdministrador = { nome: string; email: string };
 export type AdministradorCriado = { id: string; empresaId: string; estado: "PENDENTE_ATIVACAO" };
+export type ConviteAdministrativo = {
+  estado: "SOLICITADO" | "PROCESSANDO" | "ENVIADO" | "CONSUMIDO" | null;
+  podeSolicitar: boolean;
+};
+export type AlteracaoEstadoConta = { id: string; estado: "ATIVA" | "BLOQUEADA"; habilitada: boolean };
+export type ContaStatusAction = "bloquear" | "desbloquear";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -68,4 +74,22 @@ export function isAdministradorCriado(value: unknown): value is AdministradorCri
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const item = value as Record<string, unknown>;
   return isUuid(item.id) && isUuid(item.empresaId) && item.estado === "PENDENTE_ATIVACAO";
+}
+
+export function isConviteAdministrativo(value: unknown): value is ConviteAdministrativo {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  return (item.estado === null || item.estado === "SOLICITADO" || item.estado === "PROCESSANDO" ||
+    item.estado === "ENVIADO" || item.estado === "CONSUMIDO") && typeof item.podeSolicitar === "boolean";
+}
+
+export function normalizeAccountJustification(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+export function isAlteracaoEstadoConta(value: unknown): value is AlteracaoEstadoConta {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  return isUuid(item.id) && (item.estado === "ATIVA" || item.estado === "BLOQUEADA") &&
+    typeof item.habilitada === "boolean";
 }
