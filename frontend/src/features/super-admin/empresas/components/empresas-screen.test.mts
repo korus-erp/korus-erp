@@ -13,32 +13,12 @@ test("ações e confirmação mantêm nomes acessíveis e feedback semântico", 
   assert.match(source, /statusLock\.current\.acquire\(\)/);
 });
 
-test("cadastro e edição impedem envio duplicado e reconsultam dados após resposta", async () => {
+test("cadastro e edição usam páginas próprias e serviços existentes", async () => {
   const screen = await readFile(new URL("./empresas-screen.tsx", import.meta.url), "utf8");
-  const dialog = await readFile(new URL("./empresa-cadastro-dialog.tsx", import.meta.url), "utf8");
-  assert.match(screen, /setRetry\(\(value\) => value \+ 1\);/);
-  assert.match(screen, /<EmpresaCadastroDialog mode=\{cadastroMode\}/);
-  assert.match(dialog, /if \(lock\.current\) return;/);
-  assert.match(dialog, /lock\.current = true; setBusy\(true\)/);
-  assert.match(dialog, /if \(creating\) await empresasService\.create/);
-  assert.match(dialog, /else await empresasService\.edit/);
-  assert.match(dialog, /reloadDetails\(\);/);
-  assert.match(dialog, /onChanged\(\);/);
-  assert.match(screen, /Empresa, primeira filial e primeiro administrador cadastrados com sucesso/);
-  assert.match(dialog, /setError\(requestMessage\(cause, creating\)\)/);
-  assert.match(dialog, /administrador-nome/);
-  assert.match(dialog, /administrador-email/);
-});
-
-test("validação React executa em tentativa inválida, foca o primeiro erro e não chama serviço", async () => {
-  const dialog = await readFile(new URL("./empresa-cadastro-dialog.tsx", import.meta.url), "utf8");
-  assert.match(dialog, /<form noValidate/);
-  assert.match(dialog, /setTouched\(true\);\s*if \(!valid\) \{/);
-  assert.match(dialog, /document\.getElementById\(firstInvalid\)\?\.focus\(\)/);
-  assert.match(dialog, /if \(!creating && \(!details \|\| !changed\)\) return;/);
-  assert.match(dialog, /if \(!creating && \(!details \|\| !changed\)\) return;[\s\S]*?empresasService\.edit/);
-  assert.match(dialog, /disabled=\{busy \|\| \(!creating && !!valid && !changed\)\}/);
-  assert.match(dialog, /aria-invalid=\{invalid \|\| undefined\}/);
-  assert.match(dialog, /aria-describedby=\{invalid \? `\$\{id\}-error`/);
-  assert.match(dialog, /role="alert"/);
+  const create = await readFile(new URL("./empresa-create-screen.tsx", import.meta.url), "utf8");
+  const detail = await readFile(new URL("./empresa-detail-screen.tsx", import.meta.url), "utf8");
+  assert.match(screen, /\/admin\/empresas\/nova/);
+  assert.match(create, /empresasService\.create\(payload\)/);
+  assert.match(detail, /empresasService\.get\(id/);
+  assert.match(detail, /empresasService\.edit\(id, patch\)/);
 });

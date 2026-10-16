@@ -1,6 +1,7 @@
 "use client";
 
-import { Ban, LockOpen, MoreHorizontal, Search } from "lucide-react";
+import { Ban, LockOpen, MoreHorizontal, Plus, Search } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MaskedInput, formatMask } from "@/components/ui/masked-input";
 import {
   Pagination, PaginationContent, PaginationItem, PaginationNext,
   PaginationPage, PaginationPrevious,
@@ -24,7 +26,6 @@ import {
   Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { AdministradoresDialog } from "@/features/super-admin/administradores/components/administradores-dialog";
 import {
   empresasSearchParams, getTotalPages, readEmpresasQuery,
   type EmpresaListItem, type EmpresaStatus, type EmpresasPage, type EmpresasQuery,
@@ -34,7 +35,6 @@ import { createStatusChangeLock, normalizeStatusJustification, type EmpresaStatu
 import { empresasService } from "../services";
 import { reloadEmpresasAfterStatusChange } from "../services/empresas-service";
 import { EmpresasRequestError } from "../services/http-empresas-service";
-import { EmpresaCadastroDialog } from "./empresa-cadastro-dialog";
 
 type ViewState =
   | { status: "loading" }
@@ -47,8 +47,6 @@ type PendingStatusChange = {
   nomeFantasia: string;
   action: EmpresaStatusAction;
 };
-
-const dateFormatter = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
 function EmpresaStatusBadge({ status }: { status: EmpresaStatus }) {
   return status === "ATIVA" ? (
@@ -72,11 +70,21 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
   const [justificativa, setJustificativa] = useState("");
   const [justificativaTouched, setJustificativaTouched] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [cadastroMode, setCadastroMode] = useState<{ type: "create" } | { type: "details"; id: string } | null>(null);
-  const [adminCompany, setAdminCompany] = useState<EmpresaListItem | null>(null);
   const latest = useRef(createLatestRequest());
   const statusLock = useRef(createStatusChangeLock());
   const activeQuery = useRef(query);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        if (window.sessionStorage.getItem("korus:empresa-criada") === "1") {
+          window.sessionStorage.removeItem("korus:empresa-criada");
+          setFeedback("Empresa, primeira filial e primeiro administrador cadastrados com sucesso. A conta do administrador está pendente de ativação; nenhum convite foi enviado.");
+        }
+      } catch { /* A lista permanece utilizável sem armazenamento de sessão. */ }
+    });
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const onPopState = () => {
@@ -231,12 +239,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
     setRetry((value) => value + 1);
   }
 
-  function changedCadastro() {
-    setFeedback(cadastroMode?.type === "create" ? "Empresa, primeira filial e primeiro administrador cadastrados com sucesso. A conta do administrador está pendente de ativação; nenhum convite foi enviado." : "Cadastro da empresa atualizado com sucesso.");
-    setView({ status: "loading" });
-    setRetry((value) => value + 1);
-  }
-
   const page = view.status === "success" ? view.page : null;
   const normalizedJustificativa = normalizeStatusJustification(justificativa);
   const totalPages = page ? getTotalPages(page.total, page.limite) : 0;
@@ -246,13 +248,13 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Super Admin</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]">Empresas</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          Consulte cadastros e acompanhe o status de acesso das empresas.
+          Gerencie os cadastros e acessos da plataforma.
         </p>
         </div>
-        <Button disabled={operationBusy} onClick={() => { setFeedback(null); setCadastroMode({ type: "create" }); }}>Nova empresa</Button>
+        <Link href={`/admin/empresas/nova?retorno=${encodeURIComponent(`/admin/empresas?${empresasSearchParams(query)}`)}`}
+          className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-primary"><Plus aria-hidden="true" className="h-4 w-4" />Nova empresa</Link>
       </header>
 
       {feedback && (
@@ -262,7 +264,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
       )}
 
       <Card aria-busy={operationBusy || undefined} className="overflow-hidden">
-        <form className="grid gap-4 border-b border-line p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(10rem,1fr)_auto] sm:items-end sm:p-5" onSubmit={submitFilters}>
+        <form className="grid gap-4 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(10rem,1fr)_auto_auto] sm:items-end sm:p-5" onSubmit={submitFilters}>
           <div className="space-y-2">
             <Label htmlFor="company-search">Empresa</Label>
             <div className="relative">
@@ -272,7 +274,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
           </div>
           <div className="space-y-2">
             <Label htmlFor="company-cnpj">CNPJ exato</Label>
-            <Input id="company-cnpj" disabled={operationBusy} inputMode="numeric" onChange={(event) => setCnpj(event.target.value)} placeholder="CNPJ completo" value={cnpj} />
+            <MaskedInput id="company-cnpj" mask="cnpj" disabled={operationBusy} onChange={setCnpj} placeholder="CNPJ completo" value={cnpj} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="company-status">Status</Label>
@@ -283,6 +285,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
             </select>
           </div>
           <Button disabled={operationBusy} type="submit">Buscar</Button>
+          <Button disabled={operationBusy} type="button" variant="ghost" onClick={() => { setSearch(""); setCnpj(""); setStatus(""); navigate({ ...query, busca: "", cnpj: "", status: "", pagina: 1 }); }}>Limpar filtros</Button>
         </form>
 
         {view.status === "loading" && <LoadingState message="Carregando empresas…" />}
@@ -310,14 +313,15 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <Table className="min-w-[42rem]">
+              <Table className="min-w-[54rem]">
                 <TableCaption className="sr-only">Lista administrativa de empresas</TableCaption>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Empresa</TableHead>
                     <TableHead>CNPJ</TableHead>
+                    <TableHead>Filiais</TableHead>
+                    <TableHead>Administradores</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Cadastro</TableHead>
                     <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -328,10 +332,12 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
                         <p className="font-semibold text-ink">{empresa.nomeFantasia}</p>
                         <p className="mt-0.5 text-xs text-muted">{empresa.razaoSocial}</p>
                       </TableCell>
-                      <TableCell className="font-medium">{empresa.cnpj}</TableCell>
+                      <TableCell className="font-medium">{formatMask(empresa.cnpj, "cnpj")}</TableCell>
+                      <TableCell className="text-muted">Indisponível</TableCell>
+                      <TableCell className="text-muted">Indisponível</TableCell>
                       <TableCell><EmpresaStatusBadge status={empresa.status} /></TableCell>
-                      <TableCell>{dateFormatter.format(new Date(empresa.createdAt))}</TableCell>
                       <TableCell className="text-right">
+                        <Link href={`/admin/empresas/${empresa.id}?retorno=${encodeURIComponent(`/admin/empresas?${empresasSearchParams(query)}`)}`} className="mr-2 inline-flex min-h-10 items-center text-sm font-semibold text-success hover:underline focus-visible:outline-2 focus-visible:outline-primary">Ver detalhes</Link>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button aria-label={`Ações da empresa ${empresa.nomeFantasia}`} disabled={operationBusy} size="icon" variant="ghost">
@@ -339,9 +345,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem onSelect={() => { setFeedback(null); setCadastroMode({ type: "details", id: empresa.id }); }}>
-                              Consultar e editar cadastro
-                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild><Link href={`/admin/empresas/${empresa.id}?retorno=${encodeURIComponent(`/admin/empresas?${empresasSearchParams(query)}`)}`}>Consultar cadastro</Link></DropdownMenuItem>
                             <DropdownMenuItem
                               className={empresa.status === "ATIVA" ? "text-danger" : "text-success"}
                               onSelect={() => requestStatusChange(empresa)}
@@ -432,10 +436,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {cadastroMode && <EmpresaCadastroDialog mode={cadastroMode} onClose={() => setCadastroMode(null)} onChanged={changedCadastro}
-        onManageAdministradores={(empresa) => { setCadastroMode(null); setAdminCompany(empresa); }} />}
-      {adminCompany && <AdministradoresDialog empresa={adminCompany} onClose={() => setAdminCompany(null)}
-        onBackToCompany={() => { setCadastroMode({ type: "details", id: adminCompany.id }); setAdminCompany(null); }} />}
     </div>
   );
 }

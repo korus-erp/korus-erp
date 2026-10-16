@@ -1,160 +1,259 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { DEFAULT_EMPRESAS_QUERY, type EmpresasQuery } from "../model/empresa-list-item";
+import { EmpresaCreateScreen } from "./empresa-create-screen";
+import { EmpresaDetailScreen } from "./empresa-detail-screen";
 import { EmpresasScreen } from "./empresas-screen";
+import { DEFAULT_EMPRESAS_QUERY } from "../model/empresa-list-item";
 
-const router = vi.hoisted(() => ({ replace: vi.fn() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const company = { id: "b03c6164-29dd-48e1-a0b2-9c3552ef23d9", razaoSocial: "Empresa Ltda", nomeFantasia: "Empresa", cnpj: "11222333000181", status: "ATIVA", createdAt: "2026-10-13T19:00:00.000Z", updatedAt: "2026-10-13T19:00:00.000Z" };
+const created = { ...company, administrador: { id: "014675bc-d16f-4d2d-b6a7-687996784c26", empresaId: company.id, estado: "PENDENTE_ATIVACAO" } };
 
-const company = {
-  id: "b03c6164-29dd-48e1-a0b2-9c3552ef23d9", razaoSocial: "Empresa antiga Ltda", nomeFantasia: "Empresa antiga",
-  cnpj: "11222333000181", status: "ATIVA", createdAt: "2026-10-13T19:00:00.000Z", updatedAt: "2026-10-13T19:00:00.000Z",
-};
-const created = {
-  ...company, id: "d817b67c-7d9e-4c11-9c2f-128d6a5e4c91", razaoSocial: "Empresa nova Ltda", nomeFantasia: "Empresa nova",
-  administrador: { id: "014675bc-d16f-4d2d-b6a7-687996784c26", empresaId: "d817b67c-7d9e-4c11-9c2f-128d6a5e4c91", estado: "PENDENTE_ATIVACAO" },
-};
-
-function json(value: unknown, status = 200): Response {
-  return Response.json(value, { status });
+async function fillToReview(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByRole("textbox", { name: "Razão social" }), "Empresa Ltda");
+  await user.type(screen.getByRole("textbox", { name: "Nome fantasia" }), "Empresa");
+  await user.type(screen.getByRole("textbox", { name: "CNPJ" }), "11222333000181");
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  await user.type(screen.getByRole("textbox", { name: "Nome da filial" }), "Matriz");
+  await user.type(screen.getByRole("textbox", { name: "Endereço" }), "Rua A, 10");
+  await user.type(screen.getByRole("textbox", { name: "Contato" }), "contato@exemplo.test");
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  await user.type(screen.getByRole("textbox", { name: "Nome do administrador" }), "Administrador Exemplo");
+  await user.type(screen.getByRole("textbox", { name: "E-mail do administrador" }), "admin@exemplo.test");
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
 }
 
-function page(query: EmpresasQuery, items = [company], total = items.length) {
-  return { itens: items, total, pagina: query.pagina, limite: query.limite };
-}
+afterEach(() => { cleanup(); window.sessionStorage.clear(); vi.unstubAllGlobals(); router.push.mockReset(); router.replace.mockReset(); });
 
-async function openForm(query: EmpresasQuery = DEFAULT_EMPRESAS_QUERY) {
+test("etapas validam, preservam dados, atualizam resumo e devolvem foco", async () => {
+  const requests = vi.fn(async () => Response.json(created, { status: 201 }));
+  vi.stubGlobal("fetch", requests);
   const user = userEvent.setup();
-  render(<EmpresasScreen initialQuery={query} />);
-  await user.click(screen.getByRole("button", { name: "Nova empresa" }));
-  return user;
-}
-
-async function fillForm(user: ReturnType<typeof userEvent.setup>, administratorName = "Administrador Exemplo") {
-  const enterprise = within(screen.getByRole("region", { name: "Dados da empresa" }));
-  const branch = within(screen.getByRole("region", { name: "Dados da primeira filial" }));
-  const administrator = within(screen.getByRole("region", { name: "Primeiro administrador" }));
-  await user.type(enterprise.getByRole("textbox", { name: "Razão social" }), "Empresa nova Ltda");
-  await user.type(enterprise.getByRole("textbox", { name: "Nome fantasia" }), "Empresa nova");
-  await user.type(enterprise.getByRole("textbox", { name: "CNPJ" }), "11222333000181");
-  await user.type(branch.getByRole("textbox", { name: "Nome da filial" }), "Matriz");
-  await user.type(branch.getByRole("textbox", { name: "CNPJ" }), "11222333000181");
-  await user.type(branch.getByRole("textbox", { name: "Endereço" }), "Rua A, 10");
-  await user.type(branch.getByRole("textbox", { name: "Contato" }), "contato@exemplo.test");
-  await user.type(administrator.getByRole("textbox", { name: "Nome do administrador" }), administratorName);
-  await user.type(administrator.getByRole("textbox", { name: "E-mail do administrador" }), "Admin@exemplo.test");
-  return { enterprise, branch, administrator };
-}
-
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
+  render(<EmpresaCreateScreen />);
+  expect((screen.getByRole("button", { name: /Revisão/ }) as HTMLButtonElement).disabled).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  expect(screen.getByRole("textbox", { name: "Razão social" })).toBe(document.activeElement);
+  await fillToReview(user);
+  expect(requests).not.toHaveBeenCalled();
+  expect(screen.getByRole("heading", { name: "Revisão" })).toBe(document.activeElement);
+  expect(screen.getAllByText("Empresa Ltda").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Matriz").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Administrador Exemplo").length).toBeGreaterThan(0);
+  await user.click(screen.getByRole("button", { name: "Editar primeira filial" }));
+  expect(requests).not.toHaveBeenCalled();
+  expect(screen.getByRole("heading", { name: "Primeira filial" })).toBe(document.activeElement);
+  expect((screen.getByRole("textbox", { name: "Contato" }) as HTMLInputElement).value).toBe("contato@exemplo.test");
+  await user.click(screen.getByRole("button", { name: /Revisão/ }));
+  expect(screen.getByRole("heading", { name: "Revisão" })).toBeTruthy();
+  expect(requests).not.toHaveBeenCalled();
 });
 
-test("409 mantém os nove campos e permite corrigir o e-mail e reenviar", async () => {
+test("POST ocorre somente na revisão; 409 mantém dados e permite nova tentativa", async () => {
   let creates = 0;
+  let payload: Record<string, unknown> | undefined;
   vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === "POST") return ++creates === 1 ? new Response(null, { status: 409 }) : json(created, 201);
-    return json(page(DEFAULT_EMPRESAS_QUERY));
+    creates++;
+    payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return creates === 1 ? new Response(null, { status: 409 }) : Response.json(created, { status: 201 });
   }));
-  const user = await openForm();
-  const fields = await fillForm(user);
-  await user.click(screen.getByRole("button", { name: "Cadastrar empresa" }));
+  const user = userEvent.setup();
+  render(<EmpresaCreateScreen returnHref="/admin/empresas?pagina=2" />);
+  await fillToReview(user);
+  expect(creates).toBe(0);
+  await user.click(screen.getByRole("button", { name: "Criar empresa" }));
   expect((await screen.findByRole("alert")).textContent).toContain("CNPJ ou e-mail já cadastrado");
-  for (const [scope, label, value] of [
-    [fields.enterprise, "Razão social", "Empresa nova Ltda"],
-    [fields.enterprise, "Nome fantasia", "Empresa nova"],
-    [fields.enterprise, "CNPJ", "11222333000181"],
-    [fields.branch, "Nome da filial", "Matriz"],
-    [fields.branch, "CNPJ", "11222333000181"],
-    [fields.branch, "Endereço", "Rua A, 10"],
-    [fields.branch, "Contato", "contato@exemplo.test"],
-    [fields.administrator, "Nome do administrador", "Administrador Exemplo"],
-    [fields.administrator, "E-mail do administrador", "Admin@exemplo.test"],
-  ] as const) {
-    expect((scope.getByRole("textbox", { name: label }) as HTMLInputElement).value).toBe(value);
-  }
-  const email = fields.administrator.getByRole("textbox", { name: "E-mail do administrador" }) as HTMLInputElement;
-  expect(email.value).toBe("Admin@exemplo.test");
+  await user.click(screen.getByRole("button", { name: "Editar administrador" }));
+  expect(creates).toBe(1);
+  const email = screen.getByRole("textbox", { name: "E-mail do administrador" }) as HTMLInputElement;
+  expect(email.value).toBe("admin@exemplo.test");
   await user.clear(email);
-  await user.type(email, "Novo@exemplo.test");
-  await user.click(screen.getByRole("button", { name: "Cadastrar empresa" }));
-  await waitFor(() => expect(creates).toBe(2));
-  expect((await screen.findByRole("status")).textContent).toContain("primeiro administrador cadastrados com sucesso");
+  await user.type(email, "outro@exemplo.test");
+  await user.click(screen.getByRole("button", { name: /Revisão/ }));
+  expect(creates).toBe(1);
+  await user.click(screen.getByRole("button", { name: "Criar empresa" }));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/admin/empresas?pagina=2"));
+  expect(creates).toBe(2);
+  expect(payload?.cnpj).toBe("11222333000181");
+  expect((payload?.primeiraFilial as { cnpj: string }).cnpj).toBe("11222333000181");
 });
 
-test("submissão pendente bloqueia novo envio e libera a tela após 201", async () => {
+test("envio pendente bloqueia submissão duplicada", async () => {
   let resolveCreate: ((response: Response) => void) | undefined;
   let creates = 0;
-  vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === "POST") {
-      creates++;
-      return new Promise<Response>((resolve) => { resolveCreate = resolve; });
-    }
-    return json(page(DEFAULT_EMPRESAS_QUERY));
+  let sentBody: Record<string, unknown> | undefined;
+  vi.stubGlobal("fetch", vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+    creates++;
+    sentBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return new Promise<Response>((resolve) => { resolveCreate = resolve; });
   }));
-  const user = await openForm();
-  await fillForm(user);
-  const submit = screen.getByRole("button", { name: "Cadastrar empresa" }) as HTMLButtonElement;
+  const user = userEvent.setup();
+  render(<EmpresaCreateScreen />);
+  await fillToReview(user);
+  const submit = screen.getByRole("button", { name: "Criar empresa" }) as HTMLButtonElement;
   fireEvent.click(submit);
   await waitFor(() => expect(creates).toBe(1));
   expect(submit.disabled).toBe(true);
-  const form = submit.closest("form")!;
-  expect(form.getAttribute("aria-busy")).toBe("true");
+  expect(router.push).not.toHaveBeenCalled();
+  expect(window.sessionStorage.getItem("korus:empresa-criada")).toBeNull();
+  expect(sentBody).toEqual({
+    razaoSocial: "Empresa Ltda", nomeFantasia: "Empresa", cnpj: "11222333000181",
+    primeiraFilial: { nome: "Matriz", cnpj: "11222333000181", endereco: "Rua A, 10", contato: "contato@exemplo.test" },
+    administrador: { nome: "Administrador Exemplo", email: "admin@exemplo.test" },
+  });
+  fireEvent.submit(submit.closest("form")!);
+  expect(creates).toBe(1);
+  await act(async () => { resolveCreate!(Response.json(created, { status: 201 })); });
+  expect(router.push).toHaveBeenCalledWith("/admin/empresas");
+});
+
+test("Enter e submit implícito nas etapas 1 a 3 não cadastram; revisão exige confirmação", async () => {
+  const requests = vi.fn(async () => Response.json(created, { status: 201 }));
+  vi.stubGlobal("fetch", requests);
+  const user = userEvent.setup();
+  render(<EmpresaCreateScreen />);
+  const form = screen.getByRole("textbox", { name: "Razão social" }).closest("form")!;
+  await user.type(screen.getByRole("textbox", { name: "Razão social" }), "Empresa Ltda{enter}");
   fireEvent.submit(form);
-  expect(creates).toBe(1);
-  await act(async () => { resolveCreate!(json(created, 201)); });
-  expect((await screen.findByRole("status")).textContent).toContain("primeiro administrador cadastrados com sucesso");
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(creates).toBe(1);
+  expect(screen.getByRole("heading", { name: "Empresa" })).toBeTruthy();
+  expect(requests).not.toHaveBeenCalled();
+  await user.type(screen.getByRole("textbox", { name: "Nome fantasia" }), "Empresa");
+  await user.type(screen.getByRole("textbox", { name: "CNPJ" }), "11222333000181");
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  await user.type(screen.getByRole("textbox", { name: "Nome da filial" }), "Matriz");
+  await user.type(screen.getByRole("textbox", { name: "Endereço" }), "Rua A, 10");
+  await user.type(screen.getByRole("textbox", { name: "Contato" }), "contato@exemplo.test{enter}");
+  fireEvent.submit(form);
+  expect(screen.getByRole("heading", { name: "Primeira filial" })).toBeTruthy();
+  expect(requests).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  await user.type(screen.getByRole("textbox", { name: "Nome do administrador" }), "Administrador Exemplo");
+  await user.type(screen.getByRole("textbox", { name: "E-mail do administrador" }), "admin@exemplo.test{enter}");
+  fireEvent.submit(form);
+  expect(screen.getByRole("heading", { name: "Administrador" })).toBeTruthy();
+  expect(requests).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  expect(screen.getByRole("heading", { name: "Revisão" })).toBeTruthy();
+  fireEvent.submit(form);
+  expect(requests).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Criar empresa" }));
+  await waitFor(() => expect(requests).toHaveBeenCalledTimes(1));
 });
 
-test("201 reconsulta a página com filtros preservados e aceita nome de 200 caracteres após trim", async () => {
-  const query: EmpresasQuery = { busca: "Empresa", cnpj: "", status: "ATIVA", pagina: 2, limite: 20 };
-  const lists: string[] = [];
-  let creates = 0;
-  let postBody: Record<string, unknown> | undefined;
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === "POST") {
-      creates++;
-      postBody = JSON.parse(String(init.body)) as Record<string, unknown>;
-      return json(created, 201);
-    }
-    lists.push(String(input));
-    return json(page(query, lists.length === 1 ? [company] : [created], 42));
-  }));
-  const user = await openForm(query);
-  await screen.findByText("Empresa antiga");
-  const longName = ` ${"A".repeat(200)} `;
-  const { administrator } = await fillForm(user, longName);
-  expect((administrator.getByRole("textbox", { name: "Nome do administrador" }) as HTMLInputElement).value).toBe(longName);
-  await user.click(screen.getByRole("button", { name: "Cadastrar empresa" }));
-  await screen.findByText("Empresa nova");
-  expect(creates).toBe(1);
-  expect((screen.getByRole("status").textContent ?? "")).toContain("A conta do administrador está pendente de ativação; nenhum convite foi enviado.");
-  expect(lists).toHaveLength(2);
-  expect(lists[1]).toBe(lists[0]);
-  expect(lists[1]).toContain("busca=Empresa");
-  expect(lists[1]).toContain("status=ATIVA");
-  expect(lists[1]).toContain("pagina=2");
-  expect((screen.getByRole("searchbox", { name: "Empresa" }) as HTMLInputElement).value).toBe("Empresa");
-  expect((screen.getByRole("combobox", { name: "Status" }) as HTMLSelectElement).value).toBe("ATIVA");
-  expect(screen.getByText(/Página 2 de 3/)).toBeTruthy();
-  expect((postBody?.administrador as { nome: string }).nome).toBe("A".repeat(200));
+test("CNPJ próprio da filial exige raiz igual e dígitos válidos", async () => {
+  const user = userEvent.setup();
+  render(<EmpresaCreateScreen />);
+  await user.type(screen.getByRole("textbox", { name: "Razão social" }), "Empresa Ltda");
+  await user.type(screen.getByRole("textbox", { name: "Nome fantasia" }), "Empresa");
+  await user.type(screen.getByRole("textbox", { name: "CNPJ" }), "11222333000181");
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  await user.click(screen.getByRole("radio", { name: "Informar CNPJ próprio" }));
+  await user.type(screen.getByRole("textbox", { name: "Nome da filial" }), "Filial B");
+  const branchCnpj = screen.getByRole("textbox", { name: "CNPJ próprio da filial" });
+  await user.clear(branchCnpj);
+  await user.type(branchCnpj, "11222333000263");
+  await user.type(screen.getByRole("textbox", { name: "Endereço" }), "Rua B, 20");
+  await user.type(screen.getByRole("textbox", { name: "Contato" }), "1133334444");
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  expect(screen.getByRole("textbox", { name: "CNPJ próprio da filial" })).toBe(document.activeElement);
+  expect(screen.getByText("Informe um CNPJ válido.")).toBeTruthy();
+  await user.clear(branchCnpj);
+  await user.type(branchCnpj, "11222333000262");
+  await user.click(screen.getByRole("radio", { name: "Utilizar o mesmo CNPJ da empresa" }));
+  await user.click(screen.getByRole("radio", { name: "Informar CNPJ próprio" }));
+  expect((screen.getByRole("textbox", { name: "CNPJ próprio da filial" }) as HTMLInputElement).value).toBe("11.222.333/0002-62");
+  await user.click(screen.getByRole("button", { name: "Continuar" }));
+  expect(screen.getByRole("heading", { name: "Administrador" })).toBeTruthy();
 });
 
-test("nome com mais de 200 caracteres após trim não envia e recebe foco", async () => {
-  let creates = 0;
+test("cancelar cadastro preenchido exige confirmação e preserva o rascunho ao continuar", async () => {
+  const user = userEvent.setup();
+  render(<EmpresaCreateScreen returnHref="/admin/empresas?pagina=2" />);
+  await user.type(screen.getByRole("textbox", { name: "Razão social" }), "Empresa Ltda");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(router.push).not.toHaveBeenCalled();
+  expect(screen.getByRole("dialog", { name: "Descartar cadastro?" })).toBeTruthy();
+  await user.keyboard("{Escape}");
+  expect((screen.getByRole("textbox", { name: "Razão social" }) as HTMLInputElement).value).toBe("Empresa Ltda");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  await user.click(screen.getByRole("button", { name: "Descartar rascunho" }));
+  expect(router.push).toHaveBeenCalledWith("/admin/empresas?pagina=2");
+});
+
+test("cancelar edição alterada exige confirmação e não envia PATCH", async () => {
+  const requests: RequestInit[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-    if (init?.method === "POST") creates++;
-    return json(page(DEFAULT_EMPRESAS_QUERY));
+    requests.push(init ?? {});
+    return Response.json(company);
   }));
-  const user = await openForm();
-  const { administrator } = await fillForm(user, "A".repeat(201));
-  await user.click(screen.getByRole("button", { name: "Cadastrar empresa" }));
-  const name = administrator.getByRole("textbox", { name: "Nome do administrador" });
-  expect(name).toBe(document.activeElement);
-  expect(administrator.getByText("Informe um nome de até 200 caracteres.")).toBeTruthy();
-  expect(creates).toBe(0);
+  const user = userEvent.setup();
+  render(<EmpresaDetailScreen id={company.id} editing />);
+  const fantasy = await screen.findByRole("textbox", { name: "Nome fantasia" });
+  expect((screen.getByRole("button", { name: "Salvar alterações" }) as HTMLButtonElement).disabled).toBe(true);
+  await user.clear(fantasy);
+  await user.type(fantasy, "Novo nome");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(screen.getByRole("dialog", { name: "Descartar alterações?" })).toBeTruthy();
+  expect(router.push).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Continuar editando" }));
+  expect((fantasy as HTMLInputElement).value).toBe("Novo nome");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  await user.click(screen.getByRole("button", { name: "Descartar alterações" }));
+  expect(router.push).toHaveBeenCalledWith(`/admin/empresas/${company.id}?retorno=%2Fadmin%2Fempresas`);
+  expect(requests.some((request) => request.method === "PATCH")).toBe(false);
+});
+
+test("listagem reconsulta a API após cadastro confirmado e mostra resultado real", async () => {
+  const requests: string[] = [];
+  window.sessionStorage.setItem("korus:empresa-criada", "1");
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    requests.push(String(input));
+    return Response.json({ itens: [company], total: 1, pagina: 1, limite: 20 });
+  }));
+  render(<EmpresasScreen initialQuery={DEFAULT_EMPRESAS_QUERY} />);
+  expect(await screen.findByText("Empresa Ltda")).toBeTruthy();
+  expect(requests).toEqual(["/api/super-admin/empresas?pagina=1&limite=20"]);
+  expect((await screen.findByRole("status")).textContent).toContain("primeiro administrador cadastrados com sucesso");
+  expect(window.sessionStorage.getItem("korus:empresa-criada")).toBeNull();
+});
+
+test("edição envia PATCH parcial e detalhe não inventa filiais", async () => {
+  const requests: RequestInit[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    requests.push(init ?? {});
+    return Response.json(init?.method === "PATCH" ? { ...company, nomeFantasia: "Novo nome" } : company);
+  }));
+  const user = userEvent.setup();
+  const view = render(<EmpresaDetailScreen id={company.id} editing />);
+  const fantasy = await screen.findByRole("textbox", { name: "Nome fantasia" });
+  await user.clear(fantasy);
+  await user.type(fantasy, "Novo nome");
+  await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+  await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true));
+  expect(JSON.parse(String(requests.find((request) => request.method === "PATCH")?.body))).toEqual({ nomeFantasia: "Novo nome" });
+  view.unmount();
+  render(<EmpresaDetailScreen id={company.id} />);
+  expect((await screen.findAllByText("13/10/2026")).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/filiais ativas/i)).toBeNull();
+});
+
+test("bloqueio no detalhe exige justificativa e atualiza status após HTTP 201", async () => {
+  let changes = 0;
+  vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST") { changes++; return Response.json({ ...company, status: "BLOQUEADA" }, { status: 201 }); }
+    return Response.json(company);
+  }));
+  const user = userEvent.setup();
+  render(<EmpresaDetailScreen id={company.id} />);
+  await screen.findByRole("button", { name: "Bloquear empresa" });
+  await user.click(screen.getByRole("button", { name: "Bloquear empresa" }));
+  const confirm = screen.getByRole("button", { name: "Confirmar bloqueio" }) as HTMLButtonElement;
+  expect(confirm.disabled).toBe(true);
+  expect(changes).toBe(0);
+  await user.type(screen.getByRole("textbox", { name: "Justificativa obrigatória" }), "Solicitação administrativa");
+  await user.click(confirm);
+  expect((await screen.findByRole("status")).textContent).toContain("bloqueada com sucesso");
+  expect(changes).toBe(1);
+  expect(screen.getByRole("button", { name: "Desbloquear empresa" })).toBeTruthy();
 });
