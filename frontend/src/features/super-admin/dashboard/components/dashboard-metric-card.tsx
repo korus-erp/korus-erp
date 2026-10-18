@@ -11,9 +11,7 @@ const metricIcon: Record<DashboardMetric["id"], IconName> = {
   "blocked-companies": "lock",
   "enabled-users": "users",
   "active-branches": "building",
-  "period-registrations": "calendar",
   "pending-invitations": "mail",
-  "expired-invitations": "alert",
 };
 
 const toneClasses: Record<DashboardMetricTone, string> = {
@@ -25,18 +23,18 @@ const toneClasses: Record<DashboardMetricTone, string> = {
 
 export function DashboardMetricCard({ metric }: { metric: DashboardMetric }) {
   return (
-    <Card
-      aria-label={`${metric.label}: ${metric.value ?? "Indisponível"}. ${metric.description}`}
-      className="p-4"
-    >
-      <div className="flex items-start justify-between gap-3">
+    <Card className="flex flex-col gap-2 p-4">
+      <dt className="text-xs font-semibold leading-5 text-muted">
+        {metric.label}
+      </dt>
+      <dd className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold leading-5 text-muted">
-            {metric.label}
-          </p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-ink">
+          <span className="block text-2xl font-bold tracking-tight text-ink">
             {metric.value ?? "Indisponível"}
-          </p>
+          </span>
+          <span className="mt-1 block text-xs leading-5 text-muted">
+            {metric.description}
+          </span>
         </div>
         <span
           aria-hidden="true"
@@ -44,7 +42,7 @@ export function DashboardMetricCard({ metric }: { metric: DashboardMetric }) {
         >
           <Icon name={metricIcon[metric.id]} className="h-4 w-4" />
         </span>
-      </div>
+      </dd>
     </Card>
   );
 }

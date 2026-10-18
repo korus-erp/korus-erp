@@ -1,7 +1,12 @@
-import { dashboardMetrics, type DashboardCounts } from "../model/dashboard-data";
+import { EmptyState } from "@/components/ui/states";
+import {
+  dashboardMetrics,
+  isDashboardEmpty,
+  type DashboardCounts,
+} from "../model/dashboard-data";
 import { DashboardMetricCard } from "./dashboard-metric-card";
 
-export function DashboardScreen({ data }: { data: DashboardCounts | null }) {
+export function DashboardScreen({ data }: { data: DashboardCounts }) {
   return (
     <div className="min-w-0 space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -15,18 +20,19 @@ export function DashboardScreen({ data }: { data: DashboardCounts | null }) {
           </p>
         </div>
       </header>
-      {data ? (
-        <section aria-label="Indicadores administrativos">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      {isDashboardEmpty(data) ? (
+        <EmptyState
+          title="Nenhum registro administrativo encontrado"
+          description="Os indicadores estão disponíveis, mas ainda não há registros contabilizados."
+        />
+      ) : (
+        <section aria-labelledby="dashboard-indicadores">
+          <h2 className="sr-only" id="dashboard-indicadores">Indicadores administrativos</h2>
+          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
             {dashboardMetrics(data).map((metric) => (
               <DashboardMetricCard key={metric.id} metric={metric} />
             ))}
-          </div>
-        </section>
-      ) : (
-        <section role="alert" className="rounded-control border border-border p-5">
-          <h2 className="font-semibold text-ink">Indicadores indisponíveis</h2>
-          <p className="mt-2 text-sm text-muted">Não foi possível carregar os dados administrativos. Tente novamente em instantes.</p>
+          </dl>
         </section>
       )}
     </div>

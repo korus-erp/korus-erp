@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dashboardMetrics, formatDatePtBr } from "./dashboard-data.ts";
+import { dashboardMetrics, exigirIndicadores, isDashboardEmpty } from "./dashboard-data.ts";
 import { fetchDashboard } from "../services/api-dashboard-service.ts";
 
 const token = "a".repeat(43);
+
+const zeroed = {
+  empresasCadastradas: 0,
+  empresasAtivas: 0,
+  empresasBloqueadas: 0,
+  usuariosHabilitados: 0,
+  filiaisAtivas: 0,
+  convitesPendentes: 0,
+};
 
 test("projeta apenas as seis contagens administrativas recebidas da API", () => {
   const metrics = dashboardMetrics({
@@ -28,7 +37,24 @@ test("preserva indisponibilidade sem fabricar contagem de convites", () => {
     convitesPendentes: null,
   });
   assert.equal(metrics.at(-1)?.value, null);
-  assert.equal(formatDatePtBr("2026-10-07"), "07/10/2026");
+});
+
+test("vazio exige todas as contagens zeradas e não trata ausência de fonte como zero", () => {
+  assert.equal(isDashboardEmpty(zeroed), true);
+  assert.equal(isDashboardEmpty({ ...zeroed, convitesPendentes: null }), false);
+  assert.equal(isDashboardEmpty({ ...zeroed, empresasCadastradas: 1 }), false);
+});
+
+test("exigirIndicadores devolve o dado real quando a fonte responde", () => {
+  const data = { ...zeroed, empresasCadastradas: 5 };
+  assert.equal(exigirIndicadores(data), data);
+});
+
+test("exigirIndicadores falha quando não há indicadores disponíveis", () => {
+  assert.throws(
+    () => exigirIndicadores(null),
+    /^Error: Não foi possível consultar os indicadores administrativos\.$/,
+  );
 });
 
 test("busca o dashboard com cookie de sessão e sem cache", async () => {
