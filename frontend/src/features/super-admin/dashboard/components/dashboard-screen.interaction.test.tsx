@@ -32,13 +32,22 @@ test("apresenta indicadores reais com rótulo e descrição visíveis", () => {
   expect(screen.getByRole("heading", { level: 2, name: "Indicadores administrativos" })).toBeTruthy();
   expect(screen.getByText("Empresas cadastradas")).toBeTruthy();
   expect(screen.getByText("Total de empresas")).toBeTruthy();
-  expect(screen.queryByText("Nenhum indicador disponível")).toBeNull();
+  expect(screen.queryByText("Nenhum registro administrativo encontrado")).toBeNull();
 });
 
 test("mostra estado vazio quando todas as contagens reais são zero", () => {
   render(<DashboardScreen data={zeroed} />);
-  expect(screen.getByText("Nenhum indicador disponível")).toBeTruthy();
+  expect(screen.getByText("Nenhum registro administrativo encontrado")).toBeTruthy();
+  expect(screen.getByText("Os indicadores estão disponíveis, mas ainda não há registros contabilizados.")).toBeTruthy();
+  expect(screen.queryByText(/indicador(?:es)? indisponível/i)).toBeNull();
   expect(screen.queryByText("Empresas cadastradas")).toBeNull();
+});
+
+test("não interpreta indicador indisponível como contagem zero", () => {
+  render(<DashboardScreen data={{ ...zeroed, convitesPendentes: null }} />);
+  expect(screen.getByText("Empresas cadastradas")).toBeTruthy();
+  expect(screen.getByText("Indisponível")).toBeTruthy();
+  expect(screen.queryByText("Nenhum registro administrativo encontrado")).toBeNull();
 });
 
 test("estado de erro usa o retry do próprio Next", async () => {

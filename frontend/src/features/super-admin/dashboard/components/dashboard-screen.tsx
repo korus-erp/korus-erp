@@ -22,8 +22,8 @@ export function DashboardScreen({ data }: { data: DashboardCounts }) {
       </header>
       {isDashboardEmpty(data) ? (
         <EmptyState
-          title="Nenhum indicador disponível"
-          description="Ainda não há empresas, filiais, usuários ou convites administrativos para exibir."
+          title="Nenhum registro administrativo encontrado"
+          description="Os indicadores estão disponíveis, mas ainda não há registros contabilizados."
         />
       ) : (
         <section aria-labelledby="dashboard-indicadores">
