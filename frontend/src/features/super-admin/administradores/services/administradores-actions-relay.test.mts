@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import type { IncomingMessage } from "node:http";
+import { PassThrough } from "node:stream";
 import test from "node:test";
+import { NodeNextRequest } from "next/dist/server/base-http/node.js";
+import { NextRequestAdapter } from "next/dist/server/web/spec-extension/adapters/next-request.js";
 import { relayContaStatus, relayConviteStatus, relaySolicitarConvite } from "./administradores-actions-relay.ts";
 
 const empresaId = "b03c6164-29dd-48e1-a0b2-9c3552ef23d9";
@@ -15,6 +19,28 @@ function request(method: string, path: string, body?: unknown, headers: Record<s
     ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }),
   });
 }
+
+function streamRequest(path: string, body: ReadableStream<Uint8Array>, headers: Record<string, string> = {}) {
+  return new Request(`${origin}${path}`, {
+    method: "POST",
+    headers: { Cookie: cookie, Origin: origin, ...headers },
+    body,
+    duplex: "half",
+  } as RequestInit & { duplex: "half" });
+}
+
+function nextNodePostRequest(path: string, chunks: Uint8Array[] = [], headers: Record<string, string> = {}) {
+  const stream = new PassThrough();
+  for (const chunk of chunks) stream.write(chunk);
+  stream.end();
+  const raw = Object.assign(stream, {
+    method: "POST",
+    url: `${origin}${path}`,
+    headers: { host: "localhost:3000", cookie, origin, ...headers },
+  }) as unknown as IncomingMessage;
+  return NextRequestAdapter.fromNodeNextRequest(new NodeNextRequest(raw), new AbortController().signal);
+}
+
 const invitePath = `/api/super-admin/empresas/${empresaId}/administradores/${usuarioId}/convite`;
 const requestPath = `/api/super-admin/administradores/${usuarioId}/convite`;
 const blockPath = `/api/super-admin/usuarios/${usuarioId}/bloquear`;
@@ -36,16 +62,125 @@ test("consulta de convite usa destino fixo e projeta apenas estado e elegibilida
   assert.deepEqual(await empty.json(), { estado: null, podeSolicitar: true });
 });
 
-test("solicitação de convite é separada do cadastro e confirma apenas o pedido", async () => {
-  const response = await relaySolicitarConvite(request("POST", requestPath), usuarioId, backendUrl,
-    async (input, init) => {
-      assert.equal(String(input), `${backendUrl}/super-admin/administradores/${usuarioId}/convite`);
-      assert.equal(init?.body, undefined);
-      assert.equal(new Headers(init?.headers).get("Origin"), origin);
-      return Response.json({ estado: "SOLICITADO", email: "segredo", token: "segredo" }, { status: 202 });
-    });
-  assert.equal(response.status, 202);
-  assert.deepEqual(await response.json(), { estado: "SOLICITADO" });
+test("solicitação de convite aceita corpo nulo, ReadableStream vazio, Content-Length: 0 e NextRequest real do Next.js", async () => {
+  const nullBodyReq = request("POST", requestPath);
+  assert.equal(nullBodyReq.body, null);
+
+  const emptyStreamReq = streamRequest(
+    requestPath,
+    new ReadableStream<Uint8Array>({ start(controller) { controller.close(); } }),
+  );
+  assert.notEqual(emptyStreamReq.body, null);
+
+  const zeroLengthStreamReq = streamRequest(
+    requestPath,
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(0));
+        controller.close();
+      },
+    }),
+    { "Content-Length": "0" },
+  );
+
+  const nextRuntimeReq = nextNodePostRequest(requestPath, [], { "content-length": "0" });
+  assert.notEqual(nextRuntimeReq.body, null);
+
+  for (const candidate of [nullBodyReq, emptyStreamReq, zeroLengthStreamReq, nextRuntimeReq]) {
+    let forwarded = 0;
+    const response = await relaySolicitarConvite(candidate, usuarioId, backendUrl,
+      async (input, init) => {
+        forwarded++;
+        assert.equal(String(input), `${backendUrl}/super-admin/administradores/${usuarioId}/convite`);
+        assert.equal(init?.method, "POST");
+        assert.equal(init?.body, undefined);
+        const forwardedHeaders = new Headers(init?.headers);
+        assert.equal(forwardedHeaders.get("Origin"), origin);
+        assert.equal(forwardedHeaders.get("Cookie"), cookie);
+        assert.equal(forwardedHeaders.get("Content-Type"), null);
+        return Response.json({ estado: "SOLICITADO", email: "segredo", token: "segredo" }, { status: 202 });
+      });
+    assert.equal(forwarded, 1);
+    assert.equal(response.status, 202);
+    assert.deepEqual(await response.json(), { estado: "SOLICITADO" });
+  }
+});
+
+test("solicitação de convite rejeita payload não vazio, cabeçalhos incompatíveis e streams inválidos sem chamar o backend", async () => {
+  const nonEmptyBytesStream = streamRequest(
+    requestPath,
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("x"));
+        controller.close();
+      },
+    }),
+  );
+  assert.equal((await relaySolicitarConvite(nonEmptyBytesStream, usuarioId, backendUrl, never)).status, 400);
+
+  const zeroLengthWithBytes = streamRequest(
+    requestPath,
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("{}"));
+        controller.close();
+      },
+    }),
+    { "Content-Length": "0" },
+  );
+  assert.equal((await relaySolicitarConvite(zeroLengthWithBytes, usuarioId, backendUrl, never)).status, 400);
+
+  const nextRuntimeWithBytes = nextNodePostRequest(
+    requestPath,
+    [new TextEncoder().encode("payload")],
+    { "content-length": "0" },
+  );
+  assert.equal((await relaySolicitarConvite(nextRuntimeWithBytes, usuarioId, backendUrl, never)).status, 400);
+
+  assert.equal((await relaySolicitarConvite(
+    request("POST", requestPath, undefined, { "Content-Type": "application/json" }),
+    usuarioId, backendUrl, never,
+  )).status, 400);
+  assert.equal((await relaySolicitarConvite(
+    request("POST", requestPath, undefined, { "Content-Type": "text/plain" }),
+    usuarioId, backendUrl, never,
+  )).status, 400);
+  assert.equal((await relaySolicitarConvite(
+    request("POST", requestPath, undefined, { "Content-Length": "5" }),
+    usuarioId, backendUrl, never,
+  )).status, 400);
+  assert.equal((await relaySolicitarConvite(
+    request("POST", requestPath, undefined, { "Content-Length": "invalido" }),
+    usuarioId, backendUrl, never,
+  )).status, 400);
+
+  assert.equal((await relaySolicitarConvite(request("POST", requestPath), "uuid-invalido", backendUrl, never)).status, 400);
+
+  let cancelledOnTimeout = false;
+  const hangingStream = streamRequest(
+    requestPath,
+    new ReadableStream<Uint8Array>({
+      cancel() { cancelledOnTimeout = true; },
+    }),
+  );
+  assert.equal((await relaySolicitarConvite(hangingStream, usuarioId, backendUrl, never, 15)).status, 400);
+  assert.equal(cancelledOnTimeout, true);
+
+  const interruptedStream = streamRequest(
+    requestPath,
+    new ReadableStream<Uint8Array>({
+      pull() { throw Error("stream interrompido"); },
+    }),
+  );
+  assert.equal((await relaySolicitarConvite(interruptedStream, usuarioId, backendUrl, never)).status, 400);
+
+  const floodedEmptyChunks = streamRequest(
+    requestPath,
+    new ReadableStream<Uint8Array>({
+      pull(controller) { controller.enqueue(new Uint8Array(0)); },
+    }),
+  );
+  assert.equal((await relaySolicitarConvite(floodedEmptyChunks, usuarioId, backendUrl, never)).status, 400);
 });
 
 test("bloqueio de conta exige justificativa não vazia e projeta somente o estado confirmado", async () => {
@@ -67,6 +202,7 @@ test("ações rejeitam origem, sessão, identificador, query, corpo e respostas 
   assert.equal((await relayConviteStatus(request("GET", `${invitePath}?x=1`), empresaId, usuarioId, backendUrl, never)).status, 400);
   assert.equal((await relayConviteStatus(request("GET", invitePath), empresaId, "inválido", backendUrl, never)).status, 400);
   assert.equal((await relayConviteStatus(request("GET", invitePath, undefined, { Cookie: "" }), empresaId, usuarioId, backendUrl, never)).status, 401);
+  assert.equal((await relaySolicitarConvite(request("POST", requestPath, undefined, { Cookie: "" }), usuarioId, backendUrl, never)).status, 401);
   assert.equal((await relaySolicitarConvite(request("POST", requestPath, undefined, { Origin: "http://evil.test" }), usuarioId, backendUrl, never)).status, 403);
   assert.equal((await relaySolicitarConvite(request("POST", requestPath, {}), usuarioId, backendUrl, never)).status, 400);
   assert.equal((await relayContaStatus(request("POST", blockPath, { justificativa: "Motivo" }, { Cookie: "" }), usuarioId, "bloquear", backendUrl, never)).status, 401);

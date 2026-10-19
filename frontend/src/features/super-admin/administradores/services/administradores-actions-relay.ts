@@ -66,13 +66,43 @@ export async function relayConviteStatus(
   } catch { return fail(503, "SERVICE_UNAVAILABLE"); }
 }
 
+async function hasEmptyBody(request: Request, timeoutMs: number): Promise<boolean> {
+  if (request.headers.get("content-type") !== null) return false;
+  const contentLength = request.headers.get("content-length");
+  if (contentLength !== null && contentLength.trim() !== "0") return false;
+  if (!request.body) return true;
+  let reader: ReadableStreamDefaultReader<Uint8Array>;
+  try { reader = request.body.getReader(); } catch { return false; }
+  let completed = false;
+  let emptyChunks = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); });
+  try {
+    for (;;) {
+      const next = await Promise.race([reader.read(), timeout]);
+      if (next === null) return false;
+      if (next.done) { completed = true; return true; }
+      if (!(next.value instanceof Uint8Array) || next.value.byteLength > 0 || ++emptyChunks > 16)
+        return false;
+    }
+  } catch { return false; }
+  finally {
+    if (timer) clearTimeout(timer);
+    if (completed) reader.releaseLock();
+    else void reader.cancel().catch(() => {});
+  }
+}
+
 export async function relaySolicitarConvite(
   request: Request, usuarioId: string, backendUrl: string | undefined,
   backendRequest: typeof fetch = fetch, timeoutMs = ADMIN_RELAY_TIMEOUT_MS,
 ): Promise<Response> {
   const invalid = validRequest(request, "POST");
   if (invalid) return invalid;
-  if (!isUuid(usuarioId) || request.body) return fail(400, "INVALID_REQUEST");
+  if (!isUuid(usuarioId)) return fail(400, "INVALID_REQUEST");
+  if (!readSessionToken(request.headers.get("cookie"))) return fail(401, "SESSION_INVALID");
+  if (!(await hasEmptyBody(request, timeoutMs)))
+    return fail(400, "INVALID_REQUEST");
   const response = await forward(request, "POST", `/super-admin/administradores/${usuarioId}/convite`,
     backendUrl, undefined, backendRequest, timeoutMs);
   if (response.status !== 202) return classify(response.status);
