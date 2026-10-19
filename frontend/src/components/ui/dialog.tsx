@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import {
   forwardRef,
+  useRef,
   type ComponentPropsWithoutRef,
   type ComponentRef,
   type HTMLAttributes,
@@ -32,7 +33,12 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 export const DialogContent = forwardRef<
   ComponentRef<typeof DialogPrimitive.Content>,
   ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(function DialogContent({ children, className, ...props }, ref) {
+>(function DialogContent(
+  { children, className, onOpenAutoFocus, onCloseAutoFocus, ...props },
+  ref,
+) {
+  const returnFocus = useRef<HTMLElement | null>(null);
+
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
@@ -42,6 +48,19 @@ export const DialogContent = forwardRef<
           "fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-card border border-line bg-surface text-ink shadow-card focus:outline-none sm:max-h-[calc(100dvh-3rem)]",
           className,
         )}
+        onOpenAutoFocus={(event) => {
+          if (document.activeElement instanceof HTMLElement) {
+            returnFocus.current = document.activeElement;
+          }
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented && returnFocus.current?.isConnected) {
+            event.preventDefault();
+            returnFocus.current.focus();
+          }
+        }}
         {...props}
       >
         {children}
