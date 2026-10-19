@@ -42,6 +42,22 @@ describe('AppController (e2e)', () => {
       .expect({ status: 'ok' });
   });
 
+  it('does not expose demonstration /authorization/example/* endpoints in runtime', async () => {
+    await request(app.getHttpServer())
+      .get('/authorization/example/global')
+      .expect(404);
+    await request(app.getHttpServer())
+      .get(
+        '/authorization/example/empresa?empresaId=11111111-1111-4111-8111-111111111111',
+      )
+      .expect(404);
+    await request(app.getHttpServer())
+      .get(
+        '/authorization/example/filial?filialId=22222222-2222-4222-8222-222222222222',
+      )
+      .expect(404);
+  });
+
   afterEach(async () => {
     await app.close();
   });

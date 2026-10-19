@@ -1,4 +1,5 @@
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
+import { Controller, Get, Post, Req } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -16,12 +17,17 @@ import { AuthRepository } from '../src/auth/auth.repository.js';
 import { AuthService } from '../src/auth/auth.service.js';
 import { PrismaAuthRepository } from '../src/auth/prisma-auth.repository.js';
 import { SessionGuard } from '../src/auth/session.guard.js';
-import { AuthorizationExampleController } from '../src/authorization/authorization-example.controller.js';
-import { AuthorizationExampleService } from '../src/authorization/authorization-example.service.js';
 import type {
+  AuthorizationRequest,
   ConsolidatedAuthorizationContext,
   FilialAuthorizationContext,
+  TenantAuthorizationContext,
 } from '../src/authorization/authorization-context.js';
+import {
+  RequireConsolidatedRead,
+  RequireFilialAccess,
+  RequireGlobalAccess,
+} from '../src/authorization/authorization.decorators.js';
 import { AuthorizationRepository } from '../src/authorization/authorization.repository.js';
 import { AuthorizedTenantTransactionExecutor } from '../src/authorization/authorized-transaction-executor.js';
 import { ConsolidatedReadGuard } from '../src/authorization/consolidated-read.guard.js';
@@ -35,6 +41,77 @@ import { DatabaseModule } from '../src/database/database.module.js';
 import { prismaTransactionOperation } from '../src/database/prisma-transaction-executors.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
+
+@Controller('authorization/example')
+class AuthorizationPersistenceTestController {
+  constructor(
+    private readonly authorizedTransactions: AuthorizedTenantTransactionExecutor,
+  ) {}
+
+  @Get('global')
+  @RequireGlobalAccess()
+  global(@Req() request: AuthorizationRequest) {
+    return request.authorizationContext;
+  }
+
+  @Get('tenants/:empresaId/branches/:filialId')
+  @RequireFilialAccess()
+  filialRead(@Req() request: AuthorizationRequest) {
+    return this.readPersistenceContext(request);
+  }
+
+  @Post('tenants/:empresaId/branches/:filialId')
+  @RequireFilialAccess()
+  filialWrite(@Req() request: AuthorizationRequest) {
+    return this.readPersistenceContext(request);
+  }
+
+  @Get('tenants/:empresaId/branches')
+  @RequireConsolidatedRead()
+  consolidatedRead(@Req() request: AuthorizationRequest) {
+    return this.readPersistenceContext(request);
+  }
+
+  @Post('tenants/:empresaId/branches')
+  @RequireConsolidatedRead()
+  consolidatedWrite(@Req() request: AuthorizationRequest) {
+    return this.readPersistenceContext(request);
+  }
+
+  private async readPersistenceContext(request: AuthorizationRequest) {
+    const context = request.authorizationContext as TenantAuthorizationContext;
+    const [snapshot] = await this.authorizedTransactions.read(
+      context,
+      prismaTransactionOperation(
+        (transaction) =>
+          transaction.$queryRaw<
+            Array<{
+              empresa_id: string | null;
+              filial_id: string | null;
+              access: string | null;
+              visible_filial_ids: string[];
+              visible_usuario_ids: string[];
+            }>
+          >`
+          SELECT
+            NULLIF(current_setting('app.current_empresa_id', true), '') AS empresa_id,
+            NULLIF(current_setting('app.current_filial_id', true), '') AS filial_id,
+            NULLIF(current_setting('app.current_access', true), '') AS access,
+            ARRAY(SELECT id::TEXT FROM public.filiais ORDER BY id) AS visible_filial_ids,
+            ARRAY(SELECT id::TEXT FROM public.usuarios ORDER BY id) AS visible_usuario_ids
+        `,
+      ),
+    );
+    return {
+      ...context,
+      persistenceEmpresaId: snapshot?.empresa_id ?? null,
+      persistenceFilialId: snapshot?.filial_id ?? null,
+      persistenceAccess: snapshot?.access ?? null,
+      visibleFilialIds: snapshot?.visible_filial_ids ?? [],
+      visibleUsuarioIds: snapshot?.visible_usuario_ids ?? [],
+    };
+  }
+}
 
 const SENHA = 'senha-de-autorizacao';
 let cnpjSequence = 0;
@@ -64,7 +141,7 @@ describe('autorização HTTP integrada a sessão, transação e RLS', () => {
     senhaHash = await criarHashDeSenha(SENHA);
     const module = await Test.createTestingModule({
       imports: [DatabaseModule],
-      controllers: [AuthorizationExampleController],
+      controllers: [AuthorizationPersistenceTestController],
       providers: [
         AuthService,
         SessionGuard,
@@ -74,7 +151,6 @@ describe('autorização HTTP integrada a sessão, transação e RLS', () => {
         FilialGuard,
         ConsolidatedReadGuard,
         AuthorizedTenantTransactionExecutor,
-        AuthorizationExampleService,
         { provide: AuthRepository, useClass: PrismaAuthRepository },
         {
           provide: AuthorizationRepository,
