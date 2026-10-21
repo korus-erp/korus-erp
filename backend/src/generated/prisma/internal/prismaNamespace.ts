@@ -429,6 +429,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never
 export const ModelName = {
   Empresa: 'Empresa',
   Filial: 'Filial',
+  Categoria: 'Categoria',
   Usuario: 'Usuario',
   ConviteAdministrador: 'ConviteAdministrador',
   ConviteLimite: 'ConviteLimite',
@@ -461,6 +462,7 @@ export type TypeMap<
     modelProps:
       | 'empresa'
       | 'filial'
+      | 'categoria'
       | 'usuario'
       | 'conviteAdministrador'
       | 'conviteLimite'
@@ -620,6 +622,82 @@ export type TypeMap<
           args: Prisma.FilialCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.FilialCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    Categoria: {
+      payload: Prisma.$CategoriaPayload<ExtArgs>;
+      fields: Prisma.CategoriaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.CategoriaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.CategoriaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload>;
+        };
+        findFirst: {
+          args: Prisma.CategoriaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.CategoriaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload>;
+        };
+        findMany: {
+          args: Prisma.CategoriaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload>[];
+        };
+        create: {
+          args: Prisma.CategoriaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload>;
+        };
+        createMany: {
+          args: Prisma.CategoriaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.CategoriaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload>[];
+        };
+        delete: {
+          args: Prisma.CategoriaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload>;
+        };
+        update: {
+          args: Prisma.CategoriaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.CategoriaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.CategoriaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.CategoriaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload>[];
+        };
+        upsert: {
+          args: Prisma.CategoriaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CategoriaPayload>;
+        };
+        aggregate: {
+          args: Prisma.CategoriaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCategoria>;
+        };
+        groupBy: {
+          args: Prisma.CategoriaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.CategoriaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.CategoriaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.CategoriaCountAggregateOutputType>
             | number;
         };
       };
@@ -1299,6 +1377,17 @@ export const FilialScalarFieldEnum = {
 export type FilialScalarFieldEnum =
   (typeof FilialScalarFieldEnum)[keyof typeof FilialScalarFieldEnum];
 
+export const CategoriaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  nome: 'nome',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type CategoriaScalarFieldEnum =
+  (typeof CategoriaScalarFieldEnum)[keyof typeof CategoriaScalarFieldEnum];
+
 export const UsuarioScalarFieldEnum = {
   id: 'id',
   email: 'email',
@@ -1749,6 +1838,7 @@ export type PrismaClientOptions =
 export type GlobalOmitConfig = {
   empresa?: Prisma.EmpresaOmit;
   filial?: Prisma.FilialOmit;
+  categoria?: Prisma.CategoriaOmit;
   usuario?: Prisma.UsuarioOmit;
   conviteAdministrador?: Prisma.ConviteAdministradorOmit;
   conviteLimite?: Prisma.ConviteLimiteOmit;

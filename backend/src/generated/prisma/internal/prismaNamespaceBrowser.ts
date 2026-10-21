@@ -56,6 +56,7 @@ export const AnyNull = runtime.AnyNull;
 export const ModelName = {
   Empresa: 'Empresa',
   Filial: 'Filial',
+  Categoria: 'Categoria',
   Usuario: 'Usuario',
   ConviteAdministrador: 'ConviteAdministrador',
   ConviteLimite: 'ConviteLimite',
@@ -109,6 +110,17 @@ export const FilialScalarFieldEnum = {
 
 export type FilialScalarFieldEnum =
   (typeof FilialScalarFieldEnum)[keyof typeof FilialScalarFieldEnum];
+
+export const CategoriaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  nome: 'nome',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type CategoriaScalarFieldEnum =
+  (typeof CategoriaScalarFieldEnum)[keyof typeof CategoriaScalarFieldEnum];
 
 export const UsuarioScalarFieldEnum = {
   id: 'id',
