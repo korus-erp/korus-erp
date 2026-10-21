@@ -203,6 +203,7 @@ export type EmpresaWhereInput = {
   createdAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
   updatedAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
   filiais?: Prisma.FilialListRelationFilter;
+  categorias?: Prisma.CategoriaListRelationFilter;
   usuarios?: Prisma.UsuarioListRelationFilter;
   eventosAuditoria?: Prisma.EventoAuditoriaListRelationFilter;
 };
@@ -216,6 +217,7 @@ export type EmpresaOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder;
   updatedAt?: Prisma.SortOrder;
   filiais?: Prisma.FilialOrderByRelationAggregateInput;
+  categorias?: Prisma.CategoriaOrderByRelationAggregateInput;
   usuarios?: Prisma.UsuarioOrderByRelationAggregateInput;
   eventosAuditoria?: Prisma.EventoAuditoriaOrderByRelationAggregateInput;
 };
@@ -233,6 +235,7 @@ export type EmpresaWhereUniqueInput = Prisma.AtLeast<
     createdAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
     filiais?: Prisma.FilialListRelationFilter;
+    categorias?: Prisma.CategoriaListRelationFilter;
     usuarios?: Prisma.UsuarioListRelationFilter;
     eventosAuditoria?: Prisma.EventoAuditoriaListRelationFilter;
   },
@@ -280,6 +283,7 @@ export type EmpresaCreateInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   filiais?: Prisma.FilialCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaCreateNestedManyWithoutEmpresaInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutEmpresaInput;
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutEmpresaInput;
 };
@@ -293,6 +297,7 @@ export type EmpresaUncheckedCreateInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   filiais?: Prisma.FilialUncheckedCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaUncheckedCreateNestedManyWithoutEmpresaInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutEmpresaInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutEmpresaInput;
 };
@@ -307,6 +312,7 @@ export type EmpresaUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   filiais?: Prisma.FilialUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUpdateManyWithoutEmpresaNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutEmpresaNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutEmpresaNestedInput;
 };
@@ -321,6 +327,7 @@ export type EmpresaUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   filiais?: Prisma.FilialUncheckedUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutEmpresaNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
 };
@@ -435,6 +442,32 @@ export type EmpresaUpdateOneRequiredWithoutFiliaisNestedInput = {
   >;
 };
 
+export type EmpresaCreateNestedOneWithoutCategoriasInput = {
+  create?: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutCategoriasInput,
+    Prisma.EmpresaUncheckedCreateWithoutCategoriasInput
+  >;
+  connectOrCreate?: Prisma.EmpresaCreateOrConnectWithoutCategoriasInput;
+  connect?: Prisma.EmpresaWhereUniqueInput;
+};
+
+export type EmpresaUpdateOneRequiredWithoutCategoriasNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutCategoriasInput,
+    Prisma.EmpresaUncheckedCreateWithoutCategoriasInput
+  >;
+  connectOrCreate?: Prisma.EmpresaCreateOrConnectWithoutCategoriasInput;
+  upsert?: Prisma.EmpresaUpsertWithoutCategoriasInput;
+  connect?: Prisma.EmpresaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.EmpresaUpdateToOneWithWhereWithoutCategoriasInput,
+      Prisma.EmpresaUpdateWithoutCategoriasInput
+    >,
+    Prisma.EmpresaUncheckedUpdateWithoutCategoriasInput
+  >;
+};
+
 export type EmpresaCreateNestedOneWithoutUsuariosInput = {
   create?: Prisma.XOR<
     Prisma.EmpresaCreateWithoutUsuariosInput,
@@ -499,6 +532,7 @@ export type EmpresaCreateWithoutFiliaisInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  categorias?: Prisma.CategoriaCreateNestedManyWithoutEmpresaInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutEmpresaInput;
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutEmpresaInput;
 };
@@ -511,6 +545,7 @@ export type EmpresaUncheckedCreateWithoutFiliaisInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  categorias?: Prisma.CategoriaUncheckedCreateNestedManyWithoutEmpresaInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutEmpresaInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutEmpresaInput;
 };
@@ -552,6 +587,7 @@ export type EmpresaUpdateWithoutFiliaisInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  categorias?: Prisma.CategoriaUpdateManyWithoutEmpresaNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutEmpresaNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutEmpresaNestedInput;
 };
@@ -565,6 +601,89 @@ export type EmpresaUncheckedUpdateWithoutFiliaisInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  categorias?: Prisma.CategoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutEmpresaNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
+};
+
+export type EmpresaCreateWithoutCategoriasInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
+  id?: string;
+  status?: $Enums.EmpresaStatus;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  filiais?: Prisma.FilialCreateNestedManyWithoutEmpresaInput;
+  usuarios?: Prisma.UsuarioCreateNestedManyWithoutEmpresaInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutEmpresaInput;
+};
+
+export type EmpresaUncheckedCreateWithoutCategoriasInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
+  id?: string;
+  status?: $Enums.EmpresaStatus;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  filiais?: Prisma.FilialUncheckedCreateNestedManyWithoutEmpresaInput;
+  usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutEmpresaInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutEmpresaInput;
+};
+
+export type EmpresaCreateOrConnectWithoutCategoriasInput = {
+  where: Prisma.EmpresaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutCategoriasInput,
+    Prisma.EmpresaUncheckedCreateWithoutCategoriasInput
+  >;
+};
+
+export type EmpresaUpsertWithoutCategoriasInput = {
+  update: Prisma.XOR<
+    Prisma.EmpresaUpdateWithoutCategoriasInput,
+    Prisma.EmpresaUncheckedUpdateWithoutCategoriasInput
+  >;
+  create: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutCategoriasInput,
+    Prisma.EmpresaUncheckedCreateWithoutCategoriasInput
+  >;
+  where?: Prisma.EmpresaWhereInput;
+};
+
+export type EmpresaUpdateToOneWithWhereWithoutCategoriasInput = {
+  where?: Prisma.EmpresaWhereInput;
+  data: Prisma.XOR<
+    Prisma.EmpresaUpdateWithoutCategoriasInput,
+    Prisma.EmpresaUncheckedUpdateWithoutCategoriasInput
+  >;
+};
+
+export type EmpresaUpdateWithoutCategoriasInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  status?:
+    Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  filiais?: Prisma.FilialUpdateManyWithoutEmpresaNestedInput;
+  usuarios?: Prisma.UsuarioUpdateManyWithoutEmpresaNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutEmpresaNestedInput;
+};
+
+export type EmpresaUncheckedUpdateWithoutCategoriasInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  status?:
+    Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  filiais?: Prisma.FilialUncheckedUpdateManyWithoutEmpresaNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutEmpresaNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
 };
@@ -578,6 +697,7 @@ export type EmpresaCreateWithoutUsuariosInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   filiais?: Prisma.FilialCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaCreateNestedManyWithoutEmpresaInput;
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutEmpresaInput;
 };
 
@@ -590,6 +710,7 @@ export type EmpresaUncheckedCreateWithoutUsuariosInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   filiais?: Prisma.FilialUncheckedCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaUncheckedCreateNestedManyWithoutEmpresaInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutEmpresaInput;
 };
 
@@ -631,6 +752,7 @@ export type EmpresaUpdateWithoutUsuariosInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   filiais?: Prisma.FilialUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUpdateManyWithoutEmpresaNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutEmpresaNestedInput;
 };
 
@@ -644,6 +766,7 @@ export type EmpresaUncheckedUpdateWithoutUsuariosInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   filiais?: Prisma.FilialUncheckedUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
 };
 
@@ -656,6 +779,7 @@ export type EmpresaCreateWithoutEventosAuditoriaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   filiais?: Prisma.FilialCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaCreateNestedManyWithoutEmpresaInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutEmpresaInput;
 };
 
@@ -668,6 +792,7 @@ export type EmpresaUncheckedCreateWithoutEventosAuditoriaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   filiais?: Prisma.FilialUncheckedCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaUncheckedCreateNestedManyWithoutEmpresaInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutEmpresaInput;
 };
 
@@ -709,6 +834,7 @@ export type EmpresaUpdateWithoutEventosAuditoriaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   filiais?: Prisma.FilialUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUpdateManyWithoutEmpresaNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutEmpresaNestedInput;
 };
 
@@ -722,6 +848,7 @@ export type EmpresaUncheckedUpdateWithoutEventosAuditoriaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   filiais?: Prisma.FilialUncheckedUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutEmpresaNestedInput;
 };
 
@@ -731,6 +858,7 @@ export type EmpresaUncheckedUpdateWithoutEventosAuditoriaInput = {
 
 export type EmpresaCountOutputType = {
   filiais: number;
+  categorias: number;
   usuarios: number;
   eventosAuditoria: number;
 };
@@ -740,6 +868,7 @@ export type EmpresaCountOutputTypeSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   filiais?: boolean | EmpresaCountOutputTypeCountFiliaisArgs;
+  categorias?: boolean | EmpresaCountOutputTypeCountCategoriasArgs;
   usuarios?: boolean | EmpresaCountOutputTypeCountUsuariosArgs;
   eventosAuditoria?: boolean | EmpresaCountOutputTypeCountEventosAuditoriaArgs;
 };
@@ -765,6 +894,16 @@ export type EmpresaCountOutputTypeCountFiliaisArgs<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   where?: Prisma.FilialWhereInput;
+};
+
+/**
+ * EmpresaCountOutputType without action
+ */
+export type EmpresaCountOutputTypeCountCategoriasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.CategoriaWhereInput;
 };
 
 /**
@@ -800,6 +939,7 @@ export type EmpresaSelect<
     createdAt?: boolean;
     updatedAt?: boolean;
     filiais?: boolean | Prisma.Empresa$filiaisArgs<ExtArgs>;
+    categorias?: boolean | Prisma.Empresa$categoriasArgs<ExtArgs>;
     usuarios?: boolean | Prisma.Empresa$usuariosArgs<ExtArgs>;
     eventosAuditoria?: boolean | Prisma.Empresa$eventosAuditoriaArgs<ExtArgs>;
     _count?: boolean | Prisma.EmpresaCountOutputTypeDefaultArgs<ExtArgs>;
@@ -867,6 +1007,7 @@ export type EmpresaInclude<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   filiais?: boolean | Prisma.Empresa$filiaisArgs<ExtArgs>;
+  categorias?: boolean | Prisma.Empresa$categoriasArgs<ExtArgs>;
   usuarios?: boolean | Prisma.Empresa$usuariosArgs<ExtArgs>;
   eventosAuditoria?: boolean | Prisma.Empresa$eventosAuditoriaArgs<ExtArgs>;
   _count?: boolean | Prisma.EmpresaCountOutputTypeDefaultArgs<ExtArgs>;
@@ -887,6 +1028,7 @@ export type $EmpresaPayload<
   name: 'Empresa';
   objects: {
     filiais: Prisma.$FilialPayload<ExtArgs>[];
+    categorias: Prisma.$CategoriaPayload<ExtArgs>[];
     usuarios: Prisma.$UsuarioPayload<ExtArgs>[];
     eventosAuditoria: Prisma.$EventoAuditoriaPayload<ExtArgs>[];
   };
@@ -1460,6 +1602,17 @@ export interface Prisma__EmpresaClient<
       >
     | Null
   >;
+  categorias<T extends Prisma.Empresa$categoriasArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Empresa$categoriasArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$CategoriaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   usuarios<T extends Prisma.Empresa$usuariosArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.Empresa$usuariosArgs<ExtArgs>>,
   ): Prisma.PrismaPromise<
@@ -2009,6 +2162,36 @@ export type Empresa$filiaisArgs<
   take?: number;
   skip?: number;
   distinct?: Prisma.FilialScalarFieldEnum | Prisma.FilialScalarFieldEnum[];
+};
+
+/**
+ * Empresa.categorias
+ */
+export type Empresa$categoriasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Categoria
+   */
+  select?: Prisma.CategoriaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Categoria
+   */
+  omit?: Prisma.CategoriaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CategoriaInclude<ExtArgs> | null;
+  where?: Prisma.CategoriaWhereInput;
+  orderBy?:
+    | Prisma.CategoriaOrderByWithRelationInput
+    | Prisma.CategoriaOrderByWithRelationInput[];
+  cursor?: Prisma.CategoriaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.CategoriaScalarFieldEnum | Prisma.CategoriaScalarFieldEnum[];
 };
 
 /**

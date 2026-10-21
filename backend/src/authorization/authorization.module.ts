@@ -9,10 +9,20 @@ import { FilialGuard } from './filial.guard.js';
 import { GlobalContextGuard } from './global-context.guard.js';
 import { PrismaAuthorizationRepository } from './prisma-authorization.repository.js';
 import { ProfileGuard } from './profile.guard.js';
+import { FilialContextController } from './filial-context.controller.js';
+import { FilialContextService } from './filial-context.service.js';
+import { FilialContextRepository } from './filial-context.repository.js';
+import { PrismaFilialContextRepository } from './prisma-filial-context.repository.js';
 
 @Module({
   imports: [AuthModule, DatabaseModule],
+  controllers: [FilialContextController],
   providers: [
+    FilialContextService,
+    {
+      provide: FilialContextRepository,
+      useClass: PrismaFilialContextRepository,
+    },
     ProfileGuard,
     GlobalContextGuard,
     EmpresaGuard,
@@ -25,6 +35,7 @@ import { ProfileGuard } from './profile.guard.js';
     },
   ],
   exports: [
+    AuthorizationRepository,
     AuthModule,
     ProfileGuard,
     GlobalContextGuard,

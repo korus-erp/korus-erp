@@ -27,6 +27,11 @@ export type Empresa = Prisma.EmpresaModel;
  */
 export type Filial = Prisma.FilialModel;
 /**
+ * Model Categoria
+ *
+ */
+export type Categoria = Prisma.CategoriaModel;
+/**
  * Model Usuario
  *
  */
