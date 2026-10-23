@@ -1,0 +1,136 @@
+# Motor de estoque e movimentações — Issue #54
+
+Autenticação usa a sessão existente; mutações mantêm a proteção de Origin.
+Rotas-base: `/empresas/:empresaId/filiais/:filialId/estoque`. Erros seguem
+`{ statusCode, code, message, requestId }`.
+
+## Operações HTTP
+
+- `GET /saldos`: lista paginada de saldos existentes na filial autorizada.
+  Filtros: `produtoId`, `classificacao`, `pagina` (padrão 1, máximo 100000) e
+  `limite` (padrão 20, máximo 100). Resposta:
+  `{ itens, total, pagina, limite }`, ordenada por produto e classificação.
+  Cada item contém `produto: { id, nome, codigoBarras }`.
+- `GET /saldos/:produtoId`: retorna as duas classificações do produto, com
+  zeros quando ainda não existe saldo. Produto inexistente, excluído
+  logicamente ou de outra filial/tenant retorna 404.
+- `GET /movimentos`: histórico paginado e imutável da filial. Filtros:
+  `produtoId`, `tipo` (`ENTRADA`/`SAIDA`/`AJUSTE`), `classificacao`, `pagina`
+  e `limite`. Resposta `{ itens, total, pagina, limite }`, ordenada por
+  `ocorridoEm` e `id` decrescentes. O histórico continua consultável após a
+  exclusão lógica do produto.
+- `POST /movimentos`: registra entrada, saída ou ajuste. Retorna 201 com
+  `{ movimento, saldo, repetido }`.
+
+Campos do comando:
+
+```json
+{
+  "tipo": "ENTRADA",
+  "produtoId": "uuid",
+  "classificacao": "PROPRIO_LOJA",
+  "quantidade": 2,
+  "custoUnitario": "1500.00",
+  "origem": "Compra - NF 123",
+  "observacao": "Lote inicial",
+  "chaveIdempotencia": "uuid"
+}
+```
+
+Regras de validação:
+
+- `tipo`: `ENTRADA`, `SAIDA` ou `AJUSTE`.
+- `classificacao`: `PROPRIO_LOJA` ou `PROPRIO_TERCEIRO`. Bem de cliente em
+  custódia não pertence ao estoque e é rejeitado.
+- `quantidade`: inteiro positivo até `2147483647`.
+- `ENTRADA`: exige `origem`, aceita custo opcional e não aceita `destino`.
+- `SAIDA`: exige `destino`, não aceita `origem` nem custo.
+- `AJUSTE`: exige `sentido` (`AUMENTO`/`REDUCAO`) e `justificativa`; origem,
+  destino, observação e custo (somente no aumento) são opcionais.
+- `custoUnitario`: string decimal com até duas casas e máximo
+  `999999999.99`; o banco usa `NUMERIC(11,2)`. O custo não altera o
+  `precoCusto` do produto.
+- Textos: `origem`/`destino` até 200 caracteres; `justificativa` até 500;
+  `observacao` até 1000. Quando informados, precisam ser não vazios.
+- `chaveIdempotencia`: UUID obrigatório.
+- Campos desconhecidos são rejeitados.
+
+## Idempotência
+
+A chave é única por empresa. O conteúdo é normalizado e recebe SHA-256 com
+filial, tipo, sentido, produto, classificação, quantidade, custo, origem,
+destino, justificativa, observação e operação vinculada.
+
+- Mesma chave + mesmo conteúdo + mesmo ator: retorna 201 com o movimento
+  original, `repetido: true`, sem novo saldo, movimento ou auditoria. O saldo
+  retornado é o snapshot do movimento original; `reservado` e `emTransito`
+  permanecem zero nesta entrega.
+- Mesma chave + conteúdo diferente ou outro ator: 409, sem alterações.
+- A transação é revertida por inteiro em falha de saldo, movimento ou
+  auditoria; a mesma chave pode ser reutilizada em nova tentativa.
+- A serialização da mesma chave usa `pg_advisory_xact_lock`; a restrição
+  `UNIQUE (empresa_id, chave_idempotencia)` é a defesa adicional.
+
+## Autorização e persistência
+
+Administrador opera na filial ativa selecionada; operacional fica restrito à
+filial vinculada. Super Admin não acessa dados operacionais. Filial inativa é
+rejeitada. Empresa e filial autoritativas vêm do contexto autenticado; a URL
+serve apenas para roteamento e validação. RLS e autorização são revalidadas na
+mesma transação/conexão.
+
+Ordem de bloqueios: chave idempotente → produto → saldo → movimento. O produto
+é bloqueado com `FOR UPDATE` e precisa estar ativo (não excluído) na mesma
+empresa/filial. O saldo é criado com `ON CONFLICT DO NOTHING`, lido com
+`FOR UPDATE`, validado e atualizado. O saldo nunca fica negativo: aplicação e
+`CHECK` reforçam a invariante.
+
+`disponivel` é o saldo pronto para movimentação; `reservado` e `emTransito`
+existem separados, mas permanecem zerados nesta entrega porque vendas e
+transferências estão fora do escopo. `PROPRIO_LOJA` e `PROPRIO_TERCEIRO` são
+saldos independentes.
+
+Movimento, saldo e auditoria usam a mesma `TransactionClient`; o evento
+`MOVIMENTO_ESTOQUE` registra ator, empresa, filial, antes/depois do saldo e os
+dados operacionais do movimento. As tabelas têm RLS habilitada e forçada. O
+runtime recebe `SELECT, INSERT, UPDATE` em `saldos_estoque` e somente
+`SELECT, INSERT` em `movimentos_estoque`; movimento não é editável nem
+excluível.
+
+## Contrato interno para a Issue #55
+
+`EstoqueService.registrarNaTransacao(tx, context, input)` é o participante
+transacional. Ele não abre nem confirma transação: recebe a porta
+`EstoqueTransaction` já vinculada ao cliente da transação do chamador.
+
+`PrismaEstoqueTransaction` é exportado pela infraestrutura e recebe o
+`Prisma.TransactionClient` existente, empresa/filial/usuário do contexto e a
+fábrica de auditoria. `EstoqueModule` exporta `EstoqueService`. Domínio e
+aplicação não importam o adaptador Prisma.
+
+A S3-05 deve compor esse participante com o de unidades na mesma transação,
+sem abrir transação aninhada. A ordem global executada pelo motor é: chave
+idempotente → produto → saldo → movimento. A S3-05 pode criar as unidades
+depois do participante de estoque, na mesma transação; se precisar criá-las
+antes, deve adquirir a chave idempotente e o produto antes para não inverter a
+ordem de bloqueios.
+
+`EstoqueService.consultarSaldosNaTransacao(tx, context, produtoId)` está
+disponível pela porta `consultarSaldo` para verificações de exclusão lógica de
+produto na S3-05. Esta issue não implementa o bloqueio de exclusão de produto
+com saldo positivo nem a integração de unidades físicas; isso pertence à #55.
+
+## Fora do escopo
+
+Vendas, reservas, conclusão/cancelamento de venda, transferências entre
+filiais, trânsito, unidades físicas/IMEI, locais físicos (#62), estados de
+unidade, devoluções e relatórios/exportações. `operacaoVinculadaId` é apenas
+um UUID opcional reservado para operações futuras; não há FK nem validação de
+existência.
+
+## Verificações
+
+`npm run test:persistence:isolated` aplica as migrations em PostgreSQL
+descartável e executa a suíte `test/estoque.persistence.e2e-spec.ts`, que cobre
+entrada/saída/ajuste, saldo negativo, classificação separada, idempotência,
+concorrência, rollback, RLS, filial inativa, perfis, restrições e histórico.

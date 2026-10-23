@@ -710,6 +710,109 @@ export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
   _max?: Prisma.NestedJsonNullableFilter<$PrismaModel>;
 };
 
+export type EnumEstoqueClassificacaoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.EstoqueClassificacao
+    | Prisma.EnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.EstoqueClassificacao[]
+    | Prisma.ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.EstoqueClassificacao[]
+    | Prisma.ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumEstoqueClassificacaoFilter<$PrismaModel>
+    | $Enums.EstoqueClassificacao;
+};
+
+export type EnumEstoqueClassificacaoWithAggregatesFilter<$PrismaModel = never> =
+  {
+    equals?:
+      | $Enums.EstoqueClassificacao
+      | Prisma.EnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+    in?:
+      | $Enums.EstoqueClassificacao[]
+      | Prisma.ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+    notIn?:
+      | $Enums.EstoqueClassificacao[]
+      | Prisma.ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+    not?:
+      | Prisma.NestedEnumEstoqueClassificacaoWithAggregatesFilter<$PrismaModel>
+      | $Enums.EstoqueClassificacao;
+    _count?: Prisma.NestedIntFilter<$PrismaModel>;
+    _min?: Prisma.NestedEnumEstoqueClassificacaoFilter<$PrismaModel>;
+    _max?: Prisma.NestedEnumEstoqueClassificacaoFilter<$PrismaModel>;
+  };
+
+export type EnumMovimentoEstoqueTipoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.MovimentoEstoqueTipo
+    | Prisma.EnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.MovimentoEstoqueTipo[]
+    | Prisma.ListEnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.MovimentoEstoqueTipo[]
+    | Prisma.ListEnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumMovimentoEstoqueTipoFilter<$PrismaModel>
+    | $Enums.MovimentoEstoqueTipo;
+};
+
+export type EnumMovimentoEstoqueSentidoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.MovimentoEstoqueSentido
+    | Prisma.EnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.MovimentoEstoqueSentido[]
+    | Prisma.ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.MovimentoEstoqueSentido[]
+    | Prisma.ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumMovimentoEstoqueSentidoFilter<$PrismaModel>
+    | $Enums.MovimentoEstoqueSentido;
+};
+
+export type EnumMovimentoEstoqueTipoWithAggregatesFilter<$PrismaModel = never> =
+  {
+    equals?:
+      | $Enums.MovimentoEstoqueTipo
+      | Prisma.EnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+    in?:
+      | $Enums.MovimentoEstoqueTipo[]
+      | Prisma.ListEnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+    notIn?:
+      | $Enums.MovimentoEstoqueTipo[]
+      | Prisma.ListEnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+    not?:
+      | Prisma.NestedEnumMovimentoEstoqueTipoWithAggregatesFilter<$PrismaModel>
+      | $Enums.MovimentoEstoqueTipo;
+    _count?: Prisma.NestedIntFilter<$PrismaModel>;
+    _min?: Prisma.NestedEnumMovimentoEstoqueTipoFilter<$PrismaModel>;
+    _max?: Prisma.NestedEnumMovimentoEstoqueTipoFilter<$PrismaModel>;
+  };
+
+export type EnumMovimentoEstoqueSentidoWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.MovimentoEstoqueSentido
+    | Prisma.EnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.MovimentoEstoqueSentido[]
+    | Prisma.ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.MovimentoEstoqueSentido[]
+    | Prisma.ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumMovimentoEstoqueSentidoWithAggregatesFilter<$PrismaModel>
+    | $Enums.MovimentoEstoqueSentido;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumMovimentoEstoqueSentidoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumMovimentoEstoqueSentidoFilter<$PrismaModel>;
+};
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>;
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>;
@@ -1382,4 +1485,109 @@ export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
     | runtime.InputJsonValue
     | Prisma.JsonFieldRefInput<$PrismaModel>
     | Prisma.JsonNullValueFilter;
+};
+
+export type NestedEnumEstoqueClassificacaoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.EstoqueClassificacao
+    | Prisma.EnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.EstoqueClassificacao[]
+    | Prisma.ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.EstoqueClassificacao[]
+    | Prisma.ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumEstoqueClassificacaoFilter<$PrismaModel>
+    | $Enums.EstoqueClassificacao;
+};
+
+export type NestedEnumEstoqueClassificacaoWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.EstoqueClassificacao
+    | Prisma.EnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.EstoqueClassificacao[]
+    | Prisma.ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.EstoqueClassificacao[]
+    | Prisma.ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumEstoqueClassificacaoWithAggregatesFilter<$PrismaModel>
+    | $Enums.EstoqueClassificacao;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumEstoqueClassificacaoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumEstoqueClassificacaoFilter<$PrismaModel>;
+};
+
+export type NestedEnumMovimentoEstoqueTipoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.MovimentoEstoqueTipo
+    | Prisma.EnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.MovimentoEstoqueTipo[]
+    | Prisma.ListEnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.MovimentoEstoqueTipo[]
+    | Prisma.ListEnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumMovimentoEstoqueTipoFilter<$PrismaModel>
+    | $Enums.MovimentoEstoqueTipo;
+};
+
+export type NestedEnumMovimentoEstoqueSentidoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.MovimentoEstoqueSentido
+    | Prisma.EnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.MovimentoEstoqueSentido[]
+    | Prisma.ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.MovimentoEstoqueSentido[]
+    | Prisma.ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumMovimentoEstoqueSentidoFilter<$PrismaModel>
+    | $Enums.MovimentoEstoqueSentido;
+};
+
+export type NestedEnumMovimentoEstoqueTipoWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.MovimentoEstoqueTipo
+    | Prisma.EnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.MovimentoEstoqueTipo[]
+    | Prisma.ListEnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.MovimentoEstoqueTipo[]
+    | Prisma.ListEnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumMovimentoEstoqueTipoWithAggregatesFilter<$PrismaModel>
+    | $Enums.MovimentoEstoqueTipo;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumMovimentoEstoqueTipoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumMovimentoEstoqueTipoFilter<$PrismaModel>;
+};
+
+export type NestedEnumMovimentoEstoqueSentidoWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.MovimentoEstoqueSentido
+    | Prisma.EnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.MovimentoEstoqueSentido[]
+    | Prisma.ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.MovimentoEstoqueSentido[]
+    | Prisma.ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumMovimentoEstoqueSentidoWithAggregatesFilter<$PrismaModel>
+    | $Enums.MovimentoEstoqueSentido;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumMovimentoEstoqueSentidoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumMovimentoEstoqueSentidoFilter<$PrismaModel>;
 };

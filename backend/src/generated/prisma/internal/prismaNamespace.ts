@@ -439,6 +439,8 @@ export const ModelName = {
   EventoAutenticacao: 'EventoAutenticacao',
   EventoAuditoria: 'EventoAuditoria',
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
+  SaldoEstoque: 'SaldoEstoque',
+  MovimentoEstoque: 'MovimentoEstoque',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -472,7 +474,9 @@ export type TypeMap<
       | 'sessao'
       | 'eventoAutenticacao'
       | 'eventoAuditoria'
-      | 'usuarioFilialHistorico';
+      | 'usuarioFilialHistorico'
+      | 'saldoEstoque'
+      | 'movimentoEstoque';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -1388,6 +1392,158 @@ export type TypeMap<
         };
       };
     };
+    SaldoEstoque: {
+      payload: Prisma.$SaldoEstoquePayload<ExtArgs>;
+      fields: Prisma.SaldoEstoqueFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.SaldoEstoqueFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.SaldoEstoqueFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload>;
+        };
+        findFirst: {
+          args: Prisma.SaldoEstoqueFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.SaldoEstoqueFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload>;
+        };
+        findMany: {
+          args: Prisma.SaldoEstoqueFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload>[];
+        };
+        create: {
+          args: Prisma.SaldoEstoqueCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload>;
+        };
+        createMany: {
+          args: Prisma.SaldoEstoqueCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.SaldoEstoqueCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload>[];
+        };
+        delete: {
+          args: Prisma.SaldoEstoqueDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload>;
+        };
+        update: {
+          args: Prisma.SaldoEstoqueUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload>;
+        };
+        deleteMany: {
+          args: Prisma.SaldoEstoqueDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.SaldoEstoqueUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.SaldoEstoqueUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload>[];
+        };
+        upsert: {
+          args: Prisma.SaldoEstoqueUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoEstoquePayload>;
+        };
+        aggregate: {
+          args: Prisma.SaldoEstoqueAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSaldoEstoque>;
+        };
+        groupBy: {
+          args: Prisma.SaldoEstoqueGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.SaldoEstoqueGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.SaldoEstoqueCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.SaldoEstoqueCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    MovimentoEstoque: {
+      payload: Prisma.$MovimentoEstoquePayload<ExtArgs>;
+      fields: Prisma.MovimentoEstoqueFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.MovimentoEstoqueFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.MovimentoEstoqueFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload>;
+        };
+        findFirst: {
+          args: Prisma.MovimentoEstoqueFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.MovimentoEstoqueFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload>;
+        };
+        findMany: {
+          args: Prisma.MovimentoEstoqueFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload>[];
+        };
+        create: {
+          args: Prisma.MovimentoEstoqueCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload>;
+        };
+        createMany: {
+          args: Prisma.MovimentoEstoqueCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.MovimentoEstoqueCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload>[];
+        };
+        delete: {
+          args: Prisma.MovimentoEstoqueDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload>;
+        };
+        update: {
+          args: Prisma.MovimentoEstoqueUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload>;
+        };
+        deleteMany: {
+          args: Prisma.MovimentoEstoqueDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.MovimentoEstoqueUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.MovimentoEstoqueUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload>[];
+        };
+        upsert: {
+          args: Prisma.MovimentoEstoqueUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoEstoquePayload>;
+        };
+        aggregate: {
+          args: Prisma.MovimentoEstoqueAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMovimentoEstoque>;
+        };
+        groupBy: {
+          args: Prisma.MovimentoEstoqueGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.MovimentoEstoqueGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.MovimentoEstoqueCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.MovimentoEstoqueCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -1597,6 +1753,46 @@ export const UsuarioFilialHistoricoScalarFieldEnum = {
 export type UsuarioFilialHistoricoScalarFieldEnum =
   (typeof UsuarioFilialHistoricoScalarFieldEnum)[keyof typeof UsuarioFilialHistoricoScalarFieldEnum];
 
+export const SaldoEstoqueScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  classificacao: 'classificacao',
+  quantidadeDisponivel: 'quantidadeDisponivel',
+  quantidadeReservada: 'quantidadeReservada',
+  quantidadeEmTransito: 'quantidadeEmTransito',
+  atualizadoEm: 'atualizadoEm',
+} as const;
+
+export type SaldoEstoqueScalarFieldEnum =
+  (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
+
+export const MovimentoEstoqueScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  classificacao: 'classificacao',
+  tipo: 'tipo',
+  sentido: 'sentido',
+  quantidade: 'quantidade',
+  custoUnitario: 'custoUnitario',
+  origem: 'origem',
+  destino: 'destino',
+  justificativa: 'justificativa',
+  observacao: 'observacao',
+  operacaoVinculadaId: 'operacaoVinculadaId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  disponivelAnterior: 'disponivelAnterior',
+  disponivelPosterior: 'disponivelPosterior',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type MovimentoEstoqueScalarFieldEnum =
+  (typeof MovimentoEstoqueScalarFieldEnum)[keyof typeof MovimentoEstoqueScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -1796,6 +1992,42 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
+ * Reference to a field of type 'EstoqueClassificacao'
+ */
+export type EnumEstoqueClassificacaoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'EstoqueClassificacao'>;
+
+/**
+ * Reference to a field of type 'EstoqueClassificacao[]'
+ */
+export type ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'EstoqueClassificacao[]'>;
+
+/**
+ * Reference to a field of type 'MovimentoEstoqueTipo'
+ */
+export type EnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'MovimentoEstoqueTipo'>;
+
+/**
+ * Reference to a field of type 'MovimentoEstoqueTipo[]'
+ */
+export type ListEnumMovimentoEstoqueTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'MovimentoEstoqueTipo[]'>;
+
+/**
+ * Reference to a field of type 'MovimentoEstoqueSentido'
+ */
+export type EnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'MovimentoEstoqueSentido'>;
+
+/**
+ * Reference to a field of type 'MovimentoEstoqueSentido[]'
+ */
+export type ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'MovimentoEstoqueSentido[]'>;
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<
@@ -1980,6 +2212,8 @@ export type GlobalOmitConfig = {
   eventoAutenticacao?: Prisma.EventoAutenticacaoOmit;
   eventoAuditoria?: Prisma.EventoAuditoriaOmit;
   usuarioFilialHistorico?: Prisma.UsuarioFilialHistoricoOmit;
+  saldoEstoque?: Prisma.SaldoEstoqueOmit;
+  movimentoEstoque?: Prisma.MovimentoEstoqueOmit;
 };
 
 /* Types for Logging */

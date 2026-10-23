@@ -60,6 +60,8 @@ describe('isolamento RLS dos dados de tenant', () => {
         "usuario_filial_historico",
         "usuario_credenciais",
         "usuarios",
+        "movimentos_estoque",
+        "saldos_estoque",
         "produtos",
         "filiais",
         "categorias", "empresas"

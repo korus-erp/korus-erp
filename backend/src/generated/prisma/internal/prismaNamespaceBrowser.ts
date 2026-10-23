@@ -66,6 +66,8 @@ export const ModelName = {
   EventoAutenticacao: 'EventoAutenticacao',
   EventoAuditoria: 'EventoAuditoria',
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
+  SaldoEstoque: 'SaldoEstoque',
+  MovimentoEstoque: 'MovimentoEstoque',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -253,6 +255,46 @@ export const UsuarioFilialHistoricoScalarFieldEnum = {
 
 export type UsuarioFilialHistoricoScalarFieldEnum =
   (typeof UsuarioFilialHistoricoScalarFieldEnum)[keyof typeof UsuarioFilialHistoricoScalarFieldEnum];
+
+export const SaldoEstoqueScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  classificacao: 'classificacao',
+  quantidadeDisponivel: 'quantidadeDisponivel',
+  quantidadeReservada: 'quantidadeReservada',
+  quantidadeEmTransito: 'quantidadeEmTransito',
+  atualizadoEm: 'atualizadoEm',
+} as const;
+
+export type SaldoEstoqueScalarFieldEnum =
+  (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
+
+export const MovimentoEstoqueScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  classificacao: 'classificacao',
+  tipo: 'tipo',
+  sentido: 'sentido',
+  quantidade: 'quantidade',
+  custoUnitario: 'custoUnitario',
+  origem: 'origem',
+  destino: 'destino',
+  justificativa: 'justificativa',
+  observacao: 'observacao',
+  operacaoVinculadaId: 'operacaoVinculadaId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  disponivelAnterior: 'disponivelAnterior',
+  disponivelPosterior: 'disponivelPosterior',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type MovimentoEstoqueScalarFieldEnum =
+  (typeof MovimentoEstoqueScalarFieldEnum)[keyof typeof MovimentoEstoqueScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',
