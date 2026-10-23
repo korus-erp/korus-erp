@@ -3,8 +3,9 @@
 **Versão:** 1.4 — arquitetura do MVP aprovada
 **Data de confirmação:** 21/09/2026  
 **Data de revisão normativa:** 04/10/2026
+**Adendo DC-01:** aprovado pela equipe em 23/10/2026, referente à Issue #53
 **Equipe:** LTD.2026.2-031  
-**Status:** arquitetura aprovada pela equipe; pendências complementares controladas  
+**Status:** arquitetura aprovada pela equipe; DC-01 complementada; demais pendências controladas
 
 > Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementar ou modificar o repositório, nem encerra as pendências controladas. A versão 1.4 substitui a 1.3 como referência arquitetural, preservando o Documento 02 como fonte funcional.
 
@@ -146,9 +147,22 @@ Processos automáticos, como expiração de reservas e fechamento de ciclos, pre
 
 As máquinas de estados de vendas e OS e a correspondência/deduplicação de produtos serão especificadas antes de implementar os módulos correspondentes, conforme P-03 a P-05. A matriz de campos cadastrais de Empresa e Filial está formalizada no Documento 02, seção 4.1. Não considerar aprovadas as tabelas propostas na versão 1.1 sem deliberação específica.
 
-### 8.1. DC-01 — IMEI e unidade física: aprovada
+### 8.1. DC-01 — IMEI e unidade física: aprovada e complementada em 23/10/2026
 
 Cada unidade física tem ID interno globalmente único e pode possuir vários identificadores IMEI. Cada IMEI normalizado, quando informado, será único globalmente e não poderá pertencer a duas unidades distintas. IMEI permanece opcional quando aplicável. Transferências preservam identidade e histórico da unidade. A modelagem deverá separar unidade e identificadores, validar normalização e impedir duplicidade por restrição de banco antes do estoque de aparelhos. A decisão de unicidade está aprovada; detalhes de schema e testes são execução técnica.
+
+A complementação aprovada pela equipe em 23/10/2026 para a Issue #53 define as seguintes convenções:
+
+- a unidade física usa UUID interno globalmente único e estável e admite zero, um ou vários IMEIs;
+- IMEI é armazenado como string de exatamente 15 dígitos ASCII (`0` a `9`), preservando zeros iniciais;
+- a aplicação normaliza com `trim()` somente nos espaços externos e valida o dígito verificador por Luhn; separadores internos, preenchimento de zeros e correção de dígitos não integram a normalização;
+- a ausência é representada no contrato HTTP pela omissão do campo ou por `[]`; `null` explícito é rejeitado;
+- o PostgreSQL aceita a representação canônica, reforça formato e Luhn e impõe unicidade global do IMEI normalizado, inclusive entre tenants e sob concorrência;
+- colisões retornam erro neutro, sem revelar o tenant, a unidade ou o IMEI já persistido;
+- o isolamento por RLS, os vínculos de empresa, filial e produto e a auditoria usam a mesma transação e conexão da escrita;
+- integrações futuras de transferência preservam o UUID, os IMEIs e o histórico da unidade.
+
+Luhn verifica somente a consistência do dígito verificador; não comprova autenticidade, propriedade ou situação do aparelho. Esta complementação resolve a P-08 no alcance acima e não antecipa estados, saldos, movimentações ou transferências.
 
 ### 8.2. DC-03 — valores e vencimentos: aprovada
 
@@ -215,7 +229,7 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 
 | ID | Estado após deliberação | Marco obrigatório |
 |---|---|---|
-| DC-01 | Aprovada: unicidade global de IMEI e múltiplos IMEIs por unidade | Modelagem e testes antes do estoque de aparelhos (P-08) |
+| DC-01 | Aprovada em 21/09/2026 e complementada em 23/10/2026: identidade estável da unidade, IMEI opcional, formato, `trim()`, Luhn, unicidade global e erros neutros | P-08 resolvida no alcance da Issue #53; aplicar antes do estoque de aparelhos |
 | DC-02 | Pendente de definição comercial: fórmula de proporcionalidade SaaS | Antes do cálculo do primeiro ciclo (P-02) |
 | DC-03 | Aprovada: decimal, `HALF_UP` e vencimento em meses curtos | Aplicar nos cálculos; pontos de arredondamento proporcional dependem de DC-02 |
 | DC-04 | **APROVADA**: matriz de campos cadastrais conferida e invariantes de Empresa, Filial e CNPJ formalizados no Documento 02, seção 4.1 | Aplicar antes das APIs cadastrais afetadas |
@@ -225,7 +239,7 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
 | DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Prova de integração Prisma + RLS antes da fundação de persistência |
 
-**Outras pendências do Documento 02:** P-03 (correspondência/deduplicação de produtos) antes de transferências; P-09 (rastreabilidade individual) e P-10 (revisão da redação reconstruída) nos marcos editoriais do catálogo. Nenhuma é declarada resolvida por esta arquitetura.
+**Outras pendências do Documento 02:** P-03 (correspondência/deduplicação de produtos) antes de transferências; P-09 (rastreabilidade individual) e P-10 (revisão da redação reconstruída) nos marcos editoriais do catálogo. Nenhuma é declarada resolvida pela complementação da DC-01.
 
 **DC-09 — resultado da inspeção:** a estrutura real, os `AGENTS.md` existentes, as dependências/versões, a compatibilidade NestJS/Fastify e plugins, a presença ou ausência de Prisma e migrações, as credenciais disponíveis e a viabilidade documental do contexto transacional RLS foram verificados em modo somente leitura. A inspeção não autoriza instalar dependências, alterar arquivos, criar branches, commits ou executar implementação. A prova de integração Prisma + RLS deverá ser autorizada separadamente antes da fundação de persistência.
 
@@ -248,4 +262,6 @@ Não há decisão arquitetural adicional identificada como bloqueante **para apr
 
 **Deliberação registrada em 21/09/2026:** a equipe confirmou a arquitetura descrita neste documento, com banco PostgreSQL compartilhado para Super Admin e sistema e backend NestJS utilizando Fastify. DA-01 a DA-04 e DC-01/DC-03 permanecem aprovadas; nenhuma funcionalidade do Documento 02 foi retirada. As demais decisões e P-01 a P-10 conservam seus estados e marcos expressos na seção 14. RLS, sessões, transações e auditoria são controles obrigatórios.
 
-**Situação nesta entrega:** versão 1.4 aprovada como revisão normativa da arquitetura do MVP, com pendências complementares controladas. A DC-04 está aprovada; decisões comerciais, jurídicas e especificações detalhadas não relacionadas deverão ser resolvidas antes dos respectivos marcos. A aprovação e a geração deste Markdown **não autorizam nem comprovam implementação**. O documento aprovado está versionado em `docs/arquitetura/03-arquitetura-tecnica-v1.4.md`.
+**Deliberação complementar registrada em 23/10/2026:** a equipe aprovou as convenções da DC-01 aplicáveis à Issue #53 e resolveu a P-08 no alcance de identidade da unidade física e de representação, normalização, validação, opcionalidade, unicidade e confidencialidade do IMEI. As demais decisões e pendências conservam seus estados e marcos.
+
+**Situação nesta entrega:** versão 1.4 mantida como revisão normativa da arquitetura do MVP, com adendo controlado da DC-01 e demais pendências sob acompanhamento. A DC-04 está aprovada; decisões comerciais, jurídicas e especificações detalhadas não relacionadas deverão ser resolvidas antes dos respectivos marcos. A aprovação e a geração deste Markdown **não autorizam nem comprovam implementação**. O documento aprovado está versionado em `docs/arquitetura/03-arquitetura-tecnica-v1.4.md`.

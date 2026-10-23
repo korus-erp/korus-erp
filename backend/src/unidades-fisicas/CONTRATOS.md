@@ -1,8 +1,9 @@
 # Unidades físicas e identificadores IMEI — Issue #53
 
-## Decisão de validação
+## Decisão de validação e rastreabilidade
 
-Em 22/10/2026, o responsável autorizou nesta tarefa: IMEI como string de
+Em 23/10/2026, a equipe aprovou formalmente a complementação da DC-01 para a
+Issue #53: IMEI como string de
 exatamente 15 dígitos ASCII (`0–9`), preservação de zeros iniciais, remoção
 somente de espaços externos por `trim()` e validação do dígito verificador por
 Luhn. Não se removem separadores internos, não se completam zeros nem se
@@ -13,6 +14,13 @@ formato/Luhn em CHECK. Luhn não comprova autenticidade, propriedade ou situaç�
 do aparelho. A unidade admite nenhum, um ou vários IMEIs distintos, sem limite
 de dois. Omissão de `imeis` e `[]` representam ausência; `null` é rejeitado.
 Repetições na mesma entrada após normalização retornam 400.
+
+Esta decisão está registrada no adendo controlado do Documento 02 — Catálogo
+de Requisitos, que resolve a P-08 no alcance da Issue #53, e na seção DC-01 do
+Documento 03 — Arquitetura Técnica v1.4. O contrato concretiza RF-094, RF-103,
+RN-112, RN-113, RN-125, RNF-061, RNF-062 e RNF-077 sem substituir a redação
+desses requisitos e sem antecipar estados, saldos, movimentações ou
+transferências.
 
 ## API
 
