@@ -12,6 +12,7 @@ import { AdministradoresModule } from './administradores/administradores.module.
 import { SuperAdminDashboardModule } from './super-admin-dashboard/super-admin-dashboard.module.js';
 import { CategoriasModule } from './categorias/categorias.module.js';
 import { ProdutosModule } from './produtos/produtos.module.js';
+import { UnidadesFisicasModule } from './unidades-fisicas/unidades-fisicas.module.js';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { ProdutosModule } from './produtos/produtos.module.js';
     SuperAdminDashboardModule,
     CategoriasModule,
     ProdutosModule,
+    UnidadesFisicasModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

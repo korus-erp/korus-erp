@@ -22,7 +22,7 @@ describe('persistencia de identidades, credenciais e vinculos', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE "convites_administrador", "convite_limites", "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "produtos", "filiais", "categorias", "empresas"`;
+    await database.$executeRaw`TRUNCATE TABLE "convites_administrador", "convite_limites", "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "identificadores_imei", "unidades_fisicas", "produtos", "filiais", "categorias", "empresas"`;
   });
 
   afterAll(async () => {

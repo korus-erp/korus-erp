@@ -58,6 +58,8 @@ export const ModelName = {
   Filial: 'Filial',
   Categoria: 'Categoria',
   Produto: 'Produto',
+  UnidadeFisica: 'UnidadeFisica',
+  IdentificadorImei: 'IdentificadorImei',
   Usuario: 'Usuario',
   ConviteAdministrador: 'ConviteAdministrador',
   ConviteLimite: 'ConviteLimite',
@@ -146,6 +148,28 @@ export const ProdutoScalarFieldEnum = {
 
 export type ProdutoScalarFieldEnum =
   (typeof ProdutoScalarFieldEnum)[keyof typeof ProdutoScalarFieldEnum];
+
+export const UnidadeFisicaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  createdAt: 'createdAt',
+} as const;
+
+export type UnidadeFisicaScalarFieldEnum =
+  (typeof UnidadeFisicaScalarFieldEnum)[keyof typeof UnidadeFisicaScalarFieldEnum];
+
+export const IdentificadorImeiScalarFieldEnum = {
+  imei: 'imei',
+  unidadeId: 'unidadeId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  createdAt: 'createdAt',
+} as const;
+
+export type IdentificadorImeiScalarFieldEnum =
+  (typeof IdentificadorImeiScalarFieldEnum)[keyof typeof IdentificadorImeiScalarFieldEnum];
 
 export const UsuarioScalarFieldEnum = {
   id: 'id',

@@ -60,7 +60,7 @@ describe('isolamento RLS dos dados de tenant', () => {
         "usuario_filial_historico",
         "usuario_credenciais",
         "usuarios",
-        "produtos",
+        "identificadores_imei", "unidades_fisicas", "produtos",
         "filiais",
         "categorias", "empresas"
     `;

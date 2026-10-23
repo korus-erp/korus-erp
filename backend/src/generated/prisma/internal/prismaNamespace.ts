@@ -431,6 +431,8 @@ export const ModelName = {
   Filial: 'Filial',
   Categoria: 'Categoria',
   Produto: 'Produto',
+  UnidadeFisica: 'UnidadeFisica',
+  IdentificadorImei: 'IdentificadorImei',
   Usuario: 'Usuario',
   ConviteAdministrador: 'ConviteAdministrador',
   ConviteLimite: 'ConviteLimite',
@@ -465,6 +467,8 @@ export type TypeMap<
       | 'filial'
       | 'categoria'
       | 'produto'
+      | 'unidadeFisica'
+      | 'identificadorImei'
       | 'usuario'
       | 'conviteAdministrador'
       | 'conviteLimite'
@@ -776,6 +780,158 @@ export type TypeMap<
           args: Prisma.ProdutoCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.ProdutoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    UnidadeFisica: {
+      payload: Prisma.$UnidadeFisicaPayload<ExtArgs>;
+      fields: Prisma.UnidadeFisicaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.UnidadeFisicaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.UnidadeFisicaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload>;
+        };
+        findFirst: {
+          args: Prisma.UnidadeFisicaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.UnidadeFisicaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload>;
+        };
+        findMany: {
+          args: Prisma.UnidadeFisicaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload>[];
+        };
+        create: {
+          args: Prisma.UnidadeFisicaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload>;
+        };
+        createMany: {
+          args: Prisma.UnidadeFisicaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.UnidadeFisicaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload>[];
+        };
+        delete: {
+          args: Prisma.UnidadeFisicaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload>;
+        };
+        update: {
+          args: Prisma.UnidadeFisicaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.UnidadeFisicaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.UnidadeFisicaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.UnidadeFisicaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload>[];
+        };
+        upsert: {
+          args: Prisma.UnidadeFisicaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UnidadeFisicaPayload>;
+        };
+        aggregate: {
+          args: Prisma.UnidadeFisicaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUnidadeFisica>;
+        };
+        groupBy: {
+          args: Prisma.UnidadeFisicaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.UnidadeFisicaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.UnidadeFisicaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.UnidadeFisicaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    IdentificadorImei: {
+      payload: Prisma.$IdentificadorImeiPayload<ExtArgs>;
+      fields: Prisma.IdentificadorImeiFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.IdentificadorImeiFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.IdentificadorImeiFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload>;
+        };
+        findFirst: {
+          args: Prisma.IdentificadorImeiFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.IdentificadorImeiFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload>;
+        };
+        findMany: {
+          args: Prisma.IdentificadorImeiFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload>[];
+        };
+        create: {
+          args: Prisma.IdentificadorImeiCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload>;
+        };
+        createMany: {
+          args: Prisma.IdentificadorImeiCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.IdentificadorImeiCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload>[];
+        };
+        delete: {
+          args: Prisma.IdentificadorImeiDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload>;
+        };
+        update: {
+          args: Prisma.IdentificadorImeiUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload>;
+        };
+        deleteMany: {
+          args: Prisma.IdentificadorImeiDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.IdentificadorImeiUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.IdentificadorImeiUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload>[];
+        };
+        upsert: {
+          args: Prisma.IdentificadorImeiUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IdentificadorImeiPayload>;
+        };
+        aggregate: {
+          args: Prisma.IdentificadorImeiAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIdentificadorImei>;
+        };
+        groupBy: {
+          args: Prisma.IdentificadorImeiGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.IdentificadorImeiGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.IdentificadorImeiCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.IdentificadorImeiCountAggregateOutputType>
             | number;
         };
       };
@@ -1490,6 +1646,28 @@ export const ProdutoScalarFieldEnum = {
 export type ProdutoScalarFieldEnum =
   (typeof ProdutoScalarFieldEnum)[keyof typeof ProdutoScalarFieldEnum];
 
+export const UnidadeFisicaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  createdAt: 'createdAt',
+} as const;
+
+export type UnidadeFisicaScalarFieldEnum =
+  (typeof UnidadeFisicaScalarFieldEnum)[keyof typeof UnidadeFisicaScalarFieldEnum];
+
+export const IdentificadorImeiScalarFieldEnum = {
+  imei: 'imei',
+  unidadeId: 'unidadeId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  createdAt: 'createdAt',
+} as const;
+
+export type IdentificadorImeiScalarFieldEnum =
+  (typeof IdentificadorImeiScalarFieldEnum)[keyof typeof IdentificadorImeiScalarFieldEnum];
+
 export const UsuarioScalarFieldEnum = {
   id: 'id',
   email: 'email',
@@ -1972,6 +2150,8 @@ export type GlobalOmitConfig = {
   filial?: Prisma.FilialOmit;
   categoria?: Prisma.CategoriaOmit;
   produto?: Prisma.ProdutoOmit;
+  unidadeFisica?: Prisma.UnidadeFisicaOmit;
+  identificadorImei?: Prisma.IdentificadorImeiOmit;
   usuario?: Prisma.UsuarioOmit;
   conviteAdministrador?: Prisma.ConviteAdministradorOmit;
   conviteLimite?: Prisma.ConviteLimiteOmit;
