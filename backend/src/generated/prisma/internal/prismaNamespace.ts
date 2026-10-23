@@ -430,6 +430,7 @@ export const ModelName = {
   Empresa: 'Empresa',
   Filial: 'Filial',
   Categoria: 'Categoria',
+  Produto: 'Produto',
   Usuario: 'Usuario',
   ConviteAdministrador: 'ConviteAdministrador',
   ConviteLimite: 'ConviteLimite',
@@ -463,6 +464,7 @@ export type TypeMap<
       | 'empresa'
       | 'filial'
       | 'categoria'
+      | 'produto'
       | 'usuario'
       | 'conviteAdministrador'
       | 'conviteLimite'
@@ -698,6 +700,82 @@ export type TypeMap<
           args: Prisma.CategoriaCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.CategoriaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    Produto: {
+      payload: Prisma.$ProdutoPayload<ExtArgs>;
+      fields: Prisma.ProdutoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ProdutoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ProdutoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload>;
+        };
+        findFirst: {
+          args: Prisma.ProdutoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ProdutoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload>;
+        };
+        findMany: {
+          args: Prisma.ProdutoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload>[];
+        };
+        create: {
+          args: Prisma.ProdutoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload>;
+        };
+        createMany: {
+          args: Prisma.ProdutoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ProdutoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload>[];
+        };
+        delete: {
+          args: Prisma.ProdutoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload>;
+        };
+        update: {
+          args: Prisma.ProdutoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ProdutoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ProdutoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ProdutoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload>[];
+        };
+        upsert: {
+          args: Prisma.ProdutoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ProdutoPayload>;
+        };
+        aggregate: {
+          args: Prisma.ProdutoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProduto>;
+        };
+        groupBy: {
+          args: Prisma.ProdutoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ProdutoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ProdutoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ProdutoCountAggregateOutputType>
             | number;
         };
       };
@@ -1388,6 +1466,30 @@ export const CategoriaScalarFieldEnum = {
 export type CategoriaScalarFieldEnum =
   (typeof CategoriaScalarFieldEnum)[keyof typeof CategoriaScalarFieldEnum];
 
+export const ProdutoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  categoriaId: 'categoriaId',
+  nome: 'nome',
+  marca: 'marca',
+  modelo: 'modelo',
+  cor: 'cor',
+  armazenamento: 'armazenamento',
+  condicao: 'condicao',
+  bateria: 'bateria',
+  garantia: 'garantia',
+  codigoBarras: 'codigoBarras',
+  precoCusto: 'precoCusto',
+  precoVenda: 'precoVenda',
+  excluidoEm: 'excluidoEm',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type ProdutoScalarFieldEnum =
+  (typeof ProdutoScalarFieldEnum)[keyof typeof ProdutoScalarFieldEnum];
+
 export const UsuarioScalarFieldEnum = {
   id: 'id',
   email: 'email',
@@ -1589,6 +1691,36 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<
   $PrismaModel,
   'Boolean'
+>;
+
+/**
+ * Reference to a field of type 'ProdutoCondicao'
+ */
+export type EnumProdutoCondicaoFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'ProdutoCondicao'
+>;
+
+/**
+ * Reference to a field of type 'ProdutoCondicao[]'
+ */
+export type ListEnumProdutoCondicaoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'ProdutoCondicao[]'>;
+
+/**
+ * Reference to a field of type 'Decimal'
+ */
+export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'Decimal'
+>;
+
+/**
+ * Reference to a field of type 'Decimal[]'
+ */
+export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'Decimal[]'
 >;
 
 /**
@@ -1839,6 +1971,7 @@ export type GlobalOmitConfig = {
   empresa?: Prisma.EmpresaOmit;
   filial?: Prisma.FilialOmit;
   categoria?: Prisma.CategoriaOmit;
+  produto?: Prisma.ProdutoOmit;
   usuario?: Prisma.UsuarioOmit;
   conviteAdministrador?: Prisma.ConviteAdministradorOmit;
   conviteLimite?: Prisma.ConviteLimiteOmit;

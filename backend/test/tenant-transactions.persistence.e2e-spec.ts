@@ -115,6 +115,7 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
         "usuario_filial_historico",
         "usuario_credenciais",
         "usuarios",
+        "produtos",
         "filiais",
         "categorias", "empresas"
     `;

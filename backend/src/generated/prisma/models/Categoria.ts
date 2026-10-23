@@ -190,6 +190,7 @@ export type CategoriaWhereInput = {
     Prisma.EmpresaScalarRelationFilter,
     Prisma.EmpresaWhereInput
   >;
+  produtos?: Prisma.ProdutoListRelationFilter;
 };
 
 export type CategoriaOrderByWithRelationInput = {
@@ -199,6 +200,7 @@ export type CategoriaOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder;
   updatedAt?: Prisma.SortOrder;
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
+  produtos?: Prisma.ProdutoOrderByRelationAggregateInput;
 };
 
 export type CategoriaWhereUniqueInput = Prisma.AtLeast<
@@ -216,6 +218,7 @@ export type CategoriaWhereUniqueInput = Prisma.AtLeast<
       Prisma.EmpresaScalarRelationFilter,
       Prisma.EmpresaWhereInput
     >;
+    produtos?: Prisma.ProdutoListRelationFilter;
   },
   'id' | 'id_empresaId'
 >;
@@ -252,6 +255,7 @@ export type CategoriaCreateInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutCategoriasInput;
+  produtos?: Prisma.ProdutoCreateNestedManyWithoutCategoriaInput;
 };
 
 export type CategoriaUncheckedCreateInput = {
@@ -260,6 +264,7 @@ export type CategoriaUncheckedCreateInput = {
   nome: string;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutCategoriaInput;
 };
 
 export type CategoriaUpdateInput = {
@@ -268,6 +273,7 @@ export type CategoriaUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutCategoriasNestedInput;
+  produtos?: Prisma.ProdutoUpdateManyWithoutCategoriaNestedInput;
 };
 
 export type CategoriaUncheckedUpdateInput = {
@@ -276,6 +282,7 @@ export type CategoriaUncheckedUpdateInput = {
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutCategoriaNestedInput;
 };
 
 export type CategoriaCreateManyInput = {
@@ -338,6 +345,11 @@ export type CategoriaMinOrderByAggregateInput = {
   nome?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   updatedAt?: Prisma.SortOrder;
+};
+
+export type CategoriaScalarRelationFilter = {
+  is?: Prisma.CategoriaWhereInput;
+  isNot?: Prisma.CategoriaWhereInput;
 };
 
 export type CategoriaCreateNestedManyWithoutEmpresaInput = {
@@ -436,11 +448,38 @@ export type CategoriaUncheckedUpdateManyWithoutEmpresaNestedInput = {
     Prisma.CategoriaScalarWhereInput | Prisma.CategoriaScalarWhereInput[];
 };
 
+export type CategoriaCreateNestedOneWithoutProdutosInput = {
+  create?: Prisma.XOR<
+    Prisma.CategoriaCreateWithoutProdutosInput,
+    Prisma.CategoriaUncheckedCreateWithoutProdutosInput
+  >;
+  connectOrCreate?: Prisma.CategoriaCreateOrConnectWithoutProdutosInput;
+  connect?: Prisma.CategoriaWhereUniqueInput;
+};
+
+export type CategoriaUpdateOneRequiredWithoutProdutosNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.CategoriaCreateWithoutProdutosInput,
+    Prisma.CategoriaUncheckedCreateWithoutProdutosInput
+  >;
+  connectOrCreate?: Prisma.CategoriaCreateOrConnectWithoutProdutosInput;
+  upsert?: Prisma.CategoriaUpsertWithoutProdutosInput;
+  connect?: Prisma.CategoriaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.CategoriaUpdateToOneWithWhereWithoutProdutosInput,
+      Prisma.CategoriaUpdateWithoutProdutosInput
+    >,
+    Prisma.CategoriaUncheckedUpdateWithoutProdutosInput
+  >;
+};
+
 export type CategoriaCreateWithoutEmpresaInput = {
   id?: string;
   nome: string;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  produtos?: Prisma.ProdutoCreateNestedManyWithoutCategoriaInput;
 };
 
 export type CategoriaUncheckedCreateWithoutEmpresaInput = {
@@ -448,6 +487,7 @@ export type CategoriaUncheckedCreateWithoutEmpresaInput = {
   nome: string;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutCategoriaInput;
 };
 
 export type CategoriaCreateOrConnectWithoutEmpresaInput = {
@@ -504,6 +544,66 @@ export type CategoriaScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<'Categoria'> | Date | string;
 };
 
+export type CategoriaCreateWithoutProdutosInput = {
+  id?: string;
+  nome: string;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutCategoriasInput;
+};
+
+export type CategoriaUncheckedCreateWithoutProdutosInput = {
+  id?: string;
+  empresaId: string;
+  nome: string;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+};
+
+export type CategoriaCreateOrConnectWithoutProdutosInput = {
+  where: Prisma.CategoriaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.CategoriaCreateWithoutProdutosInput,
+    Prisma.CategoriaUncheckedCreateWithoutProdutosInput
+  >;
+};
+
+export type CategoriaUpsertWithoutProdutosInput = {
+  update: Prisma.XOR<
+    Prisma.CategoriaUpdateWithoutProdutosInput,
+    Prisma.CategoriaUncheckedUpdateWithoutProdutosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.CategoriaCreateWithoutProdutosInput,
+    Prisma.CategoriaUncheckedCreateWithoutProdutosInput
+  >;
+  where?: Prisma.CategoriaWhereInput;
+};
+
+export type CategoriaUpdateToOneWithWhereWithoutProdutosInput = {
+  where?: Prisma.CategoriaWhereInput;
+  data: Prisma.XOR<
+    Prisma.CategoriaUpdateWithoutProdutosInput,
+    Prisma.CategoriaUncheckedUpdateWithoutProdutosInput
+  >;
+};
+
+export type CategoriaUpdateWithoutProdutosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutCategoriasNestedInput;
+};
+
+export type CategoriaUncheckedUpdateWithoutProdutosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+
 export type CategoriaCreateManyEmpresaInput = {
   id?: string;
   nome: string;
@@ -516,6 +616,7 @@ export type CategoriaUpdateWithoutEmpresaInput = {
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  produtos?: Prisma.ProdutoUpdateManyWithoutCategoriaNestedInput;
 };
 
 export type CategoriaUncheckedUpdateWithoutEmpresaInput = {
@@ -523,6 +624,7 @@ export type CategoriaUncheckedUpdateWithoutEmpresaInput = {
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutCategoriaNestedInput;
 };
 
 export type CategoriaUncheckedUpdateManyWithoutEmpresaInput = {
@@ -530,6 +632,44 @@ export type CategoriaUncheckedUpdateManyWithoutEmpresaInput = {
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+
+/**
+ * Count Type CategoriaCountOutputType
+ */
+
+export type CategoriaCountOutputType = {
+  produtos: number;
+};
+
+export type CategoriaCountOutputTypeSelect<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  produtos?: boolean | CategoriaCountOutputTypeCountProdutosArgs;
+};
+
+/**
+ * CategoriaCountOutputType without action
+ */
+export type CategoriaCountOutputTypeDefaultArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the CategoriaCountOutputType
+   */
+  select?: Prisma.CategoriaCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * CategoriaCountOutputType without action
+ */
+export type CategoriaCountOutputTypeCountProdutosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.ProdutoWhereInput;
 };
 
 export type CategoriaSelect<
@@ -543,6 +683,8 @@ export type CategoriaSelect<
     createdAt?: boolean;
     updatedAt?: boolean;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
+    produtos?: boolean | Prisma.Categoria$produtosArgs<ExtArgs>;
+    _count?: boolean | Prisma.CategoriaCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['categoria']
 >;
@@ -597,6 +739,8 @@ export type CategoriaInclude<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
+  produtos?: boolean | Prisma.Categoria$produtosArgs<ExtArgs>;
+  _count?: boolean | Prisma.CategoriaCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type CategoriaIncludeCreateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
@@ -618,6 +762,7 @@ export type $CategoriaPayload<
   name: 'Categoria';
   objects: {
     empresa: Prisma.$EmpresaPayload<ExtArgs>;
+    produtos: Prisma.$ProdutoPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -1190,6 +1335,17 @@ export interface Prisma__CategoriaClient<
     ExtArgs,
     GlobalOmitOptions
   >;
+  produtos<T extends Prisma.Categoria$produtosArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Categoria$produtosArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$ProdutoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1697,6 +1853,35 @@ export type CategoriaDeleteManyArgs<
    * Limit how many Categorias to delete.
    */
   limit?: number;
+};
+
+/**
+ * Categoria.produtos
+ */
+export type Categoria$produtosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Produto
+   */
+  select?: Prisma.ProdutoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Produto
+   */
+  omit?: Prisma.ProdutoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProdutoInclude<ExtArgs> | null;
+  where?: Prisma.ProdutoWhereInput;
+  orderBy?:
+    | Prisma.ProdutoOrderByWithRelationInput
+    | Prisma.ProdutoOrderByWithRelationInput[];
+  cursor?: Prisma.ProdutoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?: Prisma.ProdutoScalarFieldEnum | Prisma.ProdutoScalarFieldEnum[];
 };
 
 /**
