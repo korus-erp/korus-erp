@@ -8,6 +8,7 @@ export default defineConfig({
     root: './',
     fileParallelism: false,
     include: [
+      'test/unidades-fisicas.persistence.e2e-spec.ts',
       'test/produtos.persistence.e2e-spec.ts',
       'test/categorias.persistence.e2e-spec.ts',
       'test/administradores.persistence.e2e-spec.ts',

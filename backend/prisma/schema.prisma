@@ -56,6 +56,7 @@ model Empresa {
   filiais          Filial[]
   categorias       Categoria[]
   produtos         Produto[]
+  unidadesFisicas  UnidadeFisica[]
   usuarios         Usuario[]
   eventosAuditoria EventoAuditoria[]
   createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -77,6 +78,7 @@ model Filial {
   empresa           Empresa                  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   usuarios          Usuario[]
   produtos          Produto[]
+  unidadesFisicas   UnidadeFisica[]
   historicoVinculos UsuarioFilialHistorico[]
   eventosAuditoria  EventoAuditoria[]
 
@@ -121,11 +123,43 @@ model Produto {
   empresa       Empresa          @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   filial        Filial           @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
   categoria     Categoria        @relation(fields: [categoriaId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  unidadesFisicas UnidadeFisica[]
 
   @@unique([id, empresaId, filialId])
   @@index([empresaId, filialId, excluidoEm, nome, id])
   @@index([empresaId, filialId, categoriaId, excluidoEm])
   @@map("produtos")
+}
+
+model UnidadeFisica {
+  id        String   @id @default(uuid()) @db.Uuid
+  empresaId String   @map("empresa_id") @db.Uuid
+  filialId  String   @map("filial_id") @db.Uuid
+  produtoId String   @map("produto_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial    Filial   @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict, map: "unidades_fisicas_filial_fkey")
+  produto   Produto  @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "unidades_fisicas_produto_fkey")
+  identificadores IdentificadorImei[]
+
+  @@unique([id, empresaId, filialId])
+  @@index([empresaId, filialId, produtoId, id])
+  @@index([produtoId, empresaId, filialId])
+  @@index([filialId, empresaId])
+  @@map("unidades_fisicas")
+}
+
+model IdentificadorImei {
+  imei      String   @id
+  unidadeId String   @map("unidade_id") @db.Uuid
+  empresaId String   @map("empresa_id") @db.Uuid
+  filialId  String   @map("filial_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  unidade   UnidadeFisica @relation(fields: [unidadeId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "identificadores_imei_unidade_fkey")
+
+  @@index([unidadeId, empresaId, filialId])
+  @@index([empresaId, filialId, unidadeId])
+  @@map("identificadores_imei")
 }
 
 model Usuario {
