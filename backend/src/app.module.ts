@@ -12,6 +12,7 @@ import { AdministradoresModule } from './administradores/administradores.module.
 import { SuperAdminDashboardModule } from './super-admin-dashboard/super-admin-dashboard.module.js';
 import { CategoriasModule } from './categorias/categorias.module.js';
 import { ProdutosModule } from './produtos/produtos.module.js';
+import { EstoqueModule } from './estoque/estoque.module.js';
 import { UnidadesFisicasModule } from './unidades-fisicas/unidades-fisicas.module.js';
 
 @Module({
@@ -24,6 +25,7 @@ import { UnidadesFisicasModule } from './unidades-fisicas/unidades-fisicas.modul
     SuperAdminDashboardModule,
     CategoriasModule,
     ProdutosModule,
+    EstoqueModule,
     UnidadesFisicasModule,
   ],
   controllers: [AppController, HealthController],

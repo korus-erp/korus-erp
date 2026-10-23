@@ -1,0 +1,291 @@
+import { Injectable } from '@nestjs/common';
+import type {
+  FilialAuthorizationContext,
+  TenantAuthorizationContext,
+} from '../authorization/authorization-context.js';
+import { ApplicationError } from '../common/errors/application-error.js';
+import { isValidUuid } from '../database/transaction-executors.js';
+import {
+  EstoqueRepository,
+  type BuscaMovimentos,
+  type BuscaSaldos,
+  type EstoqueTransaction,
+  type MovimentoEstoque,
+  type MovimentoEstoquePublico,
+  type ResultadoMovimento,
+  type SaldoEstoque,
+} from './estoque.repository.js';
+import {
+  calcularDisponivelPosterior,
+  classificacaoValida,
+  hashDoComando,
+  normalizarComando,
+  tipoMovimentoValido,
+  type MovimentoEstoqueTipo,
+} from './movimento.js';
+
+function objeto(
+  value: unknown,
+  campos: string[],
+): Record<string, unknown> {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.keys(value).some((campo) => !campos.includes(campo))
+  )
+    throw new ApplicationError('VALIDATION', 'Parâmetros inválidos.');
+  return value as Record<string, unknown>;
+}
+
+function idValido(id: string, campo = 'Identificador'): void {
+  if (typeof id !== 'string' || !isValidUuid(id))
+    throw new ApplicationError('VALIDATION', `${campo} inválido.`);
+}
+
+function inteiro(value: unknown, padrao: number, maximo: number): number {
+  if (value === undefined) return padrao;
+  if (
+    typeof value !== 'string' ||
+    !/^[1-9]\d*$/.test(value) ||
+    !Number.isSafeInteger(Number(value)) ||
+    Number(value) > maximo
+  )
+    throw new ApplicationError('VALIDATION', 'Paginação inválida.');
+  return Number(value);
+}
+
+function escrita(
+  context: TenantAuthorizationContext,
+): asserts context is FilialAuthorizationContext {
+  if (
+    context.scope !== 'FILIAL' ||
+    context.access !== 'READ_WRITE' ||
+    !['ADMINISTRADOR', 'OPERACIONAL'].includes(context.perfil)
+  )
+    throw new ApplicationError(
+      'AUTHORIZATION',
+      'A operação exige acesso de escrita à filial autorizada.',
+    );
+}
+
+function parseBuscaSaldos(input: unknown): BuscaSaldos {
+  const query = objeto(input, [
+    'produtoId',
+    'classificacao',
+    'pagina',
+    'limite',
+  ]);
+  const busca: BuscaSaldos = {
+    pagina: inteiro(query.pagina, 1, 100000),
+    limite: inteiro(query.limite, 20, 100),
+  };
+  if (query.produtoId !== undefined) {
+    if (typeof query.produtoId !== 'string')
+      throw new ApplicationError('VALIDATION', 'Produto inválido.');
+    idValido(query.produtoId, 'Produto');
+    busca.produtoId = query.produtoId;
+  }
+  if (query.classificacao !== undefined)
+    busca.classificacao = classificacaoValida(query.classificacao);
+  return busca;
+}
+
+function parseBuscaMovimentos(input: unknown): BuscaMovimentos {
+  const query = objeto(input, [
+    'produtoId',
+    'tipo',
+    'classificacao',
+    'pagina',
+    'limite',
+  ]);
+  const busca: BuscaMovimentos = {
+    pagina: inteiro(query.pagina, 1, 100000),
+    limite: inteiro(query.limite, 20, 100),
+  };
+  if (query.produtoId !== undefined) {
+    if (typeof query.produtoId !== 'string')
+      throw new ApplicationError('VALIDATION', 'Produto inválido.');
+    idValido(query.produtoId, 'Produto');
+    busca.produtoId = query.produtoId;
+  }
+  if (query.tipo !== undefined)
+    busca.tipo = tipoMovimentoValido(query.tipo);
+  if (query.classificacao !== undefined)
+    busca.classificacao = classificacaoValida(query.classificacao);
+  return busca;
+}
+
+function publico(movimento: MovimentoEstoque): MovimentoEstoquePublico {
+  return {
+    id: movimento.id,
+    empresaId: movimento.empresaId,
+    filialId: movimento.filialId,
+    produtoId: movimento.produtoId,
+    classificacao: movimento.classificacao,
+    tipo: movimento.tipo,
+    sentido: movimento.sentido,
+    quantidade: movimento.quantidade,
+    custoUnitario: movimento.custoUnitario,
+    origem: movimento.origem,
+    destino: movimento.destino,
+    justificativa: movimento.justificativa,
+    observacao: movimento.observacao,
+    operacaoVinculadaId: movimento.operacaoVinculadaId,
+    disponivelAnterior: movimento.disponivelAnterior,
+    disponivelPosterior: movimento.disponivelPosterior,
+    atorUsuarioId: movimento.atorUsuarioId,
+    ocorridoEm: movimento.ocorridoEm,
+    ...(movimento.produto ? { produto: movimento.produto } : {}),
+  };
+}
+
+function saldoDoReplay(movimento: MovimentoEstoque): SaldoEstoque {
+  return {
+    produtoId: movimento.produtoId,
+    classificacao: movimento.classificacao,
+    disponivel: movimento.disponivelPosterior,
+    reservado: 0,
+    emTransito: 0,
+    atualizadoEm: movimento.ocorridoEm,
+  };
+}
+
+const ACOES: Record<MovimentoEstoqueTipo, string> = {
+  ENTRADA: 'REGISTRAR_ENTRADA_ESTOQUE',
+  SAIDA: 'REGISTRAR_SAIDA_ESTOQUE',
+  AJUSTE: 'REGISTRAR_AJUSTE_ESTOQUE',
+};
+
+@Injectable()
+export class EstoqueService {
+  constructor(private readonly estoque: EstoqueRepository) {}
+
+  listarSaldos(context: TenantAuthorizationContext, input: unknown) {
+    const busca = parseBuscaSaldos(input);
+    return this.estoque.transaction(context, (tx) => tx.listarSaldos(busca));
+  }
+
+  consultarSaldo(context: TenantAuthorizationContext, produtoId: string) {
+    idValido(produtoId, 'Produto');
+    return this.estoque.transaction(context, (tx) =>
+      tx.consultarSaldo(produtoId),
+    );
+  }
+
+  listarMovimentos(context: TenantAuthorizationContext, input: unknown) {
+    const busca = parseBuscaMovimentos(input);
+    return this.estoque.transaction(context, (tx) =>
+      tx.listarMovimentos(busca),
+    );
+  }
+
+  /** Reutilizável pela #55 para verificar saldos na transação do chamador. */
+  consultarSaldosNaTransacao(
+    tx: EstoqueTransaction,
+    context: TenantAuthorizationContext,
+    produtoId: string,
+  ) {
+    escrita(context);
+    idValido(produtoId, 'Produto');
+    return tx.consultarSaldo(produtoId);
+  }
+
+  criarMovimento(context: TenantAuthorizationContext, input: unknown) {
+    escrita(context);
+    return this.estoque.transaction(context, (tx) =>
+      this.registrarNaTransacao(tx, context, input),
+    );
+  }
+
+  /** Reutilizável pela integração #55: participante e auditoria na transação do chamador. */
+  async registrarNaTransacao(
+    tx: EstoqueTransaction,
+    context: TenantAuthorizationContext,
+    input: unknown,
+  ): Promise<ResultadoMovimento> {
+    escrita(context);
+    const comando = normalizarComando(input);
+    const hashConteudo = hashDoComando(context.filialId, comando);
+
+    await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+    const existente = await tx.buscarMovimentoPorChave(
+      comando.chaveIdempotencia,
+    );
+    if (existente) {
+      if (
+        existente.hashConteudo !== hashConteudo ||
+        existente.atorUsuarioId !== context.usuarioId
+      )
+        throw new ApplicationError(
+          'CONFLICT',
+          'Chave de idempotência reutilizada com conteúdo incompatível.',
+        );
+      return {
+        movimento: publico(existente),
+        saldo: saldoDoReplay(existente),
+        repetido: true,
+      };
+    }
+
+    await tx.validarProduto(comando.produtoId);
+    const saldo = await tx.garantirSaldoParaAtualizacao(
+      comando.produtoId,
+      comando.classificacao,
+    );
+    const disponivelPosterior = calcularDisponivelPosterior(
+      saldo.disponivel,
+      comando,
+    );
+    if (disponivelPosterior < 0)
+      throw new ApplicationError('CONFLICT', 'Saldo insuficiente.');
+    if (disponivelPosterior > 2_147_483_647)
+      throw new ApplicationError('VALIDATION', 'Quantidade inválida.');
+
+    const saldoAtualizado = await tx.atualizarSaldo(
+      comando.produtoId,
+      comando.classificacao,
+      disponivelPosterior,
+    );
+    const movimento = await tx.registrarMovimento({
+      ...comando,
+      disponivelAnterior: saldo.disponivel,
+      disponivelPosterior,
+      hashConteudo,
+    });
+    await tx.auditoria.append({
+      ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+      acao: ACOES[comando.tipo],
+      entidade: 'MOVIMENTO_ESTOQUE',
+      entidadeId: movimento.id,
+      resultado: 'SUCESSO',
+      escopo: 'OPERACIONAL',
+      empresaId: context.empresaId,
+      filialId: context.filialId,
+      antes: {
+        disponivel: saldo.disponivel,
+        reservado: saldo.reservado,
+        emTransito: saldo.emTransito,
+      },
+      depois: {
+        disponivel: saldoAtualizado.disponivel,
+        reservado: saldoAtualizado.reservado,
+        emTransito: saldoAtualizado.emTransito,
+        produtoId: comando.produtoId,
+        classificacao: comando.classificacao,
+        tipo: comando.tipo,
+        sentido: comando.sentido,
+        quantidade: comando.quantidade,
+        custoUnitario: comando.custoUnitario,
+        origem: comando.origem,
+        destino: comando.destino,
+        operacaoVinculadaId: comando.operacaoVinculadaId,
+      },
+    });
+    return {
+      movimento: publico(movimento),
+      saldo: saldoAtualizado,
+      repetido: false,
+    };
+  }
+}

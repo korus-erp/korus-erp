@@ -21,4 +21,6 @@ export type * from './models/Sessao.js';
 export type * from './models/EventoAutenticacao.js';
 export type * from './models/EventoAuditoria.js';
 export type * from './models/UsuarioFilialHistorico.js';
+export type * from './models/SaldoEstoque.js';
+export type * from './models/MovimentoEstoque.js';
 export type * from './commonInputTypes.js';

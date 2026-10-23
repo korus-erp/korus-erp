@@ -116,3 +116,13 @@ export type EventoAuditoria = Prisma.EventoAuditoriaModel;
  *
  */
 export type UsuarioFilialHistorico = Prisma.UsuarioFilialHistoricoModel;
+/**
+ * Model SaldoEstoque
+ *
+ */
+export type SaldoEstoque = Prisma.SaldoEstoqueModel;
+/**
+ * Model MovimentoEstoque
+ *
+ */
+export type MovimentoEstoque = Prisma.MovimentoEstoqueModel;
