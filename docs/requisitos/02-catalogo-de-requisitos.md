@@ -2,8 +2,9 @@
 
 **Versão:** 1.1
 **Data:** 18/09/2026  
+**Adendo de decisão:** complementação da DC-01 e resolução da P-08 aprovadas pela equipe em 23/10/2026
 **Equipe:** LTD.2026.2-031  
-**Status:** Aprovado pela equipe em 18/09/2026; pendências explícitas sob acompanhamento.
+**Status:** aprovado pela equipe em 18/09/2026; adendo DC-01 aprovado em 23/10/2026; demais pendências explícitas sob acompanhamento.
 
 > **Nota de fidelidade:** os textos individuais dos Domínios 01–09 foram redigidos a partir das decisões consolidadas na conversa, não transcritos literalmente de um catálogo anterior. Os Domínios 10–11 e o adendo transversal seguem as decisões finais. Esta redação não cria novas decisões de negócio. Onde há convenção não decidida, a pendência está explicitada no final.
 
@@ -520,6 +521,31 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **CA-60** — Admin resolve recusa.
 - **CA-61** — Produto destino é independente; Devolução não disponibiliza automaticamente.
 
+#### Adendo controlado DC-01 — unidades físicas e IMEI (23/10/2026)
+
+Esta deliberação complementa, sem substituir ou renumerar, **RF-094**, **RF-103**, **RN-112**, **RN-113**, **RN-125**, **RNF-061**, **RNF-062** e **RNF-077**. Ela resolve a pendência **P-08** no alcance de identidade da unidade física, representação, validação e unicidade de IMEI. Não inclui estados, saldos, movimentações ou execução de transferências.
+
+Convenções aprovadas:
+
+- cada unidade física possui UUID interno globalmente único e estável;
+- uma unidade aceita zero, um ou vários IMEIs;
+- cada IMEI informado é uma string com exatamente 15 dígitos ASCII (`0` a `9`), preservando zeros iniciais;
+- a normalização aplica `trim()` somente aos espaços externos; não remove separadores internos, completa zeros ou corrige dígitos;
+- o dígito verificador é validado pelo algoritmo de Luhn, sem que essa validação comprove autenticidade, propriedade ou situação do aparelho;
+- IMEI é opcional: a propriedade pode ser omitida ou informada como lista vazia `[]`; `null` explícito é rejeitado no contrato HTTP;
+- o IMEI normalizado é único globalmente no PostgreSQL, inclusive entre tenants e sob inserções concorrentes;
+- colisões de IMEI produzem resposta neutra, sem revelar tenant, unidade ou dados do registro existente;
+- transferências futuras devem preservar o UUID e a identidade da unidade física.
+
+| Item preservado | Rastreabilidade da complementação |
+|---|---|
+| RF-094 e RF-103 | A unidade física é registrada individualmente por UUID estável e pode receber zero, um ou vários IMEIs. |
+| RN-112 e RN-113 | A ausência de IMEI é representada por omissão ou `[]`; quando presente, cada valor segue o contrato aprovado. |
+| RN-125 | O UUID preserva a identidade da unidade em transferências futuras. |
+| RNF-061 | IMEI permanece string canônica, com zeros iniciais, e colisões não expõem dados de terceiros. |
+| RNF-062 | A unicidade do IMEI normalizado é global e imposta pelo PostgreSQL também sob concorrência. |
+| RNF-077 | Formato, Luhn, vínculos e persistência atômica devem ser reforçados nas fronteiras e no banco conforme a arquitetura vigente. |
+
 ### Domínio 08 — Vendas e caixa
 
 #### Requisitos funcionais
@@ -981,7 +1007,7 @@ A sequência é dependência técnica, não cronograma aprovado.
 | P-05 | Formalizar estados OS, versões de autorização, peças e custódia | Antes de OS |
 | P-06 | Definir política de senha, validade de convite/reset, rate limit e sessões | Antes de autenticação em produção |
 | P-07 | Formalizar matriz de campos cadastrais editáveis por perfil | Resolvida em 04/10/2026; aplicar antes das APIs cadastrais |
-| P-08 | Definir escopo de unicidade IMEI e identidade de unidade física | Antes de estoque de aparelhos |
+| P-08 | Escopo de unicidade IMEI e identidade de unidade física | Resolvida em 23/10/2026 pela complementação da DC-01; aplicar antes do estoque de aparelhos |
 | P-09 | Conferir associação individual RF → RN/RNF/CA, sem criar requisitos artificiais | Revisão de rastreabilidade com a equipe, antes de considerar a matriz individual completa |
 | P-10 | Conferir redação individual reconstruída dos Domínios 01–09 contra registros aprovados | Revisão editorial com a equipe; registrar eventuais correções em versão posterior |
 
@@ -989,6 +1015,8 @@ A sequência é dependência técnica, não cronograma aprovado.
 
 **Decisão:** Documento 02, versão 1.1, aprovado pela equipe LTD.2026.2-031, incorporando em 04/10/2026 a resolução da P-07 conforme confirmação comunicada nesta conversa.
 
-**Alcance:** aprovação do catálogo consolidado, da matriz normativa de permissões, da matriz de campos cadastrais da seção 4.1 e das correções transversais CT-01 e CT-02. P-07 fica resolvida por esta decisão; as demais pendências permanecem explícitas e serão resolvidas pela equipe nos marcos indicados na seção 7. A aprovação não equivale à validação jurídica da retenção, à definição de convenções técnicas pendentes ou à comprovação de rastreabilidade individual integral.
+**Adendo DC-01:** em 23/10/2026, a equipe aprovou para a Issue #53 as convenções de identidade da unidade física e de representação, normalização, validação, opcionalidade, unicidade e confidencialidade do IMEI registradas neste documento e no Documento 03 vigente.
+
+**Alcance:** aprovação do catálogo consolidado, da matriz normativa de permissões, da matriz de campos cadastrais da seção 4.1 e das correções transversais CT-01 e CT-02. P-07 fica resolvida pela decisão de 04/10/2026. P-08 fica resolvida, no alcance descrito no adendo DC-01, pela deliberação de 23/10/2026. P-01 a P-06, P-09 e P-10 permanecem explícitas e serão resolvidas pela equipe nos marcos indicados na seção 7. A aprovação não equivale à validação jurídica da retenção, à definição das demais convenções pendentes ou à comprovação de rastreabilidade individual integral.
 
 **Controle de mudanças:** preservar esta versão como referência funcional. Registrar decisões sobre pendências e alterações posteriores em revisão versionada, sem sobrescrever silenciosamente requisitos aprovados.

@@ -67,6 +67,16 @@ export type Categoria = Prisma.CategoriaModel;
  */
 export type Produto = Prisma.ProdutoModel;
 /**
+ * Model UnidadeFisica
+ *
+ */
+export type UnidadeFisica = Prisma.UnidadeFisicaModel;
+/**
+ * Model IdentificadorImei
+ *
+ */
+export type IdentificadorImei = Prisma.IdentificadorImeiModel;
+/**
  * Model Usuario
  *
  */

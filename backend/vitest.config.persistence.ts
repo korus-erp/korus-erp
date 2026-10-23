@@ -9,6 +9,7 @@ export default defineConfig({
     fileParallelism: false,
     include: [
       'test/estoque.persistence.e2e-spec.ts',
+      'test/unidades-fisicas.persistence.e2e-spec.ts',
       'test/produtos.persistence.e2e-spec.ts',
       'test/categorias.persistence.e2e-spec.ts',
       'test/administradores.persistence.e2e-spec.ts',
