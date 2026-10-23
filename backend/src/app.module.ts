@@ -11,6 +11,7 @@ import { AuthorizationModule } from './authorization/authorization.module.js';
 import { AdministradoresModule } from './administradores/administradores.module.js';
 import { SuperAdminDashboardModule } from './super-admin-dashboard/super-admin-dashboard.module.js';
 import { CategoriasModule } from './categorias/categorias.module.js';
+import { ProdutosModule } from './produtos/produtos.module.js';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { CategoriasModule } from './categorias/categorias.module.js';
     AdministradoresModule,
     SuperAdminDashboardModule,
     CategoriasModule,
+    ProdutosModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

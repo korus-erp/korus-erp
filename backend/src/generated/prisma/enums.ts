@@ -39,3 +39,11 @@ export const AtorAuditoriaTipo = {
 
 export type AtorAuditoriaTipo =
   (typeof AtorAuditoriaTipo)[keyof typeof AtorAuditoriaTipo];
+
+export const ProdutoCondicao = {
+  NOVO: 'NOVO',
+  SEMINOVO: 'SEMINOVO',
+} as const;
+
+export type ProdutoCondicao =
+  (typeof ProdutoCondicao)[keyof typeof ProdutoCondicao];

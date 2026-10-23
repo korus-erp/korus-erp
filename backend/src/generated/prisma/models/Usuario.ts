@@ -717,10 +717,6 @@ export type EnumUsuarioEstadoFieldUpdateOperationsInput = {
   set?: $Enums.UsuarioEstado;
 };
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null;
-};
-
 export type UsuarioCreateNestedOneWithoutConviteAdministradorInput = {
   create?: Prisma.XOR<
     Prisma.UsuarioCreateWithoutConviteAdministradorInput,
