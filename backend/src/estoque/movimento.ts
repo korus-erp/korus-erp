@@ -55,7 +55,7 @@ function objeto(
 function uuid(value: unknown, campo: string): string {
   if (typeof value !== 'string' || !isValidUuid(value))
     throw new ApplicationError('VALIDATION', `${campo} inválido.`);
-  return value;
+  return value.toLowerCase();
 }
 
 function texto(
@@ -199,7 +199,7 @@ export function hashDoComando(
   return createHash('sha256')
     .update(
       JSON.stringify({
-        filialId,
+        filialId: uuid(filialId, 'Filial'),
         tipo: comando.tipo,
         sentido: comando.sentido,
         produtoId: comando.produtoId,

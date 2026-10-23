@@ -52,7 +52,10 @@ Regras de validação:
   `precoCusto` do produto.
 - Textos: `origem`/`destino` até 200 caracteres; `justificativa` até 500;
   `observacao` até 1000. Quando informados, precisam ser não vazios.
-- `chaveIdempotencia`: UUID obrigatório.
+- `chaveIdempotencia`: UUID obrigatório. Todos os UUIDs do comando são
+  canonicalizados em minúsculas antes do hash, dos locks, das consultas e da
+  persistência; representações equivalentes com casing diferente têm a mesma
+  identidade.
 - Campos desconhecidos são rejeitados.
 
 ## Idempotência
@@ -114,6 +117,11 @@ idempotente → produto → saldo → movimento. A S3-05 pode criar as unidades
 depois do participante de estoque, na mesma transação; se precisar criá-las
 antes, deve adquirir a chave idempotente e o produto antes para não inverter a
 ordem de bloqueios.
+
+Quando o participante retornar `repetido: true`, a composição deve reutilizar
+os efeitos da execução original e não pode criar novas unidades físicas, IMEIs,
+auditorias ou qualquer outro efeito complementar. A chave de idempotência deve
+governar a operação composta inteira.
 
 `EstoqueService.consultarSaldosNaTransacao(tx, context, produtoId)` está
 disponível pela porta `consultarSaldo` para verificações de exclusão lógica de

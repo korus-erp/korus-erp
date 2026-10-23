@@ -6,10 +6,10 @@ import {
   normalizarComando,
 } from './movimento.js';
 
-const PRODUTO = '11111111-1111-4111-8111-111111111111';
-const CHAVE = '22222222-2222-4222-8222-222222222222';
-const OPERACAO = '33333333-3333-4333-8333-333333333333';
-const FILIAL = '44444444-4444-4444-8444-444444444444';
+const PRODUTO = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const CHAVE = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const OPERACAO = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const FILIAL = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 function entrada(extra: Record<string, unknown> = {}) {
   return {
@@ -37,6 +37,22 @@ describe('normalizarComando', () => {
       justificativa: null,
       observacao: null,
       operacaoVinculadaId: null,
+    });
+  });
+
+  it('canonicaliza todos os UUIDs do comando em minúsculas', () => {
+    const comando = normalizarComando(
+      entrada({
+        produtoId: PRODUTO.toUpperCase(),
+        chaveIdempotencia: CHAVE.toUpperCase(),
+        operacaoVinculadaId: OPERACAO.toUpperCase(),
+      }),
+    );
+
+    expect(comando).toMatchObject({
+      produtoId: PRODUTO,
+      chaveIdempotencia: CHAVE,
+      operacaoVinculadaId: OPERACAO,
     });
   });
 
@@ -179,13 +195,32 @@ describe('hashDoComando', () => {
     expect(primeiro).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it('é estável para UUIDs equivalentes com casing diferente', () => {
+    const primeiro = hashDoComando(
+      FILIAL,
+      normalizarComando(entrada({ operacaoVinculadaId: OPERACAO })),
+    );
+    const segundo = hashDoComando(
+      FILIAL.toUpperCase(),
+      normalizarComando(
+        entrada({
+          produtoId: PRODUTO.toUpperCase(),
+          chaveIdempotencia: CHAVE.toUpperCase(),
+          operacaoVinculadaId: OPERACAO.toUpperCase(),
+        }),
+      ),
+    );
+
+    expect(segundo).toBe(primeiro);
+  });
+
   it('muda quando o conteúdo ou a filial muda', () => {
     const base = normalizarComando(entrada());
     expect(hashDoComando(FILIAL, base)).not.toBe(
       hashDoComando(FILIAL, { ...base, quantidade: 4 }),
     );
     expect(hashDoComando(FILIAL, base)).not.toBe(
-      hashDoComando('55555555-5555-4555-8555-555555555555', base),
+      hashDoComando('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', base),
     );
   });
 });

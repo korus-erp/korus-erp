@@ -55,7 +55,7 @@ describe('estoque HTTP/PostgreSQL', () => {
 
   beforeEach(async () => {
     await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
-      public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+      public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -475,8 +475,9 @@ describe('estoque HTTP/PostgreSQL', () => {
     const outroAdmin = await session('ADMINISTRADOR', a.empresa.id);
     const p = await produto(a);
     const base = url(a.empresa.id, a.filiais[0].id);
+    const operacaoVinculadaId = randomUUID();
     const payload = {
-      ...entrada(p.id, { quantidade: 4 }),
+      ...entrada(p.id, { quantidade: 4, operacaoVinculadaId }),
     };
 
     const first = await post(admin.headers, `${base}/movimentos`, payload);
@@ -487,11 +488,20 @@ describe('estoque HTTP/PostgreSQL', () => {
       saldo: { disponivel: 4 },
     });
 
-    const replay = await post(admin.headers, `${base}/movimentos`, payload);
+    const replay = await post(admin.headers, `${base}/movimentos`, {
+      ...payload,
+      produtoId: p.id.toUpperCase(),
+      operacaoVinculadaId: operacaoVinculadaId.toUpperCase(),
+      chaveIdempotencia: payload.chaveIdempotencia.toUpperCase(),
+    });
     expect(replay.statusCode).toBe(201);
     expect(replay.json()).toMatchObject({
       repetido: true,
-      movimento: { id: movementId },
+      movimento: {
+        id: movementId,
+        produtoId: p.id,
+        operacaoVinculadaId,
+      },
       saldo: { disponivel: 4 },
     });
 
@@ -584,11 +594,17 @@ describe('estoque HTTP/PostgreSQL', () => {
     const admin = await session('ADMINISTRADOR', a.empresa.id);
     const p = await produto(a);
     const base = url(a.empresa.id, a.filiais[0].id);
-    const payload = entrada(p.id, { quantidade: 7 });
+    const operacaoVinculadaId = randomUUID();
+    const payload = entrada(p.id, { quantidade: 7, operacaoVinculadaId });
 
     const responses = await Promise.all([
       post(admin.headers, `${base}/movimentos`, payload),
-      post(admin.headers, `${base}/movimentos`, payload),
+      post(admin.headers, `${base}/movimentos`, {
+        ...payload,
+        produtoId: p.id.toUpperCase(),
+        operacaoVinculadaId: operacaoVinculadaId.toUpperCase(),
+        chaveIdempotencia: payload.chaveIdempotencia.toUpperCase(),
+      }),
     ]);
     expect(responses.map((item) => item.statusCode)).toEqual([201, 201]);
     const bodies = responses.map((item) => item.json());
@@ -605,6 +621,27 @@ describe('estoque HTTP/PostgreSQL', () => {
         where: { produtoId: p.id, classificacao: 'PROPRIO_LOJA' },
       }))?.quantidadeDisponivel,
     ).toBe(7);
+  });
+
+  it('serializa duas primeiras entradas simultâneas no mesmo saldo', async () => {
+    const a = await tenant();
+    const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const p = await produto(a);
+    const base = url(a.empresa.id, a.filiais[0].id);
+
+    const responses = await Promise.all([
+      post(admin.headers, `${base}/movimentos`, entrada(p.id, { quantidade: 2 })),
+      post(admin.headers, `${base}/movimentos`, entrada(p.id, { quantidade: 3 })),
+    ]);
+
+    expect(responses.map((item) => item.statusCode)).toEqual([201, 201]);
+    expect(await database.movimentoEstoque.count()).toBe(2);
+    expect(await database.eventoAuditoria.count()).toBe(2);
+    expect(
+      (await database.saldoEstoque.findFirst({
+        where: { produtoId: p.id, classificacao: 'PROPRIO_LOJA' },
+      }))?.quantidadeDisponivel,
+    ).toBe(5);
   });
 
   it('reverte saldo, movimento e chave quando a auditoria falha, permitindo retry', async () => {
