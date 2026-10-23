@@ -1,31 +1,39 @@
 @import "tailwindcss";
 
 :root {
-  --brand-primary: #2563eb;
-  --brand-primary-strong: #1d4ed8;
+  --korus-green-500: #42d674;
+  --korus-green-300: #80ef80;
+  --korus-green-200: #badba2;
+  --korus-lime-200: #e3f0a3;
+  --brand-primary: var(--korus-green-500);
+  --brand-primary-strong: color-mix(in srgb, var(--brand-primary) 70%, var(--ink));
+  --brand-primary-foreground: var(--ink);
   --brand-secondary: #0f172a;
   --brand-success: #15803d;
   --brand-warning: #b45309;
   --brand-danger: #dc2626;
+  --brand-danger-foreground: #ffffff;
   --brand-font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
   --brand-radius-card: 1rem;
   --brand-radius-control: 0.75rem;
-  --app-bg: #f5f7fb;
+  --app-bg: #fafafa;
   --surface: #ffffff;
-  --subtle: #f8fafc;
-  --ink: #172033;
-  --muted: #657084;
-  --line: #e5e9f0;
-  --primary-soft: #dbeafe;
+  --subtle: #f5f5f5;
+  --ink: #18181b;
+  --muted: #6f6f78;
+  --line: #e8e8eb;
+  --primary-soft: var(--korus-green-200);
+  --accent: var(--korus-green-300);
+  --highlight: var(--korus-lime-200);
   --success-soft: #dcfce7;
   --warning-soft: #fef3c7;
   --danger-soft: #fee2e2;
-  --sidebar: #101a32;
-  --sidebar-ink: #f8fafc;
-  --sidebar-muted: #9da9bf;
-  --sidebar-line: #24304a;
-  --sidebar-hover: #1a2744;
-  --overlay: rgb(15 23 42 / 0.58);
+  --sidebar: #ffffff;
+  --sidebar-ink: #18181b;
+  --sidebar-muted: var(--muted);
+  --sidebar-line: #ececef;
+  --sidebar-hover: #f2f2f3;
+  --overlay: rgb(24 24 27 / 0.32);
 }
 
 @theme inline {
@@ -37,13 +45,17 @@
   --color-line: var(--line);
   --color-primary: var(--brand-primary);
   --color-primary-strong: var(--brand-primary-strong);
+  --color-primary-foreground: var(--brand-primary-foreground);
   --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
+  --color-highlight: var(--highlight);
   --color-secondary: var(--brand-secondary);
   --color-success: var(--brand-success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--brand-warning);
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--brand-danger);
+  --color-danger-foreground: var(--brand-danger-foreground);
   --color-danger-soft: var(--danger-soft);
   --color-sidebar: var(--sidebar);
   --color-sidebar-ink: var(--sidebar-ink);
@@ -54,8 +66,8 @@
   --font-sans: var(--brand-font-sans);
   --radius-card: var(--brand-radius-card);
   --radius-control: var(--brand-radius-control);
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.03), 0 8px 24px rgb(15 23 42 / 0.04);
-  --shadow-logo: 0 8px 24px rgb(37 99 235 / 0.3);
+  --shadow-card: 0 1px 2px rgb(24 24 27 / 0.025);
+  --shadow-logo: 0 1px 2px rgb(24 24 27 / 0.08);
 }
 
 * {
@@ -82,7 +94,7 @@ a {
 button:focus-visible,
 select:focus-visible,
 a:focus-visible {
-  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--brand-primary-strong);
 }
 
 .sidebar-item {
@@ -95,75 +107,32 @@ a:focus-visible {
   padding: 0.625rem 0.75rem;
   color: var(--sidebar-muted);
   font-size: 0.875rem;
-  font-weight: 600;
-  transition: background-color 150ms ease, color 150ms ease;
+  white-space: nowrap;
+  font-weight: 500;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-.sidebar-item:not(:disabled):hover {
+a.sidebar-item:hover {
   background: var(--sidebar-hover);
   color: var(--sidebar-ink);
 }
 
-.sidebar-item-active {
-  background: color-mix(in srgb, var(--brand-primary) 20%, transparent);
-  color: #ffffff;
-}
-
-.sidebar-item-active::before {
-  position: absolute;
-  left: 0;
-  height: 1.5rem;
-  width: 0.1875rem;
-  border-radius: 0 1rem 1rem 0;
-  background: var(--brand-primary);
-  content: "";
-}
-
-.button-primary,
-.button-secondary,
-.icon-button {
-  display: inline-flex;
-  align-items: center;
+.sidebar-item-collapsed {
   justify-content: center;
-  gap: 0.5rem;
-  border-radius: var(--brand-radius-control);
-  font-size: 0.875rem;
-  font-weight: 700;
-  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+  gap: 0;
+  padding-inline: 0.625rem;
 }
 
-.button-primary {
-  min-height: 2.5rem;
-  background: var(--brand-primary);
-  padding: 0.625rem 1rem;
-  color: #ffffff;
+.sidebar-item-active {
+  background: var(--primary-soft);
+  color: var(--sidebar-ink);
+  font-weight: 650;
+  box-shadow: inset 3px 0 0 var(--brand-primary-strong);
 }
 
-.button-primary:hover {
-  background: var(--brand-primary-strong);
-}
-
-.button-secondary {
-  min-height: 2.75rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 0.625rem 0.875rem;
-  color: var(--ink);
-}
-
-.button-secondary:disabled {
-  cursor: not-allowed;
-  background: var(--subtle);
-  color: var(--muted);
-  opacity: 0.72;
-}
-
-.icon-button {
-  height: 2.5rem;
-  width: 2.5rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
+a.sidebar-item.sidebar-item-active:hover {
+  background: var(--primary-soft);
+  color: var(--sidebar-ink);
 }
 
 .select-control {

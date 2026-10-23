@@ -1,0 +1,267 @@
+# Korus — Documento 03: Arquitetura Técnica
+
+**Versão:** 1.4 — arquitetura do MVP aprovada
+**Data de confirmação:** 21/09/2026  
+**Data de revisão normativa:** 04/10/2026
+**Adendo DC-01:** aprovado pela equipe em 23/10/2026, referente à Issue #53
+**Equipe:** LTD.2026.2-031  
+**Status:** arquitetura aprovada pela equipe; DC-01 complementada; demais pendências controladas
+
+> Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementar ou modificar o repositório, nem encerra as pendências controladas. A versão 1.4 substitui a 1.3 como referência arquitetural, preservando o Documento 02 como fonte funcional.
+
+## 1. Objetivo, fontes e precedência
+
+Definir componentes, limites dos módulos, segurança, persistência, consistência, implantação e critérios de verificação para o Korus, SaaS multi-tenant de gestão de lojas de celulares, acessórios e assistência técnica.
+
+- **Documento 01 — Visão e Escopo:** define o produto e o limite do MVP.
+- **Documento 02 — Catálogo de Requisitos, versão 1.1, com P-07 resolvida em 04/10/2026:** fonte normativa de RF, RN, RNF e CA. Suas pendências P-01 a P-10 permanecem sob acompanhamento, exceto P-07.
+- **Documento 03:** define meios técnicos, sem alterar decisões funcionais. Documentos históricos de Super Admin não prevalecem sobre o Documento 02.
+- **`AGENTS.md` e estrutura real do repositório:** serão inspecionados antes da implementação, sem presumir seu conteúdo atual.
+
+Divergências entre arquitetura e requisitos deverão ser registradas e deliberadas; não serão corrigidas silenciosamente por código.
+
+## 2. Escopo preservado
+
+O MVP contempla os 11 domínios do Documento 02: multi-tenancy, autenticação, Super Admin, empresas/filiais, white-label, produtos/categorias, estoque/transferências, vendas/caixa, ordens de serviço, auditoria e assinaturas SaaS administrativas.
+
+Permanecem fora do MVP: acesso do Super Admin a dados operacionais e a registros individuais de filiais; emissão fiscal; integração bancária, boletos e registro de pagamentos de assinaturas; inadimplência e bloqueio financeiro automático; cálculo de lucro, margem e comissão; geração/impressão de códigos de barras; compras de fornecedores; autenticação forte de cliente por link de OS. RF-193 e RF-194 continuam reservados/cancelados. Não serão criados perfis além de Super Admin, administrador da empresa e operacional.
+
+Enxugar este documento não reduz os fluxos obrigatórios do Documento 02: especificações de estados serão produzidas antes dos módulos correspondentes. A matriz de campos cadastrais editáveis por perfil foi formalizada no Documento 02, seção 4.1, pela decisão da Sprint 02.
+
+## 3. Decisões arquiteturais aprovadas
+
+| ID | Decisão | Estado |
+|---|---|---|
+| DA-01 | Backend como monólito modular NestJS com adaptador HTTP Fastify | Aprovada; Fastify confirmado em 21/09/2026 |
+| DA-02 | PostgreSQL compartilhado para Super Admin e sistema, com `empresa_id` e Row-Level Security (RLS) para dados de tenant | Aprovada e reconfirmada em 21/09/2026 |
+| DA-03 | Sessões opacas persistidas no PostgreSQL | Aprovada |
+| DA-04 | Prisma e migrações versionadas | Aprovada |
+
+Frontend: Next.js, React e TypeScript, preservando a organização por funcionalidades existente, após inspeção. O backend NestJS utilizará o adaptador `@nestjs/platform-fastify` e o servidor HTTP Fastify, em vez do adaptador Express. Integrações HTTP, plugins, uploads, cookies e testes deverão ser compatíveis com Fastify. PostgreSQL 18 e Docker são referências de arquitetura; a compatibilidade técnica foi verificada na inspeção DC-09. A prova de integração real permanece condicionada às etapas próprias de persistência. Não exigir microserviços, Kubernetes ou mensageria externa no MVP.
+
+## 4. Componentes e organização
+
+```text
+Navegador / página pública limitada de autorização de OS
+                       |
+                     HTTPS
+                       |
+              Frontend Next.js
+                       |
+                   API HTTP
+                       |
+       Backend NestJS modular + Fastify
+                       |
+                Prisma / SQL
+                       |
+          PostgreSQL compartilhado
+          (restrições, RLS, sessões)
+
+Integrações do backend: e-mail e armazenamento controlado de arquivos.
+```
+
+O frontend apresenta dados, formulários e estados de interface; não acessa o banco nem decide autorizações, saldos ou conclusões de operações. O backend valida entrada, identidade, permissão, estado e regras de negócio. O banco reforça integridade e isolamento.
+
+**Organização lógica proposta, não necessariamente existente:**
+
+```text
+frontend/src/{app,features,components,lib}
+backend/src/modules/{tenancy,auth,super-admin,companies,white-label,catalog,inventory,sales,service-orders,audit,subscriptions}
+backend/src/{common,infrastructure}
+backend/prisma/{schema.prisma,migrations}
+backend/test
+docs/{requisitos,arquitetura}
+```
+
+A estrutura real será preservada até inspeção e autorização para mudanças. O bootstrap da API deverá utilizar `FastifyAdapter`; nenhuma biblioteca ou middleware exclusivo de Express será pressuposto. Cada módulo expõe casos de uso/contratos internos; controllers tratam HTTP, serviços de aplicação coordenam transações, regras de domínio validam transições e componentes de persistência encapsulam consultas. Evitar dependências circulares e abstrações vazias. Vendas e OS não alteram estoque contornando seu módulo; auditoria é transversal. Comunicação entre módulos do monólito não exige HTTP interno.
+
+### 4.1. Programação Orientada a Objetos no backend
+
+O backend deverá aplicar Programação Orientada a Objetos (POO) no monólito modular NestJS, sem alterar as decisões arquiteturais aprovadas. Essa diretriz orienta a implementação e coexiste com o desenvolvimento orientado por especificações (SDD), que organiza o processo de definição e validação do produto.
+
+- Classes deverão ter responsabilidades bem definidas e dependências explícitas.
+- Estado e comportamento deverão ser encapsulados quando isso proteger invariantes ou representar conceitos do domínio; não criar objetos ou camadas sem necessidade concreta.
+- Controllers deverão limitar-se ao transporte HTTP e à delegação. Regras de negócio permanecerão em serviços de aplicação e componentes de domínio, enquanto o acesso a dados será encapsulado por componentes de persistência.
+- Dependências deverão ser fornecidas pela injeção de dependências do NestJS, evitando instanciação direta de colaboradores dentro das classes consumidoras.
+- Interfaces e contratos deverão existir quando houver uma fronteira real, necessidade de substituição ou desacoplamento verificável, sem abstrações preventivas vazias.
+- Composição será preferida a hierarquias de herança artificiais.
+- Componentes deverão permitir testes isolados de regras e testes de integração das fronteiras técnicas.
+
+Essas orientações preservam NestJS com Fastify, PostgreSQL compartilhado com RLS, Prisma, sessões opacas e auditoria transacional. Elas não exigem novos frameworks, padrões arquiteturais adicionais ou camadas além das justificadas por cada caso de uso.
+
+## 5. Isolamento, perfis e filiais
+
+A empresa é o tenant; a filial é seu recorte operacional. Entidades operacionais incluem `empresa_id` e, quando aplicável, `filial_id`. Chaves estrangeiras, restrições e índices devem impedir relações cruzadas entre empresas. O `empresa_id` autoritativo provém de identidade/contexto validado, não de parâmetro arbitrário do cliente.
+
+**RLS:** cada consulta protegida deve ocorrer com contexto de tenant estabelecido na mesma transação/conexão, por exemplo via variável transacional do PostgreSQL. Consultas sem contexto válido falham de modo seguro. Não usar variável de sessão persistente que possa vazar entre requisições pelo pool. Um middleware HTTP isolado não comprova contextualização das consultas Prisma; o acesso deve ser encapsulado e testado, inclusive para SQL explícito.
+
+Credenciais de aplicação, migração e administração são distintas. A aplicação não será superusuária, proprietária com contorno indevido ou portadora de `BYPASSRLS`. Políticas e `FORCE ROW LEVEL SECURITY`, quando aplicáveis, serão verificadas com credenciais reais do runtime. RLS complementa, mas não substitui, autorização por perfil, filial, estado e atribuição.
+
+- **Super Admin:** apenas APIs administrativas permitidas; acesso a contagem agregada de filiais, não a seus registros individuais ou dados operacionais. Não usar conexão privilegiada genérica para contornar o limite.
+- **Administrador:** operações da própria empresa; escrita na filial ativa selecionada; contexto “todas as filiais” exclusivamente de leitura e limitado às filiais ativas.
+- **Operacional:** vinculado a uma única filial, com acesso limitado a ela; atribuição de técnico é condição de execução, não quarto perfil.
+- **Filial inativa:** sem acesso ordinário. Exceção restrita: somente administrador da própria empresa pode confirmar ou recusar transferência preexistente enviada antes da inativação, por caso de uso específico, sem acesso geral à filial. Confirmação credita uma vez; recusa mantém trânsito; ambas são atômicas, idempotentes e auditadas, sem reativação implícita.
+
+A criação da empresa e da primeira filial é atômica; deve sempre existir pelo menos uma filial ativa. Inativação, bloqueios e transferência de operacional revogam sessões pertinentes. Operações concorrentes devem preservar essas invariantes.
+
+### 5.1. Campos cadastrais e invariantes de edição
+
+A Empresa possui identidade cadastral própria, persistida por `razaoSocial`, `nomeFantasia`, `cnpj` da matriz e `status`. O Super Admin cria e administra esses campos; o Administrador da Empresa somente os visualiza. `id`, `createdAt` e `updatedAt` são técnicos e não são livremente editáveis.
+
+Cada Filial mantém seu próprio `cnpj` e possui `nome`, `endereco`, `contato` e `ativa`, além de `id`, `empresaId`, `createdAt` e `updatedAt`. Durante o onboarding, o Super Admin manipula os dados da primeira Filial; após o onboarding, não administra Filiais individualmente. O Administrador da Empresa administra os dados da própria empresa, inclusive o CNPJ de Filial, respeitando a raiz da Empresa.
+
+No onboarding, Empresa e primeira Filial são criadas na mesma transação. A primeira Filial pode compartilhar exatamente o CNPJ da Empresa, mas apenas uma Filial pode fazê-lo; as demais Filiais utilizam CNPJ próprio da mesma raiz da Empresa. A regra de raiz também se aplica a alterações: o Administrador não altera o CNPJ da Empresa, e Filiais com CNPJ próprio não podem ser alteradas para outra raiz. Se existirem Filiais com CNPJ próprio, a Empresa não pode mudar para outra raiz. A criação ou alteração conjunta da Empresa e da unidade-matriz que compartilha seu CNPJ deve ser atômica. A validação ocorre no backend; o detalhamento funcional permanece no Documento 02, seção 4.1.
+
+## 6. Autenticação e segurança
+
+E-mail globalmente único; login por e-mail e senha, com identificação prévia da empresa sem enumeração de contas. Senhas armazenadas com hash apropriado, jamais em texto puro. Sessões utilizam tokens opacos aleatórios enviados por cookie protegido em HTTPS; somente hash do token é persistido. Validar sessão, conta, empresa, perfil e filial no backend.
+
+Uma única sessão válida por usuário. Novo login revoga a anterior em operação serializada; logout e eventos de bloqueio, transferência do operacional e inativação de sua filial revogam sessões. Reativação não restaura sessões antigas. Expiração por **15 minutos de inatividade**, controlada no backend e segura sob concorrência.
+
+Convites e redefinições usam tokens aleatórios, armazenados por hash, com expiração e uso único. Aplicar proteção contra enumeração, limitação de tentativas, validação de entrada, proteção CSRF adequada ao uso de cookies, CORS restritivo, limites de upload e exclusão de segredos de logs e auditoria. Parâmetros concretos ainda não aprovados seguem DC-07/P-06: detalhar antes dos fluxos afetados e revisar antes da produção.
+
+A página pública de autorização de OS usa token limitado e expirável; abertura do link não é consentimento, nem autenticação forte, nem acesso ao sistema. A decisão explícita precisa referenciar a versão vigente da proposta.
+
+## 7. Persistência, transações e concorrência
+
+Prisma é a interface principal; SQL parametrizado pode implementar RLS, restrições, bloqueios e operações críticas não expressas adequadamente pelo ORM. Não disponibilizar cliente Prisma irrestrito aos módulos operacionais. Migrações são versionadas, revisadas e testadas em PostgreSQL descartável; não alterar migração aplicada nem sincronizar destrutivamente em produção. Separar credenciais de migração e aplicação.
+
+Alteração de negócio e auditoria correspondente devem ser gravadas na mesma transação. Usar bloqueios, atualizações condicionais, restrições e ordem consistente de acesso para evitar saldos negativos, duplicidades e perda de atualização. Repetições de comandos críticos devem ser idempotentes; reutilização de identificador com conteúdo incompatível será rejeitada. Erros concorrentes recuperáveis poderão ser repetidos de forma limitada quando seguro.
+
+Transações obrigatórias incluem: empresa + primeira filial; proteção da última filial ativa; transferência de operacional + revogação; estoque e movimentos; envio/recebimento de transferência; reserva/conclusão/cancelamento de venda; pagamento e caixa; peças de OS; mudanças comerciais e auditoria.
+
+Processos automáticos, como expiração de reservas e fechamento de ciclos, precisam de escopo técnico restrito, execução recuperável e proteção contra concorrência. A expiração é verificada também na transação de conclusão da venda, mesmo se o processo periódico atrasar.
+
+## 8. Garantias arquiteturais dos domínios
+
+| Domínio | Garantia obrigatória |
+|---|---|
+| Empresas/filiais | Primeira filial criada atomicamente; última ativa protegida; autorização por empresa e filial. |
+| White-label | Configuração por empresa; somente Super Admin edita/publica; rascunho e publicação atômica; aplicação às interfaces previstas no Documento 02. |
+| Catálogo | Categorias por empresa; produtos e preços independentes por filial; regras de exclusão e unidades físicas preservadas. |
+| Estoque/transferências | Disponível, reservado e trânsito distintos; estoque não negativo; transferência apenas na mesma empresa; recebimento integral, sem duplicidade; recusa exige retorno físico ou redirecionamento permitido. |
+| Vendas/caixa | Reserva persistida com expiração no backend; conclusão baixa uma vez; cancelamento libera uma vez; aprovação de desconto vinculada aos valores; pagamentos manuais/mistos; devolução parcial/integral com avaliação antes de repor. |
+| OS | Custódia separada de estoque próprio; autorização explícita e vinculada à versão antes da execução; mudanças materiais exigem nova autorização; técnico atribuído; peças baixadas somente no uso; pagamentos associados aos caixas abertos correspondentes. |
+| Auditoria | Alterações persistidas auditadas atomicamente; correção por novo evento; segregação comercial e proteção de segredos. |
+| Assinaturas | Planos e condições versionados; valores decimais exatos; usuários registrados inclusive bloqueados/desativados no fechamento; valores contratados, não recebidos; sem cobrança SaaS. |
+
+As máquinas de estados de vendas e OS e a correspondência/deduplicação de produtos serão especificadas antes de implementar os módulos correspondentes, conforme P-03 a P-05. A matriz de campos cadastrais de Empresa e Filial está formalizada no Documento 02, seção 4.1. Não considerar aprovadas as tabelas propostas na versão 1.1 sem deliberação específica.
+
+### 8.1. DC-01 — IMEI e unidade física: aprovada e complementada em 23/10/2026
+
+Cada unidade física tem ID interno globalmente único e pode possuir vários identificadores IMEI. Cada IMEI normalizado, quando informado, será único globalmente e não poderá pertencer a duas unidades distintas. IMEI permanece opcional quando aplicável. Transferências preservam identidade e histórico da unidade. A modelagem deverá separar unidade e identificadores, validar normalização e impedir duplicidade por restrição de banco antes do estoque de aparelhos. A decisão de unicidade está aprovada; detalhes de schema e testes são execução técnica.
+
+A complementação aprovada pela equipe em 23/10/2026 para a Issue #53 define as seguintes convenções:
+
+- a unidade física usa UUID interno globalmente único e estável e admite zero, um ou vários IMEIs;
+- IMEI é armazenado como string de exatamente 15 dígitos ASCII (`0` a `9`), preservando zeros iniciais;
+- a aplicação normaliza com `trim()` somente nos espaços externos e valida o dígito verificador por Luhn; separadores internos, preenchimento de zeros e correção de dígitos não integram a normalização;
+- a ausência é representada no contrato HTTP pela omissão do campo ou por `[]`; `null` explícito é rejeitado;
+- o PostgreSQL aceita a representação canônica, reforça formato e Luhn e impõe unicidade global do IMEI normalizado, inclusive entre tenants e sob concorrência;
+- colisões retornam erro neutro, sem revelar o tenant, a unidade ou o IMEI já persistido;
+- o isolamento por RLS, os vínculos de empresa, filial e produto e a auditoria usam a mesma transação e conexão da escrita;
+- integrações futuras de transferência preservam o UUID, os IMEIs e o histórico da unidade.
+
+Luhn verifica somente a consistência do dígito verificador; não comprova autenticidade, propriedade ou situação do aparelho. Esta complementação resolve a P-08 no alcance acima e não antecipa estados, saldos, movimentações ou transferências.
+
+### 8.2. DC-03 — valores e vencimentos: aprovada
+
+Valores monetários usam decimal exato, sem ponto flutuante binário. A convenção aprovada é arredondamento decimal `HALF_UP` para duas casas nos pontos definidos pelo cálculo. Se o dia contratado de vencimento não existir no mês, usar o último dia do mês sem alterar permanentemente o dia de referência. **DC-02 permanece aberta:** a fórmula do primeiro ciclo proporcional, inclusão de datas, ordem de descontos e momento do arredondamento dependem de definição comercial antes de implementar esse cálculo. Não presumir fórmula por dias corridos como aprovada.
+
+## 9. Auditoria e segregação de dados
+
+Eventos de auditoria incluem identificador, ator, data/hora, ação, entidade, resultado, contexto de empresa/filial quando aplicável e alterações relevantes com redação de segredos. Eventos não serão editáveis pelas APIs de negócio; correções geram novos eventos. Eventos de tentativas rejeitadas que não produzam alteração podem usar fluxo de segurança separado, sem registrar credenciais e sem alegar que foram persistidos em transação revertida.
+
+**Eventos comerciais de assinaturas são exclusivos do Super Admin**: não aparecem para administradores ou operacionais em listagens, detalhes, filtros, buscas, contagens, agregações ou APIs. A restrição é aplicada no servidor antes de paginação e contagem. Super Admin acessa somente auditoria administrativa/comercial permitida, não a auditoria operacional de tenants. Não há exportação de auditoria no MVP.
+
+Retenção definitiva está pendente de validação jurídica e de privacidade (DC-08/P-01) antes da produção; o documento não declara retenção indefinida juridicamente aprovada.
+
+## 10. APIs, arquivos e integrações
+
+API HTTP NestJS sobre Fastify, com contratos documentados, DTOs validados, erros padronizados, paginação após autorização e identificação de requisições. Cookies, proteção CSRF, CORS, limites de requisição, uploads e plugins deverão ser configurados com soluções compatíveis com o adaptador Fastify. Contratos tipados/OpenAPI são recomendação técnica, não nova funcionalidade. Chaves de idempotência ou identidades persistidas protegem comandos críticos.
+
+Armazenamento de imagens, logos e anexos deve validar conteúdo, tipo e tamanho. Arquivos privados de OS exigem autorização própria: RLS protege linhas, não objetos em armazenamento externo. O provedor será definido na implantação. E-mail atende convites e recuperação; intenções de envio associadas a transações deverão ser recuperáveis, sem declarar envio bem-sucedido antes da confirmação do provedor.
+
+## 11. Ambientes, operação e observabilidade
+
+Desenvolvimento reproduzível com Docker Compose, backend NestJS/Fastify e PostgreSQL 18; separar desenvolvimento, testes e produção, credenciais e dados. Produção exige HTTPS, segredos fora do repositório, persistência, backups e restauração testada. Hospedagem e armazenamento serão definidos segundo recursos disponíveis; não exigir Kubernetes.
+
+Logs técnicos estruturados devem conter correlação de requisição, operação e resultado, sem senhas/tokens ou dados pessoais desnecessários. Monitorar disponibilidade, erros, latência, banco, processos periódicos e envios de e-mail. Métricas de infraestrutura não criam novos indicadores comerciais do Super Admin.
+
+## 12. Verificações de qualidade
+
+Testes unitários para regras, integração com PostgreSQL descartável e migrações reais, contratos HTTP executados sobre NestJS/Fastify, fluxos críticos, isolamento e concorrência. Validar cookies, CSRF, CORS, limites e uploads no adaptador HTTP escolhido. Mocks do frontend não comprovam integração concluída.
+
+**Mínimo verificável:**
+
+1. Tenant A não lê ou modifica tenant B; consulta sem contexto RLS falha; runtime não contorna políticas.
+2. Super Admin não obtém dados operacionais nem filiais individuais; auditoria comercial não vaza por contagem ou filtro.
+3. Logins concorrentes preservam uma sessão; revogações e inatividade funcionam no backend.
+4. Empresa nasce com primeira filial; inativações concorrentes preservam uma filial ativa.
+5. IMEI globalmente único entre unidades, com múltiplos IMEIs permitidos na mesma unidade.
+6. Saídas concorrentes não geram estoque negativo; transferências e recebimentos repetidos não duplicam saldos; exceção de filial inativa é estritamente limitada.
+7. Reserva expirada não conclui; conclusão, cancelamento e devolução não duplicam efeitos.
+8. OS não executa sem autorização da versão vigente; peças e pagamentos não são duplicados.
+9. Alteração e evento de auditoria persistem juntos; segredos são excluídos.
+10. Assinaturas respeitam fotografia de usuários, vigências, precisão decimal e vencimentos; primeiro ciclo proporcional somente após DC-02.
+
+A aprovação de cada módulo depende de seus requisitos e critérios de aceite do Documento 02, além dos testes técnicos pertinentes.
+
+## 13. Rastreabilidade por domínio
+
+| Documento 02 | RFs | Cobertura arquitetural |
+|---|---|---|
+| 01 — Multi-tenancy | RF-001–018 | §§ 5, 7, 12 |
+| 02 — Autenticação | RF-019–035 | §§ 6, 12 |
+| 03 — Super Admin | RF-036–051 | §§ 4, 5, 9 |
+| 04 — Empresas e filiais | RF-052–067 | §§ 5, 7, 8 |
+| 05 — White-label | RF-068–083 | §§ 8, 10 |
+| 06 — Produtos e categorias | RF-084–097 | §§ 7, 8 |
+| 07 — Estoque e transferências | RF-098–117 | §§ 5, 7, 8 |
+| 08 — Vendas e caixa | RF-118–143 | §§ 7, 8, 12 |
+| 09 — Ordens de serviço | RF-144–165 | §§ 6–8, 10 |
+| 10 — Auditoria | RF-166–178 | §§ 7, 9, 12 |
+| 11 — Assinaturas | RF-179–192 | §§ 8, 9, 12 |
+
+Esta é rastreabilidade **por domínio**, não comprovação de associação individual RF → RN/RNF/CA. P-09 e P-10 do Documento 02 continuam abertas nos respectivos marcos editoriais. O adendo transversal de segregação comercial e transferência excepcional é coberto expressamente nos §§ 5 e 9.
+
+## 14. Registro de decisões complementares e marcos
+
+| ID | Estado após deliberação | Marco obrigatório |
+|---|---|---|
+| DC-01 | Aprovada em 21/09/2026 e complementada em 23/10/2026: identidade estável da unidade, IMEI opcional, formato, `trim()`, Luhn, unicidade global e erros neutros | P-08 resolvida no alcance da Issue #53; aplicar antes do estoque de aparelhos |
+| DC-02 | Pendente de definição comercial: fórmula de proporcionalidade SaaS | Antes do cálculo do primeiro ciclo (P-02) |
+| DC-03 | Aprovada: decimal, `HALF_UP` e vencimento em meses curtos | Aplicar nos cálculos; pontos de arredondamento proporcional dependem de DC-02 |
+| DC-04 | **APROVADA**: matriz de campos cadastrais conferida e invariantes de Empresa, Filial e CNPJ formalizados no Documento 02, seção 4.1 | Aplicar antes das APIs cadastrais afetadas |
+| DC-05 | Especificação detalhada de estados de vendas adiada; proposta 1.1 não aprovada | Antes de implementar vendas (P-04) |
+| DC-06 | Especificação detalhada de estados de OS adiada; proposta 1.1 não aprovada | Antes de implementar OS (P-05) |
+| DC-07 | Detalhamento de parâmetros de segurança delegado | Antes dos fluxos afetados; revisão obrigatória antes da produção (P-06) |
+| DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
+| DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Prova de integração Prisma + RLS antes da fundação de persistência |
+
+**Outras pendências do Documento 02:** P-03 (correspondência/deduplicação de produtos) antes de transferências; P-09 (rastreabilidade individual) e P-10 (revisão da redação reconstruída) nos marcos editoriais do catálogo. Nenhuma é declarada resolvida pela complementação da DC-01.
+
+**DC-09 — resultado da inspeção:** a estrutura real, os `AGENTS.md` existentes, as dependências/versões, a compatibilidade NestJS/Fastify e plugins, a presença ou ausência de Prisma e migrações, as credenciais disponíveis e a viabilidade documental do contexto transacional RLS foram verificados em modo somente leitura. A inspeção não autoriza instalar dependências, alterar arquivos, criar branches, commits ou executar implementação. A prova de integração Prisma + RLS deverá ser autorizada separadamente antes da fundação de persistência.
+
+## 15. Riscos e condições de execução
+
+| Risco | Controle obrigatório |
+|---|---|
+| Vazamento entre tenants por RLS/pool | Contexto na transação, credenciais restritas e testes cruzados |
+| Super Admin excessivamente privilegiado | APIs e consultas administrativas específicas, sem acesso operacional genérico |
+| Concorrência e repetição | Transações, bloqueios, restrições e idempotência |
+| Auditoria incompleta ou exposição comercial | Registro atômico, classificação e filtragem anterior a contagens |
+| Divergência de cálculos SaaS | Não implementar proporcionalidade antes de DC-02; testes determinísticos |
+| Arquivos privados expostos | Autorização independente do RLS |
+| Incompatibilidade de versões | DC-09 concluída; prova autorizada de integração antes da fundação |
+| Perda de dados | Backups e restauração testada |
+
+Não há decisão arquitetural adicional identificada como bloqueante **para aprovação documental**, que foi confirmada pela equipe em 21/09/2026. Pendências comerciais, jurídicas e de especificação continuam bloqueantes para seus respectivos marcos de implementação ou produção.
+
+## 16. Aprovação e encaminhamento
+
+**Deliberação registrada em 21/09/2026:** a equipe confirmou a arquitetura descrita neste documento, com banco PostgreSQL compartilhado para Super Admin e sistema e backend NestJS utilizando Fastify. DA-01 a DA-04 e DC-01/DC-03 permanecem aprovadas; nenhuma funcionalidade do Documento 02 foi retirada. As demais decisões e P-01 a P-10 conservam seus estados e marcos expressos na seção 14. RLS, sessões, transações e auditoria são controles obrigatórios.
+
+**Deliberação complementar registrada em 23/10/2026:** a equipe aprovou as convenções da DC-01 aplicáveis à Issue #53 e resolveu a P-08 no alcance de identidade da unidade física e de representação, normalização, validação, opcionalidade, unicidade e confidencialidade do IMEI. As demais decisões e pendências conservam seus estados e marcos.
+
+**Situação nesta entrega:** versão 1.4 mantida como revisão normativa da arquitetura do MVP, com adendo controlado da DC-01 e demais pendências sob acompanhamento. A DC-04 está aprovada; decisões comerciais, jurídicas e especificações detalhadas não relacionadas deverão ser resolvidas antes dos respectivos marcos. A aprovação e a geração deste Markdown **não autorizam nem comprovam implementação**. O documento aprovado está versionado em `docs/arquitetura/03-arquitetura-tecnica-v1.4.md`.

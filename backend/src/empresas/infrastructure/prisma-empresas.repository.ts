@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import type { CadastroEmpresa } from '../domain/empresas-administrativas.repository.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import type { AuditRepository } from '../../audit/audit.repository.js';
 import { PrismaAuditRepositoryFactory } from '../../audit/infrastructure/prisma-audit.repository.js';
@@ -25,9 +26,9 @@ class PrismaEmpresasTransaction extends EmpresasTransaction {
     super();
   }
 
-  async criarEmpresa(): Promise<EmpresaPersistida> {
+  async criarEmpresa(cadastro: CadastroEmpresa): Promise<EmpresaPersistida> {
     const empresa = await this.transaction.empresa.create({
-      data: { id: this.empresaId, status: 'ATIVA' },
+      data: { id: this.empresaId, status: 'ATIVA', ...cadastro },
       select: { id: true, status: true },
     });
     return { id: empresa.id, status: 'ATIVA' };

@@ -1,4 +1,10 @@
-import { UnauthorizedException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -9,14 +15,62 @@ import type { IdentidadeAutenticada } from '../auth/auth.repository.js';
 import { AuthService } from '../auth/auth.service.js';
 import { SessionGuard } from '../auth/session.guard.js';
 import type { TrustedEmpresaId } from '../database/transaction-executors.js';
-import { AuthorizationExampleController } from './authorization-example.controller.js';
-import { AuthorizationExampleService } from './authorization-example.service.js';
+import type {
+  AuthorizationRequest,
+  TenantAuthorizationContext,
+} from './authorization-context.js';
+import {
+  RequireConsolidatedRead,
+  RequireFilialAccess,
+  RequireGlobalAccess,
+} from './authorization.decorators.js';
 import { AuthorizationRepository } from './authorization.repository.js';
 import { ConsolidatedReadGuard } from './consolidated-read.guard.js';
 import { EmpresaGuard } from './empresa.guard.js';
 import { FilialGuard } from './filial.guard.js';
 import { GlobalContextGuard } from './global-context.guard.js';
 import { ProfileGuard } from './profile.guard.js';
+
+@Controller('authorization/example')
+class AuthorizationTestController {
+  @Get('global')
+  @RequireGlobalAccess()
+  global(@Req() request: AuthorizationRequest) {
+    return request.authorizationContext;
+  }
+
+  @Get('tenants/:empresaId/branches/:filialId')
+  @RequireFilialAccess()
+  filialRead(@Req() request: AuthorizationRequest) {
+    return this.projectContext(request);
+  }
+
+  @Post('tenants/:empresaId/branches/:filialId')
+  @RequireFilialAccess()
+  filialWrite(@Req() request: AuthorizationRequest) {
+    return this.projectContext(request);
+  }
+
+  @Get('tenants/:empresaId/branches')
+  @RequireConsolidatedRead()
+  consolidatedRead(@Req() request: AuthorizationRequest) {
+    return this.projectContext(request);
+  }
+
+  @Post('tenants/:empresaId/branches')
+  @RequireConsolidatedRead()
+  consolidatedWrite(@Req() request: AuthorizationRequest) {
+    return this.projectContext(request);
+  }
+
+  private projectContext(request: AuthorizationRequest) {
+    const context = request.authorizationContext as TenantAuthorizationContext;
+    return {
+      ...context,
+      persistenceEmpresaId: context.empresaId,
+    };
+  }
+}
 
 const EMPRESA_A = '11111111-1111-4111-8111-111111111111';
 const EMPRESA_B = '22222222-2222-4222-8222-222222222222';
@@ -41,7 +95,7 @@ describe('autorização HTTP por perfil e escopo', () => {
       return identidade;
     });
     const module = await Test.createTestingModule({
-      controllers: [AuthorizationExampleController],
+      controllers: [AuthorizationTestController],
       providers: [
         SessionGuard,
         ProfileGuard,
@@ -53,15 +107,6 @@ describe('autorização HTTP por perfil e escopo', () => {
         {
           provide: AuthorizationRepository,
           useValue: { filialAtiva, filiaisAtivas },
-        },
-        {
-          provide: AuthorizationExampleService,
-          useValue: {
-            readPersistenceContext: (context: { empresaId: string }) => ({
-              ...context,
-              persistenceEmpresaId: context.empresaId,
-            }),
-          },
         },
       ],
     }).compile();

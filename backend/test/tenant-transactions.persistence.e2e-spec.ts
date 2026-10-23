@@ -1,3 +1,4 @@
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -109,13 +110,18 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
   beforeEach(async () => {
     await migrationClient.$executeRaw`
       TRUNCATE TABLE
-        "eventos_auditoria",
+        "convites_administrador", "convite_limites", "eventos_auditoria",
         "eventos_autenticacao", "sessoes",
         "usuario_filial_historico",
         "usuario_credenciais",
         "usuarios",
+        "identificadores_imei",
+        "unidades_fisicas",
+        "movimentos_estoque",
+        "saldos_estoque",
+        "produtos",
         "filiais",
-        "empresas"
+        "categorias", "empresas"
     `;
   });
 
@@ -199,7 +205,7 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
       const empresaId = await migrationClient.$transaction(
         async (transaction) => {
           const empresa = await transaction.empresa.create({
-            data: { status: 'ATIVA' },
+            data: { ...cadastroPersistidoParaTeste(), status: 'ATIVA' },
             select: { id: true },
           });
           await transaction.filial.create({

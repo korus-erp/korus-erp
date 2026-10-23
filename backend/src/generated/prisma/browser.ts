@@ -27,10 +27,40 @@ export type Empresa = Prisma.EmpresaModel;
  */
 export type Filial = Prisma.FilialModel;
 /**
+ * Model Categoria
+ *
+ */
+export type Categoria = Prisma.CategoriaModel;
+/**
+ * Model Produto
+ *
+ */
+export type Produto = Prisma.ProdutoModel;
+/**
+ * Model UnidadeFisica
+ *
+ */
+export type UnidadeFisica = Prisma.UnidadeFisicaModel;
+/**
+ * Model IdentificadorImei
+ *
+ */
+export type IdentificadorImei = Prisma.IdentificadorImeiModel;
+/**
  * Model Usuario
  *
  */
 export type Usuario = Prisma.UsuarioModel;
+/**
+ * Model ConviteAdministrador
+ *
+ */
+export type ConviteAdministrador = Prisma.ConviteAdministradorModel;
+/**
+ * Model ConviteLimite
+ *
+ */
+export type ConviteLimite = Prisma.ConviteLimiteModel;
 /**
  * Model UsuarioCredencial
  *
@@ -56,3 +86,13 @@ export type EventoAuditoria = Prisma.EventoAuditoriaModel;
  *
  */
 export type UsuarioFilialHistorico = Prisma.UsuarioFilialHistoricoModel;
+/**
+ * Model SaldoEstoque
+ *
+ */
+export type SaldoEstoque = Prisma.SaldoEstoqueModel;
+/**
+ * Model MovimentoEstoque
+ *
+ */
+export type MovimentoEstoque = Prisma.MovimentoEstoqueModel;

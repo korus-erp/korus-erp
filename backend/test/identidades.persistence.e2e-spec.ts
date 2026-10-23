@@ -1,3 +1,4 @@
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { Pool } from 'pg';
@@ -21,7 +22,7 @@ describe('persistencia de identidades, credenciais e vinculos', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "filiais", "empresas"`;
+    await database.$executeRaw`TRUNCATE TABLE "convites_administrador", "convite_limites", "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "identificadores_imei", "unidades_fisicas", "movimentos_estoque", "saldos_estoque", "produtos", "filiais", "categorias", "empresas"`;
   });
 
   afterAll(async () => {
@@ -31,7 +32,9 @@ describe('persistencia de identidades, credenciais e vinculos', () => {
 
   async function criarEmpresaComFilial(nome: string) {
     return database.$transaction(async (transaction) => {
-      const empresa = await transaction.empresa.create({ data: {} });
+      const empresa = await transaction.empresa.create({
+        data: { ...cadastroPersistidoParaTeste() },
+      });
       const filial = await transaction.filial.create({
         data: {
           empresaId: empresa.id,

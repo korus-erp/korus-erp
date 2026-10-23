@@ -19,12 +19,13 @@ export type BrandConfig = {
   };
 };
 
-export const korusAdminBrand: BrandConfig = {
+export const korusBrand: BrandConfig = {
   name: "Korus",
   shortName: "K",
   colors: {
-    primary: "#2563eb",
-    primaryStrong: "#1d4ed8",
+    primary: "var(--korus-green-500)",
+    primaryStrong:
+      "color-mix(in srgb, var(--korus-green-500) 70%, var(--ink))",
     secondary: "#0f172a",
     success: "#15803d",
     warning: "#b45309",
@@ -38,3 +39,5 @@ export const korusAdminBrand: BrandConfig = {
     control: "0.75rem",
   },
 };
+
+export const korusAdminBrand = korusBrand;

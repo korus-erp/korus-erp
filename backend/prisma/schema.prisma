@@ -40,60 +40,206 @@ enum AtorAuditoriaTipo {
   @@map("ator_auditoria_tipo")
 }
 
+enum ProdutoCondicao {
+  NOVO
+  SEMINOVO
+
+  @@map("produto_condicao")
+}
+
+enum EstoqueClassificacao {
+  PROPRIO_LOJA
+  PROPRIO_TERCEIRO
+
+  @@map("estoque_classificacao")
+}
+
+enum MovimentoEstoqueTipo {
+  ENTRADA
+  SAIDA
+  AJUSTE
+
+  @@map("movimento_estoque_tipo")
+}
+
+enum MovimentoEstoqueSentido {
+  AUMENTO
+  REDUCAO
+
+  @@map("movimento_estoque_sentido")
+}
+
 model Empresa {
-  id        String        @id @default(uuid()) @db.Uuid
-  status    EmpresaStatus @default(ATIVA)
-  filiais   Filial[]
-  usuarios  Usuario[]
-  eventosAuditoria EventoAuditoria[]
-  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  razaoSocial       String             @map("razao_social")
+  nomeFantasia      String             @map("nome_fantasia")
+  cnpj              String             @unique @db.Char(14)
+  id                String             @id @default(uuid()) @db.Uuid
+  status            EmpresaStatus      @default(ATIVA)
+  filiais           Filial[]
+  categorias        Categoria[]
+  produtos          Produto[]
+  saldosEstoque     SaldoEstoque[]
+  movimentosEstoque MovimentoEstoque[]
+  unidadesFisicas   UnidadeFisica[]
+  usuarios          Usuario[]
+  eventosAuditoria  EventoAuditoria[]
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("empresas")
 }
 
 model Filial {
-  id        String   @id @default(uuid()) @db.Uuid
-  empresaId String   @map("empresa_id") @db.Uuid
-  nome      String
-  cnpj      String   @unique @db.Char(14)
-  endereco  String
-  contato   String
-  ativa     Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  usuarios  Usuario[]
+  id                String                   @id @default(uuid()) @db.Uuid
+  empresaId         String                   @map("empresa_id") @db.Uuid
+  nome              String
+  cnpj              String                   @unique @db.Char(14)
+  endereco          String
+  contato           String
+  ativa             Boolean                  @default(true)
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  empresa           Empresa                  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usuarios          Usuario[]
+  produtos          Produto[]
+  saldosEstoque     SaldoEstoque[]
+  movimentosEstoque MovimentoEstoque[]
+  unidadesFisicas   UnidadeFisica[]
   historicoVinculos UsuarioFilialHistorico[]
-  eventosAuditoria EventoAuditoria[]
+  eventosAuditoria  EventoAuditoria[]
 
   @@unique([id, empresaId])
   @@index([empresaId, ativa])
   @@map("filiais")
 }
 
-model Usuario {
-  id                String                   @id @default(uuid()) @db.Uuid
-  email             String                   @unique
+model Categoria {
+  id        String    @id @default(uuid()) @db.Uuid
+  empresaId String    @map("empresa_id") @db.Uuid
+  nome      String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  empresa   Empresa   @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  produtos  Produto[]
+
+  @@unique([id, empresaId])
+  @@index([empresaId, nome, id])
+  @@map("categorias")
+}
+
+model Produto {
+  id                String             @id @default(uuid()) @db.Uuid
+  empresaId         String             @map("empresa_id") @db.Uuid
+  filialId          String             @map("filial_id") @db.Uuid
+  categoriaId       String             @map("categoria_id") @db.Uuid
   nome              String
-  perfil            UsuarioPerfil
-  estado            UsuarioEstado            @default(PENDENTE_ATIVACAO)
-  habilitada        Boolean                  @default(false)
-  empresaId         String?                  @map("empresa_id") @db.Uuid
-  filialId          String?                  @map("filial_id") @db.Uuid
-  empresa           Empresa?                 @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  filial            Filial?                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Cascade)
-  credencial        UsuarioCredencial?
-  sessoes           Sessao[]
-  eventosAutenticacao EventoAutenticacao[]
-  eventosAuditoria EventoAuditoria[]
-  historicoVinculos UsuarioFilialHistorico[]
-  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  marca             String?
+  modelo            String?
+  cor               String?
+  armazenamento     String?
+  condicao          ProdutoCondicao?
+  bateria           String?
+  garantia          String?
+  codigoBarras      String?            @map("codigo_barras")
+  precoCusto        Decimal?           @map("preco_custo") @db.Decimal(11, 2)
+  precoVenda        Decimal            @map("preco_venda") @db.Decimal(11, 2)
+  excluidoEm        DateTime?          @map("excluido_em") @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  empresa           Empresa            @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial            Filial             @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  categoria         Categoria          @relation(fields: [categoriaId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  saldosEstoque     SaldoEstoque[]
+  movimentosEstoque MovimentoEstoque[]
+  unidadesFisicas UnidadeFisica[]
+
+  @@unique([id, empresaId, filialId])
+  @@index([empresaId, filialId, excluidoEm, nome, id])
+  @@index([empresaId, filialId, categoriaId, excluidoEm])
+  @@map("produtos")
+}
+
+model UnidadeFisica {
+  id        String   @id @default(uuid()) @db.Uuid
+  empresaId String   @map("empresa_id") @db.Uuid
+  filialId  String   @map("filial_id") @db.Uuid
+  produtoId String   @map("produto_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial    Filial   @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict, map: "unidades_fisicas_filial_fkey")
+  produto   Produto  @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "unidades_fisicas_produto_fkey")
+  identificadores IdentificadorImei[]
+
+  @@unique([id, empresaId, filialId])
+  @@index([empresaId, filialId, produtoId, id])
+  @@index([produtoId, empresaId, filialId])
+  @@index([filialId, empresaId])
+  @@map("unidades_fisicas")
+}
+
+model IdentificadorImei {
+  imei      String   @id
+  unidadeId String   @map("unidade_id") @db.Uuid
+  empresaId String   @map("empresa_id") @db.Uuid
+  filialId  String   @map("filial_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  unidade   UnidadeFisica @relation(fields: [unidadeId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "identificadores_imei_unidade_fkey")
+
+  @@index([unidadeId, empresaId, filialId])
+  @@index([empresaId, filialId, unidadeId])
+  @@map("identificadores_imei")
+}
+
+model Usuario {
+  id                   String                   @id @default(uuid()) @db.Uuid
+  email                String                   @unique
+  nome                 String
+  perfil               UsuarioPerfil
+  estado               UsuarioEstado            @default(PENDENTE_ATIVACAO)
+  habilitada           Boolean                  @default(false)
+  empresaId            String?                  @map("empresa_id") @db.Uuid
+  filialId             String?                  @map("filial_id") @db.Uuid
+  empresa              Empresa?                 @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  filial               Filial?                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Cascade)
+  credencial           UsuarioCredencial?
+  conviteAdministrador ConviteAdministrador?
+  sessoes              Sessao[]
+  eventosAutenticacao  EventoAutenticacao[]
+  eventosAuditoria     EventoAuditoria[]
+  historicoVinculos    UsuarioFilialHistorico[]
+  movimentosEstoque    MovimentoEstoque[]
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([empresaId, perfil])
   @@index([filialId])
   @@map("usuarios")
+}
+
+model ConviteAdministrador {
+  usuarioId          String    @id @map("usuario_id") @db.Uuid
+  usuario            Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  estado             String    @default("SOLICITADO")
+  tokenHash          String?   @unique @map("token_hash") @db.Char(64)
+  expiraEm           DateTime? @map("expira_em") @db.Timestamptz(3)
+  consumidoEm        DateTime? @map("consumido_em") @db.Timestamptz(3)
+  tentativaId        String?   @map("tentativa_id") @db.Uuid
+  leaseAte           DateTime? @map("lease_ate") @db.Timestamptz(3)
+  proximaTentativaEm DateTime  @default(now()) @map("proxima_tentativa_em") @db.Timestamptz(3)
+  tentativas         Int       @default(0)
+  enviadoEm          DateTime? @map("enviado_em") @db.Timestamptz(3)
+  criadoEm           DateTime  @default(now()) @map("criado_em") @db.Timestamptz(3)
+
+  // Partial delivery index and checks are defined in the migration.
+  @@map("convites_administrador")
+}
+
+model ConviteLimite {
+  ipHash     String   @id @map("ip_hash") @db.Char(64)
+  inicio     DateTime @db.Timestamptz(3)
+  tentativas Int
+
+  @@map("convite_limites")
 }
 
 model UsuarioCredencial {
@@ -167,4 +313,54 @@ model UsuarioFilialHistorico {
   @@index([usuarioId, iniciadoEm])
   @@index([empresaId, filialId])
   @@map("usuario_filial_historico")
+}
+
+model SaldoEstoque {
+  empresaId            String               @map("empresa_id") @db.Uuid
+  filialId             String               @map("filial_id") @db.Uuid
+  produtoId            String               @map("produto_id") @db.Uuid
+  classificacao        EstoqueClassificacao
+  quantidadeDisponivel Int                  @default(0) @map("quantidade_disponivel")
+  quantidadeReservada  Int                  @default(0) @map("quantidade_reservada")
+  quantidadeEmTransito Int                  @default(0) @map("quantidade_em_transito")
+  atualizadoEm         DateTime             @default(now()) @updatedAt @map("atualizado_em") @db.Timestamptz(3)
+  empresa              Empresa              @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial               Filial               @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  produto              Produto              @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([empresaId, filialId, produtoId, classificacao])
+  @@index([empresaId, filialId, classificacao, produtoId])
+  @@map("saldos_estoque")
+}
+
+model MovimentoEstoque {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  empresaId           String                  @map("empresa_id") @db.Uuid
+  filialId            String                  @map("filial_id") @db.Uuid
+  produtoId           String                  @map("produto_id") @db.Uuid
+  classificacao       EstoqueClassificacao
+  tipo                MovimentoEstoqueTipo
+  sentido             MovimentoEstoqueSentido
+  quantidade          Int
+  custoUnitario       Decimal?                @map("custo_unitario") @db.Decimal(11, 2)
+  origem              String?
+  destino             String?
+  justificativa       String?
+  observacao          String?
+  operacaoVinculadaId String?                 @map("operacao_vinculada_id") @db.Uuid
+  chaveIdempotencia   String                  @map("chave_idempotencia") @db.Uuid
+  hashConteudo        String                  @map("hash_conteudo") @db.Char(64)
+  disponivelAnterior  Int                     @map("disponivel_anterior")
+  disponivelPosterior Int                     @map("disponivel_posterior")
+  atorUsuarioId       String                  @map("ator_usuario_id") @db.Uuid
+  ocorridoEm          DateTime                @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  empresa             Empresa                 @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial              Filial                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  produto             Produto                 @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
+  atorUsuario         Usuario                 @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([empresaId, chaveIdempotencia])
+  @@index([empresaId, filialId, ocorridoEm, id])
+  @@index([empresaId, filialId, produtoId, ocorridoEm, id])
+  @@map("movimentos_estoque")
 }

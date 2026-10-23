@@ -18,6 +18,9 @@
 | ---- | ------ |
 | Arthur Felipe Rodrigues     | Dev    |
 | Davi Samuel Fontanini     | Dev    |
+| Giovanni Albino Marinho     | Dev    |
+| Matheus Pereira da Silva     | Dev    |
+| Pedro Hayashida de Azevedo     | Dev    |
 
 ---
 
@@ -191,7 +194,51 @@ npm run prisma:migrate:status
 - `migrate:deploy`: Aplica o histórico versionado de SQL e RLS do repositório no banco de dados já existente.
 - `migrate:status`: Analisa o banco para garantir que todas as migrations pendentes foram aplicadas com sucesso e o esquema está atualizado.
 
-### 6. Iniciar backend
+### 6. Provisionar o primeiro Super Admin (operação manual)
+
+Depois que o PostgreSQL estiver saudável e as migrations versionadas tiverem
+sido aplicadas, o primeiro Super Admin pode ser provisionado uma única vez por
+ambiente. O comando não é executado automaticamente por Docker Compose,
+migrations, instalação, `npm start` ou inicialização HTTP.
+
+O `.env` deve permanecer somente na raiz do repositório. Para esta operação,
+confirme que `MIGRATION_DATABASE_URL` aponta para o banco correto usando a role
+administrativa `korus_migrator`, e que ela é diferente de `DATABASE_URL`, usada
+pela API com `korus_runtime`. Não copie URLs, senhas ou outros valores reais
+para este README, para o frontend ou para o histórico do shell.
+
+Com as migrations já aplicadas e conferidas no passo anterior, execute em um
+terminal privado, a partir de `backend/`:
+
+```bash
+npm run bootstrap:super-admin
+```
+
+O comando não aceita credenciais em argumentos, URL, redirecionamento ou
+arquivo. Ele solicita interativamente o nome e o e-mail, exige a confirmação
+literal `PROVISIONAR` e lê a senha e sua confirmação sem eco no terminal.
+
+O bootstrap usa o mesmo scrypt do login e grava identidade global
+`SUPER_ADMIN`, credencial e auditoria na mesma transação. Um lock transacional
+serializa execuções concorrentes. Se já existir qualquer Super Admin, o comando
+é idempotente: não cria outra identidade e não redefine a senha. Conflitos de
+e-mail, configuração incorreta, falta de privilégio, falha de conexão ou erro
+de auditoria interrompem a operação sem manter alterações parciais; nenhuma
+sessão é criada.
+
+Para confirmar a criação, use somente uma consulta administrativa de leitura
+que conte identidades `SUPER_ADMIN` ativas e habilitadas, globais e com
+credencial associada. Não selecione senha, hash, e-mail, token ou sessão. Se já
+existir um Super Admin, não tente corrigir a conta executando o bootstrap outra
+vez; use um procedimento corretivo separado, autorizado e auditado.
+
+Não use `prisma migrate reset` neste ambiente. Também não use
+`docker compose down -v`, pois essa opção remove o volume do PostgreSQL e seus
+dados. O bootstrap é uma operação inicial controlada e não substitui os fluxos
+futuros de convite, ativação, criação cotidiana de administradores ou
+recuperação de senha.
+
+### 7. Iniciar backend
 Ainda dentro de `backend/`, inicie a API de desenvolvimento:
 
 ```bash
@@ -199,7 +246,7 @@ npm run start:dev
 ```
 A API NestJS ficará disponível na porta `3333` (conforme configurado no `PORT` do `.env`).
 
-### 7. Validar backend
+### 8. Validar backend
 Verifique as respostas abertas HTTP.
 A partir de um navegador ou de outro terminal, usando `curl`:
 
@@ -217,7 +264,7 @@ curl -i http://127.0.0.1:3333/health
 
 A rota `/` retornará texto base ("Hello World!"). A rota `/health` comprova que o serviço HTTP está online com um `{"status":"ok"}` em JSON (status 200 OK). *(Nota: A rota `/health` comprova disponibilidade HTTP, mas sozinha não garante integridade ou queries RLS com o banco).*
 
-### 8. Instalar dependências do frontend
+### 9. Instalar dependências do frontend
 Acesse a pasta `frontend` em outro terminal limpo (a partir da raiz) para preparar o React:
 
 ```bash
@@ -225,14 +272,14 @@ cd frontend
 npm ci
 ```
 
-### 9. Iniciar frontend
+### 10. Iniciar frontend
 Dentro da pasta `frontend/`, inicie o ambiente de desenvolvimento Next.js:
 
 ```bash
 npm run dev
 ```
 
-### 10. Validar frontend
+### 11. Validar frontend
 
 O Next.js iniciará na porta 3000.
 
@@ -242,7 +289,189 @@ Acesse no navegador:
 http://localhost:3000
 ```
 
+Com uma conta autorizada e já provisionada, a tela de autenticação fica
+disponível em:
+
+```text
+http://localhost:3000/login
+```
+
 Como o backend foi configurado para a porta 3333 no passo 2, não haverá disputa de porta e ambas as aplicações funcionarão simultaneamente no ambiente local.
+
+---
+
+## Configurar SMTP e enviar convites de administradores
+
+O envio de convites exige o PostgreSQL preparado, as dependências do backend
+instaladas e as migrations aplicadas conforme os passos anteriores. A API usa
+`DATABASE_URL` com a role `korus_runtime`; o processador de e-mails usa essa
+mesma configuração. Não use a conexão de migração para enviar convites.
+
+### 1. Preparar a caixa local de desenvolvimento
+
+Na raiz do repositório, com o Docker iniciado, execute:
+
+```bash
+docker compose --profile email up -d mailpit
+docker compose --profile email ps mailpit
+```
+
+O Mailpit recebe as mensagens do Korus e permite consultá-las em
+[http://127.0.0.1:8025](http://127.0.0.1:8025). O servidor SMTP fica em
+`127.0.0.1:1025`. Essa caixa captura as mensagens localmente; não entrega
+e-mails em contas externas, como Gmail ou Outlook.
+
+### 2. Configurar o `.env` da raiz
+
+Adicione ou ajuste os campos abaixo no `.env` existente, sem sobrescrever as
+configurações do banco. Este exemplo considera o backend executado na máquina
+do desenvolvedor e o frontend na porta 3000:
+
+```env
+SMTP_HOST=127.0.0.1
+SMTP_PORT=1025
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=convites@korus.local
+CONVITE_ACTIVATION_URL=http://localhost:3000/ativar
+AUTH_TRUSTED_ORIGINS=http://localhost:3000
+```
+
+No Mailpit local, deixe usuário e senha vazios. `SMTP_FROM` deve conter somente
+um endereço de e-mail válido, sem nome de exibição. Se o frontend usar outra
+origem, ajuste `AUTH_TRUSTED_ORIGINS`; múltiplas origens completas são separadas
+por vírgula. Reinicie o backend depois de alterar suas origens de autenticação.
+O processador de e-mails lê a configuração SMTP a cada execução.
+
+A página `/ativar` permite definir e confirmar a senha pelo link recebido.
+Configure `CONVITE_ACTIVATION_URL` com seu endereço real. Para desenvolvimento,
+inicie o frontend na porta 3000 e o backend na porta 3333.
+
+Configure também `KORUS_PUBLIC_BACKEND_URL=http://127.0.0.1:3333` na raiz. Essa
+origem da API é acessada diretamente pelo navegador para preservar o IP observado
+pelo limite de ativação; em produção, é obrigatória, deve ser acessível ao usuário
+e usar HTTPS. `KORUS_BACKEND_URL` continua sendo a origem usada pelas requisições
+do servidor Next.js, como o login. A origem do frontend deve constar em
+`AUTH_TRUSTED_ORIGINS` no backend. Reinicie o frontend após alterar sua configuração.
+
+Essa variável é obrigatória: vazia ou inválida, impede o processador de enviar
+convites. Informe a URL da página sem query, fragmento ou credenciais. O Korus
+acrescenta `#token=...` ao link de cada convite. HTTP é aceito somente em
+endereços locais de desenvolvimento; produção exige HTTPS.
+
+### 3. Solicitar e processar o convite
+
+Com a API iniciada e uma sessão válida de Super Admin, use um cliente HTTP,
+como Postman ou Insomnia, para executar as operações abaixo. Nas requisições,
+envie o cabeçalho `Origin` com uma origem presente em `AUTH_TRUSTED_ORIGINS`.
+O cliente deve preservar o cookie `korus_session` recebido no login.
+
+1. Autentique o Super Admin em `POST /auth/login` com `{ email, senha }`.
+2. Cadastre a empresa em `POST /super-admin/empresas`, incluindo o campo
+   obrigatório `administrador: { nome, email }`, além dos dados da Empresa e
+   primeira Filial. Guarde o `administrador.id` retornado. Para uma empresa já
+   existente, crie um administrador adicional em
+   `POST /super-admin/empresas/:empresaId/administradores` com `{ nome, email }`
+   e guarde o `id` retornado.
+3. Solicite o convite em `POST /super-admin/administradores/:usuarioId/convite`,
+   substituindo `:usuarioId` pelo ID do administrador. A resposta 202 com
+   `estado: "SOLICITADO"` confirma a intenção de envio, não o envio do e-mail.
+4. Em outro terminal, dentro de `backend/`, processe os envios:
+
+```bash
+npm run convites:enviar
+```
+
+No Windows, se houver bloqueio de scripts PowerShell, use
+`npm.cmd run convites:enviar`. Cadastro e solicitação não enviam o e-mail
+automaticamente; iniciar a API também não inicia esse processador.
+
+O comando processa até 100 intenções elegíveis por execução. Sua saída informa
+as quantidades confirmadas pelo SMTP e ainda pendentes. Consulte a mensagem na
+interface do Mailpit. O estado `ENVIADO` só é registrado depois do aceite SMTP;
+esse aceite não comprova entrega final na caixa de um destinatário externo.
+
+Para o contrato completo de cadastro, consulte
+[APIs administrativas de empresas](backend/src/empresas/API-ADMINISTRATIVA.md).
+
+### 4. Ativar a conta e fazer login
+
+Abra o link completo do convite no navegador. A página consulta a validade do
+convite antes de exibir os campos; convites expirados ou utilizados exibem a
+mensagem de indisponibilidade sem permitir preenchimento de senha. Para um
+convite válido, defina uma senha de 8 a 36 caracteres com pelo menos uma letra
+e um número, e confirme a senha. Caracteres especiais são permitidos. Clique
+em **Ativar conta**. Após a confirmação,
+clique em **Ir para o login** e entre com o e-mail que recebeu o convite e a
+senha definida. O administrador será direcionado para `/app/dashboard`.
+
+O link local funciona no computador que está executando o frontend. Abrir
+somente `/ativar` sem o fragmento do convite exibe uma orientação para usar o
+link completo. A página trata convite inválido, expirado ou utilizado, limite
+de tentativas e indisponibilidade da API sem confirmar uma operação que falhou.
+
+Para validar diretamente a API, também é possível usar o contrato abaixo.
+
+Na mensagem capturada pelo Mailpit, copie somente o valor após `#token=` no
+link. Em um cliente HTTP privado, envie `POST /auth/ativacao` para o backend
+com o cabeçalho `Origin` permitido e um corpo JSON no formato:
+
+```json
+{
+  "token": "<TOKEN_RECEBIDO_NO_CONVITE>",
+  "senha": "<SENHA_ESCOLHIDA_PELO_CONVIDADO>"
+}
+```
+
+Os valores acima são placeholders; substitua-os pelos dados do teste. A senha
+deve ter de 8 a 36 caracteres, incluindo letras e números. Não coloque senha ou token em URL, comandos
+salvos no histórico, arquivos versionados ou logs, nem compartilhe uma coleção
+HTTP que contenha esses segredos.
+
+Uma resposta 200 com `estado: "ATIVA"` confirma a ativação. Ela não cria sessão:
+em seguida, autentique o administrador em `POST /auth/login` usando seu e-mail
+e a senha escolhida. Antes da ativação, a conta não pode autenticar.
+
+O convite vale por 24 horas a partir da tentativa de envio e tem uso único.
+Token expirado ou consumido é recusado. A ativação permite até cinco tentativas
+por minuto por IP; ao receber 429, aguarde a liberação da janela.
+
+### Usar um servidor SMTP externo
+
+Substitua os valores locais no `.env` pelas configurações fornecidas pelo
+responsável pelo serviço SMTP:
+
+| Variável | Como preencher |
+| --- | --- |
+| `SMTP_HOST` | Host do servidor SMTP, sem prefixo `smtp://` e sem caminho. |
+| `SMTP_PORT` | Porta informada pelo serviço; use 587 com STARTTLS ou 465 com TLS direto quando essas forem as opções fornecidas. |
+| `SMTP_SECURE` | `false` para STARTTLS, normalmente na porta 587; `true` para TLS direto, normalmente na porta 465. |
+| `SMTP_USER` e `SMTP_PASSWORD` | Credenciais SMTP, ambas preenchidas quando o servidor exigir autenticação. |
+| `SMTP_FROM` | Endereço de remetente autorizado pelo serviço. |
+| `CONVITE_ACTIVATION_URL` | URL real da página de ativação; HTTPS em produção. |
+
+`SMTP_SECURE=false` em um servidor externo não desativa a proteção: o Korus
+exige STARTTLS. Em produção, TLS é obrigatório inclusive para um servidor
+local. Certificados precisam ser válidos. As credenciais reais devem permanecer
+no ambiente privado, nunca no README ou em arquivos versionados.
+
+### Se o convite não chegar ou o processamento falhar
+
+| Situação | O que verificar ou fazer |
+| --- | --- |
+| Nenhuma mensagem no Mailpit | Confirme que ele está iniciado, que SMTP aponta para `127.0.0.1:1025`, que o convite foi solicitado e que `convites:enviar` foi executado. |
+| Erro de configuração | Confira a URL de ativação, host, porta, remetente, `SMTP_SECURE` e o preenchimento conjunto de usuário/senha. Confira também o banco e as migrations. |
+| Falha de conexão ou aceite SMTP | Confira acesso ao servidor, porta, credenciais, remetente permitido e TLS. Corrija a causa e execute o processador novamente. |
+| Envio pendente após falha SMTP | Aguarde pelo menos um minuto antes da nova tentativa. A intenção permanece no banco. |
+| Processador interrompido durante o envio | Aguarde cinco minutos para a reserva de processamento expirar e execute novamente. |
+| Convite já enviado e expirado | Solicite o convite novamente como Super Admin e execute o processador. |
+
+Novas tentativas de entrega geram outro token e invalidam o link anterior.
+Se houve aceite SMTP seguido de falha na confirmação no banco, pode chegar
+outra mensagem na recuperação; use o convite mais recente. Para mais detalhes
+sobre estados, segurança e recuperação, consulte
+[Convites e ativação](backend/src/administradores/CONVITES.md).
 
 ---
 
@@ -324,6 +553,7 @@ No backend (`cd backend`), há diversas rotinas de linting e suítes separadas, 
 - `npm run typecheck`: Avalia estaticamente a tipagem usando TypeScript.
 - `npm run lint`: Inspeciona o código com as regras de qualidade do oxlint.
 - `npm run build`: Realiza o build de produção.
+- `npm run convites:enviar`: Processa as intenções de convite pendentes com a configuração SMTP do `.env` da raiz.
 - `npm run prisma:validate`: Valida a configuração atual do arquivo de Schema do Prisma.
 - `npm run test:e2e`: Executa testes de rota end-to-end simulando as requisições API.
 - `npm run test:persistence:isolated`: Prova em banco limpo — usa o Compose para gerar um banco de dados temporário, executa as rotinas reais de migração transacional RLS e o descarta ao final (útil como validação avançada para desenvolvedores).

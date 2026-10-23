@@ -1,3 +1,7 @@
+import {
+  cadastroEmpresaParaTeste,
+  cadastroPersistidoParaTeste,
+} from './empresa-cadastro.fixture.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaAuditRepositoryFactory } from '../src/audit/infrastructure/prisma-audit.repository.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
@@ -40,7 +44,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   beforeEach(async () => {
-    await migrationClient.$executeRaw`TRUNCATE TABLE "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "filiais", "empresas"`;
+    await migrationClient.$executeRaw`TRUNCATE TABLE "convites_administrador", "convite_limites", "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "identificadores_imei", "unidades_fisicas", "movimentos_estoque", "saldos_estoque", "produtos", "filiais", "categorias", "empresas"`;
   });
 
   afterAll(async () => {
@@ -51,6 +55,7 @@ describe('persistência de empresas e filiais', () => {
 
   it('cria a empresa e sua primeira filial ativa na mesma transação', async () => {
     const criada = await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste('11222333000181'),
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -95,6 +100,7 @@ describe('persistência de empresas e filiais', () => {
 
   it('permite múltiplas filiais da mesma empresa', async () => {
     const criada = await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste('11222333000181'),
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -122,6 +128,7 @@ describe('persistência de empresas e filiais', () => {
 
   it('desfaz a empresa quando a criação da primeira filial falha', async () => {
     await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste('11222333000181'),
       primeiraFilial: {
         nome: 'Loja Existente',
         cnpj: '11222333000181',
@@ -132,6 +139,7 @@ describe('persistência de empresas e filiais', () => {
 
     await expect(
       criarEmpresa.execute({
+        ...cadastroEmpresaParaTeste('11222333000181'),
         primeiraFilial: {
           nome: 'Loja Duplicada',
           cnpj: '11222333000181',
@@ -144,6 +152,39 @@ describe('persistência de empresas e filiais', () => {
     await expect(migrationClient.empresa.count()).resolves.toBe(1);
     await expect(migrationClient.filial.count()).resolves.toBe(1);
   });
+
+  it.each([
+    ['empresarial', '11222333000262', '11222333000343'],
+    ['da filial', '11222333000343', '11222333000181'],
+  ])(
+    'rejeita CNPJ %s usado pela outra entidade de outro tenant no cadastro interno',
+    async (_, empresaCnpj, filialCnpj) => {
+      await criarEmpresa.execute({
+        ...cadastroEmpresaParaTeste('11222333000181'),
+        primeiraFilial: {
+          nome: 'Filial A',
+          cnpj: '11222333000262',
+          endereco: 'Rua A',
+          contato: 'a@test',
+        },
+      });
+
+      await expect(
+        criarEmpresa.execute({
+          ...cadastroEmpresaParaTeste(empresaCnpj),
+          primeiraFilial: {
+            nome: 'Filial B',
+            cnpj: filialCnpj,
+            endereco: 'Rua B',
+            contato: 'b@test',
+          },
+        }),
+      ).rejects.toThrow();
+      await expect(migrationClient.empresa.count()).resolves.toBe(1);
+      await expect(migrationClient.filial.count()).resolves.toBe(1);
+      await expect(migrationClient.eventoAuditoria.count()).resolves.toBe(1);
+    },
+  );
 
   it('rejeita filial vinculada a uma empresa inexistente', async () => {
     await expect(
@@ -164,7 +205,9 @@ describe('persistência de empresas e filiais', () => {
   it('rejeita empresa persistida sem uma filial ativa', async () => {
     await expect(
       migrationClient.$transaction(async (transaction) => {
-        await transaction.empresa.create({ data: {} });
+        await transaction.empresa.create({
+          data: { ...cadastroPersistidoParaTeste() },
+        });
       }),
     ).rejects.toThrow(/empresa deve possuir ao menos uma filial ativa/);
 
@@ -173,6 +216,7 @@ describe('persistência de empresas e filiais', () => {
 
   it('impede inativar a última filial ativa da empresa', async () => {
     const criada = await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste('11222333000181'),
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -198,6 +242,7 @@ describe('persistência de empresas e filiais', () => {
 
   it('serializa inativações concorrentes e preserva uma filial ativa', async () => {
     const criada = await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste('11222333000181'),
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -268,6 +313,7 @@ describe('persistência de empresas e filiais', () => {
     for (const cenario of cenarios) {
       await expect(
         criarEmpresa.execute({
+          ...cadastroEmpresaParaTeste('11222333000181'),
           primeiraFilial: {
             nome: cenario.nome,
             cnpj: '11222333000181',
@@ -281,6 +327,7 @@ describe('persistência de empresas e filiais', () => {
 
   it('normaliza strings válidas contendo espaços nas extremidades', async () => {
     const criada = await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste('11222333000181'),
       primeiraFilial: {
         nome: '  Loja Espaço  ',
         cnpj: '11222333000181',
@@ -320,6 +367,7 @@ describe('persistência de empresas e filiais', () => {
     };
 
     const criada = await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste(payloadAdversarial.cnpj),
       primeiraFilial: payloadAdversarial,
     });
 
@@ -342,6 +390,7 @@ describe('persistência de empresas e filiais', () => {
 
   it('impede excluir a última filial ativa de uma empresa', async () => {
     const criada = await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste('11222333000181'),
       primeiraFilial: {
         nome: 'Loja Centro',
         cnpj: '11222333000181',
@@ -365,6 +414,7 @@ describe('persistência de empresas e filiais', () => {
 
   it('impede mover a única filial ativa para outra empresa', async () => {
     const empresaA = await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste('11222333000181'),
       primeiraFilial: {
         nome: 'Loja A',
         cnpj: '11222333000181',
@@ -373,6 +423,7 @@ describe('persistência de empresas e filiais', () => {
       },
     });
     const empresaB = await criarEmpresa.execute({
+      ...cadastroEmpresaParaTeste('11222333000262'),
       primeiraFilial: {
         nome: 'Loja B',
         cnpj: '11222333000262',

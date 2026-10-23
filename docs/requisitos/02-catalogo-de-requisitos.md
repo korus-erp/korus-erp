@@ -1,9 +1,10 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.0  
+**Versão:** 1.1
 **Data:** 18/09/2026  
+**Adendo de decisão:** complementação da DC-01 e resolução da P-08 aprovadas pela equipe em 23/10/2026
 **Equipe:** LTD.2026.2-031  
-**Status:** Aprovado pela equipe em 18/09/2026; pendências explícitas sob acompanhamento.
+**Status:** aprovado pela equipe em 18/09/2026; adendo DC-01 aprovado em 23/10/2026; demais pendências explícitas sob acompanhamento.
 
 > **Nota de fidelidade:** os textos individuais dos Domínios 01–09 foram redigidos a partir das decisões consolidadas na conversa, não transcritos literalmente de um catálogo anterior. Os Domínios 10–11 e o adendo transversal seguem as decisões finais. Esta redação não cria novas decisões de negócio. Onde há convenção não decidida, a pendência está explicitada no final.
 
@@ -188,7 +189,7 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **RN-048** — Só Super Admin cria administradores adicionais.
 - **RN-049** — Super Admin edita identidade e status da empresa.
 - **RN-050** — Super Admin edita white-label conforme Domínio 05.
-- **RN-051** — Outros campos cadastrais são editados pelo admin da empresa conforme matriz posterior.
+- **RN-051** — Os campos cadastrais da Empresa seguem a matriz de campos aprovada na seção 4.1; o Administrador da Empresa não edita razão social, nome fantasia, CNPJ ou status.
 - **RN-052** — Super Admin pode bloquear e reativar contas.
 - **RN-053** — Super Admin não edita dados operacionais de usuários.
 - **RN-054** — Bloqueio de empresa revoga todas as sessões.
@@ -197,6 +198,8 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **RN-057** — Não presumir exclusão em cascata.
 - **RN-058** — Auditar criação e alteração de empresas.
 - **RN-059** — Auditar convites e bloqueios.
+
+**Adendo aprovado na Sprint 02 (13/10/2026):** bloqueio e desbloqueio manuais de Empresa pelo Super Admin exigem justificativa textual de 10 a 500 pontos de código Unicode após remoção de espaços nas extremidades. O evento de auditoria registra a justificativa na mesma transação da alteração de status. A revogação de sessões no bloqueio permanece obrigatória.
 
 #### Requisitos não funcionais
 
@@ -251,8 +254,8 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 #### Regras de negócio
 
 - **RN-060** — Administrador atua apenas na própria empresa.
-- **RN-061** — Identidade e status da empresa pertencem ao Super Admin.
-- **RN-062** — Demais campos são editáveis pelo administrador conforme matriz.
+- **RN-061** — Razão social, nome fantasia, CNPJ e status compõem a identidade cadastral da Empresa; são criados e administrados pelo Super Admin, com leitura permitida ao Administrador da Empresa e sem edição por este perfil.
+- **RN-062** — Após o onboarding, nome, CNPJ, endereço, contato e estado de atividade da Filial são administrados pelo Administrador da Empresa, limitado à própria empresa; o Super Admin não administra filiais individualmente.
 - **RN-063** — Primeira filial é automática.
 - **RN-064** — Filial requer nome, CNPJ, endereço e contato.
 - **RN-065** — CNPJ de filial é editável e não sincroniza automaticamente outros cadastros.
@@ -517,6 +520,31 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **CA-59** — Recusa integral mantém trânsito.
 - **CA-60** — Admin resolve recusa.
 - **CA-61** — Produto destino é independente; Devolução não disponibiliza automaticamente.
+
+#### Adendo controlado DC-01 — unidades físicas e IMEI (23/10/2026)
+
+Esta deliberação complementa, sem substituir ou renumerar, **RF-094**, **RF-103**, **RN-112**, **RN-113**, **RN-125**, **RNF-061**, **RNF-062** e **RNF-077**. Ela resolve a pendência **P-08** no alcance de identidade da unidade física, representação, validação e unicidade de IMEI. Não inclui estados, saldos, movimentações ou execução de transferências.
+
+Convenções aprovadas:
+
+- cada unidade física possui UUID interno globalmente único e estável;
+- uma unidade aceita zero, um ou vários IMEIs;
+- cada IMEI informado é uma string com exatamente 15 dígitos ASCII (`0` a `9`), preservando zeros iniciais;
+- a normalização aplica `trim()` somente aos espaços externos; não remove separadores internos, completa zeros ou corrige dígitos;
+- o dígito verificador é validado pelo algoritmo de Luhn, sem que essa validação comprove autenticidade, propriedade ou situação do aparelho;
+- IMEI é opcional: a propriedade pode ser omitida ou informada como lista vazia `[]`; `null` explícito é rejeitado no contrato HTTP;
+- o IMEI normalizado é único globalmente no PostgreSQL, inclusive entre tenants e sob inserções concorrentes;
+- colisões de IMEI produzem resposta neutra, sem revelar tenant, unidade ou dados do registro existente;
+- transferências futuras devem preservar o UUID e a identidade da unidade física.
+
+| Item preservado | Rastreabilidade da complementação |
+|---|---|
+| RF-094 e RF-103 | A unidade física é registrada individualmente por UUID estável e pode receber zero, um ou vários IMEIs. |
+| RN-112 e RN-113 | A ausência de IMEI é representada por omissão ou `[]`; quando presente, cada valor segue o contrato aprovado. |
+| RN-125 | O UUID preserva a identidade da unidade em transferências futuras. |
+| RNF-061 | IMEI permanece string canônica, com zeros iniciais, e colisões não expõem dados de terceiros. |
+| RNF-062 | A unicidade do IMEI normalizado é global e imposta pelo PostgreSQL também sob concorrência. |
+| RNF-077 | Formato, Luhn, vínculos e persistência atômica devem ser reforçados nas fronteiras e no banco conforme a arquitetura vigente. |
 
 ### Domínio 08 — Vendas e caixa
 
@@ -895,6 +923,37 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 
 **Invariantes:** permissões sempre no backend; Super Admin não vê dados operacionais nem cadastro individual de filiais; técnico não é novo perfil; filial inativa só admite exceção pontual de transferência preexistente.
 
+### 4.1. Matriz de campos cadastrais editáveis por perfil — decisão da Sprint 02
+
+Esta matriz formaliza a decisão aprovada pela equipe para os campos cadastrais do MVP. “Criar” indica preenchimento na criação; “editar” indica alteração posterior autorizada; “visualizar” indica leitura autorizada. Os controles devem ser aplicados no backend.
+
+| Entidade | Campo | Obrigatoriedade no cadastro | Super Admin | Administrador da Empresa |
+|---|---|---|---|---|
+| Empresa | `razaoSocial` | Obrigatório | Criar, visualizar e editar | Visualizar; não editar |
+| Empresa | `nomeFantasia` | Obrigatório | Criar, visualizar e editar | Visualizar; não editar |
+| Empresa | `cnpj` da Empresa (matriz) | Obrigatório | Criar, visualizar e editar conforme as regras de integridade do onboarding | Visualizar; nunca editar |
+| Empresa | `status` | — | Administrar | Somente visualizar |
+| Empresa | `id`, `createdAt`, `updatedAt` | — | Técnicos; não são livremente editáveis | Técnicos; não são livremente editáveis |
+| Filial | `nome` | Obrigatório | Criar somente a primeira Filial durante o onboarding; não administrar individualmente após o onboarding | Administrar, limitado à própria empresa |
+| Filial | `cnpj` | Obrigatório | Criar somente a primeira Filial durante o onboarding; não administrar individualmente após o onboarding | Administrar, limitado à própria empresa e à mesma raiz da Empresa |
+| Filial | `endereco` | Obrigatório | Criar somente a primeira Filial durante o onboarding; não administrar individualmente após o onboarding | Administrar, limitado à própria empresa |
+| Filial | `contato` | Obrigatório | Criar somente a primeira Filial durante o onboarding; não administrar individualmente após o onboarding | Administrar, limitado à própria empresa |
+| Filial | `ativa` | — | Criar somente a primeira Filial durante o onboarding; não administrar individualmente após o onboarding | Administrar conforme as regras de estado e da última filial ativa |
+| Filial | `id`, `empresaId`, `createdAt`, `updatedAt` | — | Técnicos; não são livremente editáveis | Técnicos; não são livremente editáveis |
+
+### 4.2. Onboarding da Empresa e da primeira Filial
+
+A Empresa e sua primeira Filial são criadas atomicamente. Durante o onboarding, o Super Admin informa razão social, nome fantasia e CNPJ da Empresa, além de nome, definição de CNPJ, endereço e contato da primeira Filial.
+
+Para o CNPJ da primeira Filial, o Super Admin pode:
+
+1. usar exatamente o mesmo CNPJ da Empresa; nesse caso, somente uma Filial pode compartilhar exatamente esse CNPJ e a unidade representa operacionalmente a matriz; ou
+2. usar CNPJ próprio de Filial; nesse caso, o CNPJ deve possuir a mesma raiz de CNPJ da Empresa.
+
+As Filiais com CNPJ próprio sempre preservam a raiz da Empresa. A mesma regra de raiz vale para qualquer edição autorizada: o Administrador da Empresa pode editar o CNPJ de uma Filial, mas não pode alterá-lo para outra raiz e nunca pode alterar o CNPJ da Empresa. Havendo Filiais com CNPJ próprio, o CNPJ da Empresa não pode ser alterado para outra raiz.
+
+A criação da Empresa com a unidade-matriz que compartilha seu CNPJ, bem como a alteração conjunta desses dados quando aplicável, ocorre atomicamente. As regras de integridade do CNPJ devem ser validadas no backend durante a criação e nas alterações autorizadas. Durante o onboarding, o Super Admin manipula os dados da primeira Filial; após o onboarding, não possui gestão individual de Filial. O Administrador da Empresa administra os dados cadastrais das filiais exclusivamente dentro do próprio tenant.
+
 ## 5. Matriz de rastreabilidade
 
 ### 5.1. Rastreabilidade integral por domínio e faixa
@@ -947,15 +1006,17 @@ A sequência é dependência técnica, não cronograma aprovado.
 | P-04 | Formalizar máquina de estados de reservas, expiração, conclusão e devolução | Antes de vendas |
 | P-05 | Formalizar estados OS, versões de autorização, peças e custódia | Antes de OS |
 | P-06 | Definir política de senha, validade de convite/reset, rate limit e sessões | Antes de autenticação em produção |
-| P-07 | Formalizar matriz de campos cadastrais editáveis por perfil | Antes de APIs cadastrais |
-| P-08 | Definir escopo de unicidade IMEI e identidade de unidade física | Antes de estoque de aparelhos |
+| P-07 | Formalizar matriz de campos cadastrais editáveis por perfil | Resolvida em 04/10/2026; aplicar antes das APIs cadastrais |
+| P-08 | Escopo de unicidade IMEI e identidade de unidade física | Resolvida em 23/10/2026 pela complementação da DC-01; aplicar antes do estoque de aparelhos |
 | P-09 | Conferir associação individual RF → RN/RNF/CA, sem criar requisitos artificiais | Revisão de rastreabilidade com a equipe, antes de considerar a matriz individual completa |
 | P-10 | Conferir redação individual reconstruída dos Domínios 01–09 contra registros aprovados | Revisão editorial com a equipe; registrar eventuais correções em versão posterior |
 
 ## 8. Registro de aprovação e controle de pendências
 
-**Decisão:** Documento 02, versão 1.0, aprovado pela equipe LTD.2026.2-031 em 18/09/2026, conforme confirmação comunicada nesta conversa.
+**Decisão:** Documento 02, versão 1.1, aprovado pela equipe LTD.2026.2-031, incorporando em 04/10/2026 a resolução da P-07 conforme confirmação comunicada nesta conversa.
 
-**Alcance:** aprovação do catálogo consolidado, da matriz normativa de permissões e das correções transversais CT-01 e CT-02. As pendências P-01 a P-10 permanecem explícitas e serão resolvidas pela equipe nos marcos indicados na seção 7. A aprovação não equivale à validação jurídica da retenção, à definição de convenções técnicas pendentes ou à comprovação de rastreabilidade individual integral.
+**Adendo DC-01:** em 23/10/2026, a equipe aprovou para a Issue #53 as convenções de identidade da unidade física e de representação, normalização, validação, opcionalidade, unicidade e confidencialidade do IMEI registradas neste documento e no Documento 03 vigente.
+
+**Alcance:** aprovação do catálogo consolidado, da matriz normativa de permissões, da matriz de campos cadastrais da seção 4.1 e das correções transversais CT-01 e CT-02. P-07 fica resolvida pela decisão de 04/10/2026. P-08 fica resolvida, no alcance descrito no adendo DC-01, pela deliberação de 23/10/2026. P-01 a P-06, P-09 e P-10 permanecem explícitas e serão resolvidas pela equipe nos marcos indicados na seção 7. A aprovação não equivale à validação jurídica da retenção, à definição das demais convenções pendentes ou à comprovação de rastreabilidade individual integral.
 
 **Controle de mudanças:** preservar esta versão como referência funcional. Registrar decisões sobre pendências e alterações posteriores em revisão versionada, sem sobrescrever silenciosamente requisitos aprovados.

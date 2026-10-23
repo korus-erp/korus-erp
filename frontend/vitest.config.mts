@@ -1,0 +1,17 @@
+import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: { tsconfigPaths: true },
+  test: {
+    environment: "jsdom",
+    include: [
+      "src/features/super-admin/empresas/components/*.interaction.test.tsx",
+      "src/features/super-admin/administradores/components/*.interaction.test.tsx",
+      "src/features/super-admin/dashboard/components/*.interaction.test.tsx",
+      "src/components/ui/*.interaction.test.tsx",
+    ],
+    testTimeout: 15000,
+  },
+});

@@ -1,3 +1,4 @@
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -90,7 +91,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.filiais, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     logs.length = 0;
     prismaQueries.length = 0;
   });
@@ -112,7 +113,9 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       let filialId: string | null = null;
       let outraFilialId: string | null = null;
       if (perfil !== 'SUPER_ADMIN') {
-        const empresa = await tx.empresa.create({ data: {} });
+        const empresa = await tx.empresa.create({
+          data: { ...cadastroPersistidoParaTeste() },
+        });
         empresaId = empresa.id;
         const filial = await tx.filial.create({
           data: {

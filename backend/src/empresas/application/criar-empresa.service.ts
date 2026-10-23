@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type { AuditActor } from '../../audit/audit.repository.js';
-import { ApplicationError } from '../../common/errors/application-error.js';
 import {
   type EmpresaCriada,
   EmpresasRepository,
 } from '../domain/empresas.repository.js';
-import { Cnpj } from '../domain/cnpj.js';
+import { normalizarCadastroEmpresa } from '../domain/cadastro-empresa.js';
 
 export type CriarEmpresaInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
   primeiraFilial: {
     nome: string;
     cnpj: string;
@@ -29,26 +31,12 @@ export class CriarEmpresaService {
     input: CriarEmpresaInput,
     ator: AuditActor = atorTecnicoFundacao,
   ): Promise<EmpresaCriada> {
-    const nome = (input.primeiraFilial.nome ?? '').trim();
-    const endereco = (input.primeiraFilial.endereco ?? '').trim();
-    const contato = (input.primeiraFilial.contato ?? '').trim();
-
-    if (!nome || !endereco || !contato) {
-      throw new ApplicationError(
-        'VALIDATION',
-        'Campos obrigatórios da filial não podem ser vazios.',
-      );
-    }
-
-    const primeiraFilial = {
-      nome,
-      cnpj: Cnpj.from(input.primeiraFilial.cnpj),
-      endereco,
-      contato,
-    };
+    const { empresa: cadastro, primeiraFilial } =
+      normalizarCadastroEmpresa(input);
+    const { razaoSocial, nomeFantasia, cnpj } = cadastro;
 
     return this.empresas.transaction(async (transaction) => {
-      const empresa = await transaction.criarEmpresa();
+      const empresa = await transaction.criarEmpresa(cadastro);
       const filial = await transaction.criarFilial(empresa.id, primeiraFilial);
       await transaction.auditoria.append({
         ator,
@@ -61,7 +49,13 @@ export class CriarEmpresaService {
         // Administrative creation has no selected operational branch.
         filialId: null,
         antes: null,
-        depois: { status: empresa.status, primeiraFilialCriada: true },
+        depois: {
+          razaoSocial,
+          nomeFantasia,
+          cnpj,
+          status: empresa.status,
+          primeiraFilialCriada: true,
+        },
       });
       return { empresa, primeiraFilial: filial };
     });

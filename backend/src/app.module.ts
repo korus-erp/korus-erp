@@ -8,9 +8,26 @@ import { DatabaseModule } from './database/database.module.js';
 import { EmpresasModule } from './empresas/empresas.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AuthorizationModule } from './authorization/authorization.module.js';
+import { AdministradoresModule } from './administradores/administradores.module.js';
+import { SuperAdminDashboardModule } from './super-admin-dashboard/super-admin-dashboard.module.js';
+import { CategoriasModule } from './categorias/categorias.module.js';
+import { ProdutosModule } from './produtos/produtos.module.js';
+import { EstoqueModule } from './estoque/estoque.module.js';
+import { UnidadesFisicasModule } from './unidades-fisicas/unidades-fisicas.module.js';
 
 @Module({
-  imports: [DatabaseModule, EmpresasModule, AuthModule, AuthorizationModule],
+  imports: [
+    DatabaseModule,
+    EmpresasModule,
+    AuthModule,
+    AuthorizationModule,
+    AdministradoresModule,
+    SuperAdminDashboardModule,
+    CategoriasModule,
+    ProdutosModule,
+    EstoqueModule,
+    UnidadesFisicasModule,
+  ],
   controllers: [AppController, HealthController],
   providers: [
     AppService,

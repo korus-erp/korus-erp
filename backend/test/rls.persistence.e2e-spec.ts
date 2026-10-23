@@ -1,3 +1,4 @@
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -54,13 +55,18 @@ describe('isolamento RLS dos dados de tenant', () => {
   beforeEach(async () => {
     await migrationClient.$executeRaw`
       TRUNCATE TABLE
-        "eventos_auditoria",
+        "convites_administrador", "convite_limites", "eventos_auditoria",
         "eventos_autenticacao", "sessoes",
         "usuario_filial_historico",
         "usuario_credenciais",
         "usuarios",
+        "identificadores_imei",
+        "unidades_fisicas",
+        "movimentos_estoque",
+        "saldos_estoque",
+        "produtos",
         "filiais",
-        "empresas"
+        "categorias", "empresas"
     `;
   });
 
@@ -72,7 +78,9 @@ describe('isolamento RLS dos dados de tenant', () => {
 
   async function criarEmpresaComFilial(sufixo: string) {
     return migrationClient.$transaction(async (transaction) => {
-      const empresa = await transaction.empresa.create({ data: {} });
+      const empresa = await transaction.empresa.create({
+        data: { ...cadastroPersistidoParaTeste() },
+      });
       const filial = await transaction.filial.create({
         data: {
           empresaId: empresa.id,
@@ -267,6 +275,72 @@ describe('isolamento RLS dos dados de tenant', () => {
     );
   });
 
+  it('protege catálogo por filial com RLS e sem privilégio de DELETE no runtime', async () => {
+    const [table] = await migrationClient.$queryRaw<
+      Array<{
+        relrowsecurity: boolean;
+        relforcerowsecurity: boolean;
+        runtime_is_owner: boolean;
+        can_select: boolean;
+        can_insert: boolean;
+        can_update: boolean;
+        can_delete: boolean;
+      }>
+    >`
+      SELECT
+        c.relrowsecurity,
+        c.relforcerowsecurity,
+        pg_get_userbyid(c.relowner) = 'korus_runtime' AS runtime_is_owner,
+        has_table_privilege('korus_runtime', c.oid, 'SELECT') AS can_select,
+        has_table_privilege('korus_runtime', c.oid, 'INSERT') AS can_insert,
+        has_table_privilege('korus_runtime', c.oid, 'UPDATE') AS can_update,
+        has_table_privilege('korus_runtime', c.oid, 'DELETE') AS can_delete
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relname = 'produtos'
+    `;
+    expect(table).toEqual({
+      relrowsecurity: true,
+      relforcerowsecurity: true,
+      runtime_is_owner: false,
+      can_select: true,
+      can_insert: true,
+      can_update: true,
+      can_delete: false,
+    });
+
+    const policies = await migrationClient.$queryRaw<
+      Array<{ policyname: string; cmd: string; roles: string[] }>
+    >`
+      SELECT policyname, cmd, roles::text[]
+      FROM pg_policies
+      WHERE schemaname = 'public' AND tablename = 'produtos'
+      ORDER BY policyname
+    `;
+    expect(policies).toEqual([
+      {
+        policyname: 'produtos_insert',
+        cmd: 'INSERT',
+        roles: ['korus_runtime'],
+      },
+      {
+        policyname: 'produtos_migrator',
+        cmd: 'ALL',
+        roles: ['korus_migrator'],
+      },
+      {
+        policyname: 'produtos_select',
+        cmd: 'SELECT',
+        roles: ['korus_runtime'],
+      },
+      {
+        policyname: 'produtos_update',
+        cmd: 'UPDATE',
+        roles: ['korus_runtime'],
+      },
+    ]);
+  });
+
   it('isola leituras dos tenants A e B mesmo sem filtro explícito', async () => {
     const tenantA = await criarTenantCompleto('A');
     const tenantB = await criarTenantCompleto('B');
@@ -407,7 +481,7 @@ describe('isolamento RLS dos dados de tenant', () => {
           trustedEmpresaId(tenantA.empresa.id),
           prismaTransactionOperation((transaction) =>
             transaction.empresa.create({
-              data: { id: randomUUID() },
+              data: { ...cadastroPersistidoParaTeste(), id: randomUUID() },
             }),
           ),
         ),

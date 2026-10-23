@@ -9,10 +9,18 @@
  */
 export type * from './models/Empresa.js';
 export type * from './models/Filial.js';
+export type * from './models/Categoria.js';
+export type * from './models/Produto.js';
+export type * from './models/UnidadeFisica.js';
+export type * from './models/IdentificadorImei.js';
 export type * from './models/Usuario.js';
+export type * from './models/ConviteAdministrador.js';
+export type * from './models/ConviteLimite.js';
 export type * from './models/UsuarioCredencial.js';
 export type * from './models/Sessao.js';
 export type * from './models/EventoAutenticacao.js';
 export type * from './models/EventoAuditoria.js';
 export type * from './models/UsuarioFilialHistorico.js';
+export type * from './models/SaldoEstoque.js';
+export type * from './models/MovimentoEstoque.js';
 export type * from './commonInputTypes.js';

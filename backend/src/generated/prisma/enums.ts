@@ -39,3 +39,36 @@ export const AtorAuditoriaTipo = {
 
 export type AtorAuditoriaTipo =
   (typeof AtorAuditoriaTipo)[keyof typeof AtorAuditoriaTipo];
+
+export const ProdutoCondicao = {
+  NOVO: 'NOVO',
+  SEMINOVO: 'SEMINOVO',
+} as const;
+
+export type ProdutoCondicao =
+  (typeof ProdutoCondicao)[keyof typeof ProdutoCondicao];
+
+export const EstoqueClassificacao = {
+  PROPRIO_LOJA: 'PROPRIO_LOJA',
+  PROPRIO_TERCEIRO: 'PROPRIO_TERCEIRO',
+} as const;
+
+export type EstoqueClassificacao =
+  (typeof EstoqueClassificacao)[keyof typeof EstoqueClassificacao];
+
+export const MovimentoEstoqueTipo = {
+  ENTRADA: 'ENTRADA',
+  SAIDA: 'SAIDA',
+  AJUSTE: 'AJUSTE',
+} as const;
+
+export type MovimentoEstoqueTipo =
+  (typeof MovimentoEstoqueTipo)[keyof typeof MovimentoEstoqueTipo];
+
+export const MovimentoEstoqueSentido = {
+  AUMENTO: 'AUMENTO',
+  REDUCAO: 'REDUCAO',
+} as const;
+
+export type MovimentoEstoqueSentido =
+  (typeof MovimentoEstoqueSentido)[keyof typeof MovimentoEstoqueSentido];
