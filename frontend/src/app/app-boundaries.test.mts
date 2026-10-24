@@ -51,7 +51,8 @@ test("reutiliza o núcleo responsivo sem duplicar os shells por ambiente", async
   assert.match(sharedShell, /Abrir menu principal/);
   assert.match(sharedShell, /Fechar menu principal/);
   assert.match(empresaNavigation, /\/app\/dashboard/);
-  assert.doesNotMatch(empresaNavigation, /Produtos|Estoque|Vendas|Caixa|Manutenção/);
+  assert.match(empresaNavigation, /\/app\/produtos/);
+  assert.doesNotMatch(empresaNavigation, /Estoque|Vendas|Caixa|Manutenção/);
 });
 
 test("mantém as páginas oficiais protegidas por ambiente", async () => {

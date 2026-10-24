@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import type { BrandConfig } from "@/config/brand";
 import {
   isNavigationItemActive,
+  preserveNavigationSearchParams,
   type ApplicationNavigationItem,
 } from "./navigation";
 
@@ -16,6 +17,7 @@ type ApplicationShellProps = {
   brand: BrandConfig;
   children: ReactNode;
   contextLabel: string;
+  contextControl?: ReactNode;
   contextStatus?: string;
   headerTitle: string;
   navigationLabel: string;
@@ -23,6 +25,7 @@ type ApplicationShellProps = {
   profileAction: ReactNode;
   profileInitials: string;
   profileLabel: string;
+  preservedNavigationSearchParams?: readonly string[];
 };
 
 function SidebarItem({
@@ -86,6 +89,7 @@ function ApplicationSidebar({
   contextLabel,
   navigationLabel,
   navigationItems,
+  preservedSearchParams = [],
   onNavigate,
   onToggle,
 }: {
@@ -95,10 +99,12 @@ function ApplicationSidebar({
   contextLabel: string;
   navigationLabel: string;
   navigationItems: readonly ApplicationNavigationItem[];
+  preservedSearchParams?: readonly string[];
   onNavigate?: () => void;
   onToggle?: () => void;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const navigationPathname = activePathname ?? pathname;
 
   return (
@@ -153,6 +159,13 @@ function ApplicationSidebar({
               <SidebarItem
                 {...item}
                 collapsed={collapsed}
+                href={item.href
+                  ? preserveNavigationSearchParams(
+                      item.href,
+                      new URLSearchParams(searchParams.toString()),
+                      preservedSearchParams,
+                    )
+                  : undefined}
                 onNavigate={onNavigate}
                 pathname={navigationPathname}
               />
@@ -165,6 +178,7 @@ function ApplicationSidebar({
 }
 
 function ApplicationHeader({
+  contextControl,
   contextStatus,
   headerTitle,
   onOpenMenu,
@@ -173,7 +187,7 @@ function ApplicationHeader({
   profileLabel,
 }: Pick<
   ApplicationShellProps,
-  "contextStatus" | "headerTitle" | "profileAction" | "profileInitials" | "profileLabel"
+  "contextControl" | "contextStatus" | "headerTitle" | "profileAction" | "profileInitials" | "profileLabel"
 > & { onOpenMenu: () => void }) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
@@ -197,6 +211,7 @@ function ApplicationHeader({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        {contextControl}
         <div className="hidden text-right sm:block">
           <p className="text-xs text-muted">Perfil</p>
           <p className="text-sm font-semibold text-ink">{profileLabel}</p>
@@ -218,6 +233,7 @@ export function ApplicationShell({
   brand,
   children,
   contextLabel,
+  contextControl,
   contextStatus,
   headerTitle,
   navigationLabel,
@@ -225,6 +241,7 @@ export function ApplicationShell({
   profileAction,
   profileInitials,
   profileLabel,
+  preservedNavigationSearchParams = [],
 }: ApplicationShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -249,6 +266,7 @@ export function ApplicationShell({
       contextLabel={contextLabel}
       navigationLabel={navigationLabel}
       navigationItems={navigationItems}
+      preservedSearchParams={preservedNavigationSearchParams}
       onNavigate={mobile ? () => setMenuOpen(false) : undefined}
       onToggle={mobile ? undefined : () => setSidebarCollapsed((collapsed) => !collapsed)}
     />
@@ -297,6 +315,7 @@ export function ApplicationShell({
         }`}
       >
         <ApplicationHeader
+          contextControl={contextControl}
           contextStatus={contextStatus}
           headerTitle={headerTitle}
           onOpenMenu={() => setMenuOpen(true)}
