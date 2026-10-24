@@ -85,6 +85,7 @@ export type MovimentoLocalMaxAggregateOutputType = {
 };
 
 export type MovimentoLocalCountAggregateOutputType = {
+  unidadesIds: number;
   id: number;
   empresaId: number;
   filialId: number;
@@ -165,6 +166,7 @@ export type MovimentoLocalMaxAggregateInputType = {
 };
 
 export type MovimentoLocalCountAggregateInputType = {
+  unidadesIds?: true;
   id?: true;
   empresaId?: true;
   filialId?: true;
@@ -284,6 +286,7 @@ export type MovimentoLocalGroupByArgs<
 };
 
 export type MovimentoLocalGroupByOutputType = {
+  unidadesIds: string[];
   id: string;
   empresaId: string;
   filialId: string;
@@ -327,6 +330,7 @@ export type MovimentoLocalWhereInput = {
   AND?: Prisma.MovimentoLocalWhereInput | Prisma.MovimentoLocalWhereInput[];
   OR?: Prisma.MovimentoLocalWhereInput[];
   NOT?: Prisma.MovimentoLocalWhereInput | Prisma.MovimentoLocalWhereInput[];
+  unidadesIds?: Prisma.StringNullableListFilter<'MovimentoLocal'>;
   id?: Prisma.UuidFilter<'MovimentoLocal'> | string;
   empresaId?: Prisma.UuidFilter<'MovimentoLocal'> | string;
   filialId?: Prisma.UuidFilter<'MovimentoLocal'> | string;
@@ -370,6 +374,7 @@ export type MovimentoLocalWhereInput = {
 };
 
 export type MovimentoLocalOrderByWithRelationInput = {
+  unidadesIds?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -404,6 +409,7 @@ export type MovimentoLocalWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.MovimentoLocalWhereInput | Prisma.MovimentoLocalWhereInput[];
     OR?: Prisma.MovimentoLocalWhereInput[];
     NOT?: Prisma.MovimentoLocalWhereInput | Prisma.MovimentoLocalWhereInput[];
+    unidadesIds?: Prisma.StringNullableListFilter<'MovimentoLocal'>;
     empresaId?: Prisma.UuidFilter<'MovimentoLocal'> | string;
     filialId?: Prisma.UuidFilter<'MovimentoLocal'> | string;
     produtoId?: Prisma.UuidFilter<'MovimentoLocal'> | string;
@@ -449,6 +455,7 @@ export type MovimentoLocalWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type MovimentoLocalOrderByWithAggregationInput = {
+  unidadesIds?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -482,6 +489,7 @@ export type MovimentoLocalScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.MovimentoLocalScalarWhereWithAggregatesInput
     | Prisma.MovimentoLocalScalarWhereWithAggregatesInput[];
+  unidadesIds?: Prisma.StringNullableListFilter<'MovimentoLocal'>;
   id?: Prisma.UuidWithAggregatesFilter<'MovimentoLocal'> | string;
   empresaId?: Prisma.UuidWithAggregatesFilter<'MovimentoLocal'> | string;
   filialId?: Prisma.UuidWithAggregatesFilter<'MovimentoLocal'> | string;
@@ -508,6 +516,7 @@ export type MovimentoLocalScalarWhereWithAggregatesInput = {
 };
 
 export type MovimentoLocalCreateInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   quantidade: number;
   justificativa?: string | null;
@@ -528,6 +537,7 @@ export type MovimentoLocalCreateInput = {
 };
 
 export type MovimentoLocalUncheckedCreateInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   empresaId: string;
   filialId: string;
@@ -550,6 +560,7 @@ export type MovimentoLocalUncheckedCreateInput = {
 };
 
 export type MovimentoLocalUpdateInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   justificativa?:
@@ -571,6 +582,7 @@ export type MovimentoLocalUpdateInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -595,6 +607,7 @@ export type MovimentoLocalUncheckedUpdateInput = {
 };
 
 export type MovimentoLocalCreateManyInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   empresaId: string;
   filialId: string;
@@ -616,6 +629,7 @@ export type MovimentoLocalCreateManyInput = {
 };
 
 export type MovimentoLocalUpdateManyMutationInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   justificativa?:
@@ -631,6 +645,7 @@ export type MovimentoLocalUpdateManyMutationInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateManyInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -681,6 +696,7 @@ export type MovimentoLocalIdEmpresaIdFilialIdProdutoIdCompoundUniqueInput = {
 };
 
 export type MovimentoLocalCountOrderByAggregateInput = {
+  unidadesIds?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -1199,6 +1215,10 @@ export type MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput = {
     | Prisma.MovimentoLocalScalarWhereInput[];
 };
 
+export type MovimentoLocalCreateunidadesIdsInput = {
+  set: string[];
+};
+
 export type MovimentoLocalCreateNestedOneWithoutCorrecoesInput = {
   create?: Prisma.XOR<
     Prisma.MovimentoLocalCreateWithoutCorrecoesInput,
@@ -1240,6 +1260,11 @@ export type MovimentoLocalUncheckedCreateNestedManyWithoutOriginalInput = {
   connect?:
     | Prisma.MovimentoLocalWhereUniqueInput
     | Prisma.MovimentoLocalWhereUniqueInput[];
+};
+
+export type MovimentoLocalUpdateunidadesIdsInput = {
+  set?: string[];
+  push?: string | string[];
 };
 
 export type MovimentoLocalUpdateOneWithoutCorrecoesNestedInput = {
@@ -1338,6 +1363,7 @@ export type MovimentoLocalUncheckedUpdateManyWithoutOriginalNestedInput = {
 };
 
 export type MovimentoLocalCreateWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   quantidade: number;
   justificativa?: string | null;
@@ -1357,6 +1383,7 @@ export type MovimentoLocalCreateWithoutProdutoInput = {
 };
 
 export type MovimentoLocalUncheckedCreateWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   origemLocalId: string;
   destinoLocalId: string;
@@ -1426,6 +1453,7 @@ export type MovimentoLocalScalarWhereInput = {
   NOT?:
     | Prisma.MovimentoLocalScalarWhereInput
     | Prisma.MovimentoLocalScalarWhereInput[];
+  unidadesIds?: Prisma.StringNullableListFilter<'MovimentoLocal'>;
   id?: Prisma.UuidFilter<'MovimentoLocal'> | string;
   empresaId?: Prisma.UuidFilter<'MovimentoLocal'> | string;
   filialId?: Prisma.UuidFilter<'MovimentoLocal'> | string;
@@ -1448,6 +1476,7 @@ export type MovimentoLocalScalarWhereInput = {
 };
 
 export type MovimentoLocalCreateWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   quantidade: number;
   justificativa?: string | null;
@@ -1467,6 +1496,7 @@ export type MovimentoLocalCreateWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoLocalUncheckedCreateWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1531,6 +1561,7 @@ export type MovimentoLocalUpdateManyWithWhereWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoLocalCreateWithoutOrigemInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   quantidade: number;
   justificativa?: string | null;
@@ -1550,6 +1581,7 @@ export type MovimentoLocalCreateWithoutOrigemInput = {
 };
 
 export type MovimentoLocalUncheckedCreateWithoutOrigemInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   produtoId: string;
   destinoLocalId: string;
@@ -1584,6 +1616,7 @@ export type MovimentoLocalCreateManyOrigemInputEnvelope = {
 };
 
 export type MovimentoLocalCreateWithoutDestinoInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   quantidade: number;
   justificativa?: string | null;
@@ -1603,6 +1636,7 @@ export type MovimentoLocalCreateWithoutDestinoInput = {
 };
 
 export type MovimentoLocalUncheckedCreateWithoutDestinoInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   produtoId: string;
   origemLocalId: string;
@@ -1693,6 +1727,7 @@ export type MovimentoLocalUpdateManyWithWhereWithoutDestinoInput = {
 };
 
 export type MovimentoLocalCreateWithoutCorrecoesInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   quantidade: number;
   justificativa?: string | null;
@@ -1712,6 +1747,7 @@ export type MovimentoLocalCreateWithoutCorrecoesInput = {
 };
 
 export type MovimentoLocalUncheckedCreateWithoutCorrecoesInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1741,6 +1777,7 @@ export type MovimentoLocalCreateOrConnectWithoutCorrecoesInput = {
 };
 
 export type MovimentoLocalCreateWithoutOriginalInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   quantidade: number;
   justificativa?: string | null;
@@ -1760,6 +1797,7 @@ export type MovimentoLocalCreateWithoutOriginalInput = {
 };
 
 export type MovimentoLocalUncheckedCreateWithoutOriginalInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   origemLocalId: string;
   destinoLocalId: string;
@@ -1813,6 +1851,7 @@ export type MovimentoLocalUpdateToOneWithWhereWithoutCorrecoesInput = {
 };
 
 export type MovimentoLocalUpdateWithoutCorrecoesInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   justificativa?:
@@ -1833,6 +1872,7 @@ export type MovimentoLocalUpdateWithoutCorrecoesInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateWithoutCorrecoesInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1884,6 +1924,7 @@ export type MovimentoLocalUpdateManyWithWhereWithoutOriginalInput = {
 };
 
 export type MovimentoLocalCreateManyProdutoInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   origemLocalId: string;
   destinoLocalId: string;
@@ -1902,6 +1943,7 @@ export type MovimentoLocalCreateManyProdutoInput = {
 };
 
 export type MovimentoLocalUpdateWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   justificativa?:
@@ -1922,6 +1964,7 @@ export type MovimentoLocalUpdateWithoutProdutoInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   origemLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
   destinoLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1943,6 +1986,7 @@ export type MovimentoLocalUncheckedUpdateWithoutProdutoInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateManyWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   origemLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
   destinoLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1963,6 +2007,7 @@ export type MovimentoLocalUncheckedUpdateManyWithoutProdutoInput = {
 };
 
 export type MovimentoLocalCreateManyAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1983,6 +2028,7 @@ export type MovimentoLocalCreateManyAtorUsuarioInput = {
 };
 
 export type MovimentoLocalUpdateWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   justificativa?:
@@ -2003,6 +2049,7 @@ export type MovimentoLocalUpdateWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2026,6 +2073,7 @@ export type MovimentoLocalUncheckedUpdateWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2048,6 +2096,7 @@ export type MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoLocalCreateManyOrigemInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   produtoId: string;
   destinoLocalId: string;
@@ -2066,6 +2115,7 @@ export type MovimentoLocalCreateManyOrigemInput = {
 };
 
 export type MovimentoLocalCreateManyDestinoInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   produtoId: string;
   origemLocalId: string;
@@ -2084,6 +2134,7 @@ export type MovimentoLocalCreateManyDestinoInput = {
 };
 
 export type MovimentoLocalUpdateWithoutOrigemInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   justificativa?:
@@ -2104,6 +2155,7 @@ export type MovimentoLocalUpdateWithoutOrigemInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateWithoutOrigemInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   destinoLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2125,6 +2177,7 @@ export type MovimentoLocalUncheckedUpdateWithoutOrigemInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateManyWithoutOrigemInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   destinoLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2145,6 +2198,7 @@ export type MovimentoLocalUncheckedUpdateManyWithoutOrigemInput = {
 };
 
 export type MovimentoLocalUpdateWithoutDestinoInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   justificativa?:
@@ -2165,6 +2219,7 @@ export type MovimentoLocalUpdateWithoutDestinoInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateWithoutDestinoInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   origemLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2186,6 +2241,7 @@ export type MovimentoLocalUncheckedUpdateWithoutDestinoInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateManyWithoutDestinoInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   origemLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2206,6 +2262,7 @@ export type MovimentoLocalUncheckedUpdateManyWithoutDestinoInput = {
 };
 
 export type MovimentoLocalCreateManyOriginalInput = {
+  unidadesIds?: Prisma.MovimentoLocalCreateunidadesIdsInput | string[];
   id?: string;
   origemLocalId: string;
   destinoLocalId: string;
@@ -2223,6 +2280,7 @@ export type MovimentoLocalCreateManyOriginalInput = {
 };
 
 export type MovimentoLocalUpdateWithoutOriginalInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   justificativa?:
@@ -2243,6 +2301,7 @@ export type MovimentoLocalUpdateWithoutOriginalInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateWithoutOriginalInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   origemLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
   destinoLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2262,6 +2321,7 @@ export type MovimentoLocalUncheckedUpdateWithoutOriginalInput = {
 };
 
 export type MovimentoLocalUncheckedUpdateManyWithoutOriginalInput = {
+  unidadesIds?: Prisma.MovimentoLocalUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   origemLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
   destinoLocalId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2322,6 +2382,7 @@ export type MovimentoLocalSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    unidadesIds?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -2356,6 +2417,7 @@ export type MovimentoLocalSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    unidadesIds?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -2388,6 +2450,7 @@ export type MovimentoLocalSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    unidadesIds?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -2416,6 +2479,7 @@ export type MovimentoLocalSelectUpdateManyAndReturn<
 >;
 
 export type MovimentoLocalSelectScalar = {
+  unidadesIds?: boolean;
   id?: boolean;
   empresaId?: boolean;
   filialId?: boolean;
@@ -2440,6 +2504,7 @@ export type MovimentoLocalOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'unidadesIds'
   | 'id'
   | 'empresaId'
   | 'filialId'
@@ -2508,6 +2573,7 @@ export type $MovimentoLocalPayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      unidadesIds: string[];
       id: string;
       empresaId: string;
       filialId: string;
@@ -2673,8 +2739,8 @@ export interface MovimentoLocalDelegate<
    * // Get first 10 MovimentoLocals
    * const movimentoLocals = await prisma.movimentoLocal.findMany({ take: 10 })
    *
-   * // Only select the `id`
-   * const movimentoLocalWithIdOnly = await prisma.movimentoLocal.findMany({ select: { id: true } })
+   * // Only select the `unidadesIds`
+   * const movimentoLocalWithUnidadesIdsOnly = await prisma.movimentoLocal.findMany({ select: { unidadesIds: true } })
    *
    */
   findMany<T extends MovimentoLocalFindManyArgs>(
@@ -2741,9 +2807,9 @@ export interface MovimentoLocalDelegate<
    *   ]
    * })
    *
-   * // Create many MovimentoLocals and only return the `id`
-   * const movimentoLocalWithIdOnly = await prisma.movimentoLocal.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many MovimentoLocals and only return the `unidadesIds`
+   * const movimentoLocalWithUnidadesIdsOnly = await prisma.movimentoLocal.createManyAndReturn({
+   *   select: { unidadesIds: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -2872,9 +2938,9 @@ export interface MovimentoLocalDelegate<
    *   ]
    * })
    *
-   * // Update zero or more MovimentoLocals and only return the `id`
-   * const movimentoLocalWithIdOnly = await prisma.movimentoLocal.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more MovimentoLocals and only return the `unidadesIds`
+   * const movimentoLocalWithUnidadesIdsOnly = await prisma.movimentoLocal.updateManyAndReturn({
+   *   select: { unidadesIds: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -3204,6 +3270,7 @@ export interface Prisma__MovimentoLocalClient<
  * Fields of the MovimentoLocal model
  */
 export interface MovimentoLocalFieldRefs {
+  readonly unidadesIds: Prisma.FieldRef<'MovimentoLocal', 'String[]'>;
   readonly id: Prisma.FieldRef<'MovimentoLocal', 'String'>;
   readonly empresaId: Prisma.FieldRef<'MovimentoLocal', 'String'>;
   readonly filialId: Prisma.FieldRef<'MovimentoLocal', 'String'>;

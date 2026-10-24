@@ -55,7 +55,7 @@ describe('estoque HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+    await database.$executeRaw`TRUNCATE TABLE public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
       public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
@@ -199,6 +199,817 @@ describe('estoque HTTP/PostgreSQL', () => {
     return app.inject({ method: 'GET', url: target, headers });
   }
 
+  it('RC-01 exige conferência explícita mesmo com totais iguais e confirma zero sem movimento fictício', async () => {
+    const dados = await tenant();
+    const p = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Individualizado',
+        controleEstoque: 'UNIDADES',
+        precoVenda: '100.00',
+      },
+    });
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const target = `${url(dados.empresa.id, dados.filiais[0].id)}/reconciliacao/${p.id}`;
+    const diagnostico = await get(admin.headers, target);
+    expect(diagnostico.statusCode).toBe(200);
+    expect(diagnostico.json().coerente).toBe(false);
+    const comando = {
+      base: diagnostico.json().base,
+      justificativa: 'Conferência física vazia',
+      chaveIdempotencia: randomUUID(),
+      locais: diagnostico
+        .json()
+        .locais.filter((l: { ativo: boolean }) => l.ativo)
+        .map((l: { id: string }) => ({
+          localId: l.id,
+          contagem: 0,
+          unidadesIds: [],
+          novas: [],
+        })),
+      naoEncontradas: [],
+    };
+    const resposta = await post(admin.headers, target, comando);
+    expect(resposta.statusCode).toBe(201);
+    expect(resposta.json()).toMatchObject({
+      repetido: false,
+      resultado: { diferenca: 0 },
+    });
+    expect((await get(admin.headers, target)).json().coerente).toBe(true);
+    const repetida = await post(admin.headers, target, comando);
+    expect(repetida.statusCode).toBe(201);
+    expect(repetida.json().repetido).toBe(true);
+    expect(await database.movimentoEstoque.count()).toBe(0);
+  });
+
+  async function prepararUnidades(saldo = 0, quantidadeIdentidades = 0) {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const p = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Individualizado',
+        controleEstoque: 'UNIDADES',
+        precoVenda: '100.00',
+      },
+    });
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: { filialId: dados.filiais[0].id, protegido: true },
+    });
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const unidades: string[] = [];
+    for (let i = 0; i < quantidadeIdentidades; i++) {
+      const r = await post(
+        admin.headers,
+        base.replace('/estoque', '/unidades-fisicas'),
+        { produtoId: p.id },
+      );
+      expect(r.statusCode).toBe(201);
+      unidades.push(r.json().id);
+    }
+    // Estado legado explícito: cadastro de identidade não foi entrada de estoque.
+    if (saldo) {
+      await database.saldoEstoque.create({
+        data: {
+          empresaId: dados.empresa.id,
+          filialId: dados.filiais[0].id,
+          produtoId: p.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidadeDisponivel: saldo,
+        },
+      });
+      await database.saldoLocal.create({
+        data: {
+          empresaId: dados.empresa.id,
+          filialId: dados.filiais[0].id,
+          produtoId: p.id,
+          localId: local.id,
+          quantidade: saldo,
+        },
+      });
+    }
+    return {
+      dados,
+      admin,
+      p,
+      local,
+      base,
+      unidades,
+      target: `${base}/reconciliacao/${p.id}`,
+    };
+  }
+  type PreparacaoUnidades = Awaited<ReturnType<typeof prepararUnidades>>;
+  async function conferir(
+    f: PreparacaoUnidades,
+    encontradas = f.unidades,
+    novas: { imeis?: string[] }[] = [],
+  ) {
+    const d = await get(f.admin.headers, f.target);
+    expect(d.statusCode).toBe(200);
+    return {
+      base: d.json().base,
+      chaveIdempotencia: randomUUID(),
+      justificativa: 'Conferência física presencial',
+      locais: d
+        .json()
+        .locais.filter((l: { ativo: boolean }) => l.ativo)
+        .map((l: { id: string }) => ({
+          localId: l.id,
+          contagem: l.id === f.local.id ? encontradas.length + novas.length : 0,
+          unidadesIds: l.id === f.local.id ? encontradas : [],
+          novas: l.id === f.local.id ? novas : [],
+        })),
+      naoEncontradas: f.unidades.filter((id) => !encontradas.includes(id)),
+    };
+  }
+
+  it.each([
+    { saldo: 5, conhecidas: 3, encontradas: 3, novas: 2, final: 5 },
+    { saldo: 5, conhecidas: 3, encontradas: 3, novas: 0, final: 3 },
+    { saldo: 3, conhecidas: 3, encontradas: 3, novas: 1, final: 4 },
+    { saldo: 3, conhecidas: 3, encontradas: 2, novas: 0, final: 2 },
+    { saldo: 3, conhecidas: 3, encontradas: 3, novas: 0, final: 3 },
+    { saldo: 3, conhecidas: 3, encontradas: 0, novas: 0, final: 0 },
+  ])(
+    'RC-01 exemplo normativo $saldo/$conhecidas -> $final',
+    async (exemplo) => {
+      const f = await prepararUnidades(exemplo.saldo, exemplo.conhecidas);
+      const diagnostico = await get(f.admin.headers, f.target);
+      expect(diagnostico.json().coerente).toBe(false);
+      const comando = await conferir(
+        f,
+        f.unidades.slice(0, exemplo.encontradas),
+        Array.from({ length: exemplo.novas }, () => ({})),
+      );
+      const r = await post(f.admin.headers, f.target, comando);
+      expect(r.statusCode, r.body).toBe(201);
+      expect(r.json().resultado).toMatchObject({
+        anterior: exemplo.saldo,
+        posterior: exemplo.final,
+        diferenca: exemplo.final - exemplo.saldo,
+      });
+      const depois = (await get(f.admin.headers, f.target)).json();
+      expect(depois.coerente).toBe(true);
+      expect(depois.saldo).toBe(exemplo.final);
+      expect(
+        depois.unidades.filter(
+          (u: { localId: string | null }) => u.localId === f.local.id,
+        ),
+      ).toHaveLength(exemplo.final);
+      expect(await database.unidadeFisica.count()).toBe(
+        exemplo.conhecidas + exemplo.novas,
+      );
+      const movimentos = (
+        await get(f.admin.headers, `${f.base}/movimentos`)
+      ).json();
+      expect(movimentos.total).toBe(exemplo.final === exemplo.saldo ? 0 : 1);
+      const audit = await database.eventoAuditoria.findMany({
+        where: { acao: 'CONFIRMAR_RECONCILIACAO' },
+      });
+      expect(audit).toHaveLength(1);
+      expect(JSON.stringify(audit)).not.toContain('imeis');
+      const repetida = await post(f.admin.headers, f.target, comando);
+      expect(repetida.statusCode).toBe(201);
+      expect(repetida.json().resultado).toEqual(r.json().resultado);
+      expect(repetida.json().repetido).toBe(true);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { acao: 'CONFIRMAR_RECONCILIACAO' },
+        }),
+      ).toBe(1);
+    },
+  );
+
+  it('unidades: entrada, saída, ajustes, local e correção compõem seleção, saldo e auditoria', async () => {
+    const f = await prepararUnidades();
+    expect(
+      (await post(f.admin.headers, f.target, await conferir(f))).statusCode,
+    ).toBe(201);
+    const nova = await post(
+      f.admin.headers,
+      f.base.replace('/estoque', '/unidades-fisicas'),
+      { produtoId: f.p.id, imeis: ['490154203237518'] },
+    );
+    expect(nova.statusCode).toBe(201);
+    const id = nova.json().id;
+    const comando = entrada(f.p.id, { unidadesIds: [id], localId: f.local.id });
+    const entrou = await post(f.admin.headers, `${f.base}/movimentos`, comando);
+    expect(entrou.statusCode, entrou.body).toBe(201);
+    expect(entrou.json().movimento.unidadesIds).toEqual([id]);
+    expect(
+      (await post(f.admin.headers, `${f.base}/movimentos`, comando)).json()
+        .repetido,
+    ).toBe(true);
+    const locais = f.base.replace('/estoque', '/locais');
+    const outro = await post(f.admin.headers, locais, {
+      codigo: 'B',
+      descricao: 'Balcão',
+    });
+    const mover = {
+      produtoId: f.p.id,
+      origemLocalId: f.local.id,
+      destinoLocalId: outro.json().id,
+      quantidade: 1,
+      unidadesIds: [id],
+      chaveIdempotencia: randomUUID(),
+    };
+    const moveu = await post(f.admin.headers, `${locais}/movimentos`, mover);
+    expect(moveu.statusCode, moveu.body).toBe(201);
+    expect(
+      (await post(f.admin.headers, `${locais}/movimentos`, mover)).json()
+        .repetido,
+    ).toBe(true);
+    expect(
+      (
+        await post(f.admin.headers, `${locais}/movimentos`, {
+          ...mover,
+          origemLocalId: outro.json().id,
+          destinoLocalId: f.local.id,
+          movimentoOriginalId: moveu.json().movimento.id,
+          justificativa: 'Corrigir posição',
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(201);
+    const sair = {
+      tipo: 'SAIDA',
+      produtoId: f.p.id,
+      classificacao: 'PROPRIO_LOJA',
+      localId: f.local.id,
+      quantidade: 1,
+      unidadesIds: [id],
+      destino: 'Saída autorizada',
+      chaveIdempotencia: randomUUID(),
+    };
+    expect(
+      (await post(f.admin.headers, `${f.base}/movimentos`, sair)).statusCode,
+    ).toBe(201);
+    expect((await get(f.admin.headers, f.target)).json().coerente).toBe(true);
+    const historica = await get(
+      f.admin.headers,
+      f.base.replace('/estoque', `/unidades-fisicas/${id}`),
+    );
+    expect(historica.json().imeis).toEqual(['490154203237518']);
+    for (const sentido of ['AUMENTO', 'REDUCAO'] as const)
+      expect(
+        (
+          await post(
+            f.admin.headers,
+            `${f.base}/movimentos`,
+            ajuste(f.p.id, sentido, 1, {
+              localId: f.local.id,
+              unidadesIds: [id],
+            }),
+          )
+        ).statusCode,
+      ).toBe(201);
+  });
+  it('RC-01 rejeita perfis, escopos, seleção repetida/alheia, contagem e base desatualizada', async () => {
+    const f = await prepararUnidades(1, 1);
+    const operacional = await session(
+      'OPERACIONAL',
+      f.dados.empresa.id,
+      f.dados.filiais[0].id,
+    );
+    const global = await session('SUPER_ADMIN', null);
+    const outroTenant = await tenant();
+    const outroAdmin = await session('ADMINISTRADOR', outroTenant.empresa.id);
+    const comando = await conferir(f);
+    expect((await get(operacional.headers, f.target)).statusCode).toBe(200);
+    for (const headers of [
+      operacional.headers,
+      global.headers,
+      outroAdmin.headers,
+    ])
+      expect((await post(headers, f.target, comando)).statusCode).toBe(403);
+    expect(
+      (
+        await post(f.admin.headers, f.target, {
+          ...comando,
+          locais: [
+            {
+              ...comando.locais[0],
+              contagem: 2,
+              unidadesIds: [f.unidades[0], f.unidades[0]],
+            },
+          ],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await post(f.admin.headers, f.target, {
+          ...comando,
+          locais: [{ ...comando.locais[0], unidadesIds: [randomUUID()] }],
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await post(f.admin.headers, f.target, {
+          ...comando,
+          locais: [{ ...comando.locais[0], contagem: 2 }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    const locais = f.base.replace('/estoque', '/locais');
+    expect(
+      (
+        await post(f.admin.headers, locais, {
+          codigo: 'NOVO',
+          descricao: 'Novo local',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect((await post(f.admin.headers, f.target, comando)).statusCode).toBe(
+      409,
+    );
+    const atual = await conferir(f);
+    expect((await post(f.admin.headers, f.target, atual)).statusCode).toBe(201);
+    const baseAnterior = await conferir(f);
+    const novo = await post(
+      f.admin.headers,
+      f.base.replace('/estoque', '/unidades-fisicas'),
+      { produtoId: f.p.id },
+    );
+    expect(novo.statusCode).toBe(201);
+    expect(
+      (await post(f.admin.headers, f.target, baseAnterior)).statusCode,
+    ).toBe(409);
+    expect(await database.reconciliacaoEstoque.count()).toBe(1);
+  });
+
+  it('RC-01 redistribui com totais iguais, preserva terceiros e bloqueia divergência por local', async () => {
+    const f = await prepararUnidades(2, 2);
+    const locais = f.base.replace('/estoque', '/locais');
+    const novo = await post(f.admin.headers, locais, {
+      codigo: 'B',
+      descricao: 'Balcão',
+    });
+    const comando = await conferir(f);
+    comando.locais = comando.locais.map(
+      (l: {
+        localId: string;
+        contagem: number;
+        unidadesIds: string[];
+        novas: { imeis?: string[] }[];
+      }) => ({
+        ...l,
+        contagem: 1,
+        unidadesIds: [l.localId === f.local.id ? f.unidades[0] : f.unidades[1]],
+      }),
+    );
+    const r = await post(f.admin.headers, f.target, comando);
+    expect(r.statusCode, r.body).toBe(201);
+    expect(r.json().resultado.diferenca).toBe(0);
+    expect(await database.movimentoEstoque.count()).toBe(0);
+    expect(await database.movimentoLocal.count()).toBe(1);
+    expect((await get(f.admin.headers, f.target)).json().coerente).toBe(true);
+    // Simula divergência de distribuição preservando os totais.
+    await database.saldoLocal.updateMany({
+      where: { produtoId: f.p.id },
+      data: { quantidade: 1 },
+    });
+    await database.unidadeFisica.update({
+      where: { id: f.unidades[1] },
+      data: { localAtualId: f.local.id },
+    });
+    expect((await get(f.admin.headers, f.target)).json().coerente).toBe(false);
+    expect(
+      (
+        await post(f.admin.headers, `${locais}/movimentos`, {
+          produtoId: f.p.id,
+          origemLocalId: f.local.id,
+          destinoLocalId: novo.json().id,
+          quantidade: 1,
+          unidadesIds: [f.unidades[0]],
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(409);
+    const revisao = await conferir(f);
+    revisao.locais = revisao.locais.map(
+      (l: {
+        localId: string;
+        contagem: number;
+        unidadesIds: string[];
+        novas: { imeis?: string[] }[];
+      }) => ({
+        ...l,
+        contagem: 1,
+        unidadesIds: [l.localId === f.local.id ? f.unidades[0] : f.unidades[1]],
+      }),
+    );
+    expect((await post(f.admin.headers, f.target, revisao)).statusCode).toBe(
+      201,
+    );
+    expect((await get(f.admin.headers, f.target)).json().coerente).toBe(true);
+  });
+
+  it.each([
+    ['unidades_fisicas', 'INSERT'],
+    ['unidades_fisicas', 'UPDATE'],
+    ['identificadores_imei', 'INSERT'],
+    ['saldos_locais', 'UPDATE'],
+    ['saldos_estoque', 'UPDATE'],
+    ['movimentos_estoque', 'INSERT'],
+    ['movimentos_locais', 'INSERT'],
+    ['reconciliacoes_estoque', 'INSERT'],
+    ['eventos_auditoria', 'INSERT'],
+  ])(
+    'RC-01 rollback integral em %s/%s e retry da mesma confirmação',
+    async (tabela, operacao) => {
+      const f = await prepararUnidades(2, 1);
+      const locais = f.base.replace('/estoque', '/locais');
+      const novo = await post(f.admin.headers, locais, {
+        codigo: 'B',
+        descricao: 'Balcão',
+      });
+      const comando = await conferir(f, [], []);
+      comando.naoEncontradas = [];
+      comando.locais = comando.locais.map(
+        (l: {
+          localId: string;
+          contagem: number;
+          unidadesIds: string[];
+          novas: { imeis?: string[] }[];
+        }) => ({
+          ...l,
+          contagem: l.localId === novo.json().id ? 3 : 0,
+          unidadesIds: l.localId === novo.json().id ? f.unidades : [],
+          novas:
+            l.localId === novo.json().id
+              ? [{ imeis: ['490154203237518'] }, {}]
+              : [],
+        }),
+      );
+      const auditorias = await database.eventoAuditoria.count();
+      await pool.query(
+        `CREATE FUNCTION public.test_rc_rollback() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'forced rollback'; END $$`,
+      );
+      await pool.query(
+        `CREATE CONSTRAINT TRIGGER test_rc_rollback AFTER ${operacao} ON public.${tabela} DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.test_rc_rollback()`,
+      );
+      try {
+        const falha = await post(f.admin.headers, f.target, comando);
+        expect(falha.statusCode, falha.body).toBe(500);
+        expect(falha.body).not.toContain('forced rollback');
+        expect(falha.body).not.toContain('490154203237518');
+        expect(await database.unidadeFisica.count()).toBe(1);
+        expect(await database.identificadorImei.count()).toBe(0);
+        expect(await database.movimentoEstoque.count()).toBe(0);
+        expect(await database.movimentoLocal.count()).toBe(0);
+        expect(await database.reconciliacaoEstoque.count()).toBe(0);
+        expect(await database.eventoAuditoria.count()).toBe(auditorias);
+        expect((await get(f.admin.headers, f.target)).json()).toMatchObject({
+          base: comando.base,
+          coerente: false,
+          saldo: 2,
+        });
+      } finally {
+        await pool.query(`DROP TRIGGER test_rc_rollback ON public.${tabela}`);
+        await pool.query('DROP FUNCTION public.test_rc_rollback()');
+      }
+      const sucesso = await post(f.admin.headers, f.target, comando);
+      expect(sucesso.statusCode, sucesso.body).toBe(201);
+      expect((await get(f.admin.headers, f.target)).json()).toMatchObject({
+        coerente: true,
+        saldo: 3,
+      });
+    },
+  );
+  it('RC-01 confirmações concorrentes são idempotentes e movimentos posteriores invalidam a base', async () => {
+    const f = await prepararUnidades(1, 1);
+    const comando = await conferir(f);
+    const resultados = await Promise.all([
+      post(f.admin.headers, f.target, comando),
+      post(f.admin.headers, f.target, comando),
+    ]);
+    expect(resultados.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(
+      resultados
+        .map((r) => r.json().repetido)
+        .sort((a, b) => Number(a) - Number(b)),
+    ).toEqual([false, true]);
+    expect(await database.reconciliacaoEstoque.count()).toBe(1);
+    const desatualizado = await conferir(f);
+    const saiu = await post(f.admin.headers, `${f.base}/movimentos`, {
+      tipo: 'SAIDA',
+      produtoId: f.p.id,
+      classificacao: 'PROPRIO_LOJA',
+      localId: f.local.id,
+      unidadesIds: f.unidades,
+      quantidade: 1,
+      destino: 'Baixa autorizada',
+      chaveIdempotencia: randomUUID(),
+    });
+    expect(saiu.statusCode).toBe(201);
+    expect(
+      (await post(f.admin.headers, f.target, desatualizado)).statusCode,
+    ).toBe(409);
+    expect((await get(f.admin.headers, f.target)).json()).toMatchObject({
+      saldo: 0,
+      coerente: true,
+    });
+    expect(
+      (
+        await post(f.admin.headers, f.target, {
+          ...comando,
+          justificativa: 'Outro conteúdo',
+        })
+      ).statusCode,
+    ).toBe(409);
+    const admin2 = await session('ADMINISTRADOR', f.dados.empresa.id);
+    expect((await post(admin2.headers, f.target, comando)).statusCode).toBe(
+      409,
+    );
+  });
+
+  it('unidades: movimentos opostos, disputa de unidade e inativação preservam distribuição', async () => {
+    const f = await prepararUnidades(2, 2);
+    const locais = f.base.replace('/estoque', '/locais');
+    const destino = (
+      await post(f.admin.headers, locais, { codigo: 'B', descricao: 'Balcão' })
+    ).json();
+    const comando = await conferir(f);
+    comando.locais = comando.locais.map(
+      (l: {
+        localId: string;
+        contagem: number;
+        unidadesIds: string[];
+        novas: { imeis?: string[] }[];
+      }) => ({
+        ...l,
+        contagem: 1,
+        unidadesIds: [l.localId === f.local.id ? f.unidades[0] : f.unidades[1]],
+      }),
+    );
+    expect((await post(f.admin.headers, f.target, comando)).statusCode).toBe(
+      201,
+    );
+    const mover = (
+      id: string,
+      origemLocalId: string,
+      destinoLocalId: string,
+    ) => ({
+      produtoId: f.p.id,
+      origemLocalId,
+      destinoLocalId,
+      quantidade: 1,
+      unidadesIds: [id],
+      chaveIdempotencia: randomUUID(),
+    });
+    const opostos = await Promise.all([
+      post(
+        f.admin.headers,
+        `${locais}/movimentos`,
+        mover(f.unidades[0], f.local.id, destino.id),
+      ),
+      post(
+        f.admin.headers,
+        `${locais}/movimentos`,
+        mover(f.unidades[1], destino.id, f.local.id),
+      ),
+    ]);
+    expect(opostos.map((r) => r.statusCode)).toEqual([201, 201]);
+    const disputa = await Promise.all(
+      [1, 2].map(() =>
+        post(
+          f.admin.headers,
+          `${locais}/movimentos`,
+          mover(f.unidades[1], f.local.id, destino.id),
+        ),
+      ),
+    );
+    expect(disputa.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
+    // Local de destino está ocupado; não pode inativar enquanto recebe a unidade de volta.
+    const corrida = await Promise.all([
+      post(
+        f.admin.headers,
+        `${locais}/movimentos`,
+        mover(f.unidades[0], destino.id, f.local.id),
+      ),
+      app.inject({
+        method: 'PATCH',
+        url: `${locais}/${destino.id}`,
+        headers: f.admin.headers,
+        payload: { ativo: false },
+      }),
+    ]);
+    expect(corrida.map((r) => r.statusCode)).toEqual([201, 409]);
+    expect((await get(f.admin.headers, f.target)).json()).toMatchObject({
+      saldo: 2,
+      coerente: true,
+    });
+  });
+
+  it('RC-01 mudança e inativação de local ou autorização exigem revisão', async () => {
+    const f = await prepararUnidades();
+    const locais = f.base.replace('/estoque', '/locais');
+    const destino = (
+      await post(f.admin.headers, locais, { codigo: 'B', descricao: 'Balcão' })
+    ).json();
+    const antigo = await conferir(f);
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: `${locais}/${destino.id}`,
+          headers: f.admin.headers,
+          payload: { ativo: false },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect((await post(f.admin.headers, f.target, antigo)).statusCode).toBe(
+      409,
+    );
+    const atual = await conferir(f);
+    await database.usuario.update({
+      where: { id: f.admin.user.id },
+      data: { habilitada: false },
+    });
+    expect([401, 403]).toContain(
+      (await post(f.admin.headers, f.target, atual)).statusCode,
+    );
+    expect(await database.reconciliacaoEstoque.count()).toBe(0);
+  });
+
+  it('unidades: exclusão disputa o lock com entrada/cadastro e preserva identidades após conferência zero', async () => {
+    const f = await prepararUnidades(1, 1);
+    const produtoUrl = f.base.replace('/estoque', `/produtos/${f.p.id}`);
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: produtoUrl,
+          headers: f.admin.headers,
+        })
+      ).statusCode,
+    ).toBe(409);
+    const zerar = await conferir(f, []);
+    expect((await post(f.admin.headers, f.target, zerar)).statusCode).toBe(201);
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: produtoUrl,
+          headers: f.admin.headers,
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await get(
+          f.admin.headers,
+          f.base.replace('/estoque', `/unidades-fisicas/${f.unidades[0]}`),
+        )
+      ).statusCode,
+    ).toBe(200);
+    const g = await prepararUnidades();
+    const corrida = await Promise.all([
+      post(g.admin.headers, g.base.replace('/estoque', '/unidades-fisicas'), {
+        produtoId: g.p.id,
+      }),
+      app.inject({
+        method: 'DELETE',
+        url: g.base.replace('/estoque', `/produtos/${g.p.id}`),
+        headers: g.admin.headers,
+      }),
+    ]);
+    expect([
+      [201, 409],
+      [404, 200],
+    ]).toContainEqual(corrida.map((r) => r.statusCode));
+    const p = await produto(g.dados);
+    const entradaExclusao = await Promise.all([
+      post(g.admin.headers, `${g.base}/movimentos`, entrada(p.id)),
+      app.inject({
+        method: 'DELETE',
+        url: g.base.replace('/estoque', `/produtos/${p.id}`),
+        headers: g.admin.headers,
+      }),
+    ]);
+    expect([
+      [201, 409],
+      [404, 200],
+    ]).toContainEqual(entradaExclusao.map((r) => r.statusCode));
+  });
+
+  it('RC-01 RLS runtime falha sem contexto, isola tenants e mantém confirmação/identidade imutáveis', async () => {
+    const f = await prepararUnidades(1, 1);
+    const comando = await conferir(f);
+    expect((await post(f.admin.headers, f.target, comando)).statusCode).toBe(
+      201,
+    );
+    const outro = await tenant();
+    const outroAdmin = await session('ADMINISTRADOR', outro.empresa.id);
+    expect(
+      (await runtime.query('SELECT * FROM public.reconciliacoes_estoque')).rows,
+    ).toEqual([]);
+    await contexto(outroAdmin.user, outro.filiais[0].id, async (client) => {
+      expect(
+        (await client.query('SELECT * FROM public.reconciliacoes_estoque'))
+          .rows,
+      ).toEqual([]);
+      expect(
+        (await client.query('SELECT id FROM public.unidades_fisicas')).rows,
+      ).toEqual([]);
+    });
+    await contexto(f.admin.user, f.dados.filiais[0].id, async (client) => {
+      expect(
+        (await client.query('SELECT id FROM public.reconciliacoes_estoque'))
+          .rows,
+      ).toHaveLength(1);
+    });
+    await expect(
+      contexto(f.admin.user, f.dados.filiais[0].id, (client) =>
+        client.query(
+          'UPDATE public.reconciliacoes_estoque SET resultado = $1',
+          ['{}'],
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    await expect(
+      contexto(f.admin.user, f.dados.filiais[0].id, (client) =>
+        client.query('UPDATE public.unidades_fisicas SET produto_id = $1', [
+          randomUUID(),
+        ]),
+      ),
+    ).rejects.toThrow(/permission denied/i);
+    const estrangeiro = await database.localEstoque.findFirstOrThrow({
+      where: { filialId: outro.filiais[0].id },
+    });
+    await expect(
+      contexto(f.admin.user, f.dados.filiais[0].id, (client) =>
+        client.query('UPDATE public.unidades_fisicas SET local_atual_id = $1', [
+          estrangeiro.id,
+        ]),
+      ),
+    ).rejects.toThrow();
+    const diagnostico = (await get(f.admin.headers, f.target)).json();
+    expect(diagnostico.coerente).toBe(true);
+  });
+
+  it('RC-01 não modifica saldo ou unidades explicitamente em terceiros', async () => {
+    const f = await prepararUnidades();
+    expect(
+      (await post(f.admin.headers, f.target, await conferir(f))).statusCode,
+    ).toBe(201);
+    const unidade = await post(
+      f.admin.headers,
+      f.base.replace('/estoque', '/unidades-fisicas'),
+      { produtoId: f.p.id },
+    );
+    expect(unidade.statusCode).toBe(201);
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          `${f.base}/movimentos`,
+          entrada(f.p.id, {
+            classificacao: 'PROPRIO_TERCEIRO',
+            unidadesIds: [unidade.json().id],
+          }),
+        )
+      ).statusCode,
+    ).toBe(201);
+    const antes = await get(f.admin.headers, `${f.base}/saldos/${f.p.id}`);
+    expect(
+      (await post(f.admin.headers, f.target, await conferir(f))).statusCode,
+    ).toBe(201);
+    expect(
+      (await get(f.admin.headers, `${f.base}/saldos/${f.p.id}`))
+        .json()
+        .find(
+          (s: { classificacao: string }) =>
+            s.classificacao === 'PROPRIO_TERCEIRO',
+        ),
+    ).toEqual(
+      antes
+        .json()
+        .find(
+          (s: { classificacao: string }) =>
+            s.classificacao === 'PROPRIO_TERCEIRO',
+        ),
+    );
+    expect(
+      (
+        await get(
+          f.admin.headers,
+          f.base.replace('/estoque', `/unidades-fisicas/${unidade.json().id}`),
+        )
+      ).json(),
+    ).toMatchObject({
+      classificacaoAtual: 'PROPRIO_TERCEIRO',
+      localAtualId: null,
+    });
+  });
   async function contexto<T>(
     user: { id: string; perfil: UsuarioPerfil; empresaId: string | null },
     filialId: string | null,
@@ -1637,10 +2448,37 @@ describe('estoque HTTP/PostgreSQL', () => {
       (await post(admin.headers, `${centro}/movimentos`, entrada(pCentro.id)))
         .statusCode,
     ).toBe(201);
-    await database.produto.update({
-      where: { id: pCentro.id },
-      data: { excluidoEm: new Date() },
-    });
+    const produtoUrl = centro.replace('/estoque', `/produtos/${pCentro.id}`);
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: produtoUrl,
+          headers: admin.headers,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await post(admin.headers, `${centro}/movimentos`, {
+          tipo: 'SAIDA',
+          produtoId: pCentro.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          destino: 'Baixa de estoque',
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: produtoUrl,
+          headers: admin.headers,
+        })
+      ).statusCode,
+    ).toBe(200);
     expect(
       (await post(admin.headers, `${centro}/movimentos`, entrada(pCentro.id)))
         .statusCode,
@@ -1653,9 +2491,13 @@ describe('estoque HTTP/PostgreSQL', () => {
     ).toBe(404);
     const historico = await get(admin.headers, `${centro}/movimentos`);
     expect(historico.json()).toMatchObject({
-      total: 1,
-      itens: [{ produtoId: pCentro.id, produto: { id: pCentro.id } }],
+      total: 2,
     });
+    expect(
+      historico
+        .json()
+        .itens.every((m: { produtoId: string }) => m.produtoId === pCentro.id),
+    ).toBe(true);
   });
 
   it('consulta histórico com filtros, paginação e sem campos internos', async () => {

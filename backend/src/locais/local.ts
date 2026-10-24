@@ -1,3 +1,4 @@
+import { selecaoUnidades } from '../estoque/composicao-unidades.js';
 import { createHash } from 'node:crypto';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
@@ -53,6 +54,7 @@ export function transferenciaLocal(input: unknown) {
     'origemLocalId',
     'destinoLocalId',
     'quantidade',
+    'unidadesIds',
     'observacao',
     'movimentoOriginalId',
     'justificativa',
@@ -80,6 +82,9 @@ export function transferenciaLocal(input: unknown) {
       'Correção exige movimento e justificativa.',
     );
   return {
+    ...(body.unidadesIds === undefined
+      ? {}
+      : { unidadesIds: selecaoUnidades(body.unidadesIds) }),
     produtoId: uuid(body.produtoId),
     origemLocalId,
     destinoLocalId,

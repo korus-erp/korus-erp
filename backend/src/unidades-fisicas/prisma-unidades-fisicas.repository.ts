@@ -23,6 +23,9 @@ function contrato(
   }>,
 ): UnidadeFisica {
   return {
+    conferida: unidade.conferida,
+    classificacaoAtual: unidade.classificacaoAtual,
+    localAtualId: unidade.localAtualId,
     id: unidade.id,
     empresaId: unidade.empresaId,
     filialId: unidade.filialId,

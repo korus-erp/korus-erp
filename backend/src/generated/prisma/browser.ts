@@ -116,3 +116,8 @@ export type SaldoLocal = Prisma.SaldoLocalModel;
  *
  */
 export type MovimentoLocal = Prisma.MovimentoLocalModel;
+/**
+ * Model ReconciliacaoEstoque
+ *
+ */
+export type ReconciliacaoEstoque = Prisma.ReconciliacaoEstoqueModel;

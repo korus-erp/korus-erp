@@ -93,6 +93,12 @@ function runVitest(testEnvironment, cleanDatabase, testName, outputFile) {
   if (testName) {
     args.push('./test/rls.persistence.e2e-spec.ts', '-t', testName);
   }
+  if (!testName) {
+    const file = process.argv.find((arg) => arg.startsWith('--test-file='));
+    const name = process.argv.find((arg) => arg.startsWith('--test-name='));
+    if (file) args.push(file.slice('--test-file='.length));
+    if (name) args.push('-t', name.slice('--test-name='.length));
+  }
   if (outputFile) {
     args.push('--reporter=json', `--outputFile=${outputFile}`);
   }

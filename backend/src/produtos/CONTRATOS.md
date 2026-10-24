@@ -48,3 +48,7 @@ Mutação e auditoria são atômicas. Exclusão lógica bloqueia a linha do prod
 antes de atualizá-la. As verificações de saldo de estoque e unidades físicas
 pendentes serão compostas pela Issue #55; esta entrega não afirma essas
 restrições integradas.
+
+## Proteção de exclusão — #55
+
+Exclusão lógica exige saldos disponível/reservado/em trânsito zerados e nenhuma unidade presente ou ainda pendente de conferência. A operação disputa o mesmo lock de produto de entradas/cadastros; conflito retorna 409. Ausência confirmada preserva UUIDs, IMEIs e histórico. Consulte [Integração e reconciliação](../estoque/RECONCILIACAO.md).

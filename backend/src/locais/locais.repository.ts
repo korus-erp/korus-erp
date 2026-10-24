@@ -1,5 +1,6 @@
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
+import type { ComposicaoUnidadesTransaction } from '../estoque/composicao-unidades.js';
 import type { TransferenciaLocal } from './local.js';
 
 export type Local = {
@@ -22,6 +23,7 @@ export type BuscaLocalEstoque = {
   limite: number;
 };
 export type MovimentoLocal = {
+  unidadesIds: string[];
   id: string;
   produtoId: string;
   origemLocalId: string;
@@ -52,7 +54,9 @@ export type Pagina<T> = {
   limite: number;
 };
 export type LocaisTransaction = {
+  unidades: ComposicaoUnidadesTransaction;
   auditoria: AuditRepository;
+  bloquearCatalogo(): Promise<void>;
   listar(busca: BuscaLocais): Promise<Pagina<Local>>;
   criar(dados: { codigo: string; descricao: string }): Promise<Local | null>;
   bloquearLocal(id: string): Promise<Local>;
@@ -74,7 +78,7 @@ export type LocaisTransaction = {
   >;
   bloquearChave(chave: string): Promise<void>;
   buscarRepeticao(chave: string): Promise<MovimentoLocal | null>;
-  validarProdutoQuantidade(id: string): Promise<void>;
+  validarProduto(id: string): Promise<void>;
   validarCorrecao(id: string, produtoId: string): Promise<void>;
   saldoParaAtualizacao(produtoId: string, localId: string): Promise<number>;
   atualizarSaldo(

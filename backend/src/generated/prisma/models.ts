@@ -27,4 +27,5 @@ export type * from './models/LocalEstoque.js';
 export type * from './models/ChaveEstoque.js';
 export type * from './models/SaldoLocal.js';
 export type * from './models/MovimentoLocal.js';
+export type * from './models/ReconciliacaoEstoque.js';
 export type * from './commonInputTypes.js';

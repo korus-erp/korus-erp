@@ -74,6 +74,7 @@ export const ModelName = {
   ChaveEstoque: 'ChaveEstoque',
   SaldoLocal: 'SaldoLocal',
   MovimentoLocal: 'MovimentoLocal',
+  ReconciliacaoEstoque: 'ReconciliacaoEstoque',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -157,6 +158,10 @@ export type ProdutoScalarFieldEnum =
   (typeof ProdutoScalarFieldEnum)[keyof typeof ProdutoScalarFieldEnum];
 
 export const UnidadeFisicaScalarFieldEnum = {
+  conferida: 'conferida',
+  classificacaoAtual: 'classificacaoAtual',
+  localAtualId: 'localAtualId',
+  versaoEstoque: 'versaoEstoque',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -300,6 +305,7 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  unidadesIds: 'unidadesIds',
   localId: 'localId',
   id: 'id',
   empresaId: 'empresaId',
@@ -327,6 +333,7 @@ export type MovimentoEstoqueScalarFieldEnum =
   (typeof MovimentoEstoqueScalarFieldEnum)[keyof typeof MovimentoEstoqueScalarFieldEnum];
 
 export const LocalEstoqueScalarFieldEnum = {
+  versao: 'versao',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -359,6 +366,7 @@ export type SaldoLocalScalarFieldEnum =
   (typeof SaldoLocalScalarFieldEnum)[keyof typeof SaldoLocalScalarFieldEnum];
 
 export const MovimentoLocalScalarFieldEnum = {
+  unidadesIds: 'unidadesIds',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -382,6 +390,21 @@ export const MovimentoLocalScalarFieldEnum = {
 export type MovimentoLocalScalarFieldEnum =
   (typeof MovimentoLocalScalarFieldEnum)[keyof typeof MovimentoLocalScalarFieldEnum];
 
+export const ReconciliacaoEstoqueScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+  resultado: 'resultado',
+} as const;
+
+export type ReconciliacaoEstoqueScalarFieldEnum =
+  (typeof ReconciliacaoEstoqueScalarFieldEnum)[keyof typeof ReconciliacaoEstoqueScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -396,6 +419,13 @@ export const NullableJsonNullValueInput = {
 
 export type NullableJsonNullValueInput =
   (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput];
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull,
+} as const;
+
+export type JsonNullValueInput =
+  (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput];
 
 export const QueryMode = {
   default: 'default',

@@ -1,0 +1,72 @@
+import type { Prisma } from '../generated/prisma/client.js';
+import { ApplicationError } from '../common/errors/application-error.js';
+import type {
+  ComposicaoUnidadesTransaction,
+  PosicaoUnidade,
+} from './composicao-unidades.js';
+
+/** Não abre transação. O chamador já detém o lock do produto. */
+export class PrismaComposicaoUnidades implements ComposicaoUnidadesTransaction {
+  constructor(
+    private readonly tx: Prisma.TransactionClient,
+    private readonly empresaId: string,
+    private readonly filialId: string,
+  ) {}
+
+  async consultar(produtoId: string) {
+    return this.tx.$queryRaw<
+      PosicaoUnidade[]
+    >`SELECT id, conferida, classificacao_atual AS classificacao, local_atual_id AS "localId"
+      FROM public.unidades_fisicas WHERE empresa_id = ${this.empresaId}::uuid
+      AND filial_id = ${this.filialId}::uuid AND produto_id = ${produtoId}::uuid ORDER BY id`;
+  }
+
+  async coerente(produtoId: string) {
+    const [row] = await this.tx.$queryRaw<{ coerente: boolean }[]>`SELECT
+      EXISTS (SELECT 1 FROM public.reconciliacoes_estoque WHERE produto_id = ${produtoId}::uuid)
+      AND NOT EXISTS (
+        SELECT 1 FROM public.saldos_estoque s WHERE s.produto_id = ${produtoId}::uuid
+        AND (s.quantidade_reservada <> 0 OR s.quantidade_em_transito <> 0 OR s.quantidade_disponivel <>
+          (SELECT count(*) FROM public.unidades_fisicas u WHERE u.produto_id = s.produto_id AND u.classificacao_atual = s.classificacao)))
+      AND NOT EXISTS (SELECT 1 FROM public.unidades_fisicas u WHERE u.produto_id = ${produtoId}::uuid AND u.classificacao_atual IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM public.saldos_estoque s WHERE s.produto_id = u.produto_id AND s.classificacao = u.classificacao_atual))
+      AND NOT EXISTS (SELECT 1 FROM public.saldos_locais s WHERE s.produto_id = ${produtoId}::uuid AND s.quantidade <>
+        (SELECT count(*) FROM public.unidades_fisicas u WHERE u.produto_id = s.produto_id AND u.local_atual_id = s.local_id))
+      AND NOT EXISTS (SELECT 1 FROM public.unidades_fisicas u WHERE u.produto_id = ${produtoId}::uuid AND u.local_atual_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM public.saldos_locais s WHERE s.produto_id = u.produto_id AND s.local_id = u.local_atual_id)) AS coerente`;
+    return row.coerente;
+  }
+
+  async consultarBase(produtoId: string) {
+    const [produto] = await this.tx.$queryRaw<
+      { controle: string }[]
+    >`SELECT controle_estoque AS controle FROM public.produtos
+      WHERE id = ${produtoId}::uuid AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid AND excluido_em IS NULL`;
+    if (!produto)
+      throw new ApplicationError('NOT_FOUND', 'Produto não encontrado.');
+    return {
+      controle: produto.controle,
+      coerente:
+        produto.controle === 'UNIDADES'
+          ? await this.coerente(produtoId)
+          : false,
+      unidades:
+        produto.controle === 'UNIDADES' ? await this.consultar(produtoId) : [],
+    };
+  }
+  async posicionar(
+    produtoId: string,
+    ids: string[],
+    classificacao: 'PROPRIO_LOJA' | 'PROPRIO_TERCEIRO' | null,
+    localId: string | null,
+  ) {
+    for (const id of [...ids].sort()) {
+      const alterados = await this.tx
+        .$executeRaw`UPDATE public.unidades_fisicas SET conferida = true,
+        classificacao_atual = ${classificacao}::public.estoque_classificacao, local_atual_id = ${localId}::uuid, versao_estoque = gen_random_uuid()
+        WHERE id = ${id}::uuid AND produto_id = ${produtoId}::uuid AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid`;
+      if (alterados !== 1)
+        throw new ApplicationError('CONFLICT', 'Unidade indisponível.');
+    }
+  }
+}
