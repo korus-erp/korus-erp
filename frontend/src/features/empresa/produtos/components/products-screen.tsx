@@ -30,6 +30,7 @@ import type { PerfilEmpresa } from "../../shell/model/empresa-context";
 import type { Categoria } from "../../categorias/model/categoria";
 import { ProductEditor } from "./product-editor";
 import { ProductUnits } from "./product-units";
+import { ProductDelete } from "./product-delete";
 import type { Produto } from "../model/produto";
 import {
   formatarPreco,
@@ -93,6 +94,7 @@ export function ProductsScreen({
   const [retry, setRetry] = useState(0);
   const [editor, setEditor] = useState<{ produto: Produto | null } | null>(null);
   const [units, setUnits] = useState<Produto | null>(null);
+  const [deleting, setDeleting] = useState<Produto | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [categories, setCategories] = useState<DataView<readonly Categoria[]>>(
     initialQuery.filialId ? { status: "loading" } : { status: "idle" },
@@ -106,6 +108,7 @@ export function ProductsScreen({
     const onPopState = () => {
       setEditor(null);
       setUnits(null);
+      setDeleting(null);
       setSuccess(null);
       const restored = readProdutosQuery(
         new URLSearchParams(window.location.search),
@@ -217,7 +220,6 @@ export function ProductsScreen({
         <div className="space-y-2">
           <Button disabled={!categoryItems.length} onClick={() => { setSuccess(null); setEditor({ produto: null }); }}>Novo produto</Button>
           {!categoryItems.length && <p className="text-sm text-muted">O administrador precisa cadastrar uma categoria antes do primeiro produto.</p>}
-          <p className="text-xs text-muted">A exclusão de produtos está indisponível até a integração das restrições de estoque e unidades pendentes no servidor.</p>
         </div>
       )}
 
@@ -342,7 +344,8 @@ export function ProductsScreen({
                       <TableCell className="text-muted">{produto.codigoBarras ?? "Não informado"}</TableCell>
                       <TableCell><div className="flex gap-2">
                         <Button variant="ghost" aria-label={`Editar ${produto.nome}`} onClick={() => { setSuccess(null); setEditor({ produto }); }}>Editar</Button>
-                        <Button variant="ghost" aria-label={`Unidades de ${produto.nome}`} onClick={() => setUnits(produto)}>Unidades</Button>
+                        {produto.controleEstoque === "UNIDADES" && <Button variant="ghost" aria-label={`Unidades de ${produto.nome}`} onClick={() => setUnits(produto)}>Unidades</Button>}
+                        <Button variant="ghost" aria-label={`Excluir ${produto.nome}`} onClick={() => { setSuccess(null); setDeleting(produto); }}>Excluir</Button>
                       </div></TableCell>
                     </TableRow>
                   ))}
@@ -399,6 +402,13 @@ export function ProductsScreen({
         }}
       />}
       {units && query.filialId && <ProductUnits empresaId={empresaId} filialId={query.filialId} produto={units} onClose={() => setUnits(null)} />}
+      {deleting && query.filialId && <ProductDelete empresaId={empresaId} filialId={query.filialId} produto={deleting}
+        onClose={() => setDeleting(null)} onDeleted={() => {
+          setDeleting(null); setSuccess(`Produto “${deleting.nome}” excluído com sucesso.`);
+          setProducts({ status: "loading" });
+          if (page?.itens.length === 1 && query.pagina > 1) navigate({ ...query, pagina: query.pagina - 1 });
+          else setRetry((n) => n + 1);
+        }} />}
     </section>
   );
 }

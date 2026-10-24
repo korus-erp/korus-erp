@@ -28,8 +28,8 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (guard.current) return;
-    const input = produtoFormInput(form);
-    setInvalid(produtoFormErrors(form));
+    const input = produtoFormInput(form, !!produto);
+    setInvalid(produtoFormErrors(form, !!produto));
     if (!input) {
       setError("Revise os campos destacados antes de salvar o produto.");
       return;
@@ -57,6 +57,14 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
         <DialogBody className="space-y-4">
           {error && <p id="product-form-error" role="alert" className="text-sm text-danger">{error}</p>}
           <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2" aria-describedby={error ? "product-form-error" : undefined}>
+            <div className="space-y-2"><Label htmlFor="product-stock-control">Controle de estoque *</Label>
+              <select id="product-stock-control" className="select-control h-10 w-full" required disabled={!!produto}
+                value={form.controleEstoque} aria-invalid={!!invalid.controleEstoque} aria-describedby="product-stock-control-help"
+                onChange={(e) => setForm({ ...form, controleEstoque: e.target.value })}>
+                <option value="">Selecione o controle</option><option value="QUANTIDADE">Por quantidade</option><option value="UNIDADES">Por unidades físicas</option>
+              </select>
+              <p id="product-stock-control-help" className="text-xs text-muted">{invalid.controleEstoque ?? "Escolha permanente. Unidades físicas permitem registrar identidades e IMEIs; o cadastro não representa entrada no estoque."}</p>
+            </div>
             <div className="space-y-2"><Label htmlFor="product-name">Nome *</Label>
               <Input id="product-name" required aria-invalid={!!invalid.nome} aria-describedby={invalid.nome ? "product-nome-error" : undefined} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
               {invalid.nome && <p id="product-nome-error" className="text-xs text-danger">{invalid.nome}</p>}</div>

@@ -38,6 +38,7 @@ const produto = {
   filialId,
   categoriaId,
   nome: "Telefone X",
+  controleEstoque: "UNIDADES",
   marca: "Korus",
   modelo: "Pro",
   cor: null,
@@ -69,7 +70,7 @@ test("operacional cadastra produto com atributos opcionais, preserva formulário
   const request = catalogoWithWrites(async (_url, init) => {
     writes++;
     if (writes === 1) return Response.json({ internal: "não exibir" }, { status: 400 });
-    expect(JSON.parse(String(init.body))).toMatchObject({ nome: "Novo telefone", precoVenda: "1234.56", precoCusto: null, marca: "Marca X", codigoBarras: "000123" });
+    expect(JSON.parse(String(init.body))).toMatchObject({ nome: "Novo telefone", controleEstoque: "UNIDADES", precoVenda: "1234.56", precoCusto: null, marca: "Marca X", codigoBarras: "000123" });
     return new Promise<Response>((resolve) => { finish = resolve; });
   });
   vi.stubGlobal("fetch", request);
@@ -81,6 +82,7 @@ test("operacional cadastra produto com atributos opcionais, preserva formulário
   await user.type(dialog.getByLabelText("Nome *"), "Novo telefone");
   await user.selectOptions(dialog.getByLabelText("Categoria *"), categoriaId);
   await user.type(dialog.getByLabelText("Preço de venda (R$) *"), "1234,56");
+  await user.selectOptions(dialog.getByLabelText("Controle de estoque *"), "UNIDADES");
   await user.type(dialog.getByLabelText("Marca"), "Marca X");
   await user.type(dialog.getByLabelText("Código de barras"), "000123");
   await user.click(dialog.getByRole("button", { name: "Salvar produto" }));
@@ -98,10 +100,48 @@ test("operacional cadastra produto com atributos opcionais, preserva formulário
   expect(document.activeElement).toBe(trigger);
 });
 
+test("exclusão lógica exige confirmação, preserva produto no conflito e evita envio duplicado", async () => {
+  let writes = 0;
+  let deleted = false;
+  let finish: ((response: Response) => void) | undefined;
+  const request = catalogoWithWrites(async (_url, init) => {
+    expect(init.method).toBe("DELETE");
+    expect(init.body).toBeUndefined();
+    writes++;
+    if (writes === 1) return Response.json({ secret: "estoque de outro tenant" }, { status: 409 });
+    return new Promise<Response>((resolve) => { finish = resolve; });
+  });
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (url, init) => {
+    if (deleted && init?.method === "GET" && String(url).includes("/produtos?")) return Response.json({ itens: [], total: 0, pagina: 1, limite: 20 });
+    return request(url, init);
+  }));
+  const user = userEvent.setup();
+  render(<ProductsScreen empresaId={empresaId} filialIdVinculada={filialId} initialQuery={initialQuery} perfil="OPERACIONAL" />);
+  const trigger = await screen.findByRole("button", { name: "Excluir Telefone X" });
+  trigger.focus(); await user.keyboard("{Enter}");
+  let dialog = within(screen.getByRole("dialog"));
+  expect(writes).toBe(0);
+  await user.click(dialog.getByRole("button", { name: "Confirmar exclusão" }));
+  expect(await dialog.findByRole("alert")).toHaveProperty("textContent", "Não foi possível excluir. O produto pode ter estoque ou unidades pendentes. Atualize a consulta antes de tentar novamente.");
+  expect(screen.queryByText("estoque de outro tenant")).toBeNull();
+  await user.click(dialog.getByRole("button", { name: "Cancelar" }));
+  expect(document.activeElement).toBe(trigger);
+  await user.click(trigger);
+  dialog = within(screen.getByRole("dialog"));
+  await user.click(dialog.getByRole("button", { name: "Confirmar exclusão" }));
+  await user.click(dialog.getByRole("button", { name: "Excluindo…" }));
+  expect(writes).toBe(2);
+  deleted = true;
+  finish!(Response.json({ id: produto.id, excluidoEm: timestamp }));
+  expect(await screen.findByText("Produto “Telefone X” excluído com sucesso.")).toBeTruthy();
+  expect(await screen.findByText("Nenhum produto cadastrado nesta filial")).toBeTruthy();
+});
+
 test("administrador edita produto e limpa atributo opcional enviando null", async () => {
   const request = catalogoWithWrites(async (url, init) => {
     expect(url).toContain(`/filiais/${filialId}/produtos/${produto.id}`);
     expect(init.method).toBe("PATCH");
+    expect(JSON.parse(String(init.body))).not.toHaveProperty("controleEstoque");
     expect(JSON.parse(String(init.body))).toMatchObject({ marca: null, precoVenda: "1999.90", categoriaId });
     return Response.json({ ...produto, marca: null });
   });
@@ -160,8 +200,8 @@ test("unidades validam IMEI, exigem confirmação e tratam colisão neutra prese
   expect(writes).toBe(1);
 });
 
-test("registra unidade sem IMEI e atualiza a consulta somente após confirmação do servidor", async () => {
-  const unidade = { id: "55555555-5555-4555-8555-555555555555", empresaId, filialId, produtoId: produto.id, imeis: [], createdAt: timestamp };
+test("registra identidade sem IMEI, sem afirmar entrada no estoque, e atualiza após confirmação", async () => {
+  const unidade = { id: "55555555-5555-4555-8555-555555555555", empresaId, filialId, produtoId: produto.id, imeis: [], conferida: false, classificacaoAtual: null, localAtualId: null, createdAt: timestamp };
   let registered = false;
   const request = catalogoWithWrites(async (_url, init) => {
     expect(JSON.parse(String(init.body))).toEqual({ produtoId: produto.id, imeis: [] });
@@ -184,6 +224,7 @@ test("registra unidade sem IMEI e atualiza a consulta somente após confirmaçã
   expect(await dialog.findByRole("cell", { name: unidade.id })).toBeTruthy();
   expect(dialog.getByRole("cell", { name: "Não informados" })).toBeTruthy();
   expect(dialog.getByRole("cell", { name: "23/10/2026" })).toBeTruthy();
+  expect(dialog.getByRole("cell", { name: "Pendente de conferência" })).toBeTruthy();
 });
 
 afterEach(() => {

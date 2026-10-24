@@ -1,12 +1,40 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { relayCategorias, relayProdutos } from "./catalogo-relay.ts";
+import { excluirProduto } from "./catalogo-actions-service.ts";
 
 const empresaId = "11111111-1111-4111-8111-111111111111";
 const filialId = "22222222-2222-4222-8222-222222222222";
 const categoriaId = "33333333-3333-4333-8333-333333333333";
 const token = "a".repeat(43);
 const backendUrl = "http://127.0.0.1:3333";
+
+test("BFF exclui somente o produto solicitado, sem payload, e neutraliza conflitos", async () => {
+  const id = "44444444-4444-4444-8444-444444444444";
+  const target = { empresaId, filialId, recurso: "produtos" as const, id };
+  const url = `http://localhost:3000/api/empresa/empresas/${empresaId}/filiais/${filialId}/produtos/${id}`;
+  const req = () => new Request(url, { method: "DELETE", headers: { Cookie: `korus_session=${token}`, Origin: "http://localhost:3000" } });
+  const deleted = { id, excluidoEm: "2026-10-24T15:00:00.000Z" };
+  const result = await relayCatalogoItem(req(), backendUrl, target, async (input, init) => {
+    assert.equal(String(input), `${backendUrl}/empresas/${empresaId}/filiais/${filialId}/produtos/${id}`);
+    assert.equal(init?.method, "DELETE"); assert.equal(init?.body, undefined);
+    assert.equal(new Headers(init?.headers).has("Content-Type"), false);
+    return Response.json(deleted);
+  });
+  assert.equal(result.status, 200); assert.deepEqual(await result.json(), deleted);
+  assert.equal(result.headers.get("cache-control"), "no-store");
+  assert.equal((await relayCatalogoItem(new Request(url, { method: "DELETE", headers: { Cookie: `korus_session=${token}` } }), backendUrl, target)).status, 403);
+  const conflict = await relayCatalogoItem(req(), backendUrl, target, async () => Response.json({ secret: "SQL interno" }, { status: 409 }));
+  assert.deepEqual(await conflict.json(), { code: "CONFLICT" });
+  assert.equal((await relayCatalogoItem(req(), backendUrl, target, async () => Response.json({ ...deleted, id: empresaId }))).status, 503);
+  assert.equal((await relayCatalogoItem(req(), backendUrl, target, async () => Response.json({ id, excluidoEm: null }))).status, 503);
+  assert.deepEqual(await excluirProduto(empresaId, filialId, id, async () => Response.json(deleted)), deleted);
+  const streamRequest = (body: ReadableStream<Uint8Array>) => new Request(url, { method: "DELETE", headers: { Cookie: `korus_session=${token}`, Origin: "http://localhost:3000" }, body, duplex: "half" } as RequestInit);
+  assert.equal((await relayCatalogoItem(streamRequest(new ReadableStream({ start(c) { c.close(); } })), backendUrl, target, async () => Response.json(deleted))).status, 200);
+  const never: typeof fetch = async () => { throw Error("Não deve encaminhar conteúdo no DELETE"); };
+  assert.equal((await relayCatalogoItem(streamRequest(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("{}")); c.close(); } })), backendUrl, target, never)).status, 400);
+  assert.equal((await relayCatalogoItem(streamRequest(new ReadableStream()), backendUrl, target, never, 10)).status, 400);
+});
 
 function request(resource: string) {
   return new Request(`http://localhost:3000${resource}`, {

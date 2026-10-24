@@ -8,3 +8,4 @@ async function handle(request: Request, context: { params: Promise<{ empresaId: 
 }
 export const GET = handle;
 export const PATCH = handle;
+export const DELETE = handle;

@@ -2,7 +2,7 @@ import { readSessionToken, SESSION_COOKIE } from "../../../session/services/sess
 import { resolveBackendBaseUrl } from "../../../session/services/session-service.ts";
 import { hasOnlySingleParams, isUuid, validPaginationParams } from "../../services/empresa-get-relay.ts";
 import { readJsonBody } from "../../services/request-body.ts";
-import { isProduto } from "../model/produto.ts";
+import { isProduto, isProdutoExcluido } from "../model/produto.ts";
 import { normalizeProdutoInput } from "../model/produto-input.ts";
 import { isUnidadeFisica, isUnidadesPage, normalizeUnidadeInput } from "../model/unidade-fisica.ts";
 
@@ -13,6 +13,29 @@ function fail(status: number, code: string): Response {
   return Response.json({ code }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+async function hasEmptyBody(request: Request, timeoutMs: number): Promise<boolean> {
+  if (!request.body) return true;
+  let reader: ReadableStreamDefaultReader<Uint8Array>;
+  try { reader = request.body.getReader(); } catch { return false; }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); });
+  let completed = false;
+  try {
+    for (let chunks = 0; chunks <= 16; chunks++) {
+      const next = await Promise.race([reader.read(), timeout]);
+      if (!next) return false;
+      if (next.done) { completed = true; return true; }
+      if (next.value.byteLength) return false;
+    }
+    return false;
+  } catch { return false; }
+  finally {
+    if (timer) clearTimeout(timer);
+    if (completed) reader.releaseLock();
+    else void reader.cancel().catch(() => {});
+  }
+}
+
 export async function relayCatalogoItem(
   request: Request, backendUrl: string | undefined, target: CatalogoTarget,
   backendRequest: typeof fetch = fetch, timeoutMs = 5_000,
@@ -20,7 +43,7 @@ export async function relayCatalogoItem(
   const { empresaId, filialId, recurso, id } = target;
   const method = request.method;
   const unidade = recurso === "unidades-fisicas";
-  const validMethod = method === "GET" || (method === "POST" && !id) || (method === "PATCH" && !!id && !unidade);
+  const validMethod = method === "GET" || (method === "POST" && !id) || ((method === "PATCH" || method === "DELETE") && !!id && !unidade);
   if (!validMethod) return fail(405, "METHOD_NOT_ALLOWED");
   if (![empresaId, filialId, ...(id ? [id] : [])].every(isUuid)) return fail(400, "INVALID_REQUEST");
   const url = new URL(request.url);
@@ -34,12 +57,13 @@ export async function relayCatalogoItem(
   const token = readSessionToken(request.headers.get("cookie"));
   if (!token) return fail(401, "SESSION_INVALID");
   let body: unknown;
-  if (method !== "GET") {
+  if (method === "POST" || method === "PATCH") {
     if (request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() !== "application/json") return fail(400, "INVALID_REQUEST");
     const raw = await readJsonBody(request, timeoutMs);
     body = unidade ? normalizeUnidadeInput(raw) : normalizeProdutoInput(raw, method === "PATCH");
     if (!body) return fail(400, "INVALID_REQUEST");
   }
+  if (method === "DELETE" && !await hasEmptyBody(request, timeoutMs)) return fail(400, "INVALID_REQUEST");
   const base = resolveBackendBaseUrl(backendUrl);
   if (!base) return fail(503, "SERVICE_UNAVAILABLE");
   const destination = new URL(`/empresas/${empresaId}/filiais/${filialId}/${recurso}${id ? `/${id}` : ""}`, base);
@@ -48,7 +72,8 @@ export async function relayCatalogoItem(
   try {
     response = await backendRequest(destination, {
       method, headers: { Cookie: `${SESSION_COOKIE}=${token}`,
-        ...(method === "GET" ? {} : { Origin: origin!, "Content-Type": "application/json" }) },
+        ...(method === "GET" ? {} : { Origin: origin! }),
+        ...(body ? { "Content-Type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(timeoutMs),
     });
@@ -63,7 +88,8 @@ export async function relayCatalogoItem(
       item.empresaId.toLowerCase() === empresaId.toLowerCase() && item.filialId.toLowerCase() === filialId.toLowerCase() &&
       (!id || item.id.toLowerCase() === id.toLowerCase());
     let valid = false;
-    if (!unidade) valid = isProduto(value) && scoped(value);
+    if (method === "DELETE") valid = isProdutoExcluido(value) && value.id.toLowerCase() === id!.toLowerCase();
+    else if (!unidade) valid = isProduto(value) && scoped(value);
     else if (method === "GET" && !id) {
       valid = isUnidadesPage(value) && value.pagina === Number(params.get("pagina") ?? 1) &&
         value.limite === Number(params.get("limite") ?? 20) && value.itens.every((item) => scoped(item) &&

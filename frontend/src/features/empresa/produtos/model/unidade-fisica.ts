@@ -3,9 +3,19 @@ import { isUuid } from "../../model/identifiers.ts";
 export type UnidadeFisica = {
   id: string; empresaId: string; filialId: string; produtoId: string;
   imeis: string[]; createdAt: string;
+  conferida: boolean;
+  classificacaoAtual: "PROPRIO_LOJA" | "PROPRIO_TERCEIRO" | null;
+  localAtualId: string | null;
 };
 export type UnidadesPage = { itens: UnidadeFisica[]; total: number; pagina: number; limite: number };
 export type UnidadeInput = { produtoId: string; imeis: string[] };
+
+export function situacaoUnidade(unidade: UnidadeFisica): string {
+  if (!unidade.conferida) return "Pendente de conferência";
+  if (unidade.classificacaoAtual === "PROPRIO_LOJA") return "Próprio na loja";
+  if (unidade.classificacaoAtual === "PROPRIO_TERCEIRO") return "Próprio em terceiros";
+  return "Ausente na conferência";
+}
 
 export function isImei(value: string): boolean {
   if (!/^[0-9]{15}$/.test(value)) return false;
@@ -37,6 +47,9 @@ export function isUnidadeFisica(value: unknown): value is UnidadeFisica {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
   return [item.id, item.empresaId, item.filialId, item.produtoId].every((id) => typeof id === "string" && isUuid(id)) &&
+    typeof item.conferida === "boolean" &&
+    (item.classificacaoAtual === null || item.classificacaoAtual === "PROPRIO_LOJA" || item.classificacaoAtual === "PROPRIO_TERCEIRO") &&
+    (item.localAtualId === null || (typeof item.localAtualId === "string" && isUuid(item.localAtualId))) &&
     Array.isArray(item.imeis) && item.imeis.every((imei) => typeof imei === "string" && isImei(imei)) &&
     new Set(item.imeis).size === item.imeis.length && typeof item.createdAt === "string" && !Number.isNaN(Date.parse(item.createdAt));
 }

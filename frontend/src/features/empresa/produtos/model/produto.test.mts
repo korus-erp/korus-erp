@@ -22,6 +22,7 @@ const produto = {
   filialId,
   categoriaId,
   nome: "Telefone X",
+  controleEstoque: "UNIDADES",
   marca: "Korus",
   modelo: null,
   cor: null,
@@ -89,7 +90,7 @@ import { normalizeProdutoInput, produtoForm, produtoFormInput } from "./produto-
 import { isImei, normalizeUnidadeInput } from "./unidade-fisica.ts";
 
 test("formulário preserva preços exatos e limpa atributos opcionais sem inventar valores", () => {
-  const form = { ...produtoForm(), nome: " Telefone ", categoriaId: "33333333-3333-4333-8333-333333333333", precoVenda: "999999999,99", precoCusto: "0,01", codigoBarras: "000123" };
+  const form = { ...produtoForm(), controleEstoque: "UNIDADES", nome: " Telefone ", categoriaId: "33333333-3333-4333-8333-333333333333", precoVenda: "999999999,99", precoCusto: "0,01", codigoBarras: "000123" };
   const input = produtoFormInput(form);
   assert.equal(input?.precoVenda, "999999999.99");
   assert.equal(input?.precoCusto, "0.01");

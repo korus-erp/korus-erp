@@ -7,7 +7,7 @@ import {
 } from "@/features/empresa/shell/model/empresa-context";
 
 const modulosFuturos = [
-  "Filiais", "Usuários", "Categorias", "Estoque", "Vendas",
+  "Filiais", "Usuários", "Estoque", "Vendas",
   "Ordem de Serviço",
 ] as const;
 
