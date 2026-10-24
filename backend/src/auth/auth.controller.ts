@@ -59,7 +59,7 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     reply.header('Cache-Control', 'no-store');
-    return request.identidade;
+    return this.auth.consultarSessao(request.identidade);
   }
 
   @Post('logout')

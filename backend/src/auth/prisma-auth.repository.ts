@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import {
   GlobalTransactionExecutor,
+  TenantTransactionExecutor,
   type TrustedEmpresaId,
+  type TrustedFilialId,
 } from '../database/transaction-executors.js';
 import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
 import {
@@ -9,6 +11,7 @@ import {
   type CredencialLogin,
   type CredencialVerificada,
   type IdentidadeAutenticada,
+  type ApresentacaoEmpresa,
 } from './auth.repository.js';
 
 type IdentidadePersistida = {
@@ -34,8 +37,50 @@ function identidade(
 
 @Injectable()
 export class PrismaAuthRepository extends AuthRepository {
-  constructor(private readonly transactions: GlobalTransactionExecutor) {
+  constructor(
+    private readonly transactions: GlobalTransactionExecutor,
+    private readonly tenantTransactions: TenantTransactionExecutor,
+  ) {
     super();
+  }
+
+  apresentacaoEmpresa(
+    identity: IdentidadeAutenticada,
+  ): Promise<ApresentacaoEmpresa> {
+    if (!identity.empresaId || identity.perfil === 'SUPER_ADMIN')
+      throw new Error('Identidade sem empresa.');
+    const { empresaId, usuarioId, perfil, filialId } = identity;
+    return this.tenantTransactions.execute(
+      empresaId,
+      prismaTransactionOperation(async (tx) => {
+        const empresa = await tx.empresa.findUniqueOrThrow({
+          where: { id: empresaId },
+          select: { nomeFantasia: true },
+        });
+        const filiais = await tx.filial.findMany({
+          where: {
+            empresaId,
+            ativa: true,
+            ...(perfil === 'OPERACIONAL' ? { id: filialId! } : {}),
+          },
+          select: { id: true, nome: true },
+          orderBy: [{ nome: 'asc' }, { id: 'asc' }],
+        });
+        return {
+          empresaNomeFantasia: empresa.nomeFantasia,
+          filiaisAtivas: filiais,
+        };
+      }),
+      {
+        usuarioId,
+        perfil,
+        filialId:
+          perfil === 'OPERACIONAL'
+            ? (filialId as TrustedFilialId | null)
+            : null,
+        access: perfil === 'OPERACIONAL' ? 'READ_WRITE' : 'READ_ONLY',
+      },
+    );
   }
 
   credencial(email: string): Promise<CredencialLogin | null> {

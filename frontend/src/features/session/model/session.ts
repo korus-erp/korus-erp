@@ -5,6 +5,8 @@ export type IdentidadeAutenticada = {
   perfil: Perfil;
   empresaId: string | null;
   filialId: string | null;
+  empresaNomeFantasia?: string;
+  filiaisAtivas?: readonly { id: string; nome: string }[];
 };
 
 export type SessionResult =
@@ -18,6 +20,15 @@ export type Ambiente = "super-admin" | "empresa";
 export function isIdentidadeAutenticada(value: unknown): value is IdentidadeAutenticada {
   if (typeof value !== "object" || value === null) return false;
   const identity = value as Record<string, unknown>;
+  if (identity.empresaNomeFantasia !== undefined && (typeof identity.empresaNomeFantasia !== "string" || !identity.empresaNomeFantasia.trim())) return false;
+  if (identity.filiaisAtivas !== undefined) {
+    if (!Array.isArray(identity.filiaisAtivas)) return false;
+    const ids = new Set<string>();
+    for (const filial of identity.filiaisAtivas) {
+      if (!filial || typeof filial !== "object" || typeof filial.id !== "string" || !filial.id || ids.has(filial.id) || typeof filial.nome !== "string" || !filial.nome.trim()) return false;
+      ids.add(filial.id);
+    }
+  }
   if (typeof identity.usuarioId !== "string" || !identity.usuarioId) return false;
   if (identity.perfil === "SUPER_ADMIN") {
     return identity.empresaId === null && identity.filialId === null;

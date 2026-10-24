@@ -6,29 +6,36 @@ import type {
 export type PerfilEmpresa = Exclude<Perfil, "SUPER_ADMIN">;
 
 export type ContextoFilial =
-  | { status: "selecionada"; filialId: string }
+  | { status: "selecionada"; filialId: string; nome?: string }
   | { status: "nao-selecionada"; filialId: null };
 
 export type ContextoEmpresa = {
   usuarioId: string;
   perfil: PerfilEmpresa;
   empresaId: string;
+  empresaNomeFantasia: string | null;
   filial: ContextoFilial;
 };
 
 export function criarContextoEmpresa(
   identidade: IdentidadeAutenticada,
+  filialSelecionada?: string,
 ): ContextoEmpresa {
   if (identidade.perfil === "SUPER_ADMIN" || !identidade.empresaId) {
     throw new Error("A identidade não pertence ao ambiente da empresa.");
   }
 
+  const filialId = identidade.perfil === "OPERACIONAL" || filialSelecionada === undefined
+    ? identidade.filialId
+    : identidade.filiaisAtivas?.find(filial => filial.id === filialSelecionada)?.id ?? null;
+  const filial = identidade.filiaisAtivas?.find(filial => filial.id === filialId);
   return {
     usuarioId: identidade.usuarioId,
     perfil: identidade.perfil,
     empresaId: identidade.empresaId,
-    filial: identidade.filialId
-      ? { status: "selecionada", filialId: identidade.filialId }
+    empresaNomeFantasia: identidade.empresaNomeFantasia ?? null,
+    filial: filialId
+      ? { status: "selecionada", filialId, ...(filial ? { nome: filial.nome } : {}) }
       : { status: "nao-selecionada", filialId: null },
   };
 }

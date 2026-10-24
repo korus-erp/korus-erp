@@ -33,16 +33,19 @@ export function FilialContextControl({
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedFilialId = searchParams.get("filialId") ?? "";
-  const [view, setView] = useState<AdminView>({ status: "loading" });
+  const [view, setView] = useState<AdminView>(() => identity.filiaisAtivas
+    ? { status: "ready", filiais: identity.filiaisAtivas }
+    : { status: "loading" });
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (identity.perfil !== "ADMINISTRADOR" || !identity.empresaId) return;
+    if (identity.filiaisAtivas && retry === 0) return;
     const controller = new AbortController();
     listarFiliaisAtivas(identity.empresaId, controller.signal).then(
-      (filiais) => setView({ status: "ready", filiais }),
+      (filiais) => { if (!controller.signal.aborted) setView({ status: "ready", filiais }); },
       (error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof FilialContextRequestError &&
@@ -54,7 +57,7 @@ export function FilialContextControl({
       },
     );
     return () => controller.abort();
-  }, [identity.empresaId, identity.perfil, retry, router]);
+  }, [identity.empresaId, identity.perfil, identity.filiaisAtivas, retry, router]);
 
   useEffect(() => {
     if (identity.perfil !== "OPERACIONAL" || !searchParams.has("filialId")) return;
@@ -138,7 +141,7 @@ export function FilialContextControl({
       >
         <p className="text-xs text-muted">Filial vinculada</p>
         <p className="truncate text-sm font-semibold text-ink" title={identity.filialId ?? undefined}>
-          {identity.filialId}
+          {identity.filiaisAtivas?.find(filial => filial.id === identity.filialId)?.nome ?? identity.filialId}
         </p>
       </div>
     );

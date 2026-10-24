@@ -19,7 +19,15 @@ export type CredencialVerificada = Pick<
   'usuarioId' | 'versao'
 >;
 
+export type ApresentacaoEmpresa = {
+  empresaNomeFantasia: string;
+  filiaisAtivas: Array<{ id: string; nome: string }>;
+};
+
 export abstract class AuthRepository {
+  abstract apresentacaoEmpresa(
+    identidade: IdentidadeAutenticada,
+  ): Promise<ApresentacaoEmpresa>;
   abstract credencial(email: string): Promise<CredencialLogin | null>;
   abstract criarSessao(
     credencial: CredencialVerificada,

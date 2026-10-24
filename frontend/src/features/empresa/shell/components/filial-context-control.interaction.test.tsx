@@ -6,10 +6,11 @@ import { FilialContextControl } from "./filial-context-control";
 const navigation = vi.hoisted(() => ({
   router: { replace: vi.fn() },
   searchParams: new URLSearchParams(),
+  pathname: "/app/produtos",
 }));
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/app/produtos",
+  usePathname: () => navigation.pathname,
   useRouter: () => navigation.router,
   useSearchParams: () => navigation.searchParams,
 }));
@@ -21,6 +22,7 @@ afterEach(() => {
   cleanup();
   navigation.router.replace.mockReset();
   navigation.searchParams = new URLSearchParams();
+  navigation.pathname = "/app/produtos";
   vi.unstubAllGlobals();
 });
 
@@ -73,6 +75,23 @@ test("operacional vê a filial vinculada sem controle de alternância", () => {
   }} />);
   expect(screen.getByText("Filial vinculada")).toBeTruthy();
   expect(screen.queryByRole("combobox")).toBeNull();
+  expect(request).not.toHaveBeenCalled();
+});
+
+test("mantém as opções da sessão ao navegar entre abas sem nova consulta ou loading", async () => {
+  navigation.searchParams = new URLSearchParams(`filialId=${filialId}`);
+  const request = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", request);
+  const identity = { usuarioId: "usuario-1", perfil: "ADMINISTRADOR" as const, empresaId, filialId: null,
+    empresaNomeFantasia: "Loja Centro", filiaisAtivas: [{ id: filialId, nome: "Matriz" }] };
+  const { rerender } = render(<FilialContextControl identity={identity} />);
+  expect((screen.getByRole("combobox", { name: "Contexto de filial" }) as HTMLSelectElement).value).toBe(filialId);
+  for (const pathname of ["/app/categorias", "/app/locais", "/app/dashboard"]) {
+    navigation.pathname = pathname;
+    rerender(<FilialContextControl identity={identity} />);
+    expect(screen.queryByRole("option", { name: "Carregando filiais…" })).toBeNull();
+    expect((screen.getByRole("combobox", { name: "Contexto de filial" }) as HTMLSelectElement).disabled).toBe(false);
+  }
   expect(request).not.toHaveBeenCalled();
 });
 

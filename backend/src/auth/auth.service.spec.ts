@@ -4,12 +4,24 @@ import { criarHashDeSenha } from '../identidades/domain/senha.js';
 
 describe('autenticação: proteção de falhas', () => {
   const repository = {
+    apresentacaoEmpresa: vi.fn(),
     credencial: vi.fn(),
     criarSessao: vi.fn(),
     validarSessao: vi.fn(),
   } satisfies AuthRepository;
   const service = new AuthService(repository);
   beforeEach(() => vi.resetAllMocks());
+
+  it('mantém a sessão do Super Admin sem consultar apresentação de tenants', async () => {
+    const identity = {
+      usuarioId: 'super',
+      perfil: 'SUPER_ADMIN' as const,
+      empresaId: null,
+      filialId: null,
+    };
+    await expect(service.consultarSessao(identity)).resolves.toEqual(identity);
+    expect(repository.apresentacaoEmpresa).not.toHaveBeenCalled();
+  });
 
   it('não inclui detalhes de banco ou credenciais em falhas', async () => {
     repository.credencial.mockRejectedValue(
@@ -29,14 +41,12 @@ describe('autenticação: proteção de falhas', () => {
   });
   it('usa a mesma mensagem para credencial ausente, senha inválida e estado recusado', async () => {
     const senhaHash = await criarHashDeSenha('senha');
-    repository.credencial
-      .mockResolvedValueOnce(null)
-      .mockResolvedValue({
-        usuarioId: 'id',
-        algoritmo: 'scrypt',
-        senhaHash,
-        versao: 'versao',
-      });
+    repository.credencial.mockResolvedValueOnce(null).mockResolvedValue({
+      usuarioId: 'id',
+      algoritmo: 'scrypt',
+      senhaHash,
+      versao: 'versao',
+    });
     repository.criarSessao.mockResolvedValue(null);
     for (const senha of ['senha', 'errada', 'senha']) {
       await expect(service.login('a@test', senha)).rejects.toThrow(

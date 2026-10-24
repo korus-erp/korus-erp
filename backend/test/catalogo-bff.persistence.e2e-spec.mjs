@@ -35,7 +35,7 @@ import {
   listarProdutos,
   CatalogoRequestError,
 } from '../../frontend/src/features/empresa/produtos/services/catalogo-service.ts';
-const origin = 'http://localhost:3000';
+const origin = process.env.KORUS_BROWSER_ORIGIN ?? 'http://localhost:3000';
 const browserFile = new URL('../../.catalogo-browser.log', import.meta.url);
 const browserDone = new URL(
   '../../.catalogo-browser.done.log',
@@ -128,8 +128,10 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
       });
   });
   afterAll(async () => {
-    rmSync(browserFile, { force: true });
-    rmSync(browserDone, { force: true });
+    if (process.env.KORUS_BROWSER_SMOKE === '1') {
+      rmSync(browserFile, { force: true });
+      rmSync(browserDone, { force: true });
+    }
     await app?.close();
     await database?.$disconnect();
     await pool?.end();

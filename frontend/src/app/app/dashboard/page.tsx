@@ -9,11 +9,12 @@ export const metadata: Metadata = {
   title: "Ambiente da empresa | Korus",
 };
 
-export default async function AppDashboardPage() {
+export default async function AppDashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await getServerSession();
+  const params = await searchParams;
   const contexto = session.status === "authenticated" &&
     autorizaAmbiente(session.identity.perfil, "empresa")
-    ? criarContextoEmpresa(session.identity)
+    ? criarContextoEmpresa(session.identity, typeof params.filialId === "string" ? params.filialId : "")
     : null;
 
   return (

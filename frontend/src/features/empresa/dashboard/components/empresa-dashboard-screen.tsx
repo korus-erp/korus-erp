@@ -1,17 +1,23 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  rotuloDoContextoFilial,
   rotuloDoPerfil,
   type ContextoEmpresa,
 } from "@/features/empresa/shell/model/empresa-context";
 
 const modulosFuturos = [
-  "Filiais", "Usuários", "Estoque", "Vendas",
+  "Filiais",
+  "Usuários",
+  "Estoque",
+  "Vendas",
   "Ordem de Serviço",
 ] as const;
 
-export function EmpresaDashboardScreen({ contexto }: { contexto: ContextoEmpresa }) {
+export function EmpresaDashboardScreen({
+  contexto,
+}: {
+  contexto: ContextoEmpresa;
+}) {
   return (
     <section aria-labelledby="empresa-dashboard-title" className="max-w-3xl">
       <div className="mb-6 space-y-1">
@@ -32,18 +38,28 @@ export function EmpresaDashboardScreen({ contexto }: { contexto: ContextoEmpresa
         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted">Identificador da empresa</dt>
-            <dd className="mt-1 break-all font-medium text-ink">{contexto.empresaId}</dd>
+            <dd className="mt-1 break-all font-medium text-ink">
+              {contexto.empresaNomeFantasia ?? "Nome fantasia indisponível"}
+            </dd>
           </div>
           <div>
             <dt className="text-muted">Perfil</dt>
-            <dd className="mt-1 font-medium text-ink">{rotuloDoPerfil(contexto.perfil)}</dd>
+            <dd className="mt-1 font-medium text-ink">
+              {rotuloDoPerfil(contexto.perfil)}
+            </dd>
           </div>
           <div>
             <dt className="text-muted">Contexto de filial</dt>
             <dd className="mt-1 font-medium text-ink">
-              {rotuloDoContextoFilial(contexto.filial)}
+              {contexto.perfil === "ADMINISTRADOR"
+                ? contexto.filial.status === "selecionada"
+                  ? ""
+                  : "Todas as filiais"
+                : "Filial vinculada"}
               {contexto.filial.status === "selecionada" && (
-                <span className="mt-1 block break-all">{contexto.filial.filialId}</span>
+                <span className="mt-1 block break-all">
+                  {contexto.filial.nome ?? "Nome da filial indisponível"}
+                </span>
               )}
             </dd>
           </div>
@@ -56,7 +72,10 @@ export function EmpresaDashboardScreen({ contexto }: { contexto: ContextoEmpresa
       </Card>
 
       <section aria-labelledby="empresa-modulos-title" className="mt-6">
-        <h2 id="empresa-modulos-title" className="text-lg font-semibold text-ink">
+        <h2
+          id="empresa-modulos-title"
+          className="text-lg font-semibold text-ink"
+        >
           Próximos módulos
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted">
