@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   formatarPreco,
-  isCategoriasPage,
   isProdutosPage,
   produtoApiSearchParams,
   produtosSearchParams,
   readProdutosQuery,
   rotuloCondicao,
 } from "./produto.ts";
+import { isCategoriasPage } from "../../categorias/model/categoria.ts";
 
 const empresaId = "11111111-1111-4111-8111-111111111111";
 const filialId = "22222222-2222-4222-8222-222222222222";

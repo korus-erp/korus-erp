@@ -17,6 +17,7 @@ export type IconName =
   | "package"
   | "plus"
   | "refresh"
+  | "tag"
   | "users"
   | "wallet"
   | "x";
@@ -40,6 +41,7 @@ const paths: Record<IconName, ReactNode> = {
   package: <><path d="m21 8-9-5-9 5 9 5 9-5Z" /><path d="m3 8 9 5v9l9-5V8M12 13v9" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   refresh: <><path d="M20 6v5h-5" /><path d="M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18.5 6.5L20 11M4 13l1.5 4.5A7 7 0 0 0 17.9 15" /></>,
+  tag: <><path d="M20.6 13.4 11 3.8A2 2 0 0 0 9.6 3H4a1 1 0 0 0-1 1v5.6A2 2 0 0 0 3.6 11l9.7 9.7a2 2 0 0 0 2.8 0l4.5-4.5a2 2 0 0 0 0-2.8Z" /><circle cx="7.5" cy="7.5" r="1" /></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
   wallet: <><path d="M20 7V6a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h15v10H5a3 3 0 0 1-3-3V7" /><path d="M16 14h.01" /></>,
   x: <path d="m6 6 12 12M18 6 6 18" />,

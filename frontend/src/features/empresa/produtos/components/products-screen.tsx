@@ -27,13 +27,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { PerfilEmpresa } from "../../shell/model/empresa-context";
+import type { Categoria } from "../../categorias/model/categoria";
 import {
   formatarPreco,
   produtosSearchParams,
   readProdutosQuery,
   rotuloCondicao,
   totalPages,
-  type Categoria,
   type ProdutoCondicao,
   type ProdutosPage,
   type ProdutosQuery,

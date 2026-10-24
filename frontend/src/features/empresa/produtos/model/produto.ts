@@ -23,14 +23,6 @@ export type Produto = {
   readonly updatedAt: string;
 };
 
-export type Categoria = {
-  readonly id: string;
-  readonly empresaId: string;
-  readonly nome: string;
-  readonly createdAt: string;
-  readonly updatedAt: string;
-};
-
 export type ProdutosQuery = {
   readonly filialId: string;
   readonly busca: string;
@@ -42,13 +34,6 @@ export type ProdutosQuery = {
 
 export type ProdutosPage = {
   readonly itens: readonly Produto[];
-  readonly total: number;
-  readonly pagina: number;
-  readonly limite: number;
-};
-
-export type CategoriasPage = {
-  readonly itens: readonly Categoria[];
   readonly total: number;
   readonly pagina: number;
   readonly limite: number;
@@ -85,15 +70,6 @@ export function isProduto(value: unknown): value is Produto {
     validDate(produto.createdAt) && validDate(produto.updatedAt);
 }
 
-export function isCategoria(value: unknown): value is Categoria {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const categoria = value as Record<string, unknown>;
-  return typeof categoria.id === "string" && isUuid(categoria.id) &&
-    typeof categoria.empresaId === "string" && isUuid(categoria.empresaId) &&
-    typeof categoria.nome === "string" && !!categoria.nome.trim() &&
-    validDate(categoria.createdAt) && validDate(categoria.updatedAt);
-}
-
 function isPage(
   value: unknown,
   itemGuard: (item: unknown) => boolean,
@@ -109,10 +85,6 @@ function isPage(
 
 export function isProdutosPage(value: unknown): value is ProdutosPage {
   return isPage(value, isProduto);
-}
-
-export function isCategoriasPage(value: unknown): value is CategoriasPage {
-  return isPage(value, isCategoria);
 }
 
 function positiveInteger(
