@@ -51,7 +51,7 @@ describe('categorias e contexto de filial HTTP/PostgreSQL', () => {
     await app.init();
   });
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
   afterAll(async () => {
     await app?.close();
@@ -443,7 +443,11 @@ describe('categorias e contexto de filial HTTP/PostgreSQL', () => {
       (await app.inject({ method: 'GET', url: `${url}/invalido`, headers }))
         .statusCode,
     ).toBe(400);
-    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(0);
     expect(
       (await app.inject({ method: 'GET', url, headers })).json(),
     ).toMatchObject({ total: 0 });
@@ -578,7 +582,11 @@ describe('categorias e contexto de filial HTTP/PostgreSQL', () => {
       expect(
         (await app.inject({ method: 'GET', url, headers })).json(),
       ).toMatchObject({ itens: [{ id, nome: 'Original' }], total: 1 });
-      expect(await database.eventoAuditoria.count()).toBe(1);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ).toBe(1);
     } finally {
       await pool.query(
         'DROP TRIGGER test_categoria_audit_failure ON public.eventos_auditoria',

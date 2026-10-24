@@ -4,6 +4,7 @@ import type { TenantAuthorizationContext } from '../authorization/authorization-
 export type ProdutoCondicao = 'NOVO' | 'SEMINOVO';
 
 export type Produto = {
+  controleEstoque: 'QUANTIDADE' | 'UNIDADES';
   id: string;
   empresaId: string;
   filialId: string;
@@ -40,6 +41,7 @@ export type AlteracaoProduto = {
 };
 
 export type NovoProduto = AlteracaoProduto & {
+  controleEstoque: 'QUANTIDADE' | 'UNIDADES';
   nome: string;
   categoriaId: string;
   precoVenda: string;

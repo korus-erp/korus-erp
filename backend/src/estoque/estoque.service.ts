@@ -24,10 +24,7 @@ import {
   type MovimentoEstoqueTipo,
 } from './movimento.js';
 
-function objeto(
-  value: unknown,
-  campos: string[],
-): Record<string, unknown> {
+function objeto(value: unknown, campos: string[]): Record<string, unknown> {
   if (
     !value ||
     typeof value !== 'object' ||
@@ -109,8 +106,7 @@ function parseBuscaMovimentos(input: unknown): BuscaMovimentos {
     idValido(query.produtoId, 'Produto');
     busca.produtoId = query.produtoId;
   }
-  if (query.tipo !== undefined)
-    busca.tipo = tipoMovimentoValido(query.tipo);
+  if (query.tipo !== undefined) busca.tipo = tipoMovimentoValido(query.tipo);
   if (query.classificacao !== undefined)
     busca.classificacao = classificacaoValida(query.classificacao);
   return busca;
@@ -119,6 +115,7 @@ function parseBuscaMovimentos(input: unknown): BuscaMovimentos {
 function publico(movimento: MovimentoEstoque): MovimentoEstoquePublico {
   return {
     id: movimento.id,
+    localId: movimento.localId ?? null,
     empresaId: movimento.empresaId,
     filialId: movimento.filialId,
     produtoId: movimento.produtoId,
@@ -229,6 +226,7 @@ export class EstoqueService {
     }
 
     await tx.validarProduto(comando.produtoId);
+    await tx.atualizarLocal(comando);
     const saldo = await tx.garantirSaldoParaAtualizacao(
       comando.produtoId,
       comando.classificacao,
@@ -272,6 +270,7 @@ export class EstoqueService {
         reservado: saldoAtualizado.reservado,
         emTransito: saldoAtualizado.emTransito,
         produtoId: comando.produtoId,
+        localId: comando.localId,
         classificacao: comando.classificacao,
         tipo: comando.tipo,
         sentido: comando.sentido,

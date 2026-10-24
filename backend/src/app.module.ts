@@ -14,6 +14,7 @@ import { CategoriasModule } from './categorias/categorias.module.js';
 import { ProdutosModule } from './produtos/produtos.module.js';
 import { EstoqueModule } from './estoque/estoque.module.js';
 import { UnidadesFisicasModule } from './unidades-fisicas/unidades-fisicas.module.js';
+import { LocaisModule } from './locais/locais.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { UnidadesFisicasModule } from './unidades-fisicas/unidades-fisicas.modul
     CategoriasModule,
     ProdutosModule,
     EstoqueModule,
+    LocaisModule,
     UnidadesFisicasModule,
   ],
   controllers: [AppController, HealthController],

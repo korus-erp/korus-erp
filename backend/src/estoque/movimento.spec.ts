@@ -16,6 +16,7 @@ function entrada(extra: Record<string, unknown> = {}) {
     tipo: 'ENTRADA',
     produtoId: PRODUTO,
     classificacao: 'PROPRIO_LOJA',
+    localId: FILIAL,
     quantidade: 3,
     custoUnitario: '1200.5',
     origem: '  Compra fornecedor  ',
@@ -73,6 +74,7 @@ describe('normalizarComando', () => {
         tipo: 'SAIDA',
         produtoId: PRODUTO,
         classificacao: 'PROPRIO_LOJA',
+        localId: FILIAL,
         quantidade: 1,
         origem: 'Loja',
         destino: 'Descarte',
@@ -87,6 +89,7 @@ describe('normalizarComando', () => {
         tipo: 'AJUSTE',
         produtoId: PRODUTO,
         classificacao: 'PROPRIO_LOJA',
+        localId: FILIAL,
         quantidade: 1,
         chaveIdempotencia: CHAVE,
       }),
@@ -98,6 +101,7 @@ describe('normalizarComando', () => {
         sentido: 'REDUCAO',
         produtoId: PRODUTO,
         classificacao: 'PROPRIO_LOJA',
+        localId: FILIAL,
         quantidade: 1,
         chaveIdempotencia: CHAVE,
       }),
@@ -108,6 +112,7 @@ describe('normalizarComando', () => {
       sentido: 'REDUCAO',
       produtoId: PRODUTO,
       classificacao: 'PROPRIO_LOJA',
+      localId: FILIAL,
       quantidade: 1,
       justificativa: 'Inventário',
       chaveIdempotencia: CHAVE,
@@ -126,9 +131,9 @@ describe('normalizarComando', () => {
     expect(() =>
       normalizarComando(entrada({ campoDesconhecido: true })),
     ).toThrow(ApplicationError);
-    expect(() =>
-      normalizarComando(entrada({ produtoId: 'produto' })),
-    ).toThrow(ApplicationError);
+    expect(() => normalizarComando(entrada({ produtoId: 'produto' }))).toThrow(
+      ApplicationError,
+    );
     expect(() =>
       normalizarComando(entrada({ chaveIdempotencia: 'chave' })),
     ).toThrow(ApplicationError);
@@ -141,7 +146,28 @@ describe('normalizarComando', () => {
     expect(() => normalizarComando(entrada({ tipo: 'TRANSFERENCIA' }))).toThrow(
       ApplicationError,
     );
-    expect(() => normalizarComando(entrada({ custoUnitario: '1.999' }))).toThrow(
+    expect(() =>
+      normalizarComando(entrada({ custoUnitario: '1.999' })),
+    ).toThrow(ApplicationError);
+    expect(() =>
+      normalizarComando({
+        tipo: 'SAIDA',
+        produtoId: PRODUTO,
+        classificacao: 'PROPRIO_LOJA',
+        localId: FILIAL,
+        quantidade: 1,
+        destino: 'Descarte',
+        custoUnitario: '10.00',
+        chaveIdempotencia: CHAVE,
+      }),
+    ).toThrow(ApplicationError);
+    expect(() => normalizarComando(entrada({ sentido: 'REDUCAO' }))).toThrow(
+      ApplicationError,
+    );
+  });
+
+  it('exige origem na entrada e destino na saída', () => {
+    expect(() => normalizarComando(entrada({ origem: undefined }))).toThrow(
       ApplicationError,
     );
     expect(() =>
@@ -149,26 +175,7 @@ describe('normalizarComando', () => {
         tipo: 'SAIDA',
         produtoId: PRODUTO,
         classificacao: 'PROPRIO_LOJA',
-        quantidade: 1,
-        destino: 'Descarte',
-        custoUnitario: '10.00',
-        chaveIdempotencia: CHAVE,
-      }),
-    ).toThrow(ApplicationError);
-    expect(() =>
-      normalizarComando(entrada({ sentido: 'REDUCAO' })),
-    ).toThrow(ApplicationError);
-  });
-
-  it('exige origem na entrada e destino na saída', () => {
-    expect(() =>
-      normalizarComando(entrada({ origem: undefined })),
-    ).toThrow(ApplicationError);
-    expect(() =>
-      normalizarComando({
-        tipo: 'SAIDA',
-        produtoId: PRODUTO,
-        classificacao: 'PROPRIO_LOJA',
+        localId: FILIAL,
         quantidade: 1,
         chaveIdempotencia: CHAVE,
       }),
@@ -188,6 +195,7 @@ describe('hashDoComando', () => {
         tipo: 'ENTRADA',
         quantidade: 3,
         classificacao: 'PROPRIO_LOJA',
+        localId: FILIAL,
         custoUnitario: '1200.50',
       }),
     );
@@ -227,9 +235,9 @@ describe('hashDoComando', () => {
 
 describe('calcularDisponivelPosterior', () => {
   it('soma ou subtrai conforme o sentido', () => {
-    expect(
-      calcularDisponivelPosterior(5, normalizarComando(entrada())),
-    ).toBe(8);
+    expect(calcularDisponivelPosterior(5, normalizarComando(entrada()))).toBe(
+      8,
+    );
     expect(
       calcularDisponivelPosterior(
         5,
@@ -237,6 +245,7 @@ describe('calcularDisponivelPosterior', () => {
           tipo: 'SAIDA',
           produtoId: PRODUTO,
           classificacao: 'PROPRIO_LOJA',
+          localId: FILIAL,
           quantidade: 2,
           destino: 'Descarte',
           chaveIdempotencia: CHAVE,

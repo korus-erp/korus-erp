@@ -68,7 +68,7 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     repository = app.get(AdministradoresRepository);
   });
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     const user = await database.usuario.create({
       data: {
         nome: 'Super Admin',
@@ -235,7 +235,11 @@ describe('administradores e convites em PostgreSQL descartável', () => {
       expect(await database.empresa.count()).toBe(0);
       expect(await database.filial.count()).toBe(0);
       expect(await database.usuario.count()).toBe(1);
-      expect(await database.eventoAuditoria.count()).toBe(0);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ).toBe(0);
     },
   );
 
@@ -252,7 +256,11 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     expect(response.statusCode).toBe(409);
     expect(await database.empresa.count()).toBe(0);
     expect(await database.filial.count()).toBe(0);
-    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(0);
   });
 
   it('cria administrador adicional; concorrência de e-mail entre empresas tem um único vencedor', async () => {
@@ -297,7 +305,9 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     const empresaId = first.empresaId!;
     expect((await listar(empresaId, '', {})).statusCode).toBe(401);
     expect((await consultar(empresaId, first.id, {})).statusCode).toBe(401);
-    expect((await consultarEstadoConvite(empresaId, first.id, {})).statusCode).toBe(401);
+    expect(
+      (await consultarEstadoConvite(empresaId, first.id, {})).statusCode,
+    ).toBe(401);
     expect((await listar(empresaId)).statusCode).toBe(200);
     expect((await consultar(empresaId, first.id)).statusCode).toBe(200);
 
@@ -334,7 +344,10 @@ describe('administradores e convites em PostgreSQL descartável', () => {
       expect(
         (await consultar(empresaId, first.id, requestHeaders)).statusCode,
       ).toBe(403);
-      expect((await consultarEstadoConvite(empresaId, first.id, requestHeaders)).statusCode).toBe(403);
+      expect(
+        (await consultarEstadoConvite(empresaId, first.id, requestHeaders))
+          .statusCode,
+      ).toBe(403);
     }
 
     await database.usuario.update({
@@ -343,7 +356,9 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     });
     expect((await listar(empresaId)).statusCode).toBe(401);
     expect((await consultar(empresaId, first.id)).statusCode).toBe(401);
-    expect((await consultarEstadoConvite(empresaId, first.id)).statusCode).toBe(401);
+    expect((await consultarEstadoConvite(empresaId, first.id)).statusCode).toBe(
+      401,
+    );
   });
 
   it('projeta estado real do convite e habilita nova solicitação somente quando permitida', async () => {
@@ -355,7 +370,8 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     expect(initial.body).not.toContain('token');
     expect((await solicitar(first.id)).statusCode).toBe(202);
     expect((await consultarEstadoConvite(empresaId, first.id)).json()).toEqual({
-      estado: 'SOLICITADO', podeSolicitar: false,
+      estado: 'SOLICITADO',
+      podeSolicitar: false,
     });
     const worker = new EntregarConvitesService(
       repository,
@@ -364,20 +380,28 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     );
     expect(await worker.executar()).toBe('ENVIADO');
     expect((await consultarEstadoConvite(empresaId, first.id)).json()).toEqual({
-      estado: 'ENVIADO', podeSolicitar: false,
+      estado: 'ENVIADO',
+      podeSolicitar: false,
     });
     await database.conviteAdministrador.update({
-      where: { usuarioId: first.id }, data: { expiraEm: new Date(Date.now() - 1_000) },
+      where: { usuarioId: first.id },
+      data: { expiraEm: new Date(Date.now() - 1_000) },
     });
     expect((await consultarEstadoConvite(empresaId, first.id)).json()).toEqual({
-      estado: 'ENVIADO', podeSolicitar: true,
+      estado: 'ENVIADO',
+      podeSolicitar: true,
     });
     expect((await solicitar(first.id)).statusCode).toBe(202);
     expect((await consultarEstadoConvite(empresaId, first.id)).json()).toEqual({
-      estado: 'SOLICITADO', podeSolicitar: false,
+      estado: 'SOLICITADO',
+      podeSolicitar: false,
     });
-    expect((await consultarEstadoConvite(randomUUID(), first.id)).statusCode).toBe(404);
-    expect((await consultarEstadoConvite(empresaId, randomUUID())).statusCode).toBe(404);
+    expect(
+      (await consultarEstadoConvite(randomUUID(), first.id)).statusCode,
+    ).toBe(404);
+    expect(
+      (await consultarEstadoConvite(empresaId, randomUUID())).statusCode,
+    ).toBe(404);
   });
 
   it('filtra empresa e perfil no banco e retorna apenas a projeção administrativa', async () => {
@@ -631,7 +655,9 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     const before = await database.conviteAdministrador.findUniqueOrThrow({
       where: { usuarioId: user.id },
     });
-    const auditCount = await database.eventoAuditoria.count();
+    const auditCount = await database.eventoAuditoria.count({
+      where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+    });
     const response = await validar();
     expect(response.statusCode).toBe(200);
     expect(response.headers['cache-control']).toBe('no-store');
@@ -644,7 +670,11 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     expect(
       await database.usuarioCredencial.count({ where: { usuarioId: user.id } }),
     ).toBe(0);
-    expect(await database.eventoAuditoria.count()).toBe(auditCount);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(auditCount);
     expect(
       (await validar(token, { origin: 'https://malicioso.test' })).statusCode,
     ).toBe(403);
@@ -755,7 +785,11 @@ describe('administradores e convites em PostgreSQL descartável', () => {
       payload: { email: user.email, senha },
     });
     expect(login.statusCode).toBe(200);
-    const audit = JSON.stringify(await database.eventoAuditoria.findMany());
+    const audit = JSON.stringify(
+      await database.eventoAuditoria.findMany({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    );
     expect(audit).not.toContain(token);
     expect(audit).not.toContain(saved.tokenHash);
     expect(audit).not.toContain(senha);
@@ -873,7 +907,11 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     expect(after.tokenHash).not.toBe(before.tokenHash);
     expect(after.tentativas).toBe(2);
     expect(
-      JSON.stringify(await database.eventoAuditoria.findMany()),
+      JSON.stringify(
+        await database.eventoAuditoria.findMany({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ),
     ).not.toContain('falha do provedor');
   });
 
