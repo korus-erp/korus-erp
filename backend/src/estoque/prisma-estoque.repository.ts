@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaComposicaoUnidades } from './prisma-composicao-unidades.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
@@ -35,6 +36,7 @@ type SaldoRow = {
 };
 
 type MovimentoRow = {
+  unidadesIds: string[];
   localId: string | null;
   id: string;
   empresaId: string;
@@ -87,6 +89,7 @@ function contratoSaldo(saldo: SaldoRow): SaldoEstoque {
 function contratoMovimento(movimento: MovimentoRow): MovimentoEstoque {
   return {
     id: movimento.id,
+    unidadesIds: movimento.unidadesIds,
     localId: movimento.localId,
     empresaId: movimento.empresaId,
     filialId: movimento.filialId,
@@ -146,6 +149,7 @@ export function chaveIdempotenciaDuplicada(error: unknown): boolean {
 /** Apenas infraestrutura: compor com o mesmo cliente/contexto da transação externa. */
 export class PrismaEstoqueTransaction implements EstoqueTransaction {
   readonly auditoria;
+  readonly unidades;
 
   constructor(
     private readonly tx: Prisma.TransactionClient,
@@ -155,6 +159,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     audit: PrismaAuditRepositoryFactory,
   ) {
     this.auditoria = audit.forTransaction(tx);
+    this.unidades = new PrismaComposicaoUnidades(tx, empresaId, filialId);
   }
 
   async bloquearChaveIdempotencia(chave: string) {
@@ -202,7 +207,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       { controle: string }[]
     >`SELECT controle_estoque AS controle FROM public.produtos
       WHERE id = ${comando.produtoId}::uuid AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid`;
-    if (produto.controle !== 'QUANTIDADE')
+    if (produto.controle !== 'QUANTIDADE' && !comando.unidadesIds)
       throw new ApplicationError(
         'CONFLICT',
         'Produto exige integração de unidades e reconciliação.',
@@ -325,6 +330,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     try {
       const movimento = await this.tx.movimentoEstoque.create({
         data: {
+          unidadesIds: dados.unidadesIds ?? [],
           empresaId: this.empresaId,
           filialId: this.filialId,
           produtoId: dados.produtoId,

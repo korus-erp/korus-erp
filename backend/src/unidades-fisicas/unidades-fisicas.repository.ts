@@ -2,6 +2,9 @@ import type { AuditRepository } from '../audit/audit.repository.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 
 export type UnidadeFisica = {
+  conferida: boolean;
+  classificacaoAtual: 'PROPRIO_LOJA' | 'PROPRIO_TERCEIRO' | null;
+  localAtualId: string | null;
   id: string;
   empresaId: string;
   filialId: string;

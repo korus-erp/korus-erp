@@ -146,3 +146,7 @@ existência.
 descartável e executa a suíte `test/estoque.persistence.e2e-spec.ts`, que cobre
 entrada/saída/ajuste, saldo negativo, classificação separada, idempotência,
 concorrência, rollback, RLS, filial inativa, perfis, restrições e histórico.
+
+## Integração #55
+
+A composição individualizada e RC-01 substituem a restrição provisória da #62 por validação de seleção explícita, composição e reconciliação. Consulte [Integração e reconciliação](RECONCILIACAO.md) para comandos, resposta, idempotência e garantias. Produtos UNIDADES continuam recusando comandos somente por quantidade.

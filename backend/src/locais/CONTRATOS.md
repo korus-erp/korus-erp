@@ -44,3 +44,7 @@ O participante `PrismaLocaisTransaction` recebe a mesma `TransactionClient` auto
 Pesquisas limitam as opções a 100 resultados, mas preservam os IDs e rótulos já selecionados; uma nova pesquisa de destino não remove a origem. Correções preservam produto e locais do movimento mesmo quando estão fora da pesquisa atual. O backend revalida disponibilidade, estado e autorização ao confirmar.
 
 Testes: regras de fronteira em `src/locais/local.spec.ts`; integração em `test/estoque.persistence.e2e-spec.ts`, executada pelo script existente `npm run test:persistence:isolated`, incluindo prova de upgrade com dados legados em transação revertida no banco descartável; interação e BFF no frontend via `npm test`. O runner remove apenas seu próprio contêiner e volume temporários. Aplicar a migration em desenvolvimento continua sendo uma ação separada do desenvolvedor.
+
+## Integração #55
+
+Movimentos e correções de produtos UNIDADES passam a exigir unidadesIds explícitos e composição coerente após RC-01. A quantidade corresponde à seleção, que deve estar no local de origem. Histórico retorna unidadesIds. Consulte [Integração e reconciliação](../estoque/RECONCILIACAO.md).

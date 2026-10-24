@@ -191,6 +191,16 @@ class PrismaProdutosTransaction implements ProdutosTransaction {
   }
 
   async excluir(id: string, excluidoEm: Date) {
+    const [pendencia] = await this.tx.$queryRaw<{ existe: boolean }[]>`SELECT
+      EXISTS (SELECT 1 FROM public.saldos_estoque WHERE produto_id = ${id}::uuid AND
+        (quantidade_disponivel > 0 OR quantidade_reservada > 0 OR quantidade_em_transito > 0))
+      OR EXISTS (SELECT 1 FROM public.unidades_fisicas WHERE produto_id = ${id}::uuid AND
+        (NOT conferida OR classificacao_atual IS NOT NULL)) AS existe`;
+    if (pendencia.existe)
+      throw new ApplicationError(
+        'CONFLICT',
+        'Produto possui estoque ou unidade pendente.',
+      );
     const produto = await this.tx.produto.update({
       where: {
         id_empresaId_filialId: {

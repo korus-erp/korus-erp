@@ -1,4 +1,5 @@
 import type { AuditRepository } from '../audit/audit.repository.js';
+import type { ComposicaoUnidadesTransaction } from './composicao-unidades.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import type {
   ComandoMovimento,
@@ -27,6 +28,7 @@ export type SaldoComProduto = SaldoEstoque & {
 };
 
 export type MovimentoEstoque = {
+  unidadesIds?: string[];
   localId?: string | null;
   id: string;
   empresaId: string;
@@ -99,6 +101,7 @@ export type DadosMovimento = ComandoMovimento & {
 
 /** Participante vinculado à transação autorizada; não abre conexão própria. */
 export type EstoqueTransaction = {
+  unidades: ComposicaoUnidadesTransaction;
   auditoria: AuditRepository;
   bloquearChaveIdempotencia(chave: string): Promise<void>;
   buscarMovimentoPorChave(chave: string): Promise<MovimentoEstoque | null>;

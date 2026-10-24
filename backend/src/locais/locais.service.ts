@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { validarSelecaoUnidades } from '../estoque/composicao-unidades.js';
 import type { AuditValue } from '../audit/audit.repository.js';
 import type {
   FilialAuthorizationContext,
@@ -92,6 +93,7 @@ export class LocaisService {
       ativo: body.ativo as boolean | undefined,
     };
     return this.locais.transaction(context, async (tx) => {
+      await tx.bloquearCatalogo();
       const antes = await tx.bloquearLocal(id);
       if (antes.protegido)
         throw new ApplicationError('CONFLICT', 'Local protegido.');
@@ -128,7 +130,13 @@ export class LocaisService {
           throw new ApplicationError('CONFLICT', 'Chave já utilizada.');
         return { movimento: publico(existente), repetido: true };
       }
-      await tx.validarProdutoQuantidade(comando.produtoId);
+      await tx.validarProduto(comando.produtoId);
+      validarSelecaoUnidades(
+        await tx.unidades.consultarBase(comando.produtoId),
+        comando.unidadesIds,
+        comando.quantidade,
+        { classificacao: 'PROPRIO_LOJA', localId: comando.origemLocalId },
+      );
       for (const id of [comando.origemLocalId, comando.destinoLocalId].sort()) {
         if (!(await tx.bloquearLocal(id)).ativo)
           throw new ApplicationError('CONFLICT', 'Local inativo.');
@@ -170,6 +178,13 @@ export class LocaisService {
         destinoAnterior,
         destinoPosterior,
       });
+      if (comando.unidadesIds)
+        await tx.unidades.posicionar(
+          comando.produtoId,
+          comando.unidadesIds,
+          'PROPRIO_LOJA',
+          comando.destinoLocalId,
+        );
       await this.auditar(
         tx,
         context,
@@ -178,6 +193,7 @@ export class LocaisService {
         { origem: origemAnterior, destino: destinoAnterior },
         {
           produtoId: comando.produtoId,
+          unidadesIds: comando.unidadesIds ?? [],
           origemLocalId: comando.origemLocalId,
           destinoLocalId: comando.destinoLocalId,
           quantidade: comando.quantidade,

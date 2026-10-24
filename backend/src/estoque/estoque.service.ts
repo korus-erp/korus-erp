@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { validarSelecaoUnidades } from './composicao-unidades.js';
 import type {
   FilialAuthorizationContext,
   TenantAuthorizationContext,
@@ -115,6 +116,7 @@ function parseBuscaMovimentos(input: unknown): BuscaMovimentos {
 function publico(movimento: MovimentoEstoque): MovimentoEstoquePublico {
   return {
     id: movimento.id,
+    unidadesIds: movimento.unidadesIds ?? [],
     localId: movimento.localId ?? null,
     empresaId: movimento.empresaId,
     filialId: movimento.filialId,
@@ -226,6 +228,14 @@ export class EstoqueService {
     }
 
     await tx.validarProduto(comando.produtoId);
+    validarSelecaoUnidades(
+      await tx.unidades.consultarBase(comando.produtoId),
+      comando.unidadesIds,
+      comando.quantidade,
+      comando.sentido === 'REDUCAO'
+        ? { classificacao: comando.classificacao, localId: comando.localId }
+        : null,
+    );
     await tx.atualizarLocal(comando);
     const saldo = await tx.garantirSaldoParaAtualizacao(
       comando.produtoId,
@@ -251,6 +261,13 @@ export class EstoqueService {
       disponivelPosterior,
       hashConteudo,
     });
+    if (comando.unidadesIds)
+      await tx.unidades.posicionar(
+        comando.produtoId,
+        comando.unidadesIds,
+        comando.sentido === 'AUMENTO' ? comando.classificacao : null,
+        comando.sentido === 'AUMENTO' ? comando.localId : null,
+      );
     await tx.auditoria.append({
       ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
       acao: ACOES[comando.tipo],
@@ -270,6 +287,7 @@ export class EstoqueService {
         reservado: saldoAtualizado.reservado,
         emTransito: saldoAtualizado.emTransito,
         produtoId: comando.produtoId,
+        unidadesIds: comando.unidadesIds ?? [],
         localId: comando.localId,
         classificacao: comando.classificacao,
         tipo: comando.tipo,

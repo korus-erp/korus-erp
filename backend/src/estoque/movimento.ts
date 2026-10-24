@@ -1,3 +1,4 @@
+import { selecaoUnidades } from '../estoque/composicao-unidades.js';
 import { createHash } from 'node:crypto';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
@@ -7,6 +8,7 @@ export type MovimentoEstoqueTipo = 'ENTRADA' | 'SAIDA' | 'AJUSTE';
 export type MovimentoEstoqueSentido = 'AUMENTO' | 'REDUCAO';
 
 export type ComandoMovimento = {
+  unidadesIds?: string[];
   localId: string | null;
   tipo: MovimentoEstoqueTipo;
   sentido: MovimentoEstoqueSentido;
@@ -29,6 +31,7 @@ const CAMPOS_COMANDO = [
   'produtoId',
   'classificacao',
   'quantidade',
+  'unidadesIds',
   'custoUnitario',
   'origem',
   'destino',
@@ -171,6 +174,9 @@ export function normalizarComando(input: unknown): ComandoMovimento {
     throw new ApplicationError('VALIDATION', 'Custo não se aplica à redução.');
 
   return {
+    ...(body.unidadesIds === undefined
+      ? {}
+      : { unidadesIds: selecaoUnidades(body.unidadesIds) }),
     tipo: movimento,
     localId,
     sentido,
@@ -194,6 +200,9 @@ export function hashDoComando(
   return createHash('sha256')
     .update(
       JSON.stringify({
+        ...(comando.unidadesIds === undefined
+          ? {}
+          : { unidadesIds: comando.unidadesIds }),
         filialId: uuid(filialId, 'Filial'),
         tipo: comando.tipo,
         localId: comando.localId,
