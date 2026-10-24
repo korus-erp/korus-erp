@@ -3,10 +3,10 @@ import { ApplicationShell } from "@/components/application-shell/application-she
 import { korusBrand } from "@/config/brand";
 import { LogoutButton } from "@/features/session/components/logout-button";
 import type { IdentidadeAutenticada } from "@/features/session/model/session";
+import { FilialContextControl } from "./filial-context-control";
 import {
   criarContextoEmpresa,
   iniciaisDoPerfil,
-  rotuloDoContextoFilial,
   rotuloDoPerfil,
 } from "../model/empresa-context";
 import { empresaNavigationItems } from "../model/navigation";
@@ -24,13 +24,14 @@ export function EmpresaShell({
     <ApplicationShell
       brand={korusBrand}
       contextLabel="Ambiente da empresa"
-      contextStatus={rotuloDoContextoFilial(contexto.filial)}
+      contextControl={<FilialContextControl identity={identity} />}
       headerTitle={`Empresa: ${contexto.empresaId}`}
       navigationLabel="Navegação da empresa"
       navigationItems={empresaNavigationItems}
       profileAction={<LogoutButton />}
       profileInitials={iniciaisDoPerfil(contexto.perfil)}
       profileLabel={rotuloDoPerfil(contexto.perfil)}
+      preservedNavigationSearchParams={identity.perfil === "ADMINISTRADOR" ? ["filialId"] : []}
     >
       {children}
     </ApplicationShell>

@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "project": {
+    "name": "frontend",
+    "productType": null,
+    "stack": [
+      "nextjs",
+      "react",
+      "tailwind-v4"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "src/app/globals.css"
+    ],
+    "components": [
+      "src/components/ui"
+    ],
+    "assets": [],
+    "instructions": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ]
+  },
+  "design": {
+    "colorMode": "light",
+    "colors": {
+      "--brand-primary": {
+        "value": "var(--korus-green-500)",
+        "source": "src/app/globals.css"
+      },
+      "--brand-primary-strong": {
+        "value": "color-mix(in srgb, var(--brand-primary) 70%, var(--ink))",
+        "source": "src/app/globals.css"
+      },
+      "--brand-primary-foreground": {
+        "value": "var(--ink)",
+        "source": "src/app/globals.css"
+      },
+      "--brand-secondary": {
+        "value": "#0f172a",
+        "source": "src/app/globals.css"
+      },
+      "--brand-danger-foreground": {
+        "value": "#ffffff",
+        "source": "src/app/globals.css"
+      },
+      "--muted": {
+        "value": "#6f6f78",
+        "source": "src/app/globals.css"
+      },
+      "--primary-soft": {
+        "value": "var(--korus-green-200)",
+        "source": "src/app/globals.css"
+      },
+      "--accent": {
+        "value": "var(--korus-green-300)",
+        "source": "src/app/globals.css"
+      },
+      "--sidebar-muted": {
+        "value": "var(--muted)",
+        "source": "src/app/globals.css"
+      },
+      "--color-app-bg": {
+        "value": "var(--app-bg)",
+        "source": "src/app/globals.css"
+      },
+      "--color-surface": {
+        "value": "var(--surface)",
+        "source": "src/app/globals.css"
+      },
+      "--color-subtle": {
+        "value": "var(--subtle)",
+        "source": "src/app/globals.css"
+      },
+      "--color-ink": {
+        "value": "var(--ink)",
+        "source": "src/app/globals.css"
+      },
+      "--color-muted": {
+        "value": "var(--muted)",
+        "source": "src/app/globals.css"
+      },
+      "--color-line": {
+        "value": "var(--line)",
+        "source": "src/app/globals.css"
+      },
+      "--color-primary": {
+        "value": "var(--brand-primary)",
+        "source": "src/app/globals.css"
+      },
+      "--color-primary-strong": {
+        "value": "var(--brand-primary-strong)",
+        "source": "src/app/globals.css"
+      },
+      "--color-primary-foreground": {
+        "value": "var(--brand-primary-foreground)",
+        "source": "src/app/globals.css"
+      },
+      "--color-primary-soft": {
+        "value": "var(--primary-soft)",
+        "source": "src/app/globals.css"
+      },
+      "--color-accent": {
+        "value": "var(--accent)",
+        "source": "src/app/globals.css"
+      },
+      "--color-highlight": {
+        "value": "var(--highlight)",
+        "source": "src/app/globals.css"
+      },
+      "--color-secondary": {
+        "value": "var(--brand-secondary)",
+        "source": "src/app/globals.css"
+      },
+      "--color-success": {
+        "value": "var(--brand-success)",
+        "source": "src/app/globals.css"
+      },
+      "--color-success-soft": {
+        "value": "var(--success-soft)",
+        "source": "src/app/globals.css"
+      },
+      "--color-warning": {
+        "value": "var(--brand-warning)",
+        "source": "src/app/globals.css"
+      },
+      "--color-warning-soft": {
+        "value": "var(--warning-soft)",
+        "source": "src/app/globals.css"
+      },
+      "--color-danger": {
+        "value": "var(--brand-danger)",
+        "source": "src/app/globals.css"
+      },
+      "--color-danger-foreground": {
+        "value": "var(--brand-danger-foreground)",
+        "source": "src/app/globals.css"
+      },
+      "--color-danger-soft": {
+        "value": "var(--danger-soft)",
+        "source": "src/app/globals.css"
+      },
+      "--color-sidebar": {
+        "value": "var(--sidebar)",
+        "source": "src/app/globals.css"
+      },
+      "--color-sidebar-ink": {
+        "value": "var(--sidebar-ink)",
+        "source": "src/app/globals.css"
+      },
+      "--color-sidebar-muted": {
+        "value": "var(--sidebar-muted)",
+        "source": "src/app/globals.css"
+      },
+      "--color-sidebar-line": {
+        "value": "var(--sidebar-line)",
+        "source": "src/app/globals.css"
+      },
+      "--color-sidebar-hover": {
+        "value": "var(--sidebar-hover)",
+        "source": "src/app/globals.css"
+      },
+      "--color-overlay": {
+        "value": "var(--overlay)",
+        "source": "src/app/globals.css"
+      }
+    },
+    "typography": {
+      "--brand-font-sans": {
+        "value": "Inter, ui-sans-serif, system-ui, sans-serif",
+        "source": "src/app/globals.css"
+      },
+      "--font-sans": {
+        "value": "var(--brand-font-sans)",
+        "source": "src/app/globals.css"
+      }
+    },
+    "spacing": {},
+    "radius": {
+      "--brand-radius-card": {
+        "value": "1rem",
+        "source": "src/app/globals.css"
+      },
+      "--brand-radius-control": {
+        "value": "0.75rem",
+        "source": "src/app/globals.css"
+      },
+      "--radius-card": {
+        "value": "var(--brand-radius-card)",
+        "source": "src/app/globals.css"
+      },
+      "--radius-control": {
+        "value": "var(--brand-radius-control)",
+        "source": "src/app/globals.css"
+      }
+    },
+    "shadows": {
+      "--shadow-card": {
+        "value": "0 1px 2px rgb(24 24 27 / 0.025)",
+        "source": "src/app/globals.css"
+      },
+      "--shadow-logo": {
+        "value": "0 1px 2px rgb(24 24 27 / 0.08)",
+        "source": "src/app/globals.css"
+      }
+    },
+    "motion": {},
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [
+      "badge",
+      "button",
+      "card",
+      "checkbox",
+      "dialog",
+      "dropdown-menu",
+      "icons",
+      "input",
+      "label",
+      "masked-input",
+      "masked-input-model",
+      "masked-input.interaction.test",
+      "pagination",
+      "states",
+      "table",
+      "textarea"
+    ],
+    "preferredPrimitives": [
+      "radix-ui"
+    ],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [],
+    "avoid": []
+  },
+  "decisions": [],
+  "evidence": [
+    {
+      "fact": "components.installed",
+      "source": "src/components/ui"
+    },
+    {
+      "fact": "design.colorMode:light",
+      "source": "src/app/globals.css"
+    },
+    {
+      "fact": "design.tokens",
+      "source": "src/app/globals.css"
+    },
+    {
+      "fact": "project.instructions",
+      "source": "AGENTS.md"
+    },
+    {
+      "fact": "project.instructions",
+      "source": "CLAUDE.md"
+    },
+    {
+      "fact": "project.stack:nextjs",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:react",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:tailwind-v4",
+      "source": "package.json"
+    }
+  ],
+  "generatedAt": "2026-10-23T23:31:17.092Z"
+}

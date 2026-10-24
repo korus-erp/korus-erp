@@ -1,6 +1,5 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   rotuloDoContextoFilial,
   rotuloDoPerfil,
@@ -8,7 +7,7 @@ import {
 } from "@/features/empresa/shell/model/empresa-context";
 
 const modulosFuturos = [
-  "Filiais", "Usuários", "Categorias", "Produtos", "Estoque", "Vendas",
+  "Filiais", "Usuários", "Categorias", "Estoque", "Vendas",
   "Ordem de Serviço",
 ] as const;
 
@@ -49,14 +48,11 @@ export function EmpresaDashboardScreen({ contexto }: { contexto: ContextoEmpresa
             </dd>
           </div>
         </dl>
-        <div className="mt-5 border-t border-line pt-4">
-          <Button disabled variant="secondary" aria-describedby="filial-selection-help">
-            Selecionar filial
-          </Button>
-          <p id="filial-selection-help" className="mt-2 text-sm leading-6 text-muted">
-            A seleção de filial ainda não está disponível nesta entrega.
-          </p>
-        </div>
+        <p className="mt-5 border-t border-line pt-4 text-sm leading-6 text-muted">
+          {contexto.perfil === "ADMINISTRADOR"
+            ? "Use o seletor no cabeçalho para trabalhar em uma filial ativa ou consultar o contexto consolidado."
+            : "Seu acesso permanece restrito à filial vinculada exibida no cabeçalho."}
+        </p>
       </Card>
 
       <section aria-labelledby="empresa-modulos-title" className="mt-6">

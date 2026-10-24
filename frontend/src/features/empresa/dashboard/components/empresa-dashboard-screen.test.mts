@@ -56,19 +56,18 @@ test("landing usa empresa e perfil recebidos da sessão autorizada", async () =>
   assert.doesNotMatch(html, /admin-ativado/);
 });
 
-test("preserva filial recebida sem oferecer módulos ou seleção inexistentes", () => {
+test("preserva filial recebida e orienta pelo contexto do cabeçalho", () => {
   const contexto = criarContextoEmpresa({
     usuarioId: "admin", perfil: "ADMINISTRADOR", empresaId: "empresa-2", filialId: "filial-2",
   });
   const html = renderToStaticMarkup(createElement(EmpresaDashboardScreen, { contexto }));
   assert.match(html, /Filial vinculada/);
   assert.match(html, /filial-2/);
-  assert.match(html, /<button[^>]*disabled=""[^>]*>Selecionar filial<\/button>/);
-  assert.match(html, /aria-describedby="filial-selection-help"/);
-  for (const label of ["Filiais", "Usuários", "Categorias", "Produtos", "Estoque", "Vendas", "Ordem de Serviço"]) {
+  assert.match(html, /Use o seletor no cabeçalho/);
+  for (const label of ["Filiais", "Usuários", "Categorias", "Estoque", "Vendas", "Ordem de Serviço"]) {
     assert.ok(html.includes(label));
   }
-  assert.equal((html.match(/>Indisponível</g) ?? []).length, 7);
+  assert.equal((html.match(/>Indisponível</g) ?? []).length, 6);
   assert.doesNotMatch(html, /<a\b|<select\b/);
 });
 

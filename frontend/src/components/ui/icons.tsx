@@ -14,6 +14,7 @@ export type IconName =
   | "lock"
   | "mail"
   | "menu"
+  | "package"
   | "plus"
   | "refresh"
   | "users"
@@ -36,6 +37,7 @@ const paths: Record<IconName, ReactNode> = {
   lock: <><rect width="16" height="11" x="4" y="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
   mail: <><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-10 6L2 7" /></>,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  package: <><path d="m21 8-9-5-9 5 9 5 9-5Z" /><path d="m3 8 9 5v9l9-5V8M12 13v9" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   refresh: <><path d="M20 6v5h-5" /><path d="M4 18v-5h5" /><path d="M6.1 9A7 7 0 0 1 18.5 6.5L20 11M4 13l1.5 4.5A7 7 0 0 0 17.9 15" /></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
