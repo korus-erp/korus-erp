@@ -1,14 +1,16 @@
 import {
-  isCategoriasPage,
   isProdutosPage,
   produtoApiSearchParams,
-  type Categoria,
   type ProdutosPage,
   type ProdutosQuery,
 } from "../model/produto.ts";
+import {
+  isCategoriasPage,
+  type Categoria,
+} from "../../categorias/model/categoria.ts";
 
 export class CatalogoRequestError extends Error {
-  readonly kind: "unauthenticated" | "forbidden" | "invalid" | "unavailable";
+  readonly kind: "unauthenticated" | "forbidden" | "not-found" | "conflict" | "invalid" | "unavailable";
 
   constructor(kind: CatalogoRequestError["kind"]) {
     super(kind);

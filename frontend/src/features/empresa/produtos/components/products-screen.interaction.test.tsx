@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ProdutosQuery } from "../model/produto";
@@ -52,6 +52,139 @@ const produto = {
   createdAt: timestamp,
   updatedAt: timestamp,
 };
+
+function catalogoWithWrites(write: (url: string, init: RequestInit) => Promise<Response>) {
+  return vi.fn<typeof fetch>(async (input, init) => {
+    const url = String(input);
+    if (init?.method !== "GET") return write(url, init ?? {});
+    if (url.includes("/categorias?")) return Response.json({ itens: [categoria], total: 1, pagina: 1, limite: 100 });
+    if (url.includes("/unidades-fisicas?")) return Response.json({ itens: [], total: 0, pagina: 1, limite: 20 });
+    return Response.json({ itens: [produto], total: 1, pagina: 1, limite: 20 });
+  });
+}
+
+test("operacional cadastra produto com atributos opcionais, preserva formulário no erro e impede envio duplicado", async () => {
+  let writes = 0;
+  let finish: ((response: Response) => void) | undefined;
+  const request = catalogoWithWrites(async (_url, init) => {
+    writes++;
+    if (writes === 1) return Response.json({ internal: "não exibir" }, { status: 400 });
+    expect(JSON.parse(String(init.body))).toMatchObject({ nome: "Novo telefone", precoVenda: "1234.56", precoCusto: null, marca: "Marca X", codigoBarras: "000123" });
+    return new Promise<Response>((resolve) => { finish = resolve; });
+  });
+  vi.stubGlobal("fetch", request);
+  const user = userEvent.setup();
+  render(<ProductsScreen empresaId={empresaId} filialIdVinculada={filialId} initialQuery={initialQuery} perfil="OPERACIONAL" />);
+  const trigger = await screen.findByRole("button", { name: "Novo produto" });
+  trigger.focus(); await user.keyboard("{Enter}");
+  const dialog = within(screen.getByRole("dialog"));
+  await user.type(dialog.getByLabelText("Nome *"), "Novo telefone");
+  await user.selectOptions(dialog.getByLabelText("Categoria *"), categoriaId);
+  await user.type(dialog.getByLabelText("Preço de venda (R$) *"), "1234,56");
+  await user.type(dialog.getByLabelText("Marca"), "Marca X");
+  await user.type(dialog.getByLabelText("Código de barras"), "000123");
+  await user.click(dialog.getByRole("button", { name: "Salvar produto" }));
+  expect(await dialog.findByRole("alert")).toHaveProperty("textContent", "Confira os campos informados e tente novamente.");
+  expect((dialog.getByLabelText("Nome *") as HTMLInputElement).value).toBe("Novo telefone");
+  expect(screen.queryByText("não exibir")).toBeNull();
+  await user.click(dialog.getByRole("button", { name: "Salvar produto" }));
+  const busy = dialog.getByRole("button", { name: "Salvando…" });
+  expect((busy as HTMLButtonElement).disabled).toBe(true);
+  await user.click(busy);
+  expect(writes).toBe(2);
+  finish!(Response.json({ ...produto, nome: "Novo telefone", precoVenda: "1234.56" }, { status: 201 }));
+  expect(await screen.findByText("Produto “Novo telefone” salvo com sucesso.")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+test("administrador edita produto e limpa atributo opcional enviando null", async () => {
+  const request = catalogoWithWrites(async (url, init) => {
+    expect(url).toContain(`/filiais/${filialId}/produtos/${produto.id}`);
+    expect(init.method).toBe("PATCH");
+    expect(JSON.parse(String(init.body))).toMatchObject({ marca: null, precoVenda: "1999.90", categoriaId });
+    return Response.json({ ...produto, marca: null });
+  });
+  vi.stubGlobal("fetch", request);
+  const user = userEvent.setup();
+  render(<ProductsScreen empresaId={empresaId} filialIdVinculada={null} initialQuery={initialQuery} perfil="ADMINISTRADOR" />);
+  await user.click(await screen.findByRole("button", { name: "Editar Telefone X" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect((dialog.getByLabelText("Marca") as HTMLInputElement).value).toBe("Korus");
+  await user.clear(dialog.getByLabelText("Marca"));
+  await user.click(dialog.getByRole("button", { name: "Salvar produto" }));
+  expect(await screen.findByText("Produto “Telefone X” salvo com sucesso.")).toBeTruthy();
+});
+
+test("preço de custo inválido identifica o campo e associa o erro acessível sem enviar", async () => {
+  let writes = 0;
+  vi.stubGlobal("fetch", catalogoWithWrites(async () => { writes++; return Response.json({}); }));
+  const user = userEvent.setup();
+  render(<ProductsScreen empresaId={empresaId} filialIdVinculada={null} initialQuery={initialQuery} perfil="ADMINISTRADOR" />);
+  await user.click(await screen.findByRole("button", { name: "Editar Telefone X" }));
+  const dialog = within(screen.getByRole("dialog"));
+  const cost = dialog.getByLabelText("Preço de custo (R$)");
+  await user.type(cost, "-1");
+  await user.click(dialog.getByRole("button", { name: "Salvar produto" }));
+  expect(cost.getAttribute("aria-invalid")).toBe("true");
+  const errorId = cost.getAttribute("aria-describedby");
+  expect(document.getElementById(errorId!)?.textContent).toBe("Use até 9 dígitos inteiros e 2 decimais, sem separador de milhar.");
+  expect(writes).toBe(0);
+});
+
+test("unidades validam IMEI, exigem confirmação e tratam colisão neutra preservando os dados", async () => {
+  let writes = 0;
+  const request = catalogoWithWrites(async (_url, init) => {
+    writes++;
+    expect(JSON.parse(String(init.body))).toEqual({ produtoId: produto.id, imeis: ["490154203237518", "000000000000000"] });
+    return Response.json({ message: "tenant secreto", imei: "outro IMEI" }, { status: 409 });
+  });
+  vi.stubGlobal("fetch", request);
+  const user = userEvent.setup();
+  render(<ProductsScreen empresaId={empresaId} filialIdVinculada={filialId} initialQuery={initialQuery} perfil="OPERACIONAL" />);
+  await user.click(await screen.findByRole("button", { name: "Unidades de Telefone X" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(await dialog.findByText("Nenhuma unidade registrada")).toBeTruthy();
+  const input = dialog.getByLabelText("IMEIs (opcionais, um por linha)");
+  await user.type(input, "490154203237519");
+  await user.click(dialog.getByRole("button", { name: "Registrar unidade" }));
+  expect(await dialog.findByRole("alert")).toHaveProperty("textContent", "Informe um IMEI válido de 15 dígitos por linha, sem repetições. O dígito verificador deve ser válido.");
+  expect(writes).toBe(0);
+  await user.clear(input); await user.type(input, "490154203237518\n000000000000000");
+  await user.click(dialog.getByRole("button", { name: "Registrar unidade" }));
+  expect(writes).toBe(0);
+  await user.click(dialog.getByRole("button", { name: "Confirmar registro" }));
+  expect(await dialog.findByRole("alert")).toHaveProperty("textContent", "Não foi possível concluir o cadastro por conflito de dados. Revise os dados e tente novamente.");
+  expect((input as HTMLTextAreaElement).value).toBe("490154203237518\n000000000000000");
+  expect(screen.queryByText("tenant secreto")).toBeNull();
+  expect(writes).toBe(1);
+});
+
+test("registra unidade sem IMEI e atualiza a consulta somente após confirmação do servidor", async () => {
+  const unidade = { id: "55555555-5555-4555-8555-555555555555", empresaId, filialId, produtoId: produto.id, imeis: [], createdAt: timestamp };
+  let registered = false;
+  const request = catalogoWithWrites(async (_url, init) => {
+    expect(JSON.parse(String(init.body))).toEqual({ produtoId: produto.id, imeis: [] });
+    registered = true;
+    return Response.json(unidade, { status: 201 });
+  });
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (url, init) => {
+    if (String(url).includes("/unidades-fisicas?") && registered) return Response.json({ itens: [unidade], total: 1, pagina: 1, limite: 20 });
+    return request(url, init);
+  }));
+  const user = userEvent.setup();
+  render(<ProductsScreen empresaId={empresaId} filialIdVinculada={null} initialQuery={initialQuery} perfil="ADMINISTRADOR" />);
+  await user.click(await screen.findByRole("button", { name: "Unidades de Telefone X" }));
+  const dialog = within(screen.getByRole("dialog"));
+  await dialog.findByText("Nenhuma unidade registrada");
+  await user.click(dialog.getByRole("button", { name: "Registrar unidade" }));
+  expect(dialog.getByText(/sem IMEI.*não possui desfazer/)).toBeTruthy();
+  await user.click(dialog.getByRole("button", { name: "Confirmar registro" }));
+  expect(await dialog.findByText(`Unidade ${unidade.id} registrada com sucesso.`)).toBeTruthy();
+  expect(await dialog.findByRole("cell", { name: unidade.id })).toBeTruthy();
+  expect(dialog.getByRole("cell", { name: "Não informados" })).toBeTruthy();
+  expect(dialog.getByRole("cell", { name: "23/10/2026" })).toBeTruthy();
+});
 
 afterEach(() => {
   cleanup();

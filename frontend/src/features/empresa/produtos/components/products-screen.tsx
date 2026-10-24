@@ -27,13 +27,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { PerfilEmpresa } from "../../shell/model/empresa-context";
+import type { Categoria } from "../../categorias/model/categoria";
+import { ProductEditor } from "./product-editor";
+import { ProductUnits } from "./product-units";
+import type { Produto } from "../model/produto";
 import {
   formatarPreco,
   produtosSearchParams,
   readProdutosQuery,
   rotuloCondicao,
   totalPages,
-  type Categoria,
   type ProdutoCondicao,
   type ProdutosPage,
   type ProdutosQuery,
@@ -88,6 +91,9 @@ export function ProductsScreen({
     initialQuery.condicao,
   );
   const [retry, setRetry] = useState(0);
+  const [editor, setEditor] = useState<{ produto: Produto | null } | null>(null);
+  const [units, setUnits] = useState<Produto | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [categories, setCategories] = useState<DataView<readonly Categoria[]>>(
     initialQuery.filialId ? { status: "loading" } : { status: "idle" },
   );
@@ -98,6 +104,9 @@ export function ProductsScreen({
 
   useEffect(() => {
     const onPopState = () => {
+      setEditor(null);
+      setUnits(null);
+      setSuccess(null);
       const restored = readProdutosQuery(
         new URLSearchParams(window.location.search),
         perfil === "OPERACIONAL" ? filialIdVinculada ?? undefined : undefined,
@@ -195,13 +204,22 @@ export function ProductsScreen({
     <section className="space-y-6" aria-labelledby="products-title">
       <header>
         <p className="text-sm font-semibold text-success">Catálogo</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]" id="products-title">
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-strong sm:text-[2rem]" id="products-title" tabIndex={-1}>
           Produtos
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          Consulte o catálogo independente da filial ativa. Categorias pertencem à empresa e preços pertencem à filial.
+          Consulte o catálogo da filial ativa. Categorias pertencem à empresa e preços pertencem à filial.
         </p>
       </header>
+
+      {success && <p role="status" className="text-sm text-success">{success}</p>}
+      {query.filialId && categories.status === "success" && products.status === "success" && !forbidden && (
+        <div className="space-y-2">
+          <Button disabled={!categoryItems.length} onClick={() => { setSuccess(null); setEditor({ produto: null }); }}>Novo produto</Button>
+          {!categoryItems.length && <p className="text-sm text-muted">O administrador precisa cadastrar uma categoria antes do primeiro produto.</p>}
+          <p className="text-xs text-muted">A exclusão de produtos está indisponível até a integração das restrições de estoque e unidades pendentes no servidor.</p>
+        </div>
+      )}
 
       {!query.filialId ? (
         <Card className="p-5 sm:p-8">
@@ -302,6 +320,7 @@ export function ProductsScreen({
                     <TableHead>Condição</TableHead>
                     <TableHead>Preço de venda</TableHead>
                     <TableHead>Código de barras</TableHead>
+                    <TableHead>Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -321,6 +340,10 @@ export function ProductsScreen({
                       </TableCell>
                       <TableCell className="font-semibold">{formatarPreco(produto.precoVenda)}</TableCell>
                       <TableCell className="text-muted">{produto.codigoBarras ?? "Não informado"}</TableCell>
+                      <TableCell><div className="flex gap-2">
+                        <Button variant="ghost" aria-label={`Editar ${produto.nome}`} onClick={() => { setSuccess(null); setEditor({ produto }); }}>Editar</Button>
+                        <Button variant="ghost" aria-label={`Unidades de ${produto.nome}`} onClick={() => setUnits(produto)}>Unidades</Button>
+                      </div></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -367,6 +390,15 @@ export function ProductsScreen({
           )}
         </Card>
       )}
+      {editor && query.filialId && <ProductEditor
+        empresaId={empresaId} filialId={query.filialId} produto={editor.produto} categorias={categoryItems}
+        onClose={() => setEditor(null)}
+        onSaved={(produto) => {
+          setEditor(null); setSuccess(`Produto “${produto.nome}” salvo com sucesso.`);
+          setRetry((n) => n + 1);
+        }}
+      />}
+      {units && query.filialId && <ProductUnits empresaId={empresaId} filialId={query.filialId} produto={units} onClose={() => setUnits(null)} />}
     </section>
   );
 }

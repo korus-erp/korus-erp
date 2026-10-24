@@ -52,7 +52,21 @@ test("reutiliza o núcleo responsivo sem duplicar os shells por ambiente", async
   assert.match(sharedShell, /Fechar menu principal/);
   assert.match(empresaNavigation, /\/app\/dashboard/);
   assert.match(empresaNavigation, /\/app\/produtos/);
+  assert.match(empresaNavigation, /\/app\/categorias/);
   assert.doesNotMatch(empresaNavigation, /Estoque|Vendas|Caixa|Manutenção/);
+});
+
+test("mantém categorias no ambiente da empresa sem acesso operacional do Super Admin", async () => {
+  const [categoriesPage, routeAccess, sessionModel] = await Promise.all([
+    readAppFile("./app/categorias/page.tsx"),
+    readAppFile("../features/session/components/route-access.tsx"),
+    readAppFile("../features/session/model/session.ts"),
+  ]);
+
+  assert.match(categoriesPage, /RouteAccess ambiente="empresa"/);
+  assert.match(categoriesPage, /identity\.perfil !== "SUPER_ADMIN"/);
+  assert.match(routeAccess, /protectedView/);
+  assert.match(sessionModel, /perfil === "ADMINISTRADOR" \|\| perfil === "OPERACIONAL"/);
 });
 
 test("mantém as páginas oficiais protegidas por ambiente", async () => {
