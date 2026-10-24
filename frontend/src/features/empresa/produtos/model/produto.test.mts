@@ -85,3 +85,40 @@ test("formata preço decimal sem cálculo binário e traduz condição", () => {
   assert.equal(rotuloCondicao("SEMINOVO"), "Seminovo");
   assert.equal(rotuloCondicao(null), "Não informada");
 });
+import { normalizeProdutoInput, produtoForm, produtoFormInput } from "./produto-input.ts";
+import { isImei, normalizeUnidadeInput } from "./unidade-fisica.ts";
+
+test("formulário preserva preços exatos e limpa atributos opcionais sem inventar valores", () => {
+  const form = { ...produtoForm(), nome: " Telefone ", categoriaId: "33333333-3333-4333-8333-333333333333", precoVenda: "999999999,99", precoCusto: "0,01", codigoBarras: "000123" };
+  const input = produtoFormInput(form);
+  assert.equal(input?.precoVenda, "999999999.99");
+  assert.equal(input?.precoCusto, "0.01");
+  assert.equal(input?.nome, "Telefone");
+  assert.equal(input?.marca, null);
+  assert.equal(input?.condicao, null);
+  assert.equal(input?.codigoBarras, "000123");
+  for (const price of ["1.234,56", "-1", "1000000000", "1,234", "1e3", "NaN"]) {
+    assert.equal(produtoFormInput({ ...form, precoVenda: price }), null);
+  }
+  assert.equal(normalizeProdutoInput({ nome: "" }, true), null);
+  assert.equal(normalizeProdutoInput({ precoVenda: 12 }, true), null);
+  assert.equal(normalizeProdutoInput({ empresaId: "alheia" }, true), null);
+  assert.equal(normalizeProdutoInput({}, true), null);
+  assert.deepEqual(normalizeProdutoInput({ marca: null }, true), { marca: null });
+  assert.equal(normalizeProdutoInput({ bateria: "a".repeat(101) }, true), null);
+});
+
+test("DC-01 preserva zeros, valida Luhn, aceita vários ou nenhum IMEI e rejeita repetições", () => {
+  const produtoId = "44444444-4444-4444-8444-444444444444";
+  assert.equal(isImei("490154203237518"), true);
+  assert.equal(isImei("000000000000000"), true);
+  assert.equal(isImei("490154203237519"), false);
+  assert.equal(isImei("490154 03237518"), false);
+  assert.equal(isImei("４９０１５４２０３２３７５１８"), false);
+  assert.deepEqual(normalizeUnidadeInput({ produtoId }), { produtoId, imeis: [] });
+  assert.deepEqual(normalizeUnidadeInput({ produtoId, imeis: [" 490154203237518 ", "000000000000000"] }), { produtoId, imeis: ["490154203237518", "000000000000000"] });
+  assert.equal(normalizeUnidadeInput({ produtoId, imeis: null }), null);
+  assert.equal(normalizeUnidadeInput({ produtoId, imeis: ["490154203237518", " 490154203237518 "] }), null);
+  assert.equal(normalizeUnidadeInput({ produtoId, imeis: ["490154203237519"] }), null);
+  assert.equal(normalizeUnidadeInput({ produtoId, filialId: "alheia" }), null);
+});

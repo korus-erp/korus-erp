@@ -94,3 +94,51 @@ test("normaliza sessão expirada e filial não autorizada sem vazar resposta do 
   assert.equal(forbidden.status, 403);
   assert.deepEqual(await forbidden.json(), { code: "ACCESS_DENIED" });
 });
+import { relayCatalogoItem } from "./catalogo-actions-relay.ts";
+
+test("BFF de produtos/unidades exige Origin, sessão, corpo limitado e IDs válidos antes da rede", async () => {
+  const target = { empresaId, filialId, recurso: "unidades-fisicas" as const };
+  let calls = 0;
+  const backendRequest: typeof fetch = async () => { calls++; return Response.json({}); };
+  const make = (headers: Record<string, string>, body = JSON.stringify({ produtoId: empresaId, imeis: [] })) => new Request("http://localhost:3000/api/catalogo", {
+    method: "POST", headers: { Cookie: `korus_session=${"a".repeat(43)}`, "Content-Type": "application/json", ...headers }, body,
+  });
+  assert.equal((await relayCatalogoItem(make({}), "http://localhost:3333", target, backendRequest)).status, 403);
+  assert.equal((await relayCatalogoItem(make({ Origin: "http://evil.local" }), "http://localhost:3333", target, backendRequest)).status, 403);
+  assert.equal((await relayCatalogoItem(make({ Origin: "http://localhost:3000", Cookie: "" }), "http://localhost:3333", target, backendRequest)).status, 401);
+  for (const body of ["{", JSON.stringify({ produtoId: empresaId, imeis: null }), JSON.stringify({ produtoId: empresaId, imeis: ["490154203237519"] }), " ".repeat(65_537)]) {
+    assert.equal((await relayCatalogoItem(make({ Origin: "http://localhost:3000" }, body), "http://localhost:3333", target, backendRequest)).status, 400);
+  }
+  assert.equal((await relayCatalogoItem(make({ Origin: "http://localhost:3000" }), "http://localhost:3333", { ...target, filialId: "invalid" }, backendRequest)).status, 400);
+  assert.equal(calls, 0);
+});
+
+test("BFF preserva apenas cookie/Origin e neutraliza conflitos de IMEI sem consultar proprietários", async () => {
+  const request = new Request("http://localhost:3000/api/catalogo", {
+    method: "POST", headers: { Cookie: `korus_session=${"a".repeat(43)}; extra=secret`, Origin: "http://localhost:3000", "Content-Type": "application/json", Authorization: "ignored" },
+    body: JSON.stringify({ produtoId: empresaId, imeis: [" 490154203237518 "] }),
+  });
+  const response = await relayCatalogoItem(request, "http://localhost:3333", { empresaId, filialId, recurso: "unidades-fisicas" }, async (url, init) => {
+    assert.equal(String(url), `http://localhost:3333/empresas/${empresaId}/filiais/${filialId}/unidades-fisicas`);
+    assert.deepEqual(init?.headers, { Cookie: `korus_session=${"a".repeat(43)}`, Origin: "http://localhost:3000", "Content-Type": "application/json" });
+    assert.equal(init?.body, JSON.stringify({ produtoId: empresaId, imeis: ["490154203237518"] }));
+    assert.equal(init?.redirect, "error");
+    return Response.json({ message: "private tenant details", imei: "490154203237518" }, { status: 409 });
+  });
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { code: "CONFLICT" });
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("BFF recusa unidade de outra filial e paginação/consultas manipuladas", async () => {
+  const target = { empresaId, filialId, recurso: "unidades-fisicas" as const };
+  const request = (query: string) => new Request(`http://localhost:3000/api/catalogo${query}`, { headers: { Cookie: `korus_session=${"a".repeat(43)}` } });
+  for (const query of ["?produtoId=x", "?pagina=0", "?limite=101", "?pagina=1&pagina=2", "?empresaId=x"]) {
+    assert.equal((await relayCatalogoItem(request(query), "http://localhost:3333", target, async () => { throw new Error("não deve consultar"); })).status, 400);
+  }
+  const result = await relayCatalogoItem(request("?pagina=1&limite=20"), "http://localhost:3333", target, async () => Response.json({
+    itens: [{ id: empresaId, empresaId, filialId: empresaId, produtoId: empresaId, imeis: [], createdAt: "2026-10-23T00:00:00Z" }], total: 1, pagina: 1, limite: 20,
+  }));
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { code: "SERVICE_UNAVAILABLE" });
+});

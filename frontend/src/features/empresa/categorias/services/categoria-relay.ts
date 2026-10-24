@@ -1,3 +1,4 @@
+import { readJsonBody } from "../../services/request-body.ts";
 import { readSessionToken, SESSION_COOKIE } from "../../../session/services/session-cookie.ts";
 import { resolveBackendBaseUrl } from "../../../session/services/session-service.ts";
 import {
@@ -26,55 +27,6 @@ function validCategoriasQuery(params: URLSearchParams): boolean {
   const busca = params.get("busca");
   return hasOnlySingleParams(params, ["busca", "pagina", "limite"]) &&
     validPaginationParams(params) && (busca === null || !!busca.trim());
-}
-
-async function readBody(request: Request, timeoutMs: number): Promise<unknown | null> {
-  if (!request.body) return null;
-  let reader: ReadableStreamDefaultReader<Uint8Array>;
-  try {
-    reader = request.body.getReader();
-  } catch {
-    return null;
-  }
-  let size = 0;
-  let completed = false;
-  let emptyChunks = 0;
-  const chunks: Uint8Array[] = [];
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), timeoutMs);
-  });
-  try {
-    for (;;) {
-      const next = await Promise.race([reader.read(), timeout]);
-      if (next === null) return null;
-      if (next.done) {
-        completed = true;
-        break;
-      }
-      if (!next.value.byteLength) {
-        if (++emptyChunks > 16) return null;
-        continue;
-      }
-      emptyChunks = 0;
-      size += next.value.byteLength;
-      if (size > CATEGORIA_BODY_LIMIT_BYTES) return null;
-      chunks.push(next.value);
-    }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    return null;
-  } finally {
-    if (timer) clearTimeout(timer);
-    if (completed) reader.releaseLock();
-    else void reader.cancel().catch(() => {});
-  }
 }
 
 export function relayListaCategorias(
@@ -135,7 +87,7 @@ async function relayMutation(
     "application/json") {
     return fail(400, "INVALID_REQUEST");
   }
-  const body = normalizeCategoriaInput(await readBody(request, timeoutMs));
+  const body = normalizeCategoriaInput(await readJsonBody(request, timeoutMs));
   if (!body) return fail(400, "INVALID_REQUEST");
   const base = resolveBackendBaseUrl(backendUrl);
   if (!base) return fail(503, "SERVICE_UNAVAILABLE");
