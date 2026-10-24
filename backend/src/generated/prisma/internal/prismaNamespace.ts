@@ -443,6 +443,10 @@ export const ModelName = {
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
   SaldoEstoque: 'SaldoEstoque',
   MovimentoEstoque: 'MovimentoEstoque',
+  LocalEstoque: 'LocalEstoque',
+  ChaveEstoque: 'ChaveEstoque',
+  SaldoLocal: 'SaldoLocal',
+  MovimentoLocal: 'MovimentoLocal',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -480,7 +484,11 @@ export type TypeMap<
       | 'eventoAuditoria'
       | 'usuarioFilialHistorico'
       | 'saldoEstoque'
-      | 'movimentoEstoque';
+      | 'movimentoEstoque'
+      | 'localEstoque'
+      | 'chaveEstoque'
+      | 'saldoLocal'
+      | 'movimentoLocal';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -1700,6 +1708,310 @@ export type TypeMap<
         };
       };
     };
+    LocalEstoque: {
+      payload: Prisma.$LocalEstoquePayload<ExtArgs>;
+      fields: Prisma.LocalEstoqueFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.LocalEstoqueFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.LocalEstoqueFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload>;
+        };
+        findFirst: {
+          args: Prisma.LocalEstoqueFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.LocalEstoqueFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload>;
+        };
+        findMany: {
+          args: Prisma.LocalEstoqueFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload>[];
+        };
+        create: {
+          args: Prisma.LocalEstoqueCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload>;
+        };
+        createMany: {
+          args: Prisma.LocalEstoqueCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.LocalEstoqueCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload>[];
+        };
+        delete: {
+          args: Prisma.LocalEstoqueDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload>;
+        };
+        update: {
+          args: Prisma.LocalEstoqueUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload>;
+        };
+        deleteMany: {
+          args: Prisma.LocalEstoqueDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.LocalEstoqueUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.LocalEstoqueUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload>[];
+        };
+        upsert: {
+          args: Prisma.LocalEstoqueUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LocalEstoquePayload>;
+        };
+        aggregate: {
+          args: Prisma.LocalEstoqueAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLocalEstoque>;
+        };
+        groupBy: {
+          args: Prisma.LocalEstoqueGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.LocalEstoqueGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.LocalEstoqueCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.LocalEstoqueCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    ChaveEstoque: {
+      payload: Prisma.$ChaveEstoquePayload<ExtArgs>;
+      fields: Prisma.ChaveEstoqueFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ChaveEstoqueFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ChaveEstoqueFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload>;
+        };
+        findFirst: {
+          args: Prisma.ChaveEstoqueFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ChaveEstoqueFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload>;
+        };
+        findMany: {
+          args: Prisma.ChaveEstoqueFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload>[];
+        };
+        create: {
+          args: Prisma.ChaveEstoqueCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload>;
+        };
+        createMany: {
+          args: Prisma.ChaveEstoqueCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ChaveEstoqueCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload>[];
+        };
+        delete: {
+          args: Prisma.ChaveEstoqueDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload>;
+        };
+        update: {
+          args: Prisma.ChaveEstoqueUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload>;
+        };
+        deleteMany: {
+          args: Prisma.ChaveEstoqueDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ChaveEstoqueUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ChaveEstoqueUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload>[];
+        };
+        upsert: {
+          args: Prisma.ChaveEstoqueUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveEstoquePayload>;
+        };
+        aggregate: {
+          args: Prisma.ChaveEstoqueAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateChaveEstoque>;
+        };
+        groupBy: {
+          args: Prisma.ChaveEstoqueGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ChaveEstoqueGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ChaveEstoqueCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ChaveEstoqueCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    SaldoLocal: {
+      payload: Prisma.$SaldoLocalPayload<ExtArgs>;
+      fields: Prisma.SaldoLocalFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.SaldoLocalFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.SaldoLocalFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload>;
+        };
+        findFirst: {
+          args: Prisma.SaldoLocalFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.SaldoLocalFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload>;
+        };
+        findMany: {
+          args: Prisma.SaldoLocalFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload>[];
+        };
+        create: {
+          args: Prisma.SaldoLocalCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload>;
+        };
+        createMany: {
+          args: Prisma.SaldoLocalCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.SaldoLocalCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload>[];
+        };
+        delete: {
+          args: Prisma.SaldoLocalDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload>;
+        };
+        update: {
+          args: Prisma.SaldoLocalUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload>;
+        };
+        deleteMany: {
+          args: Prisma.SaldoLocalDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.SaldoLocalUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.SaldoLocalUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload>[];
+        };
+        upsert: {
+          args: Prisma.SaldoLocalUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SaldoLocalPayload>;
+        };
+        aggregate: {
+          args: Prisma.SaldoLocalAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSaldoLocal>;
+        };
+        groupBy: {
+          args: Prisma.SaldoLocalGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.SaldoLocalGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.SaldoLocalCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.SaldoLocalCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    MovimentoLocal: {
+      payload: Prisma.$MovimentoLocalPayload<ExtArgs>;
+      fields: Prisma.MovimentoLocalFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.MovimentoLocalFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.MovimentoLocalFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload>;
+        };
+        findFirst: {
+          args: Prisma.MovimentoLocalFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.MovimentoLocalFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload>;
+        };
+        findMany: {
+          args: Prisma.MovimentoLocalFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload>[];
+        };
+        create: {
+          args: Prisma.MovimentoLocalCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload>;
+        };
+        createMany: {
+          args: Prisma.MovimentoLocalCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.MovimentoLocalCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload>[];
+        };
+        delete: {
+          args: Prisma.MovimentoLocalDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload>;
+        };
+        update: {
+          args: Prisma.MovimentoLocalUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload>;
+        };
+        deleteMany: {
+          args: Prisma.MovimentoLocalDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.MovimentoLocalUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.MovimentoLocalUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload>[];
+        };
+        upsert: {
+          args: Prisma.MovimentoLocalUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MovimentoLocalPayload>;
+        };
+        aggregate: {
+          args: Prisma.MovimentoLocalAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMovimentoLocal>;
+        };
+        groupBy: {
+          args: Prisma.MovimentoLocalGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.MovimentoLocalGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.MovimentoLocalCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.MovimentoLocalCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -1779,6 +2091,7 @@ export type CategoriaScalarFieldEnum =
   (typeof CategoriaScalarFieldEnum)[keyof typeof CategoriaScalarFieldEnum];
 
 export const ProdutoScalarFieldEnum = {
+  controleEstoque: 'controleEstoque',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -1946,6 +2259,7 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  localId: 'localId',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -1970,6 +2284,62 @@ export const MovimentoEstoqueScalarFieldEnum = {
 
 export type MovimentoEstoqueScalarFieldEnum =
   (typeof MovimentoEstoqueScalarFieldEnum)[keyof typeof MovimentoEstoqueScalarFieldEnum];
+
+export const LocalEstoqueScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  codigo: 'codigo',
+  descricao: 'descricao',
+  ativo: 'ativo',
+  protegido: 'protegido',
+} as const;
+
+export type LocalEstoqueScalarFieldEnum =
+  (typeof LocalEstoqueScalarFieldEnum)[keyof typeof LocalEstoqueScalarFieldEnum];
+
+export const ChaveEstoqueScalarFieldEnum = {
+  empresaId: 'empresaId',
+  chave: 'chave',
+} as const;
+
+export type ChaveEstoqueScalarFieldEnum =
+  (typeof ChaveEstoqueScalarFieldEnum)[keyof typeof ChaveEstoqueScalarFieldEnum];
+
+export const SaldoLocalScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  localId: 'localId',
+  quantidade: 'quantidade',
+} as const;
+
+export type SaldoLocalScalarFieldEnum =
+  (typeof SaldoLocalScalarFieldEnum)[keyof typeof SaldoLocalScalarFieldEnum];
+
+export const MovimentoLocalScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  origemLocalId: 'origemLocalId',
+  destinoLocalId: 'destinoLocalId',
+  quantidade: 'quantidade',
+  movimentoOriginalId: 'movimentoOriginalId',
+  justificativa: 'justificativa',
+  observacao: 'observacao',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+  origemAnterior: 'origemAnterior',
+  origemPosterior: 'origemPosterior',
+  destinoAnterior: 'destinoAnterior',
+  destinoPosterior: 'destinoPosterior',
+} as const;
+
+export type MovimentoLocalScalarFieldEnum =
+  (typeof MovimentoLocalScalarFieldEnum)[keyof typeof MovimentoLocalScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',
@@ -2394,6 +2764,10 @@ export type GlobalOmitConfig = {
   usuarioFilialHistorico?: Prisma.UsuarioFilialHistoricoOmit;
   saldoEstoque?: Prisma.SaldoEstoqueOmit;
   movimentoEstoque?: Prisma.MovimentoEstoqueOmit;
+  localEstoque?: Prisma.LocalEstoqueOmit;
+  chaveEstoque?: Prisma.ChaveEstoqueOmit;
+  saldoLocal?: Prisma.SaldoLocalOmit;
+  movimentoLocal?: Prisma.MovimentoLocalOmit;
 };
 
 /* Types for Logging */

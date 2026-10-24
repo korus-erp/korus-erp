@@ -63,7 +63,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -98,7 +98,9 @@ describe('auditoria transacional em PostgreSQL real', () => {
   it('persiste evento com ator técnico, identificador, horário, contexto e alterações junto à criação', async () => {
     const start = Date.now();
     const created = await create();
-    const events = await database.eventoAuditoria.findMany();
+    const events = await database.eventoAuditoria.findMany({
+      where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+    });
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
       atorTipo: 'SISTEMA',
@@ -136,7 +138,11 @@ describe('auditoria transacional em PostgreSQL real', () => {
       await expect(create()).rejects.toThrow();
       expect(await database.empresa.count()).toBe(0);
       expect(await database.filial.count()).toBe(0);
-      expect(await database.eventoAuditoria.count()).toBe(0);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ).toBe(0);
     } finally {
       await pool.query(
         'GRANT INSERT ON public.eventos_auditoria TO korus_runtime',
@@ -149,7 +155,11 @@ describe('auditoria transacional em PostgreSQL real', () => {
     await expect(create()).rejects.toThrow(/P2002|Unique constraint/);
     expect(await database.empresa.count()).toBe(1);
     expect(await database.filial.count()).toBe(1);
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(1);
   });
 
   it('reverte evento já inserido se uma mutação subsequente falhar', async () => {
@@ -169,7 +179,11 @@ describe('auditoria transacional em PostgreSQL real', () => {
     ).rejects.toThrow(/P2002|Unique constraint/);
     expect(await database.empresa.count()).toBe(0);
     expect(await database.filial.count()).toBe(0);
-    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(0);
   });
 
   it('falha de constraint diferida no commit também reverte o evento', async () => {
@@ -180,7 +194,11 @@ describe('auditoria transacional em PostgreSQL real', () => {
       }),
     ).rejects.toThrow(/empresa deve possuir ao menos uma filial ativa/);
     expect(await database.empresa.count()).toBe(0);
-    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(0);
   });
 
   it('empresa, filial e auditoria observam o mesmo txid, PID e contexto de tenant', async () => {
@@ -213,6 +231,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
       }>('SELECT * FROM public.audit_transaction_probe');
       expect(rows.map((row) => row.entity).sort()).toEqual([
         'empresas',
+        'eventos_auditoria',
         'eventos_auditoria',
         'filiais',
       ]);
@@ -255,7 +274,9 @@ describe('auditoria transacional em PostgreSQL real', () => {
         },
       });
     });
-    const persisted = await database.eventoAuditoria.findFirstOrThrow();
+    const persisted = await database.eventoAuditoria.findFirstOrThrow({
+      where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+    });
     expect(persisted.antes).toEqual({ status: 'PENDENTE' });
     expect(persisted.depois).toEqual({
       status: 'ATIVA',
@@ -281,14 +302,22 @@ describe('auditoria transacional em PostgreSQL real', () => {
       'SELECT * FROM public.eventos_auditoria',
       "UPDATE public.eventos_auditoria SET resultado = 'ALTERADO'",
       'DELETE FROM public.eventos_auditoria',
-      'TRUNCATE TABLE public.eventos_auditoria',
+      'TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.eventos_auditoria',
     ]) {
       await expect(runtimePool.query(sql)).rejects.toThrow(/permission denied/);
     }
-    expect(await database.eventoAuditoria.count()).toBe(1);
-    expect((await database.eventoAuditoria.findFirstOrThrow()).resultado).toBe(
-      'SUCESSO',
-    );
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(1);
+    expect(
+      (
+        await database.eventoAuditoria.findFirstOrThrow({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        })
+      ).resultado,
+    ).toBe('SUCESSO');
   });
 
   it('rejeita gravação sem contexto e com empresa adulterada', async () => {
@@ -309,7 +338,11 @@ describe('auditoria transacional em PostgreSQL real', () => {
         ),
       ),
     ).rejects.toThrow(/row-level security/);
-    expect(await database.eventoAuditoria.count()).toBe(2);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(2);
   });
 
   it('constraints impedem filial de outra empresa e usuário inexistente', async () => {
@@ -348,7 +381,11 @@ describe('auditoria transacional em PostgreSQL real', () => {
       }),
     ).rejects.toThrow(/P2003|Foreign key constraint/);
     expect(await database.empresa.count()).toBe(2);
-    expect(await database.eventoAuditoria.count()).toBe(2);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(2);
   });
 
   it('constraint exige uma identificação de ator coerente com o tipo', async () => {
@@ -407,7 +444,11 @@ describe('auditoria transacional em PostgreSQL real', () => {
         }),
       ).rejects.toThrow(/P2004|constraint/i);
     }
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(1);
   });
 
   it('participa do executor autenticado existente e restringe ator, filial e escopo', async () => {
@@ -479,6 +520,10 @@ describe('auditoria transacional em PostgreSQL real', () => {
         { ...authorization, filialId: null, access: 'READ_ONLY' },
       ),
     ).rejects.toThrow(/read-only transaction/);
-    expect(await database.eventoAuditoria.count()).toBe(2);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(2);
   });
 });

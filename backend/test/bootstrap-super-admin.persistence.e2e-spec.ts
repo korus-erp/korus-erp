@@ -37,7 +37,7 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -91,7 +91,9 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
       verificarSenha(input.senha, usuario.credencial?.senhaHash ?? ''),
     ).resolves.toBe(true);
 
-    const auditoria = await database.eventoAuditoria.findFirstOrThrow();
+    const auditoria = await database.eventoAuditoria.findFirstOrThrow({
+      where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+    });
     expect(auditoria).toMatchObject({
       atorTipo: 'SISTEMA',
       atorUsuarioId: null,
@@ -125,7 +127,11 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
       await database.usuario.count({ where: { perfil: 'SUPER_ADMIN' } }),
     ).toBe(1);
     expect(await database.usuarioCredencial.count()).toBe(1);
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(1);
     const credencial = await database.usuarioCredencial.findFirstOrThrow();
     await expect(
       verificarSenha(input.senha, credencial.senhaHash),
@@ -185,7 +191,11 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
       await database.usuario.count({ where: { perfil: 'SUPER_ADMIN' } }),
     ).toBe(1);
     expect(await database.usuarioCredencial.count()).toBe(1);
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(1);
   });
 
   it('rejeita conflito global de e-mail sem alterar a identidade existente', async () => {
@@ -206,7 +216,11 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
     );
     expect(await database.usuario.count()).toBe(1);
     expect(await database.usuarioCredencial.count()).toBe(0);
-    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(0);
   });
 
   it('recusa a credencial comum de runtime antes de tentar provisionar', async () => {
@@ -250,7 +264,11 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
       await expect(service().execute(input)).rejects.toBeTruthy();
       expect(await database.usuario.count()).toBe(0);
       expect(await database.usuarioCredencial.count()).toBe(0);
-      expect(await database.eventoAuditoria.count()).toBe(0);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ).toBe(0);
     } finally {
       await database.$executeRawUnsafe(`
         DROP TRIGGER IF EXISTS korus_test_rejeitar_auditoria_bootstrap

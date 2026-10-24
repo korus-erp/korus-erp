@@ -1,10 +1,12 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.1
+**Versão:** 1.2
 **Data:** 18/09/2026  
 **Adendo de decisão:** complementação da DC-01 e resolução da P-08 aprovadas pela equipe em 23/10/2026
+**Revisão 1.2:** locais físicos de estoque — LF-01, aprovado pela equipe em 23/10/2026; reconciliação — RC-01, confirmada por Pedro na mesma data; preserva a versão 1.1 e seus IDs como base histórica.
 **Equipe:** LTD.2026.2-031  
 **Status:** aprovado pela equipe em 18/09/2026; adendo DC-01 aprovado em 23/10/2026; demais pendências explícitas sob acompanhamento.
+**Aprovação da revisão:** decisões LF-01 aceitas pela equipe, conforme confirmação explícita de Pedro no levantamento da issue #62; procedimento RC-01 confirmado por Pedro para a #55.
 
 > **Nota de fidelidade:** os textos individuais dos Domínios 01–09 foram redigidos a partir das decisões consolidadas na conversa, não transcritos literalmente de um catálogo anterior. Os Domínios 10–11 e o adendo transversal seguem as decisões finais. Esta redação não cria novas decisões de negócio. Onde há convenção não decidida, a pendência está explicitada no final.
 
@@ -546,6 +548,86 @@ Convenções aprovadas:
 | RNF-062 | A unicidade do IMEI normalizado é global e imposta pelo PostgreSQL também sob concorrência. |
 | RNF-077 | Formato, Luhn, vínculos e persistência atômica devem ser reforçados nas fronteiras e no banco conforme a arquitetura vigente. |
 
+#### Adendo LF-01 — locais físicos de estoque (23/10/2026)
+
+Decisões aceitas pela equipe na [issue #62](https://github.com/STATURETECH/LTD.2026.2.031/issues/62#issuecomment-6376550275), conforme confirmação explícita de Pedro. Este adendo concretiza o Documento 01, §10.3, e complementa RF-098–105, RN-120–127, RNF-068–069/072/076–079 e CA-52–56, sem renumerar requisitos existentes. Os IDs locais abaixo pertencem ao adendo LF-01.
+
+##### Requisitos e regras aprovados
+
+- **LF-01-R01 — Cadastro:** locais independentes, sem hierarquia, pertencem a uma única empresa/filial. Código obrigatório e imutável, único por filial inclusive entre locais inativos, com 1–30 caracteres; converter letras para maiúsculas e aceitar apenas letras ASCII, números, hífen e sublinhado. Descrição obrigatória de 1–120 caracteres após remoção de espaços externos, editável e sem unicidade. Não transferir local para outra filial nem excluir fisicamente.
+- **LF-01-R02 — Permissões:** administrador gerencia locais na filial ativa selecionada; operacional somente consulta e utiliza locais nas operações autorizadas da filial vinculada. Super Admin não acessa locais, saldos ou auditoria operacional. Validar escopo no backend também em buscas, filtros e contagens.
+- **LF-01-R03 — Saldo:** controlar quantidades por produto e local para estoque próprio na loja; um produto pode ocupar vários locais. A soma dos saldos por local corresponde ao total de estoque próprio na loja da filial/produto. Estoque próprio em terceiros permanece separado e sem local interno; custódia de cliente continua restrita à OS.
+- **LF-01-R04 — Local obrigatório:** operações de estoque próprio na loja exigem local ativo: destino físico na entrada, origem física na saída e local afetado no ajuste. Identificadores de local são distintos dos textos operacionais de origem/destino. Ajustes mantêm a justificativa exigida por RF-101.
+- **LF-01-R05 — Movimentação entre locais:** exigir locais ativos e distintos, mesmo produto, empresa e filial e quantidade positiva; para produtos individualizados selecionar as unidades específicas, cuja contagem corresponde à quantidade. Debitar origem e creditar destino sem alterar classificação, custo ou total da filial. Rejeitar insuficiência na origem mesmo quando houver saldo suficiente em outros locais. Envio/recebimento de terceiros e transferências entre filiais não são movimentações entre locais.
+- **LF-01-R06 — Não alocado:** criar automaticamente um local ativo “Não alocado” em cada filial, protegido contra renomeação e inativação. Aceitar escolha explícita em novas entradas, sem seleção silenciosa na interface. Na implantação, alocar nele os saldos existentes de estoque próprio na loja, preservando totais, com auditoria da alocação inicial e sem gerar entrada fictícia.
+- **LF-01-R07 — Histórico:** preservar movimentos anteriores sem inventar localização; exibir “Local não registrado” quando ausente. Movimentos vinculados a local exibem sua descrição atual; alterações cadastrais guardam valores anteriores e novos na auditoria. Não alterar nem apagar movimentos registrados.
+- **LF-01-R08 — Correção:** registrar nova movimentação corretiva com referência ao movimento original e justificativa obrigatória de 1–500 caracteres após remoção de espaços externos. Respeitar o saldo atual e as demais validações, sem edição do evento original. Movimentação normal entre locais tem observação opcional e não exige justificativa.
+- **LF-01-R09 — Inativação:** permitir somente quando todos os produtos tiverem saldo zero no local; preservar histórico. Local inativo não aceita novas operações; administrador pode reativá-lo. Serializar a validação com operações concorrentes para impedir saldo em local inativado.
+- **LF-01-R10 — Unidades:** cada unidade em estoque próprio na loja pertence a exatamente um local. Quantidade, unidades, saldos e movimento devem permanecer coerentes e rastreáveis; não criar unidades ou associá-las ao estoque por suposição. Produto individualizado com divergência permanece impedido de movimentar até reconciliação explícita e auditada, de responsabilidade da #55.
+- **LF-01-R11 — Atomicidade:** movimentação, saldos, unidades envolvidas e auditoria persistem na mesma transação autorizada; falhas revertem todos os efeitos. Repetição não duplica efeitos e concorrência não produz saldo negativo por local. Preservar RLS com credencial runtime e integridade dos vínculos de empresa/filial/produto/local/unidade.
+- **LF-01-R12 — Interface:** listar locais com pesquisa por código/descrição e filtro ativo/inativo; cadastrar, editar descrição, confirmar inativação/reativação; consultar produtos e quantidades por local; oferecer movimentação entre locais e correção. Histórico filtrável por produto/local mostra origem, destino, quantidade, responsável, data/hora e referência de correção. Incorporar seleção explícita de local nos formulários gerais. Aplicar acessibilidade, estados de carregamento/vazio/erro/sucesso, preservação dos valores após erros recuperáveis e prevenção de envio duplicado.
+
+##### Divisão de trabalho e reconciliação
+
+**Complementação confirmada por Pedro em 23/10/2026 durante a implementação:** cada produto possui modo de controle explícito `QUANTIDADE` ou `UNIDADES`, obrigatório no cadastro e imutável nesta entrega. Na migração, produtos com unidades já cadastradas são classificados como `UNIDADES`; os demais, como `QUANTIDADE`. A classificação não confirma a composição do estoque: produtos `UNIDADES` não aceitam comandos somente por quantidade até a integração/reconciliação da #55. Produtos `QUANTIDADE` não aceitam cadastro de unidades pela API. A operação por unidades exige o fluxo composto aprovado, não uma troca implícita de modo.
+
+- **#62:** cadastro e gestão de locais no backend/frontend; saldo por local; operação e interface de movimentação entre locais e correção; contratos e migração dos saldos existentes.
+- **#55:** integração transacional entre unidades, locais e saldos e implementação/validação do procedimento RC-01 abaixo. Sua definição documental não conclui a integração de produtos individualizados.
+- **#57:** seleção de locais nos formulários gerais de entrada/saída/ajuste, filtros e apresentação de locais nas consultas gerais de estoque.
+
+Manter responsáveis atuais e coordenar contratos e migrações. A conclusão integrada exige as três entregas. A alocação inicial de quantidades em “Não alocado” não comprova correspondência entre unidades e saldo.
+
+##### Critérios de aceite adicionais
+
+| ID | Verificação exigida | Regras |
+|---|---|---|
+| LF-01-CA01 | Código duplicado na mesma filial, inclusive de local inativo, é rejeitado; edição de código é rejeitada; descrições repetidas e sua edição são aceitas. | R01 |
+| LF-01-CA02 | Administrador gerencia somente no escopo autorizado; operacional não cadastra/edita/inativa; outra empresa/filial e Super Admin não obtêm acesso indevido, inclusive por manipulação de IDs. | R01–R02, R11 |
+| LF-01-CA03 | Com 6 unidades no depósito e 4 no balcão, saída de 5 pelo balcão é recusada; mover 1 do depósito ao balcão preserva total 10, permitindo depois a saída de 5. | R03–R05 |
+| LF-01-CA04 | Entrada, saída e ajuste sem o local exigido são rejeitados; textos de origem/destino não substituem a localização; estoque em terceiros continua separado. | R03–R05 |
+| LF-01-CA05 | Implantação preserva totais e cria alocação auditável em “Não alocado”, sem entrada fictícia ou duplicação na retomada; movimentos antigos permanecem sem local. | R06–R07, R11 |
+| LF-01-CA06 | “Não alocado” não pode ser renomeado/inativado; local comum com saldo não é inativado; vazio pode ser inativado e reativado, sem perda de histórico. | R06, R09 |
+| LF-01-CA07 | Correção gera novo movimento referenciado e justificado; original permanece imutável; saldo insuficiente impede a correção. Histórico mostra descrição atual e auditoria preserva a alteração. | R07–R08 |
+| LF-01-CA08 | Unidades selecionadas pertencem ao produto/local/filial autorizados e correspondem à quantidade; unidade não pode ocupar dois locais; divergência impede movimentação sem fabricar unidades ou vínculos. | R05, R10–R11 |
+| LF-01-CA09 | Repetições, saídas simultâneas, movimentações em sentidos opostos e inativação concorrente preservam saldos, unidades e auditoria; falha em qualquer etapa reverte os efeitos. | R09–R11 |
+| LF-01-CA10 | Interface executa os fluxos com API e persistência reais, filtros, teclado e feedback; erros preservam os dados e não confirmam operação parcial. | R12 |
+
+#### Adendo RC-01 — reconciliação de unidades e saldos na #55 (23/10/2026)
+
+Complementação solicitada e confirmada por Pedro após LF-01: somente administrador confirma; a contagem física orienta os cadastros e ajustes explícitos; unidade não encontrada preserva identidade/histórico, mas não integra o estoque atual nem recebe local fictício. Este adendo resolve P-11 no alcance de estoque próprio na loja, sem definir estados de vendas, OS, trânsito ou envio/recebimento de terceiros.
+
+##### Procedimento funcional
+
+1. **RC-01-R01 — Diagnóstico e permissão:** identificar divergências entre saldo de estoque próprio na loja, distribuição por local e unidades físicas que efetivamente integram esse estoque. Impedir as movimentações ordinárias do produto individualizado divergente, sem bloquear consultas nem a própria reconciliação. Somente administrador da empresa confirma a reconciliação na filial ativa selecionada; operacional apenas consulta no seu escopo; Super Admin não acessa esse fluxo.
+2. **RC-01-R02 — Conferência:** apresentar saldos por local e unidades conhecidas no escopo autorizado. Administrador informa a contagem física por local ativo, seleciona explicitamente as unidades encontradas, identifica as não encontradas e informa justificativa não vazia de até 500 caracteres após remoção de espaços externos. Cada unidade encontrada corresponde a uma unidade da contagem e a exatamente um local. Não distribuir unidades automaticamente a partir de quantidade ou ordem de cadastro.
+3. **RC-01-R03 — Cadastro e identidade:** quando houver aparelho encontrado ainda sem unidade cadastrada, cadastrar explicitamente sua unidade e os IMEIs conhecidos, conforme DC-01. IMEI continua opcional, mas ausência de IMEI não autoriza criar unidades fictícias apenas para atingir uma quantidade. Reutilizar a identidade da unidade já cadastrada quando encontrada; não duplicar UUID, reaproveitar IMEI de outra unidade nem reassociar produto/empresa/filial implicitamente. Unidade de outro produto/escopo é rejeitada; não reclassificar estoque em terceiros por este fluxo.
+4. **RC-01-R04 — Resultado e diferença:** administrador revisa e confirma a distribuição completa de unidades do estoque próprio na loja do produto. O total final é a soma das contagens físicas confirmadas e deve coincidir com as unidades explicitamente encontradas/cadastradas, globalmente e por local. Aplicar ajuste justificado somente para a diferença entre saldo anterior e contagem confirmada, com indicação do sentido. Se o saldo já estiver correto, cadastrar/vincular unidades não gera entrada ou ajuste adicional; a reconciliação e as mudanças de localização continuam auditadas. Realocações de quantidades existentes devem ser rastreáveis sem modificar o total.
+5. **RC-01-R05 — Unidade não encontrada:** preservar unidade, IMEIs e histórico e registrar explicitamente que ela não integra o estoque atual. Não atribuir local físico nem classificar como terceiro, venda, perda ou trânsito por inferência. A referência histórica ao último local não equivale a localização atual. Se sua ausência afetar o saldo, o ajuste correspondente integra o resultado confirmado; não apagar nem reutilizar sua identidade.
+6. **RC-01-R06 — Confirmação segura:** confirmação explícita apresenta antes/depois, unidades incluídas/não encontradas, distribuição por local e diferença de saldo. Revalidar autorização, filial/locais ativos e os dados conferidos na confirmação; alterações concorrentes tornam a conferência desatualizada e exigem nova revisão, sem sobrescrever movimentos ocorridos após a leitura. Cadastro de unidade, composição do estoque atual, saldos, movimentos necessários e auditoria persistem juntos; falha reverte tudo e mantém a divergência sem liberação parcial. Repetição da mesma confirmação não repete ajustes, unidades ou eventos.
+7. **RC-01-R07 — Liberação e rastreabilidade:** permitir movimentações ordinárias somente quando a conferência confirmada comprovar saldo e unidades coerentes por local e no total. Registrar ator, data/hora, produto, empresa/filial, justificativa, diferenças anteriores/novas, UUIDs das unidades envolvidas e movimentos vinculados. Não copiar IMEIs completos para auditoria ou mensagens de erro. Quantidade zero é resultado válido de contagem, sem inventar unidade ou exigir movimento de quantidade zero.
+
+##### Exemplos normativos
+
+| Situação conferida | Resultado permitido |
+|---|---|
+| Saldo 5, três unidades cadastradas, cinco aparelhos encontrados | Identificar e cadastrar explicitamente as duas unidades faltantes, distribuir as cinco por local e manter saldo 5; sem nova entrada de 2. |
+| Saldo 5, três unidades cadastradas, somente três aparelhos encontrados | Confirmar as três unidades e seus locais; ajuste justificado de redução de 2, resultando em saldo 3. |
+| Saldo 3, três unidades cadastradas, quatro aparelhos encontrados | Identificar/cadastrar a quarta unidade e ajustar aumento de 1, resultando em saldo 4; não somar cadastro e ajuste como duas entradas. |
+| Saldo 3, três unidades cadastradas, somente duas encontradas | Preservar a terceira unidade fora do estoque atual, sem localização fictícia, e ajustar redução de 1. |
+| Saldo e unidades totais coincidem, mas localização ainda não foi conferida | Exigir atribuição explícita dos locais das unidades; igualdade numérica isolada não comprova correspondência. |
+| Contagem zero, com saldo ou unidades anteriormente presentes | Confirmar redução aplicável e registrar unidades não encontradas fora do estoque atual, preservando identidades e histórico. |
+
+##### Critérios de aceite da #55
+
+- **RC-01-CA01:** operacional, Super Admin e administrador de outro escopo não confirmam reconciliação; consultas obedecem ao escopo autorizado.
+- **RC-01-CA02:** executar os seis exemplos acima com persistência real, quantidades por local coerentes, identidade preservada e sem entrada duplicada.
+- **RC-01-CA03:** rejeitar seleção repetida, unidade de outro produto/empresa/filial, local inativo/alheio e contagem sem correspondência explícita; IMEI segue DC-01 e erro neutro.
+- **RC-01-CA04:** mudança concorrente de saldo, unidades, estado dos locais relevantes ou autorização impede confirmação desatualizada; exigir revisão dos dados afetados.
+- **RC-01-CA05:** falha no cadastro, vínculo, saldo, movimento ou auditoria reverte todos os efeitos; repetição não duplica resultado; produto divergente não é liberado parcialmente.
+- **RC-01-CA06:** auditoria identifica confirmação e diferenças sem IMEIs completos; histórico anterior não é reescrito e estoque em terceiros não é alterado pela reconciliação de loja.
+
+O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O detalhamento visual da reconciliação deve ser coordenado sem redistribuir os responsáveis ou duplicar os formulários gerais da #57. Esta especificação não declara o fluxo implementado.
+
 ### Domínio 08 — Vendas e caixa
 
 #### Requisitos funcionais
@@ -914,6 +996,9 @@ Convenções aprovadas:
 | Todas as filiais | Não | Leitura de filiais ativas | Não |
 | Abrir/fechar caixa | Não | Sim | Não |
 | Vender e operar estoque | Não | Filial ativa selecionada | Filial vinculada e ativa |
+| Administrar cadastro e estado de locais (LF-01) | Não | Filial ativa selecionada | Não |
+| Consultar/utilizar locais nas operações autorizadas (LF-01) | Não | Filial ativa selecionada | Filial vinculada e ativa |
+| Confirmar reconciliação de estoque individualizado (RC-01) | Não | Filial ativa selecionada | Não; apenas consulta autorizada |
 | Aprovar desconto excedente | Não | Sim | Não |
 | Executar OS | Não | Sim | Apenas técnico atribuído |
 | Consultar auditoria operacional | Não | Própria empresa, exceto comercial SaaS | Operações autorizadas |
@@ -975,6 +1060,8 @@ A matriz a seguir vincula todos os RFs ativos ao conjunto de regras, RNFs e crit
 | 11 — Assinaturas SaaS e condições comerciais | RF-179–192 | RN-222–242 | RNF-126–137 | CA-97–107 |
 | Adendo CT-01 | RF-168–171; RF-191 | RN-243–244 | RNF-138 | CA-108 |
 | Adendo CT-02 | Domínios 04 e 07 | RN-245–246 | RNF-139–140 | CA-109 |
+| Adendo LF-01 | RF-098–105; LF-01-R01–R12 | RN-120–127; LF-01-R01–R10 | RNF-068–069/072/076–079; LF-01-R11–R12 | LF-01-CA01–CA10 |
+| Adendo RC-01 (#55) | RF-094/098–103/117; RC-01-R01–R07 | RN-125/141–142; RC-01-R01–R07 | RNF-064/068–069/076–079/081 | RC-01-CA01–CA06 |
 
 ### 5.2. Relações críticas verificáveis
 
@@ -1010,12 +1097,15 @@ A sequência é dependência técnica, não cronograma aprovado.
 | P-08 | Escopo de unicidade IMEI e identidade de unidade física | Resolvida em 23/10/2026 pela complementação da DC-01; aplicar antes do estoque de aparelhos |
 | P-09 | Conferir associação individual RF → RN/RNF/CA, sem criar requisitos artificiais | Revisão de rastreabilidade com a equipe, antes de considerar a matriz individual completa |
 | P-10 | Conferir redação individual reconstruída dos Domínios 01–09 contra registros aprovados | Revisão editorial com a equipe; registrar eventuais correções em versão posterior |
+| P-11 | Procedimento de reconciliação de unidades e saldos sem presumir vínculos, inclusive permissões e tratamento de divergências | Resolvida documentalmente em 23/10/2026 por RC-01; implementar e validar na #55 antes de liberar produtos divergentes |
 
 ## 8. Registro de aprovação e controle de pendências
 
 **Decisão:** Documento 02, versão 1.1, aprovado pela equipe LTD.2026.2-031, incorporando em 04/10/2026 a resolução da P-07 conforme confirmação comunicada nesta conversa.
 
 **Adendo DC-01:** em 23/10/2026, a equipe aprovou para a Issue #53 as convenções de identidade da unidade física e de representação, normalização, validação, opcionalidade, unicidade e confidencialidade do IMEI registradas neste documento e no Documento 03 vigente.
+
+**Revisão 1.2 — LF-01 e RC-01:** incorpora as decisões sobre locais físicos aceitas pela equipe em 23/10/2026, conforme confirmação de Pedro e comentário na #62, e o procedimento de reconciliação da #55 confirmado por Pedro nesta revisão. Mantém os IDs e as aprovações anteriores; adiciona LF-01-R01–R12, LF-01-CA01–CA10, RC-01-R01–R07 e RC-01-CA01–CA06. P-11 fica resolvida documentalmente no alcance de RC-01; execução e validação pertencem à #55. Aprovação documental não comprova implementação, migração ou testes executados.
 
 **Alcance:** aprovação do catálogo consolidado, da matriz normativa de permissões, da matriz de campos cadastrais da seção 4.1 e das correções transversais CT-01 e CT-02. P-07 fica resolvida pela decisão de 04/10/2026. P-08 fica resolvida, no alcance descrito no adendo DC-01, pela deliberação de 23/10/2026. P-01 a P-06, P-09 e P-10 permanecem explícitas e serão resolvidas pela equipe nos marcos indicados na seção 7. A aprovação não equivale à validação jurídica da retenção, à definição das demais convenções pendentes ou à comprovação de rastreabilidade individual integral.
 
