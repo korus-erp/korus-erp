@@ -9,7 +9,7 @@ Rotas-base: `/empresas/:empresaId/filiais/:filialId/produtos`. Erros seguem
 - `GET /`: lista paginada, somente produtos não excluídos.
 - `GET /:id`: consulta um produto não excluído.
 - `POST /`: cria produto na filial autorizada; nome, `categoriaId` e
-  `precoVenda` são obrigatórios.
+  `precoVenda` e `controleEstoque` são obrigatórios.
 - `PATCH /:id`: altera somente os campos enviados; `{}` é rejeitado. Campos
   opcionais podem ser enviados como `null` para limpar o valor.
 - `DELETE /:id`: marca exclusão lógica e retorna `{ id, excluidoEm }`.
@@ -21,6 +21,8 @@ Campos: `nome`, `categoriaId`, `precoVenda`, `precoCusto`, `marca`, `modelo`,
 `codigoBarras`. Bateria e garantia são textos opcionais de até 100 caracteres.
 Demais textos opcionais precisam ser não vazios quando informados. Código de
 barras é informado pelo cliente; não é gerado pelo sistema.
+
+Adendo #62, confirmado por Pedro em 23/10/2026: `controleEstoque` é a escolha explícita `QUANTIDADE` ou `UNIDADES` no cadastro e integra a resposta e auditoria. O modo é imutável nesta entrega; PATCH que o informe é rejeitado. A migration classifica produtos existentes como `UNIDADES` se houver unidades cadastradas e como `QUANTIDADE` nos demais casos, com auditoria técnica. Produtos `UNIDADES` aguardam a composição/reconciliação da #55 antes de aceitar movimentações; produtos `QUANTIDADE` não aceitam cadastro de unidades. Essa classificação não confirma correspondência entre unidades, saldos e locais.
 
 Preços são enviados e retornados como strings decimais, sem ponto flutuante:
 até duas casas decimais e máximo de `999999999.99`. O banco usa `NUMERIC(11,2)`.

@@ -47,14 +47,21 @@ export class PrismaUnidadesFisicasTransaction implements UnidadesFisicasTransact
 
   async validarProduto(produtoId: string) {
     // Mesma ordem de bloqueio usada pela exclusão lógica do catálogo.
-    const produtos = await this.tx.$queryRaw<Array<{ id: string }>>`
-      SELECT id FROM public.produtos
+    const produtos = await this.tx.$queryRaw<
+      Array<{ id: string; controle_estoque: string }>
+    >`
+      SELECT id, controle_estoque FROM public.produtos
       WHERE id = ${produtoId}::UUID AND empresa_id = ${this.empresaId}::UUID
         AND filial_id = ${this.filialId}::UUID AND excluido_em IS NULL
       FOR UPDATE
     `;
     if (produtos.length === 0)
       throw new ApplicationError('NOT_FOUND', 'Produto não encontrado.');
+    if (produtos[0].controle_estoque !== 'UNIDADES')
+      throw new ApplicationError(
+        'CONFLICT',
+        'Produto não permite controle por unidades.',
+      );
   }
 
   async criar(produtoId: string, imeis: string[]) {

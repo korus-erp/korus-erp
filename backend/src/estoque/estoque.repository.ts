@@ -27,6 +27,7 @@ export type SaldoComProduto = SaldoEstoque & {
 };
 
 export type MovimentoEstoque = {
+  localId?: string | null;
   id: string;
   empresaId: string;
   filialId: string;
@@ -102,6 +103,7 @@ export type EstoqueTransaction = {
   bloquearChaveIdempotencia(chave: string): Promise<void>;
   buscarMovimentoPorChave(chave: string): Promise<MovimentoEstoque | null>;
   validarProduto(produtoId: string): Promise<void>;
+  atualizarLocal(comando: ComandoMovimento): Promise<void>;
   garantirSaldoParaAtualizacao(
     produtoId: string,
     classificacao: EstoqueClassificacao,

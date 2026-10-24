@@ -7,6 +7,7 @@ export type MovimentoEstoqueTipo = 'ENTRADA' | 'SAIDA' | 'AJUSTE';
 export type MovimentoEstoqueSentido = 'AUMENTO' | 'REDUCAO';
 
 export type ComandoMovimento = {
+  localId: string | null;
   tipo: MovimentoEstoqueTipo;
   sentido: MovimentoEstoqueSentido;
   produtoId: string;
@@ -22,6 +23,7 @@ export type ComandoMovimento = {
 };
 
 const CAMPOS_COMANDO = [
+  'localId',
   'tipo',
   'sentido',
   'produtoId',
@@ -38,10 +40,7 @@ const CAMPOS_COMANDO = [
 
 const LIMITE_INTEIRO = 2_147_483_647;
 
-function objeto(
-  value: unknown,
-  campos: string[],
-): Record<string, unknown> {
+function objeto(value: unknown, campos: string[]): Record<string, unknown> {
   if (
     !value ||
     typeof value !== 'object' ||
@@ -58,11 +57,7 @@ function uuid(value: unknown, campo: string): string {
   return value.toLowerCase();
 }
 
-function texto(
-  value: unknown,
-  campo: string,
-  maximo: number,
-): string | null {
+function texto(value: unknown, campo: string, maximo: number): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'string')
     throw new ApplicationError('VALIDATION', `${campo} inválido.`);
@@ -94,9 +89,7 @@ function valorMonetario(value: unknown): string | null {
   return `${inteiro}.${(decimal + '00').slice(0, 2)}`;
 }
 
-export function tipoMovimentoValido(
-  value: unknown,
-): MovimentoEstoqueTipo {
+export function tipoMovimentoValido(value: unknown): MovimentoEstoqueTipo {
   if (value !== 'ENTRADA' && value !== 'SAIDA' && value !== 'AJUSTE')
     throw new ApplicationError('VALIDATION', 'Tipo de movimento inválido.');
   return value;
@@ -132,6 +125,13 @@ export function normalizarComando(input: unknown): ComandoMovimento {
   const sentido = sentidoDoTipo(body.sentido, movimento);
   const produtoId = uuid(body.produtoId, 'Produto');
   const classificacaoMovimento = classificacaoValida(body.classificacao);
+  const localId =
+    body.localId === undefined ? null : uuid(body.localId, 'Local');
+  if ((classificacaoMovimento === 'PROPRIO_LOJA') !== (localId !== null))
+    throw new ApplicationError(
+      'VALIDATION',
+      'Local obrigatório somente para estoque próprio na loja.',
+    );
   const quantidade = inteiroPositivo(body.quantidade);
   const chaveIdempotencia = uuid(
     body.chaveIdempotencia,
@@ -160,10 +160,7 @@ export function normalizarComando(input: unknown): ComandoMovimento {
     if (!destino)
       throw new ApplicationError('VALIDATION', 'Destino obrigatório.');
     if (origem)
-      throw new ApplicationError(
-        'VALIDATION',
-        'Origem não se aplica à saída.',
-      );
+      throw new ApplicationError('VALIDATION', 'Origem não se aplica à saída.');
   }
   if (movimento === 'AJUSTE' && !justificativa)
     throw new ApplicationError(
@@ -171,13 +168,11 @@ export function normalizarComando(input: unknown): ComandoMovimento {
       'Justificativa obrigatória para ajuste.',
     );
   if (custoUnitario !== null && sentido === 'REDUCAO')
-    throw new ApplicationError(
-      'VALIDATION',
-      'Custo não se aplica à redução.',
-    );
+    throw new ApplicationError('VALIDATION', 'Custo não se aplica à redução.');
 
   return {
     tipo: movimento,
+    localId,
     sentido,
     produtoId,
     classificacao: classificacaoMovimento,
@@ -201,6 +196,7 @@ export function hashDoComando(
       JSON.stringify({
         filialId: uuid(filialId, 'Filial'),
         tipo: comando.tipo,
+        localId: comando.localId,
         sentido: comando.sentido,
         produtoId: comando.produtoId,
         classificacao: comando.classificacao,

@@ -70,6 +70,10 @@ export const ModelName = {
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
   SaldoEstoque: 'SaldoEstoque',
   MovimentoEstoque: 'MovimentoEstoque',
+  LocalEstoque: 'LocalEstoque',
+  ChaveEstoque: 'ChaveEstoque',
+  SaldoLocal: 'SaldoLocal',
+  MovimentoLocal: 'MovimentoLocal',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -128,6 +132,7 @@ export type CategoriaScalarFieldEnum =
   (typeof CategoriaScalarFieldEnum)[keyof typeof CategoriaScalarFieldEnum];
 
 export const ProdutoScalarFieldEnum = {
+  controleEstoque: 'controleEstoque',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -295,6 +300,7 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  localId: 'localId',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -319,6 +325,62 @@ export const MovimentoEstoqueScalarFieldEnum = {
 
 export type MovimentoEstoqueScalarFieldEnum =
   (typeof MovimentoEstoqueScalarFieldEnum)[keyof typeof MovimentoEstoqueScalarFieldEnum];
+
+export const LocalEstoqueScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  codigo: 'codigo',
+  descricao: 'descricao',
+  ativo: 'ativo',
+  protegido: 'protegido',
+} as const;
+
+export type LocalEstoqueScalarFieldEnum =
+  (typeof LocalEstoqueScalarFieldEnum)[keyof typeof LocalEstoqueScalarFieldEnum];
+
+export const ChaveEstoqueScalarFieldEnum = {
+  empresaId: 'empresaId',
+  chave: 'chave',
+} as const;
+
+export type ChaveEstoqueScalarFieldEnum =
+  (typeof ChaveEstoqueScalarFieldEnum)[keyof typeof ChaveEstoqueScalarFieldEnum];
+
+export const SaldoLocalScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  localId: 'localId',
+  quantidade: 'quantidade',
+} as const;
+
+export type SaldoLocalScalarFieldEnum =
+  (typeof SaldoLocalScalarFieldEnum)[keyof typeof SaldoLocalScalarFieldEnum];
+
+export const MovimentoLocalScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  origemLocalId: 'origemLocalId',
+  destinoLocalId: 'destinoLocalId',
+  quantidade: 'quantidade',
+  movimentoOriginalId: 'movimentoOriginalId',
+  justificativa: 'justificativa',
+  observacao: 'observacao',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+  origemAnterior: 'origemAnterior',
+  origemPosterior: 'origemPosterior',
+  destinoAnterior: 'destinoAnterior',
+  destinoPosterior: 'destinoPosterior',
+} as const;
+
+export type MovimentoLocalScalarFieldEnum =
+  (typeof MovimentoLocalScalarFieldEnum)[keyof typeof MovimentoLocalScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

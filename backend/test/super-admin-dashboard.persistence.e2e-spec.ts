@@ -26,9 +26,14 @@ describe('Dashboard Super Admin em PostgreSQL real', () => {
   let senhaHash: string;
 
   beforeAll(async () => {
-    if (!process.env.TEST_DATABASE_URL || !process.env.TEST_MIGRATION_DATABASE_URL)
+    if (
+      !process.env.TEST_DATABASE_URL ||
+      !process.env.TEST_MIGRATION_DATABASE_URL
+    )
       throw new Error('Banco descartável obrigatório.');
-    pool = new Pool({ connectionString: process.env.TEST_MIGRATION_DATABASE_URL });
+    pool = new Pool({
+      connectionString: process.env.TEST_MIGRATION_DATABASE_URL,
+    });
     database = new PrismaClient({ adapter: new PrismaPg(pool) });
     senhaHash = await criarHashDeSenha('senha-de-teste');
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
@@ -38,15 +43,18 @@ describe('Dashboard Super Admin em PostgreSQL real', () => {
       .overrideProvider(AuthConfig)
       .useValue(config)
       .compile();
-    app = module.createNestApplication<NestFastifyApplication>(new FastifyAdapter(), {
-      logger: false,
-    });
+    app = module.createNestApplication<NestFastifyApplication>(
+      new FastifyAdapter(),
+      {
+        logger: false,
+      },
+    );
     await configureAuthHttp(app, config);
     await app.init();
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -100,7 +108,9 @@ describe('Dashboard Super Admin em PostgreSQL real', () => {
       payload: { email: user.email, senha: 'senha-de-teste' },
     });
     expect(response.statusCode).toBe(200);
-    const cookie = response.cookies.find((item) => item.name === 'korus_session');
+    const cookie = response.cookies.find(
+      (item) => item.name === 'korus_session',
+    );
     if (!cookie) throw new Error('Cookie de sessão obrigatório.');
     return { headers: { origin, cookie: `korus_session=${cookie.value}` } };
   }
@@ -169,14 +179,25 @@ describe('Dashboard Super Admin em PostgreSQL real', () => {
   it('conta convites solicitados, em processamento e enviados válidos sem inferir da conta', async () => {
     const { headers } = await session();
     const empresa = (await criarEmpresa('ATIVA')).empresa;
-    const criarConvidado = async () => database.usuario.create({
-      data: {
-        nome: 'Convidado', email: `${randomUUID()}@test`, perfil: 'ADMINISTRADOR',
-        empresaId: empresa.id, estado: 'PENDENTE_ATIVACAO', habilitada: false,
-      },
-    });
+    const criarConvidado = async () =>
+      database.usuario.create({
+        data: {
+          nome: 'Convidado',
+          email: `${randomUUID()}@test`,
+          perfil: 'ADMINISTRADOR',
+          empresaId: empresa.id,
+          estado: 'PENDENTE_ATIVACAO',
+          habilitada: false,
+        },
+      });
     await criarConvidado(); // Cadastro sem convite não entra na contagem.
-    const estados = ['SOLICITADO', 'PROCESSANDO', 'ENVIADO', 'ENVIADO', 'CONSUMIDO'] as const;
+    const estados = [
+      'SOLICITADO',
+      'PROCESSANDO',
+      'ENVIADO',
+      'ENVIADO',
+      'CONSUMIDO',
+    ] as const;
     for (const [indice, estado] of estados.entries()) {
       const usuario = await criarConvidado();
       const expiraEm = new Date(Date.now() + (indice === 3 ? -60_000 : 60_000));
@@ -184,24 +205,36 @@ describe('Dashboard Super Admin em PostgreSQL real', () => {
         data: {
           usuarioId: usuario.id,
           estado,
-          ...(estado === 'SOLICITADO' ? {} : { tokenHash: indice.toString(16).padStart(64, '0'), expiraEm }),
-          ...(estado === 'PROCESSANDO' ? { tentativaId: randomUUID(), leaseAte: expiraEm } : {}),
-          ...(estado === 'ENVIADO' || estado === 'CONSUMIDO' ? { enviadoEm: new Date() } : {}),
+          ...(estado === 'SOLICITADO'
+            ? {}
+            : { tokenHash: indice.toString(16).padStart(64, '0'), expiraEm }),
+          ...(estado === 'PROCESSANDO'
+            ? { tentativaId: randomUUID(), leaseAte: expiraEm }
+            : {}),
+          ...(estado === 'ENVIADO' || estado === 'CONSUMIDO'
+            ? { enviadoEm: new Date() }
+            : {}),
           ...(estado === 'CONSUMIDO' ? { consumidoEm: new Date() } : {}),
         },
       });
     }
-    const response = await app.inject({ url: '/super-admin/dashboard', headers });
-    expect(response.statusCode).toBe(200);
-    expect(response.json().convitesPendentes).toBe(3);
-  });
-
-  it.each(['ADMINISTRADOR', 'OPERACIONAL'] as const)('rejeita perfil %s', async (perfil) => {
-    const { headers } = await session(perfil);
     const response = await app.inject({
       url: '/super-admin/dashboard',
       headers,
     });
-    expect(response.statusCode).toBe(403);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().convitesPendentes).toBe(3);
   });
+
+  it.each(['ADMINISTRADOR', 'OPERACIONAL'] as const)(
+    'rejeita perfil %s',
+    async (perfil) => {
+      const { headers } = await session(perfil);
+      const response = await app.inject({
+        url: '/super-admin/dashboard',
+        headers,
+      });
+      expect(response.statusCode).toBe(403);
+    },
+  );
 });

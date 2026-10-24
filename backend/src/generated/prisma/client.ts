@@ -126,3 +126,23 @@ export type SaldoEstoque = Prisma.SaldoEstoqueModel;
  *
  */
 export type MovimentoEstoque = Prisma.MovimentoEstoqueModel;
+/**
+ * Model LocalEstoque
+ *
+ */
+export type LocalEstoque = Prisma.LocalEstoqueModel;
+/**
+ * Model ChaveEstoque
+ *
+ */
+export type ChaveEstoque = Prisma.ChaveEstoqueModel;
+/**
+ * Model SaldoLocal
+ *
+ */
+export type SaldoLocal = Prisma.SaldoLocalModel;
+/**
+ * Model MovimentoLocal
+ *
+ */
+export type MovimentoLocal = Prisma.MovimentoLocalModel;

@@ -55,7 +55,7 @@ describe('isolamento RLS dos dados de tenant', () => {
   beforeEach(async () => {
     await migrationClient.$executeRaw`
       TRUNCATE TABLE
-        "convites_administrador", "convite_limites", "eventos_auditoria",
+        "chaves_estoque", "movimentos_locais", "saldos_locais", "locais_estoque", "convites_administrador", "convite_limites", "eventos_auditoria",
         "eventos_autenticacao", "sessoes",
         "usuario_filial_historico",
         "usuario_credenciais",

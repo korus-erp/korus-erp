@@ -78,7 +78,7 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     await app.init();
   });
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
   afterAll(async () => {
     await app?.close();
@@ -236,16 +236,14 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
             .statusCode,
         ).toBe(401);
       }
-          for (const url of [
-            `/super-admin/empresas/${randomUUID()}/bloquear`,
-            `/super-admin/usuarios/${randomUUID()}/bloquear`,
-          ]) {
-            expect(
-              (
-                await app.inject({ method: 'POST', url, headers })
-              ).statusCode,
-            ).toBe(403);
-          }
+      for (const url of [
+        `/super-admin/empresas/${randomUUID()}/bloquear`,
+        `/super-admin/usuarios/${randomUUID()}/bloquear`,
+      ]) {
+        expect(
+          (await app.inject({ method: 'POST', url, headers })).statusCode,
+        ).toBe(403);
+      }
       expect(
         (
           await app.inject({
@@ -255,7 +253,11 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
           })
         ).statusCode,
       ).toBe(403);
-      expect(await database.eventoAuditoria.count()).toBe(0);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ).toBe(0);
     },
   );
 
@@ -464,9 +466,9 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
         },
       }),
     ).toBe(2);
-    expect(
-      (await validarSessao(sessaoAdministrador.token!)).statusCode,
-    ).toBe(401);
+    expect((await validarSessao(sessaoAdministrador.token!)).statusCode).toBe(
+      401,
+    );
     expect((await login(administrador.email)).response.statusCode).toBe(401);
 
     expect(
@@ -479,9 +481,9 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
         })
       ).statusCode,
     ).toBe(201);
-    expect(
-      (await validarSessao(sessaoOperacional.token!)).statusCode,
-    ).toBe(401);
+    expect((await validarSessao(sessaoOperacional.token!)).statusCode).toBe(
+      401,
+    );
     expect((await login(administrador.email)).response.statusCode).toBe(200);
     expect((await login(operacional.email)).response.statusCode).toBe(200);
     expect(
@@ -497,7 +499,10 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     );
     expect(
       await database.eventoAuditoria.findMany({
-        where: { entidadeId: empresa.id, acao: { in: ['BLOQUEAR_EMPRESA', 'DESBLOQUEAR_EMPRESA'] } },
+        where: {
+          entidadeId: empresa.id,
+          acao: { in: ['BLOQUEAR_EMPRESA', 'DESBLOQUEAR_EMPRESA'] },
+        },
         orderBy: { ocorridoEm: 'asc' },
       }),
     ).toEqual([
@@ -505,7 +510,10 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
         atorUsuarioId: ator.id,
         acao: 'BLOQUEAR_EMPRESA',
         antes: { status: 'ATIVA' },
-        depois: { status: 'BLOQUEADA', justificativa: 'Bloqueio administrativo' },
+        depois: {
+          status: 'BLOQUEADA',
+          justificativa: 'Bloqueio administrativo',
+        },
       }),
       expect.objectContaining({
         atorUsuarioId: ator.id,
@@ -516,63 +524,105 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     ]);
   });
 
-  it.each([false, true])('recusa autobloqueio sem revogar sessão ou auditar (UUID maiúsculo: %s)', async (maiusculo) => {
-    const { user, headers } = await session();
-    const id = maiusculo ? user.id.toUpperCase() : user.id;
-    const response = await app.inject({
-      method: 'POST', url: `/super-admin/usuarios/${id}/bloquear`, headers,
-      payload: { justificativa: 'Autobloqueio não permitido' },
-    });
-    expect(response.statusCode).toBe(409);
-    expect(response.json().code).toBe('CONFLICT');
-    expect((await database.usuario.findUniqueOrThrow({ where: { id: user.id } })).estado).toBe('ATIVA');
-    expect(await database.eventoAuditoria.count()).toBe(0);
-    expect((await app.inject({ url: '/auth/session', headers })).statusCode).toBe(200);
-  });
+  it.each([false, true])(
+    'recusa autobloqueio sem revogar sessão ou auditar (UUID maiúsculo: %s)',
+    async (maiusculo) => {
+      const { user, headers } = await session();
+      const id = maiusculo ? user.id.toUpperCase() : user.id;
+      const response = await app.inject({
+        method: 'POST',
+        url: `/super-admin/usuarios/${id}/bloquear`,
+        headers,
+        payload: { justificativa: 'Autobloqueio não permitido' },
+      });
+      expect(response.statusCode).toBe(409);
+      expect(response.json().code).toBe('CONFLICT');
+      expect(
+        (await database.usuario.findUniqueOrThrow({ where: { id: user.id } }))
+          .estado,
+      ).toBe('ATIVA');
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ).toBe(0);
+      expect(
+        (await app.inject({ url: '/auth/session', headers })).statusCode,
+      ).toBe(200);
+    },
+  );
 
   it('serializa bloqueios cruzados de Super Admins sem deadlock e com uma auditoria', async () => {
     const a = await session();
     const b = await session();
     const blocker = await pool.connect();
     await blocker.query('BEGIN');
-    await blocker.query('SELECT id FROM public.usuarios WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE', [[a.user.id, b.user.id]]);
+    await blocker.query(
+      'SELECT id FROM public.usuarios WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE',
+      [[a.user.id, b.user.id]],
+    );
     const contas = app.get(AdministrarContasService);
     const contexto = (usuarioId: string): GlobalAuthorizationContext => ({
-      scope: 'GLOBAL', perfil: 'SUPER_ADMIN', usuarioId,
+      scope: 'GLOBAL',
+      perfil: 'SUPER_ADMIN',
+      usuarioId,
       state: { usuario: 'ATIVA', empresa: null, filial: null },
     });
     // Exercise the real application/repository transactions after authentication.
     // The shared external locks let both old principal locks be acquired before
     // either target update; the fixed path instead waits before locking the actor.
     const responses = Promise.allSettled([
-      contas.bloquear(contexto(a.user.id), b.user.id, { justificativa: 'Bloqueio concorrente A' }),
-      contas.bloquear(contexto(b.user.id), a.user.id, { justificativa: 'Bloqueio concorrente B' }),
+      contas.bloquear(contexto(a.user.id), b.user.id, {
+        justificativa: 'Bloqueio concorrente A',
+      }),
+      contas.bloquear(contexto(b.user.id), a.user.id, {
+        justificativa: 'Bloqueio concorrente B',
+      }),
     ]);
     try {
-      await vi.waitFor(async () => {
-        const waiting = await runtimePool.query<{ n: number }>(
-          `SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
+      await vi.waitFor(
+        async () => {
+          const waiting = await runtimePool.query<{ n: number }>(
+            `SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
            WHERE usename = 'korus_runtime' AND wait_event_type = 'Lock'
              AND (query LIKE '%korus_admin_contexto%' OR query LIKE '%korus_admin_alterar_estado_conta%')`,
-        );
-        expect(waiting.rows[0].n).toBe(2);
-      }, { timeout: 5000, interval: 20 });
+          );
+          expect(waiting.rows[0].n).toBe(2);
+        },
+        { timeout: 5000, interval: 20 },
+      );
     } finally {
       await blocker.query('ROLLBACK');
       blocker.release();
     }
     const results = await responses;
-    expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-    const rejected = results.find(r => r.status === 'rejected');
-    expect(rejected).toMatchObject({ status: 'rejected', reason: { category: 'AUTHORIZATION' } });
-    expect(await database.usuario.count({ where: { estado: 'BLOQUEADA' } })).toBe(1);
-    expect(await database.eventoAuditoria.count({ where: { acao: 'BLOQUEAR_CONTA' } })).toBe(1);
-    const auditoria = await database.eventoAuditoria.findFirstOrThrow({ where: { acao: 'BLOQUEAR_CONTA' } });
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find((r) => r.status === 'rejected');
+    expect(rejected).toMatchObject({
+      status: 'rejected',
+      reason: { category: 'AUTHORIZATION' },
+    });
+    expect(
+      await database.usuario.count({ where: { estado: 'BLOQUEADA' } }),
+    ).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { acao: 'BLOQUEAR_CONTA' },
+      }),
+    ).toBe(1);
+    const auditoria = await database.eventoAuditoria.findFirstOrThrow({
+      where: { acao: 'BLOQUEAR_CONTA' },
+    });
     expect(auditoria.atorUsuarioId).not.toBe(auditoria.entidadeId);
-    const alvo = await database.usuario.findUniqueOrThrow({ where: { id: auditoria.entidadeId } });
+    const alvo = await database.usuario.findUniqueOrThrow({
+      where: { id: auditoria.entidadeId },
+    });
     expect(alvo.estado).toBe('BLOQUEADA');
     const cookieAlvo = alvo.id === a.user.id ? a.headers : b.headers;
-    expect((await app.inject({ url: '/auth/session', headers: cookieAlvo })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ url: '/auth/session', headers: cookieAlvo }))
+        .statusCode,
+    ).toBe(401);
   }, 15000);
 
   it('preserva lock compartilhado no ator ao bloquear conta com UUID menor', async () => {
@@ -580,22 +630,43 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     const empresa = (await create(headers)).json();
     const conta = await criarConta(empresa.id, 'ADMINISTRADOR');
     const contaId = '00000000-0000-4000-8000-000000000001';
-    await database.usuario.update({ where: { id: conta.id }, data: { id: contaId } });
+    await database.usuario.update({
+      where: { id: conta.id },
+      data: { id: contaId },
+    });
     const blocker = await pool.connect();
     await blocker.query('BEGIN');
-    await blocker.query('SELECT id FROM public.usuarios WHERE id = $1 FOR SHARE', [user.id]);
+    await blocker.query(
+      'SELECT id FROM public.usuarios WHERE id = $1 FOR SHARE',
+      [user.id],
+    );
     const contexto: GlobalAuthorizationContext = {
-      scope: 'GLOBAL', perfil: 'SUPER_ADMIN', usuarioId: user.id,
+      scope: 'GLOBAL',
+      perfil: 'SUPER_ADMIN',
+      usuarioId: user.id,
       state: { usuario: 'ATIVA', empresa: null, filial: null },
     };
     let concluido = false;
-    const bloqueio = app.get(AdministrarContasService).bloquear(contexto, contaId, {
-      justificativa: 'Lock compartilhado do ator',
-    }).then(result => { concluido = true; return result; });
+    const bloqueio = app
+      .get(AdministrarContasService)
+      .bloquear(contexto, contaId, {
+        justificativa: 'Lock compartilhado do ator',
+      })
+      .then((result) => {
+        concluido = true;
+        return result;
+      });
     try {
-      await vi.waitFor(() => expect(concluido).toBe(true), { timeout: 2000, interval: 20 });
+      await vi.waitFor(() => expect(concluido).toBe(true), {
+        timeout: 2000,
+        interval: 20,
+      });
       expect(await bloqueio).toMatchObject({ estado: 'BLOQUEADA' });
-      expect(await database.eventoAuditoria.count({ where: { entidadeId: contaId, acao: 'BLOQUEAR_CONTA' } })).toBe(1);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidadeId: contaId, acao: 'BLOQUEAR_CONTA' },
+        }),
+      ).toBe(1);
     } finally {
       await blocker.query('ROLLBACK');
       blocker.release();
@@ -672,9 +743,8 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
       );
     }
     expect(
-      (
-        await database.usuario.findUniqueOrThrow({ where: { id: conta.id } })
-      ).estado,
+      (await database.usuario.findUniqueOrThrow({ where: { id: conta.id } }))
+        .estado,
     ).toBe('ATIVA');
     expect((await validarSessao(novaSessao.token!)).statusCode).toBe(200);
     expect(
@@ -688,14 +758,22 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
         acao: 'BLOQUEAR_CONTA',
         entidade: 'USUARIO',
         antes: { estado: 'ATIVA', habilitada: true },
-        depois: { estado: 'BLOQUEADA', habilitada: true, justificativa: 'Revisão de acesso' },
+        depois: {
+          estado: 'BLOQUEADA',
+          habilitada: true,
+          justificativa: 'Revisão de acesso',
+        },
       }),
       expect.objectContaining({
         atorUsuarioId: ator.id,
         acao: 'DESBLOQUEAR_CONTA',
         entidade: 'USUARIO',
         antes: { estado: 'BLOQUEADA', habilitada: true },
-        depois: { estado: 'ATIVA', habilitada: true, justificativa: 'Liberação' },
+        depois: {
+          estado: 'ATIVA',
+          habilitada: true,
+          justificativa: 'Liberação',
+        },
       }),
     ]);
   });
@@ -704,19 +782,36 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
     const { headers } = await session();
     const empresa = (await create(headers)).json();
     const conta = await criarConta(empresa.id, 'ADMINISTRADOR');
-    const before = await database.eventoAuditoria.count();
+    const before = await database.eventoAuditoria.count({
+      where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+    });
     for (const url of [
       `/super-admin/empresas/${empresa.id}/bloquear`,
       `/super-admin/empresas/${empresa.id}/desbloquear`,
       `/super-admin/usuarios/${conta.id}/bloquear`,
       `/super-admin/usuarios/${conta.id}/desbloquear`,
     ]) {
-      const response = await app.inject({ method: 'POST', url, headers, payload: { justificativa: '  ' } });
+      const response = await app.inject({
+        method: 'POST',
+        url,
+        headers,
+        payload: { justificativa: '  ' },
+      });
       expect(response.statusCode).toBe(400);
     }
-    expect((await database.empresa.findUniqueOrThrow({ where: { id: empresa.id } })).status).toBe('ATIVA');
-    expect((await database.usuario.findUniqueOrThrow({ where: { id: conta.id } })).estado).toBe('ATIVA');
-    expect(await database.eventoAuditoria.count()).toBe(before);
+    expect(
+      (await database.empresa.findUniqueOrThrow({ where: { id: empresa.id } }))
+        .status,
+    ).toBe('ATIVA');
+    expect(
+      (await database.usuario.findUniqueOrThrow({ where: { id: conta.id } }))
+        .estado,
+    ).toBe('ATIVA');
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(before);
   });
 
   it.each(['ADMINISTRADOR', 'OPERACIONAL'] as const)(
@@ -733,13 +828,24 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
         `/super-admin/usuarios/${conta.id}/desbloquear`,
       ]) {
         const response = await app.inject({
-          method: 'POST', url, headers: naoAutorizado.headers,
+          method: 'POST',
+          url,
+          headers: naoAutorizado.headers,
           payload: { justificativa: 'Tentativa não autorizada' },
         });
         expect(response.statusCode).toBe(403);
       }
-      expect((await database.empresa.findUniqueOrThrow({ where: { id: empresa.id } })).status).toBe('ATIVA');
-      expect((await database.usuario.findUniqueOrThrow({ where: { id: conta.id } })).estado).toBe('ATIVA');
+      expect(
+        (
+          await database.empresa.findUniqueOrThrow({
+            where: { id: empresa.id },
+          })
+        ).status,
+      ).toBe('ATIVA');
+      expect(
+        (await database.usuario.findUniqueOrThrow({ where: { id: conta.id } }))
+          .estado,
+      ).toBe('ATIVA');
     },
   );
 
@@ -753,37 +859,58 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
       expect(anterior.response.statusCode).toBe(200);
       const client = await pool.connect();
       await client.query('BEGIN');
-      await client.query('SELECT id FROM public.usuarios WHERE id = $1 FOR UPDATE', [conta.id]);
-      const url = alvo === 'empresa'
-        ? `/super-admin/empresas/${empresa.id}/bloquear`
-        : `/super-admin/usuarios/${conta.id}/bloquear`;
-      const bloqueio = app.inject({ method: 'POST', url, headers, payload: { justificativa: 'Bloqueio concorrente' } });
+      await client.query(
+        'SELECT id FROM public.usuarios WHERE id = $1 FOR UPDATE',
+        [conta.id],
+      );
+      const url =
+        alvo === 'empresa'
+          ? `/super-admin/empresas/${empresa.id}/bloquear`
+          : `/super-admin/usuarios/${conta.id}/bloquear`;
+      const bloqueio = app.inject({
+        method: 'POST',
+        url,
+        headers,
+        payload: { justificativa: 'Bloqueio concorrente' },
+      });
       const novoLogin = login(conta.email);
       const validacao = validarSessao(anterior.token!);
       try {
-        await vi.waitFor(async () => {
-          const waiting = await runtimePool.query<{ n: number }>(
-            `SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
+        await vi.waitFor(
+          async () => {
+            const waiting = await runtimePool.query<{ n: number }>(
+              `SELECT count(DISTINCT pid)::int AS n FROM pg_stat_activity
              WHERE usename = 'korus_runtime' AND wait_event_type = 'Lock'
                AND (query LIKE '%korus_admin_alterar_%'
                  OR query LIKE '%korus_admin_contexto%'
                  OR query LIKE '%korus_auth_login%'
                  OR query LIKE '%korus_auth_validar%')`,
-          );
-          expect(waiting.rows[0].n).toBe(3);
-        }, { timeout: 5000, interval: 20 });
+            );
+            expect(waiting.rows[0].n).toBe(3);
+          },
+          { timeout: 5000, interval: 20 },
+        );
       } finally {
         await client.query('COMMIT');
         client.release();
       }
-      const [bloqueado, tentativaLogin, tentativaValidacao] = await Promise.all([bloqueio, novoLogin, validacao]);
+      const [bloqueado, tentativaLogin, tentativaValidacao] = await Promise.all(
+        [bloqueio, novoLogin, validacao],
+      );
       expect(bloqueado.statusCode).toBe(201);
       expect([200, 401]).toContain(tentativaLogin.response.statusCode);
       expect([200, 401]).toContain(tentativaValidacao.statusCode);
       expect((await validarSessao(anterior.token!)).statusCode).toBe(401);
-      if (tentativaLogin.token) expect((await validarSessao(tentativaLogin.token)).statusCode).toBe(401);
+      if (tentativaLogin.token)
+        expect((await validarSessao(tentativaLogin.token)).statusCode).toBe(
+          401,
+        );
       expect((await login(conta.email)).response.statusCode).toBe(401);
-      expect(await database.sessao.count({ where: { usuarioId: conta.id, revokedAt: null } })).toBe(0);
+      expect(
+        await database.sessao.count({
+          where: { usuarioId: conta.id, revokedAt: null },
+        }),
+      ).toBe(0);
     },
   );
 
@@ -952,7 +1079,11 @@ describe('APIs administrativas de empresas em PostgreSQL real', () => {
       );
     }
     expect(await database.empresa.count()).toBe(0);
-    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(0);
   });
 
   it('contexto administrativo não habilita leitura operacional nem persiste no pool', async () => {

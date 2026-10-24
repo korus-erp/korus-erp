@@ -27,6 +27,7 @@ const CAMPOS_PRODUTO = [
   'codigoBarras',
   'precoCusto',
   'precoVenda',
+  'controleEstoque',
 ];
 
 function objeto(
@@ -100,9 +101,20 @@ function valorMonetario(value: unknown, campo: string): string {
 
 function parseProduto(input: unknown, parcial: false): NovoProduto;
 function parseProduto(input: unknown, parcial: true): AlteracaoProduto;
-function parseProduto(input: unknown, parcial: boolean): AlteracaoProduto {
+function parseProduto(
+  input: unknown,
+  parcial: boolean,
+): AlteracaoProduto | NovoProduto {
   const body = objeto(input, CAMPOS_PRODUTO, parcial);
   const dados: AlteracaoProduto = {};
+  if (parcial && body.controleEstoque !== undefined)
+    throw new ApplicationError('VALIDATION', 'Modo de controle imutável.');
+  if (
+    !parcial &&
+    body.controleEstoque !== 'QUANTIDADE' &&
+    body.controleEstoque !== 'UNIDADES'
+  )
+    throw new ApplicationError('VALIDATION', 'Modo de controle obrigatório.');
 
   if (body.nome !== undefined) dados.nome = texto(body.nome, 'Nome');
   else if (!parcial)
@@ -158,6 +170,7 @@ function parseProduto(input: unknown, parcial: boolean): AlteracaoProduto {
       nome: dados.nome,
       categoriaId: dados.categoriaId,
       precoVenda: dados.precoVenda,
+      controleEstoque: body.controleEstoque as NovoProduto['controleEstoque'],
     };
   }
   return dados;
@@ -166,6 +179,7 @@ function parseProduto(input: unknown, parcial: boolean): AlteracaoProduto {
 function valorAuditavel(produto: Produto) {
   return {
     nome: produto.nome,
+    controleEstoque: produto.controleEstoque,
     categoriaId: produto.categoriaId,
     marca: produto.marca,
     modelo: produto.modelo,

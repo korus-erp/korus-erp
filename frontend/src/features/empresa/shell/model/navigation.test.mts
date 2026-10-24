@@ -6,6 +6,7 @@ test("expõe as rotas empresariais implementadas", () => {
   assert.deepEqual(empresaNavigationItems, [
     { label: "Dashboard", icon: "dashboard", href: "/app/dashboard" },
     { label: "Produtos", icon: "package", href: "/app/produtos" },
+    { label: "Locais de estoque", icon: "building", href: "/app/locais" },
   ]);
 
   const labels = empresaNavigationItems.map(({ label }) => label);

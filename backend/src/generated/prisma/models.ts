@@ -23,4 +23,8 @@ export type * from './models/EventoAuditoria.js';
 export type * from './models/UsuarioFilialHistorico.js';
 export type * from './models/SaldoEstoque.js';
 export type * from './models/MovimentoEstoque.js';
+export type * from './models/LocalEstoque.js';
+export type * from './models/ChaveEstoque.js';
+export type * from './models/SaldoLocal.js';
+export type * from './models/MovimentoLocal.js';
 export type * from './commonInputTypes.js';
