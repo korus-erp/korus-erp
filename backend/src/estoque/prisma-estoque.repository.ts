@@ -19,6 +19,7 @@ import {
   type SaldoEstoque,
 } from './estoque.repository.js';
 import type {
+  ComandoMovimento,
   EstoqueClassificacao,
   MovimentoEstoqueSentido,
   MovimentoEstoqueTipo,
@@ -34,6 +35,7 @@ type SaldoRow = {
 };
 
 type MovimentoRow = {
+  localId: string | null;
   id: string;
   empresaId: string;
   filialId: string;
@@ -85,6 +87,7 @@ function contratoSaldo(saldo: SaldoRow): SaldoEstoque {
 function contratoMovimento(movimento: MovimentoRow): MovimentoEstoque {
   return {
     id: movimento.id,
+    localId: movimento.localId,
     empresaId: movimento.empresaId,
     filialId: movimento.filialId,
     produtoId: movimento.produtoId,
@@ -111,12 +114,15 @@ function contratoMovimento(movimento: MovimentoRow): MovimentoEstoque {
 function movimentoPublico(
   movimento: MovimentoEstoque,
 ): MovimentoEstoquePublico {
-  const { chaveIdempotencia: _chave, hashConteudo: _hash, ...publico } =
-    movimento;
+  const {
+    chaveIdempotencia: _chave,
+    hashConteudo: _hash,
+    ...publico
+  } = movimento;
   return publico;
 }
 
-function chaveIdempotenciaDuplicada(error: unknown): boolean {
+export function chaveIdempotenciaDuplicada(error: unknown): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
   if (error.code === 'P2002') return true;
   const driver = error.meta?.driverAdapterError as
@@ -176,8 +182,10 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
   }
 
   async validarProduto(produtoId: string) {
-    const produtos = await this.tx.$queryRaw<Array<{ id: string }>>`
-      SELECT id
+    const produtos = await this.tx.$queryRaw<
+      Array<{ id: string; controle_estoque: string }>
+    >`
+      SELECT id, controle_estoque
       FROM public.produtos
       WHERE id = ${produtoId}::UUID
         AND empresa_id = ${this.empresaId}::UUID
@@ -187,6 +195,48 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     `;
     if (produtos.length === 0)
       throw new ApplicationError('NOT_FOUND', 'Produto não encontrado.');
+  }
+
+  async atualizarLocal(comando: ComandoMovimento) {
+    const [produto] = await this.tx.$queryRaw<
+      { controle: string }[]
+    >`SELECT controle_estoque AS controle FROM public.produtos
+      WHERE id = ${comando.produtoId}::uuid AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid`;
+    if (produto.controle !== 'QUANTIDADE')
+      throw new ApplicationError(
+        'CONFLICT',
+        'Produto exige integração de unidades e reconciliação.',
+      );
+    if (comando.localId === null) return;
+    await this.tx
+      .$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${this.empresaId}), hashtext(${'local:' + comando.localId}))) AS lock`;
+    const [local] = await this.tx.$queryRaw<
+      { ativo: boolean }[]
+    >`SELECT ativo FROM public.locais_estoque
+      WHERE id = ${comando.localId}::uuid AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid`;
+    if (!local)
+      throw new ApplicationError('NOT_FOUND', 'Local não encontrado.');
+    if (!local.ativo) throw new ApplicationError('CONFLICT', 'Local inativo.');
+    await this.tx
+      .$executeRaw`INSERT INTO public.saldos_locais (empresa_id, filial_id, produto_id, local_id, quantidade)
+      VALUES (${this.empresaId}::uuid, ${this.filialId}::uuid, ${comando.produtoId}::uuid, ${comando.localId}::uuid, 0)
+      ON CONFLICT (empresa_id, filial_id, produto_id, local_id) DO NOTHING`;
+    const [saldo] = await this.tx.$queryRaw<
+      { quantidade: number }[]
+    >`SELECT quantidade FROM public.saldos_locais
+      WHERE empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid AND produto_id = ${comando.produtoId}::uuid
+      AND local_id = ${comando.localId}::uuid FOR UPDATE`;
+    const quantidade =
+      saldo.quantidade +
+      (comando.sentido === 'AUMENTO'
+        ? comando.quantidade
+        : -comando.quantidade);
+    if (quantidade < 0 || quantidade > 2147483647)
+      throw new ApplicationError('CONFLICT', 'Saldo local insuficiente.');
+    await this.tx
+      .$executeRaw`UPDATE public.saldos_locais SET quantidade = ${quantidade}
+      WHERE empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid
+      AND produto_id = ${comando.produtoId}::uuid AND local_id = ${comando.localId}::uuid`;
   }
 
   async garantirSaldoParaAtualizacao(
@@ -265,12 +315,20 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
   }
 
   async registrarMovimento(dados: DadosMovimento) {
+    const [local] = await this.tx.$queryRaw<
+      { existe: boolean }[]
+    >`SELECT EXISTS (
+      SELECT 1 FROM public.movimentos_locais WHERE empresa_id = ${this.empresaId}::uuid
+      AND chave_idempotencia = ${dados.chaveIdempotencia}::uuid) AS existe`;
+    if (local.existe)
+      throw new ApplicationError('CONFLICT', 'Chave já utilizada.');
     try {
       const movimento = await this.tx.movimentoEstoque.create({
         data: {
           empresaId: this.empresaId,
           filialId: this.filialId,
           produtoId: dados.produtoId,
+          localId: dados.localId,
           classificacao: dados.classificacao,
           tipo: dados.tipo,
           sentido: dados.sentido,
@@ -368,9 +426,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     };
   }
 
-  async listarMovimentos(
-    busca: BuscaMovimentos,
-  ): Promise<PaginaMovimentos> {
+  async listarMovimentos(busca: BuscaMovimentos): Promise<PaginaMovimentos> {
     const where: Prisma.MovimentoEstoqueWhereInput = {
       empresaId: this.empresaId,
       filialId: this.filialId,

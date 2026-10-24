@@ -2,4 +2,5 @@ import type { ApplicationNavigationItem } from "@/components/application-shell/n
 
 export const empresaNavigationItems: readonly ApplicationNavigationItem[] = [
   { label: "Dashboard", icon: "dashboard", href: "/app/dashboard" },
+  { label: "Locais de estoque", icon: "building", href: "/app/locais" },
 ];

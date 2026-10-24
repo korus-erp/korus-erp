@@ -71,6 +71,8 @@ banco. IMEIs completos não são copiados para auditoria ou mensagens de erro.
 
 ## Composição com a Issue #55
 
+Adendo #62 (23/10/2026): produto deve declarar `controleEstoque: UNIDADES` para cadastrar unidades. Identidade não representa entrada nem participação automática no estoque atual. Produtos `QUANTIDADE` rejeitam o cadastro; o modo é explícito na criação e imutável nesta entrega. A #55 deve compor localização/quantidades e a reconciliação RC-01 antes de liberar movimentações de produtos individualizados.
+
 `UnidadesFisicasTransaction` é a porta do participante transacional.
 `UnidadesFisicasService.registrarNaTransacao(tx, context, input)` valida a
 entrada, valida/bloqueia o produto, registra unidade/identificadores e acrescenta

@@ -1,20 +1,21 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.4 — arquitetura do MVP aprovada
+**Versão:** 1.5 — revisão de locais físicos e reconciliação sobre a arquitetura 1.4
 **Data de confirmação:** 21/09/2026  
-**Data de revisão normativa:** 04/10/2026
+**Data de revisão normativa:** 23/10/2026
 **Adendo DC-01:** aprovado pela equipe em 23/10/2026, referente à Issue #53
+**Adendo DC-10:** decisões de locais físicos aceitas pela equipe e procedimento de reconciliação confirmado por Pedro em 23/10/2026, referentes às issues #62/#55.
 **Equipe:** LTD.2026.2-031  
-**Status:** arquitetura aprovada pela equipe; DC-01 complementada; demais pendências controladas
+**Status:** arquitetura aprovada pela equipe; DC-01 complementada; DC-10 incorporada conforme LF-01/RC-01; demais pendências controladas
 
-> Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementar ou modificar o repositório, nem encerra as pendências controladas. A versão 1.4 substitui a 1.3 como referência arquitetural, preservando o Documento 02 como fonte funcional.
+> Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementação nem encerra pendências não relacionadas. A revisão 1.5 complementa a 1.4 com DC-10, preservando o Documento 02 como fonte funcional e os IDs anteriores. O nome histórico do arquivo é mantido para preservar os links existentes; a versão normativa é a declarada neste cabeçalho.
 
 ## 1. Objetivo, fontes e precedência
 
 Definir componentes, limites dos módulos, segurança, persistência, consistência, implantação e critérios de verificação para o Korus, SaaS multi-tenant de gestão de lojas de celulares, acessórios e assistência técnica.
 
 - **Documento 01 — Visão e Escopo:** define o produto e o limite do MVP.
-- **Documento 02 — Catálogo de Requisitos, versão 1.1, com P-07 resolvida em 04/10/2026:** fonte normativa de RF, RN, RNF e CA. Suas pendências P-01 a P-10 permanecem sob acompanhamento, exceto P-07.
+- **Documento 02 — Catálogo de Requisitos, versão 1.2:** fonte normativa de RF, RN, RNF e CA, incluindo LF-01 (locais) e RC-01 (reconciliação). P-07, P-08 e P-11 estão resolvidas nos respectivos alcances documentados; demais pendências mantêm seus marcos.
 - **Documento 03:** define meios técnicos, sem alterar decisões funcionais. Documentos históricos de Super Admin não prevalecem sobre o Documento 02.
 - **`AGENTS.md` e estrutura real do repositório:** serão inspecionados antes da implementação, sem presumir seu conteúdo atual.
 
@@ -168,6 +169,47 @@ Luhn verifica somente a consistência do dígito verificador; não comprova aute
 
 Valores monetários usam decimal exato, sem ponto flutuante binário. A convenção aprovada é arredondamento decimal `HALF_UP` para duas casas nos pontos definidos pelo cálculo. Se o dia contratado de vencimento não existir no mês, usar o último dia do mês sem alterar permanentemente o dia de referência. **DC-02 permanece aberta:** a fórmula do primeiro ciclo proporcional, inclusão de datas, ordem de descontos e momento do arredondamento dependem de definição comercial antes de implementar esse cálculo. Não presumir fórmula por dias corridos como aprovada.
 
+### 8.3. DC-10 — locais físicos e reconciliação (#62/#55)
+
+Revisão de 23/10/2026 baseada nas decisões aceitas pela equipe na #62 e nas respostas de Pedro para reconciliação da #55. A fonte funcional é o Documento 02, adendos LF-01 e RC-01; o [ADR 0002](../adr/0002-locais-fisicos-e-saldos-por-local.md) registra a escolha de saldo por local em vez de mera indicação de localização. Estas garantias orientam implementação futura, sem afirmar que schema, migrações, contratos ou integrações já foram alterados.
+
+#### Identidade, persistência e consultas
+
+- Local tem identidade estável e vínculo imutável com empresa/filial; código canônico único na filial, inclusive para inativos, e imutável; somente descrição pode ser editada conforme LF-01, além das transições explícitas de ativação. Não criar hierarquia nem exclusão física.
+- Integridade referencial deve impedir que saldo, movimento ou unidade referenciem produto/local de outra empresa ou filial. Restrições de unicidade e não negatividade devem reforçar validações do backend no PostgreSQL; revisar índices dos vínculos e das consultas por empresa/filial/produto/local. O schema concreto e as migrações serão revisados na implementação, sem substituir Prisma/PostgreSQL/RLS.
+- Para estoque próprio na loja, a soma dos saldos por local deve coincidir com o saldo agregado da filial/produto; se ambos forem persistidos, atualizá-los atomicamente. Não adicionar estoque em terceiros ou custódia a essa soma nem usar local como classificação.
+- Unidade integrante do estoque próprio na loja tem exatamente um local atual; unidade registrada como não integrante desse estoque não recebe localização atual fictícia. Distinguir associação atual de referências históricas, preservando UUID, IMEIs e vínculos anteriores. O registro dessa participação não define estados comerciais de venda, OS ou trânsito.
+- Movimentos usam referências estáveis para locais; consultas resolvem a descrição atual, inclusive de locais inativos. Auditoria de edição preserva os valores anteriores/novos, sem reescrever movimentos. Movimentos legados sem local permanecem sem referência e são apresentados como “Local não registrado”.
+- Local físico de origem/destino não substitui os campos textuais já existentes nos contratos do motor. Os contratos da #62 devem distinguir essas informações e ser compartilhados com #55/#57.
+
+#### Transações e concorrência
+
+- Coordenar #62/#55 com os participantes transacionais já existentes do estoque e das unidades; receber a mesma transação/conexão autorizada, sem confirmações parciais ou transações independentes para unidades, saldos e auditoria.
+- Movimentação entre locais debita origem e credita destino na mesma operação lógica, preservando total, classificação e custo. Quando houver unidades, validar explicitamente sua identidade, quantidade e localização; não selecionar unidades por ordem de cadastro.
+- Expandir a ordem de bloqueios do motor de forma única para todos os comandos que disputem produto, locais, saldos e unidades. Preservar a precedência da chave idempotente e produto já usada pelo motor; ordenar recursos adicionais por identidade estável, inclusive em movimentos de sentidos opostos. A implementação deve demonstrar essa ordem e validar compatibilidade com os fluxos de inativação e reconciliação.
+- Inativação e novos movimentos precisam disputar a validação de estado/saldo de modo serializado: nunca confirmar saldo em local inativado nem inativar local com saldo. A validação somente na leitura inicial ou na interface não atende a garantia.
+- Chave de idempotência governa a operação composta, incluindo locais, unidades, correção e reconciliação. Incorporar os dados relevantes ao conteúdo normalizado; retorno de repetição reutiliza o resultado original sem novos movimentos, unidades, ajustes ou auditorias. Conteúdo incompatível para a mesma chave é rejeitado.
+- Conferência física ocorre fora de transação longa com bloqueios. Na confirmação, revalidar o estado que fundamentou a conferência sob controle de concorrência: mudança relevante exige revisão pelo administrador, sem sobrescrever silenciosamente operações posteriores. O mecanismo concreto de versão/comparação deve ser documentado no contrato da #55 e testado.
+
+#### Implantação e reconciliação
+
+- Complementação de 23/10/2026 confirmada por Pedro: persistir modo explícito e imutável de controle por produto (`QUANTIDADE`/`UNIDADES`), reforçado por CHECK e proteção de edição no PostgreSQL. Na migração, classificar como `UNIDADES` quando já houver unidade cadastrada e como `QUANTIDADE` nos demais casos, com auditoria técnica. Exigir escolha no cadastro HTTP; manter produtos `UNIDADES` impedidos de usar comandos somente por quantidade até a composição da #55, sem tratar a classificação inicial como reconciliação. Impedir cadastro de unidades pela API para produtos `QUANTIDADE`.
+
+- Migração versionada cria o local protegido “Não alocado” por filial e aloca somente quantidades existentes de estoque próprio na loja. A retomada não pode duplicar alocação; preservar totais e auditar a origem técnica real da mudança, sem atribuir a um usuário fictício ou gerar entrada de estoque.
+- Não deduzir associação de unidades a estoque/local com base em igualdade de contagem ou ordem de cadastro. Divergências impedem comandos ordinários do produto individualizado, mas não consultas ou o comando específico de reconciliação autorizado.
+- RC-01 exige confirmação do administrador na filial ativa selecionada, contagem física por local e identificação explícita de unidades encontradas/não encontradas. Novas unidades identificadas seguem DC-01 e não constituem, por si, entrada de estoque. Unidade não encontrada preserva identidade/IMEIs/histórico e passa a não integrar o estoque atual, sem local inventado ou reclassificação automática para terceiros.
+- Confirmação calcula somente a diferença de saldo entre o estado anterior validado e a contagem física; compõe ajustes justificados, realocações rastreáveis, cadastros/vínculos explícitos e auditoria na mesma transação. Se não houver diferença, não criar entrada ou ajuste fictício; ainda auditar a reconciliação e suas alterações reais. Contagem final zero não exige movimento de quantidade zero.
+- Liberar o produto apenas quando o resultado confirmado satisfizer a correspondência entre saldo e unidades por local e no total. Falha, conflito de identidade ou conferência desatualizada reverte tudo; não liberar parcialmente nem remover restrições por mera alteração de uma marca de bloqueio.
+
+#### Segurança e contrato de verificação
+
+- RLS com contexto na mesma transação/conexão e runtime sem bypass abrange locais, saldos, vínculos atuais, movimentos e registros de reconciliação que forem persistidos. Reforçar autorização por perfil e filial, inclusive em contagens e filtros; reconciliação não cria acesso privilegiado geral.
+- Auditoria registra alterações efetivas de cadastro/estado, alocação inicial, movimentação/correção e reconciliação; inclui ator real, data/hora, escopo, justificativa quando exigida, antes/depois e UUIDs envolvidos, sem IMEIs completos, tokens ou credenciais.
+- A #55 documenta os campos semânticos da conferência/confirmação: produto, contagens por local, unidades encontradas e não encontradas, unidades explicitamente novas, justificativa, base de concorrência e chave idempotente. Resposta identifica resultado, diferenças, movimentos vinculados e repetição, sem apresentar persistência parcial como sucesso. Não fixar rotas ou versionamento novos sem revisar os contratos adotados na implementação.
+- Prova mínima em PostgreSQL real com credencial runtime: todos os LF-01-CA01–CA10 e RC-01-CA01–CA06, incluindo rollback de auditoria, isolamento entre tenants/filiais, divergência de localização mesmo com totais iguais, inativação concorrente, movimentos em sentidos opostos, confirmação desatualizada e repetição da composição completa.
+
+Responsabilidades: #62 entrega cadastro/interface de locais, saldos por local, movimentos entre locais/correções, contratos e migração; #55 integra unidades e executa RC-01; #57 adapta os formulários e consultas gerais de estoque. A conclusão integrada depende das três, sem alterar responsáveis ou antecipar transferências entre filiais.
+
 ## 9. Auditoria e segregação de dados
 
 Eventos de auditoria incluem identificador, ator, data/hora, ação, entidade, resultado, contexto de empresa/filial quando aplicável e alterações relevantes com redação de segredos. Eventos não serão editáveis pelas APIs de negócio; correções geram novos eventos. Eventos de tentativas rejeitadas que não produzam alteração podem usar fluxo de segurança separado, sem registrar credenciais e sem alegar que foram persistidos em transação revertida.
@@ -218,6 +260,7 @@ A aprovação de cada módulo depende de seus requisitos e critérios de aceite 
 | 05 — White-label | RF-068–083 | §§ 8, 10 |
 | 06 — Produtos e categorias | RF-084–097 | §§ 7, 8 |
 | 07 — Estoque e transferências | RF-098–117 | §§ 5, 7, 8 |
+| Adendos LF-01/RC-01 — locais e reconciliação | LF-01-R01–R12; RC-01-R01–R07 | §§ 5, 7, 8.3, 9, 12; LF-01-CA01–CA10; RC-01-CA01–CA06 |
 | 08 — Vendas e caixa | RF-118–143 | §§ 7, 8, 12 |
 | 09 — Ordens de serviço | RF-144–165 | §§ 6–8, 10 |
 | 10 — Auditoria | RF-166–178 | §§ 7, 9, 12 |
@@ -238,6 +281,7 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-07 | Detalhamento de parâmetros de segurança delegado | Antes dos fluxos afetados; revisão obrigatória antes da produção (P-06) |
 | DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
 | DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Prova de integração Prisma + RLS antes da fundação de persistência |
+| DC-10 | Locais e saldos por local aceitos pela equipe; reconciliação confirmada por Pedro em 23/10/2026, conforme LF-01/RC-01 | Aplicar na #62/#55/#57; P-11 resolvida documentalmente, implementação e validação ainda necessárias |
 
 **Outras pendências do Documento 02:** P-03 (correspondência/deduplicação de produtos) antes de transferências; P-09 (rastreabilidade individual) e P-10 (revisão da redação reconstruída) nos marcos editoriais do catálogo. Nenhuma é declarada resolvida pela complementação da DC-01.
 
@@ -264,4 +308,6 @@ Não há decisão arquitetural adicional identificada como bloqueante **para apr
 
 **Deliberação complementar registrada em 23/10/2026:** a equipe aprovou as convenções da DC-01 aplicáveis à Issue #53 e resolveu a P-08 no alcance de identidade da unidade física e de representação, normalização, validação, opcionalidade, unicidade e confidencialidade do IMEI. As demais decisões e pendências conservam seus estados e marcos.
 
-**Situação nesta entrega:** versão 1.4 mantida como revisão normativa da arquitetura do MVP, com adendo controlado da DC-01 e demais pendências sob acompanhamento. A DC-04 está aprovada; decisões comerciais, jurídicas e especificações detalhadas não relacionadas deverão ser resolvidas antes dos respectivos marcos. A aprovação e a geração deste Markdown **não autorizam nem comprovam implementação**. O documento aprovado está versionado em `docs/arquitetura/03-arquitetura-tecnica-v1.4.md`.
+**Revisão 1.5 registrada em 23/10/2026:** incorpora DC-10 conforme as decisões aceitas pela equipe na #62 e a reconciliação confirmada por Pedro para a #55, com fonte funcional no Documento 02 versão 1.2, adendos LF-01/RC-01. Preserva as aprovações anteriores e não resolve pendências comerciais, jurídicas ou de módulos não relacionados. P-11 está resolvida no alcance documental de RC-01; implementação e validação permanecem necessárias.
+
+**Situação nesta entrega:** revisão normativa 1.5 no caminho histórico `docs/arquitetura/03-arquitetura-tecnica-v1.4.md`, preservado para compatibilidade dos links. A aprovação e a geração deste Markdown **não autorizam nem comprovam implementação**, migração executada ou integração validada.

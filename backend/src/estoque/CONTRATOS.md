@@ -28,6 +28,7 @@ Campos do comando:
 {
   "tipo": "ENTRADA",
   "produtoId": "uuid",
+  "localId": "uuid-do-local-fisico",
   "classificacao": "PROPRIO_LOJA",
   "quantidade": 2,
   "custoUnitario": "1500.00",
@@ -42,6 +43,7 @@ Regras de validação:
 - `tipo`: `ENTRADA`, `SAIDA` ou `AJUSTE`.
 - `classificacao`: `PROPRIO_LOJA` ou `PROPRIO_TERCEIRO`. Bem de cliente em
   custódia não pertence ao estoque e é rejeitado.
+- Adendo #62: `localId` é obrigatório para `PROPRIO_LOJA`, inclusive ajustes, e não se aplica a `PROPRIO_TERCEIRO`. É distinto dos textos `origem`/`destino`. O local deve pertencer à filial autorizada e estar ativo. Comandos por quantidade exigem produto `QUANTIDADE`; produtos `UNIDADES` aguardam composição segura da #55.
 - `quantidade`: inteiro positivo até `2147483647`.
 - `ENTRADA`: exige `origem`, aceita custo opcional e não aceita `destino`.
 - `SAIDA`: exige `destino`, não aceita `origem` nem custo.
@@ -57,6 +59,8 @@ Regras de validação:
   persistência; representações equivalentes com casing diferente têm a mesma
   identidade.
 - Campos desconhecidos são rejeitados.
+
+A #62 inclui `localId` no conteúdo idempotente, persiste a referência no movimento e altera saldo do local e saldo agregado na mesma transação. O registro técnico de chaves impede reutilização também entre movimentos gerais e entre locais. Histórico anterior continua com local nulo. Consulte [Locais](../locais/CONTRATOS.md) para cadastro, migração e movimentações entre locais.
 
 ## Idempotência
 
@@ -131,7 +135,7 @@ com saldo positivo nem a integração de unidades físicas; isso pertence à #55
 ## Fora do escopo
 
 Vendas, reservas, conclusão/cancelamento de venda, transferências entre
-filiais, trânsito, unidades físicas/IMEI, locais físicos (#62), estados de
+filiais, trânsito, integração de unidades físicas/IMEI (#55), estados de
 unidade, devoluções e relatórios/exportações. `operacaoVinculadaId` é apenas
 um UUID opcional reservado para operações futuras; não há FK nem validação de
 existência.

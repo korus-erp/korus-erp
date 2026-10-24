@@ -70,6 +70,7 @@ enum MovimentoEstoqueSentido {
 }
 
 model Empresa {
+  chavesEstoque     ChaveEstoque[]
   razaoSocial       String             @map("razao_social")
   nomeFantasia      String             @map("nome_fantasia")
   cnpj              String             @unique @db.Char(14)
@@ -90,6 +91,7 @@ model Empresa {
 }
 
 model Filial {
+  locaisEstoque     LocalEstoque[]
   id                String                   @id @default(uuid()) @db.Uuid
   empresaId         String                   @map("empresa_id") @db.Uuid
   nome              String
@@ -128,6 +130,9 @@ model Categoria {
 }
 
 model Produto {
+  saldosLocais      SaldoLocal[]
+  movimentosLocais  MovimentoLocal[]
+  controleEstoque   String             @map("controle_estoque")
   id                String             @id @default(uuid()) @db.Uuid
   empresaId         String             @map("empresa_id") @db.Uuid
   filialId          String             @map("filial_id") @db.Uuid
@@ -151,7 +156,7 @@ model Produto {
   categoria         Categoria          @relation(fields: [categoriaId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
   saldosEstoque     SaldoEstoque[]
   movimentosEstoque MovimentoEstoque[]
-  unidadesFisicas UnidadeFisica[]
+  unidadesFisicas   UnidadeFisica[]
 
   @@unique([id, empresaId, filialId])
   @@index([empresaId, filialId, excluidoEm, nome, id])
@@ -160,14 +165,14 @@ model Produto {
 }
 
 model UnidadeFisica {
-  id        String   @id @default(uuid()) @db.Uuid
-  empresaId String   @map("empresa_id") @db.Uuid
-  filialId  String   @map("filial_id") @db.Uuid
-  produtoId String   @map("produto_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  empresa   Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  filial    Filial   @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict, map: "unidades_fisicas_filial_fkey")
-  produto   Produto  @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "unidades_fisicas_produto_fkey")
+  id              String              @id @default(uuid()) @db.Uuid
+  empresaId       String              @map("empresa_id") @db.Uuid
+  filialId        String              @map("filial_id") @db.Uuid
+  produtoId       String              @map("produto_id") @db.Uuid
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  empresa         Empresa             @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial          Filial              @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict, map: "unidades_fisicas_filial_fkey")
+  produto         Produto             @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "unidades_fisicas_produto_fkey")
   identificadores IdentificadorImei[]
 
   @@unique([id, empresaId, filialId])
@@ -178,11 +183,11 @@ model UnidadeFisica {
 }
 
 model IdentificadorImei {
-  imei      String   @id
-  unidadeId String   @map("unidade_id") @db.Uuid
-  empresaId String   @map("empresa_id") @db.Uuid
-  filialId  String   @map("filial_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  imei      String        @id
+  unidadeId String        @map("unidade_id") @db.Uuid
+  empresaId String        @map("empresa_id") @db.Uuid
+  filialId  String        @map("filial_id") @db.Uuid
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   unidade   UnidadeFisica @relation(fields: [unidadeId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "identificadores_imei_unidade_fkey")
 
   @@index([unidadeId, empresaId, filialId])
@@ -191,6 +196,7 @@ model IdentificadorImei {
 }
 
 model Usuario {
+  movimentosLocais     MovimentoLocal[]
   id                   String                   @id @default(uuid()) @db.Uuid
   email                String                   @unique
   nome                 String
@@ -334,6 +340,8 @@ model SaldoEstoque {
 }
 
 model MovimentoEstoque {
+  localId             String?                 @map("local_id") @db.Uuid
+  local               LocalEstoque?           @relation(fields: [localId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "movimentos_estoque_local_fkey")
   id                  String                  @id @default(uuid()) @db.Uuid
   empresaId           String                  @map("empresa_id") @db.Uuid
   filialId            String                  @map("filial_id") @db.Uuid
@@ -362,5 +370,86 @@ model MovimentoEstoque {
   @@unique([empresaId, chaveIdempotencia])
   @@index([empresaId, filialId, ocorridoEm, id])
   @@index([empresaId, filialId, produtoId, ocorridoEm, id])
+  @@index([empresaId, filialId, localId, ocorridoEm, id], map: "movimentos_estoque_local_idx")
   @@map("movimentos_estoque")
+}
+
+// FKs compostas, RLS e CHECKs são definidos na migration 20261024020000.
+// Estes modelos expõem os registros; comandos usam participantes SQL parametrizados.
+model LocalEstoque {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresaId         String             @map("empresa_id") @db.Uuid
+  filialId          String             @map("filial_id") @db.Uuid
+  codigo            String
+  descricao         String
+  ativo             Boolean            @default(true)
+  protegido         Boolean            @default(false)
+  filial            Filial             @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: NoAction, map: "locais_filial_fkey")
+  saldos            SaldoLocal[]
+  movimentosOrigem  MovimentoLocal[]   @relation("OrigemLocal")
+  movimentosDestino MovimentoLocal[]   @relation("DestinoLocal")
+  movimentosEstoque MovimentoEstoque[]
+
+  @@unique([id, empresaId, filialId])
+  @@unique([empresaId, filialId, codigo])
+  @@map("locais_estoque")
+}
+
+model ChaveEstoque {
+  empresaId String  @map("empresa_id") @db.Uuid
+  chave     String  @db.Uuid
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@id([empresaId, chave])
+  @@map("chaves_estoque")
+}
+
+model SaldoLocal {
+  empresaId  String       @map("empresa_id") @db.Uuid
+  filialId   String       @map("filial_id") @db.Uuid
+  produtoId  String       @map("produto_id") @db.Uuid
+  localId    String       @map("local_id") @db.Uuid
+  quantidade Int
+  produto    Produto      @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "saldo_local_produto_fkey")
+  local      LocalEstoque @relation(fields: [localId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "saldo_local_local_fkey")
+
+  @@id([empresaId, filialId, produtoId, localId])
+  @@index([empresaId, filialId, localId, produtoId], map: "saldos_locais_local_idx")
+  @@map("saldos_locais")
+}
+
+model MovimentoLocal {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresaId           String           @map("empresa_id") @db.Uuid
+  filialId            String           @map("filial_id") @db.Uuid
+  produtoId           String           @map("produto_id") @db.Uuid
+  origemLocalId       String           @map("origem_local_id") @db.Uuid
+  destinoLocalId      String           @map("destino_local_id") @db.Uuid
+  quantidade          Int
+  movimentoOriginalId String?          @map("movimento_original_id") @db.Uuid
+  justificativa       String?
+  observacao          String?
+  chaveIdempotencia   String           @map("chave_idempotencia") @db.Uuid
+  hashConteudo        String           @map("hash_conteudo") @db.Char(64)
+  atorUsuarioId       String           @map("ator_usuario_id") @db.Uuid
+  ocorridoEm          DateTime         @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  origemAnterior      Int              @map("origem_anterior")
+  origemPosterior     Int              @map("origem_posterior")
+  destinoAnterior     Int              @map("destino_anterior")
+  destinoPosterior    Int              @map("destino_posterior")
+  produto             Produto          @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "movimento_local_produto_fkey")
+  origem              LocalEstoque     @relation("OrigemLocal", fields: [origemLocalId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "movimento_local_origem_fkey")
+  destino             LocalEstoque     @relation("DestinoLocal", fields: [destinoLocalId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "movimento_local_destino_fkey")
+  atorUsuario         Usuario          @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  original            MovimentoLocal?  @relation("CorrecaoLocal", fields: [movimentoOriginalId, empresaId, filialId, produtoId], references: [id, empresaId, filialId, produtoId], onDelete: Restrict, onUpdate: NoAction, map: "movimento_local_original_fkey")
+  correcoes           MovimentoLocal[] @relation("CorrecaoLocal")
+
+  @@unique([empresaId, chaveIdempotencia])
+  @@unique([id, empresaId, filialId, produtoId])
+  @@index([empresaId, filialId, origemLocalId, ocorridoEm, id], map: "movimentos_locais_origem_idx")
+  @@index([empresaId, filialId, destinoLocalId, ocorridoEm, id], map: "movimentos_locais_destino_idx")
+  @@index([empresaId, filialId, produtoId, ocorridoEm, id], map: "movimentos_locais_produto_idx")
+  @@index([movimentoOriginalId, empresaId, filialId, produtoId], map: "movimentos_locais_original_idx")
+  @@index([atorUsuarioId], map: "movimentos_locais_ator_idx")
+  @@map("movimentos_locais")
 }

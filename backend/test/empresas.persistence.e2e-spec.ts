@@ -44,7 +44,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   beforeEach(async () => {
-    await migrationClient.$executeRaw`TRUNCATE TABLE "convites_administrador", "convite_limites", "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "identificadores_imei", "unidades_fisicas", "movimentos_estoque", "saldos_estoque", "produtos", "filiais", "categorias", "empresas"`;
+    await migrationClient.$executeRaw`TRUNCATE TABLE "chaves_estoque", "movimentos_locais", "saldos_locais", "locais_estoque", "convites_administrador", "convite_limites", "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "identificadores_imei", "unidades_fisicas", "movimentos_estoque", "saldos_estoque", "produtos", "filiais", "categorias", "empresas"`;
   });
 
   afterAll(async () => {
@@ -84,7 +84,7 @@ describe('persistência de empresas e filiais', () => {
     await expect(migrationClient.usuario.count()).resolves.toBe(0);
     await expect(
       migrationClient.eventoAuditoria.findFirstOrThrow({
-        where: { empresaId: empresa.id },
+        where: { empresaId: empresa.id, entidade: 'EMPRESA' },
         select: {
           atorTipo: true,
           atorUsuarioId: true,
@@ -182,7 +182,11 @@ describe('persistência de empresas e filiais', () => {
       ).rejects.toThrow();
       await expect(migrationClient.empresa.count()).resolves.toBe(1);
       await expect(migrationClient.filial.count()).resolves.toBe(1);
-      await expect(migrationClient.eventoAuditoria.count()).resolves.toBe(1);
+      await expect(
+        migrationClient.eventoAuditoria.count({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ).resolves.toBe(1);
     },
   );
 
@@ -403,7 +407,9 @@ describe('persistência de empresas e filiais', () => {
       migrationClient.filial.delete({
         where: { id: criada.primeiraFilial.id },
       }),
-    ).rejects.toThrow(/empresa deve possuir ao menos uma filial ativa/);
+    ).rejects.toThrow(
+      /empresa deve possuir ao menos uma filial ativa|Foreign key constraint violated/,
+    );
 
     await expect(
       migrationClient.filial.count({
@@ -437,7 +443,9 @@ describe('persistência de empresas e filiais', () => {
         where: { id: empresaA.primeiraFilial.id },
         data: { empresaId: empresaB.empresa.id },
       }),
-    ).rejects.toThrow(/empresa deve possuir ao menos uma filial ativa/);
+    ).rejects.toThrow(
+      /empresa deve possuir ao menos uma filial ativa|Foreign key constraint violated/,
+    );
 
     await expect(
       migrationClient.filial.findUniqueOrThrow({

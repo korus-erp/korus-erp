@@ -60,7 +60,7 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -165,6 +165,7 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
         filialId: t.filiais[filial].id,
         categoriaId: t.categoria.id,
         nome: 'Aparelho',
+        controleEstoque: 'UNIDADES',
         precoVenda: '100.00',
       },
     });
@@ -221,7 +222,9 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
       limite: 1,
       itens: [expect.any(Object)],
     });
-    const eventos = await database.eventoAuditoria.findMany();
+    const eventos = await database.eventoAuditoria.findMany({
+      where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+    });
     expect(eventos).toHaveLength(3);
     expect(
       eventos.find((evento) => evento.entidadeId === unidade.id),
@@ -268,7 +271,11 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
       ).toBe(400);
     expect(await database.unidadeFisica.count()).toBe(0);
     expect(await database.identificadorImei.count()).toBe(0);
-    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(0);
   });
 
   it('rejeita colisões globais entre tenants com o mesmo erro neutro e rollback integral', async () => {
@@ -311,7 +318,11 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
     expect(erros[0]).toEqual(erros[1]);
     expect(await database.unidadeFisica.count()).toBe(1);
     expect(await database.identificadorImei.count()).toBe(1);
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(1);
   });
 
   it('serializa colisão concorrente de IMEI entre tenants e confirma somente uma unidade', async () => {
@@ -342,7 +353,11 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
     ]);
     expect(await database.unidadeFisica.count()).toBe(1);
     expect(await database.identificadorImei.count()).toBe(1);
-    expect(await database.eventoAuditoria.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(1);
   });
 
   it('autoriza por perfil, tenant e filial; não revela unidades em consultas manipuladas', async () => {
@@ -480,7 +495,11 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
       expect(resposta.body).not.toContain('falha privada');
       expect(await database.unidadeFisica.count()).toBe(0);
       expect(await database.identificadorImei.count()).toBe(0);
-      expect(await database.eventoAuditoria.count()).toBe(0);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ).toBe(0);
     } finally {
       await pool.query(
         'DROP TRIGGER test_unidade_audit_failure ON public.eventos_auditoria',
@@ -528,7 +547,11 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
     ).rejects.toThrow('falha do chamador');
     expect(await database.unidadeFisica.count()).toBe(0);
     expect(await database.identificadorImei.count()).toBe(0);
-    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(0);
   });
 
   it('reforça Luhn, unicidade global e vínculos compostos no PostgreSQL', async () => {

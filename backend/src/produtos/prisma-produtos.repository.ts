@@ -20,6 +20,7 @@ function contrato(produto: {
   filialId: string;
   categoriaId: string;
   nome: string;
+  controleEstoque: string;
   marca: string | null;
   modelo: string | null;
   cor: string | null;
@@ -36,6 +37,7 @@ function contrato(produto: {
 }): Produto {
   return {
     ...produto,
+    controleEstoque: produto.controleEstoque as 'QUANTIDADE' | 'UNIDADES',
     precoCusto: produto.precoCusto?.toFixed(2) ?? null,
     precoVenda: produto.precoVenda.toFixed(2),
   };
@@ -69,6 +71,7 @@ class PrismaProdutosTransaction implements ProdutosTransaction {
         filialId: this.filialId,
         categoriaId: dados.categoriaId,
         nome: dados.nome,
+        controleEstoque: dados.controleEstoque,
         marca: dados.marca ?? null,
         modelo: dados.modelo ?? null,
         cor: dados.cor ?? null,

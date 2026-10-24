@@ -54,7 +54,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -170,6 +170,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       payload: {
         nome: 'Telefone X',
         categoriaId: a.categoria.id,
+        controleEstoque: 'QUANTIDADE',
         precoVenda: '1200.5',
         precoCusto: '1000.00',
         marca: 'Marca',
@@ -188,6 +189,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       empresaId: a.empresa.id,
       filialId: a.filiais[0].id,
       categoriaId: a.categoria.id,
+      controleEstoque: 'QUANTIDADE',
       precoVenda: '1200.50',
       precoCusto: '1000.00',
       condicao: 'NOVO',
@@ -200,12 +202,14 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       payload: {
         nome: 'Telefone X',
         categoriaId: a.categoria.id,
+        controleEstoque: 'QUANTIDADE',
         precoVenda: '1300.00',
       },
     });
     expect(segundo.statusCode).toBe(201);
     expect(segundo.json()).toMatchObject({
       filialId: a.filiais[1].id,
+      controleEstoque: 'QUANTIDADE',
       precoVenda: '1300.00',
       precoCusto: null,
     });
@@ -217,6 +221,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       payload: {
         nome: 'Cabo USB',
         categoriaId: a.categoria.id,
+        controleEstoque: 'QUANTIDADE',
         precoVenda: '19.99',
       },
     });
@@ -280,6 +285,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
           payload: {
             nome: 'Manipulado',
             categoriaId: b.categoria.id,
+            controleEstoque: 'QUANTIDADE',
             precoVenda: '1.00',
           },
         })
@@ -293,6 +299,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       payload: {
         nome: 'Categoria indevida',
         categoriaId: b.categoria.id,
+        controleEstoque: 'QUANTIDADE',
         precoVenda: '1.00',
       },
     });
@@ -311,6 +318,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       payload: {
         nome: 'Telefone 100%',
         categoriaId: a.categoria.id,
+        controleEstoque: 'QUANTIDADE',
         precoVenda: '899.90',
         precoCusto: '700.00',
         marca: 'Marca',
@@ -344,6 +352,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
     });
     expect(edited.statusCode).toBe(200);
     expect(edited.json()).toMatchObject({
+      controleEstoque: 'QUANTIDADE',
       precoVenda: '999999999.99',
       precoCusto: null,
       garantia: '6 meses',
@@ -410,6 +419,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
     const valido = {
       nome: 'Produto',
       categoriaId: a.categoria.id,
+      controleEstoque: 'QUANTIDADE',
       precoVenda: '10.00',
     };
     const invalidos = [
@@ -460,7 +470,11 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       ).statusCode,
     ).toBe(400);
     expect(await database.produto.count()).toBe(0);
-    expect(await database.eventoAuditoria.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+      }),
+    ).toBe(0);
   });
 
   it('reverte produto e auditoria juntos quando o commit de auditoria falha', async () => {
@@ -474,6 +488,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       payload: {
         nome: 'Produto original',
         categoriaId: a.categoria.id,
+        controleEstoque: 'QUANTIDADE',
         precoVenda: '10.00',
       },
     });
@@ -493,6 +508,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
         payload: {
           nome: 'Produto revertido',
           categoriaId: a.categoria.id,
+          controleEstoque: 'QUANTIDADE',
           precoVenda: '20.00',
         },
       });
@@ -516,7 +532,11 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       expect(persisted?.precoVenda.toFixed(2)).toBe('10.00');
       expect(persisted?.excluidoEm).toBeNull();
       expect(await database.produto.count()).toBe(1);
-      expect(await database.eventoAuditoria.count()).toBe(1);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: { not: 'LOCAL_ESTOQUE' } },
+        }),
+      ).toBe(1);
     } finally {
       await pool.query(
         'DROP TRIGGER test_produto_audit_failure ON public.eventos_auditoria',
@@ -535,6 +555,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
         filialId: a.filiais[0].id,
         categoriaId: a.categoria.id,
         nome: 'Privado',
+        controleEstoque: 'QUANTIDADE',
         precoVenda: '10.00',
       },
     });
@@ -544,6 +565,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
         filialId: b.filiais[0].id,
         categoriaId: b.categoria.id,
         nome: 'Outro tenant',
+        controleEstoque: 'QUANTIDADE',
         precoVenda: '20.00',
       },
     });
@@ -554,8 +576,8 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
     await expect(
       runtime.query(
         `INSERT INTO public.produtos
-          (id, empresa_id, filial_id, categoria_id, nome, preco_venda, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, now())`,
+          (id, empresa_id, filial_id, categoria_id, nome, preco_venda, controle_estoque, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'QUANTIDADE', now())`,
         [
           randomUUID(),
           a.empresa.id,
@@ -576,8 +598,8 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       contexto(admin.user, a.filiais[0].id, (client) =>
         client.query(
           `INSERT INTO public.produtos
-            (id, empresa_id, filial_id, categoria_id, nome, preco_venda, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, now())`,
+            (id, empresa_id, filial_id, categoria_id, nome, preco_venda, controle_estoque, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, 'QUANTIDADE', now())`,
           [
             randomUUID(),
             b.empresa.id,
