@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { verificarSenha } from '../identidades/domain/senha.js';
-import { AuthRepository } from './auth.repository.js';
+import {
+  AuthRepository,
+  type IdentidadeAutenticada,
+} from './auth.repository.js';
 
 // Same scrypt work for an unknown identity; this is not an account credential.
 const HASH_AUSENTE = `scrypt$${'0'.repeat(32)}$${'0'.repeat(128)}`;
@@ -15,6 +18,14 @@ export const hashToken = (token: string): string =>
 @Injectable()
 export class AuthService {
   constructor(private readonly repository: AuthRepository) {}
+
+  async consultarSessao(identity: IdentidadeAutenticada) {
+    if (identity.perfil === 'SUPER_ADMIN') return identity;
+    const apresentacao = await this.persistir(() =>
+      this.repository.apresentacaoEmpresa(identity),
+    );
+    return { ...identity, ...apresentacao };
+  }
 
   async login(email: string, senha: string) {
     const credencial = await this.persistir(() =>

@@ -1,6 +1,14 @@
 import { isUuid } from "../../model/identifiers.ts";
 
 export type ProdutoCondicao = "NOVO" | "SEMINOVO";
+export type ControleEstoque = "QUANTIDADE" | "UNIDADES";
+export type ProdutoExcluido = { id: string; excluidoEm: string };
+
+export function isProdutoExcluido(value: unknown): value is ProdutoExcluido {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "string" && isUuid(item.id) && validDate(item.excluidoEm);
+}
 
 export type Produto = {
   readonly id: string;
@@ -8,6 +16,7 @@ export type Produto = {
   readonly filialId: string;
   readonly categoriaId: string;
   readonly nome: string;
+  readonly controleEstoque: ControleEstoque;
   readonly marca: string | null;
   readonly modelo: string | null;
   readonly cor: string | null;
@@ -59,6 +68,7 @@ export function isProduto(value: unknown): value is Produto {
     typeof produto.filialId === "string" && isUuid(produto.filialId) &&
     typeof produto.categoriaId === "string" && isUuid(produto.categoriaId) &&
     typeof produto.nome === "string" && !!produto.nome.trim() &&
+    (produto.controleEstoque === "QUANTIDADE" || produto.controleEstoque === "UNIDADES") &&
     nullableText(produto.marca) && nullableText(produto.modelo) &&
     nullableText(produto.cor) && nullableText(produto.armazenamento) &&
     (produto.condicao === null || produto.condicao === "NOVO" ||

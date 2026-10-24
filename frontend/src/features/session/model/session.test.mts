@@ -59,3 +59,13 @@ test("rejeita identidades incompletas e perfis desconhecidos", () => {
   assert.equal(isIdentidadeAutenticada({ ...identity, usuarioId: null }), false);
   assert.equal(isIdentidadeAutenticada({ ...identity, perfil: "OPERACIONAL", empresaId: "e" }), false);
 });
+
+test("valida dados de apresentação da sessão sem aceitar nomes ou opções malformados", () => {
+  const tenant = { usuarioId: "admin", perfil: "ADMINISTRADOR", empresaId: "e", filialId: null,
+    empresaNomeFantasia: "Loja", filiaisAtivas: [{ id: "f", nome: "Centro" }] };
+  assert.equal(isIdentidadeAutenticada(tenant), true);
+  assert.equal(isIdentidadeAutenticada({ ...tenant, empresaNomeFantasia: 42 }), false);
+  assert.equal(isIdentidadeAutenticada({ ...tenant, empresaNomeFantasia: " " }), false);
+  assert.equal(isIdentidadeAutenticada({ ...tenant, filiaisAtivas: [{ id: "f", nome: null }] }), false);
+  assert.equal(isIdentidadeAutenticada({ ...tenant, filiaisAtivas: [tenant.filiaisAtivas[0], tenant.filiaisAtivas[0]] }), false);
+});

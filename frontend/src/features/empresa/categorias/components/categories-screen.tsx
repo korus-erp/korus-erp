@@ -245,9 +245,8 @@ export function CategoriesScreen({
 
   return (
     <section className="space-y-6" aria-labelledby="categories-title">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header>
         <div>
-          <p className="text-sm font-semibold text-success">Catálogo</p>
           <h1
             className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]"
             id="categories-title"
@@ -259,7 +258,9 @@ export function CategoriesScreen({
             nos produtos de suas filiais.
           </p>
         </div>
+      </header>
         {canManage && (
+          <div>
           <Button
             aria-describedby={!mutationEnabled ? "category-context-help" : undefined}
             disabled={!mutationEnabled}
@@ -268,8 +269,8 @@ export function CategoriesScreen({
             <Plus aria-hidden="true" className="h-4 w-4" />
             Nova categoria
           </Button>
+          </div>
         )}
-      </header>
 
       {canManage && !mutationEnabled && (
         <p

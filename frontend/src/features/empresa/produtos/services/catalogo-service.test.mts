@@ -36,7 +36,7 @@ import { CatalogoRequestError } from "./catalogo-service.ts";
 
 test("registra unidade real pelo contrato, classifica colisão sem expor a resposta e recusa escopo alheio", async () => {
   const produtoId = "44444444-4444-4444-8444-444444444444";
-  const unidade = { id: "55555555-5555-4555-8555-555555555555", empresaId, filialId, produtoId, imeis: ["000000000000000"], createdAt: timestamp };
+  const unidade = { id: "55555555-5555-4555-8555-555555555555", empresaId, filialId, produtoId, imeis: ["000000000000000"], conferida: false, classificacaoAtual: null, localAtualId: null, createdAt: timestamp };
   let sent: RequestInit | undefined;
   const created = await registrarUnidade(empresaId, filialId, { produtoId, imeis: unidade.imeis }, async (_url, init) => {
     sent = init;

@@ -1,4 +1,4 @@
-import { isProduto, type Produto } from "../model/produto.ts";
+import { isProduto, isProdutoExcluido, type Produto, type ProdutoExcluido } from "../model/produto.ts";
 import { normalizeProdutoInput, type ProdutoInput } from "../model/produto-input.ts";
 import { isUnidadeFisica, isUnidadesPage, normalizeUnidadeInput, type UnidadeFisica, type UnidadeInput, type UnidadesPage } from "../model/unidade-fisica.ts";
 import { isUuid } from "../../model/identifiers.ts";
@@ -8,7 +8,7 @@ function path(empresaId: string, filialId: string, recurso: string, id?: string)
   if (![empresaId, filialId, ...(id ? [id] : [])].every(isUuid)) throw new CatalogoRequestError("invalid");
   return `/api/empresa/empresas/${encodeURIComponent(empresaId)}/filiais/${encodeURIComponent(filialId)}/${recurso}${id ? `/${encodeURIComponent(id)}` : ""}`;
 }
-async function requestJson(url: string, method: "GET" | "POST" | "PATCH", body: unknown, request: typeof fetch, signal?: AbortSignal): Promise<unknown> {
+async function requestJson(url: string, method: "GET" | "POST" | "PATCH" | "DELETE", body: unknown, request: typeof fetch, signal?: AbortSignal): Promise<unknown> {
   let response: Response;
   try {
     response = await request(url, {
@@ -28,7 +28,7 @@ function scoped(item: { empresaId: string; filialId: string }, empresaId: string
 }
 
 export async function salvarProduto(empresaId: string, filialId: string, produtoId: string | null, input: ProdutoInput, request: typeof fetch = fetch): Promise<Produto> {
-  const body = normalizeProdutoInput(input);
+  const body = normalizeProdutoInput(input, !!produtoId);
   if (!body) throw new CatalogoRequestError("invalid");
   const result = await requestJson(path(empresaId, filialId, "produtos", produtoId ?? undefined), produtoId ? "PATCH" : "POST", body, request);
   if (!isProduto(result) || !scoped(result, empresaId, filialId) || (produtoId && result.id.toLowerCase() !== produtoId.toLowerCase())) throw new CatalogoRequestError("unavailable");
@@ -39,6 +39,11 @@ export async function registrarUnidade(empresaId: string, filialId: string, inpu
   if (!body) throw new CatalogoRequestError("invalid");
   const result = await requestJson(path(empresaId, filialId, "unidades-fisicas"), "POST", body, request);
   if (!isUnidadeFisica(result) || !scoped(result, empresaId, filialId) || result.produtoId.toLowerCase() !== input.produtoId.toLowerCase()) throw new CatalogoRequestError("unavailable");
+  return result;
+}
+export async function excluirProduto(empresaId: string, filialId: string, produtoId: string, request: typeof fetch = fetch): Promise<ProdutoExcluido> {
+  const result = await requestJson(path(empresaId, filialId, "produtos", produtoId), "DELETE", undefined, request);
+  if (!isProdutoExcluido(result) || result.id.toLowerCase() !== produtoId.toLowerCase()) throw new CatalogoRequestError("unavailable");
   return result;
 }
 export async function listarUnidades(empresaId: string, filialId: string, produtoId: string, pagina: number, signal?: AbortSignal, request: typeof fetch = fetch): Promise<UnidadesPage> {

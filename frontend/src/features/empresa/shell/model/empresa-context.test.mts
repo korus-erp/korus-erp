@@ -61,3 +61,14 @@ test("rejeita identidade do Super Admin no contexto empresarial", () => {
     /não pertence ao ambiente da empresa/,
   );
 });
+
+test("apresentação usa nome fantasia e acompanha a filial autorizada selecionada na navbar", () => {
+  const identity = { ...administrador, empresaNomeFantasia: "Celulares Centro", filiaisAtivas: [
+    { id: "filial-a", nome: "Centro" }, { id: "filial-b", nome: "Norte" },
+  ] };
+  assert.equal(criarContextoEmpresa(identity, "filial-a").empresaNomeFantasia, "Celulares Centro");
+  assert.deepEqual(criarContextoEmpresa(identity, "filial-b").filial, { status: "selecionada", filialId: "filial-b", nome: "Norte" });
+  assert.deepEqual(criarContextoEmpresa(identity, "").filial, { status: "nao-selecionada", filialId: null });
+  assert.deepEqual(criarContextoEmpresa(identity, "filial-alheia").filial, { status: "nao-selecionada", filialId: null });
+  assert.equal(criarContextoEmpresa({ ...operacional, filiaisAtivas: [{ id: "filial-1", nome: "Vinculada" }] }, "filial-b").filial.filialId, "filial-1");
+});

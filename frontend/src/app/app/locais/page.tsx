@@ -11,5 +11,5 @@ export default async function LocaisPage({ searchParams }: { searchParams: Promi
     if (typeof query[key] === "string") inicial[key] = query[key];
   }
   return <RouteAccess ambiente="empresa">{session.status === "authenticated" && session.identity.perfil !== "SUPER_ADMIN" &&
-    <LocaisScreen administrador={session.identity.perfil === "ADMINISTRADOR"} filialVinculada={session.identity.filialId} inicial={inicial} />}</RouteAccess>;
+    <LocaisScreen key={session.identity.filialId ?? inicial.filialId ?? ""} administrador={session.identity.perfil === "ADMINISTRADOR"} filialVinculada={session.identity.filialId} inicial={inicial} />}</RouteAccess>;
 }

@@ -21,8 +21,8 @@ test("mantém os shells atrás dos limites autenticados de cada ambiente", async
   assert.doesNotMatch(superAdminLayout, /SuperAdminShell/);
   assert.match(adminLayout, /RouteAccess ambiente="super-admin"/);
   assert.match(adminTemplate, /shell=\{SuperAdminShell\}/);
-  assert.match(appLayout, /RouteAccess ambiente="empresa"/);
-  assert.match(appTemplate, /shell=\{EmpresaShell\}/);
+  assert.match(appLayout, /RouteAccess ambiente="empresa" shell=\{EmpresaShell\}/);
+  assert.doesNotMatch(appTemplate, /shell=\{EmpresaShell\}/);
   assert.match(adminDashboardPage, /RouteAccess ambiente="super-admin"/);
   assert.match(adminDashboardPage, /DashboardScreen/);
   assert.match(empresaDashboardPage, /RouteAccess ambiente="empresa"/);

@@ -10,7 +10,10 @@ import {
 import { PrismaBootstrapSuperAdminRepository } from '../src/bootstrap-super-admin/infrastructure/prisma-bootstrap-super-admin.repository.js';
 import { AuthService } from '../src/auth/auth.service.js';
 import { PrismaAuthRepository } from '../src/auth/prisma-auth.repository.js';
-import { PrismaGlobalTransactionExecutor } from '../src/database/prisma-transaction-executors.js';
+import {
+  PrismaGlobalTransactionExecutor,
+  PrismaTenantTransactionExecutor,
+} from '../src/database/prisma-transaction-executors.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import { cadastroEmpresaParaTeste } from './empresa-cadastro.fixture.js';
 
@@ -154,7 +157,10 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
     try {
       await runtime.onModuleInit();
       const auth = new AuthService(
-        new PrismaAuthRepository(new PrismaGlobalTransactionExecutor(runtime)),
+        new PrismaAuthRepository(
+          new PrismaGlobalTransactionExecutor(runtime),
+          new PrismaTenantTransactionExecutor(runtime),
+        ),
       );
       const login = await auth.login(input.email, input.senha);
 

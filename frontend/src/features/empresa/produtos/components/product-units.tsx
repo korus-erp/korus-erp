@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Produto } from "../model/produto";
-import { normalizeUnidadeInput, type UnidadesPage } from "../model/unidade-fisica";
+import { normalizeUnidadeInput, situacaoUnidade, type UnidadesPage } from "../model/unidade-fisica";
 import { catalogoMutationMessage, listarUnidades, registrarUnidade } from "../services/catalogo-actions-service";
 import { CatalogoRequestError } from "../services/catalogo-service";
 
@@ -64,17 +64,18 @@ export function ProductUnits({ empresaId, filialId, produto, onClose }: {
   }
   function changePage(next: number) { setView({ status: "loading" }); setPagina(next); }
   return <Dialog open onOpenChange={(open) => { if (!open && !guard.current) onClose(); }}>
-    <DialogContent className="sm:max-w-3xl">
+    <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-3xl">
       <DialogHeader><DialogTitle>Unidades de {produto.nome}</DialogTitle>
-        <DialogDescription>Consulte e registre unidades físicas na filial selecionada. Cada registro corresponde a uma unidade, com nenhum, um ou vários IMEIs.</DialogDescription></DialogHeader>
+        <DialogDescription>Consulte e registre identidades de unidades na filial selecionada, com nenhum, um ou vários IMEIs. Cadastrar uma identidade não representa entrada no estoque; a situação depende da conferência e das movimentações confirmadas.</DialogDescription></DialogHeader>
       <DialogBody className="space-y-5">
         {view.status === "loading" && <LoadingState message="Carregando unidades…" />}
         {view.status === "error" && <ErrorState title="Não foi possível consultar as unidades" description={view.message} onRetry={() => { setView({ status: "loading" }); setReload((n) => n + 1); }} />}
         {view.status === "success" && (view.page.total === 0 ? <EmptyState title="Nenhuma unidade registrada" description="Registre uma unidade usando o formulário abaixo." /> : <>
-          <Table><TableCaption className="sr-only">Unidades físicas do produto</TableCaption><TableHeader><TableRow><TableHead>Unidade</TableHead><TableHead>IMEIs</TableHead><TableHead>Cadastro</TableHead></TableRow></TableHeader>
+          <Table><TableCaption className="sr-only">Unidades físicas do produto</TableCaption><TableHeader><TableRow><TableHead>Unidade</TableHead><TableHead>IMEIs</TableHead><TableHead>Situação</TableHead><TableHead>Cadastro</TableHead></TableRow></TableHeader>
             <TableBody>{view.page.itens.map((item) => <TableRow key={item.id}>
               <TableCell className="break-all font-mono text-xs">{item.id}</TableCell>
               <TableCell>{item.imeis.length ? <ul>{item.imeis.map((imei) => <li key={imei} className="font-mono">{imei}</li>)}</ul> : "Não informados"}</TableCell>
+              <TableCell>{situacaoUnidade(item)}{item.localAtualId && <p className="break-all text-xs text-muted">Local: {item.localAtualId}</p>}</TableCell>
               <TableCell>{new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(new Date(item.createdAt))}</TableCell>
             </TableRow>)}</TableBody></Table>
           <nav className="flex items-center justify-between gap-2" aria-label="Paginação de unidades">
