@@ -80,6 +80,8 @@ export function FilialContextControl({
     const params = new URLSearchParams(searchParams.toString());
     params.delete("filialId");
     params.delete("pagina");
+    params.delete("produtoId");
+    params.delete("localId");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname);
   }, [
@@ -97,6 +99,8 @@ export function FilialContextControl({
     if (filialId) params.set("filialId", filialId);
     else params.delete("filialId");
     params.delete("pagina");
+    params.delete("produtoId");
+    params.delete("localId");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname);
   }

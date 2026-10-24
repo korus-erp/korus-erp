@@ -64,6 +64,55 @@ test("administrador valida a filial real antes de trocar o contexto na URL", asy
   expect(request).toHaveBeenCalledTimes(2);
 });
 
+test.each([
+  { destino: "33333333-3333-4333-8333-333333333333", descricao: "outra filial" },
+  { destino: "", descricao: "Todas as filiais" },
+])("limpa filtros de produto e local ao selecionar $descricao", async ({ destino }) => {
+  const outraFilialId = "33333333-3333-4333-8333-333333333333";
+  navigation.pathname = "/app/locais";
+  navigation.searchParams = new URLSearchParams(
+    `filialId=${filialId}&busca=deposito&ativo=true&pagina=3&produtoId=44444444-4444-4444-8444-444444444444&localId=55555555-5555-4555-8555-555555555555`,
+  );
+  const request = vi.fn<typeof fetch>(async () => Response.json({
+    scope: "FILIAL", access: "READ_WRITE", usuarioId: "usuario-1",
+    perfil: "ADMINISTRADOR", empresaId, filialId: outraFilialId,
+    state: { usuario: "ATIVA", empresa: "ATIVA", filial: "ATIVA" },
+  }));
+  vi.stubGlobal("fetch", request);
+  const user = userEvent.setup();
+  render(<FilialContextControl identity={{
+    usuarioId: "usuario-1", perfil: "ADMINISTRADOR", empresaId, filialId: null,
+    filiaisAtivas: [{ id: filialId, nome: "Matriz" }, { id: outraFilialId, nome: "Norte" }],
+  }} />);
+
+  await user.selectOptions(screen.getByRole("combobox", { name: "Contexto de filial" }), destino);
+
+  await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith(
+    destino
+      ? `/app/locais?filialId=${outraFilialId}&busca=deposito&ativo=true`
+      : "/app/locais?busca=deposito&ativo=true",
+  ));
+  expect(request).toHaveBeenCalledTimes(destino ? 1 : 0);
+});
+
+test("limpa filtros vinculados ao remover uma filial indisponível da URL", async () => {
+  navigation.pathname = "/app/locais";
+  navigation.searchParams = new URLSearchParams(
+    `filialId=${filialId}&busca=deposito&ativo=true&pagina=3&produtoId=44444444-4444-4444-8444-444444444444&localId=55555555-5555-4555-8555-555555555555`,
+  );
+  const request = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", request);
+  render(<FilialContextControl identity={{
+    usuarioId: "usuario-1", perfil: "ADMINISTRADOR", empresaId, filialId: null,
+    filiaisAtivas: [],
+  }} />);
+
+  await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith(
+    "/app/locais?busca=deposito&ativo=true",
+  ));
+  expect(request).not.toHaveBeenCalled();
+});
+
 test("operacional vê a filial vinculada sem controle de alternância", () => {
   const request = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", request);
