@@ -16,6 +16,8 @@ export default defineConfig({
       "src/components/ui/*.interaction.test.tsx",
       "src/features/empresa/locais/**/*.interaction.test.tsx",
       "src/features/empresa/locais/**/*.test.ts",
+      "src/features/empresa/estoque/**/*.interaction.test.tsx",
+      "src/features/empresa/estoque/**/*.test.ts",
     ],
     testTimeout: 15000,
   },

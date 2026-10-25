@@ -245,7 +245,7 @@ export function LocaisScreen({ administrador, filialVinculada, inicial = {} }: {
             <TableCell className="whitespace-nowrap">{new Date(m.ocorridoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</TableCell>
             <TableCell className="font-medium">{m.produto}</TableCell><TableCell>{m.origem}</TableCell><TableCell>{m.destino}</TableCell>
             <TableCell className="text-right tabular-nums">{m.quantidade}</TableCell><TableCell>{m.responsavel}</TableCell><TableCell className="font-mono text-xs">{m.movimentoOriginalId ?? "—"}</TableCell>
-            <TableCell className="text-right"><Button size="sm" variant="secondary" disabled={blocked} onClick={() => corrigir(m)}>Corrigir movimento {m.id.slice(0, 8)}</Button></TableCell>
+            <TableCell className="text-right"><Button size="sm" variant="secondary" disabled={blocked} onClick={() => corrigir(m)}>Corrigir movimentação</Button></TableCell>
           </TableRow>)}</TableBody>
         </Table></div>
         <Paginacao pagina={historicoPagina} total={historico.total} change={setHistoricoPagina} disabled={blocked} />

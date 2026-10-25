@@ -69,6 +69,7 @@ function escrita(
 
 function parseBuscaSaldos(input: unknown): BuscaSaldos {
   const query = objeto(input, [
+    'localId',
     'produtoId',
     'classificacao',
     'pagina',
@@ -78,6 +79,10 @@ function parseBuscaSaldos(input: unknown): BuscaSaldos {
     pagina: inteiro(query.pagina, 1, 100000),
     limite: inteiro(query.limite, 20, 100),
   };
+  if (query.localId !== undefined) {
+    idValido(query.localId as string, 'Local');
+    busca.localId = (query.localId as string).toLowerCase();
+  }
   if (query.produtoId !== undefined) {
     if (typeof query.produtoId !== 'string')
       throw new ApplicationError('VALIDATION', 'Produto inválido.');
@@ -91,6 +96,7 @@ function parseBuscaSaldos(input: unknown): BuscaSaldos {
 
 function parseBuscaMovimentos(input: unknown): BuscaMovimentos {
   const query = objeto(input, [
+    'localId',
     'produtoId',
     'tipo',
     'classificacao',
@@ -101,6 +107,10 @@ function parseBuscaMovimentos(input: unknown): BuscaMovimentos {
     pagina: inteiro(query.pagina, 1, 100000),
     limite: inteiro(query.limite, 20, 100),
   };
+  if (query.localId !== undefined) {
+    idValido(query.localId as string, 'Local');
+    busca.localId = (query.localId as string).toLowerCase();
+  }
   if (query.produtoId !== undefined) {
     if (typeof query.produtoId !== 'string')
       throw new ApplicationError('VALIDATION', 'Produto inválido.');
@@ -118,6 +128,7 @@ function publico(movimento: MovimentoEstoque): MovimentoEstoquePublico {
     id: movimento.id,
     unidadesIds: movimento.unidadesIds ?? [],
     localId: movimento.localId ?? null,
+    local: movimento.local ?? null,
     empresaId: movimento.empresaId,
     filialId: movimento.filialId,
     produtoId: movimento.produtoId,

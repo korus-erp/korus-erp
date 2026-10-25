@@ -47,4 +47,6 @@ Testes: regras de fronteira em `src/locais/local.spec.ts`; integração em `test
 
 ## Integração #55
 
+O campo `responsavel` no histórico entre locais contém o nome atual do autor, inclusive administradores sem filial vinculada. A migration `20261025010000_nome_responsavel_movimento_local` adiciona uma projeção restrita ao movimento da empresa e filial autorizadas, sem ampliar SELECT em usuários. Quando o autor não está mais na empresa, retorna “Responsável indisponível”. UUIDs continuam nos identificadores de rastreabilidade, sem substituir o nome de apresentação.
+
 Movimentos e correções de produtos UNIDADES passam a exigir unidadesIds explícitos e composição coerente após RC-01. A quantidade corresponde à seleção, que deve estar no local de origem. Histórico retorna unidadesIds. Consulte [Integração e reconciliação](../estoque/RECONCILIACAO.md).

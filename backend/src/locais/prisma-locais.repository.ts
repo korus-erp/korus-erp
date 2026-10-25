@@ -147,10 +147,11 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
         }
       >
     >`
-      SELECT ${this.movimentoSelect()}, o.descricao AS origem, d.descricao AS destino, p.nome AS produto, coalesce(u.nome, m.ator_usuario_id::text) AS responsavel
+      SELECT ${this.movimentoSelect()}, o.descricao AS origem, d.descricao AS destino, p.nome AS produto,
+        coalesce(public.korus_local_movimento_responsavel(m.id), 'Responsável indisponível') AS responsavel
       FROM public.movimentos_locais m JOIN public.locais_estoque o ON o.id = m.origem_local_id
       JOIN public.locais_estoque d ON d.id = m.destino_local_id JOIN public.produtos p ON p.id = m.produto_id
-      LEFT JOIN public.usuarios u ON u.id = m.ator_usuario_id WHERE ${where}
+      WHERE ${where}
       ORDER BY m.ocorrido_em DESC, m.id DESC LIMIT ${busca.limite} OFFSET ${(busca.pagina - 1) * busca.limite}`;
     const [total] = await this.tx.$queryRaw<
       { total: number }[]
