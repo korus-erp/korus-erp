@@ -8,7 +8,11 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from '@nestjs/common';
+import { RouteConfig } from '@nestjs/platform-fastify';
+import type { FastifyReply } from 'fastify';
+import { ImportacaoProdutosService } from './importacao-produtos.service.js';
 import { RequireFilialAccess } from '../authorization/authorization.decorators.js';
 import type {
   AuthorizationRequest,
@@ -19,7 +23,47 @@ import { ProdutosService } from './produtos.service.js';
 @Controller('empresas/:empresaId/filiais/:filialId/produtos')
 @RequireFilialAccess()
 export class ProdutosController {
-  constructor(private readonly produtos: ProdutosService) {}
+  constructor(
+    private readonly produtos: ProdutosService,
+    private readonly importacao: ImportacaoProdutosService,
+  ) {}
+
+  @Get('exportar')
+  async exportar(
+    @Req() req: AuthorizationRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const csv = await this.importacao.exportar(
+      req.authorizationContext as TenantAuthorizationContext,
+    );
+    reply
+      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header(
+        'Content-Disposition',
+        'attachment; filename="catalogo-produtos.csv"',
+      )
+      .header('Cache-Control', 'no-store');
+    return csv;
+  }
+
+  @Post('importacao/previa')
+  @RouteConfig({ bodyLimit: 6_100_000 })
+  previa(@Req() req: AuthorizationRequest, @Body() body: unknown) {
+    return this.importacao.processar(
+      req.authorizationContext as TenantAuthorizationContext,
+      body,
+    );
+  }
+
+  @Post('importacao/confirmar')
+  @RouteConfig({ bodyLimit: 6_100_000 })
+  confirmar(@Req() req: AuthorizationRequest, @Body() body: unknown) {
+    return this.importacao.processar(
+      req.authorizationContext as TenantAuthorizationContext,
+      body,
+      true,
+    );
+  }
 
   @Get()
   listar(@Req() req: AuthorizationRequest, @Query() query: unknown) {

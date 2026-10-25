@@ -9,6 +9,7 @@
  */
 export type * from './models/Empresa.js';
 export type * from './models/Filial.js';
+export type * from './models/ImportacaoProdutos.js';
 export type * from './models/Categoria.js';
 export type * from './models/Produto.js';
 export type * from './models/UnidadeFisica.js';

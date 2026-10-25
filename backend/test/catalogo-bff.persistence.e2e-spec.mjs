@@ -16,6 +16,8 @@ import { relayEstoque } from '../../frontend/src/features/empresa/estoque/servic
 import { estoqueRequest } from '../../frontend/src/features/empresa/estoque/services/estoque-http.ts';
 import { relayCatalogoItem } from '../../frontend/src/features/empresa/produtos/services/catalogo-actions-relay.ts';
 import { relayProdutos } from '../../frontend/src/features/empresa/produtos/services/catalogo-relay.ts';
+import { relayImportacao } from '../../frontend/src/features/empresa/produtos/services/importacao-relay.ts';
+import { importarCsv } from '../../frontend/src/features/empresa/produtos/services/importacao-service.ts';
 import {
   relayCriarCategoria,
   relayEditarCategoria,
@@ -71,7 +73,7 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     });
     database = new PrismaClient({ adapter: new PrismaPg(pool) });
     // Mesmo isolamento das demais suítes: o runner exige banco descartável.
-    await database.$executeRaw`TRUNCATE TABLE public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(DatabaseConfig)
@@ -168,6 +170,8 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
       const filial = parts[6];
       const recurso = parts[7];
       const id = parts[8];
+      if (recurso === 'produtos' && (id === 'importacao' || id === 'exportar'))
+        return relayImportacao(request, backendUrl, empresa, filial, id === 'exportar' ? 'exportar' : parts[9]);
       if (recurso === 'categorias') {
         if (request.method === 'POST')
           return relayCriarCategoria(request, backendUrl, empresa, filial);
@@ -192,6 +196,27 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     condicao: '',
     pagina: 1,
     limite: 20,
+  });
+  it('CSV real atravessa serviço frontend, BFF, autorização, auditoria e RLS', async () => {
+    const request = await session('ADMINISTRADOR');
+    const comando = { modo: 'LIVRE', csv: 'Descrição;Grupo;Venda;Controle\nProduto CSV BFF;Categoria CSV BFF;21,50;QUANTIDADE', mapa: { nome: 'Descrição', categoria: 'Grupo', precoVenda: 'Venda', controleEstoque: 'Controle' } };
+    const previa = await importarCsv(empresaId, filialId, comando, false, request);
+    expect(previa.estado).toBe('PREVIA');
+    expect(previa.linhas[0].valores.precoVenda).toBe('21.50');
+    const resultado = await importarCsv(empresaId, filialId, { ...comando, revisao: previa.revisao }, true, request);
+    expect(resultado).toMatchObject({ estado: 'IMPORTADA', criados: 1, atualizados: 0 });
+    expect((await importarCsv(empresaId, filialId, comando, false, request)).estado).toBe('JA_IMPORTADA');
+    const exportacao = await request(`/api/empresa/empresas/${empresaId}/filiais/${filialId}/produtos/exportar`, { method: 'GET' });
+    expect(exportacao.status).toBe(200);
+    expect(exportacao.headers.get('content-type')).toContain('text/csv');
+    const csv = await exportacao.text();
+    expect(csv).toContain('Produto CSV BFF');
+    const atualizar = { modo: 'DEFINIDO', csv: csv.replace('21.50', '22.00') };
+    const previewUpdate = await importarCsv(empresaId, filialId, atualizar, false, request);
+    expect(previewUpdate.estado).toBe('PREVIA');
+    expect((await importarCsv(empresaId, filialId, { ...atualizar, revisao: previewUpdate.revisao }, true, request)).estado).toBe('IMPORTADA');
+    const alheio = await request(`/api/empresa/empresas/${outraEmpresaId}/filiais/${outraFilialId}/produtos/importacao/previa`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(comando) });
+    expect(alheio.status).toBe(403);
   });
   it('administrador cadastra/edita categoria e produto, troca filial sem novo login e exclui logicamente', async () => {
     const request = await session('ADMINISTRADOR');

@@ -67,11 +67,11 @@ test("preserva filial recebida e orienta pelo contexto do cabeçalho", () => {
   assert.match(html, /Norte/);
   assert.doesNotMatch(html, /filial-2|empresa-2/);
   assert.match(html, /Use o seletor no cabeçalho/);
-  for (const label of ["Filiais", "Usuários", "Estoque", "Vendas", "Ordem de Serviço"]) {
+  for (const label of ["Filiais", "Usuários", "Vendas", "Ordem de Serviço"]) {
     assert.ok(html.includes(label));
   }
-  assert.equal((html.match(/>Indisponível</g) ?? []).length, 5);
-  assert.doesNotMatch(html, /Categorias/);
+  assert.equal((html.match(/>Indisponível</g) ?? []).length, 4);
+  assert.doesNotMatch(html, /Categorias|Estoque/);
   assert.doesNotMatch(html, /<a\b|<select\b/);
 });
 

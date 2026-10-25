@@ -29,6 +29,9 @@ import {
 import type { PerfilEmpresa } from "../../shell/model/empresa-context";
 import type { Categoria } from "../../categorias/model/categoria";
 import { ProductEditor } from "./product-editor";
+import { ProductBulkImport } from "./product-bulk-import";
+import { exportarCatalogo } from "../services/importacao-service";
+import { catalogoMutationMessage } from "../services/catalogo-actions-service";
 import { ProductUnits } from "./product-units";
 import { ProductDelete } from "./product-delete";
 import type { Produto } from "../model/produto";
@@ -90,6 +93,10 @@ export function ProductsScreen({
   perfil: PerfilEmpresa;
 }) {
   const router = useRouter();
+  const [importando, setImportando] = useState(false);
+  const [exportando, setExportando] = useState(false);
+  const [erroExportacao, setErroExportacao] = useState<string | null>(null);
+  const exportGuard = useRef(false);
   const [query, setQuery] = useState(initialQuery);
   const [search, setSearch] = useState(initialQuery.busca);
   const [categoriaId, setCategoriaId] = useState(initialQuery.categoriaId);
@@ -114,6 +121,7 @@ export function ProductsScreen({
   useEffect(() => {
     const onPopState = () => {
       setEditor(null);
+      setImportando(false);
       setUnits(null);
       setDeleting(null);
       setSuccess(null);
@@ -259,16 +267,59 @@ export function ProductsScreen({
         products.status === "success" &&
         !forbidden && (
           <div className="space-y-2">
-            <Button
-              disabled={!categoryItems.length}
-              onClick={() => {
-                setSuccess(null);
-                setEditor({ produto: null });
-              }}
-            >
-              <Plus aria-hidden="true" className="h-4 w-4" />
-              Novo produto
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={!categoryItems.length}
+                onClick={() => {
+                  setSuccess(null);
+                  setEditor({ produto: null });
+                }}
+              >
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                Novo produto
+              </Button>
+              <Button
+                id="bulk-import-button"
+                variant="secondary"
+                onClick={() => {
+                  setSuccess(null);
+                  setImportando(true);
+                }}
+              >
+                Cadastrar em lote
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={exportando}
+                aria-busy={exportando}
+                onClick={async () => {
+                  if (exportGuard.current) return;
+                  exportGuard.current = true;
+                  setExportando(true);
+                  setErroExportacao(null);
+                  try {
+                    await exportarCatalogo(empresaId, query.filialId!);
+                  } catch (error) {
+                    if (
+                      error instanceof CatalogoRequestError &&
+                      error.kind === "unauthenticated"
+                    )
+                      router.replace("/login");
+                    else setErroExportacao(catalogoMutationMessage(error));
+                  } finally {
+                    exportGuard.current = false;
+                    setExportando(false);
+                  }
+                }}
+              >
+                {exportando ? "Exportando…" : "Exportar catálogo CSV"}
+              </Button>
+            </div>
+            {erroExportacao && (
+              <p role="alert" className="text-sm text-danger">
+                {erroExportacao}
+              </p>
+            )}
             {!categoryItems.length && (
               <p className="text-sm text-muted">
                 O administrador precisa cadastrar uma categoria antes do
@@ -529,6 +580,19 @@ export function ProductsScreen({
           onSaved={(produto) => {
             setEditor(null);
             setSuccess(`Produto “${produto.nome}” salvo com sucesso.`);
+            setRetry((n) => n + 1);
+          }}
+        />
+      )}
+      {importando && query.filialId && (
+        <ProductBulkImport
+          key={query.filialId}
+          empresaId={empresaId}
+          filialId={query.filialId}
+          onClose={() => setImportando(false)}
+          onImported={(message) => {
+            setImportando(false);
+            setSuccess(message);
             setRetry((n) => n + 1);
           }}
         />

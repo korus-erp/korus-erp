@@ -1,6 +1,7 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.2
+**Versão:** 1.3 — adendo CSV da Issue #59
+**Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026; preserva os demais requisitos e pendências.
 **Data:** 18/09/2026  
 **Adendo de decisão:** complementação da DC-01 e resolução da P-08 aprovadas pela equipe em 23/10/2026
 **Revisão 1.2:** locais físicos de estoque — LF-01, aprovado pela equipe em 23/10/2026; reconciliação — RC-01, confirmada por Pedro na mesma data; preserva a versão 1.1 e seus IDs como base histórica.
@@ -9,6 +10,54 @@
 **Aprovação da revisão:** decisões LF-01 aceitas pela equipe, conforme confirmação explícita de Pedro no levantamento da issue #62; procedimento RC-01 confirmado por Pedro para a #55.
 
 > **Nota de fidelidade:** os textos individuais dos Domínios 01–09 foram redigidos a partir das decisões consolidadas na conversa, não transcritos literalmente de um catálogo anterior. Os Domínios 10–11 e o adendo transversal seguem as decisões finais. Esta redação não cria novas decisões de negócio. Onde há convenção não decidida, a pendência está explicitada no final.
+
+## Adendo CSV-01 — importação em lote (#59)
+
+Decisões confirmadas por Pedro na solicitação de implementação em 25/10/2026.
+Complementam o Domínio 06; não alteram a matriz de permissões nem o estoque.
+
+- **CSV-01-R01 — Experiência:** a tela de produtos oferece **Cadastrar em lote**,
+  com modal de duas abas: **Modelo definido**, com download do CSV padronizado,
+  e **Modelo livre**, com equivalência entre cabeçalhos e campos do cadastro.
+- **CSV-01-R02 — Arquivo:** UTF-8 com BOM opcional, delimitador vírgula ou ponto
+  e vírgula, até 500 registros de dados e 1.000.000 bytes. Aspas escapadas e campos
+  multilinha são aceitos. Arquivo vazio, cabeçalhos vazios/repetidos, quantidade
+  divergente de colunas e formato inválido rejeitam o arquivo com motivo.
+- **CSV-01-R03 — Identificação:** coluna `id` opcional: preenchida atualiza o
+  produto não excluído da filial autorizada; vazia cria. IDs repetidos, inválidos
+  ou indisponíveis rejeitam. Nome e código de barras não são chaves de atualização;
+  linhas sem ID são cadastros independentes. A exportação do catálogo da filial
+  fornece os IDs ao cliente. Filtros da listagem não limitam essa exportação.
+- **CSV-01-R04 — Campos:** modelo contém os campos atuais do cadastro, categoria
+  por nome e ID. No livre, colunas não associadas são ignoradas e cada coluna só
+  pode ser associada uma vez. Novos produtos exigem nome, categoria, venda e
+  controle de estoque. Preços aceitam ponto/vírgula decimal sem milhar, com os
+  limites vigentes. O controle de estoque continua imutável na atualização.
+  Célula vazia ou coluna ausente preserva informações existentes.
+- **CSV-01-R05 — Categorias:** nome completo com trim, sem distinção de caixa.
+  Ambiguidade rejeita. Categoria inexistente é criada pelo administrador;
+  operacional pode importar somente com categorias existentes.
+- **CSV-01-R06 — Confirmação:** prévia apresenta ação e campos preenchidos por
+  linha, além das categorias a criar. Confirmação explícita revalida o estado.
+  Alteração concorrente desde a prévia exige nova prévia. Qualquer erro rejeita
+  integralmente o arquivo, com linha e motivo, sem gravar produtos ou categorias.
+- **CSV-01-R07 — Repetição:** o mesmo arquivo/mapeamento já concluído é reconhecido
+  por empresa/filial e não duplica cadastros, inclusive sob concorrência. Correção
+  do arquivo gera outra importação e exige nova prévia.
+- **CSV-01-R08 — Limites de escopo:** não importa unidades físicas, IMEIs, saldos
+  ou movimentações. Cadastro não implica entrada de estoque. Mantém autorização,
+  RLS, auditoria e tratamento neutro de identificadores alheios.
+- **CSV-01-CA01:** administrador importa criação e atualização juntas, com novas
+  categorias e células vazias preservadas, após revisar os valores.
+- **CSV-01-CA02:** erro de uma linha, categoria ambígua ou ID alheio rejeita o
+  conjunto; falha de auditoria reverte produtos, categorias e recibo.
+- **CSV-01-CA03:** reenvios concorrentes não duplicam registros; operacional usa
+  categorias existentes; bloqueios de empresa/filial/perfil são revalidados.
+- **CSV-01-CA04:** CSV malicioso não executa HTML/fórmulas em prévia ou exportação.
+
+Contrato: [CSV de produtos](../../backend/src/produtos/CONTRATOS.md). Este adendo
+registra a autorização desta tarefa, sem declarar nova aprovação geral pela
+equipe ou encerrar pendências de outros módulos.
 
 ## 1. Objetivo, alcance e precedência
 

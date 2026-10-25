@@ -1,6 +1,10 @@
 const JSON_BODY_LIMIT_BYTES = 65_536;
 
-export async function readJsonBody(request: Request, timeoutMs: number): Promise<unknown | null> {
+export async function readJsonBody(
+  request: Request,
+  timeoutMs: number,
+  limitBytes = JSON_BODY_LIMIT_BYTES,
+): Promise<unknown | null> {
   if (!request.body) return null;
   let reader: ReadableStreamDefaultReader<Uint8Array>;
   try {
@@ -30,7 +34,7 @@ export async function readJsonBody(request: Request, timeoutMs: number): Promise
       }
       emptyChunks = 0;
       size += next.value.byteLength;
-      if (size > JSON_BODY_LIMIT_BYTES) return null;
+      if (size > limitBytes) return null;
       chunks.push(next.value);
     }
     const bytes = new Uint8Array(size);

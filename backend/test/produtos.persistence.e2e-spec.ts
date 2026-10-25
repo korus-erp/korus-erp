@@ -54,7 +54,7 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -151,6 +151,131 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
       client.release();
     }
   }
+
+  it('importa cadastro e atualização com categoria nova, preserva vazios e não movimenta estoque', async () => {
+    const a = await tenant();
+    const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const base = url(a.empresa.id, a.filiais[0].id);
+    const produto = await database.produto.create({ data: { empresaId: a.empresa.id, filialId: a.filiais[0].id, categoriaId: a.categoria.id, nome: 'Original', marca: 'Preservada', controleEstoque: 'QUANTIDADE', precoVenda: '10' } });
+    const payload = { modo: 'DEFINIDO', csv: `id;nome;categoria;precoVenda;controleEstoque;marca\n${produto.id};Atualizado;;12,50;;\n;Novo;Capas;20;UNIDADES;` };
+    const previa = await app.inject({ method: 'POST', url: base + '/importacao/previa', headers: admin.headers, payload });
+    expect(previa.statusCode).toBe(201);
+    expect(previa.json()).toMatchObject({ estado: 'PREVIA', novasCategorias: ['Capas'] });
+    expect(await database.produto.count()).toBe(1);
+    expect(await database.categoria.count({ where: { nome: 'Capas' } })).toBe(0);
+    const confirmacao = { ...payload, revisao: previa.json().revisao };
+    const responses = await Promise.all([1, 2].map(() => app.inject({ method: 'POST', url: base + '/importacao/confirmar', headers: admin.headers, payload: confirmacao })));
+    expect(responses.map((r) => r.json().estado).sort((a: string, b: string) => a.localeCompare(b))).toEqual(['IMPORTADA', 'JA_IMPORTADA']);
+    expect(await database.produto.count()).toBe(2);
+    expect(await database.produto.findUnique({ where: { id: produto.id } })).toMatchObject({ nome: 'Atualizado', marca: 'Preservada' });
+    expect(await database.categoria.count({ where: { nome: 'Capas' } })).toBe(1);
+    expect(await database.unidadeFisica.count()).toBe(0);
+    expect(await database.movimentoEstoque.count()).toBe(0);
+    expect(await database.eventoAuditoria.count({ where: { acao: { in: ['CRIAR_PRODUTO', 'EDITAR_PRODUTO', 'CRIAR_CATEGORIA'] } } })).toBe(3);
+    const exported = await app.inject({ method: 'GET', url: base + '/exportar', headers: admin.headers });
+    expect(exported.statusCode).toBe(200);
+    expect(exported.headers['content-type']).toContain('text/csv');
+    expect(exported.body).toContain(produto.id);
+    expect(exported.body).toContain('Capas');
+    // The receipt is scoped by the same RLS context as products.
+    expect((await runtime.query('SELECT hash FROM public.importacoes_produtos')).rows).toEqual([]);
+    await contexto(admin.user, a.filiais[0].id, async (client) => {
+      expect((await client.query('SELECT hash FROM public.importacoes_produtos')).rows).toHaveLength(1);
+    });
+    await contexto(admin.user, a.filiais[1].id, async (client) => {
+      expect((await client.query('SELECT hash FROM public.importacoes_produtos')).rows).toEqual([]);
+    });
+  });
+
+  it('rejeita integralmente IDs de outra filial/tenant, duplicados e linhas inválidas com motivos neutros', async () => {
+    const a = await tenant(); const b = await tenant();
+    const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const outro = await database.produto.create({ data: { empresaId: b.empresa.id, filialId: b.filiais[0].id, categoriaId: b.categoria.id, nome: 'SEGREDO', controleEstoque: 'QUANTIDADE', precoVenda: '10' } });
+    const base = url(a.empresa.id, a.filiais[0].id);
+    const payload = { modo: 'DEFINIDO', csv: `id;nome;categoria;precoVenda;controleEstoque\n;Válido;Nova;10;QUANTIDADE\n${outro.id};Alterar;;10;\n${outro.id};Repetido;;10;\n;Inválido;Nova;abc;QUANTIDADE` };
+    const r = await app.inject({ method: 'POST', url: base + '/importacao/confirmar', headers: admin.headers, payload });
+    expect(r.json()).toMatchObject({ estado: 'REJEITADA', erros: [{ linha: 3, motivo: 'Produto não disponível nesta filial.' }, { linha: 4, motivo: 'ID inválido ou repetido no arquivo.' }, { linha: 5, motivo: 'Preço de venda inválido.' }] });
+    expect(r.body).not.toContain('SEGREDO');
+    expect(await database.categoria.count({ where: { nome: 'Nova' } })).toBe(0);
+    expect(await database.produto.count()).toBe(1);
+    expect(await database.eventoAuditoria.count({ where: { acao: 'CRIAR_PRODUTO' } })).toBe(0);
+    const semSessao = await app.inject({ method: 'POST', url: base + '/importacao/previa', headers: { origin }, payload });
+    expect(semSessao.statusCode).toBe(401);
+    const outroTenant = await app.inject({ method: 'POST', url: url(b.empresa.id, b.filiais[0].id) + '/importacao/previa', headers: admin.headers, payload });
+    expect(outroTenant.statusCode).toBe(403);
+    const inativa = await app.inject({ method: 'POST', url: url(a.empresa.id, a.filiais[2].id) + '/importacao/previa', headers: admin.headers, payload });
+    expect(inativa.statusCode).toBe(403);
+  });
+
+  it('mapeia CSV livre e impede criação de categoria pelo operacional', async () => {
+    const a = await tenant();
+    const op = await session('OPERACIONAL', a.empresa.id, a.filiais[0].id);
+    const endpoint = url(a.empresa.id, a.filiais[0].id) + '/importacao/previa';
+    const payload = { modo: 'LIVRE', csv: 'Descrição,Grupo,Valor,Controle\nCapa,Nova,10,QUANTIDADE' };
+    const headers = await app.inject({ method: 'POST', url: endpoint, headers: op.headers, payload });
+    expect(headers.json()).toMatchObject({ estado: 'MAPEAR', cabecalhos: ['Descrição', 'Grupo', 'Valor', 'Controle'] });
+    const mapa = { nome: 'Descrição', categoria: 'Grupo', precoVenda: 'Valor', controleEstoque: 'Controle' };
+    const rejeitada = await app.inject({ method: 'POST', url: endpoint, headers: op.headers, payload: { ...payload, mapa } });
+    expect(rejeitada.json()).toMatchObject({ estado: 'REJEITADA', erros: [{ linha: 2, motivo: 'Categoria inexistente. Somente administradores podem criá-la.' }] });
+    const valida = await app.inject({ method: 'POST', url: endpoint, headers: op.headers, payload: { ...payload, csv: payload.csv.replace('Nova', 'Aparelhos'), mapa } });
+    expect(valida.json().estado).toBe('PREVIA');
+  });
+
+  it('revalida a prévia e não sobrescreve edição concorrente', async () => {
+    const a = await tenant(); const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const p = await database.produto.create({ data: { empresaId: a.empresa.id, filialId: a.filiais[0].id, categoriaId: a.categoria.id, nome: 'Antes', controleEstoque: 'QUANTIDADE', precoVenda: '10' } });
+    const base = url(a.empresa.id, a.filiais[0].id) + '/importacao';
+    const payload = { modo: 'DEFINIDO', csv: `id;nome\n${p.id};Depois` };
+    const previa = await app.inject({ method: 'POST', url: base + '/previa', headers: admin.headers, payload });
+    expect(previa.json().estado).toBe('PREVIA');
+    await database.produto.update({ where: { id: p.id }, data: { nome: 'Concorrente' } });
+    const r = await app.inject({ method: 'POST', url: base + '/confirmar', headers: admin.headers, payload: { ...payload, revisao: previa.json().revisao } });
+    expect(r.json().estado).toBe('REJEITADA');
+    expect((await database.produto.findUniqueOrThrow({ where: { id: p.id } })).nome).toBe('Concorrente');
+  });
+
+  it('rollback inclui produtos, categorias, auditoria e recibo quando a auditoria falha', async () => {
+    const a = await tenant(); const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const base = url(a.empresa.id, a.filiais[0].id) + '/importacao';
+    const payload = { modo: 'DEFINIDO', csv: 'nome;categoria;precoVenda;controleEstoque\nCapa;Nova;10;QUANTIDADE' };
+    const previa = await app.inject({ method: 'POST', url: base + '/previa', headers: admin.headers, payload });
+    await pool.query(`CREATE FUNCTION public.korus_test_importacao_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'CRIAR_PRODUTO' THEN RAISE EXCEPTION 'audit failure'; END IF; RETURN NEW; END $$`);
+    await pool.query('CREATE TRIGGER korus_test_importacao_fail BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW EXECUTE FUNCTION public.korus_test_importacao_fail()');
+    try {
+      const r = await app.inject({ method: 'POST', url: base + '/confirmar', headers: admin.headers, payload: { ...payload, revisao: previa.json().revisao } });
+      expect(r.statusCode).toBe(500);
+      expect(await database.produto.count()).toBe(0);
+      expect(await database.categoria.count({ where: { nome: 'Nova' } })).toBe(0);
+      expect((await pool.query('SELECT hash FROM public.importacoes_produtos')).rows).toEqual([]);
+      expect(await database.eventoAuditoria.count({ where: { acao: 'CRIAR_CATEGORIA' } })).toBe(0);
+    } finally {
+      await pool.query('DROP TRIGGER korus_test_importacao_fail ON public.eventos_auditoria');
+      await pool.query('DROP FUNCTION public.korus_test_importacao_fail()');
+    }
+  });
+
+  it('exporta conteúdo de fórmula como texto e reimporta sem executar', async () => {
+    const a = await tenant(); const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const p = await database.produto.create({ data: { empresaId: a.empresa.id, filialId: a.filiais[0].id, categoriaId: a.categoria.id, nome: '=1+1', controleEstoque: 'QUANTIDADE', precoVenda: '10' } });
+    const base = url(a.empresa.id, a.filiais[0].id);
+    const r = await app.inject({ method: 'GET', url: base + '/exportar', headers: admin.headers });
+    expect(r.body).toContain('"\'=1+1"');
+    const previa = await app.inject({ method: 'POST', url: base + '/importacao/previa', headers: admin.headers, payload: { modo: 'DEFINIDO', csv: r.body } });
+    expect(previa.json()).toMatchObject({ estado: 'PREVIA', linhas: [{ acao: 'ATUALIZAR', nome: '=1+1' }] });
+    expect(previa.body).not.toContain('INTERNAL');
+    expect(r.body).toContain(p.id);
+  });
+
+  it('confirma o limite de 500 produtos em uma única transação', async () => {
+    const a = await tenant(); const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const base = url(a.empresa.id, a.filiais[0].id) + '/importacao';
+    const payload = { modo: 'DEFINIDO', csv: 'nome;categoria;precoVenda;controleEstoque\n' + Array.from({ length: 500 }, (_, i) => `Produto ${i};Aparelhos;10;QUANTIDADE`).join('\n') };
+    const previa = await app.inject({ method: 'POST', url: base + '/previa', headers: admin.headers, payload });
+    expect(previa.json().estado).toBe('PREVIA');
+    const r = await app.inject({ method: 'POST', url: base + '/confirmar', headers: admin.headers, payload: { ...payload, revisao: previa.json().revisao } });
+    expect(r.json()).toMatchObject({ estado: 'IMPORTADA', criados: 500, atualizados: 0 });
+    expect(await database.produto.count()).toBe(500);
+  }, 20_000);
 
   it('mantém catálogos e preços separados por filial e valida escopo de perfil/tenant', async () => {
     const a = await tenant();

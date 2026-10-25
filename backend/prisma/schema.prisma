@@ -91,6 +91,7 @@ model Empresa {
 }
 
 model Filial {
+  importacoesProdutos ImportacaoProdutos[]
   locaisEstoque     LocalEstoque[]
   id                String                   @id @default(uuid()) @db.Uuid
   empresaId         String                   @map("empresa_id") @db.Uuid
@@ -113,6 +114,17 @@ model Filial {
   @@unique([id, empresaId])
   @@index([empresaId, ativa])
   @@map("filiais")
+}
+
+model ImportacaoProdutos {
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  hash String
+  criadoEm DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  filial Filial @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict, map: "importacoes_produtos_filial_id_empresa_id_fkey")
+
+  @@id([empresaId, filialId, hash])
+  @@map("importacoes_produtos")
 }
 
 model Categoria {
