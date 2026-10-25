@@ -1056,6 +1056,38 @@ describe('estoque HTTP/PostgreSQL', () => {
     };
   }
 
+  it('locais: histórico identifica administrador sem filial pelo nome, sem ampliar leitura de usuários', async () => {
+    const { dados, admin, p, base, inicial, balcao } = await prepararLocais();
+    await database.usuario.update({ where: { id: admin.user.id }, data: { nome: 'Administradora do estoque' } });
+    await post(admin.headers, `${url(dados.empresa.id, dados.filiais[0].id)}/movimentos`, entrada(p.id, { quantidade: 2 }));
+    const movimento = await post(admin.headers, `${base}/movimentos`, {
+      produtoId: p.id, origemLocalId: inicial.id, destinoLocalId: balcao.id,
+      quantidade: 1, chaveIdempotencia: randomUUID(),
+    });
+    expect(movimento.statusCode).toBe(201);
+    const operacional = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
+    for (const headers of [admin.headers, operacional.headers]) {
+      const historico = await get(headers, `${base}/movimentos`);
+      expect(historico.statusCode).toBe(200);
+      expect(historico.json().itens).toMatchObject([{ responsavel: 'Administradora do estoque' }]);
+    }
+    await contexto(operacional.user, dados.filiais[0].id, async client => {
+      expect((await client.query('SELECT nome FROM public.usuarios WHERE id = $1', [admin.user.id])).rows).toHaveLength(0);
+    });
+    const movimentoId = movimento.json().movimento.id;
+    const outroTenant = await tenant();
+    const outroAdmin = await session('ADMINISTRADOR', outroTenant.empresa.id);
+    for (const [user, filialId] of [
+      [admin.user, dados.filiais[1].id],
+      [outroAdmin.user, outroTenant.filiais[0].id],
+    ] as const) {
+      await contexto(user, filialId, async client => {
+        expect((await client.query('SELECT public.korus_local_movimento_responsavel($1) AS nome', [movimentoId])).rows).toEqual([{ nome: null }]);
+      });
+    }
+    expect((await runtime.query('SELECT public.korus_local_movimento_responsavel($1) AS nome', [movimentoId])).rows).toEqual([{ nome: null }]);
+  });
+
   it('locais: código imutável, descrição repetível, estados e permissões reais', async () => {
     const { dados, admin, base, inicial, balcao } = await prepararLocais();
     expect(

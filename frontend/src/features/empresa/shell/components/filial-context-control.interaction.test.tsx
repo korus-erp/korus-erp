@@ -71,7 +71,7 @@ test.each([
   const outraFilialId = "33333333-3333-4333-8333-333333333333";
   navigation.pathname = "/app/locais";
   navigation.searchParams = new URLSearchParams(
-    `filialId=${filialId}&busca=deposito&ativo=true&pagina=3&produtoId=44444444-4444-4444-8444-444444444444&localId=55555555-5555-4555-8555-555555555555`,
+    `filialId=${filialId}&busca=deposito&ativo=true&pagina=3&historicoPagina=4&localPagina=2&produtoId=44444444-4444-4444-8444-444444444444&localId=55555555-5555-4555-8555-555555555555`,
   );
   const request = vi.fn<typeof fetch>(async () => Response.json({
     scope: "FILIAL", access: "READ_WRITE", usuarioId: "usuario-1",
@@ -98,7 +98,7 @@ test.each([
 test("limpa filtros vinculados ao remover uma filial indisponível da URL", async () => {
   navigation.pathname = "/app/locais";
   navigation.searchParams = new URLSearchParams(
-    `filialId=${filialId}&busca=deposito&ativo=true&pagina=3&produtoId=44444444-4444-4444-8444-444444444444&localId=55555555-5555-4555-8555-555555555555`,
+    `filialId=${filialId}&busca=deposito&ativo=true&pagina=3&historicoPagina=4&localPagina=2&produtoId=44444444-4444-4444-8444-444444444444&localId=55555555-5555-4555-8555-555555555555`,
   );
   const request = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", request);

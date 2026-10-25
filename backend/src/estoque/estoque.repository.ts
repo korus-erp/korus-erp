@@ -25,9 +25,12 @@ export type SaldoEstoque = {
 
 export type SaldoComProduto = SaldoEstoque & {
   produto: ProdutoResumo;
+  localId?: string;
+  local?: string;
 };
 
 export type MovimentoEstoque = {
+  local?: string | null;
   unidadesIds?: string[];
   localId?: string | null;
   id: string;
@@ -65,6 +68,7 @@ export type ResultadoMovimento = {
 };
 
 export type BuscaSaldos = {
+  localId?: string;
   produtoId?: string;
   classificacao?: EstoqueClassificacao;
   pagina: number;
@@ -79,6 +83,7 @@ export type PaginaSaldos = {
 };
 
 export type BuscaMovimentos = {
+  localId?: string;
   produtoId?: string;
   tipo?: MovimentoEstoqueTipo;
   classificacao?: EstoqueClassificacao;

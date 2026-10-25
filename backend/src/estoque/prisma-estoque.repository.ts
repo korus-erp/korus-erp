@@ -400,6 +400,48 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
   }
 
   async listarSaldos(busca: BuscaSaldos): Promise<PaginaSaldos> {
+    if (busca.localId) {
+      const where: Prisma.SaldoLocalWhereInput = {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        localId: busca.localId,
+        produto: { is: { excluidoEm: null } },
+        ...(busca.produtoId ? { produtoId: busca.produtoId } : {}),
+      };
+      if (busca.classificacao === 'PROPRIO_TERCEIRO')
+        return {
+          itens: [],
+          total: 0,
+          pagina: busca.pagina,
+          limite: busca.limite,
+        };
+      const itens = await this.tx.saldoLocal.findMany({
+        where,
+        include: {
+          produto: { select: { id: true, nome: true, codigoBarras: true } },
+          local: { select: { descricao: true } },
+        },
+        orderBy: [{ produto: { nome: 'asc' } }, { produtoId: 'asc' }],
+        skip: (busca.pagina - 1) * busca.limite,
+        take: busca.limite,
+      });
+      return {
+        itens: itens.map((item) => ({
+          produtoId: item.produtoId,
+          produto: item.produto,
+          localId: item.localId,
+          local: item.local.descricao,
+          classificacao: 'PROPRIO_LOJA',
+          disponivel: item.quantidade,
+          reservado: 0,
+          emTransito: 0,
+          atualizadoEm: null,
+        })),
+        total: await this.tx.saldoLocal.count({ where }),
+        pagina: busca.pagina,
+        limite: busca.limite,
+      };
+    }
     const where: Prisma.SaldoEstoqueWhereInput = {
       empresaId: this.empresaId,
       filialId: this.filialId,
@@ -438,11 +480,13 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       filialId: this.filialId,
     };
     if (busca.produtoId) where.produtoId = busca.produtoId;
+    if (busca.localId) where.localId = busca.localId;
     if (busca.tipo) where.tipo = busca.tipo;
     if (busca.classificacao) where.classificacao = busca.classificacao;
     const itens = await this.tx.movimentoEstoque.findMany({
       where,
       include: {
+        local: { select: { descricao: true } },
         produto: { select: { id: true, nome: true, codigoBarras: true } },
       },
       orderBy: [{ ocorridoEm: 'desc' }, { id: 'desc' }],
@@ -451,7 +495,10 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     });
     const total = await this.tx.movimentoEstoque.count({ where });
     return {
-      itens: itens.map((item) => movimentoPublico(contratoMovimento(item))),
+      itens: itens.map((item) => ({
+        ...movimentoPublico(contratoMovimento(item)),
+        local: item.local?.descricao ?? null,
+      })),
       total,
       pagina: busca.pagina,
       limite: busca.limite,

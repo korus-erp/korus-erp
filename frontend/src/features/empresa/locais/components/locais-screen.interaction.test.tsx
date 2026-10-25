@@ -226,10 +226,12 @@ test("correção de movimento fora dos resultados mantém produto e locais ident
   });
   const user = userEvent.setup();
   render(<LocaisScreen administrador={false} filialVinculada={filial} />);
-  await user.click(await screen.findByRole("button", { name: "Corrigir movimento cccccccc" }));
+  await user.click(await screen.findByRole("button", { name: "Corrigir movimentação" }));
   const tabela = within(screen.getByRole("table", { name: "Movimentações entre locais" }));
   expect(tabela.getAllByRole("columnheader").map(item => item.textContent)).toEqual(["Data e hora", "Produto", "Origem", "Destino", "Quantidade", "Responsável", "Correção", "Ação"]);
   expect(tabela.getByRole("cell", { name: "Produto fora da pesquisa" })).toBeTruthy();
+  expect(tabela.getByRole("cell", { name: "Operador" })).toBeTruthy();
+  expect(tabela.queryByText(/cccccccc/)).toBeNull();
   expect((screen.getByLabelText("Produto") as HTMLSelectElement).value).toBe(movimento.produtoId);
   expect((screen.getByLabelText("Local de origem") as HTMLSelectElement).value).toBe(movimento.destinoLocalId);
   expect((screen.getByLabelText("Local de destino") as HTMLSelectElement).value).toBe(movimento.origemLocalId);

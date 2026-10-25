@@ -12,6 +12,8 @@ import { configureAuthHttp } from '../src/auth/auth-http.js';
 import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { relayLogin } from '../../frontend/src/features/session/services/login-relay.ts';
+import { relayEstoque } from '../../frontend/src/features/empresa/estoque/services/estoque-relay.ts';
+import { estoqueRequest } from '../../frontend/src/features/empresa/estoque/services/estoque-http.ts';
 import { relayCatalogoItem } from '../../frontend/src/features/empresa/produtos/services/catalogo-actions-relay.ts';
 import { relayProdutos } from '../../frontend/src/features/empresa/produtos/services/catalogo-relay.ts';
 import {
@@ -52,6 +54,7 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
   let outraEmpresaId;
   let outraFilialId;
   const suffix = randomUUID();
+  const cookies = new Map();
   const emails = {
     ADMINISTRADOR: `admin-${suffix}@example.test`,
     OPERACIONAL: `operacional-${suffix}@example.test`,
@@ -150,6 +153,7 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     );
     expect(login.status).toBe(200);
     const cookie = login.headers.get('set-cookie').split(';')[0];
+    cookies.set(perfil, cookie);
     // Somente o transporte do navegador é adaptado; serviços, BFF, guards,
     // transações, auditoria e banco são as implementações reais.
     return async (input, init) => {
@@ -158,6 +162,8 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         headers: { ...init?.headers, Cookie: cookie, Origin: origin },
       });
       const parts = new URL(request.url).pathname.split('/');
+      if (parts[3] === 'estoque')
+        return relayEstoque(request, parts.slice(4), backendUrl);
       const empresa = parts[4];
       const filial = parts[6];
       const recurso = parts[7];
@@ -353,6 +359,395 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     await expect(
       listarProdutos(empresaId, query(filialId), undefined, superAdmin),
     ).rejects.toEqual(new CatalogoRequestError('forbidden'));
+  });
+  it('estoque #57: serviço frontend/BFF persiste movimentos, locais, filtros e repetição sem duplicação', async () => {
+    const admin = await session('ADMINISTRADOR');
+    const operacional = await session('OPERACIONAL');
+    const categoria = await criarCategoria(
+      empresaId,
+      filialId,
+      { nome: 'Estoque #57' },
+      admin,
+    );
+    const produto = await salvarProduto(
+      empresaId,
+      filialId,
+      null,
+      {
+        nome: 'Cabo estoque #57',
+        categoriaId: categoria.id,
+        precoVenda: '10.00',
+        controleEstoque: 'QUANTIDADE',
+      },
+      admin,
+    );
+    // Fixture usa HTTP real e a sessão do administrador para cadastrar locais.
+    async function criarLocal(codigo) {
+      const result = await fetch(
+        `${backendUrl}/empresas/${empresaId}/filiais/${filialId}/locais`,
+        {
+          method: 'POST',
+          headers: {
+            Cookie: cookies.get('ADMINISTRADOR'),
+            Origin: origin,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ codigo, descricao: codigo }),
+        },
+      );
+      expect(result.status).toBe(201);
+      return result.json();
+    }
+    const local = await criarLocal('PRATELEIRA57');
+    const outro = await criarLocal('DEPOSITO57');
+    const comando = {
+      tipo: 'ENTRADA',
+      produtoId: produto.id,
+      classificacao: 'PROPRIO_LOJA',
+      quantidade: 3,
+      localId: local.id,
+      origem: 'Compra piloto',
+      chaveIdempotencia: randomUUID(),
+    };
+    const registrar = (body, request = operacional) =>
+      estoqueRequest(filialId, 'movimentos', {}, body, request);
+    const primeiro = await registrar(comando);
+    expect(primeiro).toMatchObject({
+      repetido: false,
+      saldo: { disponivel: 3 },
+    });
+    expect(await registrar(comando)).toMatchObject({
+      repetido: true,
+      movimento: { id: primeiro.movimento.id },
+    });
+    await registrar({
+      ...comando,
+      localId: outro.id,
+      quantidade: 7,
+      chaveIdempotencia: randomUUID(),
+    });
+    const saida = {
+      tipo: 'SAIDA',
+      produtoId: produto.id,
+      classificacao: 'PROPRIO_LOJA',
+      quantidade: 4,
+      localId: local.id,
+      destino: 'Consumo',
+      chaveIdempotencia: randomUUID(),
+    };
+    await expect(registrar(saida)).rejects.toThrow(/saldo no local de origem/);
+    await registrar({
+      ...saida,
+      quantidade: 1,
+      chaveIdempotencia: randomUUID(),
+    });
+    await registrar({
+      tipo: 'AJUSTE',
+      sentido: 'REDUCAO',
+      produtoId: produto.id,
+      classificacao: 'PROPRIO_LOJA',
+      quantidade: 1,
+      localId: local.id,
+      justificativa: 'Contagem piloto',
+      chaveIdempotencia: randomUUID(),
+    });
+    expect(
+      (
+        await estoqueRequest(
+          filialId,
+          'saldos',
+          { produtoId: produto.id },
+          undefined,
+          operacional,
+        )
+      ).itens[0].disponivel,
+    ).toBe(8);
+    expect(
+      await estoqueRequest(
+        filialId,
+        'saldos',
+        { produtoId: produto.id, localId: local.id },
+        undefined,
+        operacional,
+      ),
+    ).toMatchObject({
+      total: 1,
+      itens: [{ disponivel: 1, local: 'PRATELEIRA57', localId: local.id }],
+    });
+    expect(
+      await estoqueRequest(
+        filialId,
+        'saldos',
+        {
+          produtoId: produto.id,
+          localId: local.id,
+          classificacao: 'PROPRIO_TERCEIRO',
+        },
+        undefined,
+        operacional,
+      ),
+    ).toMatchObject({ total: 0 });
+    const renomear = await fetch(
+      `${backendUrl}/empresas/${empresaId}/filiais/${filialId}/locais/${local.id}`,
+      {
+        method: 'PATCH',
+        headers: {
+          Cookie: cookies.get('ADMINISTRADOR'),
+          Origin: origin,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ descricao: 'Prateleira atual #57' }),
+      },
+    );
+    expect(renomear.status).toBe(200);
+    const historico = await estoqueRequest(
+      filialId,
+      'movimentos',
+      { produtoId: produto.id, localId: local.id },
+      undefined,
+      operacional,
+    );
+    expect(historico.total).toBe(3);
+    expect(
+      historico.itens.every((m) => m.local === 'Prateleira atual #57'),
+    ).toBe(true);
+    expect(JSON.stringify(historico)).not.toMatch(
+      /chaveIdempotencia|hashConteudo/,
+    );
+    const segundaPagina = await estoqueRequest(
+      filialId,
+      'movimentos',
+      { produtoId: produto.id, localId: local.id, pagina: '2', limite: '2' },
+      undefined,
+      operacional,
+    );
+    expect(segundaPagina).toMatchObject({ total: 3, pagina: 2 });
+    expect(segundaPagina.itens).toHaveLength(1);
+    // Local ausente, inativo e de outra filial não pode ser usado.
+    const { localId: _local, ...semLocal } = comando;
+    await expect(
+      registrar({ ...semLocal, chaveIdempotencia: randomUUID() }),
+    ).rejects.toThrow(/Confira os campos/);
+    await expect(
+      registrar({
+        ...comando,
+        localId: randomUUID(),
+        chaveIdempotencia: randomUUID(),
+      }),
+    ).rejects.toThrow(/indisponível/);
+    const inativo = await criarLocal('INATIVO57');
+    const inativar = await fetch(
+      `${backendUrl}/empresas/${empresaId}/filiais/${filialId}/locais/${inativo.id}`,
+      {
+        method: 'PATCH',
+        headers: {
+          Cookie: cookies.get('ADMINISTRADOR'),
+          Origin: origin,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ativo: false }),
+      },
+    );
+    expect(inativar.status).toBe(200);
+    await expect(
+      registrar({
+        ...comando,
+        localId: inativo.id,
+        chaveIdempotencia: randomUUID(),
+      }),
+    ).rejects.toThrow(/Operação recusada/);
+    const terceiros = {
+      ...semLocal,
+      classificacao: 'PROPRIO_TERCEIRO',
+      chaveIdempotencia: randomUUID(),
+    };
+    await registrar(terceiros);
+    expect(
+      (
+        await estoqueRequest(
+          filialId,
+          'saldos',
+          { produtoId: produto.id, classificacao: 'PROPRIO_TERCEIRO' },
+          undefined,
+          operacional,
+        )
+      ).itens[0].disponivel,
+    ).toBe(3);
+    await expect(
+      estoqueRequest(segundaFilialId, 'saldos', {}, undefined, operacional),
+    ).rejects.toThrow(/não autorizada/);
+    await expect(
+      estoqueRequest(outraFilialId, 'saldos', {}, undefined, admin),
+    ).rejects.toThrow(/não autorizada/);
+    const superAdmin = await session('SUPER_ADMIN');
+    await expect(
+      estoqueRequest(filialId, 'saldos', {}, undefined, superAdmin),
+    ).rejects.toThrow(/não autorizada/);
+    expect(
+      (await estoqueRequest(segundaFilialId, 'saldos', {}, undefined, admin))
+        .total,
+    ).toBe(0);
+    await expect(
+      estoqueRequest(
+        filialId,
+        'saldos',
+        { localId: 'invalido' },
+        undefined,
+        admin,
+      ),
+    ).rejects.toThrow(/Confira os campos/);
+  });
+  it('estoque #57: UNIDADES exige seleção, informa divergência e movimenta somente após RC-01 real', async () => {
+    const admin = await session('ADMINISTRADOR');
+    const operacional = await session('OPERACIONAL');
+    const categoria = await criarCategoria(
+      empresaId,
+      filialId,
+      { nome: 'Unidades estoque #57' },
+      admin,
+    );
+    const produto = await salvarProduto(
+      empresaId,
+      filialId,
+      null,
+      {
+        nome: 'Telefone estoque #57',
+        categoriaId: categoria.id,
+        precoVenda: '1000.00',
+        controleEstoque: 'UNIDADES',
+      },
+      admin,
+    );
+    const unidade = await registrarUnidade(
+      empresaId,
+      filialId,
+      { produtoId: produto.id, imeis: [] },
+      operacional,
+    );
+    const diagnostico = await estoqueRequest(
+      filialId,
+      `reconciliacao/${produto.id}`,
+      {},
+      undefined,
+      operacional,
+    );
+    expect(diagnostico.coerente).toBe(false);
+    const localId = diagnostico.locais.find((l) => l.ativo).id;
+    const comando = {
+      tipo: 'ENTRADA',
+      produtoId: produto.id,
+      classificacao: 'PROPRIO_LOJA',
+      localId,
+      quantidade: 1,
+      origem: 'Compra conferida',
+      chaveIdempotencia: randomUUID(),
+    };
+    await expect(
+      estoqueRequest(filialId, 'movimentos', {}, comando, operacional),
+    ).rejects.toThrow(/Operação recusada/);
+    // RC-01 é preparação explícita no backend existente, não parte do BFF #57.
+    const baseAdmin = await estoqueRequest(
+      filialId,
+      `reconciliacao/${produto.id}`,
+      {},
+      undefined,
+      admin,
+    );
+    const rc = await fetch(
+      `${backendUrl}/empresas/${empresaId}/filiais/${filialId}/estoque/reconciliacao/${produto.id}`,
+      {
+        method: 'POST',
+        headers: {
+          Cookie: cookies.get('ADMINISTRADOR'),
+          Origin: origin,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          base: baseAdmin.base,
+          chaveIdempotencia: randomUUID(),
+          justificativa: 'Contagem física zero',
+          locais: diagnostico.locais
+            .filter((l) => l.ativo)
+            .map((l) => ({
+              localId: l.id,
+              contagem: 0,
+              unidadesIds: [],
+              novas: [],
+            })),
+          naoEncontradas: [unidade.id],
+        }),
+      },
+    );
+    expect(rc.status).toBe(201);
+    expect(
+      (
+        await estoqueRequest(
+          filialId,
+          `reconciliacao/${produto.id}`,
+          {},
+          undefined,
+          operacional,
+        )
+      ).coerente,
+    ).toBe(true);
+    const entrada = { ...comando, unidadesIds: [unidade.id] };
+    const primeiro = await estoqueRequest(
+      filialId,
+      'movimentos',
+      {},
+      entrada,
+      operacional,
+    );
+    expect(primeiro).toMatchObject({
+      repetido: false,
+      saldo: { disponivel: 1 },
+      movimento: { unidadesIds: [unidade.id] },
+    });
+    expect(
+      await estoqueRequest(filialId, 'movimentos', {}, entrada, operacional),
+    ).toMatchObject({
+      repetido: true,
+      movimento: { id: primeiro.movimento.id },
+    });
+    expect(
+      (
+        await listarUnidades(
+          empresaId,
+          filialId,
+          produto.id,
+          1,
+          undefined,
+          operacional,
+        )
+      ).itens[0],
+    ).toMatchObject({
+      classificacaoAtual: 'PROPRIO_LOJA',
+      localAtualId: localId,
+    });
+    await estoqueRequest(
+      filialId,
+      'movimentos',
+      {},
+      {
+        ...entrada,
+        tipo: 'SAIDA',
+        origem: undefined,
+        destino: 'Consumo conferido',
+        chaveIdempotencia: randomUUID(),
+      },
+      operacional,
+    );
+    expect(
+      (
+        await estoqueRequest(
+          filialId,
+          'saldos',
+          { produtoId: produto.id },
+          undefined,
+          operacional,
+        )
+      ).itens[0].disponivel,
+    ).toBe(0);
   });
   it.skipIf(process.env.KORUS_BROWSER_SMOKE !== '1')(
     'mantém somente o ambiente descartável disponível para smoke no navegador',
