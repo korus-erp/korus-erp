@@ -11,4 +11,5 @@ export const navigationItems: readonly NavigationItem[] = [
   { label: "Empresas", icon: "building", href: "/admin/empresas" },
   { label: "Usuários", icon: "users" },
   { label: "Auditoria", icon: "audit" },
+  { label: "E-mail", icon: "mail", href: "/admin/email" },
 ];

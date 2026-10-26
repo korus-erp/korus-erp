@@ -4,6 +4,8 @@ import type { AdministradoresRepository } from './administradores.repository.js'
 import type { GlobalAuthorizationContext } from '../authorization/authorization-context.js';
 import { EntregarConvitesService } from './entregar-convites.service.js';
 import { SmtpConfig } from './smtp.gateway.js';
+import { ProcessarConvitesService } from './processar-convites.service.js';
+import { SmtpConfigurationService } from '../email/smtp-configuration.service.js';
 
 const context: GlobalAuthorizationContext = {
   scope: 'GLOBAL',
@@ -24,10 +26,28 @@ function setup() {
     obterEntrega: vi.fn(),
     concluirEntrega: vi.fn().mockResolvedValue(true),
   } satisfies AdministradoresRepository;
-  return { repository, service: new AdministradoresService(repository) };
+  const processador = new ProcessarConvitesService(repository,
+    new SmtpConfigurationService({ read: vi.fn(), save: vi.fn() }));
+  const despertar = vi.spyOn(processador, 'despertar').mockImplementation(() => {});
+  return { repository, despertar, service: new AdministradoresService(repository, processador) };
 }
 
 describe('contratos de administrador e ativação', () => {
+  it('inicia entrega somente depois de confirmar a solicitação autorizada', async () => {
+    const { service, repository, despertar } = setup();
+    const id = randomUUID();
+    repository.solicitar.mockImplementation(async () => {
+      expect(despertar).not.toHaveBeenCalled();
+    });
+    expect(await service.solicitar(context, id)).toEqual({ estado: 'SOLICITADO' });
+    expect(repository.solicitar).toHaveBeenCalledWith(context, id);
+    expect(despertar).toHaveBeenCalledTimes(1);
+    repository.solicitar.mockRejectedValue(new Error('rollback'));
+    await expect(service.solicitar(context, id)).rejects.toThrow('rollback');
+    expect(despertar).toHaveBeenCalledTimes(1);
+    await expect(service.solicitar({ ...context, perfil: 'ADMINISTRADOR' } as unknown as GlobalAuthorizationContext, id)).rejects.toMatchObject({ category: 'AUTHORIZATION' });
+    expect(repository.solicitar).toHaveBeenCalledTimes(2);
+  });
   it('limita a consulta ao contexto global ativo e aos UUIDs válidos', () => {
     const { service, repository } = setup();
     const empresaId = randomUUID();

@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MaskedInput, formatMask } from "@/components/ui/masked-input";
-import { normalizeAdminEmail, normalizeAdminName, normalizeCadastro, normalizeCnpj, type CadastroEmpresa } from "../model/empresa-cadastro";
+import { normalizeAdminEmail, normalizeAdminName, normalizeCadastro, normalizeCnpj, type CadastroEmpresa, type EmpresaCriada } from "../model/empresa-cadastro";
+import { administradoresService } from "../../administradores/services/administradores-service";
 import { empresasService } from "../services";
 import { EmpresasRequestError } from "../services/http-empresas-service";
 
@@ -66,7 +67,7 @@ function CnpjField({ id, label, value, onChange, error }: {
   </div>;
 }
 
-function Summary({ form }: { form: CadastroEmpresa }) {
+function Summary({ form, solicitarConvite }: { form: CadastroEmpresa; solicitarConvite: boolean }) {
   return <Card className="p-5 lg:sticky lg:top-6 lg:self-start">
     <h2 className="text-xl font-semibold text-ink">Resumo do cadastro</h2>
     <dl className="mt-5 space-y-5 text-sm">
@@ -76,7 +77,7 @@ function Summary({ form }: { form: CadastroEmpresa }) {
       <div className="space-y-3 border-t border-line pt-4"><div><dt className="text-xs text-muted">Primeira filial</dt><dd className="mt-1 font-semibold">{form.primeiraFilial.nome || "Ainda não informado"}</dd></div>
         {form.primeiraFilial.nome && <p className="text-xs text-muted">{form.primeiraFilial.cnpj === form.cnpj ? "Mesmo CNPJ da empresa" : "CNPJ próprio da filial"}</p>}</div>
       <div className="space-y-3 border-t border-line pt-4"><div><dt className="text-xs text-muted">Administrador</dt><dd className="mt-1 font-semibold">{form.administrador.nome || "Ainda não informado"}</dd></div>
-        <div><dt className="text-xs text-muted">Convite</dt><dd className="mt-1 font-semibold">Não solicitado</dd></div></div>
+        <div><dt className="text-xs text-muted">Convite</dt><dd className="mt-1 font-semibold">{solicitarConvite ? "Solicitar após o cadastro" : "Não solicitado"}</dd></div></div>
     </dl>
     <p className="mt-5 rounded-control border border-success/20 bg-success-soft p-3 text-sm text-success">A empresa, a primeira filial e o administrador serão criados juntos.</p>
   </Card>;
@@ -91,6 +92,8 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
   const [sameCnpj, setSameCnpj] = useState(true);
   const [ownCnpj, setOwnCnpj] = useState("");
   const [busy, setBusy] = useState(false);
+  const [solicitarConvite, setSolicitarConvite] = useState(false);
+  const [createdWithoutInvite, setCreatedWithoutInvite] = useState<EmpresaCriada | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const lock = useRef(false);
@@ -170,7 +173,16 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
     if (!payload) { setError("Confira os dados do cadastro."); return; }
     lock.current = true; setBusy(true); setError(null);
     try {
-      await empresasService.create(payload);
+      const created = await empresasService.create(payload);
+      if (solicitarConvite) {
+        try {
+          await administradoresService.requestInvite(created.administrador.id);
+        } catch {
+          // O cadastro já foi confirmado: não oferecer uma nova criação.
+          setCreatedWithoutInvite(created);
+          return;
+        }
+      }
       try { window.sessionStorage.setItem("korus:empresa-criada", "1"); } catch { /* Navegação continua sem aviso persistido. */ }
       router.push(returnHref);
     } catch (cause) {
@@ -190,6 +202,14 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
   const companyCnpj = normalizeCnpj(form.cnpj);
   const branchCnpj = normalizeCnpj(form.primeiraFilial.cnpj);
   const branchError = !branchCnpj ? "Informe um CNPJ válido." : companyCnpj?.slice(0, 8) !== branchCnpj.slice(0, 8) ? "A raiz do CNPJ deve ser igual à da empresa." : null;
+
+  if (createdWithoutInvite) return <Card className="space-y-4 p-6">
+    <h1 className="text-2xl font-bold text-ink">Empresa cadastrada</h1>
+    <p role="alert">A empresa, a primeira filial e o administrador foram criados. Não foi possível confirmar a solicitação do convite. Consulte o administrador para verificar o estado e solicitar o envio, se disponível.</p>
+    <Link className="block font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-primary"
+      href={`/admin/empresas/${createdWithoutInvite.id}/administradores/${createdWithoutInvite.administrador.id}`}>Consultar convite do administrador</Link>
+    <Link className="block font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-primary" href={returnHref}>Voltar para empresas</Link>
+  </Card>;
 
   return <div className="space-y-6">
     <header>
@@ -235,14 +255,20 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
               <Field id="administrador-nome" label="Nome do administrador" value={form.administrador.nome} onChange={(value) => admin("nome", value)} error={touched && !normalizeAdminName(form.administrador.nome) ? "Informe um nome de até 200 caracteres." : null} />
               <Field id="administrador-email" label="E-mail do administrador" type="email" value={form.administrador.email} onChange={(value) => admin("email", value)} error={touched && !normalizeAdminEmail(form.administrador.email) ? "Informe um e-mail válido de até 254 caracteres." : null} />
               <div className="space-y-2"><Label htmlFor="administrador-perfil">Perfil</Label><Input id="administrador-perfil" value="Administrador" readOnly aria-readonly="true" className="bg-subtle" /></div>
-              <div className="rounded-control border border-line p-4"><h3 className="font-semibold text-ink">Convite de acesso</h3><p className="mt-2 text-sm text-muted">Não solicitado. O cadastro e a solicitação de convite são operações separadas.</p></div>
+              <div className="rounded-control border border-line p-4"><h3 className="font-semibold text-ink">Convite de acesso</h3>
+                <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={solicitarConvite} disabled={busy}
+                  onChange={(event) => setSolicitarConvite(event.target.checked)} className="mt-1 cursor-pointer accent-green-700 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed" />
+                  <span>Solicitar envio do convite após cadastrar</span></label>
+                <p className="mt-2 text-sm text-muted">Ao confirmar o cadastro com esta opção, o envio será solicitado para o e-mail informado e processado automaticamente pela API. A solicitação não confirma o aceite pelo SMTP.</p></div>
             </>}
             {step === 3 && <>
               <p className="text-sm text-muted">Confira os dados antes de criar a empresa. Use Editar para retornar a uma etapa.</p>
               <section className="border-b border-line pb-5"><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-semibold">Empresa</h3><Button type="button" variant="ghost" size="sm" onClick={() => go(0)} aria-label="Editar empresa">Editar</Button></div><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted">Razão social</dt><dd className="font-semibold">{form.razaoSocial}</dd></div><div><dt className="text-muted">Nome fantasia</dt><dd className="font-semibold">{form.nomeFantasia}</dd></div><div><dt className="text-muted">CNPJ</dt><dd className="font-semibold">{formatMask(form.cnpj, "cnpj")}</dd></div></dl></section>
               <section className="border-b border-line pb-5"><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-semibold">Primeira filial</h3><Button type="button" variant="ghost" size="sm" onClick={() => go(1)} aria-label="Editar primeira filial">Editar</Button></div><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted">Nome</dt><dd className="font-semibold">{form.primeiraFilial.nome}</dd></div><div><dt className="text-muted">CNPJ</dt><dd className="font-semibold">{formatMask(form.primeiraFilial.cnpj, "cnpj")}</dd></div><div><dt className="text-muted">Endereço</dt><dd className="font-semibold">{form.primeiraFilial.endereco}</dd></div><div><dt className="text-muted">Contato</dt><dd className="font-semibold">{form.primeiraFilial.contato}</dd></div></dl></section>
-              <section><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-semibold">Primeiro administrador</h3><Button type="button" variant="ghost" size="sm" onClick={() => go(2)} aria-label="Editar administrador">Editar</Button></div><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted">Nome completo</dt><dd className="font-semibold">{form.administrador.nome}</dd></div><div><dt className="text-muted">E-mail</dt><dd className="font-semibold">{form.administrador.email}</dd></div><div><dt className="text-muted">Perfil</dt><dd className="font-semibold">Administrador</dd></div><div><dt className="text-muted">Convite</dt><dd className="font-semibold">Não solicitado</dd></div></dl></section>
-              <p className="rounded-control bg-subtle p-3 text-sm text-muted">A conta ficará pendente de ativação. Nenhum convite será enviado por este cadastro.</p>
+              <section><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-semibold">Primeiro administrador</h3><Button type="button" variant="ghost" size="sm" onClick={() => go(2)} aria-label="Editar administrador">Editar</Button></div><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted">Nome completo</dt><dd className="font-semibold">{form.administrador.nome}</dd></div><div><dt className="text-muted">E-mail</dt><dd className="font-semibold">{form.administrador.email}</dd></div><div><dt className="text-muted">Perfil</dt><dd className="font-semibold">Administrador</dd></div><div><dt className="text-muted">Convite</dt><dd className="font-semibold">{solicitarConvite ? "Solicitar após o cadastro" : "Não solicitado"}</dd></div></dl></section>
+              <p className="rounded-control bg-subtle p-3 text-sm text-muted">{solicitarConvite
+                ? `A conta ficará pendente de ativação. Ao criar a empresa, você confirma a solicitação do convite para ${form.administrador.email}. O envio será processado automaticamente.`
+                : "A conta ficará pendente de ativação. Nenhum convite será enviado por este cadastro."}</p>
             </>}
           </div>
           {error && <p role="alert" className="mt-5 text-sm text-danger">{error}</p>}
@@ -254,7 +280,7 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
           </div>
         </form>
       </Card>
-      <div className="lg:hidden"><Summary form={form} /></div><div className="hidden lg:block"><Summary form={form} /></div>
+      <div className="lg:hidden"><Summary form={form} solicitarConvite={solicitarConvite} /></div><div className="hidden lg:block"><Summary form={form} solicitarConvite={solicitarConvite} /></div>
     </div>
     <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
       <DialogContent><DialogHeader><DialogTitle>Descartar cadastro?</DialogTitle><DialogDescription>Os dados preenchidos serão perdidos se você sair agora.</DialogDescription></DialogHeader>

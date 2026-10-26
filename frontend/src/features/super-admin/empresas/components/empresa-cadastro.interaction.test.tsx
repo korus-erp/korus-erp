@@ -27,6 +27,43 @@ async function fillToReview(user: ReturnType<typeof userEvent.setup>) {
 
 afterEach(() => { cleanup(); window.sessionStorage.clear(); vi.unstubAllGlobals(); router.push.mockReset(); router.replace.mockReset(); });
 
+test("permite solicitar convite do primeiro administrador após confirmar cadastro, sem envio implícito", async () => {
+  const requests = vi.fn(async (url: RequestInfo | URL) => String(url).endsWith('/convite')
+    ? Response.json({ estado: 'SOLICITADO' }, { status: 202 }) : Response.json(created, { status: 201 }));
+  vi.stubGlobal("fetch", requests);
+  const user = userEvent.setup();
+  render(<EmpresaCreateScreen />);
+  await fillToReview(user);
+  await user.click(screen.getByRole("button", { name: "Editar administrador" }));
+  await user.click(screen.getByRole("checkbox", { name: "Solicitar envio do convite após cadastrar" }));
+  await user.click(screen.getByRole("button", { name: /Revisão/ }));
+  expect(requests).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Criar empresa" }));
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/admin/empresas"));
+  expect(requests).toHaveBeenCalledTimes(2);
+  expect(String(requests.mock.calls[0][0])).toBe('/api/super-admin/empresas');
+  expect(String(requests.mock.calls[1][0])).toBe(`/api/super-admin/administradores/${created.administrador.id}/convite`);
+});
+
+test("falha no convite mantém cadastro confirmado e leva ao administrador sem duplicar empresa", async () => {
+  const requests = vi.fn(async (url: RequestInfo | URL) => String(url).endsWith('/convite')
+    ? new Response(null, { status: 503 }) : Response.json(created, { status: 201 }));
+  vi.stubGlobal("fetch", requests);
+  const user = userEvent.setup();
+  render(<EmpresaCreateScreen />);
+  await fillToReview(user);
+  await user.click(screen.getByRole("button", { name: "Editar administrador" }));
+  await user.click(screen.getByRole("checkbox", { name: "Solicitar envio do convite após cadastrar" }));
+  await user.click(screen.getByRole("button", { name: /Revisão/ }));
+  await user.click(screen.getByRole("button", { name: "Criar empresa" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("foram criados");
+  expect(screen.queryByRole("button", { name: "Criar empresa" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Consultar convite do administrador" }).getAttribute('href'))
+    .toBe(`/admin/empresas/${created.id}/administradores/${created.administrador.id}`);
+  expect(requests).toHaveBeenCalledTimes(2);
+  expect(router.push).not.toHaveBeenCalled();
+});
+
 test("etapas validam, preservam dados, atualizam resumo e devolvem foco", async () => {
   const requests = vi.fn(async () => Response.json(created, { status: 201 }));
   vi.stubGlobal("fetch", requests);

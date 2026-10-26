@@ -427,6 +427,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never
   : FieldRef<Model, FieldType>;
 
 export const ModelName = {
+  ConfiguracaoSmtp: 'ConfiguracaoSmtp',
   Empresa: 'Empresa',
   Filial: 'Filial',
   ImportacaoProdutos: 'ImportacaoProdutos',
@@ -471,6 +472,7 @@ export type TypeMap<
   };
   meta: {
     modelProps:
+      | 'configuracaoSmtp'
       | 'empresa'
       | 'filial'
       | 'importacaoProdutos'
@@ -496,6 +498,82 @@ export type TypeMap<
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
+    ConfiguracaoSmtp: {
+      payload: Prisma.$ConfiguracaoSmtpPayload<ExtArgs>;
+      fields: Prisma.ConfiguracaoSmtpFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ConfiguracaoSmtpFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ConfiguracaoSmtpFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        findFirst: {
+          args: Prisma.ConfiguracaoSmtpFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ConfiguracaoSmtpFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        findMany: {
+          args: Prisma.ConfiguracaoSmtpFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>[];
+        };
+        create: {
+          args: Prisma.ConfiguracaoSmtpCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        createMany: {
+          args: Prisma.ConfiguracaoSmtpCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ConfiguracaoSmtpCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>[];
+        };
+        delete: {
+          args: Prisma.ConfiguracaoSmtpDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        update: {
+          args: Prisma.ConfiguracaoSmtpUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ConfiguracaoSmtpDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ConfiguracaoSmtpUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ConfiguracaoSmtpUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>[];
+        };
+        upsert: {
+          args: Prisma.ConfiguracaoSmtpUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        aggregate: {
+          args: Prisma.ConfiguracaoSmtpAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateConfiguracaoSmtp>;
+        };
+        groupBy: {
+          args: Prisma.ConfiguracaoSmtpGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ConfiguracaoSmtpGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ConfiguracaoSmtpCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ConfiguracaoSmtpCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
     Empresa: {
       payload: Prisma.$EmpresaPayload<ExtArgs>;
       fields: Prisma.EmpresaFieldRefs;
@@ -2207,6 +2285,16 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel =
   (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel];
 
+export const ConfiguracaoSmtpScalarFieldEnum = {
+  id: 'id',
+  dadosCifrados: 'dadosCifrados',
+  versao: 'versao',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type ConfiguracaoSmtpScalarFieldEnum =
+  (typeof ConfiguracaoSmtpScalarFieldEnum)[keyof typeof ConfiguracaoSmtpScalarFieldEnum];
+
 export const EmpresaScalarFieldEnum = {
   razaoSocial: 'razaoSocial',
   nomeFantasia: 'nomeFantasia',
@@ -2595,18 +2683,20 @@ export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
- * Reference to a field of type 'EmpresaStatus'
+ * Reference to a field of type 'Int'
  */
-export type EnumEmpresaStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<
   $PrismaModel,
-  'EmpresaStatus'
+  'Int'
 >;
 
 /**
- * Reference to a field of type 'EmpresaStatus[]'
+ * Reference to a field of type 'Int[]'
  */
-export type ListEnumEmpresaStatusFieldRefInput<$PrismaModel> =
-  FieldRefInputType<$PrismaModel, 'EmpresaStatus[]'>;
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'Int[]'
+>;
 
 /**
  * Reference to a field of type 'DateTime'
@@ -2623,6 +2713,20 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<
   $PrismaModel,
   'DateTime[]'
 >;
+
+/**
+ * Reference to a field of type 'EmpresaStatus'
+ */
+export type EnumEmpresaStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'EmpresaStatus'
+>;
+
+/**
+ * Reference to a field of type 'EmpresaStatus[]'
+ */
+export type ListEnumEmpresaStatusFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'EmpresaStatus[]'>;
 
 /**
  * Reference to a field of type 'Boolean'
@@ -2701,22 +2805,6 @@ export type EnumUsuarioEstadoFieldRefInput<$PrismaModel> = FieldRefInputType<
  */
 export type ListEnumUsuarioEstadoFieldRefInput<$PrismaModel> =
   FieldRefInputType<$PrismaModel, 'UsuarioEstado[]'>;
-
-/**
- * Reference to a field of type 'Int'
- */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<
-  $PrismaModel,
-  'Int'
->;
-
-/**
- * Reference to a field of type 'Int[]'
- */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<
-  $PrismaModel,
-  'Int[]'
->;
 
 /**
  * Reference to a field of type 'AtorAuditoriaTipo'
@@ -2943,6 +3031,7 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions =
   PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter;
 export type GlobalOmitConfig = {
+  configuracaoSmtp?: Prisma.ConfiguracaoSmtpOmit;
   empresa?: Prisma.EmpresaOmit;
   filial?: Prisma.FilialOmit;
   importacaoProdutos?: Prisma.ImportacaoProdutosOmit;

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { ApplicationError } from '../common/errors/application-error.js';
+import { resolveSmtpDestination } from '../email/smtp-destination.js';
 
 export abstract class ConviteEmailGateway {
   abstract enviar(email: string, link: string): Promise<void>;
@@ -64,15 +65,19 @@ export class SmtpConfig {
 }
 
 export class SmtpConviteEmailGateway extends ConviteEmailGateway {
-  private readonly transport;
   constructor(private readonly config: SmtpConfig) {
     super();
-    this.transport = nodemailer.createTransport({
-      host: config.host,
-      port: config.port,
-      secure: config.secure,
-      requireTLS: config.requireTLS,
-      auth: config.auth,
+  }
+  async enviar(email: string, link: string): Promise<void> {
+    try {
+      const host = await resolveSmtpDestination(this.config.host, this.config.port);
+      const transport = nodemailer.createTransport({
+      host,
+      port: this.config.port,
+      secure: this.config.secure,
+      requireTLS: this.config.requireTLS,
+      auth: this.config.auth,
+      tls: { servername: this.config.host },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 10_000,
@@ -81,11 +86,8 @@ export class SmtpConviteEmailGateway extends ConviteEmailGateway {
       debug: false,
       disableFileAccess: true,
       disableUrlAccess: true,
-    });
-  }
-  async enviar(email: string, link: string): Promise<void> {
-    try {
-      const result = await this.transport.sendMail({
+      });
+      const result = await transport.sendMail({
         from: this.config.from,
         to: email,
         subject: 'Ative sua conta de administrador no Korus',

@@ -260,6 +260,17 @@ Armazenamento de imagens, logos e anexos deve validar conteúdo, tipo e tamanho.
 
 ## 11. Ambientes, operação e observabilidade
 
+Complemento da Issue #61, solicitado pelo responsável em 25/10/2026: a configuração
+SMTP global (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`,
+`SMTP_FROM`) é editável por qualquer Super Admin autorizado no painel e persiste
+criptografada com AES-256-GCM em PostgreSQL, sob RLS e funções restritas. A chave
+permanece no ambiente privado do backend, separada do banco e do repositório.
+Auditoria e atualização compartilham transação, sem valores SMTP nos eventos.
+Alterações valem nos próximos envios sem reinício; o processador é iniciado com
+a API e acionado após cada solicitação confirmada. Cadastro e solicitação de convite
+permanecem distintos. Contratos, transição, destinos, rotação e recuperação:
+[Configuração SMTP](../../backend/src/email/CONFIGURACAO-SMTP.md).
+
 Desenvolvimento reproduzível com Docker Compose, backend NestJS/Fastify e PostgreSQL 18; separar desenvolvimento, testes e produção, credenciais e dados. Produção exige HTTPS, segredos fora do repositório, persistência, backups e restauração testada. Hospedagem e armazenamento serão definidos segundo recursos disponíveis; não exigir Kubernetes.
 
 Logs técnicos estruturados devem conter correlação de requisição, operação e resultado, sem senhas/tokens ou dados pessoais desnecessários. Monitorar disponibilidade, erros, latência, banco, processos periódicos e envios de e-mail. Métricas de infraestrutura não criam novos indicadores comerciais do Super Admin.

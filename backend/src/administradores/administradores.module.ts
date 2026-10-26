@@ -8,12 +8,15 @@ import {
 import { AdministradoresService } from './administradores.service.js';
 import { AdministradoresRepository } from './administradores.repository.js';
 import { PrismaAdministradoresRepository } from './prisma-administradores.repository.js';
+import { ProcessarConvitesService } from './processar-convites.service.js';
+import { EmailModule } from '../email/email.module.js';
 
 @Module({
-  imports: [DatabaseModule, AuthorizationModule],
+  imports: [DatabaseModule, AuthorizationModule, EmailModule],
   controllers: [AdministradoresController, AtivacaoAdministradorController],
   providers: [
     AdministradoresService,
+    ProcessarConvitesService,
     {
       provide: AdministradoresRepository,
       useClass: PrismaAdministradoresRepository,

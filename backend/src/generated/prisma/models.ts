@@ -7,6 +7,7 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/ConfiguracaoSmtp.js';
 export type * from './models/Empresa.js';
 export type * from './models/Filial.js';
 export type * from './models/ImportacaoProdutos.js';
