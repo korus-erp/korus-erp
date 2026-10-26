@@ -429,6 +429,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never
 export const ModelName = {
   Empresa: 'Empresa',
   Filial: 'Filial',
+  ImportacaoProdutos: 'ImportacaoProdutos',
   Categoria: 'Categoria',
   Produto: 'Produto',
   UnidadeFisica: 'UnidadeFisica',
@@ -472,6 +473,7 @@ export type TypeMap<
     modelProps:
       | 'empresa'
       | 'filial'
+      | 'importacaoProdutos'
       | 'categoria'
       | 'produto'
       | 'unidadeFisica'
@@ -642,6 +644,82 @@ export type TypeMap<
           args: Prisma.FilialCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.FilialCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    ImportacaoProdutos: {
+      payload: Prisma.$ImportacaoProdutosPayload<ExtArgs>;
+      fields: Prisma.ImportacaoProdutosFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ImportacaoProdutosFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ImportacaoProdutosFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        findFirst: {
+          args: Prisma.ImportacaoProdutosFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ImportacaoProdutosFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        findMany: {
+          args: Prisma.ImportacaoProdutosFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>[];
+        };
+        create: {
+          args: Prisma.ImportacaoProdutosCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        createMany: {
+          args: Prisma.ImportacaoProdutosCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ImportacaoProdutosCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>[];
+        };
+        delete: {
+          args: Prisma.ImportacaoProdutosDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        update: {
+          args: Prisma.ImportacaoProdutosUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ImportacaoProdutosDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ImportacaoProdutosUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ImportacaoProdutosUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>[];
+        };
+        upsert: {
+          args: Prisma.ImportacaoProdutosUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        aggregate: {
+          args: Prisma.ImportacaoProdutosAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateImportacaoProdutos>;
+        };
+        groupBy: {
+          args: Prisma.ImportacaoProdutosGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ImportacaoProdutosGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ImportacaoProdutosCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ImportacaoProdutosCountAggregateOutputType>
             | number;
         };
       };
@@ -2157,6 +2235,16 @@ export const FilialScalarFieldEnum = {
 export type FilialScalarFieldEnum =
   (typeof FilialScalarFieldEnum)[keyof typeof FilialScalarFieldEnum];
 
+export const ImportacaoProdutosScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  hash: 'hash',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type ImportacaoProdutosScalarFieldEnum =
+  (typeof ImportacaoProdutosScalarFieldEnum)[keyof typeof ImportacaoProdutosScalarFieldEnum];
+
 export const CategoriaScalarFieldEnum = {
   id: 'id',
   empresaId: 'empresaId',
@@ -2857,6 +2945,7 @@ export type PrismaClientOptions =
 export type GlobalOmitConfig = {
   empresa?: Prisma.EmpresaOmit;
   filial?: Prisma.FilialOmit;
+  importacaoProdutos?: Prisma.ImportacaoProdutosOmit;
   categoria?: Prisma.CategoriaOmit;
   produto?: Prisma.ProdutoOmit;
   unidadeFisica?: Prisma.UnidadeFisicaOmit;

@@ -1,6 +1,7 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.5 — revisão de locais físicos e reconciliação sobre a arquitetura 1.4
+**Versão:** 1.6 — adendo CSV da Issue #59 sobre a revisão 1.5
+**Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026.
 **Data de confirmação:** 21/09/2026  
 **Data de revisão normativa:** 23/10/2026
 **Adendo DC-01:** aprovado pela equipe em 23/10/2026, referente à Issue #53
@@ -10,12 +11,45 @@
 
 > Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementação nem encerra pendências não relacionadas. A revisão 1.5 complementa a 1.4 com DC-10, preservando o Documento 02 como fonte funcional e os IDs anteriores. O nome histórico do arquivo é mantido para preservar os links existentes; a versão normativa é a declarada neste cabeçalho.
 
+## Adendo técnico CSV-01 — importação de produtos (#59)
+
+Complemento autorizado por Pedro em 25/10/2026, no alcance da solicitação #59,
+sem substituir NestJS, Fastify, Prisma, PostgreSQL ou RLS. A revisão 1.6 preserva
+a 1.5 e o nome histórico do arquivo; demais decisões e pendências permanecem.
+
+- CSV textual UTF-8 via JSON, até 1.000.000 bytes e 500 registros. Limite HTTP/BFF
+  específico de 6.100.000 bytes cobre o escape JSON. Parser valida aspas,
+  cabeçalhos e quantidade de colunas; não executa conteúdo. Não há dependência nova.
+- Prévia e confirmação usam o executor autenticado existente. Empresa, filial
+  ativa e perfil são derivados/revalidados no backend na mesma transação/conexão
+  do contexto RLS. Categorias ausentes exigem a permissão administrativa vigente.
+- Produtos, categorias novas, auditoria e recibo são gravados no mesmo callback
+  transacional. Erro causa rollback integral; não há escrita de unidades/estoque.
+- Advisory lock transacional por empresa coordena importações e mutações de
+  categorias. Produtos existentes são bloqueados em ordem de ID. Hash de revisão
+  inclui o estado anterior; mudança concorrente invalida a confirmação.
+- `importacoes_produtos` guarda SHA-256 de CSV/mapeamento canônico por empresa e
+  filial, com chave composta, FK da filial e RLS forçada. Runtime tem somente
+  SELECT/INSERT com contexto válido. O recibo impede reexecução concorrente e após
+  timeout; não armazena conteúdo/nome do arquivo, credenciais ou tokens.
+- Exportação lê o conjunto de produtos sem paginação por OFFSET e inclui IDs e
+  categorias. Neutraliza fórmulas com apóstrofo e permite reimportação reversível.
+  React apresenta texto escapado; motivos públicos por linha são explicitamente
+  permitidos e não revelam registros alheios. Não há exportação de erros nesta fase.
+- Testes verificam atomicidade, preservação de vazios, limite de 500 registros,
+  reenvio concorrente, revisão desatualizada, rollback de auditoria, perfis,
+  isolamento RLS e a integração serviço frontend → BFF → HTTP → PostgreSQL.
+
+Contrato: [CSV de produtos](../../backend/src/produtos/CONTRATOS.md). O adendo
+registra a autorização desta tarefa, sem ampliar o estado de aprovação das
+demais decisões normativas.
+
 ## 1. Objetivo, fontes e precedência
 
 Definir componentes, limites dos módulos, segurança, persistência, consistência, implantação e critérios de verificação para o Korus, SaaS multi-tenant de gestão de lojas de celulares, acessórios e assistência técnica.
 
 - **Documento 01 — Visão e Escopo:** define o produto e o limite do MVP.
-- **Documento 02 — Catálogo de Requisitos, versão 1.2:** fonte normativa de RF, RN, RNF e CA, incluindo LF-01 (locais) e RC-01 (reconciliação). P-07, P-08 e P-11 estão resolvidas nos respectivos alcances documentados; demais pendências mantêm seus marcos.
+- **Documento 02 — Catálogo de Requisitos, versão 1.3:** fonte normativa de RF, RN, RNF e CA, incluindo LF-01 (locais), RC-01 (reconciliação) e CSV-01 (importação). P-07, P-08 e P-11 estão resolvidas nos respectivos alcances documentados; demais pendências mantêm seus marcos.
 - **Documento 03:** define meios técnicos, sem alterar decisões funcionais. Documentos históricos de Super Admin não prevalecem sobre o Documento 02.
 - **`AGENTS.md` e estrutura real do repositório:** serão inspecionados antes da implementação, sem presumir seu conteúdo atual.
 

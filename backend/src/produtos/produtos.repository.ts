@@ -70,6 +70,12 @@ export type ProdutosTransaction = {
   consultar(id: string, bloquear?: boolean): Promise<Produto>;
   editar(id: string, dados: AlteracaoProduto): Promise<Produto>;
   excluir(id: string, excluidoEm: Date): Promise<Produto>;
+  bloquearImportacao(): Promise<void>;
+  categoriasPorNome(nome: string): Promise<{ id: string; nome: string }[]>;
+  criarCategoria(nome: string): Promise<{ id: string; nome: string }>;
+  consultarImportacao(hash: string): Promise<boolean>;
+  registrarImportacao(hash: string): Promise<void>;
+  exportarProdutos(): Promise<{ produto: Produto; categoria: string }[]>;
 };
 
 export abstract class ProdutosRepository {

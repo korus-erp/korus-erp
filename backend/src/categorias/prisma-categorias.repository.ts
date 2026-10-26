@@ -78,11 +78,13 @@ export class PrismaCategoriasRepository extends CategoriasRepository {
     context: TenantAuthorizationContext,
     operation: (tx: CategoriasTransaction) => Promise<T>,
   ) {
-    const op = prismaTransactionOperation((tx) =>
-      operation(
+    const op = prismaTransactionOperation(async (tx) => {
+      if (context.access === 'READ_WRITE')
+        await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${context.empresaId}), hashtext('catalogo-categorias'))) AS lock`;
+      return operation(
         new PrismaCategoriasTransaction(tx, context.empresaId, this.audit),
-      ),
-    );
+      );
+    });
     return context.access === 'READ_WRITE'
       ? this.transactions.write(context, op)
       : this.transactions.read(context, op);

@@ -218,6 +218,7 @@ export type FilialWhereInput = {
   ativa?: Prisma.BoolFilter<'Filial'> | boolean;
   createdAt?: Prisma.DateTimeFilter<'Filial'> | Date | string;
   updatedAt?: Prisma.DateTimeFilter<'Filial'> | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosListRelationFilter;
   locaisEstoque?: Prisma.LocalEstoqueListRelationFilter;
   empresa?: Prisma.XOR<
     Prisma.EmpresaScalarRelationFilter,
@@ -242,6 +243,7 @@ export type FilialOrderByWithRelationInput = {
   ativa?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   updatedAt?: Prisma.SortOrder;
+  importacoesProdutos?: Prisma.ImportacaoProdutosOrderByRelationAggregateInput;
   locaisEstoque?: Prisma.LocalEstoqueOrderByRelationAggregateInput;
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
   usuarios?: Prisma.UsuarioOrderByRelationAggregateInput;
@@ -268,6 +270,7 @@ export type FilialWhereUniqueInput = Prisma.AtLeast<
     ativa?: Prisma.BoolFilter<'Filial'> | boolean;
     createdAt?: Prisma.DateTimeFilter<'Filial'> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<'Filial'> | Date | string;
+    importacoesProdutos?: Prisma.ImportacaoProdutosListRelationFilter;
     locaisEstoque?: Prisma.LocalEstoqueListRelationFilter;
     empresa?: Prisma.XOR<
       Prisma.EmpresaScalarRelationFilter,
@@ -327,6 +330,7 @@ export type FilialCreateInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
@@ -348,6 +352,7 @@ export type FilialUncheckedCreateInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
@@ -367,6 +372,7 @@ export type FilialUpdateInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
@@ -388,6 +394,7 @@ export type FilialUncheckedUpdateInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
@@ -582,6 +589,32 @@ export type FilialUncheckedUpdateManyWithoutEmpresaNestedInput = {
 
 export type BoolFieldUpdateOperationsInput = {
   set?: boolean;
+};
+
+export type FilialCreateNestedOneWithoutImportacoesProdutosInput = {
+  create?: Prisma.XOR<
+    Prisma.FilialCreateWithoutImportacoesProdutosInput,
+    Prisma.FilialUncheckedCreateWithoutImportacoesProdutosInput
+  >;
+  connectOrCreate?: Prisma.FilialCreateOrConnectWithoutImportacoesProdutosInput;
+  connect?: Prisma.FilialWhereUniqueInput;
+};
+
+export type FilialUpdateOneRequiredWithoutImportacoesProdutosNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.FilialCreateWithoutImportacoesProdutosInput,
+    Prisma.FilialUncheckedCreateWithoutImportacoesProdutosInput
+  >;
+  connectOrCreate?: Prisma.FilialCreateOrConnectWithoutImportacoesProdutosInput;
+  upsert?: Prisma.FilialUpsertWithoutImportacoesProdutosInput;
+  connect?: Prisma.FilialWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.FilialUpdateToOneWithWhereWithoutImportacoesProdutosInput,
+      Prisma.FilialUpdateWithoutImportacoesProdutosInput
+    >,
+    Prisma.FilialUncheckedUpdateWithoutImportacoesProdutosInput
+  >;
 };
 
 export type FilialCreateNestedOneWithoutProdutosInput = {
@@ -805,6 +838,7 @@ export type FilialCreateWithoutEmpresaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoCreateNestedManyWithoutFilialInput;
@@ -824,6 +858,7 @@ export type FilialUncheckedCreateWithoutEmpresaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
@@ -891,6 +926,114 @@ export type FilialScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<'Filial'> | Date | string;
 };
 
+export type FilialCreateWithoutImportacoesProdutosInput = {
+  id?: string;
+  nome: string;
+  cnpj: string;
+  endereco: string;
+  contato: string;
+  ativa?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
+  usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
+  produtos?: Prisma.ProdutoCreateNestedManyWithoutFilialInput;
+  saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutFilialInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutFilialInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutFilialInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutFilialInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutFilialInput;
+};
+
+export type FilialUncheckedCreateWithoutImportacoesProdutosInput = {
+  id?: string;
+  empresaId: string;
+  nome: string;
+  cnpj: string;
+  endereco: string;
+  contato: string;
+  ativa?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
+  usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
+  produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutFilialInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutFilialInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutFilialInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutFilialInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutFilialInput;
+};
+
+export type FilialCreateOrConnectWithoutImportacoesProdutosInput = {
+  where: Prisma.FilialWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.FilialCreateWithoutImportacoesProdutosInput,
+    Prisma.FilialUncheckedCreateWithoutImportacoesProdutosInput
+  >;
+};
+
+export type FilialUpsertWithoutImportacoesProdutosInput = {
+  update: Prisma.XOR<
+    Prisma.FilialUpdateWithoutImportacoesProdutosInput,
+    Prisma.FilialUncheckedUpdateWithoutImportacoesProdutosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.FilialCreateWithoutImportacoesProdutosInput,
+    Prisma.FilialUncheckedCreateWithoutImportacoesProdutosInput
+  >;
+  where?: Prisma.FilialWhereInput;
+};
+
+export type FilialUpdateToOneWithWhereWithoutImportacoesProdutosInput = {
+  where?: Prisma.FilialWhereInput;
+  data: Prisma.XOR<
+    Prisma.FilialUpdateWithoutImportacoesProdutosInput,
+    Prisma.FilialUncheckedUpdateWithoutImportacoesProdutosInput
+  >;
+};
+
+export type FilialUpdateWithoutImportacoesProdutosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  endereco?: Prisma.StringFieldUpdateOperationsInput | string;
+  contato?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
+  usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
+  produtos?: Prisma.ProdutoUpdateManyWithoutFilialNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutFilialNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutFilialNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutFilialNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutFilialNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutFilialNestedInput;
+};
+
+export type FilialUncheckedUpdateWithoutImportacoesProdutosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  endereco?: Prisma.StringFieldUpdateOperationsInput | string;
+  contato?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
+  usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
+  produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutFilialNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutFilialNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutFilialNestedInput;
+};
+
 export type FilialCreateWithoutProdutosInput = {
   id?: string;
   nome: string;
@@ -900,6 +1043,7 @@ export type FilialCreateWithoutProdutosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
@@ -920,6 +1064,7 @@ export type FilialUncheckedCreateWithoutProdutosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutFilialInput;
@@ -966,6 +1111,7 @@ export type FilialUpdateWithoutProdutosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
@@ -986,6 +1132,7 @@ export type FilialUncheckedUpdateWithoutProdutosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1004,6 +1151,7 @@ export type FilialCreateWithoutUnidadesFisicasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
@@ -1024,6 +1172,7 @@ export type FilialUncheckedCreateWithoutUnidadesFisicasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
@@ -1070,6 +1219,7 @@ export type FilialUpdateWithoutUnidadesFisicasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
@@ -1090,6 +1240,7 @@ export type FilialUncheckedUpdateWithoutUnidadesFisicasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1108,6 +1259,7 @@ export type FilialCreateWithoutUsuariosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
   produtos?: Prisma.ProdutoCreateNestedManyWithoutFilialInput;
@@ -1128,6 +1280,7 @@ export type FilialUncheckedCreateWithoutUsuariosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutFilialInput;
@@ -1174,6 +1327,7 @@ export type FilialUpdateWithoutUsuariosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
   produtos?: Prisma.ProdutoUpdateManyWithoutFilialNestedInput;
@@ -1194,6 +1348,7 @@ export type FilialUncheckedUpdateWithoutUsuariosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1212,6 +1367,7 @@ export type FilialCreateWithoutEventosAuditoriaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
@@ -1232,6 +1388,7 @@ export type FilialUncheckedCreateWithoutEventosAuditoriaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
@@ -1278,6 +1435,7 @@ export type FilialUpdateWithoutEventosAuditoriaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
@@ -1298,6 +1456,7 @@ export type FilialUncheckedUpdateWithoutEventosAuditoriaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1316,6 +1475,7 @@ export type FilialCreateWithoutHistoricoVinculosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
@@ -1336,6 +1496,7 @@ export type FilialUncheckedCreateWithoutHistoricoVinculosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
@@ -1382,6 +1543,7 @@ export type FilialUpdateWithoutHistoricoVinculosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
@@ -1402,6 +1564,7 @@ export type FilialUncheckedUpdateWithoutHistoricoVinculosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1420,6 +1583,7 @@ export type FilialCreateWithoutSaldosEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
@@ -1440,6 +1604,7 @@ export type FilialUncheckedCreateWithoutSaldosEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
@@ -1486,6 +1651,7 @@ export type FilialUpdateWithoutSaldosEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
@@ -1506,6 +1672,7 @@ export type FilialUncheckedUpdateWithoutSaldosEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1524,6 +1691,7 @@ export type FilialCreateWithoutMovimentosEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
@@ -1544,6 +1712,7 @@ export type FilialUncheckedCreateWithoutMovimentosEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
@@ -1590,6 +1759,7 @@ export type FilialUpdateWithoutMovimentosEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
@@ -1610,6 +1780,7 @@ export type FilialUncheckedUpdateWithoutMovimentosEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1628,6 +1799,7 @@ export type FilialCreateWithoutLocaisEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
   usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoCreateNestedManyWithoutFilialInput;
@@ -1648,6 +1820,7 @@ export type FilialUncheckedCreateWithoutLocaisEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
   usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
   produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutFilialInput;
@@ -1694,6 +1867,7 @@ export type FilialUpdateWithoutLocaisEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUpdateManyWithoutFilialNestedInput;
@@ -1714,6 +1888,7 @@ export type FilialUncheckedUpdateWithoutLocaisEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1743,6 +1918,7 @@ export type FilialUpdateWithoutEmpresaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUpdateManyWithoutFilialNestedInput;
@@ -1762,6 +1938,7 @@ export type FilialUncheckedUpdateWithoutEmpresaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
   locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
   usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
   produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1788,6 +1965,7 @@ export type FilialUncheckedUpdateManyWithoutEmpresaInput = {
  */
 
 export type FilialCountOutputType = {
+  importacoesProdutos: number;
   locaisEstoque: number;
   usuarios: number;
   produtos: number;
@@ -1802,6 +1980,8 @@ export type FilialCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  importacoesProdutos?:
+    boolean | FilialCountOutputTypeCountImportacoesProdutosArgs;
   locaisEstoque?: boolean | FilialCountOutputTypeCountLocaisEstoqueArgs;
   usuarios?: boolean | FilialCountOutputTypeCountUsuariosArgs;
   produtos?: boolean | FilialCountOutputTypeCountProdutosArgs;
@@ -1823,6 +2003,16 @@ export type FilialCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the FilialCountOutputType
    */
   select?: Prisma.FilialCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * FilialCountOutputType without action
+ */
+export type FilialCountOutputTypeCountImportacoesProdutosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.ImportacaoProdutosWhereInput;
 };
 
 /**
@@ -1919,6 +2109,8 @@ export type FilialSelect<
     ativa?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
+    importacoesProdutos?:
+      boolean | Prisma.Filial$importacoesProdutosArgs<ExtArgs>;
     locaisEstoque?: boolean | Prisma.Filial$locaisEstoqueArgs<ExtArgs>;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
     usuarios?: boolean | Prisma.Filial$usuariosArgs<ExtArgs>;
@@ -2002,6 +2194,8 @@ export type FilialInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  importacoesProdutos?:
+    boolean | Prisma.Filial$importacoesProdutosArgs<ExtArgs>;
   locaisEstoque?: boolean | Prisma.Filial$locaisEstoqueArgs<ExtArgs>;
   empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
   usuarios?: boolean | Prisma.Filial$usuariosArgs<ExtArgs>;
@@ -2032,6 +2226,7 @@ export type $FilialPayload<
 > = {
   name: 'Filial';
   objects: {
+    importacoesProdutos: Prisma.$ImportacaoProdutosPayload<ExtArgs>[];
     locaisEstoque: Prisma.$LocalEstoquePayload<ExtArgs>[];
     empresa: Prisma.$EmpresaPayload<ExtArgs>;
     usuarios: Prisma.$UsuarioPayload<ExtArgs>[];
@@ -2603,6 +2798,19 @@ export interface Prisma__FilialClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  importacoesProdutos<
+    T extends Prisma.Filial$importacoesProdutosArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.Filial$importacoesProdutosArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$ImportacaoProdutosPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   locaisEstoque<T extends Prisma.Filial$locaisEstoqueArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.Filial$locaisEstoqueArgs<ExtArgs>>,
   ): Prisma.PrismaPromise<
@@ -3211,6 +3419,37 @@ export type FilialDeleteManyArgs<
    * Limit how many Filials to delete.
    */
   limit?: number;
+};
+
+/**
+ * Filial.importacoesProdutos
+ */
+export type Filial$importacoesProdutosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the ImportacaoProdutos
+   */
+  select?: Prisma.ImportacaoProdutosSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the ImportacaoProdutos
+   */
+  omit?: Prisma.ImportacaoProdutosOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ImportacaoProdutosInclude<ExtArgs> | null;
+  where?: Prisma.ImportacaoProdutosWhereInput;
+  orderBy?:
+    | Prisma.ImportacaoProdutosOrderByWithRelationInput
+    | Prisma.ImportacaoProdutosOrderByWithRelationInput[];
+  cursor?: Prisma.ImportacaoProdutosWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.ImportacaoProdutosScalarFieldEnum
+    | Prisma.ImportacaoProdutosScalarFieldEnum[];
 };
 
 /**

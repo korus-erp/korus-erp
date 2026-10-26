@@ -44,7 +44,7 @@ describe('persistência de empresas e filiais', () => {
   });
 
   beforeEach(async () => {
-    await migrationClient.$executeRaw`TRUNCATE TABLE public.reconciliacoes_estoque, "chaves_estoque", "movimentos_locais", "saldos_locais", "locais_estoque", "convites_administrador", "convite_limites", "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "identificadores_imei", "unidades_fisicas", "movimentos_estoque", "saldos_estoque", "produtos", "filiais", "categorias", "empresas"`;
+    await migrationClient.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.reconciliacoes_estoque, "chaves_estoque", "movimentos_locais", "saldos_locais", "locais_estoque", "convites_administrador", "convite_limites", "eventos_auditoria", "eventos_autenticacao", "sessoes", "usuario_filial_historico", "usuario_credenciais", "usuarios", "identificadores_imei", "unidades_fisicas", "movimentos_estoque", "saldos_estoque", "produtos", "filiais", "categorias", "empresas"`;
   });
 
   afterAll(async () => {

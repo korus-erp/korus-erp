@@ -64,6 +64,55 @@ class PrismaProdutosTransaction implements ProdutosTransaction {
     );
   }
 
+  async bloquearImportacao() {
+    // Shared with category mutations; prevents ambiguous concurrent creation.
+    await this.tx
+      .$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${this.empresaId}), hashtext('catalogo-categorias'))) AS lock`;
+  }
+
+  categoriasPorNome(nome: string) {
+    return this.tx.$queryRaw<
+      { id: string; nome: string }[]
+    >`SELECT id, nome FROM public.categorias WHERE empresa_id = ${this.empresaId}::uuid AND lower(nome) = lower(${nome}) ORDER BY id`;
+  }
+
+  criarCategoria(nome: string) {
+    return this.tx.categoria.create({
+      data: { empresaId: this.empresaId, nome },
+      select: { id: true, nome: true },
+    });
+  }
+
+  async exportarProdutos() {
+    // A single products query captures the complete set; OFFSET pagination
+    // could duplicate/omit IDs when product names change during the export.
+    const produtos = await this.tx.produto.findMany({
+      where: {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        excluidoEm: null,
+      },
+      include: { categoria: { select: { nome: true } } },
+      orderBy: [{ nome: 'asc' }, { id: 'asc' }],
+    });
+    return produtos.map(({ categoria, ...produto }) => ({
+      produto: contrato(produto),
+      categoria: categoria.nome,
+    }));
+  }
+
+  async consultarImportacao(hash: string) {
+    const rows = await this.tx.$queryRaw<
+      { hash: string }[]
+    >`SELECT hash FROM public.importacoes_produtos WHERE empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid AND hash = ${hash}`;
+    return rows.length > 0;
+  }
+
+  async registrarImportacao(hash: string) {
+    await this.tx
+      .$executeRaw`INSERT INTO public.importacoes_produtos (empresa_id, filial_id, hash) VALUES (${this.empresaId}::uuid, ${this.filialId}::uuid, ${hash})`;
+  }
+
   async criar(dados: NovoProduto) {
     const produto = await this.tx.produto.create({
       data: {

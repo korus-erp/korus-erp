@@ -99,9 +99,9 @@ function valorMonetario(value: unknown, campo: string): string {
   return valor;
 }
 
-function parseProduto(input: unknown, parcial: false): NovoProduto;
-function parseProduto(input: unknown, parcial: true): AlteracaoProduto;
-function parseProduto(
+export function parseProduto(input: unknown, parcial: false): NovoProduto;
+export function parseProduto(input: unknown, parcial: true): AlteracaoProduto;
+export function parseProduto(
   input: unknown,
   parcial: boolean,
 ): AlteracaoProduto | NovoProduto {
@@ -176,7 +176,7 @@ function parseProduto(
   return dados;
 }
 
-function valorAuditavel(produto: Produto) {
+export function valorAuditavel(produto: Produto) {
   return {
     nome: produto.nome,
     controleEstoque: produto.controleEstoque,
