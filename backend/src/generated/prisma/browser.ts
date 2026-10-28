@@ -17,6 +17,11 @@ export { Prisma };
 export * as $Enums from './enums.js';
 export * from './enums.js';
 /**
+ * Model ConfiguracaoSmtp
+ *
+ */
+export type ConfiguracaoSmtp = Prisma.ConfiguracaoSmtpModel;
+/**
  * Model Empresa
  *
  */

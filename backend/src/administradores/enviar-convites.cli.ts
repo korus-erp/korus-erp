@@ -3,12 +3,19 @@ import { Module } from '@nestjs/common';
 import { loadLocalEnv } from '../config/load-local-env.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { PrismaAdministradoresRepository } from './prisma-administradores.repository.js';
-import { SmtpConfig, SmtpConviteEmailGateway } from './smtp.gateway.js';
-import { EntregarConvitesService } from './entregar-convites.service.js';
+import { SmtpConfigurationService } from '../email/smtp-configuration.service.js';
+import { SmtpConfigurationRepository } from '../email/smtp-configuration.repository.js';
+import { PrismaSmtpConfigurationRepository } from '../email/prisma-smtp-configuration.repository.js';
+import { SmtpCredentialsCipher } from '../email/smtp-credentials.js';
+import { SmtpTransport } from '../email/smtp-transport.js';
+import { AdministradoresRepository } from './administradores.repository.js';
+import { EntregaConviteFactory } from './entrega-convite.factory.js';
 
 @Module({
   imports: [DatabaseModule],
-  providers: [PrismaAdministradoresRepository],
+  providers: [EntregaConviteFactory, SmtpConfigurationService, SmtpCredentialsCipher, SmtpTransport,
+    { provide: AdministradoresRepository, useClass: PrismaAdministradoresRepository },
+    { provide: SmtpConfigurationRepository, useClass: PrismaSmtpConfigurationRepository }],
 })
 class ConvitesWorkerModule {}
 
@@ -22,23 +29,19 @@ async function main() {
     'SMTP_USER',
     'SMTP_PASSWORD',
     'SMTP_FROM',
+    'SMTP_ENCRYPTION_KEY',
+    'SMTP_ENCRYPTION_PREVIOUS_KEY',
     'CONVITE_ACTIVATION_URL',
   ]);
-  // Fail before claiming any intention when the transport or URL is unconfigured.
-  const config = new SmtpConfig();
   const app = await NestFactory.createApplicationContext(ConvitesWorkerModule, {
     logger: false,
     abortOnError: false,
   });
   try {
-    const service = new EntregarConvitesService(
-      app.get(PrismaAdministradoresRepository),
-      new SmtpConviteEmailGateway(config),
-      config.activationUrl,
-    );
     let enviados = 0,
       pendentes = 0;
     for (let i = 0; i < 100; i++) {
+      const service = await app.get(EntregaConviteFactory).criar();
       const resultado = await service.executar();
       if (resultado === 'VAZIO') break;
       if (resultado === 'ENVIADO') enviados++;

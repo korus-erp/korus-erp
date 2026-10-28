@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { isNavigationItemActive, navigationItems } from "./navigation.ts";
 
-test("oferece links apenas para Dashboard e Empresas", () => {
+test("oferece links para Dashboard, Empresas e configuração de e-mail", () => {
   assert.deepEqual(navigationItems.map(({ label }) => label), [
-    "Dashboard", "Empresas", "Usuários", "Auditoria",
+    "Dashboard", "Empresas", "Usuários", "Auditoria", "E-mail",
   ]);
   assert.deepEqual(
     navigationItems.filter(({ href }) => href).map(({ href }) => href),
-    ["/admin/dashboard", "/admin/empresas"],
+    ["/admin/dashboard", "/admin/empresas", "/admin/email"],
   );
 });
 

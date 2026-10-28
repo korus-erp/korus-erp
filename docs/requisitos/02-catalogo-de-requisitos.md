@@ -146,6 +146,10 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 
 - **RF-019** — Autenticar por e-mail e senha.
 - **RF-020** — Convidar primeiro administrador por e-mail.
+  - Esclarecimento do responsável em 25/10/2026 (#61): no cadastro integrado da Empresa,
+    permitir opção explícita de solicitar convite ao primeiro administrador. Toda solicitação
+    aciona envio automaticamente pela aplicação, sem comando no terminal. Cadastro sem
+    a opção não solicita convite; envio só é confirmado após aceite SMTP.
 - **RF-021** — Ativar conta por convite e definição de senha.
 - **RF-022** — Permitir login após ativação.
 - **RF-023** — Impor uma sessão simultânea por usuário.
@@ -217,6 +221,22 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **RF-039** — Contabilizar empresas bloqueadas.
 - **RF-040** — Contabilizar usuários habilitados.
 - **RF-041** — Contabilizar convites pendentes.
+
+Complemento de escopo do responsável em 25/10/2026 (#61): disponibilizar configuração
+SMTP global no Super Admin com os seis parâmetros de conexão/remetente existentes.
+Todos os Super Admins autorizados podem cadastrar e alterar os valores em execução;
+outros perfis não têm acesso. Os seis valores persistidos são criptografados,
+a senha não é retornada pela API e alterações são auditadas sem segredos.
+Esta extensão não implementa recuperação de senha ou múltiplos perfis SMTP.
+
+Decisão do responsável na correção da revisão da Issue #61, em 27/10/2026:
+permitir envio de e-mail de teste com a configuração já salva para um único
+destinatário informado, mediante confirmação explícita do Super Admin. Aplicar
+limites persistidos e compartilhados entre instâncias: uma tentativa por minuto
+por Super Admin e dez por hora no total, incluindo tentativas com falha. Auditar
+solicitação e resultado sem destinatário, conteúdo, credenciais ou resposta do
+provedor. Confirmar aceite SMTP somente após sua confirmação e registro do
+resultado; aceite não comprova entrega na caixa do destinatário.
 - **RF-042** — Exibir contagem agregada de filiais ativas.
 - **RF-043** — Cadastrar empresa com primeira filial.
 - **RF-044** — Convidar primeiro administrador.

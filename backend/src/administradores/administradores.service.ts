@@ -6,10 +6,14 @@ import { isValidUuid } from '../database/transaction-executors.js';
 import { criarHashDeSenha } from '../identidades/domain/senha.js';
 import { AdministradoresRepository } from './administradores.repository.js';
 import { validarCadastroAdministrador } from './cadastro-administrador.js';
+import { ProcessarConvitesService } from './processar-convites.service.js';
 
 @Injectable()
 export class AdministradoresService {
-  constructor(private readonly repository: AdministradoresRepository) {}
+  constructor(
+    private readonly repository: AdministradoresRepository,
+    private readonly processador: ProcessarConvitesService,
+  ) {}
   private autorizar(context: GlobalAuthorizationContext, id: string) {
     if (
       context?.scope !== 'GLOBAL' ||
@@ -87,6 +91,7 @@ export class AdministradoresService {
   async solicitar(context: GlobalAuthorizationContext, usuarioId: string) {
     this.autorizar(context, usuarioId);
     await this.repository.solicitar(context, usuarioId);
+    this.processador.despertar();
     return { estado: 'SOLICITADO' as const };
   }
   private async limitarTentativa(ip: string, operacao = '') {

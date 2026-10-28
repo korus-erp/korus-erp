@@ -439,16 +439,8 @@ export type EmpresaNullableScalarRelationFilter = {
   isNot?: Prisma.EmpresaWhereInput | null;
 };
 
-export type StringFieldUpdateOperationsInput = {
-  set?: string;
-};
-
 export type EnumEmpresaStatusFieldUpdateOperationsInput = {
   set?: $Enums.EmpresaStatus;
-};
-
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string;
 };
 
 export type EmpresaCreateNestedOneWithoutFiliaisInput = {

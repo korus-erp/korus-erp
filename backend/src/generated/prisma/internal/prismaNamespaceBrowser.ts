@@ -54,6 +54,7 @@ export const JsonNull = runtime.JsonNull;
 export const AnyNull = runtime.AnyNull;
 
 export const ModelName = {
+  ConfiguracaoSmtp: 'ConfiguracaoSmtp',
   Empresa: 'Empresa',
   Filial: 'Filial',
   ImportacaoProdutos: 'ImportacaoProdutos',
@@ -93,6 +94,16 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 
 export type TransactionIsolationLevel =
   (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel];
+
+export const ConfiguracaoSmtpScalarFieldEnum = {
+  id: 'id',
+  dadosCifrados: 'dadosCifrados',
+  versao: 'versao',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type ConfiguracaoSmtpScalarFieldEnum =
+  (typeof ConfiguracaoSmtpScalarFieldEnum)[keyof typeof ConfiguracaoSmtpScalarFieldEnum];
 
 export const EmpresaScalarFieldEnum = {
   razaoSocial: 'razaoSocial',

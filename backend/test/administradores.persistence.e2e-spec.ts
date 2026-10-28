@@ -14,6 +14,7 @@ import { configureAuthHttp } from '../src/auth/auth-http.js';
 import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
 import { AdministradoresRepository } from '../src/administradores/administradores.repository.js';
 import { EntregarConvitesService } from '../src/administradores/entregar-convites.service.js';
+import { ProcessarConvitesService } from '../src/administradores/processar-convites.service.js';
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 
 const origin = 'http://localhost:3000';
@@ -54,6 +55,9 @@ describe('administradores e convites em PostgreSQL descartável', () => {
     database = new PrismaClient({ adapter: new PrismaPg(pool) });
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      // Esta suíte controla leases/falhas manualmente; o ciclo automático tem suíte própria.
+      .overrideProvider(ProcessarConvitesService)
+      .useValue({ despertar() {} })
       .overrideProvider(DatabaseConfig)
       .useValue({ url: process.env.TEST_DATABASE_URL })
       .overrideProvider(AuthConfig)

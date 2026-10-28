@@ -9,6 +9,16 @@ datasource db {
   provider = "postgresql"
 }
 
+// Singleton global; somente funções SQL restritas acessam os valores cifrados.
+model ConfiguracaoSmtp {
+  id            String   @id @db.Uuid
+  dadosCifrados String   @map("dados_cifrados")
+  versao        Int
+  updatedAt     DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@map("configuracao_smtp")
+}
+
 enum EmpresaStatus {
   ATIVA
   BLOQUEADA

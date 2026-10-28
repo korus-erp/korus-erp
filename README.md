@@ -362,6 +362,20 @@ endereços locais de desenvolvimento; produção exige HTTPS.
 
 ### 3. Solicitar e processar o convite
 
+Pelo painel, em **Nova empresa**, cadastre o primeiro administrador e marque
+**Solicitar envio do convite após cadastrar**. A revisão confirma o destinatário.
+Ao concluir, a aplicação solicita e processa o convite automaticamente. Sem marcar
+a opção, o cadastro não solicita convite. Se a solicitação falhar após cadastrar,
+a tela informa o cadastro concluído e permite consultar o convite sem repetir a criação.
+
+Em **E-mail** (`/admin/email`), qualquer Super Admin autorizado pode alterar
+os seis parâmetros SMTP em execução. Provisione antes `SMTP_ENCRYPTION_KEY`
+no ambiente privado do backend (32 bytes aleatórios, em 64 caracteres hexadecimais).
+Os seis valores são persistidos criptografados; a senha não é exibida. Antes da
+primeira gravação, vale o ambiente atual; depois, o banco tem precedência.
+Guarde backup seguro da chave separado do banco. Consulte
+[Configuração SMTP](backend/src/email/CONFIGURACAO-SMTP.md) para migração e rotação.
+
 Com a API iniciada e uma sessão válida de Super Admin, use um cliente HTTP,
 como Postman ou Insomnia, para executar as operações abaixo. Nas requisições,
 envie o cabeçalho `Origin` com uma origem presente em `AUTH_TRUSTED_ORIGINS`.
@@ -377,19 +391,11 @@ O cliente deve preservar o cookie `korus_session` recebido no login.
 3. Solicite o convite em `POST /super-admin/administradores/:usuarioId/convite`,
    substituindo `:usuarioId` pelo ID do administrador. A resposta 202 com
    `estado: "SOLICITADO"` confirma a intenção de envio, não o envio do e-mail.
-4. Em outro terminal, dentro de `backend/`, processe os envios:
+4. A API aciona o envio assim que a solicitação for confirmada. Não é necessário
+   executar comando no terminal. O processador inicia com a API e retoma pendências
+   automaticamente, respeitando as reservas e os prazos de nova tentativa no banco.
 
-```bash
-npm run convites:enviar
-```
-
-No Windows, se houver bloqueio de scripts PowerShell, use
-`npm.cmd run convites:enviar`. Cadastro e solicitação não enviam o e-mail
-automaticamente; iniciar a API também não inicia esse processador.
-
-O comando processa até 100 intenções elegíveis por execução. Sua saída informa
-as quantidades confirmadas pelo SMTP e ainda pendentes. Consulte a mensagem na
-interface do Mailpit. O estado `ENVIADO` só é registrado depois do aceite SMTP;
+Consulte a mensagem na interface do Mailpit. O estado `ENVIADO` só é registrado depois do aceite SMTP;
 esse aceite não comprova entrega final na caixa de um destinatário externo.
 
 Para o contrato completo de cadastro, consulte
@@ -439,8 +445,9 @@ por minuto por IP; ao receber 429, aguarde a liberação da janela.
 
 ### Usar um servidor SMTP externo
 
-Substitua os valores locais no `.env` pelas configurações fornecidas pelo
-responsável pelo serviço SMTP:
+Preencha os parâmetros em **E-mail** no Super Admin com os valores fornecidos
+pelo responsável pelo serviço SMTP. O `.env` serve como fonte inicial até a primeira
+gravação no painel. Mantenha a URL de ativação no ambiente privado do backend:
 
 | Variável | Como preencher |
 | --- | --- |
@@ -460,12 +467,13 @@ no ambiente privado, nunca no README ou em arquivos versionados.
 
 | Situação | O que verificar ou fazer |
 | --- | --- |
-| Nenhuma mensagem no Mailpit | Confirme que ele está iniciado, que SMTP aponta para `127.0.0.1:1025`, que o convite foi solicitado e que `convites:enviar` foi executado. |
+| Nenhuma mensagem no Mailpit | Confirme que ele está iniciado, que a configuração ativa aponta para `127.0.0.1:1025`, que o convite foi solicitado e que a API está em execução. |
 | Erro de configuração | Confira a URL de ativação, host, porta, remetente, `SMTP_SECURE` e o preenchimento conjunto de usuário/senha. Confira também o banco e as migrations. |
-| Falha de conexão ou aceite SMTP | Confira acesso ao servidor, porta, credenciais, remetente permitido e TLS. Corrija a causa e execute o processador novamente. |
+| Falha de conexão ou aceite SMTP | Confira acesso ao servidor, porta, credenciais, remetente permitido e TLS. Corrija no painel e aguarde a retomada automática. |
 | Envio pendente após falha SMTP | Aguarde pelo menos um minuto antes da nova tentativa. A intenção permanece no banco. |
-| Processador interrompido durante o envio | Aguarde cinco minutos para a reserva de processamento expirar e execute novamente. |
-| Convite já enviado e expirado | Solicite o convite novamente como Super Admin e execute o processador. |
+| Processador interrompido durante o envio | Reinicie a API e aguarde até cinco minutos para a reserva expirar; a recuperação é automática. |
+| Convite já enviado e expirado | Solicite o convite novamente como Super Admin; a aplicação aciona o envio. |
+| Configuração salva não pode ser lida | Confira a chave de criptografia correspondente. Não há fallback silencioso para o `.env` após salvar no banco. |
 
 Novas tentativas de entrega geram outro token e invalidam o link anterior.
 Se houve aceite SMTP seguido de falha na confirmação no banco, pode chegar
@@ -553,7 +561,7 @@ No backend (`cd backend`), há diversas rotinas de linting e suítes separadas, 
 - `npm run typecheck`: Avalia estaticamente a tipagem usando TypeScript.
 - `npm run lint`: Inspeciona o código com as regras de qualidade do oxlint.
 - `npm run build`: Realiza o build de produção.
-- `npm run convites:enviar`: Processa as intenções de convite pendentes com a configuração SMTP do `.env` da raiz.
+- `npm run convites:enviar`: Diagnóstico opcional de convites pendentes, usando a mesma fonte SMTP da API. O fluxo normal é automático.
 - `npm run prisma:validate`: Valida a configuração atual do arquivo de Schema do Prisma.
 - `npm run test:e2e`: Executa testes de rota end-to-end simulando as requisições API.
 - `npm run test:persistence:isolated`: Prova em banco limpo — usa o Compose para gerar um banco de dados temporário, executa as rotinas reais de migração transacional RLS e o descarta ao final (útil como validação avançada para desenvolvedores).
