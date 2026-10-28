@@ -20,12 +20,13 @@ afterEach(() => vi.unstubAllEnvs());
 function setup() {
   let stored: StoredSmtp | null = null;
   const repository = {
+    reserveTest: vi.fn(), finishTest: vi.fn(),
     read: vi.fn(async () => stored),
     save: vi.fn(async (_context: GlobalAuthorizationContext, dadosCifrados: string, versao: number) => {
       stored = { dadosCifrados, versao: versao + 1 }; return versao + 1;
     }),
   };
-  return { repository, service: new SmtpConfigurationService(repository), stored: () => stored };
+  return { repository, service: new SmtpConfigurationService(repository, new SmtpCredentialsCipher()), stored: () => stored };
 }
 
 it('cifra os seis campos com nonce único e detecta adulteração e chave incorreta', () => {

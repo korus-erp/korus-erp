@@ -24,4 +24,17 @@ async function request(method: "GET" | "POST", body?: SmtpUpdate, signal?: Abort
 export const smtpService = {
   get: (signal?: AbortSignal) => request("GET", undefined, signal),
   save: (body: SmtpUpdate) => request("POST", body),
+  async test(destinatario: string, versao: number): Promise<void> {
+    try {
+      const response = await fetch("/api/super-admin/configuracao-smtp/teste", {
+        method: "POST", cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(45_000),
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ destinatario, versao }),
+      });
+      if (response.status !== 200) throw new SmtpRequestError(response.status);
+      const data: unknown = await response.json();
+      if (!data || typeof data !== "object" || !("estado" in data) || data.estado !== "ACEITO_SMTP") throw new SmtpRequestError(503);
+    } catch (error) {
+      throw error instanceof SmtpRequestError ? error : new SmtpRequestError(503);
+    }
+  },
 };

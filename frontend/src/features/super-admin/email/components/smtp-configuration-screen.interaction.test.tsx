@@ -36,6 +36,45 @@ test('edita configuração com confirmação, preserva senha omitida e limpa sen
   expect(document.body.textContent).not.toContain('nova-senha-privada');
 });
 
+test('teste exige confirmação, usa somente configuração salva e aguarda aceite sem duplicar envio', async () => {
+  let complete!: (response: Response) => void;
+  const requests = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'POST') return new Promise<Response>((resolve) => { complete = resolve; });
+    return Promise.resolve(Response.json(config));
+  });
+  vi.stubGlobal('fetch', requests);
+  const user = userEvent.setup();
+  render(<SmtpConfigurationScreen />);
+  const recipient = await screen.findByRole('textbox', { name: 'E-mail destinatário do teste' });
+  await user.type(recipient, 'destino@empresa.test');
+  await user.click(screen.getByRole('button', { name: 'Enviar e-mail de teste' }));
+  expect(requests).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('dialog').textContent).toContain('destino@empresa.test');
+  const confirmation = screen.getByRole('button', { name: 'Confirmar envio de teste' });
+  await user.click(confirmation); await user.click(confirmation);
+  expect(requests).toHaveBeenCalledTimes(2);
+  expect(screen.queryByText(/O servidor SMTP aceitou/)).toBeNull();
+  expect((recipient as HTMLInputElement).disabled).toBe(true);
+  expect(String(requests.mock.calls[1]?.[0])).toBe('/api/super-admin/configuracao-smtp/teste');
+  expect(JSON.parse(String(requests.mock.calls[1]?.[1]?.body))).toEqual({ destinatario: 'destino@empresa.test', versao: 1 });
+  complete(Response.json({ estado: 'ACEITO_SMTP' }));
+  expect((await screen.findByRole('status')).textContent).toContain('não garante a entrega final');
+});
+
+test('teste preserva destinatário ao atingir limite e bloqueia configuração com alterações não salvas', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) =>
+    init?.method === 'POST' ? new Response(null, { status: 429 }) : Response.json(config)));
+  const user = userEvent.setup(); render(<SmtpConfigurationScreen />);
+  const recipient = await screen.findByRole('textbox', { name: 'E-mail destinatário do teste' });
+  await user.type(recipient, 'destino@empresa.test');
+  await user.click(screen.getByRole('button', { name: 'Enviar e-mail de teste' }));
+  await user.click(screen.getByRole('button', { name: 'Confirmar envio de teste' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Limite de testes atingido');
+  expect((recipient as HTMLInputElement).value).toBe('destino@empresa.test');
+  await user.type(screen.getByRole('textbox', { name: 'Servidor SMTP' }), 'novo');
+  expect((screen.getByRole('button', { name: 'Enviar e-mail de teste' }) as HTMLButtonElement).disabled).toBe(true);
+});
+
 test('conflito mantém valores editados e oferece recarregamento', async () => {
   vi.stubGlobal('fetch', vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) =>
     init?.method === 'POST' ? new Response(null, { status: 409 }) : Response.json(config)));

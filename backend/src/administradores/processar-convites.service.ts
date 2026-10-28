@@ -1,8 +1,5 @@
 import { Injectable, Logger, type OnModuleInit, type OnModuleDestroy } from '@nestjs/common';
-import { AdministradoresRepository } from './administradores.repository.js';
-import { EntregarConvitesService } from './entregar-convites.service.js';
-import { SmtpConviteEmailGateway } from './smtp.gateway.js';
-import { SmtpConfigurationService } from '../email/smtp-configuration.service.js';
+import { EntregaConviteFactory } from './entrega-convite.factory.js';
 
 /** Drena intenções já confirmadas; reservas e retomadas continuam sob controle do banco. */
 @Injectable()
@@ -14,10 +11,7 @@ export class ProcessarConvitesService implements OnModuleInit, OnModuleDestroy {
   private solicitado = false;
   private indisponivel = false;
 
-  constructor(
-    private readonly repository: AdministradoresRepository,
-    private readonly configuration: SmtpConfigurationService,
-  ) {}
+  constructor(private readonly entregas: EntregaConviteFactory) {}
 
   onModuleInit() {
     this.despertar();
@@ -47,10 +41,7 @@ export class ProcessarConvitesService implements OnModuleInit, OnModuleDestroy {
       // Validar antes de reservar uma intenção. Configuração ausente não derruba a API.
       for (let i = 0; i < 100 && !this.encerrar; i++) {
         // Releitura por mensagem: alterações valem sem reiniciar ou esvaziar o lote.
-        const config = await this.configuration.paraEnvio();
-        const entrega = new EntregarConvitesService(
-          this.repository, new SmtpConviteEmailGateway(config), config.activationUrl,
-        );
+        const entrega = await this.entregas.criar();
         const resultado = await entrega.executar();
         this.indisponivel = false;
         if (resultado === 'VAZIO') break;

@@ -12,6 +12,38 @@ marque **Substituir ou remover senha SMTP**. Senha vazia remove a credencial;
 limpe também o usuário para desativar autenticação. Omitir a senha preserva a atual.
 Salvar exige confirmação e não comprova conexão ou entrega por SMTP.
 
+### Envio de teste — definição confirmada em 27/10/2026
+
+Após salvar, informe um único endereço em **E-mail destinatário do teste** e
+confirme **Enviar e-mail de teste**. Alterações não salvas desabilitam o teste.
+`POST /super-admin/configuracao-smtp/teste` exige a mesma sessão global e Origin,
+e aceita somente `{ destinatario, versao }`. Não aceita credenciais, conteúdo
+arbitrário, lista de destinatários ou configuração ainda não persistida.
+Configuração ausente ou versão divergente retorna 409; limite atingido retorna
+429. O relay em `/api/super-admin/configuracao-smtp/teste` mantém essas proteções.
+
+As janelas são móveis: uma tentativa nos últimos 60 segundos por Super Admin e
+dez nos últimos 60 minutos em toda a plataforma. A reserva e seu evento
+`SOLICITAR_TESTE_SMTP` são confirmados na mesma transação, serializada por lock
+transacional. Os eventos imutáveis persistem o limite entre instâncias e reinícios;
+falhas de envio também consomem a tentativa. Essa política usa a auditoria
+existente com índices parciais; não há nova tabela de destinatários ou credenciais.
+A migration aditiva `20261028010000_teste_smtp` deve ser aplicada antes de usar o teste.
+
+Somente depois da reserva confirmada, o transporte envia uma mensagem fixa com o
+snapshot cifrado da versão reservada. Usa a mesma proteção DNS/SSRF/TLS dos
+convites, prazo DNS de cinco segundos e prazo total SMTP de trinta segundos.
+O evento `CONCLUIR_TESTE_SMTP` registra sucesso/falha com ator, horário, ID de
+tentativa e versão; não guarda destinatário, conteúdo, credenciais ou resposta
+do servidor. Somente aceite SMTP seguido de auditoria confirmada retorna 200
+`{ estado: "ACEITO_SMTP" }`. Esse estado não comprova entrega final.
+
+Se houver interrupção, timeout ou falha de auditoria após o envio externo, o
+resultado pode permanecer indeterminado e a mensagem pode ter sido aceita.
+Consulte a caixa de entrada antes de repetir. Não há retomada ou reenvio automático
+de testes, nem compensação do envio externo por rollback de banco. Uma mudança
+de configuração após a reserva não muda o snapshot da tentativa em andamento.
+
 `GET /super-admin/configuracao-smtp` e `POST /super-admin/configuracao-smtp`
 exigem sessão global ativa de Super Admin. O POST exige Origin/CSRF e aceita
 `SMTP_HOST`, `SMTP_PORT` (string decimal), `SMTP_SECURE` (booleano), `SMTP_USER`,

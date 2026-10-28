@@ -3,15 +3,18 @@ import { Module } from '@nestjs/common';
 import { loadLocalEnv } from '../config/load-local-env.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { PrismaAdministradoresRepository } from './prisma-administradores.repository.js';
-import { SmtpConviteEmailGateway } from './smtp.gateway.js';
 import { SmtpConfigurationService } from '../email/smtp-configuration.service.js';
 import { SmtpConfigurationRepository } from '../email/smtp-configuration.repository.js';
 import { PrismaSmtpConfigurationRepository } from '../email/prisma-smtp-configuration.repository.js';
-import { EntregarConvitesService } from './entregar-convites.service.js';
+import { SmtpCredentialsCipher } from '../email/smtp-credentials.js';
+import { SmtpTransport } from '../email/smtp-transport.js';
+import { AdministradoresRepository } from './administradores.repository.js';
+import { EntregaConviteFactory } from './entrega-convite.factory.js';
 
 @Module({
   imports: [DatabaseModule],
-  providers: [PrismaAdministradoresRepository, SmtpConfigurationService,
+  providers: [EntregaConviteFactory, SmtpConfigurationService, SmtpCredentialsCipher, SmtpTransport,
+    { provide: AdministradoresRepository, useClass: PrismaAdministradoresRepository },
     { provide: SmtpConfigurationRepository, useClass: PrismaSmtpConfigurationRepository }],
 })
 class ConvitesWorkerModule {}
@@ -38,10 +41,7 @@ async function main() {
     let enviados = 0,
       pendentes = 0;
     for (let i = 0; i < 100; i++) {
-      const config = await app.get(SmtpConfigurationService).paraEnvio();
-      const service = new EntregarConvitesService(
-        app.get(PrismaAdministradoresRepository), new SmtpConviteEmailGateway(config), config.activationUrl,
-      );
+      const service = await app.get(EntregaConviteFactory).criar();
       const resultado = await service.executar();
       if (resultado === 'VAZIO') break;
       if (resultado === 'ENVIADO') enviados++;

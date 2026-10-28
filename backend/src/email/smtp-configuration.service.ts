@@ -11,8 +11,10 @@ const fields = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS
 
 @Injectable()
 export class SmtpConfigurationService {
-  constructor(private readonly repository: SmtpConfigurationRepository) {}
-  private readonly cipher = new SmtpCredentialsCipher();
+  constructor(
+    private readonly repository: SmtpConfigurationRepository,
+    private readonly cipher: SmtpCredentialsCipher,
+  ) {}
 
   private async current(context?: GlobalAuthorizationContext) {
     const stored = await this.repository.read(context);

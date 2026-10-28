@@ -5,7 +5,7 @@ import type { GlobalAuthorizationContext } from '../authorization/authorization-
 import { EntregarConvitesService } from './entregar-convites.service.js';
 import { SmtpConfig } from './smtp.gateway.js';
 import { ProcessarConvitesService } from './processar-convites.service.js';
-import { SmtpConfigurationService } from '../email/smtp-configuration.service.js';
+import { EntregaConviteFactory } from './entrega-convite.factory.js';
 
 const context: GlobalAuthorizationContext = {
   scope: 'GLOBAL',
@@ -26,8 +26,7 @@ function setup() {
     obterEntrega: vi.fn(),
     concluirEntrega: vi.fn().mockResolvedValue(true),
   } satisfies AdministradoresRepository;
-  const processador = new ProcessarConvitesService(repository,
-    new SmtpConfigurationService({ read: vi.fn(), save: vi.fn() }));
+  const processador = new ProcessarConvitesService({ criar: vi.fn() } as unknown as EntregaConviteFactory);
   const despertar = vi.spyOn(processador, 'despertar').mockImplementation(() => {});
   return { repository, despertar, service: new AdministradoresService(repository, processador) };
 }

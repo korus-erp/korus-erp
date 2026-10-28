@@ -14,3 +14,19 @@ test('relay exige sessão e origem e projeta resposta sem senha nem campos inter
   expect(await response.json()).toEqual(config);
   expect(response.headers.get('cache-control')).toBe('no-store');
 });
+
+test('teste encaminha apenas destinatário/versão, exige CSRF e não expõe detalhes do SMTP', async () => {
+  const makeRequest = (body: unknown, origin = 'http://localhost') => new Request('http://localhost/api/super-admin/configuracao-smtp/teste', {
+    method: 'POST', headers: { cookie: `korus_session=${token}`, origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const upstream = vi.fn<typeof fetch>(async () => Response.json({ estado: 'ACEITO_SMTP', SMTP_PASSWORD: 'segredo', resposta: 'interno' }));
+  const input = { destinatario: 'teste@empresa.test', versao: 1 };
+  expect((await relaySmtp(makeRequest(input, 'http://outro'), 'http://backend.test', upstream, 'teste')).status).toBe(403);
+  expect((await relaySmtp(makeRequest({ ...input, SMTP_PASSWORD: 'segredo' }), 'http://backend.test', upstream, 'teste')).status).toBe(400);
+  expect(upstream).not.toHaveBeenCalled();
+  const result = await relaySmtp(makeRequest(input), 'http://backend.test', upstream, 'teste');
+  expect(await result.json()).toEqual({ estado: 'ACEITO_SMTP' });
+  expect(String(upstream.mock.calls[0]?.[0])).toBe('http://backend.test/super-admin/configuracao-smtp/teste');
+  const limited = vi.fn(async () => new Response(null, { status: 429 }));
+  expect((await relaySmtp(makeRequest(input), 'http://backend.test', limited, 'teste')).status).toBe(429);
+});

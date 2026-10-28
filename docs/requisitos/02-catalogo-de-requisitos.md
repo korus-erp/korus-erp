@@ -228,6 +228,15 @@ Todos os Super Admins autorizados podem cadastrar e alterar os valores em execu�
 outros perfis não têm acesso. Os seis valores persistidos são criptografados,
 a senha não é retornada pela API e alterações são auditadas sem segredos.
 Esta extensão não implementa recuperação de senha ou múltiplos perfis SMTP.
+
+Decisão do responsável na correção da revisão da Issue #61, em 27/10/2026:
+permitir envio de e-mail de teste com a configuração já salva para um único
+destinatário informado, mediante confirmação explícita do Super Admin. Aplicar
+limites persistidos e compartilhados entre instâncias: uma tentativa por minuto
+por Super Admin e dez por hora no total, incluindo tentativas com falha. Auditar
+solicitação e resultado sem destinatário, conteúdo, credenciais ou resposta do
+provedor. Confirmar aceite SMTP somente após sua confirmação e registro do
+resultado; aceite não comprova entrega na caixa do destinatário.
 - **RF-042** — Exibir contagem agregada de filiais ativas.
 - **RF-043** — Cadastrar empresa com primeira filial.
 - **RF-044** — Convidar primeiro administrador.

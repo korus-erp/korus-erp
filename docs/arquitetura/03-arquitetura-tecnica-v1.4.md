@@ -271,6 +271,17 @@ a API e acionado após cada solicitação confirmada. Cadastro e solicitação d
 permanecem distintos. Contratos, transição, destinos, rotação e recuperação:
 [Configuração SMTP](../../backend/src/email/CONFIGURACAO-SMTP.md).
 
+Complemento aprovado pelo responsável em 27/10/2026 na revisão da Issue #61:
+teste de envio usa snapshot da configuração persistida e versão confirmada pelo
+Super Admin. Reserva auditada e limites de uma tentativa/minuto por ator e dez/hora
+globais são atômicos, sob lock transacional no PostgreSQL, usando somente eventos
+imutáveis e índices específicos. O SMTP ocorre fora da transação; sua conclusão
+gera outro evento, sem dados SMTP ou destinatário. Nenhum envio ocorre se a reserva
+falhar. Uma interrupção após aceite externo pode deixar resultado indeterminado;
+não há reenvio automático do teste. Transporte de convites e testes compartilha
+validação DNS/SSRF, TLS e prazos; dependências são injetadas, e a fábrica de entregas
+compõe o snapshot atualizado por mensagem.
+
 Desenvolvimento reproduzível com Docker Compose, backend NestJS/Fastify e PostgreSQL 18; separar desenvolvimento, testes e produção, credenciais e dados. Produção exige HTTPS, segredos fora do repositório, persistência, backups e restauração testada. Hospedagem e armazenamento serão definidos segundo recursos disponíveis; não exigir Kubernetes.
 
 Logs técnicos estruturados devem conter correlação de requisição, operação e resultado, sem senhas/tokens ou dados pessoais desnecessários. Monitorar disponibilidade, erros, latência, banco, processos periódicos e envios de e-mail. Métricas de infraestrutura não criam novos indicadores comerciais do Super Admin.

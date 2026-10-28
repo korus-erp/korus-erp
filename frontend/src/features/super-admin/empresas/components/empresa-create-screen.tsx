@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { MaskedInput, formatMask } from "@/components/ui/masked-input";
 import { normalizeAdminEmail, normalizeAdminName, normalizeCadastro, normalizeCnpj, type CadastroEmpresa, type EmpresaCriada } from "../model/empresa-cadastro";
@@ -256,8 +257,8 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
               <Field id="administrador-email" label="E-mail do administrador" type="email" value={form.administrador.email} onChange={(value) => admin("email", value)} error={touched && !normalizeAdminEmail(form.administrador.email) ? "Informe um e-mail válido de até 254 caracteres." : null} />
               <div className="space-y-2"><Label htmlFor="administrador-perfil">Perfil</Label><Input id="administrador-perfil" value="Administrador" readOnly aria-readonly="true" className="bg-subtle" /></div>
               <div className="rounded-control border border-line p-4"><h3 className="font-semibold text-ink">Convite de acesso</h3>
-                <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" checked={solicitarConvite} disabled={busy}
-                  onChange={(event) => setSolicitarConvite(event.target.checked)} className="mt-1 cursor-pointer accent-green-700 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed" />
+                <label className={`mt-3 flex items-start gap-3 text-sm ${busy ? "cursor-not-allowed" : "cursor-pointer"}`}><Checkbox checked={solicitarConvite} disabled={busy}
+                  onChange={(event) => setSolicitarConvite(event.target.checked)} className="mt-1" />
                   <span>Solicitar envio do convite após cadastrar</span></label>
                 <p className="mt-2 text-sm text-muted">Ao confirmar o cadastro com esta opção, o envio será solicitado para o e-mail informado e processado automaticamente pela API. A solicitação não confirma o aceite pelo SMTP.</p></div>
             </>}

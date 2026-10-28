@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { ProcessarConvitesService } from './processar-convites.service.js';
-import { SmtpConviteEmailGateway } from './smtp.gateway.js';
+import { EntregaConviteFactory } from './entrega-convite.factory.js';
 import type { AdministradoresRepository } from './administradores.repository.js';
 import { SmtpConfigurationService } from '../email/smtp-configuration.service.js';
+import { SmtpCredentialsCipher } from '../email/smtp-credentials.js';
 
 let warnings: string[] = [];
 
@@ -14,9 +15,15 @@ function setup() {
     obterEntrega: vi.fn().mockResolvedValue(null), concluirEntrega: vi.fn().mockResolvedValue(true),
   } satisfies AdministradoresRepository;
   const entrega = { usuarioId: randomUUID(), tentativaId: randomUUID(), email: 'admin@empresa.test' };
-  const email = vi.spyOn(SmtpConviteEmailGateway.prototype, 'enviar').mockResolvedValue(undefined);
-  const configurationRepository = { read: vi.fn().mockResolvedValue(null), save: vi.fn() };
-  const service = new ProcessarConvitesService(repository, new SmtpConfigurationService(configurationRepository));
+  const email = vi.fn().mockResolvedValue(undefined);
+  const configurationRepository = { read: vi.fn().mockResolvedValue(null), save: vi.fn(), reserveTest: vi.fn(), finishTest: vi.fn() };
+  const factory = new EntregaConviteFactory(repository,
+    new SmtpConfigurationService(configurationRepository, new SmtpCredentialsCipher()),
+    { enviar: async (_config, destinatario, mensagem) => {
+      const link = mensagem.text.split('\n')[2];
+      await email(destinatario, link);
+    } });
+  const service = new ProcessarConvitesService(factory);
   return { repository, entrega, email, service };
 }
 
