@@ -95,7 +95,13 @@ test("trocar de unidades para quantidade durante consulta pendente libera o form
     form().getByLabelText("Produto da movimentação"),
     telefone.id,
   );
-  await screen.findByText("Consultando unidades e conferência…");
+  const loadingStatus = await screen.findByRole("status", {
+    name: "Consultando unidades e conferência…",
+  });
+  expect(loadingStatus.querySelector(".animate-spin")).not.toBeNull();
+  expect(
+    screen.getByText("Consultando unidades e conferência…").className,
+  ).toBe("sr-only");
   await user.selectOptions(
     form().getByLabelText("Produto da movimentação"),
     produto.id,
@@ -124,6 +130,10 @@ test("pesquisa preserva produto e local preenchidos; diálogo suporta teclado e 
       filialVinculada={filial}
     />,
   );
+  if (screen.queryByRole("tab", { name: "Registrar movimentação" }))
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Registrar movimentação" }));
   await within(form().getByLabelText("Produto da movimentação")).findByRole(
     "option",
     { name: "Cabo" },
@@ -138,10 +148,12 @@ test("pesquisa preserva produto e local preenchidos; diálogo suporta teclado e 
   await user.click(filtros.getByRole("button", { name: "Buscar" }));
   await waitFor(() =>
     expect(
-      within(filtros.getByLabelText("Filtrar produto")).queryByRole("option", {
-        name: "Cabo",
-      }),
-    ).toBeNull(),
+      request.mock.calls.some(
+        ([input]) =>
+          new URL(input, "http://localhost").searchParams.get("busca") ===
+          "Sem correspondência",
+      ),
+    ).toBe(true),
   );
   expect(
     (form().getByLabelText("Produto da movimentação") as HTMLSelectElement)
@@ -181,7 +193,9 @@ test("sem filial não consulta; operacional usa filial vinculada mesmo com URL m
   const view = render(
     <EstoqueScreen empresaId={empresa} administrador filialVinculada={null} />,
   );
-  expect(screen.getByText(/Selecione uma filial na navegação/)).toBeTruthy();
+  expect(
+    screen.getByText("Selecione uma filial para consultar o estoque"),
+  ).toBeTruthy();
   expect(request).not.toHaveBeenCalled();
   view.rerender(
     <EstoqueScreen
@@ -191,6 +205,9 @@ test("sem filial não consulta; operacional usa filial vinculada mesmo com URL m
       inicial={{ filialId: empresa }}
     />,
   );
+  await userEvent
+    .setup()
+    .click(screen.getByRole("tab", { name: "Registrar movimentação" }));
   await within(form().getByLabelText("Produto da movimentação")).findByRole(
     "option",
     { name: "Cabo" },
@@ -226,18 +243,31 @@ test("local exige escolha explícita, inativos não são oferecidos e revisão n
   );
   expect(screen.getByRole("dialog")).toBeTruthy();
   const revisao = within(screen.getByRole("dialog"));
-  expect(revisao.getByRole("region", { name: "Resumo da movimentação" })).toBeTruthy();
+  expect(
+    revisao.getByRole("region", { name: "Resumo da movimentação" }),
+  ).toBeTruthy();
   expect(revisao.getByRole("heading", { name: "Cabo" })).toBeTruthy();
   expect(revisao.getByText("Entrada manual")).toBeTruthy();
-  expect(revisao.getByText("Esta operação aumenta o saldo disponível em 1 unidade.")).toBeTruthy();
+  expect(
+    revisao.getByText("Esta operação aumenta o saldo disponível em 1 unidade."),
+  ).toBeTruthy();
   expect(revisao.getByText("Compra NF 10")).toBeTruthy();
   expect(revisao.queryByText("ENTRADA")).toBeNull();
-  expect(request).not.toHaveBeenCalled();
+  expect(request.mock.calls.some(([, init]) => init?.method === "POST")).toBe(
+    false,
+  );
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
   await screen.findByRole("status");
-  expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toMatchObject({
+  expect(
+    JSON.parse(
+      String(
+        request.mock.calls.filter(([, init]) => init?.method === "POST")[0][1]
+          ?.body,
+      ),
+    ),
+  ).toMatchObject({
     localId: local.id,
     origem: "Compra NF 10",
     quantidade: 1,
@@ -269,8 +299,15 @@ test("falha preserva campos e retry conserva chave, impede envio duplicado", asy
   await user.dblClick(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  expect(request).toHaveBeenCalledTimes(1);
-  const primeiro = JSON.parse(String(request.mock.calls[0][1]?.body));
+  expect(
+    request.mock.calls.filter(([, init]) => init?.method === "POST"),
+  ).toHaveLength(1);
+  const primeiro = JSON.parse(
+    String(
+      request.mock.calls.filter(([, init]) => init?.method === "POST")[0][1]
+        ?.body,
+    ),
+  );
   resolver(Response.json({}, { status: 503 }));
   await within(screen.getByRole("dialog")).findByRole("alert");
   await user.click(
@@ -289,7 +326,14 @@ test("falha preserva campos e retry conserva chave, impede envio duplicado", asy
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  expect(JSON.parse(String(request.mock.calls[1][1]?.body))).toEqual(primeiro);
+  expect(
+    JSON.parse(
+      String(
+        request.mock.calls.filter(([, init]) => init?.method === "POST")[1][1]
+          ?.body,
+      ),
+    ),
+  ).toEqual(primeiro);
   resolver(Response.json({}, { status: 201 }));
   await screen.findByRole("status");
 });
@@ -380,7 +424,12 @@ test("ajuste exige justificativa e classificação terceiros não envia local in
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
   await screen.findByRole("status");
-  const body = JSON.parse(String(request.mock.calls[0][1]?.body));
+  const body = JSON.parse(
+    String(
+      request.mock.calls.filter(([, init]) => init?.method === "POST")[0][1]
+        ?.body,
+    ),
+  );
   expect(body).toMatchObject({
     tipo: "AJUSTE",
     sentido: "AUMENTO",
@@ -416,7 +465,7 @@ test("filtros e paginação são enviados às consultas e preservados na URL", a
   );
   await user.click(filtros.getByRole("button", { name: "Buscar" }));
   await waitFor(() => {
-    for (const resource of ["saldos", "movimentos"])
+    for (const resource of ["saldos"])
       expect(
         request.mock.calls.some(([input]) => {
           const url = new URL(input, "http://localhost");
@@ -429,7 +478,7 @@ test("filtros e paginação são enviados às consultas e preservados na URL", a
         }),
       ).toBe(true);
     expect(router.replace.mock.calls.at(-1)?.[0]).toContain(
-      "historicoPagina=1",
+      "historicoPagina=3",
     );
   });
 });
@@ -476,6 +525,7 @@ test("histórico distingue legado sem local, descrição atual e terceiros", asy
       filialVinculada={filial}
     />,
   );
+  await userEvent.setup().click(screen.getByRole("tab", { name: "Histórico" }));
   const historico = within(
     screen.getByRole("table", { name: "Histórico de estoque" }),
   );
@@ -579,4 +629,138 @@ test("divergência bloqueia movimentos por unidades sem criar identidades", asyn
   expect(request.mock.calls.some(([, init]) => init?.method === "POST")).toBe(
     false,
   );
+});
+
+test("links legados preservam filtros compartilhados e links novos mantêm histórico independente após recarga", async () => {
+  const request = backend();
+  const view = render(
+    <EstoqueScreen
+      empresaId={empresa}
+      administrador={false}
+      filialVinculada={filial}
+      inicial={{
+        produtoId: produto.id,
+        localId: local.id,
+        tipo: "ENTRADA",
+        classificacao: "PROPRIO_LOJA",
+      }}
+    />,
+  );
+  await waitFor(() =>
+    expect(
+      request.mock.calls.some(([input]) => {
+        const url = new URL(input, "http://localhost");
+        return (
+          url.pathname.endsWith("estoque/movimentos") &&
+          url.searchParams.get("tipo") === "ENTRADA" &&
+          url.searchParams.get("produtoId") === produto.id &&
+          url.searchParams.get("localId") === local.id
+        );
+      }),
+    ).toBe(true),
+  );
+  view.unmount();
+  request.mockClear();
+  render(
+    <EstoqueScreen
+      empresaId={empresa}
+      administrador={false}
+      filialVinculada={filial}
+      inicial={{
+        filtrosSeparados: "1",
+        produtoId: produto.id,
+        localId: local.id,
+        aba: "historico",
+      }}
+    />,
+  );
+  await waitFor(() =>
+    expect(
+      request.mock.calls.some(([input]) => {
+        const url = new URL(input, "http://localhost");
+        return (
+          url.pathname.endsWith("estoque/movimentos") &&
+          !url.searchParams.has("produtoId") &&
+          !url.searchParams.has("localId")
+        );
+      }),
+    ).toBe(true),
+  );
+  expect(
+    (screen.getByLabelText("Filtrar produto") as HTMLSelectElement).value,
+  ).toBe("");
+  expect(router.replace.mock.calls.at(-1)?.[0]).toContain("filtrosSeparados=1");
+});
+
+test("resumos usam totais da consulta autorizada sem contar apenas as opções da página", async () => {
+  const request = backend();
+  const original = request.getMockImplementation()!;
+  request.mockImplementation(async (input, init) => {
+    const url = new URL(input, "http://localhost");
+    if (
+      url.searchParams.get("limite") === "1" &&
+      url.pathname.endsWith("/produtos")
+    )
+      return Response.json(pagina([produto], 247));
+    if (
+      url.searchParams.get("limite") === "1" &&
+      url.pathname.endsWith("/locais")
+    )
+      return Response.json(pagina([local], 126));
+    return original(input, init);
+  });
+  render(
+    <EstoqueScreen
+      empresaId={empresa}
+      administrador={false}
+      filialVinculada={filial}
+    />,
+  );
+  const resumo = within(screen.getByLabelText("Resumo da filial"));
+  await resumo.findByText("247");
+  expect(resumo.getByText("126")).toBeTruthy();
+  expect(
+    request.mock.calls.some(([input]) => {
+      const url = new URL(input, "http://localhost");
+      return (
+        url.pathname.endsWith("/locais") &&
+        url.searchParams.get("ativo") === "true" &&
+        url.searchParams.get("limite") === "1"
+      );
+    }),
+  ).toBe(true);
+});
+
+test("distribuição oferece link de movimentação com produto e origem preenchidos", async () => {
+  const request = backend();
+  const original = request.getMockImplementation()!;
+  request.mockImplementation(async (input, init) =>
+    new URL(input, "http://localhost").pathname === "/api/empresa/locais/saldos"
+      ? Response.json(
+          pagina([
+            {
+              produtoId: produto.id,
+              localId: local.id,
+              produto: produto.nome,
+              local: local.descricao,
+              quantidade: 7,
+            },
+          ]),
+        )
+      : original(input, init),
+  );
+  render(
+    <EstoqueScreen
+      empresaId={empresa}
+      administrador={false}
+      filialVinculada={filial}
+      inicial={{ aba: "distribuicao" }}
+    />,
+  );
+  const link = await screen.findByRole("link", { name: "Movimentar" });
+  const url = new URL(link.getAttribute("href")!, "http://localhost");
+  expect(url.pathname).toBe("/app/locais");
+  expect(url.searchParams.get("moverProdutoId")).toBe(produto.id);
+  expect(url.searchParams.get("origemLocalId")).toBe(local.id);
+  expect(url.searchParams.get("aba")).toBe("movimentacao");
 });
