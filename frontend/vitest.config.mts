@@ -19,6 +19,7 @@ export default defineConfig({
       "src/features/empresa/locais/**/*.test.ts",
       "src/features/empresa/estoque/**/*.interaction.test.tsx",
       "src/features/empresa/estoque/**/*.test.ts",
+      "src/features/landing/**/*.interaction.test.tsx",
     ],
     testTimeout: 15000,
   },
