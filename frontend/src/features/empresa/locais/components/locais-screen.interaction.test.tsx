@@ -297,6 +297,42 @@ test("falha de edição preserva descrição e código permanece imutável", asy
   );
 });
 
+test("sucesso da movimentação limpa todos os campos somente após confirmação do servidor", async () => {
+  let resolver: (r: Response) => void = () => {};
+  const mutation = vi.fn(() => new Promise<Response>((resolve) => {
+    resolver = resolve;
+  }));
+  mockBackend(mutation);
+  const user = userEvent.setup();
+  render(
+    <LocaisScreen administrador={false} filialVinculada={filial}
+      inicial={{ aba: "movimentacao", moverProdutoId: filial, origemLocalId: protegido.id }} />,
+  );
+  await screen.findByRole("option", { name: "Cabo" });
+  await user.selectOptions(screen.getByLabelText("Local de destino"), local.id);
+  fireEvent.change(screen.getByLabelText("Quantidade"), { target: { value: "3" } });
+  await user.type(screen.getByLabelText("Observação (opcional)"), "Conferência");
+  await user.click(screen.getByText("Refinar opções de produto e local"));
+  await user.type(screen.getByLabelText("Pesquisar produto para movimentação"), "Cabo");
+  await user.type(screen.getByLabelText("Pesquisar local para movimentação"), "Depósito");
+  await user.click(screen.getByRole("button", { name: "Buscar opções" }));
+  await waitFor(() => expect(screen.queryByText("Consultando disponibilidade…")).toBeNull());
+  await user.click(screen.getByRole("button", { name: "Revisar movimentação" }));
+  await user.click(screen.getByRole("button", { name: "Confirmar movimentação" }));
+  expect(mutation).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Movimentação realizada com sucesso.")).toBeNull();
+  expect((screen.getByLabelText("Quantidade") as HTMLInputElement).value).toBe("3");
+  resolver(Response.json({}));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("status").textContent).toBe("Movimentação realizada com sucesso.");
+  expect(screen.queryByText("Operação confirmada.")).toBeNull();
+  for (const label of ["Produto", "Local de origem", "Local de destino", "Quantidade",
+    "Observação (opcional)", "Pesquisar produto para movimentação", "Pesquisar local para movimentação"]) {
+    expect((within(screen.getByRole("tabpanel", { name: "Movimentação entre Locais" })).getByLabelText(label) as HTMLInputElement | HTMLSelectElement).value).toBe("");
+  }
+  expect(screen.getByText("Selecione um produto e um local para consultar a disponibilidade.")).toBeTruthy();
+});
+
 test("atalho preserva produto e origem, revisão não envia e resultado incerto conserva chave", async () => {
   let resolver: (r: Response) => void = () => {};
   const bodies: Record<string, unknown>[] = [];
@@ -352,6 +388,13 @@ test("atalho preserva produto e origem, revisão não envia e resultado incerto 
   );
   await waitFor(() => expect(bodies).toHaveLength(2));
   expect(bodies[0].chaveIdempotencia).toBe(bodies[1].chaveIdempotencia);
+  await waitFor(() => expect((screen.getByRole("button", { name: "Voltar e editar" }) as HTMLButtonElement).disabled).toBe(false));
+  await user.click(screen.getByRole("button", { name: "Voltar e editar" }));
+  expect((screen.getByRole("combobox", { name: "Produto" }) as HTMLSelectElement).value).toBe(filial);
+  expect((screen.getByLabelText("Local de origem") as HTMLSelectElement).value).toBe(protegido.id);
+  expect((screen.getByLabelText("Local de destino") as HTMLSelectElement).value).toBe(local.id);
+  expect((screen.getByLabelText("Quantidade") as HTMLInputElement).value).toBe("1");
+  expect(screen.queryByText("Movimentação realizada com sucesso.")).toBeNull();
 });
 
 test("correção abre fluxo com produto preservado e justificativa obrigatória sem alterar original", async () => {

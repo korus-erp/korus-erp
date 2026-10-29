@@ -393,7 +393,10 @@ export function LocaisScreen({
       buscaLocal: "",
     });
   }
-  async function executar(operation: () => Promise<void>) {
+  async function executar(
+    operation: () => Promise<void>,
+    mensagemSucesso = "Operação confirmada.",
+  ) {
     if (envio.current) return;
     envio.current = true;
     setBusy(true);
@@ -401,7 +404,7 @@ export function LocaisScreen({
     setSucesso("");
     try {
       await operation();
-      setSucesso("Operação confirmada.");
+      setSucesso(mensagemSucesso);
       setVersao((v) => v + 1);
     } catch (error) {
       setErro(
@@ -477,10 +480,17 @@ export function LocaisScreen({
       setRevisao(false);
       tentativa.current = null;
       setDistribuicao(null);
+      setErroSaldo("");
+      setProduto("");
+      setOrigem("");
+      setDestino("");
+      setQuantidade("");
+      setPesquisaMovimento({ buscaProduto: "", buscaLocal: "" });
+      setOpcoesMovimento({ buscaProduto: "", buscaLocal: "" });
       setOriginal("");
       setJustificativa("");
       setObservacao("");
-    });
+    }, "Movimentação realizada com sucesso.");
   }
   function corrigir(m: MovimentoLocal) {
     setRotulosLocais((anteriores) => ({
