@@ -150,12 +150,15 @@ export function MovimentoForm({
   }, [empresaId, filialId, produto, pagina, versao]);
 
   useEffect(() => {
-    if (!produto || (classificacao === "PROPRIO_LOJA" && !local)) return;
     let atual = true;
     const timer = setTimeout(() => {
-      setSaldoLoading(true);
       setSaldoErro("");
       setDisponivel(null);
+      if (!produto || (classificacao === "PROPRIO_LOJA" && !local)) {
+        setSaldoLoading(false);
+        return;
+      }
+      setSaldoLoading(true);
       estoqueRequest<Pagina<Saldo>>(filialId, "saldos", {
         produtoId: produto.id,
         classificacao,

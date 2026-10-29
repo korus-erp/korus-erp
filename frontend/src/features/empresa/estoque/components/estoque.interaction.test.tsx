@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -177,6 +178,100 @@ test("pesquisa preserva produto e local preenchidos; diálogo suporta teclado e 
 function form() {
   return within(screen.getByRole("form", { name: "Registrar movimentação" }));
 }
+
+test.each(["Produto da movimentação", "Local de destino físico"])(
+  "limpar %s durante consulta pendente encerra o carregamento de disponibilidade",
+  async (campo) => {
+    let responder!: (response: Response) => void;
+    const pendente = new Promise<Response>((resolve) => {
+      responder = resolve;
+    });
+    vi.stubGlobal("fetch", vi.fn(() => pendente));
+    const user = userEvent.setup();
+    render(
+      <MovimentoForm
+        empresaId={empresa}
+        filialId={filial}
+        produtos={[produto]}
+        locais={[local]}
+        onSaved={vi.fn()}
+      />,
+    );
+    await user.selectOptions(
+      form().getByLabelText("Produto da movimentação"),
+      produto.id,
+    );
+    await user.selectOptions(
+      form().getByLabelText("Local de destino físico"),
+      local.id,
+    );
+    await screen.findByRole("status", { name: "Consultando disponibilidade…" });
+
+    await user.selectOptions(form().getByLabelText(campo), "");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("status", { name: "Consultando disponibilidade…" }),
+      ).toBeNull(),
+    );
+    expect(
+      screen.getByText("Selecione um produto e um local para consultar a disponibilidade."),
+    ).toBeTruthy();
+
+    await act(async () => {
+      responder(
+        Response.json(
+          pagina([{
+            produtoId: produto.id,
+            classificacao: "PROPRIO_LOJA",
+            disponivel: 7,
+          }]),
+        ),
+      );
+      await pendente;
+    });
+    expect(
+      screen.getByText("Selecione um produto e um local para consultar a disponibilidade."),
+    ).toBeTruthy();
+  },
+);
+
+test.each(["Produto da movimentação", "Local de destino físico"])(
+  "limpar %s após falha remove o erro de disponibilidade",
+  async (campo) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({}, { status: 503 })),
+    );
+    const user = userEvent.setup();
+    render(
+      <MovimentoForm
+        empresaId={empresa}
+        filialId={filial}
+        produtos={[produto]}
+        locais={[local]}
+        onSaved={vi.fn()}
+      />,
+    );
+    await user.selectOptions(
+      form().getByLabelText("Produto da movimentação"),
+      produto.id,
+    );
+    await user.selectOptions(
+      form().getByLabelText("Local de destino físico"),
+      local.id,
+    );
+    await screen.findByText("Não foi possível consultar a disponibilidade.");
+    await user.selectOptions(form().getByLabelText(campo), "");
+    await waitFor(() =>
+      expect(
+        screen.queryByText("Não foi possível consultar a disponibilidade."),
+      ).toBeNull(),
+    );
+    expect(
+      screen.getByText("Selecione um produto e um local para consultar a disponibilidade."),
+    ).toBeTruthy();
+  },
+);
 async function preencherEntrada(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(
     form().getByLabelText("Produto da movimentação"),
