@@ -1,12 +1,32 @@
 import { Button } from "./button";
 import { Icon } from "./icons";
 
-export function LoadingState({ message = "Carregando…" }: { message?: string }) {
+export function LoadingState({
+  message = "Carregando…",
+  spinnerOnly = false,
+}: {
+  message?: string;
+  spinnerOnly?: boolean;
+}) {
   return (
-    <div className="grid min-h-[28rem] place-items-center" role="status">
+    <div
+      className={
+        spinnerOnly
+          ? "grid place-items-center py-8"
+          : "grid min-h-[28rem] place-items-center"
+      }
+      role="status"
+      aria-label={message}
+    >
       <div className="text-center">
         <span className="mx-auto block h-9 w-9 animate-spin rounded-full border-4 border-primary-soft border-t-primary" />
-        <p className="mt-4 text-sm font-medium text-muted">{message}</p>
+        <p
+          className={
+            spinnerOnly ? "sr-only" : "mt-4 text-sm font-medium text-muted"
+          }
+        >
+          {message}
+        </p>
       </div>
     </div>
   );

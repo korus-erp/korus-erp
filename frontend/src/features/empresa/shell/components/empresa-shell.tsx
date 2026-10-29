@@ -31,7 +31,9 @@ export function EmpresaShell({
       profileAction={<LogoutButton />}
       profileInitials={iniciaisDoPerfil(contexto.perfil)}
       profileLabel={rotuloDoPerfil(contexto.perfil)}
-      preservedNavigationSearchParams={identity.perfil === "ADMINISTRADOR" ? ["filialId"] : []}
+      preservedNavigationSearchParams={
+        identity.perfil === "ADMINISTRADOR" ? ["filialId"] : []
+      }
     >
       {children}
     </ApplicationShell>

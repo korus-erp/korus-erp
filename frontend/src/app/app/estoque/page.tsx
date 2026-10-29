@@ -12,6 +12,18 @@ export default async function EstoquePage({
   const query = await searchParams;
   const inicial: Record<string, string> = {};
   for (const key of [
+    "aba",
+    "filtrosSeparados",
+    "distribuicaoProduto",
+    "distribuicaoLocal",
+    "distribuicaoBuscaProduto",
+    "distribuicaoBuscaLocal",
+    "historicoProduto",
+    "historicoLocal",
+    "historicoClassificacao",
+    "historicoTipo",
+    "historicoBuscaProduto",
+    "historicoBuscaLocal",
     "filialId",
     "produtoId",
     "localId",

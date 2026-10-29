@@ -4,6 +4,7 @@ export type ApplicationNavigationItem = {
   label: string;
   icon: IconName;
   href?: string;
+  items?: readonly ApplicationNavigationItem[];
 };
 
 export function isNavigationItemActive(
