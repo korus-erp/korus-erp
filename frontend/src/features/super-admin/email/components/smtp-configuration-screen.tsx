@@ -26,9 +26,32 @@ export function SmtpConfigurationScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const lock = useRef(false);
+
+  function updateValidity(input: HTMLInputElement) {
+    const validity = input.validity;
+    const message = validity.valueMissing ? "Preencha este campo."
+      : validity.typeMismatch ? "Informe um e-mail válido."
+        : validity.rangeUnderflow || validity.rangeOverflow || validity.stepMismatch || validity.badInput
+          ? "Informe uma porta inteira entre 1 e 65535."
+          : validity.tooLong ? `Use no máximo ${input.maxLength} caracteres.` : "";
+    setFieldErrors(previous => ({ ...previous, [input.id]: message }));
+  }
+
+  function fieldValidation(id: string) {
+    return {
+      "aria-invalid": Boolean(fieldErrors[id]) || undefined,
+      "aria-describedby": fieldErrors[id] ? `${id}-error` : undefined,
+      onInvalid: (event: FormEvent<HTMLInputElement>) => updateValidity(event.currentTarget),
+    };
+  }
+
+  function fieldError(id: string) {
+    return fieldErrors[id] && <p id={`${id}-error`} className="text-sm text-danger">{fieldErrors[id]}</p>;
+  }
 
   function showError(cause: unknown) {
     notify({ type: "error", title: "Não foi possível concluir", message: "Confira a explicação na configuração de e-mail." });
@@ -58,7 +81,7 @@ export function SmtpConfigurationScreen() {
   async function reload() {
     if (lock.current) return;
     lock.current = true; setLoading(true); setError(null); setSuccess(false); setTestAccepted(false);
-    try { const data = await smtpService.get(); setForm(data); setSaved(data); setPassword(""); setReplacePassword(false); }
+    try { const data = await smtpService.get(); setForm(data); setSaved(data); setPassword(""); setReplacePassword(false); setFieldErrors({}); }
     catch (cause) { showError(cause); }
     finally { lock.current = false; setLoading(false); }
   }
@@ -110,9 +133,9 @@ export function SmtpConfigurationScreen() {
         <fieldset disabled={busy} className="space-y-5">
           {([['SMTP_HOST', 'Servidor SMTP'], ['SMTP_PORT', 'Porta SMTP'], ['SMTP_FROM', 'E-mail remetente'], ['SMTP_USER', 'Usuário SMTP']] as const).map(([key, label]) =>
             <div key={key} className="space-y-2"><Label htmlFor={key}>{label}</Label>
-              <Input id={key} value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })}
+              <Input id={key} {...fieldValidation(key)} value={form[key]} onChange={(event) => { setForm({ ...form, [key]: event.target.value }); if (fieldErrors[key]) updateValidity(event.currentTarget); }}
                 required={key !== "SMTP_USER"} maxLength={254} type={key === "SMTP_FROM" ? "email" : key === "SMTP_PORT" ? "number" : "text"}
-                min={key === "SMTP_PORT" ? 1 : undefined} max={key === "SMTP_PORT" ? 65535 : undefined} autoComplete="off" /></div>)}
+                min={key === "SMTP_PORT" ? 1 : undefined} max={key === "SMTP_PORT" ? 65535 : undefined} autoComplete="off" />{fieldError(key)}</div>)}
           <label className={`flex items-center gap-3 text-sm ${busy ? "cursor-not-allowed" : "cursor-pointer"}`}><Checkbox checked={form.SMTP_SECURE}
             onChange={(event) => setForm({ ...form, SMTP_SECURE: event.target.checked })} />Usar TLS direto (SMTP_SECURE)</label>
           <p className="text-sm text-muted">Use TLS direto na porta 465. Para STARTTLS, normalmente na porta 587, desmarque esta opção. Conexões externas continuam exigindo TLS.</p>
@@ -134,8 +157,8 @@ export function SmtpConfigurationScreen() {
         event.preventDefault(); if (canTest && !lock.current) { setError(null); setSuccess(false); setTestAccepted(false); setConfirmTest(true); }
       }}>
         <div className="space-y-2"><Label htmlFor="smtp-test-recipient">E-mail destinatário do teste</Label>
-          <Input id="smtp-test-recipient" type="email" required maxLength={254} value={recipient}
-            disabled={busy || !canTest} onChange={(event) => setRecipient(event.target.value)} /></div>
+          <Input id="smtp-test-recipient" {...fieldValidation("smtp-test-recipient")} type="email" required maxLength={254} value={recipient}
+            disabled={busy || !canTest} onChange={(event) => { setRecipient(event.target.value); if (fieldErrors["smtp-test-recipient"]) updateValidity(event.currentTarget); }} />{fieldError("smtp-test-recipient")}</div>
         <Button type="submit" disabled={busy || !canTest}>Enviar e-mail de teste</Button>
       </form>
     </Card>}

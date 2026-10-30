@@ -2,12 +2,56 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import { SmtpConfigurationScreen } from './smtp-configuration-screen';
+import { ToastProvider } from '@/components/ui/toast';
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 const config = { SMTP_HOST: '127.0.0.1', SMTP_PORT: '1025', SMTP_SECURE: false, SMTP_USER: 'admin',
   SMTP_FROM: 'convites@korus.local', senhaConfigurada: true, versao: 1, origem: 'BANCO' };
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
+
+test('validação nativa mantém detalhes associados, dados e um único resumo até a correção', async () => {
+  const requests = vi.fn(async () => Response.json(config));
+  vi.stubGlobal('fetch', requests);
+  const user = userEvent.setup();
+  render(<ToastProvider><SmtpConfigurationScreen /></ToastProvider>);
+  const port = await screen.findByLabelText<HTMLInputElement>('Porta SMTP');
+  const sender = screen.getByLabelText<HTMLInputElement>('E-mail remetente');
+  await user.clear(port); await user.type(port, '65536');
+  await user.clear(sender); await user.type(sender, 'invalido');
+  await user.click(screen.getByRole('button', { name: 'Salvar configuração' }));
+  expect(requests).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getAllByRole('button', { name: 'Fechar aviso: Revise os dados' })).toHaveLength(1);
+  expect(port.getAttribute('aria-invalid')).toBe('true');
+  expect(document.getElementById(port.getAttribute('aria-describedby')!)?.textContent).toBe('Informe uma porta inteira entre 1 e 65535.');
+  expect(document.getElementById(sender.getAttribute('aria-describedby')!)?.textContent).toBe('Informe um e-mail válido.');
+  await user.click(screen.getByRole('button', { name: 'Fechar aviso: Revise os dados' }));
+  expect(screen.getByText('Informe um e-mail válido.')).toBeTruthy();
+  expect(port.value).toBe('65536'); expect(sender.value).toBe('invalido');
+  await user.clear(port); await user.type(port, '587');
+  await user.clear(sender); await user.type(sender, 'convites@korus.com');
+  expect(port.getAttribute('aria-invalid')).toBeNull();
+  expect(sender.getAttribute('aria-describedby')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Salvar configuração' }));
+  expect(screen.getByRole('dialog')).toBeTruthy();
+});
+
+test('destinatário inválido mantém explicação acessível e não solicita envio', async () => {
+  const requests = vi.fn(async () => Response.json(config));
+  vi.stubGlobal('fetch', requests);
+  const user = userEvent.setup();
+  render(<ToastProvider><SmtpConfigurationScreen /></ToastProvider>);
+  const recipient = await screen.findByLabelText<HTMLInputElement>('E-mail destinatário do teste');
+  await user.type(recipient, 'invalido');
+  await user.click(screen.getByRole('button', { name: 'Enviar e-mail de teste' }));
+  expect(requests).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(recipient.getAttribute('aria-invalid')).toBe('true');
+  await user.click(screen.getByRole('button', { name: 'Fechar aviso: Revise os dados' }));
+  expect(document.getElementById(recipient.getAttribute('aria-describedby')!)?.textContent).toBe('Informe um e-mail válido.');
+  expect(recipient.value).toBe('invalido');
+});
 
 test('edita configuração com confirmação, preserva senha omitida e limpa senha substituída após sucesso', async () => {
   const requests = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {

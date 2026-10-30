@@ -10,6 +10,12 @@ Foi autorizada uma barra inferior de tempo restante: começa cheia, diminui até
 
 A implementação utiliza React e as primitives existentes, sem dependências adicionais. Os ícones SVG do Figma são mantidos localmente e as cores continuam vinculadas aos tokens semânticos do Korus.
 
+### Correções da revisão — 29/10/2026
+
+Os formulários de configuração SMTP e de destinatário de teste mantêm os erros de validação nativa em português junto aos campos, associados por `aria-describedby` e sinalizados por `aria-invalid`. Fechar o resumo não remove esses detalhes nem os valores preenchidos; corrigir o campo atualiza sua mensagem.
+
+A cobertura de composição utiliza o `RootLayout` real e os consumidores de login e logout, com uma fronteira de roteador que substitui a página. Verifica a continuidade dos avisos e do tempo restante entre páginas e a limpeza ao remontar o documento completo. O transporte e o cache do roteador Next.js não são exercitados nesse teste de DOM. A verificação pelo navegador foi dispensada pelo responsável nesta revisão.
+
 ## Problem Statement
 
 O Korus apresenta resultados de ações de maneiras diferentes entre telas. O usuário precisa receber feedback consistente e acessível ao cadastrar, salvar ou executar outras operações, inclusive quando a ação leva a uma nova página.
