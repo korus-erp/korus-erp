@@ -1,5 +1,7 @@
 "use client";
 
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import {
   useEffect,
   useRef,
@@ -92,8 +94,8 @@ export function MovimentoForm({
   const [loading, setLoading] = useState(false);
   const [versao, setVersao] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [erro, setErro] = useState("");
-  const [sucesso, setSucesso] = useState("");
+  const [erro, setErro] = useFeedbackState<string>("", "error");
+  const [sucesso, setSucesso] = useFeedbackState<string>("", "success");
   const [confirmacao, setConfirmacao] = useState<ComandoMovimento | null>(null);
   const guard = useRef(false);
   const tentativas = useRef(new Map<string, string>());
@@ -147,7 +149,7 @@ export function MovimentoForm({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [empresaId, filialId, produto, pagina, versao]);
+  }, [empresaId, filialId, produto, pagina, versao, setErro]);
 
   useEffect(() => {
     let atual = true;

@@ -1,13 +1,19 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { logout } from "../services/logout-service";
 
 export function LogoutButton() {
+  const notify = useToast();
+  const router = useRouter();
   const pending = useRef(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useFeedbackState<string | undefined>(undefined, "error");
 
   async function handleLogout() {
     if (pending.current) return;
@@ -18,7 +24,9 @@ export function LogoutButton() {
 
     try {
       await logout();
-      window.location.replace("/login");
+      notify({ type: "success", title: "Sessão encerrada" });
+      router.replace("/login");
+      router.refresh();
     } catch {
       setError("Não foi possível sair agora. Verifique sua conexão e tente novamente.");
     } finally {

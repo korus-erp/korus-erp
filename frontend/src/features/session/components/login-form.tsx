@@ -1,5 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,9 +26,11 @@ const loginErrorMessage = (error: unknown): string => {
 };
 
 export function LoginForm() {
+  const notify = useToast();
+  const router = useRouter();
   const pending = useRef(false);
   const [errors, setErrors] = useState<LoginFieldErrors>({});
-  const [submissionError, setSubmissionError] = useState<string>();
+  const [submissionError, setSubmissionError] = useFeedbackState<string | undefined>(undefined, "error");
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -37,6 +43,7 @@ export function LoginForm() {
       formData.get("senha"),
     );
     if (!validation.valid) {
+      notify({ type: "warning", title: "Revise os dados", message: "Confira os campos destacados antes de entrar." });
       setErrors(validation.errors);
       setSubmissionError(undefined);
       return;
@@ -49,7 +56,9 @@ export function LoginForm() {
 
     try {
       const identity = await login(validation.credentials);
-      window.location.replace(destinoDoPerfil(identity.perfil));
+      notify({ type: "success", title: "Acesso confirmado", message: "Você entrou na plataforma." });
+      router.replace(destinoDoPerfil(identity.perfil));
+      router.refresh();
     } catch (error) {
       setSubmissionError(loginErrorMessage(error));
     } finally {

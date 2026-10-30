@@ -25,7 +25,7 @@ test("redireciona pelo destino existente e não persiste token no JavaScript", a
     readSource("../services/login-service.ts"),
     readSource("../services/login-relay.ts"),
   ]);
-  assert.match(form, /window\.location\.replace\(destinoDoPerfil\(identity\.perfil\)\)/);
+  assert.match(form, /router\.replace\(destinoDoPerfil\(identity\.perfil\)\)/);
   for (const source of [form, client, relay]) {
     assert.doesNotMatch(source, /localStorage|sessionStorage|document\.cookie/);
   }

@@ -10,6 +10,7 @@ import {
   type HTMLAttributes,
 } from "react";
 import { cn } from "@/lib/utils";
+import { ToastDialogHost } from "./toast";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -45,7 +46,7 @@ export const DialogContent = forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-card border border-line bg-surface text-ink shadow-card focus:outline-none sm:max-h-[calc(100dvh-3rem)]",
+          "fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-card border border-line bg-surface text-ink shadow-card focus:outline-none sm:max-h-[calc(100dvh-3rem)]",
           className,
         )}
         onOpenAutoFocus={(event) => {
@@ -64,6 +65,7 @@ export const DialogContent = forwardRef<
         {...props}
       >
         {children}
+        <ToastDialogHost />
         <DialogPrimitive.Close
           className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-control text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60"
         >

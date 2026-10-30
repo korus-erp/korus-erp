@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -12,6 +14,7 @@ import type { SmtpConfiguration } from "../model/smtp-configuration";
 import { smtpService, SmtpRequestError } from "../services/smtp-service";
 
 export function SmtpConfigurationScreen() {
+  const notify = useToast();
   const router = useRouter();
   const [form, setForm] = useState<SmtpConfiguration | null>(null);
   const [saved, setSaved] = useState<SmtpConfiguration | null>(null);
@@ -28,6 +31,7 @@ export function SmtpConfigurationScreen() {
   const lock = useRef(false);
 
   function showError(cause: unknown) {
+    notify({ type: "error", title: "Não foi possível concluir", message: "Confira a explicação na configuração de e-mail." });
     if (cause instanceof SmtpRequestError && cause.status === 401) router.replace("/login");
     setError(cause instanceof SmtpRequestError && cause.status === 409
       ? "Outro Super Admin alterou a configuração. Recarregue os dados antes de salvar."
@@ -66,7 +70,7 @@ export function SmtpConfigurationScreen() {
       const saved = await smtpService.save({ SMTP_HOST: form.SMTP_HOST, SMTP_PORT: form.SMTP_PORT,
         SMTP_SECURE: form.SMTP_SECURE, SMTP_USER: form.SMTP_USER, SMTP_FROM: form.SMTP_FROM, versao: form.versao,
         ...(replacePassword ? { SMTP_PASSWORD: password } : {}) });
-      setForm(saved); setSaved(saved); setPassword(""); setReplacePassword(false); setSuccess(true); setConfirm(false);
+      setForm(saved); setSaved(saved); setPassword(""); setReplacePassword(false); setSuccess(true); notify({ type: "success", title: "Configuração salva", message: "Os próximos envios usarão os novos dados." }); setConfirm(false);
     } catch (cause) { showError(cause); setConfirm(false); }
     finally { lock.current = false; setBusy(false); }
   }
@@ -83,12 +87,12 @@ export function SmtpConfigurationScreen() {
   async function sendTest() {
     if (!saved || !canTest || lock.current) return;
     lock.current = true; setBusy(true); setError(null); setSuccess(false); setTestAccepted(false);
-    try { await smtpService.test(recipient.trim(), saved.versao); setTestAccepted(true); }
+    try { await smtpService.test(recipient.trim(), saved.versao); setTestAccepted(true); notify({ type: "success", title: "Teste aceito pelo servidor SMTP", message: "O aceite não garante a entrega final. Confira a caixa de entrada e o spam." }); }
     catch (cause) {
       if (cause instanceof SmtpRequestError && [401, 403, 409].includes(cause.status)) showError(cause);
-      else setError(cause instanceof SmtpRequestError && cause.status === 429
+      else { notify({ type: "error", title: "Teste não confirmado", message: "Confira o destinatário e a explicação na tela." }); setError(cause instanceof SmtpRequestError && cause.status === 429
         ? "Limite de testes atingido. Aguarde: 1 teste por minuto por Super Admin e 10 por hora na plataforma."
-        : "Não foi possível confirmar o envio de teste. Confira o destinatário e a configuração. Consulte a caixa de entrada antes de tentar novamente, pois o e-mail pode ter sido aceito.");
+        : "Não foi possível confirmar o envio de teste. Confira o destinatário e a configuração. Consulte a caixa de entrada antes de tentar novamente, pois o e-mail pode ter sido aceito."); }
     } finally { lock.current = false; setBusy(false); setConfirmTest(false); }
   }
 

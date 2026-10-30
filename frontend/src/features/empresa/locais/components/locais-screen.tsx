@@ -1,5 +1,7 @@
 "use client";
 
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -159,8 +161,8 @@ export function LocaisScreen({
   const [historico, setHistorico] = useState(empty<MovimentoLocal>);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [erro, setErro] = useState("");
-  const [sucesso, setSucesso] = useState("");
+  const [erro, setErro] = useFeedbackState<string>("", "error");
+  const [sucesso, setSucesso] = useFeedbackState<string>("", "success");
   const [versao, setVersao] = useState(0);
   const [edicao, setEdicao] = useState<Local | null>(null);
   const [codigo, setCodigo] = useState("");
@@ -264,6 +266,7 @@ export function LocaisScreen({
       clearTimeout(timer);
     };
   }, [
+    setErro,
     filial,
     pagina,
     saldoPagina,
@@ -324,7 +327,7 @@ export function LocaisScreen({
       atual = false;
       clearTimeout(timer);
     };
-  }, [filial, buscaOpcoes.buscaLocal, buscaOpcoes.buscaProduto, versao]);
+  }, [filial, buscaOpcoes.buscaLocal, buscaOpcoes.buscaProduto, versao, setErro]);
   useEffect(() => {
     if (!produto || !filial) return;
     let atual = true;

@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,6 +28,7 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/empresas" }: {
   id: string; editing?: boolean; returnHref?: string;
 }) {
+  const notify = useToast();
   const router = useRouter();
   const [details, setDetails] = useState<EmpresaListItem | null>(null);
   const [form, setForm] = useState<EmpresaFields>({ razaoSocial: "", nomeFantasia: "", cnpj: "" });
@@ -40,8 +44,8 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
   const [statusReason, setStatusReason] = useState("");
   const [statusTouched, setStatusTouched] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
-  const [statusError, setStatusError] = useState<string | null>(null);
-  const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
+  const [statusError, setStatusError] = useFeedbackState<string | null>(null, "error");
+  const [statusFeedback, setStatusFeedback] = useFeedbackState<string | null>(null, "success");
   const lock = useRef(false);
   const statusLock = useRef(false);
   const latest = useRef(createLatestRequest());
@@ -103,7 +107,7 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
       setStatusFeedback(`Empresa ${details.nomeFantasia} ${action === "bloquear" ? "bloqueada" : "desbloqueada"} com sucesso.`);
       setChangingStatus(false); setStatusReason(""); setStatusTouched(false);
     } catch (cause) {
-      if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") router.replace("/login");
+      if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setStatusError(cause instanceof EmpresasRequestError && cause.kind === "conflict"
         ? "O estado da empresa pode ter mudado. Atualize os dados antes de tentar novamente."
         : cause instanceof EmpresasRequestError && cause.kind === "forbidden" ? "Seu perfil não permite esta operação."
@@ -117,22 +121,23 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
     if (lock.current || !details) return;
     setTouched(true);
     const invalid = !form.razaoSocial.trim() ? "empresa-razao" : !form.nomeFantasia.trim() ? "empresa-fantasia" : !normalizeCnpj(form.cnpj) ? "empresa-cnpj" : null;
-    if (invalid) { document.getElementById(invalid)?.focus(); return; }
+    if (invalid) { notify({ type: "warning", title: "Revise os dados", message: "Confira os campos destacados." }); document.getElementById(invalid)?.focus(); return; }
     const patch = companyPatch(details, form);
     if (!patch) { setError("Confira os dados informados."); return; }
     if (Object.keys(patch).length === 0) { router.push(detailHref); return; }
     lock.current = true; setBusy(true); setError(null);
     try {
       await empresasService.edit(id, patch);
+      notify({ type: "success", title: "Cadastro atualizado", message: "Os dados da empresa foram salvos." });
       try { window.sessionStorage.setItem("korus:empresa-editada", id); } catch { /* Navegação continua. */ }
       router.push(detailHref);
     } catch (cause) {
-      if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") router.replace("/login");
-      else setError(cause instanceof EmpresasRequestError && cause.kind === "conflict" ? "CNPJ já cadastrado ou incompatível com os CNPJs das filiais existentes."
+      if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
+      else { notify({ type: "error", title: "Não foi possível salvar", message: "Confira o erro no formulário. Os dados foram mantidos." }); setError(cause instanceof EmpresasRequestError && cause.kind === "conflict" ? "CNPJ já cadastrado ou incompatível com os CNPJs das filiais existentes."
         : cause instanceof EmpresasRequestError && cause.kind === "invalid-request" ? "Confira os campos informados."
           : cause instanceof EmpresasRequestError && cause.kind === "forbidden" ? "Seu perfil não permite esta operação."
             : cause instanceof EmpresasRequestError && cause.kind === "not-found" ? "Empresa não encontrada. Atualize a lista."
-              : "Não foi possível salvar. Os dados foram mantidos para nova tentativa.");
+              : "Não foi possível salvar. Os dados foram mantidos para nova tentativa."); }
     } finally { lock.current = false; setBusy(false); }
   }
 

@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { Ban, LockOpen, MoreHorizontal, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -57,6 +60,7 @@ function EmpresaStatusBadge({ status }: { status: EmpresaStatus }) {
 }
 
 export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }) {
+  const notify = useToast();
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [search, setSearch] = useState(initialQuery.busca);
@@ -66,7 +70,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
   const [view, setView] = useState<ViewState>({ status: "loading" });
   const [pendingChange, setPendingChange] = useState<PendingStatusChange | null>(null);
   const [operationBusy, setOperationBusy] = useState(false);
-  const [operationError, setOperationError] = useState<string | null>(null);
+  const [operationError, setOperationError] = useFeedbackState<string | null>(null, "error");
   const [justificativa, setJustificativa] = useState("");
   const [justificativaTouched, setJustificativaTouched] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -190,6 +194,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
     try {
       await empresasService.changeStatus(selected.id, selected.action, normalized);
       changed = true;
+      notify({ type: "success", title: "Status atualizado", message: `Empresa ${selected.nomeFantasia} ${selected.action === "bloquear" ? "bloqueada" : "desbloqueada"} com sucesso.` });
       setFeedback(`Empresa ${selected.nomeFantasia} ${selected.action === "bloquear" ? "bloqueada" : "desbloqueada"} com sucesso.`);
       setPendingChange(null);
       setJustificativa("");
@@ -209,8 +214,10 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
       }
     } catch (error) {
       if (error instanceof EmpresasRequestError && error.kind === "unauthenticated") {
+        notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." });
         router.replace("/login");
       } else if (error instanceof EmpresasRequestError && error.kind === "forbidden") {
+        notify({ type: "error", title: "Operação não autorizada", message: "Seu perfil não permite alterar esta empresa." });
         setPendingChange(null);
         setView({ status: "forbidden" });
       } else if (changed) {

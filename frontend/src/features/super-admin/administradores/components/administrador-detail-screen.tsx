@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,6 +45,7 @@ function inviteLabel(invite: ConviteAdministrativo): string {
 export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: {
   empresaId: string; usuarioId: string; returnHref: string;
 }) {
+  const notify = useToast();
   const router = useRouter();
   const [account, setAccount] = useState<AccountView>({ status: "loading" });
   const [company, setCompany] = useState<CompanyView>({ status: "loading" });
@@ -52,9 +56,9 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
   const [statusAction, setStatusAction] = useState<ContaStatusAction | null>(null);
   const [reason, setReason] = useState("");
   const [reasonTouched, setReasonTouched] = useState(false);
-  const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusError, setStatusError] = useFeedbackState<string | null>(null, "error");
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useFeedbackState<string | null>(null, "error");
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const companyHref = `/admin/empresas/${empresaId}?retorno=${encodeURIComponent(returnHref)}`;
@@ -126,11 +130,12 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
     lock.current = true; setBusy(true); setStatusError(null);
     try {
       await administradoresService.changeAccountStatus(usuarioId, statusAction, justification);
+      notify({ type: "success", title: "Status atualizado", message: statusAction === "bloquear" ? "Conta bloqueada. As sessões anteriores foram revogadas." : "Conta desbloqueada. É necessário entrar novamente." });
       setStatusAction(null);
       setAccount({ status: "loading" }); setAccountRefresh((value) => value + 1);
       setFeedback(statusAction === "bloquear" ? "Conta bloqueada. As sessões anteriores foram revogadas." : "Conta desbloqueada. É necessário entrar novamente.");
     } catch (cause) {
-      if (cause instanceof AdministradoresRequestError && cause.kind === "unauthenticated") router.replace("/login");
+      if (cause instanceof AdministradoresRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setStatusError(cause instanceof AdministradoresRequestError && cause.kind === "conflict"
         ? "O estado da conta mudou ou esta ação não é permitida. Atualize os dados."
         : cause instanceof AdministradoresRequestError && cause.kind === "forbidden"
@@ -145,10 +150,11 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
     lock.current = true; setBusy(true); setInviteError(null);
     try {
       await administradoresService.requestInvite(usuarioId);
+      notify({ type: "info", title: "Solicitação de convite registrada", message: "O envio ainda não foi confirmado." });
       setInviteOpen(false); setInvite({ status: "loading" }); setInviteRefresh((value) => value + 1);
       setFeedback("Solicitação de convite registrada. O envio ainda não foi confirmado.");
     } catch (cause) {
-      if (cause instanceof AdministradoresRequestError && cause.kind === "unauthenticated") router.replace("/login");
+      if (cause instanceof AdministradoresRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setInviteError(cause instanceof AdministradoresRequestError && cause.kind === "conflict"
         ? "A conta ou o convite mudou de estado. Atualize os dados antes de tentar novamente."
         : cause instanceof AdministradoresRequestError && cause.kind === "forbidden"

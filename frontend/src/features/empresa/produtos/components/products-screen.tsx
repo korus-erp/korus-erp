@@ -1,5 +1,9 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -92,10 +96,11 @@ export function ProductsScreen({
   initialQuery: ProdutosQuery;
   perfil: PerfilEmpresa;
 }) {
+  const notify = useToast();
   const router = useRouter();
   const [importando, setImportando] = useState(false);
   const [exportando, setExportando] = useState(false);
-  const [erroExportacao, setErroExportacao] = useState<string | null>(null);
+  const [erroExportacao, setErroExportacao] = useFeedbackState<string | null>(null, "error");
   const exportGuard = useRef(false);
   const [query, setQuery] = useState(initialQuery);
   const [search, setSearch] = useState(initialQuery.busca);
@@ -109,7 +114,7 @@ export function ProductsScreen({
   );
   const [units, setUnits] = useState<Produto | null>(null);
   const [deleting, setDeleting] = useState<Produto | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [success, setSuccess] = useFeedbackState<string | null>(null, "success");
   const [categories, setCategories] = useState<DataView<readonly Categoria[]>>(
     initialQuery.filialId ? { status: "loading" } : { status: "idle" },
   );
@@ -144,7 +149,7 @@ export function ProductsScreen({
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [filialIdVinculada, perfil, query.filialId]);
+  }, [filialIdVinculada, perfil, query.filialId, setSuccess]);
 
   useEffect(() => {
     if (!query.filialId) {
@@ -299,12 +304,13 @@ export function ProductsScreen({
                   setErroExportacao(null);
                   try {
                     await exportarCatalogo(empresaId, query.filialId!);
+                    notify({ type: "success", title: "Arquivo CSV preparado", message: "A exportação do catálogo foi gerada." });
                   } catch (error) {
                     if (
                       error instanceof CatalogoRequestError &&
                       error.kind === "unauthenticated"
                     )
-                      router.replace("/login");
+                      { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar." }); router.replace("/login"); }
                     else setErroExportacao(catalogoMutationMessage(error));
                   } finally {
                     exportGuard.current = false;

@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -41,6 +44,7 @@ export function ActivationForm({
 }: {
   backendUrl: string | undefined;
 }) {
+  const notify = useToast();
   const fragment = useSyncExternalStore(
     subscribeToFragment,
     currentFragment,
@@ -54,7 +58,7 @@ export function ActivationForm({
   const [submitting, setSubmitting] = useState(false);
   const [active, setActive] = useState(false);
   const [errors, setErrors] = useState<NewPasswordFieldErrors>({});
-  const [submissionError, setSubmissionError] = useState<string>();
+  const [submissionError, setSubmissionError] = useFeedbackState<string | undefined>(undefined, "error");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,6 +77,7 @@ export function ActivationForm({
       data.get("confirmacaoSenha"),
     );
     if (!validation.valid) {
+      notify({ type: "warning", title: "Revise os dados", message: "Confira os campos destacados." });
       setErrors(validation.errors);
       setSubmissionError(undefined);
       return;
@@ -90,6 +95,7 @@ export function ActivationForm({
         window.location.pathname,
       );
       setActive(true);
+      notify({ type: "success", title: "Conta ativada", message: "Sua senha foi definida. Agora você pode entrar." });
     } catch (error) {
       setSubmissionError(activationErrorMessage(error));
       if (error instanceof ActivationError && error.kind === "invalid-invite")
