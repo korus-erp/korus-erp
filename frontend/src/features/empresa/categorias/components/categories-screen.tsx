@@ -118,7 +118,6 @@ export function CategoriesScreen({
   const [editor, setEditor] = useState<Editor | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useFeedbackState<string | null>(null, "error");
-  const [successMessage, setSuccessMessage] = useFeedbackState<string | null>(null, "success");
   const requestId = useRef(0);
   const submitGuard = useRef(false);
   const canManage = perfil === "ADMINISTRADOR";
@@ -186,14 +185,12 @@ export function CategoriesScreen({
 
   function openCreate() {
     if (!mutationEnabled) return;
-    setSuccessMessage(null);
     setFormError(null);
     setEditor({ kind: "create", nome: "" });
   }
 
   function openEdit(categoria: Categoria) {
     if (!mutationEnabled) return;
-    setSuccessMessage(null);
     setFormError(null);
     setEditor({ kind: "edit", categoria, nome: categoria.nome });
   }
@@ -219,11 +216,11 @@ export function CategoriesScreen({
             { nome },
           );
       setEditor(null);
-      setSuccessMessage(
+      notify({ type: "success", title: "Operação concluída", message:
         editor.kind === "create"
           ? `Categoria “${categoria.nome}” criada com sucesso.`
           : `Categoria “${categoria.nome}” atualizada com sucesso.`,
-      );
+      });
       setView({ status: "loading" });
       setReload((value) => value + 1);
     } catch (error) {
@@ -286,15 +283,6 @@ export function CategoriesScreen({
           Selecione uma filial ativa no cabeçalho para criar ou editar. A categoria
           continuará pertencendo à empresa inteira.
         </p>
-      )}
-
-      {successMessage && (
-        <div
-          className="rounded-control border border-success bg-success-soft px-4 py-3 text-sm font-medium text-ink"
-          role="status"
-        >
-          {successMessage}
-        </div>
       )}
 
       <Card aria-busy={view.status === "loading" || undefined} className="overflow-hidden">

@@ -79,18 +79,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
   const activeQuery = useRef(query);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        if (window.sessionStorage.getItem("korus:empresa-criada") === "1") {
-          window.sessionStorage.removeItem("korus:empresa-criada");
-          setFeedback("Empresa, primeira filial e primeiro administrador cadastrados com sucesso. A conta do administrador está pendente de ativação; nenhum convite foi enviado.");
-        }
-      } catch { /* A lista permanece utilizável sem armazenamento de sessão. */ }
-    });
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
     const onPopState = () => {
       const restored = readEmpresasQuery(new URLSearchParams(window.location.search));
       latest.current.invalidate();

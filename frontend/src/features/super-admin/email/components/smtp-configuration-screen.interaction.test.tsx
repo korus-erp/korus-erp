@@ -60,7 +60,7 @@ test('edita configuração com confirmação, preserva senha omitida e limpa sen
   });
   vi.stubGlobal('fetch', requests);
   const user = userEvent.setup();
-  render(<SmtpConfigurationScreen />);
+  render(<ToastProvider><SmtpConfigurationScreen /></ToastProvider>);
   const host = await screen.findByRole('textbox', { name: 'Servidor SMTP' });
   await user.clear(host); await user.type(host, 'smtp.exemplo.com');
   expect(screen.queryByLabelText('Nova senha SMTP')).toBeNull();
@@ -68,6 +68,8 @@ test('edita configuração com confirmação, preserva senha omitida e limpa sen
   expect(requests).toHaveBeenCalledTimes(1);
   await user.click(screen.getByRole('button', { name: 'Confirmar alteração' }));
   await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Configuração salva'));
+  expect(screen.getAllByRole('status')).toHaveLength(1);
+  expect(screen.queryByText('Configuração salva. Os próximos envios usarão os novos dados.')).toBeNull();
   const first = JSON.parse(String(requests.mock.calls[1][1]?.body)) as Record<string, unknown>;
   expect(first.SMTP_HOST).toBe('smtp.exemplo.com');
   expect(first).not.toHaveProperty('SMTP_PASSWORD');
@@ -88,7 +90,7 @@ test('teste exige confirmação, usa somente configuração salva e aguarda acei
   });
   vi.stubGlobal('fetch', requests);
   const user = userEvent.setup();
-  render(<SmtpConfigurationScreen />);
+  render(<ToastProvider><SmtpConfigurationScreen /></ToastProvider>);
   const recipient = await screen.findByRole('textbox', { name: 'E-mail destinatário do teste' });
   await user.type(recipient, 'destino@empresa.test');
   await user.click(screen.getByRole('button', { name: 'Enviar e-mail de teste' }));
@@ -103,12 +105,14 @@ test('teste exige confirmação, usa somente configuração salva e aguarda acei
   expect(JSON.parse(String(requests.mock.calls[1]?.[1]?.body))).toEqual({ destinatario: 'destino@empresa.test', versao: 1 });
   complete(Response.json({ estado: 'ACEITO_SMTP' }));
   expect((await screen.findByRole('status')).textContent).toContain('não garante a entrega final');
+  expect(screen.getAllByRole('status')).toHaveLength(1);
+  expect(screen.queryByText(/O servidor SMTP aceitou o e-mail de teste/)).toBeNull();
 });
 
 test('teste preserva destinatário ao atingir limite e bloqueia configuração com alterações não salvas', async () => {
   vi.stubGlobal('fetch', vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) =>
     init?.method === 'POST' ? new Response(null, { status: 429 }) : Response.json(config)));
-  const user = userEvent.setup(); render(<SmtpConfigurationScreen />);
+  const user = userEvent.setup(); render(<ToastProvider><SmtpConfigurationScreen /></ToastProvider>);
   const recipient = await screen.findByRole('textbox', { name: 'E-mail destinatário do teste' });
   await user.type(recipient, 'destino@empresa.test');
   await user.click(screen.getByRole('button', { name: 'Enviar e-mail de teste' }));
@@ -123,7 +127,7 @@ test('conflito mantém valores editados e oferece recarregamento', async () => {
   vi.stubGlobal('fetch', vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) =>
     init?.method === 'POST' ? new Response(null, { status: 409 }) : Response.json(config)));
   const user = userEvent.setup();
-  render(<SmtpConfigurationScreen />);
+  render(<ToastProvider><SmtpConfigurationScreen /></ToastProvider>);
   const host = await screen.findByRole('textbox', { name: 'Servidor SMTP' });
   await user.clear(host); await user.type(host, 'smtp.exemplo.com');
   await user.click(screen.getByRole('button', { name: 'Salvar configuração' }));

@@ -1,8 +1,5 @@
 "use client";
 
-import { useToast } from "@/components/ui/toast";
-import { useFeedbackState } from "@/components/ui/use-feedback-state";
-
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -32,7 +29,6 @@ export function FilialContextControl({
 }: {
   identity: IdentidadeAutenticada;
 }) {
-  const notify = useToast();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -42,7 +38,7 @@ export function FilialContextControl({
     : { status: "loading" });
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useFeedbackState<string | null>(null, "error");
+  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (identity.perfil !== "ADMINISTRADOR" || !identity.empresaId) return;
@@ -127,11 +123,9 @@ export function FilialContextControl({
         throw new FilialContextRequestError("unavailable");
       }
       replaceContext(nextFilialId);
-      notify({ type: "info", title: "Filial alterada", message: "O contexto de trabalho foi atualizado." });
     } catch (error) {
       if (error instanceof FilialContextRequestError &&
         error.kind === "unauthenticated") {
-        notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." });
         router.replace("/login");
       } else if (error instanceof FilialContextRequestError &&
         error.kind === "forbidden") {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
+import { useToast } from "@/components/ui/toast";
 
 import {
   useEffect,
@@ -95,7 +96,7 @@ export function MovimentoForm({
   const [versao, setVersao] = useState(0);
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useFeedbackState<string>("", "error");
-  const [sucesso, setSucesso] = useFeedbackState<string>("", "success");
+  const notify = useToast();
   const [confirmacao, setConfirmacao] = useState<ComandoMovimento | null>(null);
   const guard = useRef(false);
   const tentativas = useRef(new Map<string, string>());
@@ -192,7 +193,6 @@ export function MovimentoForm({
   function revisar(event: FormEvent) {
     event.preventDefault();
     setErro("");
-    setSucesso("");
     if (
       !produto ||
       (classificacao === "PROPRIO_LOJA" && !local) ||
@@ -241,7 +241,7 @@ export function MovimentoForm({
       tentativas.current.delete(conteudo);
       setConfirmacao(null);
       setSelecionadas({});
-      setSucesso("Movimentação confirmada. Saldos e histórico atualizados.");
+      notify({ type: "success", title: "Operação concluída", message: "Movimentação confirmada. Saldos e histórico atualizados." });
       setDiagnostico(null);
       setVersao((v) => v + 1);
       onSaved();
@@ -269,7 +269,6 @@ export function MovimentoForm({
           </span>
         </div>
         {erro && <p role="alert">{erro}</p>}
-        {sucesso && <p role="status">{sucesso}</p>}
 
         <form aria-label="Registrar movimentação" onSubmit={revisar}>
           <fieldset

@@ -114,7 +114,6 @@ export function ProductsScreen({
   );
   const [units, setUnits] = useState<Produto | null>(null);
   const [deleting, setDeleting] = useState<Produto | null>(null);
-  const [success, setSuccess] = useFeedbackState<string | null>(null, "success");
   const [categories, setCategories] = useState<DataView<readonly Categoria[]>>(
     initialQuery.filialId ? { status: "loading" } : { status: "idle" },
   );
@@ -129,7 +128,6 @@ export function ProductsScreen({
       setImportando(false);
       setUnits(null);
       setDeleting(null);
-      setSuccess(null);
       const restored = readProdutosQuery(
         new URLSearchParams(window.location.search),
         perfil === "OPERACIONAL" ? (filialIdVinculada ?? undefined) : undefined,
@@ -149,7 +147,7 @@ export function ProductsScreen({
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [filialIdVinculada, perfil, query.filialId, setSuccess]);
+  }, [filialIdVinculada, perfil, query.filialId]);
 
   useEffect(() => {
     if (!query.filialId) {
@@ -262,11 +260,6 @@ export function ProductsScreen({
         </p>
       </header>
 
-      {success && (
-        <p role="status" className="text-sm text-success">
-          {success}
-        </p>
-      )}
       {query.filialId &&
         categories.status === "success" &&
         products.status === "success" &&
@@ -276,7 +269,6 @@ export function ProductsScreen({
               <Button
                 disabled={!categoryItems.length}
                 onClick={() => {
-                  setSuccess(null);
                   setEditor({ produto: null });
                 }}
               >
@@ -287,7 +279,6 @@ export function ProductsScreen({
                 id="bulk-import-button"
                 variant="secondary"
                 onClick={() => {
-                  setSuccess(null);
                   setImportando(true);
                 }}
               >
@@ -492,7 +483,6 @@ export function ProductsScreen({
                             variant="ghost"
                             aria-label={`Editar ${produto.nome}`}
                             onClick={() => {
-                              setSuccess(null);
                               setEditor({ produto });
                             }}
                           >
@@ -511,7 +501,6 @@ export function ProductsScreen({
                             variant="ghost"
                             aria-label={`Excluir ${produto.nome}`}
                             onClick={() => {
-                              setSuccess(null);
                               setDeleting(produto);
                             }}
                           >
@@ -585,7 +574,7 @@ export function ProductsScreen({
           onClose={() => setEditor(null)}
           onSaved={(produto) => {
             setEditor(null);
-            setSuccess(`Produto “${produto.nome}” salvo com sucesso.`);
+            notify({ type: "success", title: "Operação concluída", message: `Produto “${produto.nome}” salvo com sucesso.` });
             setRetry((n) => n + 1);
           }}
         />
@@ -598,7 +587,7 @@ export function ProductsScreen({
           onClose={() => setImportando(false)}
           onImported={(message) => {
             setImportando(false);
-            setSuccess(message);
+            notify({ type: "success", title: "Operação concluída", message });
             setRetry((n) => n + 1);
           }}
         />
@@ -619,7 +608,7 @@ export function ProductsScreen({
           onClose={() => setDeleting(null)}
           onDeleted={() => {
             setDeleting(null);
-            setSuccess(`Produto “${deleting.nome}” excluído com sucesso.`);
+            notify({ type: "success", title: "Operação concluída", message: `Produto “${deleting.nome}” excluído com sucesso.` });
             setProducts({ status: "loading" });
             if (page?.itens.length === 1 && query.pagina > 1)
               navigate({ ...query, pagina: query.pagina - 1 });

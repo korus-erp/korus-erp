@@ -1,7 +1,9 @@
+import type { ReactElement } from "react";
+import { ToastProvider } from "@/components/ui/toast";
 import {
   act,
   cleanup,
-  render,
+  render as renderView,
   screen,
   waitFor,
   within,
@@ -354,7 +356,7 @@ test("local exige escolha explícita, inativos não são oferecidos e revisão n
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  await screen.findByRole("status");
+  await screen.findByRole("button", { name: "Fechar aviso: Operação concluída" });
   expect(
     JSON.parse(
       String(
@@ -430,7 +432,7 @@ test("falha preserva campos e retry conserva chave, impede envio duplicado", asy
     ),
   ).toEqual(primeiro);
   resolver(Response.json({}, { status: 201 }));
-  await screen.findByRole("status");
+  await screen.findByRole("button", { name: "Fechar aviso: Operação concluída" });
 });
 test("saída mostra insuficiência na origem sem perder local, destino e quantidade", async () => {
   backend(async () => Response.json({}, { status: 409 }));
@@ -463,11 +465,7 @@ test("saída mostra insuficiência na origem sem perder local, destino e quantid
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  expect(
-    await within(screen.getByRole("dialog")).findByText(
-      /saldo no local de origem/,
-    ),
-  ).toBeTruthy();
+  expect((await within(screen.getByRole("dialog")).findByRole("alert")).textContent).toContain("saldo no local de origem");
   await user.click(
     screen.getByRole("button", { name: "Voltar ao formulário" }),
   );
@@ -518,7 +516,7 @@ test("ajuste exige justificativa e classificação terceiros não envia local in
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  await screen.findByRole("status");
+  await screen.findByRole("button", { name: "Fechar aviso: Operação concluída" });
   const body = JSON.parse(
     String(
       request.mock.calls.filter(([, init]) => init?.method === "POST")[0][1]
@@ -681,7 +679,7 @@ test("unidades exigem conferência e seleção explícita, quantidade acompanha 
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  await screen.findByRole("status");
+  await screen.findByRole("button", { name: "Fechar aviso: Operação concluída" });
   const mutation = request.mock.calls.find(
     ([, init]) => init?.method === "POST",
   );
@@ -859,3 +857,7 @@ test("distribuição oferece link de movimentação com produto e origem preench
   expect(url.searchParams.get("origemLocalId")).toBe(local.id);
   expect(url.searchParams.get("aba")).toBe("movimentacao");
 });
+
+function render(ui: ReactElement) {
+  return renderView(ui, { wrapper: ToastProvider });
+}

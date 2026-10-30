@@ -190,7 +190,6 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
         }
       }
       notify({ type: "success", title: "Empresa cadastrada", message: solicitarConvite ? "Cadastro concluído. Solicitação de convite registrada; envio ainda não confirmado." : "Cadastro concluído. Nenhum convite foi solicitado." });
-      try { window.sessionStorage.setItem("korus:empresa-criada", "1"); } catch { /* Navegação continua sem aviso persistido. */ }
       router.push(returnHref);
     } catch (cause) {
       if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }

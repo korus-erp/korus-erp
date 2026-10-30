@@ -20,14 +20,12 @@ export function SmtpConfigurationScreen() {
   const [saved, setSaved] = useState<SmtpConfiguration | null>(null);
   const [recipient, setRecipient] = useState("");
   const [confirmTest, setConfirmTest] = useState(false);
-  const [testAccepted, setTestAccepted] = useState(false);
   const [password, setPassword] = useState("");
   const [replacePassword, setReplacePassword] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [success, setSuccess] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const lock = useRef(false);
 
@@ -80,7 +78,7 @@ export function SmtpConfigurationScreen() {
 
   async function reload() {
     if (lock.current) return;
-    lock.current = true; setLoading(true); setError(null); setSuccess(false); setTestAccepted(false);
+    lock.current = true; setLoading(true); setError(null);
     try { const data = await smtpService.get(); setForm(data); setSaved(data); setPassword(""); setReplacePassword(false); setFieldErrors({}); }
     catch (cause) { showError(cause); }
     finally { lock.current = false; setLoading(false); }
@@ -88,19 +86,19 @@ export function SmtpConfigurationScreen() {
 
   async function save() {
     if (!form || lock.current) return;
-    lock.current = true; setBusy(true); setError(null); setSuccess(false); setTestAccepted(false);
+    lock.current = true; setBusy(true); setError(null);
     try {
       const saved = await smtpService.save({ SMTP_HOST: form.SMTP_HOST, SMTP_PORT: form.SMTP_PORT,
         SMTP_SECURE: form.SMTP_SECURE, SMTP_USER: form.SMTP_USER, SMTP_FROM: form.SMTP_FROM, versao: form.versao,
         ...(replacePassword ? { SMTP_PASSWORD: password } : {}) });
-      setForm(saved); setSaved(saved); setPassword(""); setReplacePassword(false); setSuccess(true); notify({ type: "success", title: "Configuração salva", message: "Os próximos envios usarão os novos dados." }); setConfirm(false);
+      setForm(saved); setSaved(saved); setPassword(""); setReplacePassword(false); notify({ type: "success", title: "Configuração salva", message: "Os próximos envios usarão os novos dados." }); setConfirm(false);
     } catch (cause) { showError(cause); setConfirm(false); }
     finally { lock.current = false; setBusy(false); }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!lock.current) { setError(null); setSuccess(false); setConfirm(true); }
+    if (!lock.current) { setError(null); setConfirm(true); }
   }
 
   const dirty = replacePassword || Boolean(form && saved &&
@@ -109,8 +107,8 @@ export function SmtpConfigurationScreen() {
 
   async function sendTest() {
     if (!saved || !canTest || lock.current) return;
-    lock.current = true; setBusy(true); setError(null); setSuccess(false); setTestAccepted(false);
-    try { await smtpService.test(recipient.trim(), saved.versao); setTestAccepted(true); notify({ type: "success", title: "Teste aceito pelo servidor SMTP", message: "O aceite não garante a entrega final. Confira a caixa de entrada e o spam." }); }
+    lock.current = true; setBusy(true); setError(null);
+    try { await smtpService.test(recipient.trim(), saved.versao); notify({ type: "success", title: "Teste aceito pelo servidor SMTP", message: "O aceite não garante a entrega final. Confira a caixa de entrada e o spam." }); }
     catch (cause) {
       if (cause instanceof SmtpRequestError && [401, 403, 409].includes(cause.status)) showError(cause);
       else { notify({ type: "error", title: "Teste não confirmado", message: "Confira o destinatário e a explicação na tela." }); setError(cause instanceof SmtpRequestError && cause.status === 429
@@ -124,8 +122,6 @@ export function SmtpConfigurationScreen() {
       <p className="mt-2 text-sm text-muted">Configuração global de envio da plataforma. Todos os Super Admins autorizados podem alterá-la.</p></header>
     {loading && <p role="status">Carregando configuração...</p>}
     {error && <p role="alert" className="text-danger">{error}</p>}
-    {success && <p role="status" className="text-success">Configuração salva. Os próximos envios usarão os novos dados.</p>}
-    {testAccepted && <p role="status" className="text-success">O servidor SMTP aceitou o e-mail de teste. Confira a caixa de entrada e o spam; o aceite não garante a entrega final.</p>}
     {!loading && <Button variant="secondary" disabled={busy} onClick={() => void reload()}>Recarregar configuração</Button>}
     {form && !loading && <Card className="max-w-2xl p-6">
       <p className="mb-5 text-sm text-muted">{form.origem === "BANCO" ? "Configuração salva no banco." : "Valores atuais do ambiente. Salve para persistir a configuração criptografada no banco."}</p>
@@ -154,7 +150,7 @@ export function SmtpConfigurationScreen() {
       <p className="text-sm text-muted">Envia uma mensagem de teste para um único destinatário usando a configuração salva. Limites: 1 teste por minuto por Super Admin e 10 por hora na plataforma, inclusive tentativas com falha.</p>
       {!canTest && <p className="text-sm text-muted">Salve a configuração e as alterações antes de testar.</p>}
       <form className="space-y-4" aria-busy={busy || undefined} onSubmit={(event) => {
-        event.preventDefault(); if (canTest && !lock.current) { setError(null); setSuccess(false); setTestAccepted(false); setConfirmTest(true); }
+        event.preventDefault(); if (canTest && !lock.current) { setError(null); setConfirmTest(true); }
       }}>
         <div className="space-y-2"><Label htmlFor="smtp-test-recipient">E-mail destinatário do teste</Label>
           <Input id="smtp-test-recipient" {...fieldValidation("smtp-test-recipient")} type="email" required maxLength={254} value={recipient}

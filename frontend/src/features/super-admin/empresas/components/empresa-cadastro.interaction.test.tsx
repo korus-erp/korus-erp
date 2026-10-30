@@ -243,7 +243,6 @@ test("cancelar edição alterada exige confirmação e não envia PATCH", async 
 
 test("listagem reconsulta a API após cadastro confirmado e mostra resultado real", async () => {
   const requests: string[] = [];
-  window.sessionStorage.setItem("korus:empresa-criada", "1");
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     requests.push(String(input));
     return Response.json({ itens: [company], total: 1, pagina: 1, limite: 20 });
@@ -251,7 +250,7 @@ test("listagem reconsulta a API após cadastro confirmado e mostra resultado rea
   render(<EmpresasScreen initialQuery={DEFAULT_EMPRESAS_QUERY} />);
   expect(await screen.findByText("Empresa Ltda")).toBeTruthy();
   expect(requests).toEqual(["/api/super-admin/empresas?pagina=1&limite=20"]);
-  expect((await screen.findByRole("status")).textContent).toContain("primeiro administrador cadastrados com sucesso");
+  expect(screen.queryByText(/primeiro administrador cadastrados com sucesso/)).toBeNull();
   expect(window.sessionStorage.getItem("korus:empresa-criada")).toBeNull();
 });
 

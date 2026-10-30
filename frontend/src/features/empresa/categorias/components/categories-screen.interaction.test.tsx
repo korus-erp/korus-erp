@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { ToastProvider } from "@/components/ui/toast";
+import { cleanup, fireEvent, render as renderView, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { CategoriasQuery } from "../model/categoria";
@@ -78,6 +80,8 @@ test("administrador lista, cria e edita categorias pelo teclado", async () => {
   await user.type(name, "Capas");
   await user.keyboard("{Enter}");
   expect(await screen.findByText("Categoria “Capas” criada com sucesso.")).toBeTruthy();
+  expect(screen.getAllByText("Categoria “Capas” criada com sucesso.")).toHaveLength(1);
+  expect(screen.getByText("Categoria “Capas” criada com sucesso.").closest('[aria-label="Notificações"]')).toBeTruthy();
   expect(await screen.findByText("Capas")).toBeTruthy();
 
   const edit = screen.getByRole("button", { name: "Editar categoria Celulares" });
@@ -140,7 +144,7 @@ test("impede duplo envio e preserva o formulário após falha recuperável", asy
   fireEvent.submit(form!);
   expect(request.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
   resolveMutation?.(Response.json({}, { status: 503 }));
-  expect(await screen.findByText("Não foi possível salvar a categoria. Tente novamente.")).toBeTruthy();
+  expect((await screen.findByRole("alert")).textContent).toBe("Não foi possível salvar a categoria. Tente novamente.");
   expect((screen.getByRole("textbox", { name: "Nome" }) as HTMLInputElement).value)
     .toBe("Teclados");
   expect(screen.getByRole("button", { name: "Criar categoria" }).hasAttribute("disabled"))
@@ -198,3 +202,7 @@ test("sessão expirada redireciona e 403 apresenta acesso negado", async () => {
   expect(await screen.findByText("Acesso negado")).toBeTruthy();
   expect(navigation.replace).not.toHaveBeenCalled();
 });
+
+function render(ui: ReactElement) {
+  return renderView(ui, { wrapper: ToastProvider });
+}

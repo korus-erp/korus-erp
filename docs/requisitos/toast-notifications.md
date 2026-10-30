@@ -14,7 +14,16 @@ A implementação utiliza React e as primitives existentes, sem dependências ad
 
 Os formulários de configuração SMTP e de destinatário de teste mantêm os erros de validação nativa em português junto aos campos, associados por `aria-describedby` e sinalizados por `aria-invalid`. Fechar o resumo não remove esses detalhes nem os valores preenchidos; corrigir o campo atualiza sua mensagem.
 
-A cobertura de composição utiliza o `RootLayout` real e os consumidores de login e logout, com uma fronteira de roteador que substitui a página. Verifica a continuidade dos avisos e do tempo restante entre páginas e a limpeza ao remontar o documento completo. O transporte e o cache do roteador Next.js não são exercitados nesse teste de DOM. A verificação pelo navegador foi dispensada pelo responsável nesta revisão.
+A cobertura de composição utiliza o `RootLayout` real e uma fronteira de roteador que substitui a página. Um aviso prévio de teste permite verificar a continuidade e o tempo restante durante as navegações de login e logout, sem que essas ações emitam novos avisos. Verifica também a limpeza ao remontar o documento completo. O transporte e o cache do roteador Next.js não são exercitados nesse teste de DOM. A verificação pelo navegador foi dispensada pelo responsável nesta revisão.
+
+### Ajustes de apresentação solicitados pelo responsável
+
+Estas decisões substituem a abrangência geral de feedback nas ações abaixo:
+
+- Login, saída e alteração de filial não emitem toasts, inclusive para validação ou falha. Os erros continuam explicados no próprio formulário ou controle.
+- Categorias, produtos (incluindo importação CSV), locais de estoque, movimentações entre locais e movimentações de estoque usam somente toast para confirmar sucesso, sem repetir o aviso na tela. Os detalhes persistentes de erros continuam nos formulários e diálogos.
+- O cadastro de empresa usa apenas o toast já emitido após a confirmação do serviço. A lista não recria uma mensagem de sucesso por `sessionStorage`.
+- Salvar configuração SMTP e testar envio de e-mail usam somente toast para confirmar sucesso. O teste continua distinguindo aceite SMTP de entrega final.
 
 ## Problem Statement
 
