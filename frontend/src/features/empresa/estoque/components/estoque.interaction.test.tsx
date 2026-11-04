@@ -575,6 +575,28 @@ test("filtros e paginação são enviados às consultas e preservados na URL", a
     );
   });
 });
+test("histórico apresenta nome do responsável na tabela e no detalhe, sem expor seu UUID", async () => {
+  const request = backend();
+  const original = request.getMockImplementation()!;
+  const atorUsuarioId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  request.mockImplementation(async (input, init) => input.includes("estoque/movimentos")
+    ? Response.json(pagina([{
+      id: "99999999-9999-4999-8999-999999999999", produtoId: produto.id, produto: { nome: "Cabo" },
+      tipo: "ENTRADA", sentido: "AUMENTO", classificacao: "PROPRIO_LOJA", quantidade: 1,
+      localId: local.id, local: "Não alocado", origem: "Compra", destino: null,
+      justificativa: null, observacao: null, ocorridoEm: "2026-10-24T12:00:00Z",
+      atorUsuarioId, responsavel: "Maria do Estoque", disponivelAnterior: 0, disponivelPosterior: 1, unidadesIds: [],
+    }])) : original(input, init));
+  const user = userEvent.setup();
+  render(<EstoqueScreen empresaId={empresa} administrador={false} filialVinculada={filial} />);
+  await user.click(screen.getByRole("tab", { name: "Histórico" }));
+  expect(await screen.findByRole("cell", { name: "Maria do Estoque" })).toBeTruthy();
+  expect(screen.queryByText(atorUsuarioId)).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Detalhes" }));
+  expect(within(screen.getByRole("dialog")).getByText("Maria do Estoque")).toBeTruthy();
+  expect(screen.queryByText(atorUsuarioId)).toBeNull();
+});
+
 test("histórico distingue legado sem local, descrição atual e terceiros", async () => {
   const request = backend();
   const original = request.getMockImplementation()!;

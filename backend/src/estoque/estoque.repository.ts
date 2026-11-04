@@ -92,7 +92,7 @@ export type BuscaMovimentos = {
 };
 
 export type PaginaMovimentos = {
-  itens: MovimentoEstoquePublico[];
+  itens: (MovimentoEstoquePublico & { responsavel: string })[];
   total: number;
   pagina: number;
   limite: number;

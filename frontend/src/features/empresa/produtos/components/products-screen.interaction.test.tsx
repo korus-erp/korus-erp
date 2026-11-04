@@ -224,7 +224,10 @@ test("registra identidade sem IMEI, sem afirmar entrada no estoque, e atualiza a
   await user.click(dialog.getByRole("button", { name: "Registrar unidade" }));
   expect(dialog.getByText(/sem IMEI.*não possui desfazer/)).toBeTruthy();
   await user.click(dialog.getByRole("button", { name: "Confirmar registro" }));
-  expect(await dialog.findByText(`Unidade ${unidade.id} registrada com sucesso.`, { selector: 'p[role="status"]' })).toBeTruthy();
+  const confirmation = `Unidade ${unidade.id} registrada com sucesso.`;
+  expect(await dialog.findByText(confirmation)).toBeTruthy();
+  expect(screen.getAllByText(confirmation)).toHaveLength(1);
+  expect(screen.getByText(confirmation).closest('[aria-label="Notificações"]')).toBeTruthy();
   expect(await dialog.findByRole("cell", { name: unidade.id })).toBeTruthy();
   expect(dialog.getByRole("cell", { name: "Não informados" })).toBeTruthy();
   expect(dialog.getByRole("cell", { name: "23/10/2026" })).toBeTruthy();

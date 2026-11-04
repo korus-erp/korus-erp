@@ -34,6 +34,7 @@ export type Movimento = {
   observacao: string | null;
   ocorridoEm: string;
   atorUsuarioId: string;
+  responsavel: string;
   disponivelAnterior: number;
   disponivelPosterior: number;
   unidadesIds: string[];

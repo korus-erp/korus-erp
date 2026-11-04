@@ -73,7 +73,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
   const [operationError, setOperationError] = useFeedbackState<string | null>(null, "error");
   const [justificativa, setJustificativa] = useState("");
   const [justificativaTouched, setJustificativaTouched] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
   const latest = useRef(createLatestRequest());
   const statusLock = useRef(createStatusChangeLock());
   const activeQuery = useRef(query);
@@ -158,7 +157,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
 
   function requestStatusChange(company: EmpresaListItem) {
     if (statusLock.current.pending) return;
-    setFeedback(null);
     setOperationError(null);
     setJustificativa("");
     setJustificativaTouched(false);
@@ -183,7 +181,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
       await empresasService.changeStatus(selected.id, selected.action, normalized);
       changed = true;
       notify({ type: "success", title: "Status atualizado", message: `Empresa ${selected.nomeFantasia} ${selected.action === "bloquear" ? "bloqueada" : "desbloqueada"} com sucesso.` });
-      setFeedback(`Empresa ${selected.nomeFantasia} ${selected.action === "bloquear" ? "bloqueada" : "desbloqueada"} com sucesso.`);
       setPendingChange(null);
       setJustificativa("");
       setJustificativaTouched(false);
@@ -251,12 +248,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
         <Link href={`/admin/empresas/nova?retorno=${encodeURIComponent(`/admin/empresas?${empresasSearchParams(query)}`)}`}
           className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-primary"><Plus aria-hidden="true" className="h-4 w-4" />Nova empresa</Link>
       </header>
-
-      {feedback && (
-        <p className="rounded-control border border-success bg-success-soft px-4 py-3 text-sm text-ink" role="status">
-          {feedback}
-        </p>
-      )}
 
       <Card aria-busy={operationBusy || undefined} className="overflow-hidden">
         <form className="grid gap-4 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(10rem,1fr)_auto_auto] sm:items-end sm:p-5" onSubmit={submitFilters}>

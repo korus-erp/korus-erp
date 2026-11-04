@@ -5,6 +5,7 @@ import { EmpresaCreateScreen } from "./empresa-create-screen";
 import { EmpresaDetailScreen } from "./empresa-detail-screen";
 import { EmpresasScreen } from "./empresas-screen";
 import { DEFAULT_EMPRESAS_QUERY } from "../model/empresa-list-item";
+import { ToastProvider } from "@/components/ui/toast";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -261,17 +262,19 @@ test("edição envia PATCH parcial e detalhe não inventa filiais", async () => 
     return Response.json(init?.method === "PATCH" ? { ...company, nomeFantasia: "Novo nome" } : company);
   }));
   const user = userEvent.setup();
-  const view = render(<EmpresaDetailScreen id={company.id} editing />);
+  const view = render(<EmpresaDetailScreen id={company.id} editing />, { wrapper: ToastProvider });
   const fantasy = await screen.findByRole("textbox", { name: "Nome fantasia" });
   await user.clear(fantasy);
   await user.type(fantasy, "Novo nome");
   await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
   await waitFor(() => expect(requests.some((request) => request.method === "PATCH")).toBe(true));
   expect(JSON.parse(String(requests.find((request) => request.method === "PATCH")?.body))).toEqual({ nomeFantasia: "Novo nome" });
-  view.unmount();
-  render(<EmpresaDetailScreen id={company.id} />);
+  view.rerender(<EmpresaDetailScreen id={company.id} />);
+  await user.tab();
   expect((await screen.findAllByText("13/10/2026")).length).toBeGreaterThan(0);
   expect(screen.queryByText(/filiais ativas/i)).toBeNull();
+  expect(screen.getByRole("status").closest('[aria-label="Notificações"]')).toBeTruthy();
+  expect(screen.queryByText("Cadastro da empresa atualizado com sucesso.")).toBeNull();
 });
 
 test("bloqueio no detalhe exige justificativa e atualiza status após HTTP 201", async () => {
@@ -281,7 +284,7 @@ test("bloqueio no detalhe exige justificativa e atualiza status após HTTP 201",
     return Response.json(company);
   }));
   const user = userEvent.setup();
-  render(<EmpresaDetailScreen id={company.id} />);
+  render(<EmpresaDetailScreen id={company.id} />, { wrapper: ToastProvider });
   await screen.findByRole("button", { name: "Bloquear empresa" });
   await user.click(screen.getByRole("button", { name: "Bloquear empresa" }));
   const confirm = screen.getByRole("button", { name: "Confirmar bloqueio" }) as HTMLButtonElement;
@@ -290,6 +293,30 @@ test("bloqueio no detalhe exige justificativa e atualiza status após HTTP 201",
   await user.type(screen.getByRole("textbox", { name: "Justificativa obrigatória" }), "Solicitação administrativa");
   await user.click(confirm);
   expect((await screen.findByRole("status")).textContent).toContain("bloqueada com sucesso");
+  expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(screen.getByRole("status").closest('[aria-label="Notificações"]')).toBeTruthy();
   expect(changes).toBe(1);
   expect(screen.getByRole("button", { name: "Desbloquear empresa" })).toBeTruthy();
+});
+
+test("bloqueio pela lista confirma o sucesso somente no toast e atualiza o status", async () => {
+  let bloqueada = false;
+  vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      bloqueada = true;
+      return Response.json({ ...company, status: "BLOQUEADA" }, { status: 201 });
+    }
+    return Response.json({ itens: [{ ...company, status: bloqueada ? "BLOQUEADA" : "ATIVA" }], total: 1, pagina: 1, limite: 20 });
+  }));
+  const user = userEvent.setup();
+  render(<EmpresasScreen initialQuery={DEFAULT_EMPRESAS_QUERY} />, { wrapper: ToastProvider });
+  await user.click(await screen.findByRole("button", { name: "Ações da empresa Empresa" }));
+  await user.click(screen.getByRole("menuitem", { name: "Bloquear empresa" }));
+  await user.type(screen.getByLabelText("Justificativa obrigatória"), "Solicitação administrativa");
+  await user.click(screen.getByRole("button", { name: "Confirmar bloqueio" }));
+  const message = "Empresa Empresa bloqueada com sucesso.";
+  expect(await screen.findByText(message)).toBeTruthy();
+  expect(screen.getAllByText(message)).toHaveLength(1);
+  expect(screen.getByText(message).closest('[aria-label="Notificações"]')).toBeTruthy();
+  expect(await screen.findByRole("cell", { name: "Bloqueada" })).toBeTruthy();
 });

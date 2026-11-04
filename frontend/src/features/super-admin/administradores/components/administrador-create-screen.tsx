@@ -74,7 +74,6 @@ export function AdministradorCreateScreen({ empresaId, returnHref }: { empresaId
     try {
       const created = await administradoresService.create(empresaId, { nome, email: normalizedEmail });
       notify({ type: "success", title: "Administrador cadastrado", message: "O convite ainda não foi solicitado." });
-      try { window.sessionStorage.setItem(`korus:administrador-criado:${created.id}`, "1"); } catch { /* A navegação continua. */ }
       router.push(`/admin/empresas/${empresaId}/administradores/${created.id}?retorno=${encodeURIComponent(returnHref)}`);
     } catch (cause) {
       if (cause instanceof AdministradoresRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }

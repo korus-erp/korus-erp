@@ -821,7 +821,7 @@ export function EstoqueScreen({
                           : "+"}
                         {m.quantidade?.toLocaleString("pt-BR") ?? "—"}
                       </TableCell>
-                      <TableCell>{m.atorUsuarioId}</TableCell>
+                      <TableCell>{m.responsavel ?? "Responsável indisponível"}</TableCell>
                       <TableCell>
                         <Button
                           size="sm"
@@ -878,7 +878,7 @@ export function EstoqueScreen({
                 ["Destino da operação", detalhe.destino ?? "—"],
                 ["Justificativa", detalhe.justificativa ?? "—"],
                 ["Observação", detalhe.observacao ?? "—"],
-                ["Responsável", detalhe.atorUsuarioId],
+                ["Responsável", detalhe.responsavel ?? "Responsável indisponível"],
                 ["Unidades", detalhe.unidadesIds?.join(", ") || "—"],
               ]
             : null

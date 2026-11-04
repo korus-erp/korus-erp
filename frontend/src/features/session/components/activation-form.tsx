@@ -108,22 +108,15 @@ export function ActivationForm({
 
   return (
     <AuthCard
-      title={active ? "Conta ativada" : "Ative sua conta"}
+      title={active ? "Acesse a plataforma" : "Ative sua conta"}
       description={
         active
-          ? "Sua senha foi definida. Agora você pode acessar a plataforma."
+          ? "Entre usando o e-mail do convite e a senha que definiu."
           : "Defina uma senha para começar a usar o Korus."
       }
     >
       {active ? (
         <div className="space-y-5">
-          <p
-            className="rounded-control border border-success/30 bg-success-soft px-3 py-2 text-sm text-success"
-            role="status"
-          >
-            Sua conta foi ativada com sucesso. Entre usando o e-mail que recebeu
-            o convite e a senha que acabou de definir.
-          </p>
           <p className="text-center">
             <Link className={linkClass} href="/login">
               Ir para o login

@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "./toast";
 import { LoginForm } from "@/features/session/components/login-form";
 import { LogoutButton } from "@/features/session/components/logout-button";
+import { ActivationForm } from "@/features/session/components/activation-form";
 import { AdministradorCreateScreen } from "@/features/super-admin/administradores/components/administrador-create-screen";
 import { CategoriesScreen } from "@/features/empresa/categorias/components/categories-screen";
 
@@ -13,7 +14,24 @@ vi.mock("@/features/session/services/login-service", async importOriginal => ({ 
 vi.mock("@/features/session/services/logout-service", () => ({ logout: services.logout }));
 vi.mock("@/features/super-admin/empresas/services", () => ({ empresasService: { get: async () => ({ id: "empresa", nomeFantasia: "Korus", status: "ATIVA" }) } }));
 vi.mock("@/features/super-admin/administradores/services/administradores-service", async importOriginal => ({ ...await importOriginal<object>(), administradoresService: { create: services.create } }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); window.history.replaceState(null, "", "/"); });
+
+it("ativação confirma uma única vez no toast e mantém o acesso ao login após fechar o aviso", async () => {
+  window.history.replaceState(null, "", `/ativar#token=${"a".repeat(43)}`);
+  vi.stubGlobal("fetch", vi.fn(async (input) => Response.json({ estado: String(input).endsWith("/validar") ? "VALIDO" : "ATIVA" })));
+  const user = userEvent.setup();
+  render(<ToastProvider><ActivationForm backendUrl="http://localhost:3333" /></ToastProvider>);
+  await user.type(await screen.findByLabelText("Senha"), "SenhaSegura123!");
+  await user.type(screen.getByLabelText("Confirme a senha"), "SenhaSegura123!");
+  await user.click(screen.getByRole("button", { name: "Ativar conta" }));
+  const close = await screen.findByRole("button", { name: "Fechar aviso: Conta ativada" });
+  expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(screen.getByRole("status").closest('[aria-label="Notificações"]')).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Ir para o login" }).getAttribute("href")).toBe("/login");
+  await user.click(close);
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByRole("link", { name: "Ir para o login" })).toBeTruthy();
+});
 
 it("login mantém validação, detalhes e dados após falha sem emitir toast", async () => {
   const user = userEvent.setup(); services.login.mockRejectedValue(new Error("internal-secret"));

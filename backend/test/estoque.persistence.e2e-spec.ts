@@ -1056,6 +1056,88 @@ describe('estoque HTTP/PostgreSQL', () => {
     };
   }
 
+  it('estoque: histórico projeta nome do responsável com isolamento e fallback, sem ampliar leitura de usuários', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const p = await produto(dados);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    await database.usuario.update({
+      where: { id: admin.user.id },
+      data: { nome: 'Maria do Estoque' },
+    });
+    const criado = await post(
+      admin.headers,
+      `${base}/movimentos`,
+      entrada(p.id),
+    );
+    expect(criado.statusCode).toBe(201);
+    const movimentoId = criado.json().movimento.id;
+    for (const headers of [admin.headers, operacional.headers]) {
+      const historico = await get(headers, `${base}/movimentos`);
+      expect(historico.statusCode).toBe(200);
+      expect(historico.json().itens).toMatchObject([
+        { responsavel: 'Maria do Estoque', atorUsuarioId: admin.user.id },
+      ]);
+      expect(historico.json().itens[0]).not.toHaveProperty('hashConteudo');
+      expect(historico.json().itens[0]).not.toHaveProperty('chaveIdempotencia');
+    }
+    await contexto(operacional.user, dados.filiais[0].id, async (client) => {
+      expect(
+        (
+          await client.query('SELECT nome FROM public.usuarios WHERE id = $1', [
+            admin.user.id,
+          ])
+        ).rows,
+      ).toHaveLength(0);
+    });
+    const outro = await tenant();
+    const outroAdmin = await session('ADMINISTRADOR', outro.empresa.id);
+    for (const [user, filialId] of [
+      [admin.user, dados.filiais[1].id],
+      [outroAdmin.user, outro.filiais[0].id],
+    ] as const) {
+      await contexto(user, filialId, async (client) => {
+        expect(
+          (
+            await client.query(
+              'SELECT public.korus_estoque_movimento_responsavel($1) AS nome',
+              [movimentoId],
+            )
+          ).rows,
+        ).toEqual([{ nome: null }]);
+      });
+    }
+    expect(
+      (
+        await runtime.query(
+          'SELECT public.korus_estoque_movimento_responsavel($1) AS nome',
+          [movimentoId],
+        )
+      ).rows,
+    ).toEqual([{ nome: null }]);
+    await database.usuario.update({
+      where: { id: admin.user.id },
+      data: { nome: 'Maria Atualizada' },
+    });
+    expect(
+      (await get(operacional.headers, `${base}/movimentos`)).json().itens[0]
+        .responsavel,
+    ).toBe('Maria Atualizada');
+    await database.usuario.update({
+      where: { id: admin.user.id },
+      data: { empresaId: outro.empresa.id },
+    });
+    expect(
+      (await get(operacional.headers, `${base}/movimentos`)).json().itens[0]
+        .responsavel,
+    ).toBe('Responsável indisponível');
+  });
+
   it('locais: histórico identifica administrador sem filial pelo nome, sem ampliar leitura de usuários', async () => {
     const { dados, admin, p, base, inicial, balcao } = await prepararLocais();
     await database.usuario.update({ where: { id: admin.user.id }, data: { nome: 'Administradora do estoque' } });

@@ -25,6 +25,20 @@ Estas decisões substituem a abrangência geral de feedback nas ações abaixo:
 - O cadastro de empresa usa apenas o toast já emitido após a confirmação do serviço. A lista não recria uma mensagem de sucesso por `sessionStorage`.
 - Salvar configuração SMTP e testar envio de e-mail usam somente toast para confirmar sucesso. O teste continua distinguindo aceite SMTP de entrega final.
 
+### Revisão completa dos consumidores — 04/11/2026
+
+Toda confirmação temporária de sucesso usa somente o toast, incluindo ativação
+de conta, registro de unidade, edição e bloqueio de empresa, cadastro e bloqueio
+de administrador e solicitação de convite. A navegação não recria banners de
+sucesso a partir de marcadores em `sessionStorage`. As exceções de login, saída
+e alteração de filial continuam sem toast.
+
+Estados atuais de contas e convites, resultados de consultas, instruções,
+prévia de importação, carregamento e detalhes persistentes de erros permanecem
+na tela: são informações necessárias para usar o fluxo, sem uma segunda
+confirmação da ação. Após ativação, a orientação e o link para entrar continuam
+disponíveis mesmo depois de fechar o toast.
+
 ## Problem Statement
 
 O Korus apresenta resultados de ações de maneiras diferentes entre telas. O usuário precisa receber feedback consistente e acessível ao cadastrar, salvar ou executar outras operações, inclusive quando a ação leva a uma nova página.

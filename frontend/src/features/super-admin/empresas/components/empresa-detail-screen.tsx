@@ -39,13 +39,11 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const [edited, setEdited] = useState(false);
   const [changingStatus, setChangingStatus] = useState(false);
   const [statusReason, setStatusReason] = useState("");
   const [statusTouched, setStatusTouched] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
   const [statusError, setStatusError] = useFeedbackState<string | null>(null, "error");
-  const [statusFeedback, setStatusFeedback] = useFeedbackState<string | null>(null, "success");
   const lock = useRef(false);
   const statusLock = useRef(false);
   const latest = useRef(createLatestRequest());
@@ -59,19 +57,6 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
     if (hasEdits) setDiscardOpen(true);
     else router.push(detailHref);
   }
-
-  useEffect(() => {
-    if (editing) return;
-    const timer = window.setTimeout(() => {
-      try {
-        if (window.sessionStorage.getItem("korus:empresa-editada") === id) {
-          window.sessionStorage.removeItem("korus:empresa-editada");
-          setEdited(true);
-        }
-      } catch { /* Detalhe permanece utilizável sem armazenamento de sessão. */ }
-    });
-    return () => window.clearTimeout(timer);
-  }, [editing, id]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -104,7 +89,7 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
       const action = details.status === "ATIVA" ? "bloquear" : "desbloquear";
       const updated = await empresasService.changeStatus(id, action, reason);
       setDetails(updated);
-      setStatusFeedback(`Empresa ${details.nomeFantasia} ${action === "bloquear" ? "bloqueada" : "desbloqueada"} com sucesso.`);
+      notify({ type: "success", title: "Status atualizado", message: `Empresa ${details.nomeFantasia} ${action === "bloquear" ? "bloqueada" : "desbloqueada"} com sucesso.` });
       setChangingStatus(false); setStatusReason(""); setStatusTouched(false);
     } catch (cause) {
       if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
@@ -129,7 +114,6 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
     try {
       await empresasService.edit(id, patch);
       notify({ type: "success", title: "Cadastro atualizado", message: "Os dados da empresa foram salvos." });
-      try { window.sessionStorage.setItem("korus:empresa-editada", id); } catch { /* Navegação continua. */ }
       router.push(detailHref);
     } catch (cause) {
       if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
@@ -150,8 +134,6 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
     {loading && <LoadingState message="Carregando empresa…" />}
     {notFound && <p role="alert" className="text-sm text-danger">Empresa não encontrada. Atualize a lista.</p>}
     {!loading && !notFound && !details && <ErrorState title="Não foi possível carregar a empresa" description={error ?? "Tente novamente."} onRetry={() => { setError(null); setLoading(true); setRetry((value) => value + 1); }} />}
-    {edited && !editing && <p role="status" className="rounded-control border border-success bg-success-soft px-4 py-3 text-sm text-ink">Cadastro da empresa atualizado com sucesso.</p>}
-    {statusFeedback && <p role="status" className="rounded-control border border-success bg-success-soft px-4 py-3 text-sm text-ink">{statusFeedback}</p>}
     {details && !editing && <>
       <Card className="p-5 sm:p-6"><h2 className="text-xl font-semibold text-ink">Resumo da empresa</h2><dl className="mt-6 grid gap-5 text-sm sm:grid-cols-2 lg:grid-cols-3"><div><dt className="text-muted">Razão social</dt><dd className="mt-1 font-semibold">{details.razaoSocial}</dd></div><div><dt className="text-muted">Nome fantasia</dt><dd className="mt-1 font-semibold">{details.nomeFantasia}</dd></div><div><dt className="text-muted">CNPJ</dt><dd className="mt-1 font-semibold">{formatMask(details.cnpj, "cnpj")}</dd></div><div><dt className="text-muted">Status</dt><dd className="mt-1 font-semibold">{details.status === "ATIVA" ? "Ativa" : "Bloqueada"}</dd></div><div><dt className="text-muted">Data de cadastro</dt><dd className="mt-1 font-semibold">{dateFormatter.format(new Date(details.createdAt))}</dd></div><div><dt className="text-muted">Última atualização</dt><dd className="mt-1 font-semibold">{dateFormatter.format(new Date(details.updatedAt))}</dd></div></dl></Card>
       <Card className="p-5 sm:p-6"><h2 className="text-xl font-semibold text-ink">Filiais</h2><p className="mt-4 text-sm text-muted">Indicadores de filiais indisponíveis no momento.</p></Card>

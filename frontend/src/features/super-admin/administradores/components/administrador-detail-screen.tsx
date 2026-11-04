@@ -52,7 +52,6 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
   const [invite, setInvite] = useState<InviteView>({ status: "loading" });
   const [accountRefresh, setAccountRefresh] = useState(0);
   const [inviteRefresh, setInviteRefresh] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
   const [statusAction, setStatusAction] = useState<ContaStatusAction | null>(null);
   const [reason, setReason] = useState("");
   const [reasonTouched, setReasonTouched] = useState(false);
@@ -108,18 +107,6 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
     return () => { active = false; controller.abort(); };
   }, [empresaId, usuarioId, inviteRefresh, router]);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        if (window.sessionStorage.getItem(`korus:administrador-criado:${usuarioId}`) === "1") {
-          window.sessionStorage.removeItem(`korus:administrador-criado:${usuarioId}`);
-          setFeedback("Administrador cadastrado. O convite ainda não foi solicitado.");
-        }
-      } catch { /* O detalhe permanece utilizável sem armazenamento de sessão. */ }
-    });
-    return () => window.clearTimeout(timer);
-  }, [usuarioId]);
-
   function openStatus(action: ContaStatusAction) {
     setStatusAction(action); setReason(""); setReasonTouched(false); setStatusError(null);
   }
@@ -133,7 +120,6 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
       notify({ type: "success", title: "Status atualizado", message: statusAction === "bloquear" ? "Conta bloqueada. As sessões anteriores foram revogadas." : "Conta desbloqueada. É necessário entrar novamente." });
       setStatusAction(null);
       setAccount({ status: "loading" }); setAccountRefresh((value) => value + 1);
-      setFeedback(statusAction === "bloquear" ? "Conta bloqueada. As sessões anteriores foram revogadas." : "Conta desbloqueada. É necessário entrar novamente.");
     } catch (cause) {
       if (cause instanceof AdministradoresRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setStatusError(cause instanceof AdministradoresRequestError && cause.kind === "conflict"
@@ -152,7 +138,6 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
       await administradoresService.requestInvite(usuarioId);
       notify({ type: "info", title: "Solicitação de convite registrada", message: "O envio ainda não foi confirmado." });
       setInviteOpen(false); setInvite({ status: "loading" }); setInviteRefresh((value) => value + 1);
-      setFeedback("Solicitação de convite registrada. O envio ainda não foi confirmado.");
     } catch (cause) {
       if (cause instanceof AdministradoresRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setInviteError(cause instanceof AdministradoresRequestError && cause.kind === "conflict"
@@ -175,7 +160,6 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold text-ink sm:text-[2rem]">{item?.nome ?? "Detalhe do administrador"}</h1><p className="mt-1 text-sm text-muted">Administrador · {companyItem?.nomeFantasia ?? "Empresa"}</p></div>
         {item && badge && <div className="flex flex-wrap items-center gap-3"><Badge tone={badge.tone}>{badge.text}</Badge>{action && <Button variant={action === "bloquear" ? "destructive" : "secondary"} onClick={() => openStatus(action)}>{action === "bloquear" ? "Bloquear administrador" : "Desbloquear administrador"}</Button>}</div>}</div>
     </header>
-    {feedback && <p role="status" className="rounded-control border border-success bg-success-soft p-4 text-sm text-ink">{feedback}</p>}
     {account.status === "loading" && <LoadingState message="Carregando administrador…" />}
     {account.status === "not-found" && <p role="alert" className="text-sm text-danger">Administrador não encontrado nesta empresa.</p>}
     {account.status === "error" && <ErrorState title="Não foi possível carregar o administrador" description={account.message} onRetry={() => { setAccount({ status: "loading" }); setAccountRefresh((value) => value + 1); }} />}
