@@ -1,7 +1,9 @@
+import type { ReactElement } from "react";
+import { ToastProvider } from "@/components/ui/toast";
 import {
   cleanup,
   fireEvent,
-  render,
+  render as renderView,
   screen,
   waitFor,
   within,
@@ -115,6 +117,9 @@ test("cadastro em modal usa a filial da navbar, normaliza código e protege Não
     }),
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(await screen.findByText("Operação confirmada.")).toBeTruthy();
+  expect(screen.getAllByText("Operação confirmada.")).toHaveLength(1);
+  expect(screen.getByText("Operação confirmada.").closest('[aria-label="Notificações"]')).toBeTruthy();
   expect(
     backend.mock.calls.every(
       ([input]) =>
@@ -324,7 +329,9 @@ test("sucesso da movimentação limpa todos os campos somente após confirmaçã
   expect((screen.getByLabelText("Quantidade") as HTMLInputElement).value).toBe("3");
   resolver(Response.json({}));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(screen.getByRole("status").textContent).toBe("Movimentação realizada com sucesso.");
+  expect(screen.getByRole("status").textContent).toContain("Movimentação realizada com sucesso.");
+  expect(screen.getAllByText("Movimentação realizada com sucesso.")).toHaveLength(1);
+  expect(screen.getByText("Movimentação realizada com sucesso.").closest('[aria-label="Notificações"]')).toBeTruthy();
   expect(screen.queryByText("Operação confirmada.")).toBeNull();
   for (const label of ["Produto", "Local de origem", "Local de destino", "Quantidade",
     "Observação (opcional)", "Pesquisar produto para movimentação", "Pesquisar local para movimentação"]) {
@@ -601,3 +608,7 @@ test("link de distribuição preenche produto e origem sem enviar movimento", as
   ).toBe(protegido.id);
   expect(mutation).not.toHaveBeenCalled();
 });
+
+function render(ui: ReactElement) {
+  return renderView(ui, { wrapper: ToastProvider });
+}

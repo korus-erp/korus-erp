@@ -494,10 +494,23 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       take: busca.limite,
     });
     const total = await this.tx.movimentoEstoque.count({ where });
+    const autores = itens.length
+      ? await this.tx.$queryRaw<{ id: string; responsavel: string }[]>`
+          SELECT m.id,
+            coalesce(public.korus_estoque_movimento_responsavel(m.id), 'Responsável indisponível') AS responsavel
+          FROM public.movimentos_estoque AS m
+          WHERE m.empresa_id = ${this.empresaId}::uuid
+            AND m.filial_id = ${this.filialId}::uuid
+            AND m.id IN (${Prisma.join(itens.map((item) => Prisma.sql`${item.id}::uuid`))})`
+      : [];
+    const nomes = new Map(
+      autores.map((autor) => [autor.id, autor.responsavel]),
+    );
     return {
       itens: itens.map((item) => ({
         ...movimentoPublico(contratoMovimento(item)),
         local: item.local?.descricao ?? null,
+        responsavel: nomes.get(item.id) ?? 'Responsável indisponível',
       })),
       total,
       pagina: busca.pagina,

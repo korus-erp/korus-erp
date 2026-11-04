@@ -1,5 +1,9 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -45,6 +49,7 @@ export function ProductBulkImport({
   onClose: () => void;
   onImported: (message: string) => void;
 }) {
+  const notify = useToast();
   const router = useRouter();
   const [modo, setModo] = useState<ComandoImportacao["modo"]>("DEFINIDO");
   const [csv, setCsv] = useState("");
@@ -52,18 +57,24 @@ export function ProductBulkImport({
   const [mapa, setMapa] = useState<NonNullable<ComandoImportacao["mapa"]>>({});
   const [resultado, setResultado] = useState<ResultadoImportacao | null>(null);
   const [cabecalhos, setCabecalhos] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFeedbackState<string | null>(null, "error");
   const [busy, setBusy] = useState(false);
   const guard = useRef(false);
   const fileVersion = useRef(0);
   const previa = resultado?.estado === "PREVIA" ? resultado : null;
+
+  function reportPreview(result: ResultadoImportacao) {
+    if (result.estado === "PREVIA") notify({ type: "info", title: "Prévia disponível", message: "Confira o resultado antes de confirmar a importação." });
+    if (result.estado === "MAPEAR") notify({ type: "info", title: "Mapeie as colunas", message: "Associe as colunas do arquivo antes de continuar." });
+    if (result.estado === "REJEITADA") notify({ type: "warning", title: "Arquivo recusado", message: "Confira os problemas apresentados na prévia." });
+  }
 
   function falha(error: unknown) {
     if (
       error instanceof CatalogoRequestError &&
       error.kind === "unauthenticated"
     )
-      router.replace("/login");
+      { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar." }); router.replace("/login"); }
     else setError(catalogoMutationMessage(error));
   }
   function trocarModo(next: ComandoImportacao["modo"]) {
@@ -107,6 +118,7 @@ export function ProductBulkImport({
         );
         if (version !== fileVersion.current) return;
         setResultado(res);
+        reportPreview(res);
         setCabecalhos(res.cabecalhos);
       }
     } catch (error) {
@@ -138,6 +150,7 @@ export function ProductBulkImport({
         confirmar,
       );
       setResultado(res);
+      reportPreview(res);
       setCabecalhos(res.cabecalhos);
       if (res.estado === "IMPORTADA")
         onImported(

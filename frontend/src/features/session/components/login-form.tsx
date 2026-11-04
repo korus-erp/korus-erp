@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,7 @@ const loginErrorMessage = (error: unknown): string => {
 };
 
 export function LoginForm() {
+  const router = useRouter();
   const pending = useRef(false);
   const [errors, setErrors] = useState<LoginFieldErrors>({});
   const [submissionError, setSubmissionError] = useState<string>();
@@ -49,7 +52,8 @@ export function LoginForm() {
 
     try {
       const identity = await login(validation.credentials);
-      window.location.replace(destinoDoPerfil(identity.perfil));
+      router.replace(destinoDoPerfil(identity.perfil));
+      router.refresh();
     } catch (error) {
       setSubmissionError(loginErrorMessage(error));
     } finally {

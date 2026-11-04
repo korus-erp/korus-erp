@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +23,7 @@ type CompanyView = { status: "loading" } | { status: "success"; item: EmpresaLis
   { status: "error"; message: string };
 
 export function AdministradorCreateScreen({ empresaId, returnHref }: { empresaId: string; returnHref: string }) {
+  const notify = useToast();
   const router = useRouter();
   const [company, setCompany] = useState<CompanyView>({ status: "loading" });
   const [retry, setRetry] = useState(0);
@@ -27,7 +31,7 @@ export function AdministradorCreateScreen({ empresaId, returnHref }: { empresaId
   const [email, setEmail] = useState("");
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFeedbackState<string | null>(null, "error");
   const [discardOpen, setDiscardOpen] = useState(false);
   const lock = useRef(false);
   const companyHref = `/admin/empresas/${empresaId}?retorno=${encodeURIComponent(returnHref)}`;
@@ -62,16 +66,17 @@ export function AdministradorCreateScreen({ empresaId, returnHref }: { empresaId
     const nome = normalizeAdminName(name);
     const normalizedEmail = normalizeAdminEmail(email);
     if (!nome || !normalizedEmail) {
+      notify({ type: "warning", title: "Revise os dados", message: "Confira nome e e-mail." });
       document.getElementById(!nome ? "admin-name" : "admin-email")?.focus();
       return;
     }
     lock.current = true; setBusy(true); setError(null);
     try {
       const created = await administradoresService.create(empresaId, { nome, email: normalizedEmail });
-      try { window.sessionStorage.setItem(`korus:administrador-criado:${created.id}`, "1"); } catch { /* A navegação continua. */ }
+      notify({ type: "success", title: "Administrador cadastrado", message: "O convite ainda não foi solicitado." });
       router.push(`/admin/empresas/${empresaId}/administradores/${created.id}?retorno=${encodeURIComponent(returnHref)}`);
     } catch (cause) {
-      if (cause instanceof AdministradoresRequestError && cause.kind === "unauthenticated") router.replace("/login");
+      if (cause instanceof AdministradoresRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setError(cause instanceof AdministradoresRequestError && cause.kind === "conflict"
         ? "Este e-mail já está cadastrado. Corrija o endereço e tente novamente."
         : cause instanceof AdministradoresRequestError && cause.kind === "forbidden"

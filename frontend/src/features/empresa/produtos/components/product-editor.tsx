@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -18,10 +21,11 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
   empresaId: string; filialId: string; produto: Produto | null; categorias: readonly Categoria[];
   onClose: () => void; onSaved: (produto: Produto) => void;
 }) {
+  const notify = useToast();
   const router = useRouter();
   const [form, setForm] = useState(() => produtoForm(produto ?? undefined));
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFeedbackState<string | null>(null, "error");
   const [invalid, setInvalid] = useState<Partial<Record<keyof ProdutoForm, string>>>({});
   const guard = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -39,7 +43,7 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
     setError(null);
     try { onSaved(await salvarProduto(empresaId, filialId, produto?.id ?? null, input)); }
     catch (error) {
-      if (error instanceof CatalogoRequestError && error.kind === "unauthenticated") router.replace("/login");
+      if (error instanceof CatalogoRequestError && error.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setError(catalogoMutationMessage(error));
     } finally { guard.current = false; setSaving(false); }
   }

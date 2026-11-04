@@ -1,5 +1,7 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -12,22 +14,45 @@ import type { SmtpConfiguration } from "../model/smtp-configuration";
 import { smtpService, SmtpRequestError } from "../services/smtp-service";
 
 export function SmtpConfigurationScreen() {
+  const notify = useToast();
   const router = useRouter();
   const [form, setForm] = useState<SmtpConfiguration | null>(null);
   const [saved, setSaved] = useState<SmtpConfiguration | null>(null);
   const [recipient, setRecipient] = useState("");
   const [confirmTest, setConfirmTest] = useState(false);
-  const [testAccepted, setTestAccepted] = useState(false);
   const [password, setPassword] = useState("");
   const [replacePassword, setReplacePassword] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState(false);
   const lock = useRef(false);
 
+  function updateValidity(input: HTMLInputElement) {
+    const validity = input.validity;
+    const message = validity.valueMissing ? "Preencha este campo."
+      : validity.typeMismatch ? "Informe um e-mail válido."
+        : validity.rangeUnderflow || validity.rangeOverflow || validity.stepMismatch || validity.badInput
+          ? "Informe uma porta inteira entre 1 e 65535."
+          : validity.tooLong ? `Use no máximo ${input.maxLength} caracteres.` : "";
+    setFieldErrors(previous => ({ ...previous, [input.id]: message }));
+  }
+
+  function fieldValidation(id: string) {
+    return {
+      "aria-invalid": Boolean(fieldErrors[id]) || undefined,
+      "aria-describedby": fieldErrors[id] ? `${id}-error` : undefined,
+      onInvalid: (event: FormEvent<HTMLInputElement>) => updateValidity(event.currentTarget),
+    };
+  }
+
+  function fieldError(id: string) {
+    return fieldErrors[id] && <p id={`${id}-error`} className="text-sm text-danger">{fieldErrors[id]}</p>;
+  }
+
   function showError(cause: unknown) {
+    notify({ type: "error", title: "Não foi possível concluir", message: "Confira a explicação na configuração de e-mail." });
     if (cause instanceof SmtpRequestError && cause.status === 401) router.replace("/login");
     setError(cause instanceof SmtpRequestError && cause.status === 409
       ? "Outro Super Admin alterou a configuração. Recarregue os dados antes de salvar."
@@ -53,27 +78,27 @@ export function SmtpConfigurationScreen() {
 
   async function reload() {
     if (lock.current) return;
-    lock.current = true; setLoading(true); setError(null); setSuccess(false); setTestAccepted(false);
-    try { const data = await smtpService.get(); setForm(data); setSaved(data); setPassword(""); setReplacePassword(false); }
+    lock.current = true; setLoading(true); setError(null);
+    try { const data = await smtpService.get(); setForm(data); setSaved(data); setPassword(""); setReplacePassword(false); setFieldErrors({}); }
     catch (cause) { showError(cause); }
     finally { lock.current = false; setLoading(false); }
   }
 
   async function save() {
     if (!form || lock.current) return;
-    lock.current = true; setBusy(true); setError(null); setSuccess(false); setTestAccepted(false);
+    lock.current = true; setBusy(true); setError(null);
     try {
       const saved = await smtpService.save({ SMTP_HOST: form.SMTP_HOST, SMTP_PORT: form.SMTP_PORT,
         SMTP_SECURE: form.SMTP_SECURE, SMTP_USER: form.SMTP_USER, SMTP_FROM: form.SMTP_FROM, versao: form.versao,
         ...(replacePassword ? { SMTP_PASSWORD: password } : {}) });
-      setForm(saved); setSaved(saved); setPassword(""); setReplacePassword(false); setSuccess(true); setConfirm(false);
+      setForm(saved); setSaved(saved); setPassword(""); setReplacePassword(false); notify({ type: "success", title: "Configuração salva", message: "Os próximos envios usarão os novos dados." }); setConfirm(false);
     } catch (cause) { showError(cause); setConfirm(false); }
     finally { lock.current = false; setBusy(false); }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!lock.current) { setError(null); setSuccess(false); setConfirm(true); }
+    if (!lock.current) { setError(null); setConfirm(true); }
   }
 
   const dirty = replacePassword || Boolean(form && saved &&
@@ -82,13 +107,13 @@ export function SmtpConfigurationScreen() {
 
   async function sendTest() {
     if (!saved || !canTest || lock.current) return;
-    lock.current = true; setBusy(true); setError(null); setSuccess(false); setTestAccepted(false);
-    try { await smtpService.test(recipient.trim(), saved.versao); setTestAccepted(true); }
+    lock.current = true; setBusy(true); setError(null);
+    try { await smtpService.test(recipient.trim(), saved.versao); notify({ type: "success", title: "Teste aceito pelo servidor SMTP", message: "O aceite não garante a entrega final. Confira a caixa de entrada e o spam." }); }
     catch (cause) {
       if (cause instanceof SmtpRequestError && [401, 403, 409].includes(cause.status)) showError(cause);
-      else setError(cause instanceof SmtpRequestError && cause.status === 429
+      else { notify({ type: "error", title: "Teste não confirmado", message: "Confira o destinatário e a explicação na tela." }); setError(cause instanceof SmtpRequestError && cause.status === 429
         ? "Limite de testes atingido. Aguarde: 1 teste por minuto por Super Admin e 10 por hora na plataforma."
-        : "Não foi possível confirmar o envio de teste. Confira o destinatário e a configuração. Consulte a caixa de entrada antes de tentar novamente, pois o e-mail pode ter sido aceito.");
+        : "Não foi possível confirmar o envio de teste. Confira o destinatário e a configuração. Consulte a caixa de entrada antes de tentar novamente, pois o e-mail pode ter sido aceito."); }
     } finally { lock.current = false; setBusy(false); setConfirmTest(false); }
   }
 
@@ -97,8 +122,6 @@ export function SmtpConfigurationScreen() {
       <p className="mt-2 text-sm text-muted">Configuração global de envio da plataforma. Todos os Super Admins autorizados podem alterá-la.</p></header>
     {loading && <p role="status">Carregando configuração...</p>}
     {error && <p role="alert" className="text-danger">{error}</p>}
-    {success && <p role="status" className="text-success">Configuração salva. Os próximos envios usarão os novos dados.</p>}
-    {testAccepted && <p role="status" className="text-success">O servidor SMTP aceitou o e-mail de teste. Confira a caixa de entrada e o spam; o aceite não garante a entrega final.</p>}
     {!loading && <Button variant="secondary" disabled={busy} onClick={() => void reload()}>Recarregar configuração</Button>}
     {form && !loading && <Card className="max-w-2xl p-6">
       <p className="mb-5 text-sm text-muted">{form.origem === "BANCO" ? "Configuração salva no banco." : "Valores atuais do ambiente. Salve para persistir a configuração criptografada no banco."}</p>
@@ -106,9 +129,9 @@ export function SmtpConfigurationScreen() {
         <fieldset disabled={busy} className="space-y-5">
           {([['SMTP_HOST', 'Servidor SMTP'], ['SMTP_PORT', 'Porta SMTP'], ['SMTP_FROM', 'E-mail remetente'], ['SMTP_USER', 'Usuário SMTP']] as const).map(([key, label]) =>
             <div key={key} className="space-y-2"><Label htmlFor={key}>{label}</Label>
-              <Input id={key} value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })}
+              <Input id={key} {...fieldValidation(key)} value={form[key]} onChange={(event) => { setForm({ ...form, [key]: event.target.value }); if (fieldErrors[key]) updateValidity(event.currentTarget); }}
                 required={key !== "SMTP_USER"} maxLength={254} type={key === "SMTP_FROM" ? "email" : key === "SMTP_PORT" ? "number" : "text"}
-                min={key === "SMTP_PORT" ? 1 : undefined} max={key === "SMTP_PORT" ? 65535 : undefined} autoComplete="off" /></div>)}
+                min={key === "SMTP_PORT" ? 1 : undefined} max={key === "SMTP_PORT" ? 65535 : undefined} autoComplete="off" />{fieldError(key)}</div>)}
           <label className={`flex items-center gap-3 text-sm ${busy ? "cursor-not-allowed" : "cursor-pointer"}`}><Checkbox checked={form.SMTP_SECURE}
             onChange={(event) => setForm({ ...form, SMTP_SECURE: event.target.checked })} />Usar TLS direto (SMTP_SECURE)</label>
           <p className="text-sm text-muted">Use TLS direto na porta 465. Para STARTTLS, normalmente na porta 587, desmarque esta opção. Conexões externas continuam exigindo TLS.</p>
@@ -127,11 +150,11 @@ export function SmtpConfigurationScreen() {
       <p className="text-sm text-muted">Envia uma mensagem de teste para um único destinatário usando a configuração salva. Limites: 1 teste por minuto por Super Admin e 10 por hora na plataforma, inclusive tentativas com falha.</p>
       {!canTest && <p className="text-sm text-muted">Salve a configuração e as alterações antes de testar.</p>}
       <form className="space-y-4" aria-busy={busy || undefined} onSubmit={(event) => {
-        event.preventDefault(); if (canTest && !lock.current) { setError(null); setSuccess(false); setTestAccepted(false); setConfirmTest(true); }
+        event.preventDefault(); if (canTest && !lock.current) { setError(null); setConfirmTest(true); }
       }}>
         <div className="space-y-2"><Label htmlFor="smtp-test-recipient">E-mail destinatário do teste</Label>
-          <Input id="smtp-test-recipient" type="email" required maxLength={254} value={recipient}
-            disabled={busy || !canTest} onChange={(event) => setRecipient(event.target.value)} /></div>
+          <Input id="smtp-test-recipient" {...fieldValidation("smtp-test-recipient")} type="email" required maxLength={254} value={recipient}
+            disabled={busy || !canTest} onChange={(event) => { setRecipient(event.target.value); if (fieldErrors["smtp-test-recipient"]) updateValidity(event.currentTarget); }} />{fieldError("smtp-test-recipient")}</div>
         <Button type="submit" disabled={busy || !canTest}>Enviar e-mail de teste</Button>
       </form>
     </Card>}

@@ -1,4 +1,6 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { ToastProvider } from "@/components/ui/toast";
+import { cleanup, render as renderView, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { FilialContextControl } from "./filial-context-control";
@@ -62,6 +64,7 @@ test("administrador valida a filial real antes de trocar o contexto na URL", asy
     );
   });
   expect(request).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("status")).toBeNull();
 });
 
 test.each([
@@ -93,6 +96,7 @@ test.each([
       : "/app/locais?busca=deposito&ativo=true",
   ));
   expect(request).toHaveBeenCalledTimes(destino ? 1 : 0);
+  expect(screen.queryByRole("status")).toBeNull();
 });
 
 test("limpa filtros vinculados ao remover uma filial indisponível da URL", async () => {
@@ -217,6 +221,7 @@ test("filial inativada entre listagem e seleção é recusada e recarrega opçõ
     "A filial não está mais disponível para este acesso.",
   );
   await waitFor(() => expect(listCalls).toBe(2));
+  expect(screen.queryByRole("status")).toBeNull();
   expect(navigation.router.replace).not.toHaveBeenCalledWith(
     `/app/produtos?filialId=${filialId}`,
   );
@@ -249,3 +254,7 @@ test("falha da listagem permite retry acionado por teclado", async () => {
   expect(await screen.findByRole("combobox", { name: "Contexto de filial" })).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(2);
 });
+
+function render(ui: ReactElement) {
+  return renderView(ui, { wrapper: ToastProvider });
+}

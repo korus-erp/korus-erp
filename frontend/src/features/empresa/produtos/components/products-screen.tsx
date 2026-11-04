@@ -1,5 +1,9 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -92,10 +96,11 @@ export function ProductsScreen({
   initialQuery: ProdutosQuery;
   perfil: PerfilEmpresa;
 }) {
+  const notify = useToast();
   const router = useRouter();
   const [importando, setImportando] = useState(false);
   const [exportando, setExportando] = useState(false);
-  const [erroExportacao, setErroExportacao] = useState<string | null>(null);
+  const [erroExportacao, setErroExportacao] = useFeedbackState<string | null>(null, "error");
   const exportGuard = useRef(false);
   const [query, setQuery] = useState(initialQuery);
   const [search, setSearch] = useState(initialQuery.busca);
@@ -109,7 +114,6 @@ export function ProductsScreen({
   );
   const [units, setUnits] = useState<Produto | null>(null);
   const [deleting, setDeleting] = useState<Produto | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [categories, setCategories] = useState<DataView<readonly Categoria[]>>(
     initialQuery.filialId ? { status: "loading" } : { status: "idle" },
   );
@@ -124,7 +128,6 @@ export function ProductsScreen({
       setImportando(false);
       setUnits(null);
       setDeleting(null);
-      setSuccess(null);
       const restored = readProdutosQuery(
         new URLSearchParams(window.location.search),
         perfil === "OPERACIONAL" ? (filialIdVinculada ?? undefined) : undefined,
@@ -257,11 +260,6 @@ export function ProductsScreen({
         </p>
       </header>
 
-      {success && (
-        <p role="status" className="text-sm text-success">
-          {success}
-        </p>
-      )}
       {query.filialId &&
         categories.status === "success" &&
         products.status === "success" &&
@@ -271,7 +269,6 @@ export function ProductsScreen({
               <Button
                 disabled={!categoryItems.length}
                 onClick={() => {
-                  setSuccess(null);
                   setEditor({ produto: null });
                 }}
               >
@@ -282,7 +279,6 @@ export function ProductsScreen({
                 id="bulk-import-button"
                 variant="secondary"
                 onClick={() => {
-                  setSuccess(null);
                   setImportando(true);
                 }}
               >
@@ -299,12 +295,13 @@ export function ProductsScreen({
                   setErroExportacao(null);
                   try {
                     await exportarCatalogo(empresaId, query.filialId!);
+                    notify({ type: "success", title: "Arquivo CSV preparado", message: "A exportação do catálogo foi gerada." });
                   } catch (error) {
                     if (
                       error instanceof CatalogoRequestError &&
                       error.kind === "unauthenticated"
                     )
-                      router.replace("/login");
+                      { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar." }); router.replace("/login"); }
                     else setErroExportacao(catalogoMutationMessage(error));
                   } finally {
                     exportGuard.current = false;
@@ -486,7 +483,6 @@ export function ProductsScreen({
                             variant="ghost"
                             aria-label={`Editar ${produto.nome}`}
                             onClick={() => {
-                              setSuccess(null);
                               setEditor({ produto });
                             }}
                           >
@@ -505,7 +501,6 @@ export function ProductsScreen({
                             variant="ghost"
                             aria-label={`Excluir ${produto.nome}`}
                             onClick={() => {
-                              setSuccess(null);
                               setDeleting(produto);
                             }}
                           >
@@ -579,7 +574,7 @@ export function ProductsScreen({
           onClose={() => setEditor(null)}
           onSaved={(produto) => {
             setEditor(null);
-            setSuccess(`Produto “${produto.nome}” salvo com sucesso.`);
+            notify({ type: "success", title: "Operação concluída", message: `Produto “${produto.nome}” salvo com sucesso.` });
             setRetry((n) => n + 1);
           }}
         />
@@ -592,7 +587,7 @@ export function ProductsScreen({
           onClose={() => setImportando(false)}
           onImported={(message) => {
             setImportando(false);
-            setSuccess(message);
+            notify({ type: "success", title: "Operação concluída", message });
             setRetry((n) => n + 1);
           }}
         />
@@ -613,7 +608,7 @@ export function ProductsScreen({
           onClose={() => setDeleting(null)}
           onDeleted={() => {
             setDeleting(null);
-            setSuccess(`Produto “${deleting.nome}” excluído com sucesso.`);
+            notify({ type: "success", title: "Operação concluída", message: `Produto “${deleting.nome}” excluído com sucesso.` });
             setProducts({ status: "loading" });
             if (page?.itens.length === 1 && query.pagina > 1)
               navigate({ ...query, pagina: query.pagina - 1 });

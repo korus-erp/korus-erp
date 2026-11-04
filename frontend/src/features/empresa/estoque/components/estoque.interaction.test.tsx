@@ -1,7 +1,9 @@
+import type { ReactElement } from "react";
+import { ToastProvider } from "@/components/ui/toast";
 import {
   act,
   cleanup,
-  render,
+  render as renderView,
   screen,
   waitFor,
   within,
@@ -354,7 +356,7 @@ test("local exige escolha explícita, inativos não são oferecidos e revisão n
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  await screen.findByRole("status");
+  await screen.findByRole("button", { name: "Fechar aviso: Operação concluída" });
   expect(
     JSON.parse(
       String(
@@ -430,7 +432,7 @@ test("falha preserva campos e retry conserva chave, impede envio duplicado", asy
     ),
   ).toEqual(primeiro);
   resolver(Response.json({}, { status: 201 }));
-  await screen.findByRole("status");
+  await screen.findByRole("button", { name: "Fechar aviso: Operação concluída" });
 });
 test("saída mostra insuficiência na origem sem perder local, destino e quantidade", async () => {
   backend(async () => Response.json({}, { status: 409 }));
@@ -463,11 +465,7 @@ test("saída mostra insuficiência na origem sem perder local, destino e quantid
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  expect(
-    await within(screen.getByRole("dialog")).findByText(
-      /saldo no local de origem/,
-    ),
-  ).toBeTruthy();
+  expect((await within(screen.getByRole("dialog")).findByRole("alert")).textContent).toContain("saldo no local de origem");
   await user.click(
     screen.getByRole("button", { name: "Voltar ao formulário" }),
   );
@@ -518,7 +516,7 @@ test("ajuste exige justificativa e classificação terceiros não envia local in
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  await screen.findByRole("status");
+  await screen.findByRole("button", { name: "Fechar aviso: Operação concluída" });
   const body = JSON.parse(
     String(
       request.mock.calls.filter(([, init]) => init?.method === "POST")[0][1]
@@ -577,6 +575,28 @@ test("filtros e paginação são enviados às consultas e preservados na URL", a
     );
   });
 });
+test("histórico apresenta nome do responsável na tabela e no detalhe, sem expor seu UUID", async () => {
+  const request = backend();
+  const original = request.getMockImplementation()!;
+  const atorUsuarioId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  request.mockImplementation(async (input, init) => input.includes("estoque/movimentos")
+    ? Response.json(pagina([{
+      id: "99999999-9999-4999-8999-999999999999", produtoId: produto.id, produto: { nome: "Cabo" },
+      tipo: "ENTRADA", sentido: "AUMENTO", classificacao: "PROPRIO_LOJA", quantidade: 1,
+      localId: local.id, local: "Não alocado", origem: "Compra", destino: null,
+      justificativa: null, observacao: null, ocorridoEm: "2026-10-24T12:00:00Z",
+      atorUsuarioId, responsavel: "Maria do Estoque", disponivelAnterior: 0, disponivelPosterior: 1, unidadesIds: [],
+    }])) : original(input, init));
+  const user = userEvent.setup();
+  render(<EstoqueScreen empresaId={empresa} administrador={false} filialVinculada={filial} />);
+  await user.click(screen.getByRole("tab", { name: "Histórico" }));
+  expect(await screen.findByRole("cell", { name: "Maria do Estoque" })).toBeTruthy();
+  expect(screen.queryByText(atorUsuarioId)).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Detalhes" }));
+  expect(within(screen.getByRole("dialog")).getByText("Maria do Estoque")).toBeTruthy();
+  expect(screen.queryByText(atorUsuarioId)).toBeNull();
+});
+
 test("histórico distingue legado sem local, descrição atual e terceiros", async () => {
   const request = backend();
   const original = request.getMockImplementation()!;
@@ -681,7 +701,7 @@ test("unidades exigem conferência e seleção explícita, quantidade acompanha 
   await user.click(
     screen.getByRole("button", { name: "Confirmar movimentação" }),
   );
-  await screen.findByRole("status");
+  await screen.findByRole("button", { name: "Fechar aviso: Operação concluída" });
   const mutation = request.mock.calls.find(
     ([, init]) => init?.method === "POST",
   );
@@ -859,3 +879,7 @@ test("distribuição oferece link de movimentação com produto e origem preench
   expect(url.searchParams.get("origemLocalId")).toBe(local.id);
   expect(url.searchParams.get("aba")).toBe("movimentacao");
 });
+
+function render(ui: ReactElement) {
+  return renderView(ui, { wrapper: ToastProvider });
+}

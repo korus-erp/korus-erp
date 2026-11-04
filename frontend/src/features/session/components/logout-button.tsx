@@ -1,10 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { logout } from "../services/logout-service";
 
 export function LogoutButton() {
+  const router = useRouter();
   const pending = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
@@ -18,7 +21,8 @@ export function LogoutButton() {
 
     try {
       await logout();
-      window.location.replace("/login");
+      router.replace("/login");
+      router.refresh();
     } catch {
       setError("Não foi possível sair agora. Verifique sua conexão e tente novamente.");
     } finally {

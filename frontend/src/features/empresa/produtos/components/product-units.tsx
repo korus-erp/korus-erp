@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -18,6 +21,7 @@ type View = { status: "loading" } | { status: "error"; message: string } | { sta
 export function ProductUnits({ empresaId, filialId, produto, onClose }: {
   empresaId: string; filialId: string; produto: Produto; onClose: () => void;
 }) {
+  const notify = useToast();
   const router = useRouter();
   const [view, setView] = useState<View>({ status: "loading" });
   const [pagina, setPagina] = useState(1);
@@ -25,8 +29,7 @@ export function ProductUnits({ empresaId, filialId, produto, onClose }: {
   const [imeis, setImeis] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useFeedbackState<string | null>(null, "error");
   const guard = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -45,7 +48,7 @@ export function ProductUnits({ empresaId, filialId, produto, onClose }: {
     if (guard.current) return;
     const input = normalizeUnidadeInput({ produtoId: produto.id, imeis: imeis.trim() ? imeis.split(/\r?\n/) : [] });
     if (!input) { setError("Informe um IMEI válido de 15 dígitos por linha, sem repetições. O dígito verificador deve ser válido."); return; }
-    setError(null); setSuccess(null); setConfirming(true);
+    setError(null); setConfirming(true);
   }
   async function save() {
     if (guard.current || !confirming) return;
@@ -54,10 +57,10 @@ export function ProductUnits({ empresaId, filialId, produto, onClose }: {
     guard.current = true; setSaving(true); setError(null);
     try {
       const unidade = await registrarUnidade(empresaId, filialId, input);
-      setSuccess(`Unidade ${unidade.id} registrada com sucesso.`);
+      notify({ type: "success", title: "Operação concluída", message: `Unidade ${unidade.id} registrada com sucesso.` });
       setImeis(""); setConfirming(false); setPagina(1); setView({ status: "loading" }); setReload((value) => value + 1);
     } catch (error) {
-      if (error instanceof CatalogoRequestError && error.kind === "unauthenticated") router.replace("/login");
+      if (error instanceof CatalogoRequestError && error.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setError(catalogoMutationMessage(error));
       setConfirming(false);
     } finally { guard.current = false; setSaving(false); }
@@ -85,7 +88,6 @@ export function ProductUnits({ empresaId, filialId, produto, onClose }: {
           </nav>
         </>)}
         {error && <p id="unit-form-error" role="alert" className="text-sm text-danger">{error}</p>}
-        {success && <p role="status" className="text-sm text-success">{success}</p>}
         <form onSubmit={prepare} className="space-y-3" aria-busy={saving}>
           <Label htmlFor="unit-imeis">IMEIs (opcionais, um por linha)</Label>
           <Textarea id="unit-imeis" value={imeis} disabled={saving || confirming} aria-invalid={!!error} aria-describedby={`unit-imeis-help${error ? " unit-form-error" : ""}`} onChange={(e) => setImeis(e.target.value)} />

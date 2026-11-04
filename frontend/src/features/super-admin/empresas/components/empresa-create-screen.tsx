@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -85,6 +88,7 @@ function Summary({ form, solicitarConvite }: { form: CadastroEmpresa; solicitarC
 }
 
 export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { returnHref?: string }) {
+  const notify = useToast();
   const router = useRouter();
   const [form, setForm] = useState<CadastroEmpresa>(initial);
   const [step, setStep] = useState(0);
@@ -95,7 +99,7 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
   const [busy, setBusy] = useState(false);
   const [solicitarConvite, setSolicitarConvite] = useState(false);
   const [createdWithoutInvite, setCreatedWithoutInvite] = useState<EmpresaCriada | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFeedbackState<string | null>(null, "error");
   const [discardOpen, setDiscardOpen] = useState(false);
   const lock = useRef(false);
   const confirmationRequested = useRef(false);
@@ -115,7 +119,7 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
     if (index > step) {
       for (let previous = 0; previous < index; previous++) {
         const field = invalidField(form, previous);
-        if (field) {
+        if (field) { notify({ type: "warning", title: "Revise os dados", message: "Confira os campos destacados." });
           setStep(previous); setTouched(true);
           queueMicrotask(() => document.getElementById(field)?.focus());
           return;
@@ -143,7 +147,7 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
   function validateCurrentStep() {
     setTouched(true);
     const field = invalidField(form, step);
-    if (field) { document.getElementById(field)?.focus(); return false; }
+    if (field) { notify({ type: "warning", title: "Revise os dados", message: "Confira os campos destacados." }); document.getElementById(field)?.focus(); return false; }
     return true;
   }
 
@@ -168,7 +172,7 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
     if (step !== 3 || !explicitConfirmation || lock.current) return;
     for (let index = 0; index < 3; index++) {
       const field = invalidField(form, index);
-      if (field) { goForward(index); setTouched(true); queueMicrotask(() => document.getElementById(field)?.focus()); return; }
+      if (field) { notify({ type: "warning", title: "Revise os dados", message: "Confira os campos destacados." }); goForward(index); setTouched(true); queueMicrotask(() => document.getElementById(field)?.focus()); return; }
     }
     const payload = normalizeCadastro(form);
     if (!payload) { setError("Confira os dados do cadastro."); return; }
@@ -181,13 +185,14 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
         } catch {
           // O cadastro já foi confirmado: não oferecer uma nova criação.
           setCreatedWithoutInvite(created);
+          notify({ type: "warning", title: "Empresa cadastrada", message: "O cadastro foi concluído, mas não foi possível solicitar o convite." });
           return;
         }
       }
-      try { window.sessionStorage.setItem("korus:empresa-criada", "1"); } catch { /* Navegação continua sem aviso persistido. */ }
+      notify({ type: "success", title: "Empresa cadastrada", message: solicitarConvite ? "Cadastro concluído. Solicitação de convite registrada; envio ainda não confirmado." : "Cadastro concluído. Nenhum convite foi solicitado." });
       router.push(returnHref);
     } catch (cause) {
-      if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") router.replace("/login");
+      if (cause instanceof EmpresasRequestError && cause.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setError(cause instanceof EmpresasRequestError && cause.kind === "conflict"
         ? "CNPJ ou e-mail já cadastrado, ou CNPJ incompatível com a primeira filial. Revise os dados e tente novamente."
         : cause instanceof EmpresasRequestError && cause.kind === "invalid-request"

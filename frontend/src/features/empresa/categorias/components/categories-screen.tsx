@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { Pencil, Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -106,6 +109,7 @@ export function CategoriesScreen({
   initialQuery: CategoriasQuery;
   perfil: PerfilEmpresa;
 }) {
+  const notify = useToast();
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [search, setSearch] = useState(initialQuery.busca);
@@ -113,8 +117,7 @@ export function CategoriesScreen({
   const [reload, setReload] = useState(0);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useFeedbackState<string | null>(null, "error");
   const requestId = useRef(0);
   const submitGuard = useRef(false);
   const canManage = perfil === "ADMINISTRADOR";
@@ -182,14 +185,12 @@ export function CategoriesScreen({
 
   function openCreate() {
     if (!mutationEnabled) return;
-    setSuccessMessage(null);
     setFormError(null);
     setEditor({ kind: "create", nome: "" });
   }
 
   function openEdit(categoria: Categoria) {
     if (!mutationEnabled) return;
-    setSuccessMessage(null);
     setFormError(null);
     setEditor({ kind: "edit", categoria, nome: categoria.nome });
   }
@@ -215,15 +216,16 @@ export function CategoriesScreen({
             { nome },
           );
       setEditor(null);
-      setSuccessMessage(
+      notify({ type: "success", title: "Operação concluída", message:
         editor.kind === "create"
           ? `Categoria “${categoria.nome}” criada com sucesso.`
           : `Categoria “${categoria.nome}” atualizada com sucesso.`,
-      );
+      });
       setView({ status: "loading" });
       setReload((value) => value + 1);
     } catch (error) {
       if (error instanceof CategoriaRequestError && error.kind === "unauthenticated") {
+        notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." });
         router.replace("/login");
       } else {
         setFormError(mutationError(error, editor.kind === "edit"));
@@ -281,15 +283,6 @@ export function CategoriesScreen({
           Selecione uma filial ativa no cabeçalho para criar ou editar. A categoria
           continuará pertencendo à empresa inteira.
         </p>
-      )}
-
-      {successMessage && (
-        <div
-          className="rounded-control border border-success bg-success-soft px-4 py-3 text-sm font-medium text-ink"
-          role="status"
-        >
-          {successMessage}
-        </div>
       )}
 
       <Card aria-busy={view.status === "loading" || undefined} className="overflow-hidden">

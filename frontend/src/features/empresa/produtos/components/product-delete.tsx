@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -11,9 +14,10 @@ import { CatalogoRequestError } from "../services/catalogo-service";
 export function ProductDelete({ empresaId, filialId, produto, onClose, onDeleted }: {
   empresaId: string; filialId: string; produto: Produto; onClose: () => void; onDeleted: () => void;
 }) {
+  const notify = useToast();
   const router = useRouter();
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useFeedbackState<string | null>(null, "error");
   const guard = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
   async function remove() {
@@ -23,7 +27,7 @@ export function ProductDelete({ empresaId, filialId, produto, onClose, onDeleted
       await excluirProduto(empresaId, filialId, produto.id);
       onDeleted();
     } catch (error) {
-      if (error instanceof CatalogoRequestError && error.kind === "unauthenticated") router.replace("/login");
+      if (error instanceof CatalogoRequestError && error.kind === "unauthenticated") { notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." }); router.replace("/login"); }
       else setError(error instanceof CatalogoRequestError && error.kind === "conflict"
         ? "Não foi possível excluir. O produto pode ter estoque ou unidades pendentes. Atualize a consulta antes de tentar novamente."
         : catalogoMutationMessage(error));

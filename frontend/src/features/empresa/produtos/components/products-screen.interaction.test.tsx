@@ -1,4 +1,6 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { ToastProvider } from "@/components/ui/toast";
+import { cleanup, render as renderView, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ProdutosQuery } from "../model/produto";
@@ -96,6 +98,8 @@ test("operacional cadastra produto com atributos opcionais, preserva formulário
   expect(writes).toBe(2);
   finish!(Response.json({ ...produto, nome: "Novo telefone", precoVenda: "1234.56" }, { status: 201 }));
   expect(await screen.findByText("Produto “Novo telefone” salvo com sucesso.")).toBeTruthy();
+  expect(screen.getAllByText("Produto “Novo telefone” salvo com sucesso.")).toHaveLength(1);
+  expect(screen.getByText("Produto “Novo telefone” salvo com sucesso.").closest('[aria-label="Notificações"]')).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(trigger);
 });
@@ -220,7 +224,10 @@ test("registra identidade sem IMEI, sem afirmar entrada no estoque, e atualiza a
   await user.click(dialog.getByRole("button", { name: "Registrar unidade" }));
   expect(dialog.getByText(/sem IMEI.*não possui desfazer/)).toBeTruthy();
   await user.click(dialog.getByRole("button", { name: "Confirmar registro" }));
-  expect(await dialog.findByText(`Unidade ${unidade.id} registrada com sucesso.`)).toBeTruthy();
+  const confirmation = `Unidade ${unidade.id} registrada com sucesso.`;
+  expect(await dialog.findByText(confirmation)).toBeTruthy();
+  expect(screen.getAllByText(confirmation)).toHaveLength(1);
+  expect(screen.getByText(confirmation).closest('[aria-label="Notificações"]')).toBeTruthy();
   expect(await dialog.findByRole("cell", { name: unidade.id })).toBeTruthy();
   expect(dialog.getByRole("cell", { name: "Não informados" })).toBeTruthy();
   expect(dialog.getByRole("cell", { name: "23/10/2026" })).toBeTruthy();
@@ -385,3 +392,31 @@ test("voltar e avançar restaura filtros e página pelo histórico", async () =>
     })).toBe(true);
   });
 });
+
+test("importação CSV confirmada exibe o resultado somente no toast", async () => {
+  const request = catalogoWithWrites(async (url) => Response.json(
+    url.endsWith("/confirmar")
+      ? { estado: "IMPORTADA", cabecalhos: ["nome"], erros: [], criados: 1, atualizados: 0 }
+      : { estado: "PREVIA", cabecalhos: ["nome"], erros: [], revisao: "a".repeat(64), novasCategorias: [],
+        linhas: [{ linha: 2, acao: "CRIAR", nome: "Capa importada", categoria: "Celulares", valores: { precoVenda: "10.00" } }] },
+    { status: 201 },
+  ));
+  vi.stubGlobal("fetch", request);
+  const user = userEvent.setup();
+  render(<ProductsScreen empresaId={empresaId} filialIdVinculada={filialId} initialQuery={initialQuery} perfil="OPERACIONAL" />);
+  await user.click(await screen.findByRole("button", { name: "Cadastrar em lote" }));
+  const file = new File(["nome\nCapa importada"], "produtos.csv", { type: "text/csv" });
+  file.arrayBuffer = async () => new TextEncoder().encode("nome\nCapa importada").buffer;
+  await user.upload(screen.getByLabelText("Arquivo CSV"), file);
+  await user.click(screen.getByRole("button", { name: "Gerar prévia" }));
+  await user.click(await screen.findByRole("button", { name: "Confirmar importação" }));
+  const message = "1 produto(s) criado(s) e 0 atualizado(s).";
+  expect(await screen.findByText(message)).toBeTruthy();
+  expect(screen.getAllByText(message)).toHaveLength(1);
+  expect(screen.getByText(message).closest('[aria-label="Notificações"]')).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+function render(ui: ReactElement) {
+  return renderView(ui, { wrapper: ToastProvider });
+}

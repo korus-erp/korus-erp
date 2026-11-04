@@ -66,12 +66,28 @@
   --font-sans: var(--brand-font-sans);
   --radius-card: var(--brand-radius-card);
   --radius-control: var(--brand-radius-control);
+  --shadow-toast: 0 4px 16px color-mix(in srgb, var(--ink) 8%, transparent);
   --shadow-card: 0 1px 2px rgb(24 24 27 / 0.025);
   --shadow-logo: 0 1px 2px rgb(24 24 27 / 0.08);
 }
 
 * {
   box-sizing: border-box;
+}
+
+.toast-symbol,
+.toast-close-symbol {
+  display: block;
+  width: 20px;
+  height: 20px;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.toast-close-symbol {
+  width: 16px;
+  height: 16px;
+  mask-image: url("/assets/toast/close.svg");
 }
 
 html {

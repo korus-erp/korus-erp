@@ -18,9 +18,18 @@ Rotas-base: `/empresas/:empresaId/filiais/:filialId/estoque`. Erros seguem
   `produtoId`, `tipo` (`ENTRADA`/`SAIDA`/`AJUSTE`), `classificacao`, `pagina`
   e `limite`. Resposta `{ itens, total, pagina, limite }`, ordenada por
   `ocorridoEm` e `id` decrescentes. O histórico continua consultável após a
-  exclusão lógica do produto.
+  exclusão lógica do produto. Cada item inclui `responsavel`, com o nome atual
+  do autor, e mantém `atorUsuarioId` para rastreabilidade. A tabela e o detalhe
+  exibem o nome; quando o autor não pertence mais à empresa, exibem
+  “Responsável indisponível”.
 - `POST /movimentos`: registra entrada, saída ou ajuste. Retorna 201 com
   `{ movimento, saldo, repetido }`.
+
+A migration `20261104010000_nome_responsavel_movimento_estoque` adiciona uma
+projeção restrita ao movimento da empresa e filial autorizadas, seguindo o
+padrão de Locais. Não amplia SELECT em usuários. Os nomes são consultados em
+lote para a página, na mesma transação e conexão do histórico protegido por RLS.
+Aplique as migrations antes de iniciar a versão atualizada do backend.
 
 Campos do comando:
 
