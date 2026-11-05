@@ -5,7 +5,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: korus-backend-production
@@ -47,12 +46,13 @@ jobs:
           npm run test:persistence:isolated
           npm run build
 
-      - name: Autenticar na AWS por OIDC
+      - name: Autenticar na AWS
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          role-session-name: korus-github-deploy
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+          allowed-account-ids: '905444006279'
 
       - name: Login no ECR
         uses: aws-actions/amazon-ecr-login@v2

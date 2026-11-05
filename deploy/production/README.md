@@ -1,6 +1,6 @@
 # Korus — pacote candidato de deploy de produção (AWS Ohio)
 
-**Estado:** preparado para revisão. NÃO aplicado no GitHub/AWS, NÃO testado em Docker ou na EC2.
+**Estado:** preparado para revisão. O responsável informou que o ambiente GitHub `production` e o usuário IAM de deploy estão configurados; este pacote NÃO foi testado em Docker ou na EC2, nem o workflow foi executado por esta revisão.
 
 ## Conteúdo
 
@@ -12,20 +12,20 @@
 - `deploy/production/deploy.sh`: pull ECR, migrations e atualização da API, com verificação HTTP e rollback de imagem.
 - `.github/workflows/backend-ci.yml`: validação independente em Pull Requests para `developer` e `main` (sem credenciais AWS nem deploy).
 - `.github/workflows/backend-production.yml`: testes, build, publicação ECR e comando SSM somente por disparo manual na `main`, sujeitos ao ambiente GitHub `production`.
-- `aws/*`: modelos de políticas IAM para a role específica GitHub Actions.
+- `aws/github-deploy-permissions.json`: modelo de permissões restritas para o usuário IAM de deploy. `aws/github-oidc-trust.json` é referência legada de OIDC e não é usado pelo workflow atual.
 
 ## Pré-requisitos e avisos
 
 1. ECR privado `905444006279.dkr.ecr.us-east-2.amazonaws.com/korus/backend` já criado, com tags imutáveis.
 2. EC2 `i-051cbcdc22f7987e7`, Amazon Linux 2023, Docker Compose V2 e AWS CLI, IAM Role de instância com SSM e ECR pull.
 3. HTTPS Nginx `api-korus.sejafluxo.com` apontando para `127.0.0.1:3333`.
-4. Autenticação GitHub OIDC ainda exige cadastrar o IdP e uma **role diferente** da `korus-ec2-role`, com as políticas de `aws/`.
-5. Criar o ambiente GitHub `production` com aprovadores obrigatórios e restringir suas branches de implantação à `main`. A trust policy incluída usa `environment:production`; conferir o `sub` efetivo do token antes de criar a role. Sem essas regras do ambiente, o workflow no repositório não constitui aprovação manual efetiva.
+4. O usuário IAM `korus-github-deploy` deve ter somente as permissões necessárias para publicar em `korus/backend` no ECR e enviar/consultar o comando SSM na instância Korus. O workflow usa IAM Access Keys armazenadas nos secrets do ambiente GitHub `production`, sem OIDC.
+5. Manter aprovadores obrigatórios no ambiente GitHub `production` e restringir suas branches de implantação à `main`. Sem essas regras do ambiente, o workflow no repositório não constitui aprovação manual efetiva.
 6. Antes de liberar dados reais: backups externos S3 e teste de restauração, SMTP real, CORS/cookies, testes RLS cross-tenant, observabilidade e análise de LGPD. A API `GET /health` só comprova HTTP: não substitui health de DB nem teste funcional.
 7. Uma instância `t3.small` de 2 GiB é ponto de partida, não garantia de desempenho. Memória: PostgreSQL 640 MiB, API 768 MiB. Migrations rodam à parte e podem causar pressão.
 8. `AWS Budgets` por custo NÃO equivale a saldo de créditos promocionais; a parada automática NÃO garante custo zero e interrompe produção.
 
-## Revisão no repositório (não executar commit automaticamente)
+## Revisão no repositório
 
 Na raiz do repositório privado `STATURETECH/LTD.2026.2.031`:
 
@@ -51,10 +51,10 @@ O workflow instala `compose.yaml`, `deploy.sh` e uma cópia de `docker/postgres/
 
 ## IAM do GitHub Actions
 
-1. Criar identity provider GitHub em IAM: `https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
-2. Criar role `korus-github-deploy-role` com trust `aws/github-oidc-trust.json` e permissions `aws/github-deploy-permissions.json` (revisar least privilege e IDs).
-3. No GitHub, em **Settings → Secrets and variables → Actions → Variables**, adicionar `AWS_DEPLOY_ROLE_ARN` com ARN dessa role.
-4. Criar o ambiente `production` com aprovadores obrigatórios e branches permitidas restritas à `main`. Proteger a branch `main` com PR, aprovação e status checks antes de merge. O deploy só começa após acionamento manual do workflow na `main` e aprovação do ambiente.
+1. Usar o usuário IAM `korus-github-deploy` com permissões restritas ao ECR `korus/backend` e ao comando SSM na instância Korus. Revisar o modelo `aws/github-deploy-permissions.json` antes de aplicar a política; não conceder permissões administrativas.
+2. No ambiente GitHub `production`, em **Settings → Environments → production → Environment secrets**, manter `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`. Não registrar os valores no repositório, nos comandos do workflow ou em logs.
+3. Fazer rotação periódica das Access Keys: criar uma nova chave para o mesmo usuário IAM, atualizar os dois secrets do ambiente, validar o próximo deploy autorizado e desativar/remover a chave anterior. Evitar duas chaves ativas por mais tempo que o necessário.
+4. Manter aprovadores obrigatórios no ambiente `production` e branches permitidas restritas à `main`. Proteger a branch `main` com PR, aprovação e status checks antes de merge. O deploy só começa após acionamento manual do workflow na `main` e aprovação do ambiente.
 
 ## Primeiro deploy / rollback
 
