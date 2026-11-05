@@ -2,27 +2,32 @@
 
 /* Scoped visual adaptation of the provided concept. */
 
-/* The viewport scrollbar is themed only while the public landing is mounted. */
-html:has(.landing) {
-  --landing-scrollbar-track: #111410;
-  --landing-scrollbar-thumb: #d6ff4a;
-}
-
-@supports (-moz-appearance: none) {
+/* A landing mantém sua scrollbar própria, respeitando o alto contraste. */
+@media (forced-colors: none) {
   html:has(.landing) {
+    --landing-scrollbar-track: #111410;
+    --landing-scrollbar-thumb: #d6ff4a;
     scrollbar-color: var(--landing-scrollbar-thumb) var(--landing-scrollbar-track);
     scrollbar-width: thin;
   }
-}
 
-html:has(.landing)::-webkit-scrollbar { width: 10px; }
-html:has(.landing)::-webkit-scrollbar-track { background: var(--landing-scrollbar-track); }
-html:has(.landing)::-webkit-scrollbar-thumb {
-  border: 2px solid var(--landing-scrollbar-track);
-  border-radius: 999px;
-  background: var(--landing-scrollbar-thumb);
+  @supports selector(::-webkit-scrollbar) {
+    html:has(.landing) {
+      scrollbar-color: auto;
+      scrollbar-width: auto;
+    }
+  }
+
+  html:has(.landing)::-webkit-scrollbar { width: 10px; }
+  html:has(.landing)::-webkit-scrollbar-track,
+  html:has(.landing)::-webkit-scrollbar-corner { background: var(--landing-scrollbar-track); }
+  html:has(.landing)::-webkit-scrollbar-thumb {
+    border: 2px solid var(--landing-scrollbar-track);
+    border-radius: 999px;
+    background: var(--landing-scrollbar-thumb);
+  }
+  html:has(.landing)::-webkit-scrollbar-thumb:hover { background: #e5ff84; }
 }
-html:has(.landing)::-webkit-scrollbar-thumb:hover { background: #e5ff84; }
 
     .landing{--ink:#111410;--ink2:#20251d;--lime:#d6ff4a;--bone:#f1f1ea;--white:#fff;--line:#d0d3c9;--orange:#ed714b;--muted:#6d7166;--font-head:'Space Grotesk',Arial,sans-serif;--font-body:'DM Sans',Arial,sans-serif;--font-mono:'IBM Plex Mono',monospace}
     .landing *, .landing *:before, .landing *:after{box-sizing:border-box}.landing{scroll-behavior:smooth;scroll-padding-top:80px}.landing{margin:0;background:var(--bone);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased}.landing button, .landing input, .landing textarea{font:inherit}.landing button{cursor:pointer}.landing a{color:inherit;text-decoration:none}.landing button:focus-visible, .landing a:focus-visible, .landing input:focus-visible, .landing textarea:focus-visible{outline:3px solid var(--orange);outline-offset:4px}.landing ::selection{background:var(--lime);color:var(--ink)}.landing .wrap{width:min(1400px,calc(100% - 104px));margin:auto}.landing .eyebrow{font:500 11px/1.5 var(--font-mono);text-transform:uppercase;letter-spacing:.1em}.landing .accent{color:var(--lime)}

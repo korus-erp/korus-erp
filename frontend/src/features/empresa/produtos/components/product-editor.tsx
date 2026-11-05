@@ -48,17 +48,17 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
     } finally { guard.current = false; setSaving(false); }
   }
   return <Dialog open onOpenChange={(open) => { if (!open && !guard.current) onClose(); }}>
-    <DialogContent className="sm:max-w-2xl"
+    <DialogContent className="flex flex-col overflow-hidden sm:max-w-2xl"
       onOpenAutoFocus={() => { if (document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement; }}
       onCloseAutoFocus={(event) => {
         if (!returnFocus.current?.isConnected) { event.preventDefault(); document.getElementById("products-title")?.focus(); }
       }}>
-      <DialogHeader>
+      <DialogHeader className="shrink-0">
         <DialogTitle>{produto ? "Editar produto" : "Novo produto"}</DialogTitle>
         <DialogDescription>Dados e preços pertencem à filial selecionada. Atributos de aparelho são opcionais.</DialogDescription>
       </DialogHeader>
-      <form onSubmit={submit} aria-busy={saving}>
-        <DialogBody className="space-y-4">
+      <form onSubmit={submit} aria-busy={saving} className="flex min-h-0 flex-col">
+        <DialogBody className="korus-scrollbar min-h-0 overflow-y-auto space-y-4">
           {error && <p id="product-form-error" role="alert" className="text-sm text-danger">{error}</p>}
           <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2" aria-describedby={error ? "product-form-error" : undefined}>
             <div className="space-y-2"><Label htmlFor="product-stock-control">Controle de estoque *</Label>
@@ -93,7 +93,7 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
           </fieldset>
           <p className="text-xs text-muted">Informe preços sem separador de milhar. Código de barras existente pode ser digitado ou lido por leitor que preencha o campo.</p>
         </DialogBody>
-        <DialogFooter><Button type="button" variant="ghost" disabled={saving} onClick={onClose}>Cancelar</Button>
+        <DialogFooter className="shrink-0"><Button type="button" variant="ghost" disabled={saving} onClick={onClose}>Cancelar</Button>
           <Button type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar produto"}</Button></DialogFooter>
       </form>
     </DialogContent>
