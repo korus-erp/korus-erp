@@ -69,8 +69,8 @@ export class SmtpConviteEmailGateway extends ConviteEmailGateway {
   }
   async enviar(email: string, link: string): Promise<void> {
     await this.transport.enviar(this.config, email, {
-      subject: 'Ative sua conta de administrador no Korus',
-      text: `Você recebeu um convite para administrar sua empresa no Korus.\nDefina sua senha pelo link abaixo, válido por 24 horas e para uso único:\n${link}\nSe não esperava este convite, ignore esta mensagem.`,
+      subject: 'Ative sua conta no Korus',
+      text: `Você recebeu um convite para acessar o Korus.\nDefina sua senha pelo link abaixo, válido por 24 horas e para uso único:\n${link}\nSe não esperava este convite, ignore esta mensagem.`,
     });
   }
 }
