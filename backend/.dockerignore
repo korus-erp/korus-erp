@@ -1,0 +1,14 @@
+node_modules
+npm-debug.log
+.env
+.env.*
+!.env.example
+dist
+coverage
+.git
+.github
+*.log
+*.tsbuildinfo
+test
+README.md
+.DS_Store

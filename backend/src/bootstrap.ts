@@ -10,7 +10,7 @@ import { configureAuthHttp } from './auth/auth-http.js';
 
 type ApplicationLifecycle = {
   enableShutdownHooks(): unknown;
-  listen(port: number): Promise<unknown>;
+  listen(port: number, hostname?: string): Promise<unknown>;
   close(): Promise<unknown>;
 };
 
@@ -66,7 +66,11 @@ export async function bootstrap(
     const applicationConfig = config ?? new AppConfig();
     app = await applicationFactory();
     app.enableShutdownHooks();
-    await app.listen(applicationConfig.port);
+    if (process.env.NODE_ENV === 'production') {
+      await app.listen(applicationConfig.port, '0.0.0.0');
+    } else {
+      await app.listen(applicationConfig.port);
+    }
   } catch (error) {
     await app?.close().catch(() => undefined);
     const message = getStartupErrorMessage(error);
