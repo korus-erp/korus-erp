@@ -8,10 +8,10 @@ import {
 import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
 import {
   AuthRepository,
+  type ApresentacaoEmpresa,
   type CredencialLogin,
   type CredencialVerificada,
   type IdentidadeAutenticada,
-  type ApresentacaoEmpresa,
 } from './auth.repository.js';
 
 type IdentidadePersistida = {
@@ -46,17 +46,18 @@ export class PrismaAuthRepository extends AuthRepository {
 
   apresentacaoEmpresa(
     identity: IdentidadeAutenticada,
-  ): Promise<ApresentacaoEmpresa> {
+  ): Promise<ApresentacaoEmpresa | null> {
     if (!identity.empresaId || identity.perfil === 'SUPER_ADMIN')
       throw new Error('Identidade sem empresa.');
     const { empresaId, usuarioId, perfil, filialId } = identity;
     return this.tenantTransactions.execute(
       empresaId,
       prismaTransactionOperation(async (tx) => {
-        const empresa = await tx.empresa.findUniqueOrThrow({
+        const empresa = await tx.empresa.findUnique({
           where: { id: empresaId },
           select: { nomeFantasia: true },
         });
+        if (!empresa) return null;
         const filiais = await tx.filial.findMany({
           where: {
             empresaId,

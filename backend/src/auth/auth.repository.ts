@@ -27,7 +27,7 @@ export type ApresentacaoEmpresa = {
 export abstract class AuthRepository {
   abstract apresentacaoEmpresa(
     identidade: IdentidadeAutenticada,
-  ): Promise<ApresentacaoEmpresa>;
+  ): Promise<ApresentacaoEmpresa | null>;
   abstract credencial(email: string): Promise<CredencialLogin | null>;
   abstract criarSessao(
     credencial: CredencialVerificada,

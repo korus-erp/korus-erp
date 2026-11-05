@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { verificarSenha } from '../identidades/domain/senha.js';
+import { InvalidAuthorizationContextError } from '../database/transaction-executors.js';
 import {
   AuthRepository,
   type IdentidadeAutenticada,
@@ -21,9 +22,16 @@ export class AuthService {
 
   async consultarSessao(identity: IdentidadeAutenticada) {
     if (identity.perfil === 'SUPER_ADMIN') return identity;
-    const apresentacao = await this.persistir(() =>
-      this.repository.apresentacaoEmpresa(identity),
-    );
+    const apresentacao = await this.persistir(async () => {
+      try {
+        return await this.repository.apresentacaoEmpresa(identity);
+      } catch (error) {
+        if (error instanceof InvalidAuthorizationContextError) return null;
+        throw error;
+      }
+    });
+    if (!apresentacao)
+      throw new UnauthorizedException('Sessão inválida ou expirada.');
     return { ...identity, ...apresentacao };
   }
 

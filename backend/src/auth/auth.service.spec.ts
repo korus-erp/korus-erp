@@ -1,6 +1,8 @@
 import { AuthService } from './auth.service.js';
 import type { AuthRepository } from './auth.repository.js';
 import { criarHashDeSenha } from '../identidades/domain/senha.js';
+import { InvalidAuthorizationContextError } from '../database/transaction-executors.js';
+import type { TrustedEmpresaId } from '../database/transaction-executors.js';
 
 describe('autenticação: proteção de falhas', () => {
   const repository = {
@@ -21,6 +23,39 @@ describe('autenticação: proteção de falhas', () => {
     };
     await expect(service.consultarSessao(identity)).resolves.toEqual(identity);
     expect(repository.apresentacaoEmpresa).not.toHaveBeenCalled();
+  });
+
+  it('trata perda de acesso entre validação e apresentação como sessão inválida', async () => {
+    const identity = {
+      usuarioId: 'usuario',
+      perfil: 'ADMINISTRADOR' as const,
+      empresaId: 'empresa' as TrustedEmpresaId,
+      filialId: null,
+    };
+    repository.apresentacaoEmpresa
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(new InvalidAuthorizationContextError());
+    await expect(service.consultarSessao(identity)).rejects.toThrow(
+      'Sessão inválida ou expirada.',
+    );
+    await expect(service.consultarSessao(identity)).rejects.toThrow(
+      'Sessão inválida ou expirada.',
+    );
+  });
+
+  it('mantém erro de persistência na apresentação como indisponibilidade', async () => {
+    const identity = {
+      usuarioId: 'usuario',
+      perfil: 'ADMINISTRADOR' as const,
+      empresaId: 'empresa' as TrustedEmpresaId,
+      filialId: null,
+    };
+    repository.apresentacaoEmpresa.mockRejectedValueOnce(
+      new Error('erro interno'),
+    );
+    await expect(service.consultarSessao(identity)).rejects.toThrow(
+      'Autenticação indisponível. Tente novamente.',
+    );
   });
 
   it('não inclui detalhes de banco ou credenciais em falhas', async () => {
