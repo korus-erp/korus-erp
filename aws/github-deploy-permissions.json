@@ -1,0 +1,12 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid":"ECRLogin","Effect":"Allow","Action":["ecr:GetAuthorizationToken"],"Resource":"*"},
+    {"Sid":"PushKorusBackendOnly","Effect":"Allow",
+      "Action":["ecr:BatchCheckLayerAvailability","ecr:CompleteLayerUpload","ecr:InitiateLayerUpload","ecr:PutImage","ecr:UploadLayerPart","ecr:BatchGetImage","ecr:GetDownloadUrlForLayer"],
+      "Resource":"arn:aws:ecr:us-east-2:905444006279:repository/korus/backend"},
+    {"Sid":"SSMSendToKorus","Effect":"Allow","Action":["ssm:SendCommand"],
+      "Resource":["arn:aws:ssm:us-east-2::document/AWS-RunShellScript","arn:aws:ec2:us-east-2:905444006279:instance/i-051cbcdc22f7987e7"]},
+    {"Sid":"SSMCheckInvocation","Effect":"Allow","Action":["ssm:GetCommandInvocation"],"Resource":"*"}
+  ]
+}
