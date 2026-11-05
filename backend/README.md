@@ -1,6 +1,6 @@
 # Korus — backend
 
-API do Korus em NestJS 12 com Fastify, TypeScript (ES Modules), npm e Prisma 7.10.0 para PostgreSQL 18. A instalação local inspecionada usa NestJS 12.0.4, TypeScript 6.0.3, Node.js 24.15.0 e npm 11.12.1; consulte `package-lock.json` para as versões resolvidas. A fundação validada contém empresas, filiais, identidades, autenticação, sessões opacas, autorização e auditoria transacional, com migrações versionadas, criação atômica da empresa com sua primeira filial e políticas PostgreSQL RLS para isolamento por tenant. Produtos, estoque, vendas, caixa, ordens de serviço e a integração completa do frontend permanecem fora desta entrega.
+API do Korus em NestJS 12 com Fastify, TypeScript (ES Modules), npm e Prisma 7 para PostgreSQL 18. Consulte `package-lock.json` para versões resolvidas; as versões de Node/npm citadas neste guia são evidência histórica, não requisito mínimo atual. A fundação validada contém empresas, filiais, identidades, autenticação, sessões opacas, autorização e auditoria transacional. A árvore atual também contém módulos e migrações de Super Admin, convites, categorias, produtos, unidades físicas, locais, estoque e configuração SMTP, com testes de persistência escritos. Vendas, reservas, caixa, ordens de serviço e assinaturas não têm módulo de negócio identificado. A validação de cada avanço posterior exige evidência própria; testes não foram executados nesta revisão documental.
 
 ## Instalação do zero
 
@@ -43,8 +43,8 @@ npm run prisma:migrate:deploy
 Classificação das tabelas atuais para RLS:
 
 - **Tenant-scoped:** `empresas` (o próprio `id` identifica o tenant), `filiais` e `usuario_filial_historico`. O histórico também valida que o usuário vinculado pertence à mesma empresa.
-- **Regra especial:** `usuarios` mistura identidades de tenant e identidades globais; o runtime acessa somente linhas com `empresa_id` igual ao contexto, portanto registros globais de Super Admin permanecem inacessíveis até existir um fluxo global autorizado. `usuario_credenciais` deriva o tenant do respectivo usuário.
-- **Globais:** nenhuma outra tabela persistida existente é liberada ao runtime nesta etapa. A migration não cria acesso global implícito.
+- **Regra especial:** `usuarios` mistura identidades de tenant e identidades globais; fluxos globais de Super Admin posteriores usam autorização específica. `usuario_credenciais` deriva o tenant do respectivo usuário.
+- **Outras tabelas:** a lista acima descreve a migration inicial, não o inventário atual. Consulte as migrations posteriores e suas políticas específicas antes de afirmar cobertura RLS ou privilégios de qualquer tabela.
 
 ## Execução e ciclo de vida
 
@@ -62,7 +62,7 @@ O bootstrap usa `FastifyAdapter` e `enableShutdownHooks()` do NestJS. O módulo 
 
 ### Autenticação e autorização da fundação
 
-A fundação disponibiliza `POST /auth/login`, `GET /auth/session` e `POST /auth/logout`. O login usa sessão opaca persistida no PostgreSQL, com uma sessão válida por usuário, revogação no segundo login, expiração por 15 minutos de inatividade e cookie protegido. A autorização revalida sessão, perfil, empresa, filial e estados de conta; as rotas `/authorization/example` são probes de demonstração da infraestrutura, não CRUDs completos dos módulos do produto. Convites, redefinição de senha e os fluxos administrativos completos permanecem dependentes de suas implementações próprias.
+A API disponibiliza `POST /auth/login`, `GET /auth/session` e `POST /auth/logout`. O login usa sessão opaca persistida no PostgreSQL, com uma sessão válida por usuário, revogação no segundo login, expiração por 15 minutos de inatividade e cookie protegido. A autorização revalida sessão, perfil, empresa, filial e estados de conta. Também há código para convites administrativos, ativação e redefinição de senha; os contratos específicos estão em `src/administradores/CONVITES.md` e `src/auth/AUTENTICACAO.md`. As rotas `/authorization/example` são probes da infraestrutura.
 
 ### Bootstrap manual do primeiro Super Admin
 
@@ -154,11 +154,11 @@ Esses dois comandos manuais exigem `TEST_DATABASE_URL` com `korus_runtime` e `TE
 
 Crie o banco descartável em um projeto Docker Compose isolado e volume novo. O `docker-compose.yaml` provisiona as roles restritas e o banco sombra durante a primeira inicialização. Use uma porta e um nome de projeto exclusivos, configure as URLs de teste somente no ambiente local e remova o projeto com `docker compose --project-name <nome> down --volumes` depois da evidência. Nunca aponte o comando clean para desenvolvimento, homologação ou produção.
 
-A evidência válida deve mostrar, na mesma execução, as migrations do histórico sendo aplicadas e as suítes de persistência aprovadas. A fundação confirma leitura própria e bloqueio cruzado nos dois sentidos sem filtros explícitos de `empresa_id`, escrita legítima e rejeição de escrita incompatível, ausência e invalidade de contexto, rollback, troca sequencial de tenant, reutilização e concorrência de conexões, privilégios restritos do runtime, autenticação, sessões, autorização por perfil/empresa/filial e auditoria transacional. Produtos, estoque, vendas, caixa, ordens de serviço e os demais módulos ainda não implementados continuam fora do escopo desta validação.
+A evidência válida deve mostrar, na mesma execução, as migrations do histórico sendo aplicadas e as suítes de persistência aprovadas. A prova histórica da fundação confirma leitura própria e bloqueio cruzado nos dois sentidos sem filtros explícitos de `empresa_id`, escrita legítima e rejeição de escrita incompatível, ausência e invalidade de contexto, rollback, troca sequencial de tenant, reutilização e concorrência de conexões, privilégios restritos do runtime, autenticação, sessões, autorização por perfil/empresa/filial e auditoria transacional. Essa prova não valida os módulos adicionados depois. Consulte os testes específicos de catálogo, estoque, unidades e locais; vendas, caixa e OS ainda não têm módulo de negócio identificado.
 
 Ao usar a variante manual `clean`, uma segunda execução contra o mesmo banco deve falhar na verificação de schema vazio; isso impede apresentar um banco reutilizado como prova limpa. Nos comandos isolados, cada execução começa com outro projeto e volume, portanto execuções consecutivas são independentes.
 
-**Resultado da validação da Sprint 01 em 30/09/2026:** PostgreSQL 18 iniciado em projeto Docker isolado; as 9 migrations versionadas aplicadas em banco vazio; 103/103 testes de persistência aprovados. A prova de sensibilidade removeu temporariamente o RLS de `filiais`, detectou a falha esperada no teste bidirecional, restaurou a proteção e confirmou o cenário novamente. Também passaram `npm run test:e2e` (27/27), `npm test` (133/133), typecheck, lint, build e `prisma:validate`. O comando isolado removeu o contêiner, a rede e o volume exclusivos da execução. Essa evidência valida a fundação técnica e não encerra o MVP nem comprova os módulos explicitamente fora do escopo acima.
+**Resultado histórico da validação da Sprint 01 em 30/09/2026:** PostgreSQL 18 iniciado em projeto Docker isolado; as 9 migrations então versionadas aplicadas em banco vazio; 103/103 testes de persistência aprovados. A prova de sensibilidade removeu temporariamente o RLS de `filiais`, detectou a falha esperada no teste bidirecional, restaurou a proteção e confirmou o cenário novamente. Também passaram `npm run test:e2e` (27/27), `npm test` (133/133), typecheck, lint, build e `prisma:validate`. O comando isolado removeu o contêiner, a rede e o volume exclusivos da execução. Essa evidência valida a fundação técnica no marco citado e não encerra o MVP nem comprova módulos posteriores.
 
 ## Validação em bancos descartáveis e privilégios
 

@@ -20,6 +20,7 @@
 | Davi Samuel Fontanini     | Dev    |
 | Giovanni Albino Marinho     | Dev    |
 | Matheus Pereira da Silva     | Dev    |
+| Moretto                      | Backend e arquitetura |
 | Pedro Hayashida de Azevedo     | Dev    |
 
 ---
@@ -37,7 +38,7 @@
 
 ## Objetivo
 
-Desenvolver uma plataforma de gestão de produtos para lojas de acessórios de celulares.
+Desenvolver uma plataforma multi-tenant de gestão de lojas de celulares, acessórios e assistência técnica, conforme os Documentos 01–03. O MVP abrange os domínios aprovados no Documento 02; a implementação ocorre por issues, com pendências normativas explícitas.
 
 ## Tecnologias
 
@@ -87,15 +88,15 @@ Desenvolver uma plataforma de gestão de produtos para lojas de acessórios de c
 
 | Item             | Valor              |
 | ---------------- | ------------------ |
-| **Sprint Atual** | Sprint 1           |
+| **Sprint Atual** | Sprint 04 unificada planejada para 05–18/11/2026; conferir planejamento vigente |
 | **Versão**       | MVP 1.0            |
 | **Situação**     | Em desenvolvimento |
 
-### Fundação técnica da Sprint 01
+### Estado observado em 05/11/2026
 
 A fundação backend foi implementada e validada com NestJS 12/Fastify, PostgreSQL 18, Prisma, migrations versionadas, RLS multi-tenant, empresas e filiais atômicas, autenticação, sessões opacas, autorização e auditoria transacional.
 
-A validação da fundação não encerra o MVP nem significa integração completa entre frontend e backend. Produtos, estoque, vendas, caixa, ordens de serviço e outros módulos funcionais continuam em desenvolvimento. (*Aviso: O frontend ainda pode utilizar dados mockados em algumas telas nesta fase do desenvolvimento.*)
+A árvore contém APIs, migrações e testes para Super Admin, autenticação, categorias, produtos, unidades físicas, locais e estoque; há rotas frontend correspondentes. Esses artefatos, isoladamente, não comprovam funcionamento validado. Vendas, reservas, caixa, ordens de serviço e assinaturas não possuem módulo de negócio identificado. S04-01 é minuta aprovada por Matheus em 04/11/2026; OS-D01–OS-D10, revisão técnica e aprovação normativa coletiva seguem pendentes. `deploy/production/` contém pacote candidato ainda não aplicado nem validado, conforme seu README.
 
 ---
 
@@ -105,7 +106,7 @@ Para executar o ambiente local do Korus, instale as ferramentas abaixo:
 
 - **Git**
 - **Node.js** e **npm**
-  > A validação atual da Sprint 01 foi executada com Node.js 24.15.0 e npm 11.12.1. O repositório ainda não define uma versão mínima de Node.js por `engines`, `.nvmrc` ou equivalente.
+  > A validação histórica da Sprint 01 foi executada com Node.js 24.15.0 e npm 11.12.1. O repositório ainda não define uma versão mínima de Node.js por `engines`, `.nvmrc` ou equivalente.
 - **Docker** e **Docker Compose**
 
 Valide as instalações executando:

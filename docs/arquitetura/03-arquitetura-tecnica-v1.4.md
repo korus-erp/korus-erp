@@ -333,15 +333,15 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-03 | Aprovada: decimal, `HALF_UP` e vencimento em meses curtos | Aplicar nos cálculos; pontos de arredondamento proporcional dependem de DC-02 |
 | DC-04 | **APROVADA**: matriz de campos cadastrais conferida e invariantes de Empresa, Filial e CNPJ formalizados no Documento 02, seção 4.1 | Aplicar antes das APIs cadastrais afetadas |
 | DC-05 | Especificação detalhada de estados de vendas adiada; proposta 1.1 não aprovada | Antes de implementar vendas (P-04) |
-| DC-06 | Especificação detalhada de estados de OS adiada; proposta 1.1 não aprovada | Antes de implementar OS (P-05) |
+| DC-06 | Pendente: minuta S04-01 aprovada por Matheus como referência em 04/11/2026; OS-D01–OS-D10 e revisões técnicas/aceite coletivo não aprovados | Antes de implementar OS (P-05) |
 | DC-07 | Detalhamento de parâmetros de segurança delegado | Antes dos fluxos afetados; revisão obrigatória antes da produção (P-06) |
 | DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
-| DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Prova de integração Prisma + RLS antes da fundação de persistência |
+| DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Marco histórico: a fundação de persistência foi implementada e validada posteriormente, conforme backend/README.md |
 | DC-10 | Locais e saldos por local aceitos pela equipe; reconciliação confirmada por Pedro em 23/10/2026, conforme LF-01/RC-01 | Aplicar na #62/#55/#57; P-11 resolvida documentalmente, implementação e validação ainda necessárias |
 
 **Outras pendências do Documento 02:** P-03 (correspondência/deduplicação de produtos) antes de transferências; P-09 (rastreabilidade individual) e P-10 (revisão da redação reconstruída) nos marcos editoriais do catálogo. Nenhuma é declarada resolvida pela complementação da DC-01.
 
-**DC-09 — resultado da inspeção:** a estrutura real, os `AGENTS.md` existentes, as dependências/versões, a compatibilidade NestJS/Fastify e plugins, a presença ou ausência de Prisma e migrações, as credenciais disponíveis e a viabilidade documental do contexto transacional RLS foram verificados em modo somente leitura. A inspeção não autoriza instalar dependências, alterar arquivos, criar branches, commits ou executar implementação. A prova de integração Prisma + RLS deverá ser autorizada separadamente antes da fundação de persistência.
+**DC-09 — resultado histórico da inspeção:** a estrutura real, os `AGENTS.md` existentes, as dependências/versões, a compatibilidade NestJS/Fastify e a viabilidade documental do contexto RLS foram verificados em modo somente leitura. Depois dessa inspeção, a fundação de persistência, migrations e testes de RLS foi implementada; ver `backend/README.md` para a prova histórica da Sprint 01. Isso não valida automaticamente os módulos posteriores.
 
 ## 15. Riscos e condições de execução
 
@@ -366,4 +366,10 @@ Não há decisão arquitetural adicional identificada como bloqueante **para apr
 
 **Revisão 1.5 registrada em 23/10/2026:** incorpora DC-10 conforme as decisões aceitas pela equipe na #62 e a reconciliação confirmada por Pedro para a #55, com fonte funcional no Documento 02 versão 1.2, adendos LF-01/RC-01. Preserva as aprovações anteriores e não resolve pendências comerciais, jurídicas ou de módulos não relacionados. P-11 está resolvida no alcance documental de RC-01; implementação e validação permanecem necessárias.
 
-**Situação nesta entrega:** revisão normativa 1.5 no caminho histórico `docs/arquitetura/03-arquitetura-tecnica-v1.4.md`, preservado para compatibilidade dos links. A aprovação e a geração deste Markdown **não autorizam nem comprovam implementação**, migração executada ou integração validada.
+**Situação nesta revisão editorial de 05/11/2026:** o cabeçalho declara revisão 1.6 após o adendo CSV-01; o caminho histórico `docs/arquitetura/03-arquitetura-tecnica-v1.4.md` permanece para compatibilidade dos links. A incorporação editorial da minuta S04-01 abaixo não constitui aprovação normativa nova, implementação, migração ou integração validada.
+
+### S04-01 — fronteiras arquiteturais aprovadas e hipóteses pendentes
+
+**Já aprovado nos Documentos 01–02:** OS pertence a Empresa e Filial; escritas exigem filial ativa e autorização no backend, com RLS na mesma transação/conexão. Super Admin não acessa dados operacionais. A decisão explícita do cliente fica vinculada à versão exata da proposta; alteração material exige nova autorização. Link individual expira e não autentica o cliente no Korus. Bem do cliente permanece em custódia, separado do estoque próprio. Uso real de peça após autorização causa uma única baixa, sem saldo negativo. Mudanças persistidas e auditoria correspondente devem ser consistentes. Pagamentos de sinal/saldo pertencem à fronteira futura do caixa, cada um vinculado ao caixa aberto escolhido da filial.
+
+**PENDENTE DE DELIBERAÇÃO — sem força normativa:** S04-01 propõe versões imutáveis após publicação, rejeição de decisão/execução com versão substituída, verificação atômica de token/versão/validade, consumo único do link e controle de concorrência/idempotência para decisões e peças. Propõe eventos cronológicos de custódia (recebimento, envio, retorno, retirada), contrato lógico entre OS e estoque que receba identidade do uso e contexto autorizado, e referência financeira sem movimentar caixa antes da integração. Sem decisão OS-D01–OS-D10, não fixar enum, prazo de link, formato de token, evidência presencial, detalhes de locks, endpoints, DTOs, schema ou estratégia de compensação. Referência funcional: Documento 02, Domínio 09, seção S04-01 pendente. A prova futura deve cobrir isolamento RLS entre empresas/filiais, versão antiga, link expirado/consumido, decisão simultânea, rollback conjunto OS/peça/auditoria, custódia e ausência de pagamento fictício. Moretto e Hayashida ainda devem revisar os respectivos limites técnicos e operacionais.

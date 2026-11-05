@@ -890,6 +890,46 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 - **CA-85** — Sinal e saldo em caixas diferentes contam uma vez.
 - **CA-86** — Link expira e exige confirmação da versão.
 
+#### Consolidação editorial S04-01 — regras já aprovadas
+
+Esta seção explicita RF-144–165, RN-176–204, RNF-098–113 e CA-75–86 sem substituir seus IDs. O aceite de Matheus em 04/11/2026 foi **da minuta de referência**, não de novas decisões normativas. A implementação de OS continua condicionada a P-05/DC-06 e às deliberações OS-D01–OS-D10.
+
+- **Entrada e custódia:** a OS pertence a Empresa e Filial. Cliente exige CPF, nome e telefone; registrar aparelho, defeito, identificador disponível e checklist padronizado com observações e fotos opcionais. O bem do cliente é custodiado pela OS, não integra produtos ou saldos da loja. O recibo lógico não fiscal é único, evolutivo e preserva histórico de recebimento, terceirização e retirada (RF-144–148, RN-176–180, CA-75/83/84).
+- **Diagnóstico, proposta e decisão:** diagnóstico e orçamento antecedem execução. Preço previamente acordado dispensa orçamento formal, nunca autorização explícita. A decisão presencial ou por link individual deve identificar a versão exata; abrir link não decide, link expira individualmente, não concede acesso ao Korus nem comprova identidade forte. Mudança material exige nova autorização e versões anteriores não podem ser alteradas silenciosamente (RF-149–151/165, RN-181–193, RNF-100–103/112/113, CA-76/86).
+- **Atores e execução:** administrador atribui técnico operacional; somente administrador e técnico atribuído atualizam a execução. Execução interna e externa exigem autorização válida. Terceirização registra prestador, envio, retorno e custódia. Super Admin não consulta nem opera OS (RF-152–155/162, RN-194–196/204, RNF-098/099, CA-77/78).
+- **Peças, garantia, recusa e caixa:** peça é produto cadastrado e recebido, baixado uma vez no uso efetivo após autorização, sem saldo negativo. Garantia é individual. Recusa impede reparo e permite retirada; diagnóstico só pode ser cobrado quando previamente autorizado. Sinal e saldo pertencem à OS; cada pagamento seleciona caixa aberto da filial, inclusive caixas diferentes, e conta somente no caixa escolhido (RF-156–164, RN-197–204, RNF-105/109–111, CA-79–82/85). O módulo de caixa é fronteira futura: esta seção não afirma pagamento implementado.
+- **Integridade e segregação:** consultar e alterar somente no escopo autorizado de Empresa e Filial, inclusive contagens e identificadores manipulados. Mudanças de OS e auditoria correspondente devem manter consistência transacional; preservar histórico, proteger dados do cliente, anexos e segredos e impedir duplicidade de decisões, peças e pagamentos (RNF-098–113, CA-75–86).
+
+#### S04-01 — PENDENTE DE DELIBERAÇÃO (sem força normativa)
+
+As propostas da minuta `S04-01-OS-v0.2.md` **não são estados, permissões, prazos, contratos ou endpoints aprovados**. A matriz candidata de estados separa ciclo operacional, decisão da proposta versionada e custódia; transições como `RECEBIDA` → `EM_DIAGNOSTICO` → `AGUARDANDO_DECISAO` → `AUTORIZADA` → `EM_EXECUCAO` → `PRONTA_PARA_RETIRADA` → `ENCERRADA`, com ramificações para terceiro e recusa, dependem de OS-D01/02. Não usar esses nomes como enum ou fluxo implementável antes da deliberação.
+
+| Transição candidata — todas pendentes | Ator/condição a deliberar |
+|---|---|
+| Recebimento → diagnóstico → proposta versionada aguardando decisão | Definir quais operacionais recebem, diagnosticam e publicam; custódia e checklist registrados |
+| Proposta vigente → autorizada ou recusada | Cliente decide presencialmente ou por link, com confirmação explícita da versão; evidência e concorrência a definir |
+| Autorizada → execução interna ou envio a terceiro → retorno | Execução apenas por administrador/técnico atribuído; logística e custódia do terceiro a definir |
+| Execução → pronta para retirada → encerrada | Registrar resultado, peças, garantia, entrega e histórico; terminalidade a definir |
+| Recusada → retirada/encerramento sem reparo | Preservar recusa, custódia e diagnóstico previamente autorizado |
+| Proposta alterada materialmente → nova versão aguardando decisão | Suspender novas ações afetadas até outra autorização; ponto exato de pausa a definir |
+
+Também dependem de decisão: conteúdo e imutabilidade de cada versão; lista de mudanças materiais e pausa de execução; prazo sugerido de **48 horas** para link, revogação, reemissão, consumo e validade da proposta; evidência de autorização presencial e de retirada; termo de preço previamente acordado e diagnóstico cobrável; dados mínimos e exceções de custódia de terceiro; cobertura e marco da garantia; contrato de consumo/reserva/devolução de peças; e relação entre retirada, sinal/saldo e caixa ausente. A proposta de contratos semânticos para receber OS, registrar proposta, emitir link, decidir, executar, terceirizar, consumir peça e retirar é apenas roteiro de validação, sem rotas/DTOs/schema aprovados. Casos de falha propostos incluem versão substituída, link expirado/consumido, decisão contraditória, técnico não atribuído, filial inativa, saldo insuficiente, baixa duplicada e tentativa de pagamento sem caixa integrado.
+
+| Decisão | Tema pendente | Responsáveis pela deliberação/revisão |
+|---|---|---|
+| OS-D01 | Estados, transições, terminalidade, cancelamento/reabertura | Matheus / Moretto / Hayashida / equipe |
+| OS-D02 | Permissões de recepção, checklist, diagnóstico, proposta, envio e retirada | Matheus / Hayashida / equipe |
+| OS-D03 | Mudança material e interrupção da execução | Matheus / Moretto / equipe |
+| OS-D04 | Link, prazo, proposta, revogação, reemissão e concorrência | Matheus / Moretto / equipe |
+| OS-D05 | Evidência presencial e de retirada | Matheus / equipe |
+| OS-D06 | Diagnóstico cobrável, preço acordado e mudança em execução | Matheus / Hayashida / equipe |
+| OS-D07 | Custódia do terceiro e exceções | Matheus / Moretto / equipe |
+| OS-D08 | Prazo, cobertura, início e retorno da garantia | Matheus / equipe |
+| OS-D09 | Peças/estoque, reserva e devolução | Hayashida / Moretto / equipe |
+| OS-D10 | Retirada, sinal/saldo e ausência de caixa | Matheus / Hayashida / equipe |
+
+Revisões técnicas de Moretto e Hayashida e aceite coletivo de OS-D01–OS-D10 permanecem pendentes. P-05 não está resolvida por esta consolidação editorial.
+
 ### Domínio 10 — Auditoria e histórico
 
 #### Requisitos funcionais
@@ -1160,7 +1200,7 @@ A sequência é dependência técnica, não cronograma aprovado.
 | P-02 | Definir fórmula proporcional, arredondamento e vencimento em meses curtos | Antes do cálculo SaaS |
 | P-03 | Definir correspondência de produtos independentes e deduplicação em transferências | Antes de transferências |
 | P-04 | Formalizar máquina de estados de reservas, expiração, conclusão e devolução | Antes de vendas |
-| P-05 | Formalizar estados OS, versões de autorização, peças e custódia | Antes de OS |
+| P-05 | Formalizar estados OS, versões de autorização, peças e custódia; minuta S04-01 aceita por Matheus como referência em 04/11/2026, OS-D01–OS-D10 e aprovação coletiva pendentes | Antes de OS |
 | P-06 | Definir política de senha, validade de convite/reset, rate limit e sessões | Antes de autenticação em produção |
 | P-07 | Formalizar matriz de campos cadastrais editáveis por perfil | Resolvida em 04/10/2026; aplicar antes das APIs cadastrais |
 | P-08 | Escopo de unicidade IMEI e identidade de unidade física | Resolvida em 23/10/2026 pela complementação da DC-01; aplicar antes do estoque de aparelhos |

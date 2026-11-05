@@ -3,7 +3,7 @@
 ## 1. Visão geral do projeto
 
 - Trate o Korus como um sistema de gerenciamento de lojas de celulares da equipe `LTD.2026.2-031`.
-- Desenvolva o produto de forma incremental. Limite a primeira entrega exclusivamente ao módulo Super Admin descrito neste documento e nas especificações funcionais aplicáveis.
+- Desenvolva o produto de forma incremental conforme a Issue atual e os Domínios 01–11 do Documento 02; a limitação histórica à primeira entrega do Super Admin não restringe issues posteriores autorizadas.
 - Execute somente o objetivo da Issue ou da solicitação atual. Não antecipe funcionalidades, mesmo que apareçam em documentos de evolução futura.
 - Não invente requisitos. Ao encontrar ambiguidade, lacuna ou contradição documental que altere comportamento, dados, segurança ou escopo, registre o conflito e solicite esclarecimento antes de implementar a parte afetada.
 
@@ -12,26 +12,26 @@
 Consulte as fontes conforme sua função:
 
 1. `README.md`: contexto geral, apresentação e tecnologias declaradas do projeto.
-2. `docs/SSD.md`: especificação oficial do sistema.
-3. `super-admin-especificacao.md`: requisitos funcionais específicos do Super Admin.
-4. `super-admin-especificacao-telas-v1.md`: delimitação da primeira entrega; a versão 1.0, datada de 09/09/2026, restringe o que pode ser implementado agora.
-5. `AGENTS.md`: instruções operacionais permanentes para agentes de IA.
-6. `.github/AIP.md`: protocolo acadêmico de desenvolvimento com IA.
+2. `docs/requisitos/01-visao-e-escopo.md`: visão e limites do MVP.
+3. `docs/requisitos/02-catalogo-de-requisitos.md`: regras funcionais e pendências normativas.
+4. `docs/arquitetura/03-arquitetura-tecnica-v1.4.md`: meios técnicos; o caminho histórico não indica a versão do conteúdo.
+5. `AGENTS.md` e instruções locais: operação dos agentes.
+6. `.github/AIP.md`: protocolo acadêmico disponível; suas referências a `docs/SSD.md` estão desatualizadas e não podem substituir os Documentos 01–03.
 
-- Use documentação ampla para orientar a evolução futura, nunca para antecipar item adiado pela especificação de telas v1.0.
+- Use a Issue para delimitar a entrega e mantenha decisões pendentes fora da implementação. A minuta `S04-01-OS-v0.2.md` é referência de deliberação, não norma aprovada coletivamente.
 - Em caso de contradição, não escolha uma interpretação silenciosamente: identifique os trechos conflitantes e peça decisão ao responsável.
 - Considere a Issue como unidade de trabalho e valide seu alinhamento com a especificação oficial, conforme o protocolo acadêmico.
 - Antes de trabalhar em `frontend/`, leia também `frontend/AGENTS.md` e siga suas instruções locais válidas.
 
-### Estado documental verificado em 16/09/2026
+### Estado documental verificado em 05/11/2026
 
-- `docs/SSD.md` não está presente. Existe `docs/SDD.md`, ainda como modelo não preenchido; use-o apenas como contexto disponível, não como substituição silenciosa do documento oficial ausente.
+- `docs/SSD.md` não está presente. `docs/SDD.md` é um modelo, não substitui os Documentos 01–03.
 - `.github/AIP.md` está presente como AIP v1.1; respeite esse protocolo disponível.
-- `super-admin-especificacao.md` e `super-admin-especificacao-telas-v1.md` não estão presentes no repositório. O escopo operacional abaixo registra somente as regras fornecidas para a criação deste manual; não deduza detalhes adicionais.
+- `super-admin-especificacao.md` e `super-admin-especificacao-telas-v1.md` não estão presentes. As seções 3–4 abaixo registram o limite **histórico** da primeira entrega, não o estado do MVP atual.
 
-## 3. Escopo atual: primeira entrega do Super Admin
+## 3. Escopo histórico: primeira entrega do Super Admin
 
-Implemente apenas capacidades explicitamente solicitadas dentro destes grupos:
+A primeira entrega autorizava apenas capacidades explicitamente solicitadas dentro destes grupos:
 
 - **Dashboard:** empresas ativas e bloqueadas; usuários habilitados; cadastros no período; convites pendentes e expirados; últimas ações administrativas. Exiba contratantes inadimplentes somente quando existir fonte de dados válida e regra confirmada.
 - **Empresas:** listagem com hierarquia expansível; pesquisa e filtros; cadastro, detalhamento e edição cadastral; vínculo entre empresa e filiais; bloqueio e desbloqueio; gestão do convite do administrador.
@@ -39,9 +39,9 @@ Implemente apenas capacidades explicitamente solicitadas dentro destes grupos:
 - **Auditoria:** registro de ações administrativas, responsável, data e hora, entidade afetada, valores anteriores e novos quando aplicável, pesquisa e filtros.
 - **Funcionalidades compartilhadas:** navegação, formulários, validações, tabelas, paginação, pesquisa e filtros, estados de carregamento e erro, feedback de operações e confirmação de ações sensíveis.
 
-## 4. Fora do escopo inicial
+## 4. Fora do escopo daquela entrega inicial
 
-Não crie telas, abas, endpoints, tabelas, serviços, modelos nem interfaces vazias para:
+Naquela primeira entrega, não se criavam telas, abas, endpoints, tabelas, serviços, modelos nem interfaces vazias para:
 
 - assinaturas, planos, pagamentos, cobranças, preços ou descontos;
 - contratação de módulos ou limites comerciais;
@@ -51,7 +51,7 @@ Não crie telas, abas, endpoints, tabelas, serviços, modelos nem interfaces vaz
 - transferência de filiais entre empresas;
 - matriz completa de permissões.
 
-Só inclua qualquer item dessa lista mediante autorização explícita e atualização coerente do escopo aplicável.
+Em issues posteriores, consulte o Documento 02 e a autorização específica; esta lista histórica não revoga escopo aprovado depois.
 
 ## 5. Regras de negócio
 
@@ -121,9 +121,9 @@ Tecnologias confirmadas ou declaradas:
 - Frontend existente com Next.js 16.3.5 (App Router), React 19.2.8, Tailwind CSS 4 e ESLint 9.
 - Codex como ferramenta de IA.
 
-O Documento 03 — Arquitetura Técnica v1.4 é a fonte normativa dos meios técnicos. Não substitua NestJS/Fastify, Prisma, PostgreSQL ou RLS por outras tecnologias sem decisão documentada. Ainda não presuma detalhes não aprovados de autenticação, serviço de e-mail, estratégia de API ou ferramenta de testes. Ao alterar Next.js, consulte primeiro a documentação local indicada por `frontend/AGENTS.md`, pois a versão instalada pode divergir de conhecimento anterior.
+O Documento 03 é a fonte normativa dos meios técnicos; seu conteúdo declara v1.6 no caminho histórico com sufixo v1.4. Não substitua NestJS/Fastify, Prisma, PostgreSQL ou RLS sem decisão documentada. Autenticação, convites, contratos HTTP e testes já têm implementações e contratos locais: examine-os antes de cada alteração. Parâmetros ainda pendentes em P-06/DC-07 continuam pendentes. Ao alterar Next.js, consulte a documentação local indicada por `frontend/AGENTS.md`.
 
-A inspeção técnica DC-09 foi concluída. Isso registra a verificação da estrutura e das decisões técnicas; não comprova que integrações futuras, migrações ou provas de Prisma com RLS já estejam implementadas.
+A inspeção DC-09 foi concluída historicamente. O repositório contém hoje migrações, RLS e testes de persistência posteriores; a existência de testes não valida automaticamente cada fluxo novo.
 
 ## 7. Segurança e isolamento
 
@@ -188,7 +188,7 @@ Priorize testes nos seguintes pontos quando relacionados à alteração:
 - Não modifique nenhum arquivo em `.github/`.
 - Respeite o protocolo disponível em `.github/AIP.md`.
 - Não altere `README.md` ou a especificação oficial salvo quando uma tarefa autorizar explicitamente essa documentação.
-- Mantenha todo código-fonte em `src/` após a equipe resolver a divergência da estrutura atual.
+- Mantenha o código das aplicações nas árvores `backend/src/` e `frontend/src/`, respeitando scripts e configuração em suas pastas próprias.
 - Não crie arquivos, abstrações, endpoints, tabelas ou documentação sem necessidade para a tarefa.
 
 ## 12. Critérios de conclusão das tarefas
@@ -208,11 +208,8 @@ Considere uma tarefa concluída somente quando:
 Não decida estes itens por inferência; obtenha definição documental ou autorização na tarefa correspondente:
 
 - detalhes de modelagem, migrações e consultas específicas de cada módulo, respeitando PostgreSQL, Prisma e RLS aprovados;
-- mecanismo de autenticação, autorização e recuperação de senha;
-- provedor de e-mail e ciclo de vida detalhado dos convites;
-- formato e versionamento dos contratos entre frontend e backend;
-- persistência, retenção e acesso aos registros de auditoria;
+- parâmetros de segurança ainda abertos em P-06/DC-07, sem ignorar fluxos e contratos já implementados;
+- retenção e acesso futuro aos registros de auditoria (P-01/DC-08);
 - origem e regra da inadimplência;
-- framework e estratégia de testes;
-- infraestrutura, deploy, observabilidade e gestão de segredos;
+- implantação de produção e observabilidade ainda não validadas; o pacote de deploy em `deploy/production/` é candidato para revisão;
 - identidade visual definitiva.
