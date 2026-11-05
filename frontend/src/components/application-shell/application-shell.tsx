@@ -284,7 +284,7 @@ function ApplicationHeader({
   return (
     <header
       data-shell-header
-      className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8"
+      className="z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8"
     >
       <div className="flex min-w-0 items-center gap-3">
         <Button
@@ -375,7 +375,7 @@ export function ApplicationShell({
 
   return (
     <div
-      className={`min-h-screen bg-surface text-ink ${className ?? ""}`}
+      className={`h-dvh overflow-hidden bg-surface text-ink ${className ?? ""}`}
       data-application-shell="true"
       style={themeStyle}
     >
@@ -411,7 +411,7 @@ export function ApplicationShell({
       )}
 
       <div
-        className={`min-w-0 transition-[padding] duration-200 ease-out ${
+        className={`flex h-full min-w-0 flex-col transition-[padding] duration-200 ease-out ${
           sidebarCollapsed ? "lg:pl-16" : "lg:pl-60"
         }`}
       >
@@ -426,9 +426,13 @@ export function ApplicationShell({
         />
         <main
           data-shell-content
-          className={`mx-auto min-h-[calc(100dvh-4rem)] w-full max-w-[96rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10 ${contentBackground === "app" ? "bg-app-bg" : "bg-surface"}`}
+          aria-label="Conteúdo principal"
+          tabIndex={0}
+          className={`korus-scrollbar min-h-0 w-full flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-strong ${contentBackground === "app" ? "bg-app-bg" : "bg-surface"}`}
         >
-          {children}
+          <div className="mx-auto w-full max-w-[96rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+            {children}
+          </div>
         </main>
       </div>
     </div>
