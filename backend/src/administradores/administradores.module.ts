@@ -15,6 +15,7 @@ import { EntregaConviteFactory } from './entrega-convite.factory.js';
 @Module({
   imports: [DatabaseModule, AuthorizationModule, EmailModule],
   controllers: [AdministradoresController, AtivacaoAdministradorController],
+  exports: [ProcessarConvitesService],
   providers: [
     AdministradoresService,
     ProcessarConvitesService,
