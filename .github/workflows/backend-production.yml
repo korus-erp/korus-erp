@@ -1,0 +1,123 @@
+name: Korus Backend - Production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: korus-backend-production
+  cancel-in-progress: false
+
+jobs:
+  publish-and-deploy:
+    name: Testar, publicar e implantar API
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AWS_REGION: us-east-2
+      ECR_REGISTRY: 905444006279.dkr.ecr.us-east-2.amazonaws.com
+      ECR_REPOSITORY: korus/backend
+      EC2_INSTANCE_ID: i-051cbcdc22f7987e7
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependências e validar backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run prisma:generate
+          npm audit --omit=dev
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run test:e2e
+          npm run test:persistence:isolated
+          npm run build
+
+      - name: Autenticar na AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+          allowed-account-ids: '905444006279'
+
+      - name: Login no ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construir e publicar imagem da API
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          target: runtime
+          push: true
+          tags: ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Construir e publicar imagem de migrations
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          target: migrator
+          push: true
+          tags: ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}-migrator
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Implantar na EC2 via SSM (sem SSH)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Nenhum segredo é transferido: /opt/korus/.env já existe na EC2.
+          # Enviamos só os arquivos de deploy versionados, compactados.
+          mkdir -p /tmp/korus-release/postgres/init
+          cp deploy/production/compose.yaml deploy/production/deploy.sh /tmp/korus-release/
+          cp docker/postgres/init/10-korus-roles.sh /tmp/korus-release/postgres/init/
+          tar -czf /tmp/korus-config.tgz -C /tmp/korus-release .
+          payload="$(base64 -w0 /tmp/korus-config.tgz)"
+          script="set -euo pipefail; install -d -m 700 /opt/korus; printf '%s' '$payload' | base64 -d | tar -xz -C /opt/korus; chmod 700 /opt/korus/deploy.sh; /opt/korus/deploy.sh '${GITHUB_SHA}'"
+          jq -n --arg command "$script" '{commands:[$command],executionTimeout:["900"]}' >/tmp/korus-ssm.json
+          command_id="$(aws ssm send-command \
+            --region "$AWS_REGION" \
+            --instance-ids "$EC2_INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "Korus backend production $GITHUB_SHA" \
+            --parameters file:///tmp/korus-ssm.json \
+            --query Command.CommandId --output text)"
+          echo "SSM command ID: $command_id"
+          result=''
+          for i in $(seq 1 90); do
+            result="$(aws ssm get-command-invocation \
+              --region "$AWS_REGION" \
+              --command-id "$command_id" \
+              --instance-id "$EC2_INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || true)"
+            case "$result" in
+              Success) echo 'Deploy aprovado pelo SSM'; exit 0 ;;
+              Failed|Cancelled|TimedOut|Cancelling|DeliveryTimedOut|ExecutionTimedOut)
+                aws ssm get-command-invocation --region "$AWS_REGION" \
+                  --command-id "$command_id" --instance-id "$EC2_INSTANCE_ID" \
+                  --query '{Status:Status,Error:StandardErrorContent}' || true
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "SSM não concluiu em tempo hábil (status: $result)" >&2
+          exit 1

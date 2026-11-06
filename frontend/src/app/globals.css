@@ -66,12 +66,28 @@
   --font-sans: var(--brand-font-sans);
   --radius-card: var(--brand-radius-card);
   --radius-control: var(--brand-radius-control);
+  --shadow-toast: 0 4px 16px color-mix(in srgb, var(--ink) 8%, transparent);
   --shadow-card: 0 1px 2px rgb(24 24 27 / 0.025);
   --shadow-logo: 0 1px 2px rgb(24 24 27 / 0.08);
 }
 
 * {
   box-sizing: border-box;
+}
+
+.toast-symbol,
+.toast-close-symbol {
+  display: block;
+  width: 20px;
+  height: 20px;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.toast-close-symbol {
+  width: 16px;
+  height: 16px;
+  mask-image: url("/assets/toast/close.svg");
 }
 
 html {
@@ -83,6 +99,67 @@ body {
   background: var(--app-bg);
   color: var(--ink);
   font-family: var(--brand-font-sans);
+}
+
+/* Contenção e reserva de espaço são específicas das áreas principais. */
+.korus-scrollbar {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Padrão global do sistema; a landing controla sua própria scrollbar. */
+:where(:not(html:has(.landing), html:has(.landing) *)) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) var(--subtle);
+}
+
+/* WebKit permite ocultar as setas; os demais usam as propriedades padrão. */
+@supports selector(::-webkit-scrollbar) {
+  :where(:not(html:has(.landing), html:has(.landing) *)) {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar-track,
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar-corner {
+    background: var(--subtle);
+  }
+
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar-thumb {
+    border: 3px solid var(--subtle);
+    border-radius: var(--brand-radius-control);
+    background: var(--muted);
+  }
+
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar-thumb:hover {
+    background: var(--ink);
+  }
+}
+
+@media (forced-colors: active) {
+  :where(:not(html:has(.landing), html:has(.landing) *)) {
+    scrollbar-color: auto;
+    scrollbar-width: auto;
+  }
+
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar,
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar-button,
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar-track,
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar-corner,
+  :where(:not(html:has(.landing), html:has(.landing) *))::-webkit-scrollbar-thumb {
+    all: revert;
+  }
 }
 
 button,
@@ -145,6 +222,107 @@ a.sidebar-item.sidebar-item-active:hover {
   color: var(--ink);
   font-size: 0.8125rem;
   font-weight: 600;
+}
+
+/* Mantém os selects e seus contratos nativos. Sem suporte, vale a lista do navegador. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  /* Evita que o layout base do navegador acrescente espaço ou quebre o texto do campo. */
+  select:not([multiple]):not([size]) {
+    position: relative;
+    align-items: center;
+    gap: 0;
+    white-space: nowrap;
+  }
+
+  select:not([multiple]):not([size])::picker-icon {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    content: "";
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='black' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  select:not([multiple]):not([size])::picker(select) {
+    inline-size: anchor-size(self-inline);
+    max-inline-size: calc(100vw - 1rem);
+    max-block-size: min(20rem, calc(100dvh - 1rem));
+    margin-block: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--brand-radius-control);
+    padding: 0.25rem;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--brand-font-sans);
+    font-size: 0.875rem;
+    font-weight: 400;
+    box-shadow: 0 6px 18px rgb(24 24 27 / 0.08);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--muted) var(--subtle);
+    scrollbar-width: thin;
+  }
+
+  @media (forced-colors: active) {
+    select:not([multiple]):not([size])::picker(select) {
+      scrollbar-color: auto;
+      scrollbar-width: auto;
+    }
+  }
+
+  select:not([multiple]):not([size]) option {
+    display: flex;
+    min-block-size: 2.5rem;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: calc(var(--brand-radius-control) - 0.25rem);
+    padding: 0.5rem 0.75rem;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--brand-font-sans);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.45;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  select:not([multiple]):not([size]) option + option {
+    margin-block-start: 0.25rem;
+  }
+
+  select:not([multiple]):not([size]) option:checked {
+    background: var(--primary-soft);
+    font-weight: 600;
+  }
+
+  select:not([multiple]):not([size]) option:not(:disabled):not(:checked):is(:hover, :focus) {
+    background: var(--subtle);
+  }
+
+  select:not([multiple]):not([size]) option:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+
+  select:not([multiple]):not([size]) option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--ink);
+  }
+
+  select:not([multiple]):not([size]) option:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

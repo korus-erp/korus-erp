@@ -93,12 +93,12 @@ export type PrismaVersion = {
 };
 
 /**
- * Prisma Client JS version: 7.10.0
- * Query Engine version: 0edf323efd1d98336f3f0a68684b56f689b900d3
+ * Prisma Client JS version: 7.10.1
+ * Query Engine version: d1b3f377ca835d73fd50954a5e22128b9ebdd6b8
  */
 export const prismaVersion: PrismaVersion = {
-  client: '7.10.0',
-  engine: '0edf323efd1d98336f3f0a68684b56f689b900d3',
+  client: '7.10.1',
+  engine: 'd1b3f377ca835d73fd50954a5e22128b9ebdd6b8',
 };
 
 /**
@@ -427,8 +427,10 @@ type FieldRefInputType<Model, FieldType> = Model extends never
   : FieldRef<Model, FieldType>;
 
 export const ModelName = {
+  ConfiguracaoSmtp: 'ConfiguracaoSmtp',
   Empresa: 'Empresa',
   Filial: 'Filial',
+  ImportacaoProdutos: 'ImportacaoProdutos',
   Categoria: 'Categoria',
   Produto: 'Produto',
   UnidadeFisica: 'UnidadeFisica',
@@ -447,6 +449,7 @@ export const ModelName = {
   ChaveEstoque: 'ChaveEstoque',
   SaldoLocal: 'SaldoLocal',
   MovimentoLocal: 'MovimentoLocal',
+  ReconciliacaoEstoque: 'ReconciliacaoEstoque',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -469,8 +472,10 @@ export type TypeMap<
   };
   meta: {
     modelProps:
+      | 'configuracaoSmtp'
       | 'empresa'
       | 'filial'
+      | 'importacaoProdutos'
       | 'categoria'
       | 'produto'
       | 'unidadeFisica'
@@ -488,10 +493,87 @@ export type TypeMap<
       | 'localEstoque'
       | 'chaveEstoque'
       | 'saldoLocal'
-      | 'movimentoLocal';
+      | 'movimentoLocal'
+      | 'reconciliacaoEstoque';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
+    ConfiguracaoSmtp: {
+      payload: Prisma.$ConfiguracaoSmtpPayload<ExtArgs>;
+      fields: Prisma.ConfiguracaoSmtpFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ConfiguracaoSmtpFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ConfiguracaoSmtpFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        findFirst: {
+          args: Prisma.ConfiguracaoSmtpFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ConfiguracaoSmtpFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        findMany: {
+          args: Prisma.ConfiguracaoSmtpFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>[];
+        };
+        create: {
+          args: Prisma.ConfiguracaoSmtpCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        createMany: {
+          args: Prisma.ConfiguracaoSmtpCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ConfiguracaoSmtpCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>[];
+        };
+        delete: {
+          args: Prisma.ConfiguracaoSmtpDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        update: {
+          args: Prisma.ConfiguracaoSmtpUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ConfiguracaoSmtpDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ConfiguracaoSmtpUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ConfiguracaoSmtpUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>[];
+        };
+        upsert: {
+          args: Prisma.ConfiguracaoSmtpUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConfiguracaoSmtpPayload>;
+        };
+        aggregate: {
+          args: Prisma.ConfiguracaoSmtpAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateConfiguracaoSmtp>;
+        };
+        groupBy: {
+          args: Prisma.ConfiguracaoSmtpGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ConfiguracaoSmtpGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ConfiguracaoSmtpCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ConfiguracaoSmtpCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
     Empresa: {
       payload: Prisma.$EmpresaPayload<ExtArgs>;
       fields: Prisma.EmpresaFieldRefs;
@@ -640,6 +722,82 @@ export type TypeMap<
           args: Prisma.FilialCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.FilialCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    ImportacaoProdutos: {
+      payload: Prisma.$ImportacaoProdutosPayload<ExtArgs>;
+      fields: Prisma.ImportacaoProdutosFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ImportacaoProdutosFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ImportacaoProdutosFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        findFirst: {
+          args: Prisma.ImportacaoProdutosFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ImportacaoProdutosFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        findMany: {
+          args: Prisma.ImportacaoProdutosFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>[];
+        };
+        create: {
+          args: Prisma.ImportacaoProdutosCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        createMany: {
+          args: Prisma.ImportacaoProdutosCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ImportacaoProdutosCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>[];
+        };
+        delete: {
+          args: Prisma.ImportacaoProdutosDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        update: {
+          args: Prisma.ImportacaoProdutosUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ImportacaoProdutosDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ImportacaoProdutosUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ImportacaoProdutosUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>[];
+        };
+        upsert: {
+          args: Prisma.ImportacaoProdutosUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportacaoProdutosPayload>;
+        };
+        aggregate: {
+          args: Prisma.ImportacaoProdutosAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateImportacaoProdutos>;
+        };
+        groupBy: {
+          args: Prisma.ImportacaoProdutosGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ImportacaoProdutosGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ImportacaoProdutosCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ImportacaoProdutosCountAggregateOutputType>
             | number;
         };
       };
@@ -2012,6 +2170,82 @@ export type TypeMap<
         };
       };
     };
+    ReconciliacaoEstoque: {
+      payload: Prisma.$ReconciliacaoEstoquePayload<ExtArgs>;
+      fields: Prisma.ReconciliacaoEstoqueFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ReconciliacaoEstoqueFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ReconciliacaoEstoqueFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload>;
+        };
+        findFirst: {
+          args: Prisma.ReconciliacaoEstoqueFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ReconciliacaoEstoqueFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload>;
+        };
+        findMany: {
+          args: Prisma.ReconciliacaoEstoqueFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload>[];
+        };
+        create: {
+          args: Prisma.ReconciliacaoEstoqueCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload>;
+        };
+        createMany: {
+          args: Prisma.ReconciliacaoEstoqueCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ReconciliacaoEstoqueCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload>[];
+        };
+        delete: {
+          args: Prisma.ReconciliacaoEstoqueDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload>;
+        };
+        update: {
+          args: Prisma.ReconciliacaoEstoqueUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload>;
+        };
+        deleteMany: {
+          args: Prisma.ReconciliacaoEstoqueDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ReconciliacaoEstoqueUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ReconciliacaoEstoqueUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload>[];
+        };
+        upsert: {
+          args: Prisma.ReconciliacaoEstoqueUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReconciliacaoEstoquePayload>;
+        };
+        aggregate: {
+          args: Prisma.ReconciliacaoEstoqueAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateReconciliacaoEstoque>;
+        };
+        groupBy: {
+          args: Prisma.ReconciliacaoEstoqueGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ReconciliacaoEstoqueGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ReconciliacaoEstoqueCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ReconciliacaoEstoqueCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -2051,6 +2285,16 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel =
   (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel];
 
+export const ConfiguracaoSmtpScalarFieldEnum = {
+  id: 'id',
+  dadosCifrados: 'dadosCifrados',
+  versao: 'versao',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type ConfiguracaoSmtpScalarFieldEnum =
+  (typeof ConfiguracaoSmtpScalarFieldEnum)[keyof typeof ConfiguracaoSmtpScalarFieldEnum];
+
 export const EmpresaScalarFieldEnum = {
   razaoSocial: 'razaoSocial',
   nomeFantasia: 'nomeFantasia',
@@ -2078,6 +2322,16 @@ export const FilialScalarFieldEnum = {
 
 export type FilialScalarFieldEnum =
   (typeof FilialScalarFieldEnum)[keyof typeof FilialScalarFieldEnum];
+
+export const ImportacaoProdutosScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  hash: 'hash',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type ImportacaoProdutosScalarFieldEnum =
+  (typeof ImportacaoProdutosScalarFieldEnum)[keyof typeof ImportacaoProdutosScalarFieldEnum];
 
 export const CategoriaScalarFieldEnum = {
   id: 'id',
@@ -2116,6 +2370,10 @@ export type ProdutoScalarFieldEnum =
   (typeof ProdutoScalarFieldEnum)[keyof typeof ProdutoScalarFieldEnum];
 
 export const UnidadeFisicaScalarFieldEnum = {
+  conferida: 'conferida',
+  classificacaoAtual: 'classificacaoAtual',
+  localAtualId: 'localAtualId',
+  versaoEstoque: 'versaoEstoque',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -2259,6 +2517,7 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  unidadesIds: 'unidadesIds',
   localId: 'localId',
   id: 'id',
   empresaId: 'empresaId',
@@ -2286,6 +2545,7 @@ export type MovimentoEstoqueScalarFieldEnum =
   (typeof MovimentoEstoqueScalarFieldEnum)[keyof typeof MovimentoEstoqueScalarFieldEnum];
 
 export const LocalEstoqueScalarFieldEnum = {
+  versao: 'versao',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -2318,6 +2578,7 @@ export type SaldoLocalScalarFieldEnum =
   (typeof SaldoLocalScalarFieldEnum)[keyof typeof SaldoLocalScalarFieldEnum];
 
 export const MovimentoLocalScalarFieldEnum = {
+  unidadesIds: 'unidadesIds',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -2341,6 +2602,21 @@ export const MovimentoLocalScalarFieldEnum = {
 export type MovimentoLocalScalarFieldEnum =
   (typeof MovimentoLocalScalarFieldEnum)[keyof typeof MovimentoLocalScalarFieldEnum];
 
+export const ReconciliacaoEstoqueScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+  resultado: 'resultado',
+} as const;
+
+export type ReconciliacaoEstoqueScalarFieldEnum =
+  (typeof ReconciliacaoEstoqueScalarFieldEnum)[keyof typeof ReconciliacaoEstoqueScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -2355,6 +2631,13 @@ export const NullableJsonNullValueInput = {
 
 export type NullableJsonNullValueInput =
   (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput];
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull,
+} as const;
+
+export type JsonNullValueInput =
+  (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput];
 
 export const QueryMode = {
   default: 'default',
@@ -2400,18 +2683,20 @@ export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
- * Reference to a field of type 'EmpresaStatus'
+ * Reference to a field of type 'Int'
  */
-export type EnumEmpresaStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<
   $PrismaModel,
-  'EmpresaStatus'
+  'Int'
 >;
 
 /**
- * Reference to a field of type 'EmpresaStatus[]'
+ * Reference to a field of type 'Int[]'
  */
-export type ListEnumEmpresaStatusFieldRefInput<$PrismaModel> =
-  FieldRefInputType<$PrismaModel, 'EmpresaStatus[]'>;
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'Int[]'
+>;
 
 /**
  * Reference to a field of type 'DateTime'
@@ -2428,6 +2713,20 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<
   $PrismaModel,
   'DateTime[]'
 >;
+
+/**
+ * Reference to a field of type 'EmpresaStatus'
+ */
+export type EnumEmpresaStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'EmpresaStatus'
+>;
+
+/**
+ * Reference to a field of type 'EmpresaStatus[]'
+ */
+export type ListEnumEmpresaStatusFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'EmpresaStatus[]'>;
 
 /**
  * Reference to a field of type 'Boolean'
@@ -2468,6 +2767,18 @@ export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
+ * Reference to a field of type 'EstoqueClassificacao'
+ */
+export type EnumEstoqueClassificacaoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'EstoqueClassificacao'>;
+
+/**
+ * Reference to a field of type 'EstoqueClassificacao[]'
+ */
+export type ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'EstoqueClassificacao[]'>;
+
+/**
  * Reference to a field of type 'UsuarioPerfil'
  */
 export type EnumUsuarioPerfilFieldRefInput<$PrismaModel> = FieldRefInputType<
@@ -2496,22 +2807,6 @@ export type ListEnumUsuarioEstadoFieldRefInput<$PrismaModel> =
   FieldRefInputType<$PrismaModel, 'UsuarioEstado[]'>;
 
 /**
- * Reference to a field of type 'Int'
- */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<
-  $PrismaModel,
-  'Int'
->;
-
-/**
- * Reference to a field of type 'Int[]'
- */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<
-  $PrismaModel,
-  'Int[]'
->;
-
-/**
  * Reference to a field of type 'AtorAuditoriaTipo'
  */
 export type EnumAtorAuditoriaTipoFieldRefInput<$PrismaModel> =
@@ -2538,18 +2833,6 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<
   $PrismaModel,
   'QueryMode'
 >;
-
-/**
- * Reference to a field of type 'EstoqueClassificacao'
- */
-export type EnumEstoqueClassificacaoFieldRefInput<$PrismaModel> =
-  FieldRefInputType<$PrismaModel, 'EstoqueClassificacao'>;
-
-/**
- * Reference to a field of type 'EstoqueClassificacao[]'
- */
-export type ListEnumEstoqueClassificacaoFieldRefInput<$PrismaModel> =
-  FieldRefInputType<$PrismaModel, 'EstoqueClassificacao[]'>;
 
 /**
  * Reference to a field of type 'MovimentoEstoqueTipo'
@@ -2748,8 +3031,10 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions =
   PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter;
 export type GlobalOmitConfig = {
+  configuracaoSmtp?: Prisma.ConfiguracaoSmtpOmit;
   empresa?: Prisma.EmpresaOmit;
   filial?: Prisma.FilialOmit;
+  importacaoProdutos?: Prisma.ImportacaoProdutosOmit;
   categoria?: Prisma.CategoriaOmit;
   produto?: Prisma.ProdutoOmit;
   unidadeFisica?: Prisma.UnidadeFisicaOmit;
@@ -2768,6 +3053,7 @@ export type GlobalOmitConfig = {
   chaveEstoque?: Prisma.ChaveEstoqueOmit;
   saldoLocal?: Prisma.SaldoLocalOmit;
   movimentoLocal?: Prisma.MovimentoLocalOmit;
+  reconciliacaoEstoque?: Prisma.ReconciliacaoEstoqueOmit;
 };
 
 /* Types for Logging */

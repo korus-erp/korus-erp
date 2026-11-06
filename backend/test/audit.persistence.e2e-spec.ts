@@ -63,7 +63,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -302,7 +302,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
       'SELECT * FROM public.eventos_auditoria',
       "UPDATE public.eventos_auditoria SET resultado = 'ALTERADO'",
       'DELETE FROM public.eventos_auditoria',
-      'TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.eventos_auditoria',
+      'TRUNCATE TABLE public.importacoes_produtos, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.eventos_auditoria',
     ]) {
       await expect(runtimePool.query(sql)).rejects.toThrow(/permission denied/);
     }

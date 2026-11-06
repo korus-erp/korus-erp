@@ -105,3 +105,7 @@ Para aplicar em desenvolvimento após revisão: em `backend/`, executar
 `npm run prisma:migrate:status`, usando as credenciais separadas já configuradas.
 Não executar reset. A execução desta tarefa aplica migrations apenas no banco
 descartável de testes, sem atualizar o banco de desenvolvimento.
+
+## Integração #55
+
+Consultas de unidades acrescentam conferida, classificacaoAtual e localAtualId. Cadastro de identidade continua sem criar saldo/local. Somente a composição autorizada altera posição; identidades e IMEIs permanecem preservados. A reconciliação explícita distingue ausência de localização desconhecida. Consulte [Integração e reconciliação](../estoque/RECONCILIACAO.md).

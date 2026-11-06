@@ -17,6 +17,11 @@ export { Prisma };
 export * as $Enums from './enums.js';
 export * from './enums.js';
 /**
+ * Model ConfiguracaoSmtp
+ *
+ */
+export type ConfiguracaoSmtp = Prisma.ConfiguracaoSmtpModel;
+/**
  * Model Empresa
  *
  */
@@ -26,6 +31,11 @@ export type Empresa = Prisma.EmpresaModel;
  *
  */
 export type Filial = Prisma.FilialModel;
+/**
+ * Model ImportacaoProdutos
+ *
+ */
+export type ImportacaoProdutos = Prisma.ImportacaoProdutosModel;
 /**
  * Model Categoria
  *
@@ -116,3 +126,8 @@ export type SaldoLocal = Prisma.SaldoLocalModel;
  *
  */
 export type MovimentoLocal = Prisma.MovimentoLocalModel;
+/**
+ * Model ReconciliacaoEstoque
+ *
+ */
+export type ReconciliacaoEstoque = Prisma.ReconciliacaoEstoqueModel;

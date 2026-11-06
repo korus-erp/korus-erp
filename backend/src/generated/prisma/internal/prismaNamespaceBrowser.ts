@@ -54,8 +54,10 @@ export const JsonNull = runtime.JsonNull;
 export const AnyNull = runtime.AnyNull;
 
 export const ModelName = {
+  ConfiguracaoSmtp: 'ConfiguracaoSmtp',
   Empresa: 'Empresa',
   Filial: 'Filial',
+  ImportacaoProdutos: 'ImportacaoProdutos',
   Categoria: 'Categoria',
   Produto: 'Produto',
   UnidadeFisica: 'UnidadeFisica',
@@ -74,6 +76,7 @@ export const ModelName = {
   ChaveEstoque: 'ChaveEstoque',
   SaldoLocal: 'SaldoLocal',
   MovimentoLocal: 'MovimentoLocal',
+  ReconciliacaoEstoque: 'ReconciliacaoEstoque',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -91,6 +94,16 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 
 export type TransactionIsolationLevel =
   (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel];
+
+export const ConfiguracaoSmtpScalarFieldEnum = {
+  id: 'id',
+  dadosCifrados: 'dadosCifrados',
+  versao: 'versao',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type ConfiguracaoSmtpScalarFieldEnum =
+  (typeof ConfiguracaoSmtpScalarFieldEnum)[keyof typeof ConfiguracaoSmtpScalarFieldEnum];
 
 export const EmpresaScalarFieldEnum = {
   razaoSocial: 'razaoSocial',
@@ -119,6 +132,16 @@ export const FilialScalarFieldEnum = {
 
 export type FilialScalarFieldEnum =
   (typeof FilialScalarFieldEnum)[keyof typeof FilialScalarFieldEnum];
+
+export const ImportacaoProdutosScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  hash: 'hash',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type ImportacaoProdutosScalarFieldEnum =
+  (typeof ImportacaoProdutosScalarFieldEnum)[keyof typeof ImportacaoProdutosScalarFieldEnum];
 
 export const CategoriaScalarFieldEnum = {
   id: 'id',
@@ -157,6 +180,10 @@ export type ProdutoScalarFieldEnum =
   (typeof ProdutoScalarFieldEnum)[keyof typeof ProdutoScalarFieldEnum];
 
 export const UnidadeFisicaScalarFieldEnum = {
+  conferida: 'conferida',
+  classificacaoAtual: 'classificacaoAtual',
+  localAtualId: 'localAtualId',
+  versaoEstoque: 'versaoEstoque',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -300,6 +327,7 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  unidadesIds: 'unidadesIds',
   localId: 'localId',
   id: 'id',
   empresaId: 'empresaId',
@@ -327,6 +355,7 @@ export type MovimentoEstoqueScalarFieldEnum =
   (typeof MovimentoEstoqueScalarFieldEnum)[keyof typeof MovimentoEstoqueScalarFieldEnum];
 
 export const LocalEstoqueScalarFieldEnum = {
+  versao: 'versao',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -359,6 +388,7 @@ export type SaldoLocalScalarFieldEnum =
   (typeof SaldoLocalScalarFieldEnum)[keyof typeof SaldoLocalScalarFieldEnum];
 
 export const MovimentoLocalScalarFieldEnum = {
+  unidadesIds: 'unidadesIds',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -382,6 +412,21 @@ export const MovimentoLocalScalarFieldEnum = {
 export type MovimentoLocalScalarFieldEnum =
   (typeof MovimentoLocalScalarFieldEnum)[keyof typeof MovimentoLocalScalarFieldEnum];
 
+export const ReconciliacaoEstoqueScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  produtoId: 'produtoId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+  resultado: 'resultado',
+} as const;
+
+export type ReconciliacaoEstoqueScalarFieldEnum =
+  (typeof ReconciliacaoEstoqueScalarFieldEnum)[keyof typeof ReconciliacaoEstoqueScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -396,6 +441,13 @@ export const NullableJsonNullValueInput = {
 
 export type NullableJsonNullValueInput =
   (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput];
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull,
+} as const;
+
+export type JsonNullValueInput =
+  (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput];
 
 export const QueryMode = {
   default: 'default',

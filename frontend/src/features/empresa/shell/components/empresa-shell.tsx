@@ -25,13 +25,15 @@ export function EmpresaShell({
       brand={korusBrand}
       contextLabel="Ambiente da empresa"
       contextControl={<FilialContextControl identity={identity} />}
-      headerTitle={`Empresa: ${contexto.empresaId}`}
+      headerTitle={contexto.empresaNomeFantasia ?? "Nome fantasia indisponível"}
       navigationLabel="Navegação da empresa"
       navigationItems={empresaNavigationItems}
       profileAction={<LogoutButton />}
       profileInitials={iniciaisDoPerfil(contexto.perfil)}
       profileLabel={rotuloDoPerfil(contexto.perfil)}
-      preservedNavigationSearchParams={identity.perfil === "ADMINISTRADOR" ? ["filialId"] : []}
+      preservedNavigationSearchParams={
+        identity.perfil === "ADMINISTRADOR" ? ["filialId"] : []
+      }
     >
       {children}
     </ApplicationShell>

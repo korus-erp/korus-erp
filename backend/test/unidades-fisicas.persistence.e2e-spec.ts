@@ -60,7 +60,7 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -438,10 +438,43 @@ describe('unidades físicas e IMEI HTTP/PostgreSQL', () => {
           })
         ).statusCode,
       ).toBe(404);
-    await database.produto.update({
-      where: { id: pa.id },
-      data: { excluidoEm: new Date() },
+    const reconciliacaoUrl = `/empresas/${a.empresa.id}/filiais/${pa.filialId}/estoque/reconciliacao/${pa.id}`;
+    const diagnostico = (
+      await app.inject({
+        method: 'GET',
+        url: reconciliacaoUrl,
+        headers: admin.headers,
+      })
+    ).json();
+    const conferencia = await app.inject({
+      method: 'POST',
+      url: reconciliacaoUrl,
+      headers: admin.headers,
+      payload: {
+        base: diagnostico.base,
+        chaveIdempotencia: randomUUID(),
+        justificativa: 'Conferência sem estoque atual',
+        locais: diagnostico.locais
+          .filter((l: { ativo: boolean }) => l.ativo)
+          .map((l: { id: string }) => ({
+            localId: l.id,
+            contagem: 0,
+            unidadesIds: [],
+            novas: [],
+          })),
+        naoEncontradas: diagnostico.unidades.map((u: { id: string }) => u.id),
+      },
     });
+    expect(conferencia.statusCode).toBe(201);
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: `/empresas/${a.empresa.id}/filiais/${pa.filialId}/produtos/${pa.id}`,
+          headers: admin.headers,
+        })
+      ).statusCode,
+    ).toBe(200);
     expect(
       (
         await app.inject({

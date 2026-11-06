@@ -84,8 +84,12 @@ inválido são rejeitados antes de abrir a transação. Administrador, Empresa,
 primeira Filial e auditoria são confirmados ou revertidos juntos. Isso amplia o
 contrato de criação da Issue #34: seus consumidores devem enviar nome e e-mail
 do primeiro administrador. A resposta oferece o ID necessário para
-solicitar o convite em uma segunda operação explícita. Cadastro nunca envia
-e-mail nem habilita login. Nenhum campo de senha, perfil, estado, ator ou vínculo
+solicitar o convite em uma segunda operação explícita. O formulário de cadastro
+da Empresa oferece a opção **Solicitar envio do convite após cadastrar**: somente
+quando selecionada e confirmada, o frontend solicita o convite após o cadastro.
+Falha nessa solicitação informa cadastro concluído e oferece consulta ao convite,
+sem repetir a criação. Cadastro por si só não envia e-mail nem habilita login.
+Nenhum campo de senha, perfil, estado, ator ou vínculo
 arbitrário é aceito nos cadastros de administrador. Nome é aparado e limitado
 a 200 caracteres; e-mail é aparado, limitado a 254 e preserva a caixa, seguindo
 a convenção das identidades existentes e sua restrição global de unicidade.
@@ -108,6 +112,14 @@ falha de consulta mantém os campos ocultos e oferece nova tentativa. A ativaç�
 revalida tudo atomicamente, pois o convite pode expirar ou ser consumido após a consulta.
 
 ## Persistência, estados e recuperação
+
+Atualização solicitada pelo responsável em 25/10/2026 (#61): toda solicitação
+confirmada aciona o envio automaticamente na API, sem comando no terminal.
+O processador também inicia com a API e verifica pendências a cada cinco segundos,
+em lotes de até 100, respeitando leases e prazos já mantidos pelo banco.
+Não sobrepõe lotes na mesma instância; coordenação entre instâncias continua no banco.
+202 `SOLICITADO` permanece distinto de aceite SMTP. O processador consulta a
+configuração global antes de cada mensagem; ver [Configuração SMTP](../email/CONFIGURACAO-SMTP.md).
 
 `convites_administrador` combina convite e intenção durável de envio, uma por
 administrador. Estados: `SOLICITADO` → `PROCESSANDO` → `ENVIADO` → `CONSUMIDO`.
@@ -163,13 +175,12 @@ API ou no processador. Ver [segurança de funções PostgreSQL 18](https://www.p
    `CONVITE_ACTIVATION_URL` com a URL da página `/ativar`; não há URL padrão
    no processador. Desenvolvimento aceita HTTP somente em loopback;
    produção exige HTTPS. Não incluir query, fragmento ou credenciais nessa URL.
-4. Configurar `AUTH_TRUSTED_ORIGINS`, iniciar a API e criar o onboarding com
-   `administrador`. Solicitar o convite usando o ID retornado.
-5. Em `backend/`, executar `npm run convites:enviar`. O comando usa
-   `DATABASE_URL` de runtime e processa até 100 intenções elegíveis por execução.
-   Reexecutar para drenar a fila ou recuperar falhas após o prazo correspondente.
-   Não depende de um agendador não aprovado, não inicia no bootstrap HTTP e não
-   aceita argumentos com segredos. Saída contém somente contagens e erro genérico.
+4. Configurar `AUTH_TRUSTED_ORIGINS` e a chave `SMTP_ENCRYPTION_KEY`, iniciar a API
+   e revisar/salvar a configuração em **E-mail**. Criar a Empresa com seu primeiro
+   administrador, marcando a opção de solicitar convite, ou solicitar pelo ID retornado.
+5. A API processa o envio automaticamente e retoma falhas após os prazos definidos.
+   `npm run convites:enviar` permanece apenas como diagnóstico opcional, com a mesma
+   fonte de configuração, sem argumentos secretos. Não é uma etapa do fluxo normal.
 6. Iniciar o frontend e abrir o link completo do e-mail. Definir e confirmar uma
    senha de 8–36 caracteres com letras e números na página `/ativar`; depois entrar em `/login`.
    `KORUS_PUBLIC_BACKEND_URL` define a origem pública da API para a chamada direta

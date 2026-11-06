@@ -1,0 +1,48 @@
+name: Korus Backend - CI
+
+on:
+  pull_request:
+    branches:
+      - developer
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: korus-backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validar backend e imagens Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependências e validar backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run prisma:generate
+          npm audit --omit=dev
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run test:e2e
+          npm run test:persistence:isolated
+          npm run build
+
+      - name: Construir imagens Docker (runtime e migrator)
+        run: |
+          docker build --target runtime -t korus-backend:ci -f backend/Dockerfile backend
+          docker build --target migrator -t korus-migrator:ci -f backend/Dockerfile backend

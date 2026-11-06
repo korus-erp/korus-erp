@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
@@ -16,8 +19,9 @@ const UNAVAILABLE_MESSAGE =
   "A recuperação de senha ainda não está disponível. Nenhuma solicitação foi enviada.";
 
 export function PasswordRecoveryForm() {
+  const notify = useToast();
   const [errors, setErrors] = useState<RecoveryFieldErrors>({});
-  const [submissionError, setSubmissionError] = useState<string>();
+  const [submissionError, setSubmissionError] = useFeedbackState<string | undefined>(undefined, "warning");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,6 +30,7 @@ export function PasswordRecoveryForm() {
       new FormData(event.currentTarget).get("email"),
     );
     if (!validation.valid) {
+      notify({ type: "warning", title: "Revise os dados", message: "Confira o e-mail informado." });
       setErrors(validation.errors);
       setSubmissionError(undefined);
       return;

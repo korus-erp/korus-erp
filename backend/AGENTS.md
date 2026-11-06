@@ -1,4 +1,4 @@
-# Backend Korus — organização mínima do monólito
+# Backend Korus — organização do monólito
 
 Siga o `../AGENTS.md`, o protocolo `../.github/AIP.md` e os Documentos
 [01](../docs/requisitos/01-visao-e-escopo.md),
@@ -23,7 +23,7 @@ comerciais para completar esta estrutura.
   e não fornece consultas, alterações ou exclusões de eventos.
 - `common/errors`: categorias da aplicação e adaptação HTTP segura.
 
-Dependências Nest permitidas nesta fundação:
+Dependências Nest da fundação inicial (registro histórico, não lista exaustiva dos módulos atuais):
 
 ```text
 App → Empresas → Database
@@ -32,6 +32,10 @@ App → Authorization → Auth → Database
                     → Database
 App → Database
 ```
+
+`src/app.module.ts` também registra módulos posteriores de administradores,
+dashboard, categorias, produtos, estoque, locais e unidades físicas. Consulte
+contratos, injeções e testes de cada módulo antes de alterá-lo.
 
 Contratos de auditoria e erros podem ser consumidos pelos módulos de negócio.
 Aplicação/domínio nunca importam implementações de persistência de outro módulo.

@@ -1,14 +1,63 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.2
+**Versão:** 1.3 — adendo CSV da Issue #59
+**Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026; preserva os demais requisitos e pendências.
 **Data:** 18/09/2026  
 **Adendo de decisão:** complementação da DC-01 e resolução da P-08 aprovadas pela equipe em 23/10/2026
 **Revisão 1.2:** locais físicos de estoque — LF-01, aprovado pela equipe em 23/10/2026; reconciliação — RC-01, confirmada por Pedro na mesma data; preserva a versão 1.1 e seus IDs como base histórica.
 **Equipe:** LTD.2026.2-031  
-**Status:** aprovado pela equipe em 18/09/2026; adendo DC-01 aprovado em 23/10/2026; demais pendências explícitas sob acompanhamento.
-**Aprovação da revisão:** decisões LF-01 aceitas pela equipe, conforme confirmação explícita de Pedro no levantamento da issue #62; procedimento RC-01 confirmado por Pedro para a #55.
+**Status:** aprovado pela equipe em 18/09/2026; adendo DC-01 aprovado em 23/10/2026; consolidação funcional da S04-01 (OS) aprovada por Matheus em 04/11/2026 com readequação do rito de aceite em 05/11/2026; demais pendências explícitas sob acompanhamento.
+**Aprovação da revisão:** decisões LF-01 aceitas pela equipe, conforme confirmação explícita de Pedro no levantamento da issue #62; procedimento RC-01 confirmado por Pedro para a #55; especificação funcional S04-01 aprovada por Matheus Pereira da Silva em 04/11/2026, dispensada nova aprovação de Moretto e Hayashida conforme orientação de 05/11/2026.
 
 > **Nota de fidelidade:** os textos individuais dos Domínios 01–09 foram redigidos a partir das decisões consolidadas na conversa, não transcritos literalmente de um catálogo anterior. Os Domínios 10–11 e o adendo transversal seguem as decisões finais. Esta redação não cria novas decisões de negócio. Onde há convenção não decidida, a pendência está explicitada no final.
+
+## Adendo CSV-01 — importação em lote (#59)
+
+Decisões confirmadas por Pedro na solicitação de implementação em 25/10/2026.
+Complementam o Domínio 06; não alteram a matriz de permissões nem o estoque.
+
+- **CSV-01-R01 — Experiência:** a tela de produtos oferece **Cadastrar em lote**,
+  com modal de duas abas: **Modelo definido**, com download do CSV padronizado,
+  e **Modelo livre**, com equivalência entre cabeçalhos e campos do cadastro.
+- **CSV-01-R02 — Arquivo:** UTF-8 com BOM opcional, delimitador vírgula ou ponto
+  e vírgula, até 500 registros de dados e 1.000.000 bytes. Aspas escapadas e campos
+  multilinha são aceitos. Arquivo vazio, cabeçalhos vazios/repetidos, quantidade
+  divergente de colunas e formato inválido rejeitam o arquivo com motivo.
+- **CSV-01-R03 — Identificação:** coluna `id` opcional: preenchida atualiza o
+  produto não excluído da filial autorizada; vazia cria. IDs repetidos, inválidos
+  ou indisponíveis rejeitam. Nome e código de barras não são chaves de atualização;
+  linhas sem ID são cadastros independentes. A exportação do catálogo da filial
+  fornece os IDs ao cliente. Filtros da listagem não limitam essa exportação.
+- **CSV-01-R04 — Campos:** modelo contém os campos atuais do cadastro, categoria
+  por nome e ID. No livre, colunas não associadas são ignoradas e cada coluna só
+  pode ser associada uma vez. Novos produtos exigem nome, categoria, venda e
+  controle de estoque. Preços aceitam ponto/vírgula decimal sem milhar, com os
+  limites vigentes. O controle de estoque continua imutável na atualização.
+  Célula vazia ou coluna ausente preserva informações existentes.
+- **CSV-01-R05 — Categorias:** nome completo com trim, sem distinção de caixa.
+  Ambiguidade rejeita. Categoria inexistente é criada pelo administrador;
+  operacional pode importar somente com categorias existentes.
+- **CSV-01-R06 — Confirmação:** prévia apresenta ação e campos preenchidos por
+  linha, além das categorias a criar. Confirmação explícita revalida o estado.
+  Alteração concorrente desde a prévia exige nova prévia. Qualquer erro rejeita
+  integralmente o arquivo, com linha e motivo, sem gravar produtos ou categorias.
+- **CSV-01-R07 — Repetição:** o mesmo arquivo/mapeamento já concluído é reconhecido
+  por empresa/filial e não duplica cadastros, inclusive sob concorrência. Correção
+  do arquivo gera outra importação e exige nova prévia.
+- **CSV-01-R08 — Limites de escopo:** não importa unidades físicas, IMEIs, saldos
+  ou movimentações. Cadastro não implica entrada de estoque. Mantém autorização,
+  RLS, auditoria e tratamento neutro de identificadores alheios.
+- **CSV-01-CA01:** administrador importa criação e atualização juntas, com novas
+  categorias e células vazias preservadas, após revisar os valores.
+- **CSV-01-CA02:** erro de uma linha, categoria ambígua ou ID alheio rejeita o
+  conjunto; falha de auditoria reverte produtos, categorias e recibo.
+- **CSV-01-CA03:** reenvios concorrentes não duplicam registros; operacional usa
+  categorias existentes; bloqueios de empresa/filial/perfil são revalidados.
+- **CSV-01-CA04:** CSV malicioso não executa HTML/fórmulas em prévia ou exportação.
+
+Contrato: [CSV de produtos](../../backend/src/produtos/CONTRATOS.md). Este adendo
+registra a autorização desta tarefa, sem declarar nova aprovação geral pela
+equipe ou encerrar pendências de outros módulos.
 
 ## 1. Objetivo, alcance e precedência
 
@@ -97,6 +146,10 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 
 - **RF-019** — Autenticar por e-mail e senha.
 - **RF-020** — Convidar primeiro administrador por e-mail.
+  - Esclarecimento do responsável em 25/10/2026 (#61): no cadastro integrado da Empresa,
+    permitir opção explícita de solicitar convite ao primeiro administrador. Toda solicitação
+    aciona envio automaticamente pela aplicação, sem comando no terminal. Cadastro sem
+    a opção não solicita convite; envio só é confirmado após aceite SMTP.
 - **RF-021** — Ativar conta por convite e definição de senha.
 - **RF-022** — Permitir login após ativação.
 - **RF-023** — Impor uma sessão simultânea por usuário.
@@ -168,6 +221,22 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **RF-039** — Contabilizar empresas bloqueadas.
 - **RF-040** — Contabilizar usuários habilitados.
 - **RF-041** — Contabilizar convites pendentes.
+
+Complemento de escopo do responsável em 25/10/2026 (#61): disponibilizar configuração
+SMTP global no Super Admin com os seis parâmetros de conexão/remetente existentes.
+Todos os Super Admins autorizados podem cadastrar e alterar os valores em execução;
+outros perfis não têm acesso. Os seis valores persistidos são criptografados,
+a senha não é retornada pela API e alterações são auditadas sem segredos.
+Esta extensão não implementa recuperação de senha ou múltiplos perfis SMTP.
+
+Decisão do responsável na correção da revisão da Issue #61, em 27/10/2026:
+permitir envio de e-mail de teste com a configuração já salva para um único
+destinatário informado, mediante confirmação explícita do Super Admin. Aplicar
+limites persistidos e compartilhados entre instâncias: uma tentativa por minuto
+por Super Admin e dez por hora no total, incluindo tentativas com falha. Auditar
+solicitação e resultado sem destinatário, conteúdo, credenciais ou resposta do
+provedor. Confirmar aceite SMTP somente após sua confirmação e registro do
+resultado; aceite não comprova entrega na caixa do destinatário.
 - **RF-042** — Exibir contagem agregada de filiais ativas.
 - **RF-043** — Cadastrar empresa com primeira filial.
 - **RF-044** — Convidar primeiro administrador.
@@ -821,6 +890,63 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 - **CA-85** — Sinal e saldo em caixas diferentes contam uma vez.
 - **CA-86** — Link expira e exige confirmação da versão.
 
+#### Consolidação normativa S04-01 — Ordem de Serviço (04–05/11/2026)
+
+Esta seção consolida o fluxo funcional da Ordem de Serviço a partir de `S04-01-OS-v0.2.md`, preservando integralmente RF-144–165, RN-176–204, RNF-098–113 e CA-75–86.
+
+**Registro histórico de aceite e readequação processual:**
+- Em **04/11/2026**, Matheus Pereira da Silva, responsável pela definição funcional do módulo, declarou expressamente *"Aprovo esse documento"* para a especificação `S04-01-OS-v0.2.md`.
+- Em **05/11/2026**, Matheus orientou formalmente que sua aprovação constitui a decisão funcional necessária para a especificação da S04-01 e que Moretto e Hayashida não precisam aprovar novamente a especificação, substituindo a exigência anterior de nova rodada de aprovação coletiva na S04-01.
+- A revisão técnica pelos demais desenvolvedores poderá ocorrer diretamente nas futuras issues de implementação, sem configurar condição adicional de aprovação desta especificação. Não se atribui aprovação da especificação aos demais integrantes, e o aceite funcional não comprova código, migrações ou testes executados.
+
+##### 1. Decomposição de estados e ciclo obrigatório aprovados (OS-D01)
+
+O ciclo da OS é representado em três eixos articulados por invariantes, evitando misturar andamento técnico, decisão comercial e posse física em um único campo:
+
+- **Ciclo operacional da OS (`situacao_os`):** `RECEBIDA`, `EM_DIAGNOSTICO`, `AGUARDANDO_DECISAO`, `AUTORIZADA`, `EM_EXECUCAO`, `EM_TERCEIRO`, `PRONTA_PARA_RETIRADA`, `RECUSADA_AGUARDANDO_RETIRADA` e `ENCERRADA`. Como `ENCERRADA` representa o término administrativo do atendimento e não comprova reparo por si só, a OS preserva o **motivo de encerramento** em dimensão própria (distinguindo, no mínimo, encerramento com reparo realizado de encerramento após orçamento recusado).
+- **Decisão da proposta versionada (`situacao_proposta` por versão `vN`):** `RASCUNHO`, `AGUARDANDO_DECISAO`, `AUTORIZADA`, `RECUSADA` e `SUBSTITUIDA`.
+- **Custódia física do equipamento:** eventos cronológicos verificáveis de recebimento na filial, envio a prestador terceiro, retorno do terceiro à filial e entrega ao cliente na retirada.
+
+| Origem | Evento | Destino | Ator autorizado | Pré-condições e efeitos obrigatórios |
+|---|---|---|---|---|
+| — | Receber equipamento e abrir OS | `RECEBIDA` | Administrador / operacional da filial ativa | Filial ativa; CPF, nome e telefone do cliente; aparelho, identificador disponível, defeito relatado e checklist inicial (com observações/fotos opcionais); abre custódia na filial, emite comprovante único evolutivo não fiscal e audita. |
+| `RECEBIDA` | Iniciar avaliação técnica | `EM_DIAGNOSTICO` | Administrador / responsável autorizado na filial ativa | Equipamento sob custódia da filial; registra início da avaliação. Vedado executar reparo ou consumir peça antes da autorização. |
+| `RECEBIDA` ou `EM_DIAGNOSTICO` | Publicar proposta versionada `vN` (ou termo versionado de preço fechado) | `AGUARDANDO_DECISAO` | Administrador / responsável autorizado na filial ativa | Registra versão imutável `vN` (`AGUARDANDO_DECISAO`) com diagnóstico, serviços, peças previstas, valores, eventual taxa de diagnóstico previamente autorizada e condições; disponibiliza para decisão e audita. |
+| `AGUARDANDO_DECISAO` | Autorizar explicitamente a versão vigente `vN` | `AUTORIZADA` | Cliente (via link válido) ou registro presencial por usuário da filial ativa | Versão `vN` vigente (não `SUBSTITUIDA`), escolha explícita vinculada a `vN` e link dentro da validade/não consumido quando remoto; marca `vN` como `AUTORIZADA` e audita. |
+| `AGUARDANDO_DECISAO` | Recusar explicitamente a versão vigente `vN` | `RECUSADA_AGUARDANDO_RETIRADA` | Cliente (via link válido) ou registro presencial por usuário da filial ativa | Marca `vN` como `RECUSADA`; bloqueia qualquer reparo ou baixa de peça, mantém custódia na filial para devolução, preserva eventual cobrança de diagnóstico apenas se previamente autorizada e audita. |
+| `AUTORIZADA` | Iniciar execução interna | `EM_EXECUCAO` | Técnico operacional atribuído / Administrador | Proposta `vN` vigente e `AUTORIZADA`; equipamento sob custódia na filial; registra início da execução técnica e audita. |
+| `AUTORIZADA` ou `EM_EXECUCAO` | Enviar equipamento a prestador externo | `EM_TERCEIRO` | Técnico atribuído / Administrador (ou responsável autorizado na filial) | Autorização vigente cobre o serviço; identifica prestador externo, registra evento de transferência física de custódia para o terceiro e audita. |
+| `EM_TERCEIRO` | Receber equipamento do prestador externo | `EM_EXECUCAO` | Técnico atribuído / Administrador (ou responsável autorizado na filial) | Registra evento de retorno físico à custódia da filial e conferência; nenhum serviço ou custo material adicional pode ser aplicado sem nova versão autorizada. |
+| `EM_EXECUCAO` | Concluir serviço técnico | `PRONTA_PARA_RETIRADA` | Técnico operacional atribuído / Administrador | Registra resultado técnico, condição final, peças efetivamente utilizadas (já baixadas) e garantia individual da OS; equipamento permanece sob custódia da filial aguardando retirada. |
+| `RECUSADA_AGUARDANDO_RETIRADA` | Entregar equipamento sem reparo ao cliente | `ENCERRADA` | Administrador / operacional da filial ativa | Registra data/hora, responsável pela entrega e identificação do recebedor; encerra custódia, atualiza recibo evolutivo com motivo de recusa (sem garantia de reparo) e audita. |
+| `PRONTA_PARA_RETIRADA` | Entregar equipamento reparado ao cliente | `ENCERRADA` | Administrador / operacional da filial ativa | Registra data/hora, responsável pela entrega e identificação do recebedor; encerra custódia, emite recibo evolutivo e documento de garantia individual e audita. |
+| `AGUARDANDO_DECISAO`, `AUTORIZADA` ou `EM_EXECUCAO` | Alterar materialmente a proposta | `AGUARDANDO_DECISAO` | Administrador / responsável autorizado na filial ativa | Cria nova versão imutável `vN+1`, marca `vN` como `SUBSTITUIDA`, invalida links anteriores e impede iniciar ou prosseguir execução técnica das etapas afetadas até autorização explícita de `vN+1`. |
+
+##### 2. Decisões funcionais consolidadas (OS-D02 a OS-D10)
+
+- **OS-D02 — Atores e atribuição de execução:** Super Admin não consulta nem opera OS (`RN-204`, `RNF-098`). O Administrador atua na filial ativa selecionada (contexto `Todas as filiais` é exclusivamente de leitura). Somente o Administrador atribui o técnico operacional (`RF-152`, `RN-194`), e apenas o técnico atribuído e o Administrador podem iniciar, atualizar ou concluir a execução técnica e requisitar baixa de peças (`RF-153`, `RN-195`, `RNF-099`). A abertura da OS (`RECEBIDA`), o checklist inicial, o registro de decisão presencial e a entrega final na retirada (`ENCERRADA`) são executáveis pelo Administrador ou por usuário operacional vinculado à filial ativa.
+- **OS-D03 — Versionamento imutável e mudança material:** versões publicadas da proposta são imutáveis (`RNF-100`, `RNF-113`). Qualquer alteração de preço, inclusão ou troca de serviço que altere escopo/resultado, troca de peça com impacto de custo ou condição aprovada, inclusão/alteração de terceirização ou mudança desfavorável nas condições de garantia caracteriza **mudança material**, exigindo publicação de nova versão (`vN+1`), transição de `vN` para `SUBSTITUIDA` e nova autorização explícita do cliente (`RN-189`). O sistema jamais executa ação técnica nova amparada apenas em versão `SUBSTITUIDA` (`RNF-101`).
+- **OS-D04 — Mecânica de link individual, invalidação, reemissão e concorrência:** o link público é limitado ao escopo da OS e da versão exata, sem login no Korus e sem código adicional no MVP (`RN-191`–`RN-193`, `RNF-112`). A simples abertura (`GET`) não decide (`RN-187`). A confirmação explícita consome o link uma única vez para a versão exata (`RN-188`, `RNF-102`). O link é invalidado imediatamente quando uma decisão é registrada, quando a versão é substituída (`SUBSTITUIDA`), quando a OS é encerrada, quando seu prazo expira ou por revogação explícita. Caso o link expire enquanto a versão continuar `AGUARDANDO_DECISAO`, a OS permanece aguardando decisão e permite emitir novo link para a mesma versão vigente. Decisões simultâneas conflitantes ou tentativas de reuso de link consumido são rejeitadas.
+- **OS-D05 — Registro de decisão presencial e de retirada:** na decisão presencial, o sistema exige registrar o usuário autenticado da filial que coletou a manifestação, a versão exata `vN`, data/hora, tipo de decisão (`AUTORIZADA` ou `RECUSADA`) e referência/observação auditável da confirmação explícita do cliente. Na retirada (`ENCERRADA`), exige registrar data/hora, usuário responsável pela entrega, identificação de quem recebeu o aparelho, encerramento da custódia e emissão do recibo evolutivo (acompanhado do documento de garantia quando houver reparo concluído).
+- **OS-D06 — Preço previamente acordado e diagnóstico cobrável:** diagnóstico e orçamento precedem a execução (`RN-181`). Quando houver preço previamente acordado (`RF-151`, `RN-182`), dispensa-se orçamento discriminado formal, registrando-se proposta/termo versionado de preço fechado que continua exigindo confirmação explícita da versão pelo cliente antes da execução (`RN-183`). Eventual taxa de diagnóstico só pode ser exigida na recusa se tiver sido expressamente autorizada pelo cliente antes da avaliação (`RF-160`, `RN-204`).
+- **OS-D07 — Custódia física e terceirização:** o equipamento do cliente é bem sob custódia da OS e nunca integra o cadastro ou o saldo de produtos/estoque da loja, nem mesmo como estoque de terceiros (`RN-179`, `RNF-104`). A terceirização exige autorização vigente da proposta, identificação do prestador externo e registros cronológicos separados de saída física (`EM_TERCEIRO`) e retorno físico (`EM_EXECUCAO`), com responsável, conferência e auditoria (`RF-155`, `RN-196`).
+- **OS-D08 — Garantia individual:** a garantia é definida individualmente em cada OS concluída com reparo (`RF-158`, `RN-204`), sem presumir prazo único global fixo no sistema, ficando vinculada ao histórico e ao documento obrigatório de garantia entregue na retirada (`CA-81`, `CA-83`). OS encerrada por recusa não gera garantia de reparo.
+- **OS-D09 — Fronteira com estoque e consumo de peças:** peças utilizadas em reparo são produtos próprios previamente cadastrados e recebidos no estoque da filial (`RN-197`). A baixa ocorre exclusivamente no uso real durante `EM_EXECUCAO` sob autorização vigente (`RN-198`), efetuando uma única saída atômica e idempotente no módulo de estoque (informando OS, versão autorizada, produto/unidade, local físico elegível da filial, quantidade, ator e referência idempotente do uso), vedado saldo negativo ou duplicidade (`RN-199`, `RNF-105`, `CA-79`). Falha no estoque ou na auditoria reverte integralmente a operação.
+- **OS-D10 — Fronteira com caixa, sinal e saldo:** sinal e saldo vinculam-se à OS, e cada pagamento efetivo seleciona um caixa aberto da filial, admitindo caixas distintos para sinal e saldo e contabilizando uma única vez no caixa escolhido (`RF-157`, `RF-163`, `RF-164`, `RN-200`–`RN-203`, `RNF-109`–`RNF-111`, `CA-80`, `CA-85`). Enquanto o módulo de caixa não estiver implementado e integrado, o módulo de OS registra apenas a referência/condição financeira da proposta, sem simular pagamento quitado, sem criar movimentação financeira fictícia e sem bloquear a retirada por ausência do módulo de caixa.
+- **Contratos semânticos e casos de falha obrigatórios:** os nove comandos lógicos (`Registrar recebimento/OS`, `Registrar diagnóstico e proposta vN`, `Emitir link de decisão`, `Decidir proposta presencialmente`, `Decidir pelo link`, `Iniciar/atualizar execução`, `Registrar terceirização`, `Consumir peça` e `Registrar retirada`) e os casos de falha da seção 7 de `S04-01-OS-v0.2.md` integram os requisitos de verificação das issues de implementação da OS.
+
+##### 3. Parâmetros pontuais ainda abertos em P-05 (dependem de definição direta de Matheus, sem nova aprovação coletiva)
+
+A especificação `S04-01-OS-v0.2.md` aprovada por Matheus deixou expressamente em aberto os cinco parâmetros objetivos abaixo, que não devem ser fixados por inferência silenciosa antes de codificar os trechos correspondentes:
+
+| Item | Recorte objetivo ainda indefinido na S04-01 | Comportamento de implementação afetado |
+|---|---|---|
+| **1. Prazo do link e validade da proposta (`OS-D04`)** | A minuta sugere **48 horas** de validade para o link, mas ressalva expressamente que *"48 horas não está aprovado"*; também deixa em aberto se a proposta possui expiração temporal própria (`EXPIRADA`) independente do link. | Cálculo de `expiresAt` na emissão do link e existência ou não de transição temporal automática na versão da proposta. |
+| **2. Escopo de operacional não atribuído antes/fora da bancada (`OS-D02`/`OS-D06`)** | Confirmar se iniciar diagnóstico (`EM_DIAGNOSTICO`), publicar proposta (`AGUARDANDO_DECISAO`) e registrar envio/retorno físico de terceiro (`EM_TERCEIRO`) são permitidos a qualquer operacional da filial ativa ou restritos ao técnico atribuído/Administrador; e se `EM_DIAGNOSTICO` admite desmontagem prévia. | Regra de autorização por papel/atribuição nos comandos de diagnóstico, proposta e despacho logístico a terceiro. |
+| **3. Estorno/reserva de peça e pausa de execução (`OS-D03`/`OS-D09`)** | Definir se o MVP exige comando de devolução/estorno ao estoque para peça já baixada quando `EM_EXECUCAO` é interrompida por mudança material ou apontamento incorreto, e se haverá reserva opcional de peça antes da baixa real. | Necessidade de operação compensatória de entrada/estorno na fronteira OS–estoque. |
+| **4. Marco inicial da garantia e fluxos de exceção (`OS-D01`/`OS-D08`)** | Definir se a contagem do prazo de garantia inicia em `PRONTA_PARA_RETIRADA` ou na entrega efetiva (`ENCERRADA`), e se o MVP terá estado de cancelamento administrativo/reabertura ou tratará retorno em garantia como nova OS referenciada. | Cálculo da vigência no documento de garantia e presença ou ausência de transição de cancelamento/reabertura no enum `situacao_os`. |
+| **5. Evidência presencial no MVP e retirada com caixa futuro (`OS-D05`/`OS-D10`)** | Confirmar se o registro autenticado pelo atendente (com identificação do cliente/recebedor e emissão do comprovante) basta no MVP sem upload obrigatório de termo assinado, e se, após integrar o módulo de caixa, a retirada exigirá quitação integral do saldo. | Obrigatoriedade ou opcionalidade de anexo nas transições presenciais e pré-condição financeira futura na integração com caixa. |
+
 ### Domínio 10 — Auditoria e histórico
 
 #### Requisitos funcionais
@@ -1091,7 +1217,7 @@ A sequência é dependência técnica, não cronograma aprovado.
 | P-02 | Definir fórmula proporcional, arredondamento e vencimento em meses curtos | Antes do cálculo SaaS |
 | P-03 | Definir correspondência de produtos independentes e deduplicação em transferências | Antes de transferências |
 | P-04 | Formalizar máquina de estados de reservas, expiração, conclusão e devolução | Antes de vendas |
-| P-05 | Formalizar estados OS, versões de autorização, peças e custódia | Antes de OS |
+| P-05 | Formalizar estados OS, versões de autorização, peças e custódia: núcleo funcional consolidado por aprovação de Matheus em 04/11/2026 e readequação de aceite em 05/11/2026 (dispensada nova aprovação de Moretto e Hayashida; revisão técnica nas issues de implementação); parcialmente aberta apenas nos 5 parâmetros objetivos da seção 3 da S04-01 no Domínio 09 (TTL do link, escopo de operacional não atribuído em diagnóstico/proposta/terceiro, estorno de peça em execução pausada, marco inicial da garantia/exceções de estado e formalidade presencial/retirada com caixa futuro) | Confirmação direta de Matheus antes de implementar as transições afetadas de OS |
 | P-06 | Definir política de senha, validade de convite/reset, rate limit e sessões | Antes de autenticação em produção |
 | P-07 | Formalizar matriz de campos cadastrais editáveis por perfil | Resolvida em 04/10/2026; aplicar antes das APIs cadastrais |
 | P-08 | Escopo de unicidade IMEI e identidade de unidade física | Resolvida em 23/10/2026 pela complementação da DC-01; aplicar antes do estoque de aparelhos |
@@ -1107,6 +1233,8 @@ A sequência é dependência técnica, não cronograma aprovado.
 
 **Revisão 1.2 — LF-01 e RC-01:** incorpora as decisões sobre locais físicos aceitas pela equipe em 23/10/2026, conforme confirmação de Pedro e comentário na #62, e o procedimento de reconciliação da #55 confirmado por Pedro nesta revisão. Mantém os IDs e as aprovações anteriores; adiciona LF-01-R01–R12, LF-01-CA01–CA10, RC-01-R01–R07 e RC-01-CA01–CA06. P-11 fica resolvida documentalmente no alcance de RC-01; execução e validação pertencem à #55. Aprovação documental não comprova implementação, migração ou testes executados.
 
-**Alcance:** aprovação do catálogo consolidado, da matriz normativa de permissões, da matriz de campos cadastrais da seção 4.1 e das correções transversais CT-01 e CT-02. P-07 fica resolvida pela decisão de 04/10/2026. P-08 fica resolvida, no alcance descrito no adendo DC-01, pela deliberação de 23/10/2026. P-01 a P-06, P-09 e P-10 permanecem explícitas e serão resolvidas pela equipe nos marcos indicados na seção 7. A aprovação não equivale à validação jurídica da retenção, à definição das demais convenções pendentes ou à comprovação de rastreabilidade individual integral.
+**Consolidação normativa S04-01 (04–05/11/2026):** incorpora no Domínio 09 as regras funcionais, a decomposição de estados, a matriz de transições obrigatórias, o versionamento imutável da proposta, a mecânica de invalidação/reemissão de links, o rastreamento de custódia/terceirização, as fronteiras com estoque e caixa e os contratos semânticos aprovados por Matheus Pereira da Silva em 04/11/2026 (`S04-01-OS-v0.2.md`), com a readequação explícita do processo de aceite orientada pelo responsável em 05/11/2026 (dispensando nova rodada de aprovação por Moretto e Hayashida e remetendo a revisão técnica às issues de implementação, sem atribuir aprovação aos demais integrantes). P-05 fica consolidada em seu núcleo funcional e permanece parcialmente aberta apenas quanto aos cinco parâmetros objetivos listados na subseção 3 da S04-01 do Domínio 09, sem comprovar implementação ou testes executados.
+
+**Alcance:** aprovação do catálogo consolidado, da matriz normativa de permissões, da matriz de campos cadastrais da seção 4.1 e das correções transversais CT-01 e CT-02. P-07 fica resolvida pela decisão de 04/10/2026. P-08 fica resolvida, no alcance descrito no adendo DC-01, pela deliberação de 23/10/2026. P-05 tem seu núcleo funcional consolidado em 04–05/11/2026, restando os parâmetros objetivos residuais para confirmação direta de Matheus. P-01 a P-04, P-06, P-09 e P-10 permanecem explícitas e serão resolvidas nos marcos indicados na seção 7. A aprovação não equivale à validação jurídica da retenção, à definição das demais convenções pendentes ou à comprovação de rastreabilidade individual integral.
 
 **Controle de mudanças:** preservar esta versão como referência funcional. Registrar decisões sobre pendências e alterações posteriores em revisão versionada, sem sobrescrever silenciosamente requisitos aprovados.

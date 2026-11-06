@@ -5,7 +5,7 @@
 **Projeto:** Korus
 **Equipe:** LTD.2026.2-031
 **Integrantes:** 6
-**Status:** Visão e escopo definidos; requisitos detalhados pendentes
+**Status:** Visão e escopo definidos; requisitos detalhados no Documento 02, com pendências normativas explícitas
 **Prazo de referência:** Antes de 19/11/2026, sujeito à confirmação com a faculdade.
 
 ---
@@ -657,7 +657,7 @@ A modelagem de persistência deverá contemplar:
 * Controle de sessões.
 * Restrição do Super Admin aos dados administrativos.
 
-As migrations, os testes de persistência e a integração com PostgreSQL 18 real foram validados na fundação técnica da Sprint 01. Novos modelos e módulos ainda deverão passar por validação própria antes de serem considerados implementados.
+As migrations, os testes de persistência e a integração com PostgreSQL 18 real foram validados na fundação técnica da Sprint 01. Modelos e módulos posteriores requerem evidência própria antes de serem considerados validados.
 
 Não será presumida compatibilidade automática com a nova estrutura.
 
@@ -673,24 +673,19 @@ O sistema deverá garantir:
 * Proteção de credenciais.
 * Auditoria.
 
-A implementação técnica segue o Documento 03 — Arquitetura Técnica v1.3, sem alterar o escopo funcional deste documento.
+A implementação técnica segue o Documento 03 — Arquitetura Técnica, cujo cabeçalho atual declara v1.6 no caminho histórico com sufixo v1.4, sem alterar o escopo funcional deste documento.
 
 ---
 
-# 18. Estado atual do projeto
+# 18. Estado observado do projeto (revisão editorial de 05/11/2026)
 
-O frontend possui:
-
-* Estrutura inicial configurada.
-* Dashboard do Super Admin com dados mockados.
-* Organização por funcionalidades.
-* Componentes e testes iniciais.
+O frontend possui rotas e componentes para sessão, Super Admin, categorias, produtos, unidades físicas, locais e estoque. Alguns componentes podem conservar fixtures; a existência de rotas, contratos e testes não comprova integração integral validada.
 
 O backend possui a fundação técnica da Sprint 01 implementada e validada: NestJS 12 com FastifyAdapter, PostgreSQL 18, Prisma e migrations versionadas, isolamento multi-tenant com RLS, persistência de empresas e filiais, identidades, autenticação e sessões opacas, autorização por perfil/empresa/filial e infraestrutura de auditoria transacional. A validação utilizou PostgreSQL real e credenciais restritas de runtime.
 
 A fundação foi validada por testes de persistência, HTTP/E2E e unitários, mas isso não representa a implementação de todos os módulos funcionais do MVP.
 
-A integração completa entre frontend, backend, autenticação e banco de dados ainda não foi concluída.
+Após a fundação, o backend recebeu código, migrações e testes de Super Admin, convites, catálogo, unidades físicas, locais, estoque e SMTP. Esta revisão documental não executou testes e não valida esses avanços em produção. Vendas, reservas, caixa, OS e assinaturas não têm módulos de negócio identificados. A S04-01 aprovada por Matheus em 04/11/2026 é minuta de referência; OS-D01–OS-D10, revisão de Moretto/Hayashida e deliberação coletiva seguem pendentes.
 
 O estado real do repositório deverá ser verificado antes de novas alterações.
 
@@ -743,7 +738,7 @@ A duração aprovada será de **uma semana**.
 
 A etapa de preparação será denominada Sprint 0.
 
-A Sprint 1 de desenvolvimento será planejada após a definição do backlog e da capacidade da equipe.
+A Sprint 1 foi executada. A minuta S04-01 registra a Sprint 04 unificada planejada para 05–18/11/2026; confirmar o cronograma vigente com a equipe.
 
 ---
 

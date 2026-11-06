@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import { Ban, LockOpen, MoreHorizontal, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -57,6 +60,7 @@ function EmpresaStatusBadge({ status }: { status: EmpresaStatus }) {
 }
 
 export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }) {
+  const notify = useToast();
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [search, setSearch] = useState(initialQuery.busca);
@@ -66,25 +70,12 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
   const [view, setView] = useState<ViewState>({ status: "loading" });
   const [pendingChange, setPendingChange] = useState<PendingStatusChange | null>(null);
   const [operationBusy, setOperationBusy] = useState(false);
-  const [operationError, setOperationError] = useState<string | null>(null);
+  const [operationError, setOperationError] = useFeedbackState<string | null>(null, "error");
   const [justificativa, setJustificativa] = useState("");
   const [justificativaTouched, setJustificativaTouched] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
   const latest = useRef(createLatestRequest());
   const statusLock = useRef(createStatusChangeLock());
   const activeQuery = useRef(query);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        if (window.sessionStorage.getItem("korus:empresa-criada") === "1") {
-          window.sessionStorage.removeItem("korus:empresa-criada");
-          setFeedback("Empresa, primeira filial e primeiro administrador cadastrados com sucesso. A conta do administrador está pendente de ativação; nenhum convite foi enviado.");
-        }
-      } catch { /* A lista permanece utilizável sem armazenamento de sessão. */ }
-    });
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     const onPopState = () => {
@@ -166,7 +157,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
 
   function requestStatusChange(company: EmpresaListItem) {
     if (statusLock.current.pending) return;
-    setFeedback(null);
     setOperationError(null);
     setJustificativa("");
     setJustificativaTouched(false);
@@ -190,7 +180,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
     try {
       await empresasService.changeStatus(selected.id, selected.action, normalized);
       changed = true;
-      setFeedback(`Empresa ${selected.nomeFantasia} ${selected.action === "bloquear" ? "bloqueada" : "desbloqueada"} com sucesso.`);
+      notify({ type: "success", title: "Status atualizado", message: `Empresa ${selected.nomeFantasia} ${selected.action === "bloquear" ? "bloqueada" : "desbloqueada"} com sucesso.` });
       setPendingChange(null);
       setJustificativa("");
       setJustificativaTouched(false);
@@ -209,8 +199,10 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
       }
     } catch (error) {
       if (error instanceof EmpresasRequestError && error.kind === "unauthenticated") {
+        notify({ type: "error", title: "Sessão encerrada", message: "Entre novamente para continuar esta operação." });
         router.replace("/login");
       } else if (error instanceof EmpresasRequestError && error.kind === "forbidden") {
+        notify({ type: "error", title: "Operação não autorizada", message: "Seu perfil não permite alterar esta empresa." });
         setPendingChange(null);
         setView({ status: "forbidden" });
       } else if (changed) {
@@ -256,12 +248,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
         <Link href={`/admin/empresas/nova?retorno=${encodeURIComponent(`/admin/empresas?${empresasSearchParams(query)}`)}`}
           className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-primary"><Plus aria-hidden="true" className="h-4 w-4" />Nova empresa</Link>
       </header>
-
-      {feedback && (
-        <p className="rounded-control border border-success bg-success-soft px-4 py-3 text-sm text-ink" role="status">
-          {feedback}
-        </p>
-      )}
 
       <Card aria-busy={operationBusy || undefined} className="overflow-hidden">
         <form className="grid gap-4 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(10rem,1fr)_auto_auto] sm:items-end sm:p-5" onSubmit={submitFilters}>

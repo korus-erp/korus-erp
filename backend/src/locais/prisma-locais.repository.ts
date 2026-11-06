@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaComposicaoUnidades } from '../estoque/prisma-composicao-unidades.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
@@ -23,6 +24,7 @@ import {
 /** Participante de infraestrutura; nunca cria/fecha transações. */
 export class PrismaLocaisTransaction implements LocaisTransaction {
   readonly auditoria;
+  readonly unidades;
   private readonly estoque: PrismaEstoqueTransaction;
   constructor(
     private readonly tx: Prisma.TransactionClient,
@@ -32,6 +34,7 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
     audit: PrismaAuditRepositoryFactory,
   ) {
     this.auditoria = audit.forTransaction(tx);
+    this.unidades = new PrismaComposicaoUnidades(tx, empresaId, filialId);
     this.estoque = new PrismaEstoqueTransaction(
       tx,
       empresaId,
@@ -60,6 +63,7 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
     };
   }
   async criar(dados: { codigo: string; descricao: string }) {
+    await this.bloquearCatalogo();
     const [local] = await this.tx.$queryRaw<
       Local[]
     >`INSERT INTO public.locais_estoque
@@ -80,6 +84,10 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
     if (!local)
       throw new ApplicationError('NOT_FOUND', 'Local não encontrado.');
     return local;
+  }
+  async bloquearCatalogo() {
+    await this.tx
+      .$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${this.empresaId}), hashtext(${'locais:' + this.filialId}))) AS lock`;
   }
   async editar(id: string, dados: { descricao?: string; ativo?: boolean }) {
     const [local] = await this.tx.$queryRaw<
@@ -119,7 +127,7 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
     };
   }
   private movimentoSelect() {
-    return Prisma.sql`m.id, m.produto_id AS "produtoId", m.origem_local_id AS "origemLocalId",
+    return Prisma.sql`m.unidades_ids AS "unidadesIds", m.id, m.produto_id AS "produtoId", m.origem_local_id AS "origemLocalId",
       m.destino_local_id AS "destinoLocalId", m.quantidade, m.movimento_original_id AS "movimentoOriginalId",
       m.justificativa, m.observacao, m.ator_usuario_id AS "atorUsuarioId", m.ocorrido_em AS "ocorridoEm",
       m.origem_anterior AS "origemAnterior", m.origem_posterior AS "origemPosterior",
@@ -139,10 +147,11 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
         }
       >
     >`
-      SELECT ${this.movimentoSelect()}, o.descricao AS origem, d.descricao AS destino, p.nome AS produto, coalesce(u.nome, m.ator_usuario_id::text) AS responsavel
+      SELECT ${this.movimentoSelect()}, o.descricao AS origem, d.descricao AS destino, p.nome AS produto,
+        coalesce(public.korus_local_movimento_responsavel(m.id), 'Responsável indisponível') AS responsavel
       FROM public.movimentos_locais m JOIN public.locais_estoque o ON o.id = m.origem_local_id
       JOIN public.locais_estoque d ON d.id = m.destino_local_id JOIN public.produtos p ON p.id = m.produto_id
-      LEFT JOIN public.usuarios u ON u.id = m.ator_usuario_id WHERE ${where}
+      WHERE ${where}
       ORDER BY m.ocorrido_em DESC, m.id DESC LIMIT ${busca.limite} OFFSET ${(busca.pagina - 1) * busca.limite}`;
     const [total] = await this.tx.$queryRaw<
       { total: number }[]
@@ -166,17 +175,8 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
       FROM public.movimentos_locais m WHERE empresa_id = ${this.empresaId}::uuid AND chave_idempotencia = ${chave}::uuid`;
     return row ?? null;
   }
-  async validarProdutoQuantidade(id: string) {
+  async validarProduto(id: string) {
     await this.estoque.validarProduto(id);
-    const [produto] = await this.tx.$queryRaw<
-      { controle: string }[]
-    >`SELECT controle_estoque AS controle FROM public.produtos
-      WHERE id = ${id}::uuid AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid`;
-    if (produto?.controle !== 'QUANTIDADE')
-      throw new ApplicationError(
-        'CONFLICT',
-        'Produto exige integração de unidades e reconciliação.',
-      );
   }
   async validarCorrecao(id: string, produtoId: string) {
     const [row] = await this.tx.$queryRaw<
@@ -220,11 +220,11 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
       >`INSERT INTO public.movimentos_locais
       (empresa_id, filial_id, produto_id, origem_local_id, destino_local_id, quantidade, movimento_original_id,
        justificativa, observacao, chave_idempotencia, hash_conteudo, ator_usuario_id,
-       origem_anterior, origem_posterior, destino_anterior, destino_posterior)
+       origem_anterior, origem_posterior, destino_anterior, destino_posterior, unidades_ids)
       VALUES (${this.empresaId}::uuid, ${this.filialId}::uuid, ${c.produtoId}::uuid,
        ${c.origemLocalId}::uuid, ${c.destinoLocalId}::uuid, ${c.quantidade}, ${c.movimentoOriginalId}::uuid,
        ${c.justificativa}, ${c.observacao}, ${c.chaveIdempotencia}::uuid, ${hash}, ${this.usuarioId}::uuid,
-       ${s.origemAnterior}, ${s.origemPosterior}, ${s.destinoAnterior}, ${s.destinoPosterior})
+       ${s.origemAnterior}, ${s.origemPosterior}, ${s.destinoAnterior}, ${s.destinoPosterior}, ${c.unidadesIds ?? []}::uuid[])
        ON CONFLICT (empresa_id, chave_idempotencia) DO NOTHING RETURNING id`;
       if (!id) throw new ApplicationError('CONFLICT', 'Chave já utilizada.');
       const [movimento] = await this.tx.$queryRaw<

@@ -1,5 +1,8 @@
 "use client";
 
+import { useToast } from "@/components/ui/toast";
+import { useFeedbackState } from "@/components/ui/use-feedback-state";
+
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
@@ -16,8 +19,9 @@ const UNAVAILABLE_MESSAGE =
   "Não foi possível validar o link ou redefinir a senha porque o serviço ainda não está disponível.";
 
 export function NewPasswordForm() {
+  const notify = useToast();
   const [errors, setErrors] = useState<NewPasswordFieldErrors>({});
-  const [submissionError, setSubmissionError] = useState<string>();
+  const [submissionError, setSubmissionError] = useFeedbackState<string | undefined>(undefined, "warning");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,6 +32,7 @@ export function NewPasswordForm() {
       formData.get("confirmacaoSenha"),
     );
     if (!validation.valid) {
+      notify({ type: "warning", title: "Revise os dados", message: "Confira os campos destacados." });
       setErrors(validation.errors);
       setSubmissionError(undefined);
       return;

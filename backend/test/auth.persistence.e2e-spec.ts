@@ -91,7 +91,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     logs.length = 0;
     prismaQueries.length = 0;
   });
@@ -211,6 +211,56 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       ).toBe(1);
     },
   );
+
+  it.each(['ADMINISTRADOR', 'OPERACIONAL'] as const)(
+    'sessão de %s apresenta nome fantasia e somente as filiais visíveis da própria empresa',
+    async (perfil) => {
+      const user = await criarUsuario(perfil);
+      const outraEmpresa = await criarUsuario('ADMINISTRADOR');
+      const cookie = token(await login(user.email));
+      const response = await validar(cookie);
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.json()).toEqual({
+        usuarioId: user.id,
+        perfil,
+        empresaId: user.empresaId,
+        filialId: user.filialId,
+        empresaNomeFantasia: 'Empresa de Teste',
+        filiaisAtivas: [
+          { id: user.filialTesteId, nome: 'Centro' },
+          ...(perfil === 'ADMINISTRADOR'
+            ? [{ id: user.outraFilialId, nome: 'Outra' }]
+            : []),
+        ],
+      });
+      expect(JSON.stringify(response.json())).not.toContain(
+        outraEmpresa.empresaId,
+      );
+      expect(JSON.stringify(response.json())).not.toContain(
+        outraEmpresa.filialTesteId,
+      );
+      await database.empresa.update({
+        where: { id: user.empresaId! },
+        data: { nomeFantasia: 'Novo nome da própria empresa' },
+      });
+      expect((await validar(cookie)).json().empresaNomeFantasia).toBe(
+        'Novo nome da própria empresa',
+      );
+    },
+  );
+
+  it('sessão do Super Admin preserva o contrato sem nomes ou filiais empresariais', async () => {
+    const user = await criarUsuario('SUPER_ADMIN');
+    const response = await validar(token(await login(user.email)));
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      usuarioId: user.id,
+      perfil: 'SUPER_ADMIN',
+      empresaId: null,
+      filialId: null,
+    });
+  });
 
   it('senha incorreta e e-mail inexistente retornam a mesma resposta sem criar sessão', async () => {
     const user = await criarUsuario();

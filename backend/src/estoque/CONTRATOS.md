@@ -18,9 +18,18 @@ Rotas-base: `/empresas/:empresaId/filiais/:filialId/estoque`. Erros seguem
   `produtoId`, `tipo` (`ENTRADA`/`SAIDA`/`AJUSTE`), `classificacao`, `pagina`
   e `limite`. Resposta `{ itens, total, pagina, limite }`, ordenada por
   `ocorridoEm` e `id` decrescentes. O histórico continua consultável após a
-  exclusão lógica do produto.
+  exclusão lógica do produto. Cada item inclui `responsavel`, com o nome atual
+  do autor, e mantém `atorUsuarioId` para rastreabilidade. A tabela e o detalhe
+  exibem o nome; quando o autor não pertence mais à empresa, exibem
+  “Responsável indisponível”.
 - `POST /movimentos`: registra entrada, saída ou ajuste. Retorna 201 com
   `{ movimento, saldo, repetido }`.
+
+A migration `20261104010000_nome_responsavel_movimento_estoque` adiciona uma
+projeção restrita ao movimento da empresa e filial autorizadas, seguindo o
+padrão de Locais. Não amplia SELECT em usuários. Os nomes são consultados em
+lote para a página, na mesma transação e conexão do histórico protegido por RLS.
+Aplique as migrations antes de iniciar a versão atualizada do backend.
 
 Campos do comando:
 
@@ -146,3 +155,37 @@ existência.
 descartável e executa a suíte `test/estoque.persistence.e2e-spec.ts`, que cobre
 entrada/saída/ajuste, saldo negativo, classificação separada, idempotência,
 concorrência, rollback, RLS, filial inativa, perfis, restrições e histórico.
+
+## Integração #55
+
+A composição individualizada e RC-01 substituem a restrição provisória da #62 por validação de seleção explícita, composição e reconciliação. Consulte [Integração e reconciliação](RECONCILIACAO.md) para comandos, resposta, idempotência e garantias. Produtos UNIDADES continuam recusando comandos somente por quantidade.
+
+## Consultas gerais por local — #57
+
+`GET /saldos` e `GET /movimentos` aceitam também `localId` (UUID).
+O filtro é aplicado no backend antes da contagem e da paginação, dentro da
+transação autorizada existente. Local de outro escopo não retorna dados.
+
+Sem `localId`, saldos mantêm o contrato agregado por produto/classificação.
+Com `localId`, retornam o saldo próprio na loja daquele local, acrescentando
+`localId` e `local` (descrição atual); `disponivel` representa a quantidade
+nesse local, `reservado`/`emTransito` permanecem zero e `atualizadoEm` é nulo
+porque a tabela de saldos por local não possui timestamp. A combinação com
+`PROPRIO_TERCEIRO` retorna página vazia, pois terceiros não usam local interno.
+
+O histórico acrescenta `local: string | null`, resolvido pela descrição atual,
+inclusive para locais inativos. Movimentos legados mantêm `localId`/`local`
+nulos; a interface apresenta “Local não registrado” para estoque na loja.
+
+Interface: `/app/estoque`, no EmpresaShell, com consultas, distribuição por
+local, filtros/paginação em URL e entrada/saída/ajuste com confirmação explícita.
+O BFF `/api/empresa/estoque/[...path]` expõe somente consultas de saldos,
+movimentos e diagnóstico RC-01, além da criação de movimentos. Deriva empresa
+da sessão, encaminha cookie no servidor, valida Origin nas mutações e usa
+`no-store`. A confirmação RC-01 continua no contrato da #55 e não é exposta
+por esse BFF. A seleção individualizada usa a API real de unidades existente.
+
+Tentativas de resultado incerto conservam a chave por conteúdo/filial durante
+a permanência na tela; alterar conteúdo gera outra chave. Recarregar ou sair
+da tela encerra esse estado local. Cadastro de identidades e reconciliação não
+são presumidos nem executados pelos formulários de movimentação.

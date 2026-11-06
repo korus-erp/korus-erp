@@ -1,0 +1,96 @@
+name: korus-prod
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB}
+      KORUS_MIGRATOR_PASSWORD: ${KORUS_MIGRATOR_PASSWORD:?Defina KORUS_MIGRATOR_PASSWORD}
+      KORUS_RUNTIME_PASSWORD: ${KORUS_RUNTIME_PASSWORD:?Defina KORUS_RUNTIME_PASSWORD}
+      KORUS_SHADOW_DB: ${KORUS_SHADOW_DB:-korus_shadow}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./postgres/init/10-korus-roles.sh:/docker-entrypoint-initdb.d/10-korus-roles.sh:ro
+    shm_size: 128m
+    mem_limit: 640m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=40
+      - -c
+      - work_mem=4MB
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+
+  api:
+    image: ${ECR_IMAGE:?Defina ECR_IMAGE}:${IMAGE_TAG:?Defina IMAGE_TAG}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3333"
+      DATABASE_URL: ${DATABASE_URL:?Defina DATABASE_URL}
+      KORUS_BACKEND_URL: ${KORUS_BACKEND_URL:-http://127.0.0.1:3333}
+      KORUS_PUBLIC_BACKEND_URL: ${KORUS_PUBLIC_BACKEND_URL:?Defina KORUS_PUBLIC_BACKEND_URL}
+      AUTH_TRUSTED_ORIGINS: ${AUTH_TRUSTED_ORIGINS:?Defina AUTH_TRUSTED_ORIGINS}
+      AUTH_COOKIE_SECURE: "true"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_ENCRYPTION_KEY: ${SMTP_ENCRYPTION_KEY:?Defina SMTP_ENCRYPTION_KEY}
+      SMTP_ENCRYPTION_PREVIOUS_KEY: ${SMTP_ENCRYPTION_PREVIOUS_KEY:-}
+      CONVITE_ACTIVATION_URL: ${CONVITE_ACTIVATION_URL:-}
+    ports:
+      - "127.0.0.1:3333:3333"
+    mem_limit: 768m
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3333/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    networks: [internal]
+
+  migrator:
+    profiles: [ops]
+    image: ${ECR_IMAGE:?Defina ECR_IMAGE}:${IMAGE_TAG:?Defina IMAGE_TAG}-migrator
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Defina MIGRATION_DATABASE_URL}
+    mem_limit: 768m
+    security_opt:
+      - no-new-privileges:true
+    networks: [internal]
+
+volumes:
+  postgres_data:
+
+networks:
+  internal:
+    driver: bridge

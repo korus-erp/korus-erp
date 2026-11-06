@@ -1,5 +1,62 @@
 # Catálogo de produtos por filial — Issue #52
 
+## CSV — Issue #59, decisões da solicitação em 25/10/2026
+
+- `GET /exportar`: todos os produtos não excluídos da filial autorizada, com ID
+  interno e nome de categoria, independente dos filtros da listagem.
+- `POST /importacao/previa`: `{ csv, modo, mapa? }`; modo `DEFINIDO` ou `LIVRE`.
+  No livre, mapa associa campo do cadastro ao cabeçalho do arquivo. Sem mapa,
+  retorna `MAPEAR` com cabeçalhos, sem gravação.
+- `POST /importacao/confirmar`: mesmo conteúdo com `revisao` obtida na prévia.
+  Recalcula o estado sob bloqueio. Alteração concorrente exige nova prévia.
+- Processamento retorna HTTP 201 com `estado`: `MAPEAR`, `PREVIA`, `REJEITADA`,
+  `IMPORTADA` ou `JA_IMPORTADA`. Rejeição contém `erros: [{ linha, motivo }]`;
+  linha 0 é o arquivo, linha 1 é o cabeçalho. Prévia informa ações, valores
+  preenchidos e categorias novas. Erros técnicos e de acesso usam o envelope
+  HTTP já existente, com motivos públicos fixos.
+
+CSV em UTF-8 (BOM opcional), vírgula ou ponto e vírgula, até 1.000.000 bytes e
+500 registros. Suporta aspas escapadas e campos multilinha. Rejeita arquivo
+vazio, aspas malformadas, cabeçalhos vazios/repetidos, mais de 100 colunas e
+quantidades de colunas divergentes. No definido, cabeçalhos são os campos abaixo;
+no livre, colunas não associadas são ignoradas e cada coluna só pode ser usada
+uma vez.
+
+Campos: `id`, `nome`, `categoria`, `precoVenda`, `precoCusto`, `controleEstoque`,
+`marca`, `modelo`, `cor`, `armazenamento`, `condicao`, `bateria`, `garantia`,
+`codigoBarras`. Preços aceitam ponto/vírgula decimal sem milhar e seguem os
+limites do cadastro. Novos produtos exigem nome, categoria, venda e controle
+(`QUANTIDADE`/`UNIDADES`); controle permanece imutável ao atualizar. Condição é
+`NOVO`/`SEMINOVO`. Não importa unidades físicas/IMEIs nem movimenta estoque.
+
+ID vazio cria; preenchido atualiza somente produto não excluído da filial.
+IDs inválidos, repetidos ou indisponíveis rejeitam o conjunto com motivo neutro.
+Nome/código de barras não identificam atualização; linhas sem ID são cadastros
+independentes. Células vazias e colunas ausentes preservam valores existentes.
+Categoria usa nome completo, sem distinção de caixa, com trim; ambiguidade
+rejeita. Categoria ausente é criada por administrador. Operacional só usa
+categorias existentes, preservando as permissões vigentes.
+
+Produtos, categorias novas, auditoria e recibo são gravados na mesma transação
+autenticada/RLS. Erro rejeita o arquivo inteiro; falha técnica causa rollback.
+Categorias/importações compartilham advisory lock transacional por empresa e
+produtos são bloqueados em ordem de ID. Recibo guarda apenas SHA-256 do CSV e
+mapeamento canônico, por empresa/filial. Repetir o mesmo arquivo/mapeamento após
+sucesso retorna `JA_IMPORTADA`, inclusive sob concorrência ou recuperação de
+timeout. Arquivo corrigido tem outra identidade e exige nova prévia. O conteúdo
+e nome do arquivo não são persistidos no recibo, auditoria ou logs.
+
+Exportação prefixa apóstrofo nos textos iniciados por `=`, `+`, `-`, `@`,
+inclusive após espaços, e escapa apóstrofo inicial para reimportação reversível.
+Prévia e importação nunca executam HTML/fórmulas. Relatório de rejeição é exibido
+na tela. Exportação usa uma consulta do conjunto de produtos para não omitir ou
+repetir IDs por deslocamento de páginas durante edições concorrentes.
+
+Uso: selecione a filial; exporte o catálogo para editar produtos existentes ou
+baixe o modelo para criar. Abra **Cadastrar em lote**, escolha a aba, envie o
+CSV, associe colunas no modelo livre, gere a prévia e confirme. Divida catálogos
+com mais de 500 produtos em arquivos de até 500 registros antes de importar.
+
 Autenticação usa a sessão existente; mutações mantêm a proteção de Origin.
 Rotas-base: `/empresas/:empresaId/filiais/:filialId/produtos`. Erros seguem
 `{ statusCode, code, message, requestId }`.
@@ -48,3 +105,7 @@ Mutação e auditoria são atômicas. Exclusão lógica bloqueia a linha do prod
 antes de atualizá-la. As verificações de saldo de estoque e unidades físicas
 pendentes serão compostas pela Issue #55; esta entrega não afirma essas
 restrições integradas.
+
+## Proteção de exclusão — #55
+
+Exclusão lógica exige saldos disponível/reservado/em trânsito zerados e nenhuma unidade presente ou ainda pendente de conferência. A operação disputa o mesmo lock de produto de entradas/cadastros; conflito retorna 409. Ausência confirmada preserva UUIDs, IMEIs e histórico. Consulte [Integração e reconciliação](../estoque/RECONCILIACAO.md).

@@ -10,7 +10,10 @@ import {
 import { PrismaBootstrapSuperAdminRepository } from '../src/bootstrap-super-admin/infrastructure/prisma-bootstrap-super-admin.repository.js';
 import { AuthService } from '../src/auth/auth.service.js';
 import { PrismaAuthRepository } from '../src/auth/prisma-auth.repository.js';
-import { PrismaGlobalTransactionExecutor } from '../src/database/prisma-transaction-executors.js';
+import {
+  PrismaGlobalTransactionExecutor,
+  PrismaTenantTransactionExecutor,
+} from '../src/database/prisma-transaction-executors.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import { cadastroEmpresaParaTeste } from './empresa-cadastro.fixture.js';
 
@@ -37,7 +40,7 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -154,7 +157,10 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
     try {
       await runtime.onModuleInit();
       const auth = new AuthService(
-        new PrismaAuthRepository(new PrismaGlobalTransactionExecutor(runtime)),
+        new PrismaAuthRepository(
+          new PrismaGlobalTransactionExecutor(runtime),
+          new PrismaTenantTransactionExecutor(runtime),
+        ),
       );
       const login = await auth.login(input.email, input.senha);
 

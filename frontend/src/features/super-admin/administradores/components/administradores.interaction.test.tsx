@@ -5,6 +5,7 @@ import { EmpresaDetailScreen } from "../../empresas/components/empresa-detail-sc
 import { AdministradorCreateScreen } from "./administrador-create-screen";
 import { AdministradorDetailScreen } from "./administrador-detail-screen";
 import { AdministradoresSection } from "./administradores-section";
+import { ToastProvider } from "@/components/ui/toast";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -286,7 +287,7 @@ test("detalhe consulta convite real, solicita separadamente e só confirma pedid
     throw Error(`Rota inesperada: ${url}`);
   }));
   const user = userEvent.setup();
-  render(<AdministradorDetailScreen empresaId={company.id} usuarioId={first.id} returnHref="/admin/empresas" />);
+  render(<AdministradorDetailScreen empresaId={company.id} usuarioId={first.id} returnHref="/admin/empresas" />, { wrapper: ToastProvider });
   expect(await screen.findByText("Convite ainda não solicitado")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Solicitar convite" }));
   expect(screen.getByRole("dialog", { name: "Solicitar convite de acesso?" })).toBeTruthy();
@@ -297,6 +298,8 @@ test("detalhe consulta convite real, solicita separadamente e só confirma pedid
   await user.click(screen.getByRole("button", { name: "Confirmar solicitação" }));
   expect(await screen.findByText("Solicitação registrada")).toBeTruthy();
   expect(screen.getByRole("status").textContent).toContain("O envio ainda não foi confirmado");
+  expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(screen.getByRole("status").closest('[aria-label="Notificações"]')).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Solicitar convite" })).toBeNull();
   expect(requests).toBe(1);
 });
@@ -337,7 +340,7 @@ test("bloqueio individual exige justificativa, reconsulta estado e não altera o
     throw Error(`Rota inesperada: ${url}`);
   }));
   const user = userEvent.setup();
-  render(<AdministradorDetailScreen empresaId={company.id} usuarioId={first.id} returnHref="/admin/empresas" />);
+  render(<AdministradorDetailScreen empresaId={company.id} usuarioId={first.id} returnHref="/admin/empresas" />, { wrapper: ToastProvider });
   await screen.findByRole("button", { name: "Bloquear administrador" });
   await user.click(screen.getByRole("button", { name: "Bloquear administrador" }));
   expect((screen.getByRole("button", { name: "Confirmar bloqueio" }) as HTMLButtonElement).disabled).toBe(true);
@@ -345,6 +348,8 @@ test("bloqueio individual exige justificativa, reconsulta estado e não altera o
   await user.type(screen.getByRole("textbox", { name: "Justificativa obrigatória" }), "Revisão de acesso");
   await user.click(screen.getByRole("button", { name: "Confirmar bloqueio" }));
   expect(await screen.findByRole("button", { name: "Desbloquear administrador" })).toBeTruthy();
+  expect(screen.getAllByText("Conta bloqueada. As sessões anteriores foram revogadas.")).toHaveLength(1);
+  expect(screen.getByText("Conta bloqueada. As sessões anteriores foram revogadas.").closest('[aria-label="Notificações"]')).toBeTruthy();
   expect(screen.getByText("O acesso desta conta está bloqueado.").className).toContain("bg-danger-soft");
   expect(posts).toEqual([`/api/super-admin/usuarios/${first.id}/bloquear`]);
   await user.click(screen.getByRole("button", { name: "Desbloquear administrador" }));

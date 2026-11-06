@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaComposicaoUnidades } from './prisma-composicao-unidades.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
@@ -35,6 +36,7 @@ type SaldoRow = {
 };
 
 type MovimentoRow = {
+  unidadesIds: string[];
   localId: string | null;
   id: string;
   empresaId: string;
@@ -87,6 +89,7 @@ function contratoSaldo(saldo: SaldoRow): SaldoEstoque {
 function contratoMovimento(movimento: MovimentoRow): MovimentoEstoque {
   return {
     id: movimento.id,
+    unidadesIds: movimento.unidadesIds,
     localId: movimento.localId,
     empresaId: movimento.empresaId,
     filialId: movimento.filialId,
@@ -146,6 +149,7 @@ export function chaveIdempotenciaDuplicada(error: unknown): boolean {
 /** Apenas infraestrutura: compor com o mesmo cliente/contexto da transação externa. */
 export class PrismaEstoqueTransaction implements EstoqueTransaction {
   readonly auditoria;
+  readonly unidades;
 
   constructor(
     private readonly tx: Prisma.TransactionClient,
@@ -155,6 +159,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     audit: PrismaAuditRepositoryFactory,
   ) {
     this.auditoria = audit.forTransaction(tx);
+    this.unidades = new PrismaComposicaoUnidades(tx, empresaId, filialId);
   }
 
   async bloquearChaveIdempotencia(chave: string) {
@@ -202,7 +207,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       { controle: string }[]
     >`SELECT controle_estoque AS controle FROM public.produtos
       WHERE id = ${comando.produtoId}::uuid AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid`;
-    if (produto.controle !== 'QUANTIDADE')
+    if (produto.controle !== 'QUANTIDADE' && !comando.unidadesIds)
       throw new ApplicationError(
         'CONFLICT',
         'Produto exige integração de unidades e reconciliação.',
@@ -325,6 +330,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     try {
       const movimento = await this.tx.movimentoEstoque.create({
         data: {
+          unidadesIds: dados.unidadesIds ?? [],
           empresaId: this.empresaId,
           filialId: this.filialId,
           produtoId: dados.produtoId,
@@ -394,6 +400,48 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
   }
 
   async listarSaldos(busca: BuscaSaldos): Promise<PaginaSaldos> {
+    if (busca.localId) {
+      const where: Prisma.SaldoLocalWhereInput = {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        localId: busca.localId,
+        produto: { is: { excluidoEm: null } },
+        ...(busca.produtoId ? { produtoId: busca.produtoId } : {}),
+      };
+      if (busca.classificacao === 'PROPRIO_TERCEIRO')
+        return {
+          itens: [],
+          total: 0,
+          pagina: busca.pagina,
+          limite: busca.limite,
+        };
+      const itens = await this.tx.saldoLocal.findMany({
+        where,
+        include: {
+          produto: { select: { id: true, nome: true, codigoBarras: true } },
+          local: { select: { descricao: true } },
+        },
+        orderBy: [{ produto: { nome: 'asc' } }, { produtoId: 'asc' }],
+        skip: (busca.pagina - 1) * busca.limite,
+        take: busca.limite,
+      });
+      return {
+        itens: itens.map((item) => ({
+          produtoId: item.produtoId,
+          produto: item.produto,
+          localId: item.localId,
+          local: item.local.descricao,
+          classificacao: 'PROPRIO_LOJA',
+          disponivel: item.quantidade,
+          reservado: 0,
+          emTransito: 0,
+          atualizadoEm: null,
+        })),
+        total: await this.tx.saldoLocal.count({ where }),
+        pagina: busca.pagina,
+        limite: busca.limite,
+      };
+    }
     const where: Prisma.SaldoEstoqueWhereInput = {
       empresaId: this.empresaId,
       filialId: this.filialId,
@@ -432,11 +480,13 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       filialId: this.filialId,
     };
     if (busca.produtoId) where.produtoId = busca.produtoId;
+    if (busca.localId) where.localId = busca.localId;
     if (busca.tipo) where.tipo = busca.tipo;
     if (busca.classificacao) where.classificacao = busca.classificacao;
     const itens = await this.tx.movimentoEstoque.findMany({
       where,
       include: {
+        local: { select: { descricao: true } },
         produto: { select: { id: true, nome: true, codigoBarras: true } },
       },
       orderBy: [{ ocorridoEm: 'desc' }, { id: 'desc' }],
@@ -444,8 +494,24 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       take: busca.limite,
     });
     const total = await this.tx.movimentoEstoque.count({ where });
+    const autores = itens.length
+      ? await this.tx.$queryRaw<{ id: string; responsavel: string }[]>`
+          SELECT m.id,
+            coalesce(public.korus_estoque_movimento_responsavel(m.id), 'Responsável indisponível') AS responsavel
+          FROM public.movimentos_estoque AS m
+          WHERE m.empresa_id = ${this.empresaId}::uuid
+            AND m.filial_id = ${this.filialId}::uuid
+            AND m.id IN (${Prisma.join(itens.map((item) => Prisma.sql`${item.id}::uuid`))})`
+      : [];
+    const nomes = new Map(
+      autores.map((autor) => [autor.id, autor.responsavel]),
+    );
     return {
-      itens: itens.map((item) => movimentoPublico(contratoMovimento(item))),
+      itens: itens.map((item) => ({
+        ...movimentoPublico(contratoMovimento(item)),
+        local: item.local?.descricao ?? null,
+        responsavel: nomes.get(item.id) ?? 'Responsável indisponível',
+      })),
       total,
       pagina: busca.pagina,
       limite: busca.limite,

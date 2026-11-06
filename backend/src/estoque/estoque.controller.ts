@@ -1,23 +1,43 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Post,
-  Query,
-  Req,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
 import { RequireFilialAccess } from '../authorization/authorization.decorators.js';
 import type {
   AuthorizationRequest,
   TenantAuthorizationContext,
 } from '../authorization/authorization-context.js';
 import { EstoqueService } from './estoque.service.js';
+import { ReconciliacaoService } from './reconciliacao.service.js';
 
 @Controller('empresas/:empresaId/filiais/:filialId/estoque')
 @RequireFilialAccess()
 export class EstoqueController {
-  constructor(private readonly estoque: EstoqueService) {}
+  constructor(
+    private readonly estoque: EstoqueService,
+    private readonly reconciliacao: ReconciliacaoService,
+  ) {}
+
+  @Get('reconciliacao/:produtoId')
+  diagnosticar(
+    @Req() req: AuthorizationRequest,
+    @Param('produtoId') produtoId: string,
+  ) {
+    return this.reconciliacao.diagnosticar(
+      req.authorizationContext as TenantAuthorizationContext,
+      produtoId,
+    );
+  }
+
+  @Post('reconciliacao/:produtoId')
+  reconciliar(
+    @Req() req: AuthorizationRequest,
+    @Param('produtoId') produtoId: string,
+    @Body() body: unknown,
+  ) {
+    return this.reconciliacao.confirmar(
+      req.authorizationContext as TenantAuthorizationContext,
+      produtoId,
+      body,
+    );
+  }
 
   @Get('saldos')
   listarSaldos(@Req() req: AuthorizationRequest, @Query() query: unknown) {

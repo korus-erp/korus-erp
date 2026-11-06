@@ -23,7 +23,7 @@ test("faz navegação completa após resultado conclusivo sem acessar token", as
     readSource("../services/logout-relay.ts"),
   ]);
   assert.match(button, /await logout\(\)/);
-  assert.match(button, /window\.location\.replace\("\/login"\)/);
+  assert.match(button, /router\.replace\("\/login"\)/);
   for (const source of [button, client, relay]) {
     assert.doesNotMatch(source, /localStorage|sessionStorage|document\.cookie/);
   }

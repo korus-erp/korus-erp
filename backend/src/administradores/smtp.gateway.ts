@@ -1,5 +1,5 @@
-import nodemailer from 'nodemailer';
 import { ApplicationError } from '../common/errors/application-error.js';
+import { SmtpTransport } from '../email/smtp-transport.js';
 
 export abstract class ConviteEmailGateway {
   abstract enviar(email: string, link: string): Promise<void>;
@@ -64,41 +64,13 @@ export class SmtpConfig {
 }
 
 export class SmtpConviteEmailGateway extends ConviteEmailGateway {
-  private readonly transport;
-  constructor(private readonly config: SmtpConfig) {
+  constructor(private readonly config: SmtpConfig, private readonly transport: SmtpTransport) {
     super();
-    this.transport = nodemailer.createTransport({
-      host: config.host,
-      port: config.port,
-      secure: config.secure,
-      requireTLS: config.requireTLS,
-      auth: config.auth,
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 10_000,
-      dnsTimeout: 10_000,
-      logger: false,
-      debug: false,
-      disableFileAccess: true,
-      disableUrlAccess: true,
-    });
   }
   async enviar(email: string, link: string): Promise<void> {
-    try {
-      const result = await this.transport.sendMail({
-        from: this.config.from,
-        to: email,
-        subject: 'Ative sua conta de administrador no Korus',
-        text: `Você recebeu um convite para administrar sua empresa no Korus.\nDefina sua senha pelo link abaixo, válido por 24 horas e para uso único:\n${link}\nSe não esperava este convite, ignore esta mensagem.`,
-      });
-      if (!result.accepted.includes(email) || result.rejected.length)
-        throw new Error();
-    } catch {
-      // SMTP errors can include credentials, recipient addresses and message content.
-      throw new ApplicationError(
-        'INTERNAL',
-        'O servidor SMTP não confirmou o envio.',
-      );
-    }
+    await this.transport.enviar(this.config, email, {
+      subject: 'Ative sua conta no Korus',
+      text: `Você recebeu um convite para acessar o Korus.\nDefina sua senha pelo link abaixo, válido por 24 horas e para uso único:\n${link}\nSe não esperava este convite, ignore esta mensagem.`,
+    });
   }
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import type { BrandConfig } from "@/config/brand";
@@ -14,6 +14,8 @@ import {
 
 type ApplicationShellProps = {
   activeNavigationHref?: string;
+  contentBackground?: "surface" | "app";
+  className?: string;
   brand: BrandConfig;
   children: ReactNode;
   contextLabel: string;
@@ -29,6 +31,7 @@ type ApplicationShellProps = {
 };
 
 function SidebarItem({
+  items,
   label,
   icon,
   href,
@@ -40,6 +43,60 @@ function SidebarItem({
   pathname: string;
   onNavigate?: () => void;
 }) {
+  const submenuId = useId();
+  const childActive =
+    items?.some((child) => isNavigationItemActive(pathname, child.href)) ??
+    false;
+  const [expanded, setExpanded] = useState(childActive);
+  const [previousPath, setPreviousPath] = useState(pathname);
+  if (previousPath !== pathname) {
+    setPreviousPath(pathname);
+    if (childActive) setExpanded(true);
+  }
+  if (items?.length)
+    return (
+      <>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={submenuId}
+          title={collapsed ? label : undefined}
+          className={`sidebar-item cursor-pointer ${childActive ? "bg-subtle text-ink" : ""} ${collapsed ? "sidebar-item-collapsed" : ""}`}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          <Icon name={icon} className="h-[1.125rem] w-[1.125rem] shrink-0" />
+          <span className={collapsed ? "sr-only" : "flex-1 text-left"}>
+            {label}
+          </span>
+          {!collapsed && (
+            <Icon
+              name="chevron"
+              className={`h-3.5 w-3.5 ${expanded ? "rotate-90" : ""}`}
+            />
+          )}
+        </button>
+        <ul
+          id={submenuId}
+          hidden={!expanded}
+          className={
+            collapsed
+              ? "mt-2 space-y-1"
+              : "my-2 ml-6 space-y-1 border-l border-line pl-3"
+          }
+        >
+          {items.map((child) => (
+            <li key={child.label}>
+              <SidebarItem
+                {...child}
+                collapsed={collapsed}
+                pathname={pathname}
+                onNavigate={onNavigate}
+              />
+            </li>
+          ))}
+        </ul>
+      </>
+    );
   const active = isNavigationItemActive(pathname, href);
   const itemClassName = `sidebar-item ${
     collapsed ? "sidebar-item-collapsed" : ""
@@ -48,7 +105,8 @@ function SidebarItem({
     <>
       <Icon name={icon} className="h-[1.125rem] w-[1.125rem] shrink-0" />
       <span className={collapsed ? "sr-only" : "flex-1"}>
-        {label}{collapsed && !href ? " — Em breve" : ""}
+        {label}
+        {collapsed && !href ? " — Em breve" : ""}
       </span>
       {!href && !collapsed && (
         <span className="rounded-full bg-sidebar-hover px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sidebar-muted">
@@ -108,22 +166,35 @@ function ApplicationSidebar({
   const navigationPathname = activePathname ?? pathname;
 
   return (
-    <aside className="relative flex h-full w-full flex-col bg-sidebar text-sidebar-ink">
+    <aside
+      data-shell-sidebar
+      data-collapsed={collapsed}
+      className="relative flex h-full w-full flex-col bg-sidebar text-sidebar-ink"
+    >
       <div
         className={`flex h-16 shrink-0 items-center border-b border-sidebar-line ${
           collapsed ? "justify-center px-2" : "px-4"
         }`}
       >
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink text-sm font-black text-white shadow-logo">
+          <span
+            data-shell-logo
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink text-sm font-black text-white shadow-logo"
+          >
             {brand.shortName}
           </span>
           {!collapsed && (
             <div className="min-w-0">
-              <p className="truncate text-base font-bold tracking-tight">
+              <p
+                data-shell-brand
+                className="truncate text-base font-bold tracking-tight"
+              >
                 {brand.name}
               </p>
-              <p className="truncate text-[11px] text-sidebar-muted">
+              <p
+                data-shell-context
+                className="truncate text-[11px] text-sidebar-muted"
+              >
                 {contextLabel}
               </p>
             </div>
@@ -132,11 +203,15 @@ function ApplicationSidebar({
 
         {onToggle && (
           <Button
-            aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
+            aria-label={
+              collapsed ? "Expandir menu lateral" : "Recolher menu lateral"
+            }
             className="absolute -right-3 top-[1.125rem] hidden h-7 w-7 rounded-full border-sidebar-line bg-surface text-sidebar-muted shadow-sm hover:bg-subtle hover:text-sidebar-ink lg:inline-flex"
             onClick={onToggle}
             size="icon"
-            title={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
+            title={
+              collapsed ? "Expandir menu lateral" : "Recolher menu lateral"
+            }
             variant="secondary"
           >
             <Icon
@@ -158,14 +233,26 @@ function ApplicationSidebar({
             <li key={item.label}>
               <SidebarItem
                 {...item}
+                items={item.items?.map((child) => ({
+                  ...child,
+                  href: child.href
+                    ? preserveNavigationSearchParams(
+                        child.href,
+                        new URLSearchParams(searchParams.toString()),
+                        preservedSearchParams,
+                      )
+                    : undefined,
+                }))}
                 collapsed={collapsed}
-                href={item.href
-                  ? preserveNavigationSearchParams(
-                      item.href,
-                      new URLSearchParams(searchParams.toString()),
-                      preservedSearchParams,
-                    )
-                  : undefined}
+                href={
+                  item.href
+                    ? preserveNavigationSearchParams(
+                        item.href,
+                        new URLSearchParams(searchParams.toString()),
+                        preservedSearchParams,
+                      )
+                    : undefined
+                }
                 onNavigate={onNavigate}
                 pathname={navigationPathname}
               />
@@ -187,10 +274,18 @@ function ApplicationHeader({
   profileLabel,
 }: Pick<
   ApplicationShellProps,
-  "contextControl" | "contextStatus" | "headerTitle" | "profileAction" | "profileInitials" | "profileLabel"
+  | "contextControl"
+  | "contextStatus"
+  | "headerTitle"
+  | "profileAction"
+  | "profileInitials"
+  | "profileLabel"
 > & { onOpenMenu: () => void }) {
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
+    <header
+      data-shell-header
+      className="z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8"
+    >
       <div className="flex min-w-0 items-center gap-3">
         <Button
           aria-label="Abrir menu principal"
@@ -230,6 +325,8 @@ function ApplicationHeader({
 
 export function ApplicationShell({
   activeNavigationHref,
+  contentBackground = "surface",
+  className,
   brand,
   children,
   contextLabel,
@@ -268,13 +365,17 @@ export function ApplicationShell({
       navigationItems={navigationItems}
       preservedSearchParams={preservedNavigationSearchParams}
       onNavigate={mobile ? () => setMenuOpen(false) : undefined}
-      onToggle={mobile ? undefined : () => setSidebarCollapsed((collapsed) => !collapsed)}
+      onToggle={
+        mobile
+          ? undefined
+          : () => setSidebarCollapsed((collapsed) => !collapsed)
+      }
     />
   );
 
   return (
     <div
-      className="min-h-screen bg-surface text-ink"
+      className={`h-dvh overflow-hidden bg-surface text-ink ${className ?? ""}`}
       data-application-shell="true"
       style={themeStyle}
     >
@@ -310,7 +411,7 @@ export function ApplicationShell({
       )}
 
       <div
-        className={`min-w-0 transition-[padding] duration-200 ease-out ${
+        className={`flex h-full min-w-0 flex-col transition-[padding] duration-200 ease-out ${
           sidebarCollapsed ? "lg:pl-16" : "lg:pl-60"
         }`}
       >
@@ -323,8 +424,15 @@ export function ApplicationShell({
           profileInitials={profileInitials}
           profileLabel={profileLabel}
         />
-        <main className="mx-auto min-h-[calc(100dvh-4rem)] w-full max-w-[96rem] bg-surface px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
-          {children}
+        <main
+          data-shell-content
+          aria-label="Conteúdo principal"
+          tabIndex={0}
+          className={`korus-scrollbar min-h-0 w-full flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-strong ${contentBackground === "app" ? "bg-app-bg" : "bg-surface"}`}
+        >
+          <div className="mx-auto w-full max-w-[96rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+            {children}
+          </div>
         </main>
       </div>
     </div>

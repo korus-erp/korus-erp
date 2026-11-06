@@ -89,6 +89,7 @@ export type MovimentoEstoqueMaxAggregateOutputType = {
 };
 
 export type MovimentoEstoqueCountAggregateOutputType = {
+  unidadesIds: number;
   localId: number;
   id: number;
   empresaId: number;
@@ -176,6 +177,7 @@ export type MovimentoEstoqueMaxAggregateInputType = {
 };
 
 export type MovimentoEstoqueCountAggregateInputType = {
+  unidadesIds?: true;
   localId?: true;
   id?: true;
   empresaId?: true;
@@ -298,6 +300,7 @@ export type MovimentoEstoqueGroupByArgs<
 };
 
 export type MovimentoEstoqueGroupByOutputType = {
+  unidadesIds: string[];
   localId: string | null;
   id: string;
   empresaId: string;
@@ -346,6 +349,7 @@ export type MovimentoEstoqueWhereInput = {
   AND?: Prisma.MovimentoEstoqueWhereInput | Prisma.MovimentoEstoqueWhereInput[];
   OR?: Prisma.MovimentoEstoqueWhereInput[];
   NOT?: Prisma.MovimentoEstoqueWhereInput | Prisma.MovimentoEstoqueWhereInput[];
+  unidadesIds?: Prisma.StringNullableListFilter<'MovimentoEstoque'>;
   localId?: Prisma.UuidNullableFilter<'MovimentoEstoque'> | string | null;
   id?: Prisma.UuidFilter<'MovimentoEstoque'> | string;
   empresaId?: Prisma.UuidFilter<'MovimentoEstoque'> | string;
@@ -404,6 +408,7 @@ export type MovimentoEstoqueWhereInput = {
 };
 
 export type MovimentoEstoqueOrderByWithRelationInput = {
+  unidadesIds?: Prisma.SortOrder;
   localId?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
@@ -441,6 +446,7 @@ export type MovimentoEstoqueWhereUniqueInput = Prisma.AtLeast<
     OR?: Prisma.MovimentoEstoqueWhereInput[];
     NOT?:
       Prisma.MovimentoEstoqueWhereInput | Prisma.MovimentoEstoqueWhereInput[];
+    unidadesIds?: Prisma.StringNullableListFilter<'MovimentoEstoque'>;
     localId?: Prisma.UuidNullableFilter<'MovimentoEstoque'> | string | null;
     empresaId?: Prisma.UuidFilter<'MovimentoEstoque'> | string;
     filialId?: Prisma.UuidFilter<'MovimentoEstoque'> | string;
@@ -501,6 +507,7 @@ export type MovimentoEstoqueWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type MovimentoEstoqueOrderByWithAggregationInput = {
+  unidadesIds?: Prisma.SortOrder;
   localId?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
@@ -537,6 +544,7 @@ export type MovimentoEstoqueScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.MovimentoEstoqueScalarWhereWithAggregatesInput
     | Prisma.MovimentoEstoqueScalarWhereWithAggregatesInput[];
+  unidadesIds?: Prisma.StringNullableListFilter<'MovimentoEstoque'>;
   localId?:
     Prisma.UuidNullableWithAggregatesFilter<'MovimentoEstoque'> | string | null;
   id?: Prisma.UuidWithAggregatesFilter<'MovimentoEstoque'> | string;
@@ -591,6 +599,7 @@ export type MovimentoEstoqueScalarWhereWithAggregatesInput = {
 };
 
 export type MovimentoEstoqueCreateInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   id?: string;
   classificacao: $Enums.EstoqueClassificacao;
   tipo: $Enums.MovimentoEstoqueTipo;
@@ -616,6 +625,7 @@ export type MovimentoEstoqueCreateInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   empresaId: string;
@@ -641,6 +651,7 @@ export type MovimentoEstoqueUncheckedCreateInput = {
 };
 
 export type MovimentoEstoqueUpdateInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
     | Prisma.EnumEstoqueClassificacaoFieldUpdateOperationsInput
@@ -679,6 +690,7 @@ export type MovimentoEstoqueUpdateInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -717,6 +729,7 @@ export type MovimentoEstoqueUncheckedUpdateInput = {
 };
 
 export type MovimentoEstoqueCreateManyInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   empresaId: string;
@@ -742,6 +755,7 @@ export type MovimentoEstoqueCreateManyInput = {
 };
 
 export type MovimentoEstoqueUpdateManyMutationInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
     | Prisma.EnumEstoqueClassificacaoFieldUpdateOperationsInput
@@ -775,6 +789,7 @@ export type MovimentoEstoqueUpdateManyMutationInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -822,12 +837,21 @@ export type MovimentoEstoqueOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
 };
 
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null;
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null;
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>;
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>;
+  isEmpty?: boolean;
+};
+
 export type MovimentoEstoqueEmpresaIdChaveIdempotenciaCompoundUniqueInput = {
   empresaId: string;
   chaveIdempotencia: string;
 };
 
 export type MovimentoEstoqueCountOrderByAggregateInput = {
+  unidadesIds?: Prisma.SortOrder;
   localId?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
@@ -1353,6 +1377,15 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput = {
     | Prisma.MovimentoEstoqueScalarWhereInput[];
 };
 
+export type MovimentoEstoqueCreateunidadesIdsInput = {
+  set: string[];
+};
+
+export type MovimentoEstoqueUpdateunidadesIdsInput = {
+  set?: string[];
+  push?: string | string[];
+};
+
 export type EnumMovimentoEstoqueTipoFieldUpdateOperationsInput = {
   set?: $Enums.MovimentoEstoqueTipo;
 };
@@ -1472,6 +1505,7 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutEmpresaInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   id?: string;
   classificacao: $Enums.EstoqueClassificacao;
   tipo: $Enums.MovimentoEstoqueTipo;
@@ -1496,6 +1530,7 @@ export type MovimentoEstoqueCreateWithoutEmpresaInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutEmpresaInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   filialId: string;
@@ -1570,6 +1605,7 @@ export type MovimentoEstoqueScalarWhereInput = {
   NOT?:
     | Prisma.MovimentoEstoqueScalarWhereInput
     | Prisma.MovimentoEstoqueScalarWhereInput[];
+  unidadesIds?: Prisma.StringNullableListFilter<'MovimentoEstoque'>;
   localId?: Prisma.UuidNullableFilter<'MovimentoEstoque'> | string | null;
   id?: Prisma.UuidFilter<'MovimentoEstoque'> | string;
   empresaId?: Prisma.UuidFilter<'MovimentoEstoque'> | string;
@@ -1608,6 +1644,7 @@ export type MovimentoEstoqueScalarWhereInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutFilialInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   id?: string;
   classificacao: $Enums.EstoqueClassificacao;
   tipo: $Enums.MovimentoEstoqueTipo;
@@ -1632,6 +1669,7 @@ export type MovimentoEstoqueCreateWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutFilialInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   produtoId: string;
@@ -1698,6 +1736,7 @@ export type MovimentoEstoqueUpdateManyWithWhereWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   id?: string;
   classificacao: $Enums.EstoqueClassificacao;
   tipo: $Enums.MovimentoEstoqueTipo;
@@ -1722,6 +1761,7 @@ export type MovimentoEstoqueCreateWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   classificacao: $Enums.EstoqueClassificacao;
@@ -1787,6 +1827,7 @@ export type MovimentoEstoqueUpdateManyWithWhereWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   id?: string;
   classificacao: $Enums.EstoqueClassificacao;
   tipo: $Enums.MovimentoEstoqueTipo;
@@ -1811,6 +1852,7 @@ export type MovimentoEstoqueCreateWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   empresaId: string;
@@ -1878,6 +1920,7 @@ export type MovimentoEstoqueUpdateManyWithWhereWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutLocalInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   id?: string;
   classificacao: $Enums.EstoqueClassificacao;
   tipo: $Enums.MovimentoEstoqueTipo;
@@ -1902,6 +1945,7 @@ export type MovimentoEstoqueCreateWithoutLocalInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutLocalInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   id?: string;
   produtoId: string;
   classificacao: $Enums.EstoqueClassificacao;
@@ -1967,6 +2011,7 @@ export type MovimentoEstoqueUpdateManyWithWhereWithoutLocalInput = {
 };
 
 export type MovimentoEstoqueCreateManyEmpresaInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   filialId: string;
@@ -1991,6 +2036,7 @@ export type MovimentoEstoqueCreateManyEmpresaInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutEmpresaInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
     | Prisma.EnumEstoqueClassificacaoFieldUpdateOperationsInput
@@ -2028,6 +2074,7 @@ export type MovimentoEstoqueUpdateWithoutEmpresaInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutEmpresaInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2065,6 +2112,7 @@ export type MovimentoEstoqueUncheckedUpdateWithoutEmpresaInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutEmpresaInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2102,6 +2150,7 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutEmpresaInput = {
 };
 
 export type MovimentoEstoqueCreateManyFilialInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   produtoId: string;
@@ -2125,6 +2174,7 @@ export type MovimentoEstoqueCreateManyFilialInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutFilialInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
     | Prisma.EnumEstoqueClassificacaoFieldUpdateOperationsInput
@@ -2162,6 +2212,7 @@ export type MovimentoEstoqueUpdateWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutFilialInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2198,6 +2249,7 @@ export type MovimentoEstoqueUncheckedUpdateWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutFilialInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2234,6 +2286,7 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueCreateManyProdutoInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   classificacao: $Enums.EstoqueClassificacao;
@@ -2256,6 +2309,7 @@ export type MovimentoEstoqueCreateManyProdutoInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
     | Prisma.EnumEstoqueClassificacaoFieldUpdateOperationsInput
@@ -2293,6 +2347,7 @@ export type MovimentoEstoqueUpdateWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
@@ -2328,6 +2383,7 @@ export type MovimentoEstoqueUncheckedUpdateWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutProdutoInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
@@ -2363,6 +2419,7 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueCreateManyAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   localId?: string | null;
   id?: string;
   empresaId: string;
@@ -2387,6 +2444,7 @@ export type MovimentoEstoqueCreateManyAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
     | Prisma.EnumEstoqueClassificacaoFieldUpdateOperationsInput
@@ -2424,6 +2482,7 @@ export type MovimentoEstoqueUpdateWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2461,6 +2520,7 @@ export type MovimentoEstoqueUncheckedUpdateWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   localId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2498,6 +2558,7 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueCreateManyLocalInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
   id?: string;
   produtoId: string;
   classificacao: $Enums.EstoqueClassificacao;
@@ -2520,6 +2581,7 @@ export type MovimentoEstoqueCreateManyLocalInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutLocalInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
     | Prisma.EnumEstoqueClassificacaoFieldUpdateOperationsInput
@@ -2557,6 +2619,7 @@ export type MovimentoEstoqueUpdateWithoutLocalInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutLocalInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
@@ -2592,6 +2655,7 @@ export type MovimentoEstoqueUncheckedUpdateWithoutLocalInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutLocalInput = {
+  unidadesIds?: Prisma.MovimentoEstoqueUpdateunidadesIdsInput | string[];
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   classificacao?:
@@ -2631,6 +2695,7 @@ export type MovimentoEstoqueSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    unidadesIds?: boolean;
     localId?: boolean;
     id?: boolean;
     empresaId?: boolean;
@@ -2666,6 +2731,7 @@ export type MovimentoEstoqueSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    unidadesIds?: boolean;
     localId?: boolean;
     id?: boolean;
     empresaId?: boolean;
@@ -2701,6 +2767,7 @@ export type MovimentoEstoqueSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    unidadesIds?: boolean;
     localId?: boolean;
     id?: boolean;
     empresaId?: boolean;
@@ -2732,6 +2799,7 @@ export type MovimentoEstoqueSelectUpdateManyAndReturn<
 >;
 
 export type MovimentoEstoqueSelectScalar = {
+  unidadesIds?: boolean;
   localId?: boolean;
   id?: boolean;
   empresaId?: boolean;
@@ -2759,6 +2827,7 @@ export type MovimentoEstoqueOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'unidadesIds'
   | 'localId'
   | 'id'
   | 'empresaId'
@@ -2827,6 +2896,7 @@ export type $MovimentoEstoquePayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      unidadesIds: string[];
       localId: string | null;
       id: string;
       empresaId: string;
@@ -3001,8 +3071,8 @@ export interface MovimentoEstoqueDelegate<
    * // Get first 10 MovimentoEstoques
    * const movimentoEstoques = await prisma.movimentoEstoque.findMany({ take: 10 })
    *
-   * // Only select the `localId`
-   * const movimentoEstoqueWithLocalIdOnly = await prisma.movimentoEstoque.findMany({ select: { localId: true } })
+   * // Only select the `unidadesIds`
+   * const movimentoEstoqueWithUnidadesIdsOnly = await prisma.movimentoEstoque.findMany({ select: { unidadesIds: true } })
    *
    */
   findMany<T extends MovimentoEstoqueFindManyArgs>(
@@ -3069,9 +3139,9 @@ export interface MovimentoEstoqueDelegate<
    *   ]
    * })
    *
-   * // Create many MovimentoEstoques and only return the `localId`
-   * const movimentoEstoqueWithLocalIdOnly = await prisma.movimentoEstoque.createManyAndReturn({
-   *   select: { localId: true },
+   * // Create many MovimentoEstoques and only return the `unidadesIds`
+   * const movimentoEstoqueWithUnidadesIdsOnly = await prisma.movimentoEstoque.createManyAndReturn({
+   *   select: { unidadesIds: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -3200,9 +3270,9 @@ export interface MovimentoEstoqueDelegate<
    *   ]
    * })
    *
-   * // Update zero or more MovimentoEstoques and only return the `localId`
-   * const movimentoEstoqueWithLocalIdOnly = await prisma.movimentoEstoque.updateManyAndReturn({
-   *   select: { localId: true },
+   * // Update zero or more MovimentoEstoques and only return the `unidadesIds`
+   * const movimentoEstoqueWithUnidadesIdsOnly = await prisma.movimentoEstoque.updateManyAndReturn({
+   *   select: { unidadesIds: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -3525,6 +3595,7 @@ export interface Prisma__MovimentoEstoqueClient<
  * Fields of the MovimentoEstoque model
  */
 export interface MovimentoEstoqueFieldRefs {
+  readonly unidadesIds: Prisma.FieldRef<'MovimentoEstoque', 'String[]'>;
   readonly localId: Prisma.FieldRef<'MovimentoEstoque', 'String'>;
   readonly id: Prisma.FieldRef<'MovimentoEstoque', 'String'>;
   readonly empresaId: Prisma.FieldRef<'MovimentoEstoque', 'String'>;

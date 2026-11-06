@@ -1,4 +1,5 @@
 import type { AuditRepository } from '../audit/audit.repository.js';
+import type { ComposicaoUnidadesTransaction } from './composicao-unidades.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import type {
   ComandoMovimento,
@@ -24,9 +25,13 @@ export type SaldoEstoque = {
 
 export type SaldoComProduto = SaldoEstoque & {
   produto: ProdutoResumo;
+  localId?: string;
+  local?: string;
 };
 
 export type MovimentoEstoque = {
+  local?: string | null;
+  unidadesIds?: string[];
   localId?: string | null;
   id: string;
   empresaId: string;
@@ -63,6 +68,7 @@ export type ResultadoMovimento = {
 };
 
 export type BuscaSaldos = {
+  localId?: string;
   produtoId?: string;
   classificacao?: EstoqueClassificacao;
   pagina: number;
@@ -77,6 +83,7 @@ export type PaginaSaldos = {
 };
 
 export type BuscaMovimentos = {
+  localId?: string;
   produtoId?: string;
   tipo?: MovimentoEstoqueTipo;
   classificacao?: EstoqueClassificacao;
@@ -85,7 +92,7 @@ export type BuscaMovimentos = {
 };
 
 export type PaginaMovimentos = {
-  itens: MovimentoEstoquePublico[];
+  itens: (MovimentoEstoquePublico & { responsavel: string })[];
   total: number;
   pagina: number;
   limite: number;
@@ -99,6 +106,7 @@ export type DadosMovimento = ComandoMovimento & {
 
 /** Participante vinculado à transação autorizada; não abre conexão própria. */
 export type EstoqueTransaction = {
+  unidades: ComposicaoUnidadesTransaction;
   auditoria: AuditRepository;
   bloquearChaveIdempotencia(chave: string): Promise<void>;
   buscarMovimentoPorChave(chave: string): Promise<MovimentoEstoque | null>;

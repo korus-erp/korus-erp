@@ -1,21 +1,56 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.5 — revisão de locais físicos e reconciliação sobre a arquitetura 1.4
+**Versão:** 1.6 — adendo CSV da Issue #59 sobre a revisão 1.5
+**Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026.
 **Data de confirmação:** 21/09/2026  
 **Data de revisão normativa:** 23/10/2026
 **Adendo DC-01:** aprovado pela equipe em 23/10/2026, referente à Issue #53
 **Adendo DC-10:** decisões de locais físicos aceitas pela equipe e procedimento de reconciliação confirmado por Pedro em 23/10/2026, referentes às issues #62/#55.
+**Consolidação S04-01 (DC-06):** especificação funcional de OS aprovada por Matheus Pereira da Silva em 04/11/2026, com readequação do rito de aceite em 05/11/2026 (dispensada nova aprovação de Moretto e Hayashida; revisão técnica nas issues de implementação).
 **Equipe:** LTD.2026.2-031  
-**Status:** arquitetura aprovada pela equipe; DC-01 complementada; DC-10 incorporada conforme LF-01/RC-01; demais pendências controladas
+**Status:** arquitetura aprovada pela equipe; DC-01 complementada; DC-10 incorporada conforme LF-01/RC-01; DC-06 consolidada em suas invariantes arquiteturais; demais pendências controladas
 
 > Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementação nem encerra pendências não relacionadas. A revisão 1.5 complementa a 1.4 com DC-10, preservando o Documento 02 como fonte funcional e os IDs anteriores. O nome histórico do arquivo é mantido para preservar os links existentes; a versão normativa é a declarada neste cabeçalho.
+
+## Adendo técnico CSV-01 — importação de produtos (#59)
+
+Complemento autorizado por Pedro em 25/10/2026, no alcance da solicitação #59,
+sem substituir NestJS, Fastify, Prisma, PostgreSQL ou RLS. A revisão 1.6 preserva
+a 1.5 e o nome histórico do arquivo; demais decisões e pendências permanecem.
+
+- CSV textual UTF-8 via JSON, até 1.000.000 bytes e 500 registros. Limite HTTP/BFF
+  específico de 6.100.000 bytes cobre o escape JSON. Parser valida aspas,
+  cabeçalhos e quantidade de colunas; não executa conteúdo. Não há dependência nova.
+- Prévia e confirmação usam o executor autenticado existente. Empresa, filial
+  ativa e perfil são derivados/revalidados no backend na mesma transação/conexão
+  do contexto RLS. Categorias ausentes exigem a permissão administrativa vigente.
+- Produtos, categorias novas, auditoria e recibo são gravados no mesmo callback
+  transacional. Erro causa rollback integral; não há escrita de unidades/estoque.
+- Advisory lock transacional por empresa coordena importações e mutações de
+  categorias. Produtos existentes são bloqueados em ordem de ID. Hash de revisão
+  inclui o estado anterior; mudança concorrente invalida a confirmação.
+- `importacoes_produtos` guarda SHA-256 de CSV/mapeamento canônico por empresa e
+  filial, com chave composta, FK da filial e RLS forçada. Runtime tem somente
+  SELECT/INSERT com contexto válido. O recibo impede reexecução concorrente e após
+  timeout; não armazena conteúdo/nome do arquivo, credenciais ou tokens.
+- Exportação lê o conjunto de produtos sem paginação por OFFSET e inclui IDs e
+  categorias. Neutraliza fórmulas com apóstrofo e permite reimportação reversível.
+  React apresenta texto escapado; motivos públicos por linha são explicitamente
+  permitidos e não revelam registros alheios. Não há exportação de erros nesta fase.
+- Testes verificam atomicidade, preservação de vazios, limite de 500 registros,
+  reenvio concorrente, revisão desatualizada, rollback de auditoria, perfis,
+  isolamento RLS e a integração serviço frontend → BFF → HTTP → PostgreSQL.
+
+Contrato: [CSV de produtos](../../backend/src/produtos/CONTRATOS.md). O adendo
+registra a autorização desta tarefa, sem ampliar o estado de aprovação das
+demais decisões normativas.
 
 ## 1. Objetivo, fontes e precedência
 
 Definir componentes, limites dos módulos, segurança, persistência, consistência, implantação e critérios de verificação para o Korus, SaaS multi-tenant de gestão de lojas de celulares, acessórios e assistência técnica.
 
 - **Documento 01 — Visão e Escopo:** define o produto e o limite do MVP.
-- **Documento 02 — Catálogo de Requisitos, versão 1.2:** fonte normativa de RF, RN, RNF e CA, incluindo LF-01 (locais) e RC-01 (reconciliação). P-07, P-08 e P-11 estão resolvidas nos respectivos alcances documentados; demais pendências mantêm seus marcos.
+- **Documento 02 — Catálogo de Requisitos, versão 1.3:** fonte normativa de RF, RN, RNF e CA, incluindo LF-01 (locais), RC-01 (reconciliação) e CSV-01 (importação). P-07, P-08 e P-11 estão resolvidas nos respectivos alcances documentados; demais pendências mantêm seus marcos.
 - **Documento 03:** define meios técnicos, sem alterar decisões funcionais. Documentos históricos de Super Admin não prevalecem sobre o Documento 02.
 - **`AGENTS.md` e estrutura real do repositório:** serão inspecionados antes da implementação, sem presumir seu conteúdo atual.
 
@@ -226,6 +261,28 @@ Armazenamento de imagens, logos e anexos deve validar conteúdo, tipo e tamanho.
 
 ## 11. Ambientes, operação e observabilidade
 
+Complemento da Issue #61, solicitado pelo responsável em 25/10/2026: a configuração
+SMTP global (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`,
+`SMTP_FROM`) é editável por qualquer Super Admin autorizado no painel e persiste
+criptografada com AES-256-GCM em PostgreSQL, sob RLS e funções restritas. A chave
+permanece no ambiente privado do backend, separada do banco e do repositório.
+Auditoria e atualização compartilham transação, sem valores SMTP nos eventos.
+Alterações valem nos próximos envios sem reinício; o processador é iniciado com
+a API e acionado após cada solicitação confirmada. Cadastro e solicitação de convite
+permanecem distintos. Contratos, transição, destinos, rotação e recuperação:
+[Configuração SMTP](../../backend/src/email/CONFIGURACAO-SMTP.md).
+
+Complemento aprovado pelo responsável em 27/10/2026 na revisão da Issue #61:
+teste de envio usa snapshot da configuração persistida e versão confirmada pelo
+Super Admin. Reserva auditada e limites de uma tentativa/minuto por ator e dez/hora
+globais são atômicos, sob lock transacional no PostgreSQL, usando somente eventos
+imutáveis e índices específicos. O SMTP ocorre fora da transação; sua conclusão
+gera outro evento, sem dados SMTP ou destinatário. Nenhum envio ocorre se a reserva
+falhar. Uma interrupção após aceite externo pode deixar resultado indeterminado;
+não há reenvio automático do teste. Transporte de convites e testes compartilha
+validação DNS/SSRF, TLS e prazos; dependências são injetadas, e a fábrica de entregas
+compõe o snapshot atualizado por mensagem.
+
 Desenvolvimento reproduzível com Docker Compose, backend NestJS/Fastify e PostgreSQL 18; separar desenvolvimento, testes e produção, credenciais e dados. Produção exige HTTPS, segredos fora do repositório, persistência, backups e restauração testada. Hospedagem e armazenamento serão definidos segundo recursos disponíveis; não exigir Kubernetes.
 
 Logs técnicos estruturados devem conter correlação de requisição, operação e resultado, sem senhas/tokens ou dados pessoais desnecessários. Monitorar disponibilidade, erros, latência, banco, processos periódicos e envios de e-mail. Métricas de infraestrutura não criam novos indicadores comerciais do Super Admin.
@@ -277,15 +334,15 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-03 | Aprovada: decimal, `HALF_UP` e vencimento em meses curtos | Aplicar nos cálculos; pontos de arredondamento proporcional dependem de DC-02 |
 | DC-04 | **APROVADA**: matriz de campos cadastrais conferida e invariantes de Empresa, Filial e CNPJ formalizados no Documento 02, seção 4.1 | Aplicar antes das APIs cadastrais afetadas |
 | DC-05 | Especificação detalhada de estados de vendas adiada; proposta 1.1 não aprovada | Antes de implementar vendas (P-04) |
-| DC-06 | Especificação detalhada de estados de OS adiada; proposta 1.1 não aprovada | Antes de implementar OS (P-05) |
+| DC-06 | Consolidada nas invariantes arquiteturais, na decomposição de estados e nas fronteiras transacionais de OS em 04–05/11/2026 (aprovação funcional de Matheus em 04/11/2026 e readequação de aceite em 05/11/2026, dispensada nova aprovação de Moretto e Hayashida; revisão técnica nas issues de implementação). Parcialmente aberta apenas nos 5 parâmetros funcionais residuais de P-05 (TTL do link, escopo de operacional não atribuído antes da execução, estorno/reserva de peça, marco inicial da garantia/exceções de estado e formalidade presencial/retirada futura com caixa) | Confirmar com Matheus os parâmetros residuais de P-05 antes de implementar as transições afetadas de OS |
 | DC-07 | Detalhamento de parâmetros de segurança delegado | Antes dos fluxos afetados; revisão obrigatória antes da produção (P-06) |
 | DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
-| DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Prova de integração Prisma + RLS antes da fundação de persistência |
+| DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Marco histórico: a fundação de persistência foi implementada e validada posteriormente, conforme backend/README.md |
 | DC-10 | Locais e saldos por local aceitos pela equipe; reconciliação confirmada por Pedro em 23/10/2026, conforme LF-01/RC-01 | Aplicar na #62/#55/#57; P-11 resolvida documentalmente, implementação e validação ainda necessárias |
 
 **Outras pendências do Documento 02:** P-03 (correspondência/deduplicação de produtos) antes de transferências; P-09 (rastreabilidade individual) e P-10 (revisão da redação reconstruída) nos marcos editoriais do catálogo. Nenhuma é declarada resolvida pela complementação da DC-01.
 
-**DC-09 — resultado da inspeção:** a estrutura real, os `AGENTS.md` existentes, as dependências/versões, a compatibilidade NestJS/Fastify e plugins, a presença ou ausência de Prisma e migrações, as credenciais disponíveis e a viabilidade documental do contexto transacional RLS foram verificados em modo somente leitura. A inspeção não autoriza instalar dependências, alterar arquivos, criar branches, commits ou executar implementação. A prova de integração Prisma + RLS deverá ser autorizada separadamente antes da fundação de persistência.
+**DC-09 — resultado histórico da inspeção:** a estrutura real, os `AGENTS.md` existentes, as dependências/versões, a compatibilidade NestJS/Fastify e a viabilidade documental do contexto RLS foram verificados em modo somente leitura. Depois dessa inspeção, a fundação de persistência, migrations e testes de RLS foi implementada; ver `backend/README.md` para a prova histórica da Sprint 01. Isso não valida automaticamente os módulos posteriores.
 
 ## 15. Riscos e condições de execução
 
@@ -310,4 +367,22 @@ Não há decisão arquitetural adicional identificada como bloqueante **para apr
 
 **Revisão 1.5 registrada em 23/10/2026:** incorpora DC-10 conforme as decisões aceitas pela equipe na #62 e a reconciliação confirmada por Pedro para a #55, com fonte funcional no Documento 02 versão 1.2, adendos LF-01/RC-01. Preserva as aprovações anteriores e não resolve pendências comerciais, jurídicas ou de módulos não relacionados. P-11 está resolvida no alcance documental de RC-01; implementação e validação permanecem necessárias.
 
-**Situação nesta entrega:** revisão normativa 1.5 no caminho histórico `docs/arquitetura/03-arquitetura-tecnica-v1.4.md`, preservado para compatibilidade dos links. A aprovação e a geração deste Markdown **não autorizam nem comprovam implementação**, migração executada ou integração validada.
+**Situação nesta consolidação normativa de 05/11/2026:** o cabeçalho declara revisão 1.6 após o adendo CSV-01; o caminho histórico `docs/arquitetura/03-arquitetura-tecnica-v1.4.md` permanece para compatibilidade dos links. Em 04/11/2026, Matheus Pereira da Silva aprovou expressamente a especificação funcional `S04-01-OS-v0.2.md`; em 05/11/2026, orientou formalmente que sua aprovação constitui a decisão funcional necessária para a S04-01, dispensando nova rodada de aprovação por Moretto e Hayashida e remetendo a revisão técnica às futuras issues de implementação. Não se atribui aprovação da especificação aos demais integrantes, e esta consolidação não comprova código, migração ou integração executada.
+
+### S04-01 e DC-06 — invariantes arquiteturais consolidadas e parâmetros funcionais residuais
+
+**Invariantes arquiteturais consolidadas para o módulo de Ordem de Serviço (DC-06):**
+
+- **Contexto, RLS e segregação operacional:** toda escrita de OS utiliza o `AuthorizedTenantTransactionExecutor` com `empresa_id` derivado da sessão autenticada, `filial_id` ativa e modo `READ_WRITE` na mesma transação/conexão PostgreSQL sob RLS. O contexto `Todas as filiais` é restrito a `READ_ONLY` para administrador da empresa. Super Admin não possui acesso a tabelas, consultas ou rotas operacionais de OS.
+- **Decomposição de estados e versionamento imutável:** a modelagem separa três dimensões articuladas por invariantes: (1) estado operacional da OS (`RECEBIDA`, `EM_DIAGNOSTICO`, `AGUARDANDO_DECISAO`, `AUTORIZADA`, `EM_EXECUCAO`, `EM_TERCEIRO`, `PRONTA_PARA_RETIRADA`, `RECUSADA_AGUARDANDO_RETIRADA`, `ENCERRADA`) acompanhado do motivo de encerramento (distinguindo reparo realizado de orçamento recusado); (2) versões imutáveis da proposta (`RASCUNHO`, `AGUARDANDO_DECISAO`, `AUTORIZADA`, `RECUSADA`, `SUBSTITUIDA`), onde qualquer mudança material publica nova versão `vN+1`, marca `vN` como `SUBSTITUIDA` na mesma transação e bloqueia decisão ou execução técnica sobre versão substituída; e (3) eventos cronológicos verificáveis de custódia física (recebimento na filial, envio a prestador terceiro, retorno do terceiro à filial e entrega ao cliente).
+- **Links públicos de decisão e concorrência:** o link individual utiliza token opaco aleatório de alta entropia, persistido exclusivamente por hash no PostgreSQL e nunca registrado em texto puro em logs ou auditoria. Leituras públicas (`GET`) não produzem decisão nem concedem sessão no Korus. A confirmação explícita (`POST`) verifica atomicamente no banco — sob bloqueio ou atualização condicional — o hash do token, a versão exata `vN`, a vigência temporal, a ausência de consumo prévio e o estado `AGUARDANDO_DECISAO`, consumindo o link uma única vez e rejeitando decisões concorrentes conflitantes. O vencimento do link não expira automaticamente a versão vigente da proposta e permite emitir novo link para a mesma versão enquanto permanecer `AGUARDANDO_DECISAO`.
+- **Fronteira transacional com estoque e custódia:** o equipamento do cliente é mantido exclusivamente nos registros de custódia da OS e jamais ingressa como produto, unidade física ou saldo do estoque da loja (inclusive de terceiros). O consumo de peça de reparo ocorre somente em `EM_EXECUCAO` sob autorização vigente da proposta, invocando participante transacional do módulo de estoque na mesma transação/conexão autorizada, com chave idempotente do uso, validação de produto recebido e local físico elegível da filial, baixa única sem saldo negativo e rollback conjunto (OS, movimento de estoque e `auditoria.append`) diante de qualquer erro.
+- **Fronteira com caixa:** enquanto o módulo de caixa não estiver implementado e integrado, o módulo de OS persiste apenas as condições/referências financeiras da proposta, sem criar lançamentos de pagamento fictícios e sem bloquear a transição de retirada por ausência de caixa. Quando integrado, cada pagamento efetivo (sinal ou saldo) vinculará atomicamente a OS a um caixa aberto selecionado da filial, com proteção idempotente contra duplicidade.
+- **Auditoria transacional e verificação mínima:** toda mutação persistida de OS, proposta, link (sem segredo), atribuição de técnico, custódia/terceirização, consumo de peça, garantia e retirada grava `auditoria.append` na mesma `TransactionClient`, com mascaramento adequado e exclusão de tokens. A suíte futura de persistência e HTTP/E2E deverá comprovar isolamento RLS entre empresas e filiais, rejeição de versão `SUBSTITUIDA`, rejeição de link expirado/consumido/revogado, serialização de decisões simultâneas, baixa única de peça com rollback conjunto e integridade cronológica da custódia.
+
+**Parâmetros funcionais residuais em P-05 (dependem de definição direta de Matheus antes de codificar os trechos afetados, sem nova decisão de arquitetura):**
+- Valor numérico exato do prazo de validade do link (ex.: fixar as 48 horas sugeridas na S04-01) e definição sobre existência ou ausência de expiração temporal própria da proposta (`OS-D04`);
+- Permissão de operacional não atribuído para iniciar diagnóstico, publicar proposta e registrar despacho/recepção física de terceiro (`OS-D02`/`OS-D06`);
+- Existência de operação de estorno/devolução de peça já baixada em caso de interrupção de `EM_EXECUCAO` e de reserva prévia opcional de peça (`OS-D03`/`OS-D09`);
+- Marco inicial de contagem da garantia (`PRONTA_PARA_RETIRADA` vs. `ENCERRADA`) e inclusão ou não de cancelamento administrativo/reabertura no MVP (`OS-D01`/`OS-D08`);
+- Suficiência do registro estruturado pelo atendente autenticado para evidência presencial no MVP (sem upload obrigatório) e regra futura de retirada com saldo pendente após integração do caixa (`OS-D05`/`OS-D10`).

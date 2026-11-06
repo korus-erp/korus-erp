@@ -30,8 +30,8 @@ export * from './enums.js';
  * const prisma = new PrismaClient({
  *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
  * })
- * // Fetch zero or more Empresas
- * const empresas = await prisma.empresa.findMany()
+ * // Fetch zero or more ConfiguracaoSmtps
+ * const configuracaoSmtps = await prisma.configuracaoSmtp.findMany()
  * ```
  *
  * Read more in our [docs](https://pris.ly/d/client).
@@ -47,6 +47,11 @@ export type PrismaClient<
 export { Prisma };
 
 /**
+ * Model ConfiguracaoSmtp
+ *
+ */
+export type ConfiguracaoSmtp = Prisma.ConfiguracaoSmtpModel;
+/**
  * Model Empresa
  *
  */
@@ -56,6 +61,11 @@ export type Empresa = Prisma.EmpresaModel;
  *
  */
 export type Filial = Prisma.FilialModel;
+/**
+ * Model ImportacaoProdutos
+ *
+ */
+export type ImportacaoProdutos = Prisma.ImportacaoProdutosModel;
 /**
  * Model Categoria
  *
@@ -146,3 +156,8 @@ export type SaldoLocal = Prisma.SaldoLocalModel;
  *
  */
 export type MovimentoLocal = Prisma.MovimentoLocalModel;
+/**
+ * Model ReconciliacaoEstoque
+ *
+ */
+export type ReconciliacaoEstoque = Prisma.ReconciliacaoEstoqueModel;

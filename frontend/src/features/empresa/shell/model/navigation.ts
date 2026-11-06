@@ -3,5 +3,13 @@ import type { ApplicationNavigationItem } from "@/components/application-shell/n
 export const empresaNavigationItems: readonly ApplicationNavigationItem[] = [
   { label: "Dashboard", icon: "dashboard", href: "/app/dashboard" },
   { label: "Produtos", icon: "package", href: "/app/produtos" },
-  { label: "Locais de estoque", icon: "building", href: "/app/locais" },
+  { label: "Categorias", icon: "tag", href: "/app/categorias" },
+  {
+    label: "Estoque",
+    icon: "layers",
+    items: [
+      { label: "Locais", icon: "building", href: "/app/locais" },
+      { label: "Movimentações", icon: "package", href: "/app/estoque" },
+    ],
+  },
 ];

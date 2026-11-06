@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { validarSelecaoUnidades } from './composicao-unidades.js';
 import type {
   FilialAuthorizationContext,
   TenantAuthorizationContext,
@@ -68,6 +69,7 @@ function escrita(
 
 function parseBuscaSaldos(input: unknown): BuscaSaldos {
   const query = objeto(input, [
+    'localId',
     'produtoId',
     'classificacao',
     'pagina',
@@ -77,6 +79,10 @@ function parseBuscaSaldos(input: unknown): BuscaSaldos {
     pagina: inteiro(query.pagina, 1, 100000),
     limite: inteiro(query.limite, 20, 100),
   };
+  if (query.localId !== undefined) {
+    idValido(query.localId as string, 'Local');
+    busca.localId = (query.localId as string).toLowerCase();
+  }
   if (query.produtoId !== undefined) {
     if (typeof query.produtoId !== 'string')
       throw new ApplicationError('VALIDATION', 'Produto inválido.');
@@ -90,6 +96,7 @@ function parseBuscaSaldos(input: unknown): BuscaSaldos {
 
 function parseBuscaMovimentos(input: unknown): BuscaMovimentos {
   const query = objeto(input, [
+    'localId',
     'produtoId',
     'tipo',
     'classificacao',
@@ -100,6 +107,10 @@ function parseBuscaMovimentos(input: unknown): BuscaMovimentos {
     pagina: inteiro(query.pagina, 1, 100000),
     limite: inteiro(query.limite, 20, 100),
   };
+  if (query.localId !== undefined) {
+    idValido(query.localId as string, 'Local');
+    busca.localId = (query.localId as string).toLowerCase();
+  }
   if (query.produtoId !== undefined) {
     if (typeof query.produtoId !== 'string')
       throw new ApplicationError('VALIDATION', 'Produto inválido.');
@@ -115,7 +126,9 @@ function parseBuscaMovimentos(input: unknown): BuscaMovimentos {
 function publico(movimento: MovimentoEstoque): MovimentoEstoquePublico {
   return {
     id: movimento.id,
+    unidadesIds: movimento.unidadesIds ?? [],
     localId: movimento.localId ?? null,
+    local: movimento.local ?? null,
     empresaId: movimento.empresaId,
     filialId: movimento.filialId,
     produtoId: movimento.produtoId,
@@ -226,6 +239,14 @@ export class EstoqueService {
     }
 
     await tx.validarProduto(comando.produtoId);
+    validarSelecaoUnidades(
+      await tx.unidades.consultarBase(comando.produtoId),
+      comando.unidadesIds,
+      comando.quantidade,
+      comando.sentido === 'REDUCAO'
+        ? { classificacao: comando.classificacao, localId: comando.localId }
+        : null,
+    );
     await tx.atualizarLocal(comando);
     const saldo = await tx.garantirSaldoParaAtualizacao(
       comando.produtoId,
@@ -251,6 +272,13 @@ export class EstoqueService {
       disponivelPosterior,
       hashConteudo,
     });
+    if (comando.unidadesIds)
+      await tx.unidades.posicionar(
+        comando.produtoId,
+        comando.unidadesIds,
+        comando.sentido === 'AUMENTO' ? comando.classificacao : null,
+        comando.sentido === 'AUMENTO' ? comando.localId : null,
+      );
     await tx.auditoria.append({
       ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
       acao: ACOES[comando.tipo],
@@ -270,6 +298,7 @@ export class EstoqueService {
         reservado: saldoAtualizado.reservado,
         emTransito: saldoAtualizado.emTransito,
         produtoId: comando.produtoId,
+        unidadesIds: comando.unidadesIds ?? [],
         localId: comando.localId,
         classificacao: comando.classificacao,
         tipo: comando.tipo,

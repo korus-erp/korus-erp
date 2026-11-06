@@ -39,7 +39,7 @@ const { EmpresaDashboardScreen } = await import(
 test("landing usa empresa e perfil recebidos da sessão autorizada", async () => {
   const identity = {
     usuarioId: "admin-ativado", perfil: "ADMINISTRADOR",
-    empresaId: "empresa-autorizada", filialId: null,
+    empresaId: "empresa-autorizada", filialId: null, empresaNomeFantasia: "Loja Centro",
   };
   const session = await consultSession("a".repeat(43), "http://127.0.0.1:3333",
     async () => Response.json(identity));
@@ -50,24 +50,28 @@ test("landing usa empresa e perfil recebidos da sessão autorizada", async () =>
   assert.equal(view.status, "allowed");
   if (view.status !== "allowed") return;
   const html = renderToStaticMarkup(view.content);
-  assert.match(html, /empresa-autorizada/);
+  assert.match(html, /Loja Centro/);
+  assert.doesNotMatch(html, /empresa-autorizada/);
   assert.match(html, /Administrador/);
-  assert.match(html, /Filial não selecionada/);
+  assert.match(html, /Todas as filiais/);
   assert.doesNotMatch(html, /admin-ativado/);
 });
 
 test("preserva filial recebida e orienta pelo contexto do cabeçalho", () => {
   const contexto = criarContextoEmpresa({
-    usuarioId: "admin", perfil: "ADMINISTRADOR", empresaId: "empresa-2", filialId: "filial-2",
-  });
+    usuarioId: "admin", perfil: "ADMINISTRADOR", empresaId: "empresa-2", filialId: null,
+    empresaNomeFantasia: "Loja Norte", filiaisAtivas: [{ id: "filial-2", nome: "Norte" }],
+  }, "filial-2");
   const html = renderToStaticMarkup(createElement(EmpresaDashboardScreen, { contexto }));
-  assert.match(html, /Filial vinculada/);
-  assert.match(html, /filial-2/);
+  assert.match(html, /Contexto de filial/);
+  assert.match(html, /Norte/);
+  assert.doesNotMatch(html, /filial-2|empresa-2/);
   assert.match(html, /Use o seletor no cabeçalho/);
-  for (const label of ["Filiais", "Usuários", "Categorias", "Estoque", "Vendas", "Ordem de Serviço"]) {
+  for (const label of ["Filiais", "Usuários", "Vendas", "Ordem de Serviço"]) {
     assert.ok(html.includes(label));
   }
-  assert.equal((html.match(/>Indisponível</g) ?? []).length, 6);
+  assert.equal((html.match(/>Indisponível</g) ?? []).length, 4);
+  assert.doesNotMatch(html, /Categorias|Estoque/);
   assert.doesNotMatch(html, /<a\b|<select\b/);
 });
 

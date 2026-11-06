@@ -21,6 +21,24 @@ describe('bootstrap', () => {
     expect(process.exitCode).toBeUndefined();
   });
 
+  it('binds to all interfaces only in production', async () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    const app = {
+      enableShutdownHooks: vi.fn(),
+      listen: vi.fn().mockResolvedValue(undefined),
+      close: vi.fn().mockResolvedValue(undefined),
+    };
+    try {
+      await bootstrap(async () => app, new AppConfig({ PORT: '3333' }));
+      expect(app.listen).toHaveBeenCalledWith(3333, '0.0.0.0');
+      expect(process.exitCode).toBeUndefined();
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  });
+
   it('closes the application and sets a non-zero exit code when the port is busy', async () => {
     const app = {
       enableShutdownHooks: vi.fn(),
