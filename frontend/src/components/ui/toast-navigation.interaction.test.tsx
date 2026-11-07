@@ -32,7 +32,7 @@ function Routes() {
 async function login() {
   fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "admin@korus.com" } });
   fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "SenhaSegura123!" } });
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Entrar" })); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Entrar na plataforma" })); });
 }
 
 it("mantém aviso existente e tempo restante na navegação sem novos toasts de login e logout", async () => {
@@ -45,7 +45,7 @@ it("mantém aviso existente e tempo restante na navegação sem novos toasts de 
   expect(screen.getAllByRole("status")).toHaveLength(1);
   act(() => vi.advanceTimersByTime(2000));
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Sair" })); });
-  expect(screen.getByRole("button", { name: "Entrar" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Entrar na plataforma" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Fechar aviso: Cadastro confirmado" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Fechar aviso: Sessão encerrada" })).toBeNull();
   expect(screen.getAllByRole("status")).toHaveLength(1);
@@ -63,6 +63,6 @@ it("encerra avisos ao remontar o documento completo", async () => {
   expect(screen.getByRole("button", { name: "Fechar aviso: Cadastro confirmado" })).toBeTruthy();
   cleanup();
   render(<RootLayout><Routes /></RootLayout>, { container: document });
-  expect(screen.getByRole("button", { name: "Entrar" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Entrar na plataforma" })).toBeTruthy();
   expect(screen.queryByRole("status")).toBeNull();
 });

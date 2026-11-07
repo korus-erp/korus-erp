@@ -34,6 +34,13 @@
   --sidebar-line: #ececef;
   --sidebar-hover: #f2f2f3;
   --overlay: rgb(24 24 27 / 0.32);
+  --auth-dark: #111410;
+  --auth-lime: #d6ff4a;
+  --auth-light: #f8f9f3;
+  --auth-paper: #f1f1ea;
+  --auth-muted: #565b51;
+  --auth-link: #35551d;
+  --auth-eyebrow: #4d682c;
 }
 
 @theme inline {
@@ -99,6 +106,123 @@ body {
   background: var(--app-bg);
   color: var(--ink);
   font-family: var(--brand-font-sans);
+}
+
+.auth-page {
+  background: var(--auth-paper);
+}
+
+.auth-brand-panel,
+.auth-mobile-brand {
+  background: var(--auth-dark);
+}
+
+.auth-mobile-brand {
+  height: 10rem;
+  align-items: center;
+  padding-inline: 1.5rem;
+}
+
+.auth-mobile-brand img {
+  height: auto;
+  width: 175px;
+}
+
+.auth-form-side {
+  background: var(--auth-paper);
+}
+
+.auth-input {
+  border-color: #cdd0c4;
+  background: #fbfcf7;
+}
+
+.auth-submit {
+  background: var(--auth-lime);
+  color: var(--auth-dark);
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: #c5ed39;
+}
+
+.auth-submit:focus-visible {
+  --brand-primary-strong: var(--auth-dark);
+  --surface: var(--auth-paper);
+}
+
+.auth-paths {
+  pointer-events: none;
+}
+
+.auth-path {
+  fill: none;
+  stroke: #d9ded9;
+  stroke-linecap: round;
+  stroke-dasharray: 0.58 0.42;
+  animation: auth-path-flow 7s linear infinite;
+}
+
+.auth-quote-shade {
+  background: linear-gradient(to top, rgb(17 20 16 / 0.88), rgb(17 20 16 / 0.38) 58%, transparent);
+}
+
+.auth-quote-stage {
+  position: relative;
+  height: clamp(250px, 29vh, 300px);
+}
+
+.auth-quote-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+.auth-quote-in {
+  animation: auth-quote-in 600ms ease-out both;
+}
+
+.auth-quote-exit {
+  animation: auth-quote-out 400ms ease-in both;
+}
+
+.auth-quote-indicator {
+  width: 0.5rem;
+  background: rgb(248 249 243 / 0.3);
+  cursor: pointer;
+}
+
+.auth-quote-indicator:hover,
+.auth-quote-indicator[aria-pressed="true"] {
+  width: 1.75rem;
+  background: var(--auth-lime);
+}
+
+@keyframes auth-path-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -1; }
+}
+
+@keyframes auth-quote-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes auth-quote-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-path,
+  .auth-quote-in,
+  .auth-quote-exit {
+    animation: none;
+  }
+
+  .auth-path {
+    stroke-dasharray: none;
+  }
 }
 
 /* Contenção e reserva de espaço são específicas das áreas principais. */

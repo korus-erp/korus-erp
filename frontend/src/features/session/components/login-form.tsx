@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AuthLayout } from "./auth-layout";
 import { PasswordInput } from "./password-input";
 import { destinoDoPerfil } from "../model/session";
 import { validateLoginFields, type LoginFieldErrors } from "../model/login";
@@ -63,48 +64,39 @@ export function LoginForm() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-app-bg px-4 py-10">
-      <Card className="w-full max-w-md p-6 sm:p-8">
-        <div className="mb-8 flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="grid h-10 w-10 place-items-center rounded-control bg-ink text-sm font-black text-white shadow-logo"
-          >
-            K
-          </span>
-          <div>
-            <p className="font-bold tracking-tight text-ink">Korus</p>
-            <p className="text-sm text-muted">Acesso à plataforma</p>
-          </div>
-        </div>
-
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-ink">
-            Entre na sua conta
+    <AuthLayout>
+        <div className="mb-10">
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--auth-eyebrow)]">Acesse sua conta</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-[var(--auth-dark)] sm:text-4xl">
+            Bem-vindo de volta.
           </h1>
-          <p className="mt-2 text-sm text-muted">
-            Informe suas credenciais para continuar.
+          <p className="mt-3 text-sm leading-6 text-[var(--auth-muted)]">
+            Entre com suas credenciais para acessar o Korus.
           </p>
         </div>
 
         <form aria-busy={submitting} noValidate onSubmit={handleSubmit}>
-          <div className="space-y-5">
+          <div className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
-              <Input
-                aria-describedby={errors.email ? "email-error" : undefined}
-                aria-invalid={Boolean(errors.email)}
-                autoCapitalize="none"
-                autoComplete="email"
-                disabled={submitting}
-                id="email"
-                inputMode="email"
-                name="email"
-                placeholder="voce@empresa.com.br"
-                required
-                spellCheck={false}
-                type="email"
-              />
+              <div className="relative">
+                <Icon aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--auth-muted)]" name="mail" />
+                <Input
+                  aria-describedby={errors.email ? "email-error" : undefined}
+                  aria-invalid={Boolean(errors.email)}
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  className="auth-input min-h-12 pl-11"
+                  disabled={submitting}
+                  id="email"
+                  inputMode="email"
+                  name="email"
+                  placeholder="seuemail@empresa.com.br"
+                  required
+                  spellCheck={false}
+                  type="email"
+                />
+              </div>
               {errors.email && (
                 <p className="text-sm text-danger" id="email-error">
                   {errors.email}
@@ -113,22 +105,16 @@ export function LoginForm() {
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-4">
-                <Label htmlFor="senha">Senha</Label>
-                <Link
-                  className="text-sm font-semibold text-primary hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong"
-                  href="/recuperar-senha"
-                >
-                  Esqueci minha senha
-                </Link>
-              </div>
+              <Label htmlFor="senha">Senha</Label>
               <PasswordInput
                 aria-describedby={errors.senha ? "senha-error" : undefined}
                 aria-invalid={Boolean(errors.senha)}
                 autoComplete="current-password"
+                className="auth-input min-h-12"
                 disabled={submitting}
                 id="senha"
                 name="senha"
+                placeholder="Digite sua senha"
                 required
               />
               {errors.senha && (
@@ -136,6 +122,15 @@ export function LoginForm() {
                   {errors.senha}
                 </p>
               )}
+            </div>
+
+            <div className="flex justify-end">
+              <Link
+                className="text-sm font-semibold text-[var(--auth-link)] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--auth-link)]"
+                href="/recuperar-senha"
+              >
+                Esqueceu sua senha?
+              </Link>
             </div>
 
             {submissionError && (
@@ -149,15 +144,14 @@ export function LoginForm() {
             )}
 
             <Button
-              className="w-full"
+              className="auth-submit min-h-12 w-full text-sm"
               loading={submitting}
               type="submit"
             >
-              {submitting ? "Entrando..." : "Entrar"}
+              {submitting ? "Entrando..." : "Entrar na plataforma"}
             </Button>
           </div>
         </form>
-      </Card>
-    </main>
+    </AuthLayout>
   );
 }
