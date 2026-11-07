@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { KORUS_WHATSAPP_INTRO } from "../contact";
+import { KorusWordmark } from "./korus-wordmark";
 
 const links = [
   ["#problema", "O problema"],
@@ -19,8 +20,7 @@ export function LandingHeader() {
     <header className="nav">
       <div className="wrap nav-inner">
         <a href="#inicio" className="logo" aria-label="Korus, início">
-          <span className="logo-mark" aria-hidden="true" />
-          <span>korus.</span>
+          <KorusWordmark className="brand-wordmark" priority />
         </a>
         <nav id="landing-menu" className={`nav-menu${open ? " open" : ""}`} aria-label="Navegação principal">
           {links.map(([href, label]) => (
