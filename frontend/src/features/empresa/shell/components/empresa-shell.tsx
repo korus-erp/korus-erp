@@ -23,7 +23,6 @@ export function EmpresaShell({
   return (
     <ApplicationShell
       brand={korusBrand}
-      contextLabel="Ambiente da empresa"
       contextControl={<FilialContextControl identity={identity} />}
       headerTitle={contexto.empresaNomeFantasia ?? "Nome fantasia indisponível"}
       navigationLabel="Navegação da empresa"

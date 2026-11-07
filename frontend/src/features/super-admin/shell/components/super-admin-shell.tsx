@@ -15,7 +15,6 @@ export function SuperAdminShell({
     <ApplicationShell
       activeNavigationHref={activeNavigationHref}
       brand={korusAdminBrand}
-      contextLabel="Super Admin"
       headerTitle="Administração da plataforma"
       navigationLabel="Navegação do Super Admin"
       navigationItems={navigationItems}
