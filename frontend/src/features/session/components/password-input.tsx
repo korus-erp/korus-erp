@@ -18,9 +18,10 @@ export function PasswordInput({
 
   return (
     <div className="relative">
+      <Icon aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" name="lock" />
       <Input
         {...props}
-        className={cn("pr-12", className)}
+        className={cn("pl-11 pr-12", className)}
         disabled={disabled}
         type={visible ? "text" : "password"}
       />

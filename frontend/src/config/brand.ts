@@ -2,6 +2,7 @@ export type BrandConfig = {
   name: string;
   shortName: string;
   logoUrl?: string;
+  logoWideUrl?: string;
   colors: {
     primary: string;
     primaryStrong: string;
@@ -22,6 +23,8 @@ export type BrandConfig = {
 export const korusBrand: BrandConfig = {
   name: "Korus",
   shortName: "K",
+  logoUrl: "/assets/brand/logo-korus.svg",
+  logoWideUrl: "/assets/brand/korus-extenso-preto.svg",
   colors: {
     primary: "var(--korus-green-500)",
     primaryStrong:

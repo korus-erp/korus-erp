@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-
-import { Card } from "@/components/ui/card";
+import { AuthLayout } from "./auth-layout";
 
 interface AuthCardProps {
   children: ReactNode;
@@ -10,28 +9,13 @@ interface AuthCardProps {
 
 export function AuthCard({ children, description, title }: AuthCardProps) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-app-bg px-4 py-10">
-      <Card className="w-full max-w-md p-6 sm:p-8">
-        <div className="mb-8 flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="grid h-10 w-10 place-items-center rounded-control bg-ink text-sm font-black text-white shadow-logo"
-          >
-            K
-          </span>
-          <div>
-            <p className="font-bold tracking-tight text-ink">Korus</p>
-            <p className="text-sm text-muted">Acesso à plataforma</p>
-          </div>
-        </div>
-
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
-          <p className="mt-2 text-sm text-muted">{description}</p>
-        </div>
-
-        {children}
-      </Card>
-    </main>
+    <AuthLayout>
+      <div className="mb-8">
+        <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-[var(--auth-eyebrow)]">Acesso à plataforma</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-[var(--auth-dark)] sm:text-4xl">{title}</h1>
+        <p className="mt-3 text-sm leading-6 text-[var(--auth-muted)]">{description}</p>
+      </div>
+      {children}
+    </AuthLayout>
   );
 }

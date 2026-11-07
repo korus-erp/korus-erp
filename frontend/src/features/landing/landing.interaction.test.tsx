@@ -69,6 +69,23 @@ test("FAQ mantém perguntas objetivas e expande a resposta selecionada", async (
   expect(whatsapp?.target).toBe("_blank");
 });
 
+test("landing aplica a identidade oficial e preserva o caráter demonstrativo do mockup", () => {
+  const { container } = render(<LandingPage />);
+  const officialWordmarks = screen.getAllByRole("img", { name: "Korus" });
+  expect(officialWordmarks).toHaveLength(2);
+  expect(officialWordmarks.every((logo) => logo.getAttribute("src")?.includes("korus-extenso.svg"))).toBe(true);
+  expect(container.querySelectorAll('img[src*="logo-korus.svg"]')).toHaveLength(2);
+  expect(container.querySelectorAll(".side-line svg")).toHaveLength(6);
+  expect(container.querySelectorAll(".strip .dot")).toHaveLength(14);
+  expect(container.querySelector(".custom-logo")?.getAttribute("aria-hidden")).toBe("true");
+  expect(container.textContent).not.toContain("INTERFACE DE EXEMPLO");
+  expect(container.textContent).not.toContain("Exemplo visual com dados fictícios.");
+  expect(container.textContent).not.toContain("✳");
+  expect(container.textContent).toContain("Seu negócio merece uma experiência com a sua identidade.");
+  expect(container.textContent).toContain("uma experiência mais profissional e consistente para sua equipe e seus clientes");
+  expect(screen.getByRole("img", { name: /Exemplo visual da interface Korus, com dados fictícios/ })).toBeTruthy();
+});
+
 test("contato abre WhatsApp com número e campos codificados, sem envio silencioso", async () => {
   const request = vi.fn();
   vi.stubGlobal("fetch", request);

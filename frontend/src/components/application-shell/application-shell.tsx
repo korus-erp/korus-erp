@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,6 @@ type ApplicationShellProps = {
   className?: string;
   brand: BrandConfig;
   children: ReactNode;
-  contextLabel: string;
   contextControl?: ReactNode;
   contextStatus?: string;
   headerTitle: string;
@@ -144,7 +144,6 @@ function ApplicationSidebar({
   activePathname,
   brand,
   collapsed = false,
-  contextLabel,
   navigationLabel,
   navigationItems,
   preservedSearchParams = [],
@@ -154,7 +153,6 @@ function ApplicationSidebar({
   activePathname?: string;
   brand: BrandConfig;
   collapsed?: boolean;
-  contextLabel: string;
   navigationLabel: string;
   navigationItems: readonly ApplicationNavigationItem[];
   preservedSearchParams?: readonly string[];
@@ -164,6 +162,8 @@ function ApplicationSidebar({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const navigationPathname = activePathname ?? pathname;
+  const logoUrl = collapsed ? brand.logoUrl : brand.logoWideUrl || brand.logoUrl;
+  const wideLogo = !collapsed && !!brand.logoWideUrl;
 
   return (
     <aside
@@ -176,30 +176,32 @@ function ApplicationSidebar({
           collapsed ? "justify-center px-2" : "px-4"
         }`}
       >
-        <div className="flex min-w-0 items-center gap-3">
-          <span
-            data-shell-logo
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink text-sm font-black text-white shadow-logo"
-          >
-            {brand.shortName}
-          </span>
-          {!collapsed && (
-            <div className="min-w-0">
-              <p
-                data-shell-brand
-                className="truncate text-base font-bold tracking-tight"
-              >
-                {brand.name}
-              </p>
-              <p
-                data-shell-context
-                className="truncate text-[11px] text-sidebar-muted"
-              >
-                {contextLabel}
-              </p>
-            </div>
+        <span
+          data-shell-logo
+          data-shell-brand
+          aria-label={brand.name}
+          role="img"
+          className={
+            logoUrl
+              ? wideLogo
+                ? "relative h-12 w-36 shrink-0"
+                : "relative h-8 w-8 shrink-0"
+              : "grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink text-sm font-black text-white shadow-logo"
+          }
+        >
+          {logoUrl ? (
+            <Image
+              alt=""
+              className="object-contain"
+              fill
+              sizes={wideLogo ? "144px" : "32px"}
+              src={logoUrl}
+              unoptimized
+            />
+          ) : (
+            brand.shortName
           )}
-        </div>
+        </span>
 
         {onToggle && (
           <Button
@@ -329,7 +331,6 @@ export function ApplicationShell({
   className,
   brand,
   children,
-  contextLabel,
   contextControl,
   contextStatus,
   headerTitle,
@@ -360,7 +361,6 @@ export function ApplicationShell({
       activePathname={activeNavigationHref}
       brand={brand}
       collapsed={mobile ? false : sidebarCollapsed}
-      contextLabel={contextLabel}
       navigationLabel={navigationLabel}
       navigationItems={navigationItems}
       preservedSearchParams={preservedNavigationSearchParams}

@@ -42,8 +42,8 @@ export function PasswordRecoveryForm() {
 
   return (
     <AuthCard
-      description="Informe seu e-mail para recuperar o acesso à plataforma."
-      title="Recupere sua senha"
+      description="Informe seu e-mail para receber as instruções de redefinição de senha."
+      title="Recuperar senha"
     >
       <p className="mb-5 rounded-control border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning">
         O serviço de recuperação ainda não está disponível. Nenhuma solicitação
@@ -61,7 +61,8 @@ export function PasswordRecoveryForm() {
               id="email"
               inputMode="email"
               name="email"
-              placeholder="voce@empresa.com.br"
+              placeholder="seuemail@empresa.com.br"
+              className="auth-input min-h-12"
               required
               spellCheck={false}
               type="email"
@@ -83,17 +84,16 @@ export function PasswordRecoveryForm() {
             </p>
           )}
 
-          <Button className="w-full" type="submit">
-            Enviar link de recuperação
+          <Button className="auth-submit min-h-12 w-full" type="submit">
+            Enviar instruções
           </Button>
 
           <p className="text-center text-sm text-muted">
-            Lembrou sua senha?{" "}
             <Link
-              className="font-semibold text-primary hover:underline"
+              className="font-semibold text-[var(--auth-link)] hover:underline"
               href="/login"
             >
-              Voltar para o login
+              Voltar para login
             </Link>
           </p>
         </div>

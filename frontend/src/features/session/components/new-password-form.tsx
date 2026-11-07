@@ -45,7 +45,7 @@ export function NewPasswordForm() {
   return (
     <AuthCard
       description="Crie uma nova senha para voltar a acessar a plataforma."
-      title="Defina uma nova senha"
+      title="Redefinir senha"
     >
       <p className="mb-5 rounded-control border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning">
         O link não pode ser validado enquanto o serviço de redefinição estiver
@@ -61,6 +61,7 @@ export function NewPasswordForm() {
               autoComplete="new-password"
               id="senha"
               name="senha"
+              className="auth-input min-h-12"
               required
             />
             {errors.senha && (
@@ -80,6 +81,7 @@ export function NewPasswordForm() {
               autoComplete="new-password"
               id="confirmacao-senha"
               name="confirmacaoSenha"
+              className="auth-input min-h-12"
               required
             />
             {errors.confirmacaoSenha && (
@@ -99,16 +101,16 @@ export function NewPasswordForm() {
             </p>
           )}
 
-          <Button className="w-full" type="submit">
+          <Button className="auth-submit min-h-12 w-full" type="submit">
             Redefinir senha
           </Button>
 
           <p className="text-center text-sm text-muted">
             <Link
-              className="font-semibold text-primary hover:underline"
+              className="font-semibold text-[var(--auth-link)] hover:underline"
               href="/login"
             >
-              Voltar para o login
+              Voltar para login
             </Link>
           </p>
         </div>

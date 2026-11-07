@@ -36,12 +36,12 @@ it("ativação confirma uma única vez no toast e mantém o acesso ao login apó
 it("login mantém validação, detalhes e dados após falha sem emitir toast", async () => {
   const user = userEvent.setup(); services.login.mockRejectedValue(new Error("internal-secret"));
   render(<ToastProvider><LoginForm /></ToastProvider>);
-  await user.click(screen.getByRole("button", { name: "Entrar" }));
+  await user.click(screen.getByRole("button", { name: "Entrar na plataforma" }));
   expect(screen.queryByRole("status")).toBeNull();
   expect(screen.getByLabelText("E-mail").getAttribute("aria-invalid")).toBe("true");
   await user.type(screen.getByLabelText("E-mail"), "admin@korus.com");
   await user.type(screen.getByLabelText("Senha"), "SenhaSegura123!");
-  await user.click(screen.getByRole("button", { name: "Entrar" }));
+  await user.click(screen.getByRole("button", { name: "Entrar na plataforma" }));
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toContain("Não foi possível entrar");
   expect(screen.getByLabelText<HTMLInputElement>("E-mail").value).toBe("admin@korus.com");

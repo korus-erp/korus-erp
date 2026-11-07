@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { ApplicationShell } from "@/components/application-shell/application-shell";
-import { korusBrand } from "@/config/brand";
+import { korusAdminBrand, korusBrand, type BrandConfig } from "@/config/brand";
 import { empresaNavigationItems } from "../model/navigation";
 const route = vi.hoisted(() => ({ pathname: "/app/locais" }));
 vi.mock("next/navigation", () => ({
@@ -13,11 +13,10 @@ afterEach(() => {
   cleanup();
   route.pathname = "/app/locais";
 });
-function Shell() {
+function Shell({ brand = korusBrand }: { brand?: BrandConfig }) {
   return (
     <ApplicationShell
-      brand={korusBrand}
-      contextLabel="Ambiente da empresa"
+      brand={brand}
       headerTitle="Empresa autenticada"
       navigationLabel="Navegação da empresa"
       navigationItems={empresaNavigationItems}
@@ -30,6 +29,50 @@ function Shell() {
     </ApplicationShell>
   );
 }
+test.each([
+  { environment: "empresa", brand: korusBrand },
+  { environment: "Super Admin", brand: korusAdminBrand },
+])("marca oficial na sidebar $environment expandida e recolhida", async ({ brand }) => {
+  const user = userEvent.setup();
+  const view = render(<Shell brand={brand} />);
+  const sidebar = view.container.querySelector("[data-shell-sidebar]");
+  const logo = sidebar?.querySelector("[data-shell-logo]");
+  expect(logo?.getAttribute("aria-label")).toBe("Korus");
+  expect(logo?.querySelector("img")?.getAttribute("src")).toBe(
+    "/assets/brand/korus-extenso-preto.svg",
+  );
+  expect(logo?.textContent).toBe("");
+  expect(sidebar?.querySelector("[data-shell-context]")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Recolher menu lateral" }));
+  expect(sidebar?.getAttribute("data-collapsed")).toBe("true");
+  expect(logo?.querySelector("img")?.getAttribute("src")).toBe(
+    "/assets/brand/logo-korus.svg",
+  );
+  expect(logo?.getAttribute("aria-label")).toBe("Korus");
+  await user.click(screen.getByRole("button", { name: "Expandir menu lateral" }));
+  expect(sidebar?.getAttribute("data-collapsed")).toBe("false");
+});
+
+test("marca sem logo extensa usa a logo compacta no cabeçalho aberto", () => {
+  const view = render(<Shell brand={{ ...korusBrand, logoWideUrl: undefined }} />);
+  const logo = view.container.querySelector("[data-shell-logo]");
+  expect(logo?.querySelector("img")?.getAttribute("src")).toBe(
+    "/assets/brand/logo-korus.svg",
+  );
+  expect(logo?.getAttribute("aria-label")).toBe("Korus");
+});
+
+test("marca sem logos usa o símbolo textual existente", () => {
+  const view = render(
+    <Shell brand={{ ...korusBrand, logoUrl: undefined, logoWideUrl: undefined }} />,
+  );
+  const logo = view.container.querySelector("[data-shell-logo]");
+  expect(logo?.textContent).toBe("K");
+  expect(logo?.getAttribute("aria-label")).toBe("Korus");
+  expect(logo?.querySelector("img")).toBeNull();
+});
+
 test("Estoque expande, recolhe e mantém rotas, filial e indicação do subitem ativo", async () => {
   const user = userEvent.setup();
   const view = render(<Shell />);
@@ -73,6 +116,10 @@ test("menu mobile mantém submenu e fecha ao navegar", async () => {
     name: "Navegação da empresa",
   });
   expect(navs).toHaveLength(2);
+  const mobileSidebar = navs[1].closest("[data-shell-sidebar]");
+  expect(mobileSidebar?.querySelector("[data-shell-logo] img")?.getAttribute("src")).toBe(
+    "/assets/brand/korus-extenso-preto.svg",
+  );
   const mobileLink = within(navs[1]).getByRole("link", { name: "Locais" });
   mobileLink.addEventListener("click", (event) => event.preventDefault());
   await user.click(mobileLink);
