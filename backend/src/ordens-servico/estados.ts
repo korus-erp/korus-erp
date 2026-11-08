@@ -28,6 +28,12 @@ export type PropostaSituacao =
   | 'RECUSADA'
   | 'SUBSTITUIDA';
 
+export type OsCustodiaEventoTipo =
+  | 'RECEBIMENTO_FILIAL'
+  | 'SAIDA_TERCEIRO'
+  | 'RETORNO_FILIAL'
+  | 'ENTREGA_CLIENTE';
+
 export const SITUACOES_OS: readonly OrdemServicoSituacao[] = [
   'RECEBIDA',
   'EM_DIAGNOSTICO',
