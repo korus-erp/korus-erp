@@ -192,8 +192,6 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
           identificadores: {
             createMany: {
               data: dados.aparelho.identificadores.map((identificador) => ({
-                empresaId: this.empresaId,
-                filialId: this.filialId,
                 tipo: identificador.tipo,
                 valor: identificador.valor,
               })),
@@ -202,8 +200,6 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
           checklistItens: {
             createMany: {
               data: dados.checklist.map((item, indice) => ({
-                empresaId: this.empresaId,
-                filialId: this.filialId,
                 sequencia: indice + 1,
                 item: item.item,
                 condicao: item.condicao,
@@ -213,16 +209,12 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
           },
           custodiaEventos: {
             create: {
-              empresaId: this.empresaId,
-              filialId: this.filialId,
               tipo: 'RECEBIMENTO_FILIAL',
               responsavelUsuarioId: this.usuarioId,
             },
           },
           recibos: {
             create: {
-              empresaId: this.empresaId,
-              filialId: this.filialId,
               versao: dados.reciboVersao,
               conteudo: dados.reciboConteudo as Prisma.InputJsonValue,
               geradoPor: this.usuarioId,
@@ -309,9 +301,6 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
           itens: {
             createMany: {
               data: dados.itens.map((item, indice) => ({
-                empresaId: this.empresaId,
-                filialId: this.filialId,
-                osId: dados.osId,
                 sequencia: indice + 1,
                 descricao: item.descricao,
                 quantidade: item.quantidade,
