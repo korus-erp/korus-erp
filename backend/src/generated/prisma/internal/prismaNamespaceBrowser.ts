@@ -77,6 +77,14 @@ export const ModelName = {
   SaldoLocal: 'SaldoLocal',
   MovimentoLocal: 'MovimentoLocal',
   ReconciliacaoEstoque: 'ReconciliacaoEstoque',
+  OrdemServico: 'OrdemServico',
+  OrdemServicoIdentificador: 'OrdemServicoIdentificador',
+  OrdemServicoChecklistItem: 'OrdemServicoChecklistItem',
+  OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
+  OrdemServicoProposta: 'OrdemServicoProposta',
+  OrdemServicoPropostaItem: 'OrdemServicoPropostaItem',
+  OrdemServicoReciboEvento: 'OrdemServicoReciboEvento',
+  ChaveOs: 'ChaveOs',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -426,6 +434,129 @@ export const ReconciliacaoEstoqueScalarFieldEnum = {
 
 export type ReconciliacaoEstoqueScalarFieldEnum =
   (typeof ReconciliacaoEstoqueScalarFieldEnum)[keyof typeof ReconciliacaoEstoqueScalarFieldEnum];
+
+export const OrdemServicoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  situacao: 'situacao',
+  motivoEncerramento: 'motivoEncerramento',
+  cpf: 'cpf',
+  nome: 'nome',
+  telefone: 'telefone',
+  marca: 'marca',
+  modelo: 'modelo',
+  cor: 'cor',
+  defeitoRelatado: 'defeitoRelatado',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  abertaPor: 'abertaPor',
+  criadaEm: 'criadaEm',
+  atualizadaEm: 'atualizadaEm',
+} as const;
+
+export type OrdemServicoScalarFieldEnum =
+  (typeof OrdemServicoScalarFieldEnum)[keyof typeof OrdemServicoScalarFieldEnum];
+
+export const OrdemServicoIdentificadorScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  tipo: 'tipo',
+  valor: 'valor',
+} as const;
+
+export type OrdemServicoIdentificadorScalarFieldEnum =
+  (typeof OrdemServicoIdentificadorScalarFieldEnum)[keyof typeof OrdemServicoIdentificadorScalarFieldEnum];
+
+export const OrdemServicoChecklistItemScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  sequencia: 'sequencia',
+  item: 'item',
+  condicao: 'condicao',
+  observacao: 'observacao',
+} as const;
+
+export type OrdemServicoChecklistItemScalarFieldEnum =
+  (typeof OrdemServicoChecklistItemScalarFieldEnum)[keyof typeof OrdemServicoChecklistItemScalarFieldEnum];
+
+export const OrdemServicoCustodiaEventoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  tipo: 'tipo',
+  responsavelUsuarioId: 'responsavelUsuarioId',
+  observacao: 'observacao',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type OrdemServicoCustodiaEventoScalarFieldEnum =
+  (typeof OrdemServicoCustodiaEventoScalarFieldEnum)[keyof typeof OrdemServicoCustodiaEventoScalarFieldEnum];
+
+export const OrdemServicoPropostaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  numeroVersao: 'numeroVersao',
+  situacao: 'situacao',
+  tipo: 'tipo',
+  diagnostico: 'diagnostico',
+  taxaDiagnostico: 'taxaDiagnostico',
+  taxaDiagnosticoAutorizadaPreviamente: 'taxaDiagnosticoAutorizadaPreviamente',
+  valorTotal: 'valorTotal',
+  condicoes: 'condicoes',
+  condicoesGarantia: 'condicoesGarantia',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  publicadaPor: 'publicadaPor',
+  criadaEm: 'criadaEm',
+} as const;
+
+export type OrdemServicoPropostaScalarFieldEnum =
+  (typeof OrdemServicoPropostaScalarFieldEnum)[keyof typeof OrdemServicoPropostaScalarFieldEnum];
+
+export const OrdemServicoPropostaItemScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  propostaId: 'propostaId',
+  sequencia: 'sequencia',
+  descricao: 'descricao',
+  quantidade: 'quantidade',
+  valorUnitario: 'valorUnitario',
+} as const;
+
+export type OrdemServicoPropostaItemScalarFieldEnum =
+  (typeof OrdemServicoPropostaItemScalarFieldEnum)[keyof typeof OrdemServicoPropostaItemScalarFieldEnum];
+
+export const OrdemServicoReciboEventoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  versao: 'versao',
+  conteudo: 'conteudo',
+  geradoPor: 'geradoPor',
+  geradoEm: 'geradoEm',
+} as const;
+
+export type OrdemServicoReciboEventoScalarFieldEnum =
+  (typeof OrdemServicoReciboEventoScalarFieldEnum)[keyof typeof OrdemServicoReciboEventoScalarFieldEnum];
+
+export const ChaveOsScalarFieldEnum = {
+  empresaId: 'empresaId',
+  chave: 'chave',
+} as const;
+
+export type ChaveOsScalarFieldEnum =
+  (typeof ChaveOsScalarFieldEnum)[keyof typeof ChaveOsScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

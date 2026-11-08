@@ -79,8 +79,64 @@ enum MovimentoEstoqueSentido {
   @@map("movimento_estoque_sentido")
 }
 
+enum OrdemServicoSituacao {
+  RECEBIDA
+  EM_DIAGNOSTICO
+  AGUARDANDO_DECISAO
+  AUTORIZADA
+  EM_EXECUCAO
+  EM_TERCEIRO
+  PRONTA_PARA_RETIRADA
+  RECUSADA_AGUARDANDO_RETIRADA
+  ENCERRADA
+
+  @@map("ordem_servico_situacao")
+}
+
+enum OrdemServicoMotivoEncerramento {
+  REPARO_REALIZADO
+  ORCAMENTO_RECUSADO
+
+  @@map("ordem_servico_motivo_encerramento")
+}
+
+enum PropostaSituacao {
+  RASCUNHO
+  AGUARDANDO_DECISAO
+  AUTORIZADA
+  RECUSADA
+  SUBSTITUIDA
+
+  @@map("proposta_situacao")
+}
+
+enum PropostaTipo {
+  ORCAMENTO
+  PRECO_ACORDADO
+
+  @@map("proposta_tipo")
+}
+
+enum OsIdentificadorTipo {
+  IMEI
+  SERIAL
+
+  @@map("os_identificador_tipo")
+}
+
+enum OsCustodiaEventoTipo {
+  RECEBIMENTO_FILIAL
+  SAIDA_TERCEIRO
+  RETORNO_FILIAL
+  ENTREGA_CLIENTE
+
+  @@map("os_custodia_evento_tipo")
+}
+
 model Empresa {
   chavesEstoque     ChaveEstoque[]
+  chavesOs          ChaveOs[]
+  ordensServico     OrdemServico[]
   razaoSocial       String             @map("razao_social")
   nomeFantasia      String             @map("nome_fantasia")
   cnpj              String             @unique @db.Char(14)
@@ -103,6 +159,7 @@ model Empresa {
 model Filial {
   importacoesProdutos ImportacaoProdutos[]
   locaisEstoque     LocalEstoque[]
+  ordensServico     OrdemServico[]
   id                String                   @id @default(uuid()) @db.Uuid
   empresaId         String                   @map("empresa_id") @db.Uuid
   nome              String
@@ -227,6 +284,10 @@ model IdentificadorImei {
 model Usuario {
   reconciliacoes       ReconciliacaoEstoque[]
   movimentosLocais     MovimentoLocal[]
+  ordensServicoAbertas OrdemServico[]
+  custodiaEventos      OrdemServicoCustodiaEvento[]
+  propostasPublicadas  OrdemServicoProposta[]
+  recibosGerados       OrdemServicoReciboEvento[]
   id                   String                   @id @default(uuid()) @db.Uuid
   email                String                   @unique
   nome                 String
@@ -506,4 +567,159 @@ model ReconciliacaoEstoque {
   @@index([empresaId, filialId, produtoId, ocorridoEm, id], map: "reconciliacoes_produto_idx")
   @@index([atorUsuarioId], map: "reconciliacoes_ator_idx")
   @@map("reconciliacoes_estoque")
+}
+
+// FKs compostas, RLS, CHECKs, triggers e políticas são definidos na
+// migration 20261108010000_ordens_servico_nucleo.
+model OrdemServico {
+  id                 String                        @id @default(uuid()) @db.Uuid
+  empresaId          String                        @map("empresa_id") @db.Uuid
+  filialId           String                        @map("filial_id") @db.Uuid
+  situacao           OrdemServicoSituacao
+  motivoEncerramento OrdemServicoMotivoEncerramento? @map("motivo_encerramento")
+  cpf                String                        @db.Char(11)
+  nome               String
+  telefone           String                        @db.VarChar(11)
+  marca              String?
+  modelo             String?
+  cor                String?
+  defeitoRelatado    String                        @map("defeito_relatado")
+  chaveIdempotencia  String                        @map("chave_idempotencia") @db.Uuid
+  hashConteudo       String                        @map("hash_conteudo") @db.Char(64)
+  abertaPor          String                        @map("aberta_por") @db.Uuid
+  criadaEm           DateTime                      @default(now()) @map("criada_em") @db.Timestamptz(3)
+  atualizadaEm       DateTime                      @default(now()) @updatedAt @map("atualizada_em") @db.Timestamptz(3)
+  empresa            Empresa                       @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial             Filial                        @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_filial_fkey")
+  abertaPorUsuario   Usuario                       @relation(fields: [abertaPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  identificadores    OrdemServicoIdentificador[]
+  checklistItens     OrdemServicoChecklistItem[]
+  custodiaEventos    OrdemServicoCustodiaEvento[]
+  propostas          OrdemServicoProposta[]
+  recibos            OrdemServicoReciboEvento[]
+
+  @@unique([empresaId, chaveIdempotencia])
+  @@unique([id, empresaId, filialId])
+  @@index([empresaId, filialId, criadaEm, id])
+  @@map("ordens_servico")
+}
+
+model OrdemServicoIdentificador {
+  id        String               @id @default(uuid()) @db.Uuid
+  empresaId String               @map("empresa_id") @db.Uuid
+  filialId  String               @map("filial_id") @db.Uuid
+  osId      String               @map("os_id") @db.Uuid
+  tipo      OsIdentificadorTipo
+  valor     String
+  os        OrdemServico         @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_identificadores_os_fkey")
+
+  @@unique([osId, tipo, valor])
+  @@index([empresaId, filialId, osId])
+  @@map("ordens_servico_identificadores")
+}
+
+model OrdemServicoChecklistItem {
+  id         String       @id @default(uuid()) @db.Uuid
+  empresaId  String       @map("empresa_id") @db.Uuid
+  filialId   String       @map("filial_id") @db.Uuid
+  osId       String       @map("os_id") @db.Uuid
+  sequencia  Int
+  item       String
+  condicao   String
+  observacao String?
+  os         OrdemServico @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_checklist_itens_os_fkey")
+
+  @@unique([osId, sequencia])
+  @@index([empresaId, filialId, osId])
+  @@map("ordens_servico_checklist_itens")
+}
+
+model OrdemServicoCustodiaEvento {
+  id                   String                @id @default(uuid()) @db.Uuid
+  empresaId            String                @map("empresa_id") @db.Uuid
+  filialId             String                @map("filial_id") @db.Uuid
+  osId                 String                @map("os_id") @db.Uuid
+  tipo                 OsCustodiaEventoTipo
+  responsavelUsuarioId String                @map("responsavel_usuario_id") @db.Uuid
+  observacao           String?
+  ocorridoEm           DateTime              @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  os                   OrdemServico          @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_custodia_eventos_os_fkey")
+  responsavel          Usuario               @relation(fields: [responsavelUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([empresaId, filialId, osId, ocorridoEm, id])
+  @@map("ordens_servico_custodia_eventos")
+}
+
+model OrdemServicoProposta {
+  id                                  String                    @id @default(uuid()) @db.Uuid
+  empresaId                           String                    @map("empresa_id") @db.Uuid
+  filialId                            String                    @map("filial_id") @db.Uuid
+  osId                                String                    @map("os_id") @db.Uuid
+  numeroVersao                        Int                       @map("numero_versao")
+  situacao                            PropostaSituacao
+  tipo                                PropostaTipo
+  diagnostico                         String
+  taxaDiagnostico                     Decimal?                  @map("taxa_diagnostico") @db.Decimal(11, 2)
+  taxaDiagnosticoAutorizadaPreviamente Boolean?                 @map("taxa_diagnostico_autorizada_previamente")
+  valorTotal                          Decimal                   @map("valor_total") @db.Decimal(11, 2)
+  condicoes                           String?
+  condicoesGarantia                   String?                   @map("condicoes_garantia")
+  chaveIdempotencia                   String                    @map("chave_idempotencia") @db.Uuid
+  hashConteudo                        String                    @map("hash_conteudo") @db.Char(64)
+  publicadaPor                        String                    @map("publicada_por") @db.Uuid
+  criadaEm                            DateTime                  @default(now()) @map("criada_em") @db.Timestamptz(3)
+  os                                  OrdemServico              @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_propostas_os_fkey")
+  publicadaPorUsuario                 Usuario                   @relation(fields: [publicadaPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  itens                               OrdemServicoPropostaItem[]
+
+  @@unique([empresaId, chaveIdempotencia])
+  @@unique([osId, numeroVersao])
+  @@unique([id, empresaId, filialId, osId])
+  @@index([empresaId, filialId, osId, numeroVersao])
+  @@map("ordens_servico_propostas")
+}
+
+model OrdemServicoPropostaItem {
+  id            String             @id @default(uuid()) @db.Uuid
+  empresaId     String             @map("empresa_id") @db.Uuid
+  filialId      String             @map("filial_id") @db.Uuid
+  osId          String             @map("os_id") @db.Uuid
+  propostaId    String             @map("proposta_id") @db.Uuid
+  sequencia     Int
+  descricao     String
+  quantidade    Int
+  valorUnitario Decimal            @map("valor_unitario") @db.Decimal(11, 2)
+  proposta      OrdemServicoProposta @relation(fields: [propostaId, empresaId, filialId, osId], references: [id, empresaId, filialId, osId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_proposta_itens_proposta_fkey")
+
+  @@unique([propostaId, sequencia])
+  @@index([empresaId, filialId, osId, propostaId])
+  @@map("ordens_servico_proposta_itens")
+}
+
+model OrdemServicoReciboEvento {
+  id           String       @id @default(uuid()) @db.Uuid
+  empresaId    String       @map("empresa_id") @db.Uuid
+  filialId     String       @map("filial_id") @db.Uuid
+  osId         String       @map("os_id") @db.Uuid
+  versao       Int
+  conteudo     Json
+  geradoPor    String       @map("gerado_por") @db.Uuid
+  geradoEm     DateTime     @default(now()) @map("gerado_em") @db.Timestamptz(3)
+  os           OrdemServico @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_recibo_eventos_os_fkey")
+  geradoPorUsuario Usuario  @relation(fields: [geradoPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([osId, versao])
+  @@index([empresaId, filialId, osId, versao])
+  @@map("ordens_servico_recibo_eventos")
+}
+
+// Registro compartilhado de chaves de idempotência dos comandos de OS;
+// somente a função korus_reservar_chave_os (SECURITY DEFINER) o acessa.
+model ChaveOs {
+  empresaId String  @map("empresa_id") @db.Uuid
+  chave     String  @db.Uuid
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@id([empresaId, chave])
+  @@map("chaves_os")
 }
