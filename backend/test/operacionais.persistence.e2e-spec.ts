@@ -226,6 +226,98 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     expect(lista.json()).toMatchObject({ total: 1, pagina: 1, limite: 1 });
     expect(JSON.stringify(lista.json())).not.toMatch(/senha|token|credencial/);
   });
+  it('filtra nome/e-mail e situação antes de paginar sem ampliar escopo tenant/filial', async () => {
+    const outra = await criarEmpresa();
+    const inativa = await filial(empresaId, false);
+    const dados = [
+      {
+        nome: 'Ana Centro',
+        email: 'ana.centro@empresa.test',
+        empresaId,
+        filialId,
+      },
+      {
+        nome: 'Ana Shopping',
+        email: 'ana.shopping@empresa.test',
+        empresaId,
+        filialId: destinoId,
+      },
+      {
+        nome: 'Ana Inativa',
+        email: 'ana.inativa@empresa.test',
+        empresaId,
+        filialId: inativa.id,
+      },
+      {
+        nome: 'Ana Outro Tenant',
+        email: 'ana.outro@empresa.test',
+        empresaId: outra.id,
+        filialId: outra.filiais[0].id,
+      },
+    ];
+    for (const data of dados)
+      await database.usuario.create({
+        data: {
+          ...data,
+          perfil: 'OPERACIONAL',
+          estado: 'BLOQUEADA',
+          habilitada: false,
+        },
+      });
+    await criar('nao-corresponde@empresa.test');
+    const local = await app.inject({
+      method: 'GET',
+      url: `${base()}?busca=ANA&estado=BLOQUEADA`,
+      headers,
+    });
+    expect(local.statusCode).toBe(200);
+    expect(local.json()).toMatchObject({
+      total: 1,
+      itens: [expect.objectContaining({ nome: 'Ana Centro' })],
+    });
+    const consolidado = await app.inject({
+      method: 'GET',
+      url: `/empresas/${empresaId}/usuarios?busca=ana&estado=BLOQUEADA&pagina=2&limite=1`,
+      headers,
+    });
+    expect(consolidado.statusCode).toBe(200);
+    expect(consolidado.json()).toMatchObject({
+      total: 2,
+      pagina: 2,
+      limite: 1,
+      itens: [
+        expect.objectContaining({ nome: 'Ana Shopping', filialId: destinoId }),
+      ],
+    });
+    const email = await app.inject({
+      method: 'GET',
+      url: `${base()}?busca=ANA.CENTRO%40EMPRESA.TEST`,
+      headers,
+    });
+    expect(email.json().total).toBe(1);
+    const literal = await app.inject({
+      method: 'GET',
+      url: `${base()}?busca=%25`,
+      headers,
+    });
+    expect(literal.json().total).toBe(0);
+    for (const query of [
+      'estado=INVALIDO',
+      'estado=ATIVA&estado=BLOQUEADA',
+      'busca=a&busca=b',
+      'perfil=ADMINISTRADOR',
+    ]) {
+      expect(
+        (
+          await app.inject({
+            method: 'GET',
+            url: `${base()}?${query}`,
+            headers,
+          })
+        ).statusCode,
+      ).toBe(400);
+    }
+  });
   it('rejeita e-mail global duplicado inclusive entre perfis e tenants, sob concorrência', async () => {
     expect((await criar('admin@empresa.test')).statusCode).toBe(409);
     const responses = await Promise.all([criar(), criar()]);
@@ -246,7 +338,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     });
     expect((await criar('outro@empresa.test')).statusCode).toBe(409);
   });
-  it('rejeita campos não autorizados, IDs e paginação inválidos; não oferece bloqueio nem criação de administrador', async () => {
+  it('rejeita campos não autorizados, IDs, paginação e bloqueio sem justificativa; não cria administrador', async () => {
     for (const extra of [
       { perfil: 'ADMINISTRADOR' },
       { habilitada: true },
@@ -288,7 +380,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
           headers,
         })
       ).statusCode,
-    ).toBe(404);
+    ).toBe(400);
     expect(
       (
         await app.inject({
@@ -713,6 +805,284 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     } finally {
       await client.query('ROLLBACK');
       client.release();
+    }
+  });
+  it('consulta histórico real paginado apenas da filial consultada e impede leitura de outros alvos e perfis', async () => {
+    const id: string = (await criar()).json().id;
+    await ativar(id);
+    for (const [acao, justificativa] of [
+      ['bloquear', 'Motivo do bloqueio'],
+      ['desbloquear', 'Motivo do desbloqueio'],
+    ]) {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: `${base()}/${id}/${acao}`,
+            headers,
+            payload: { justificativa },
+          })
+        ).statusCode,
+      ).toBe(200);
+    }
+    const historyUrl = `${base()}/${id}/historico-bloqueios`;
+    const response = await app.inject({
+      method: 'GET',
+      url: `${historyUrl}?limite=1`,
+      headers,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      usuarioId: id,
+      empresaId,
+      filialId,
+      pagina: 1,
+      limite: 1,
+      total: 2,
+      itens: [
+        {
+          acao: 'DESBLOQUEAR_CONTA',
+          motivo: 'Motivo do desbloqueio',
+          responsavel: 'Admin',
+          ocorridoEm: expect.any(String),
+        },
+      ],
+    });
+    const page2 = await app.inject({
+      method: 'GET',
+      url: `${historyUrl}?limite=1&pagina=2`,
+      headers,
+    });
+    expect(page2.json().itens).toEqual([
+      expect.objectContaining({
+        acao: 'BLOQUEAR_CONTA',
+        motivo: 'Motivo do bloqueio',
+      }),
+    ]);
+    expect(JSON.stringify(response.json())).not.toMatch(
+      /token|senha|credencial|admin@/,
+    );
+    const opHeaders = await login('op@empresa.test');
+    expect(
+      (await app.inject({ method: 'GET', url: historyUrl, headers: opHeaders }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `${historyUrl}?limite=101`,
+          headers,
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `${base()}/${adminId}/historico-bloqueios`,
+          headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+    const outra = await criarEmpresa();
+    const externo = await database.usuario.create({
+      data: {
+        nome: 'Externo',
+        email: 'historico.externo@empresa.test',
+        perfil: 'OPERACIONAL',
+        empresaId: outra.id,
+        filialId: outra.filiais[0].id,
+      },
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `${base()}/${externo.id}/historico-bloqueios`,
+          headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+    await transferir(id);
+    expect(
+      (await app.inject({ method: 'GET', url: historyUrl, headers }))
+        .statusCode,
+    ).toBe(404);
+    const newHistory = `/empresas/${empresaId}/filiais/${destinoId}/usuarios/${id}/historico-bloqueios`;
+    const empty = await app.inject({ method: 'GET', url: newHistory, headers });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.json()).toMatchObject({ total: 0, itens: [] });
+  });
+  it('admin bloqueia e desbloqueia operacional da filial com auditoria e sem restaurar sessões', async () => {
+    const id: string = (await criar()).json().id;
+    await ativar(id);
+    const opHeaders = await login('op@empresa.test');
+    const outroAdmin = await database.usuario.findUniqueOrThrow({
+      where: { id: adminId },
+    });
+    const change = (acao: string, auth = headers) =>
+      app.inject({
+        method: 'POST',
+        url: `${base()}/${id}/${acao}`,
+        headers: auth,
+        payload: { justificativa: 'Alteração de acesso autorizada' },
+      });
+    expect((await change('bloquear', opHeaders)).statusCode).toBe(403);
+    expect((await change('bloquear')).json()).toMatchObject({
+      id,
+      estado: 'BLOQUEADA',
+      habilitada: true,
+    });
+    expect(
+      await database.sessao.count({
+        where: { usuarioId: id, revokedAt: null },
+      }),
+    ).toBe(0);
+    expect(
+      await database.usuario.findUnique({ where: { id: adminId } }),
+    ).toMatchObject({ estado: outroAdmin.estado });
+    expect((await change('bloquear')).statusCode).toBe(409);
+    expect((await change('desbloquear')).json()).toMatchObject({
+      id,
+      estado: 'ATIVA',
+      habilitada: true,
+    });
+    expect(
+      await database.sessao.count({
+        where: { usuarioId: id, revokedAt: null },
+      }),
+    ).toBe(0);
+    const audit = await database.eventoAuditoria.findMany({
+      where: { entidadeId: id, acao: 'BLOQUEAR_CONTA' },
+    });
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      atorUsuarioId: adminId,
+      empresaId,
+      filialId,
+      escopo: 'OPERACIONAL',
+      antes: { estado: 'ATIVA', habilitada: true },
+      depois: {
+        estado: 'BLOQUEADA',
+        habilitada: true,
+        justificativa: 'Alteração de acesso autorizada',
+      },
+    });
+    const superAdmin = await database.usuario.create({
+      data: {
+        nome: 'Super',
+        email: 'super@empresa.test',
+        perfil: 'SUPER_ADMIN',
+        estado: 'ATIVA',
+        habilitada: true,
+        credencial: { create: { senhaHash } },
+      },
+    });
+    const globalHeaders = await login(superAdmin.email);
+    for (const acao of ['bloquear', 'desbloquear']) {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: `/super-admin/usuarios/${id}/${acao}`,
+            headers: globalHeaders,
+            payload: { justificativa: 'Tentativa não autorizada' },
+          })
+        ).statusCode,
+      ).toBe(403);
+    }
+  });
+  it('bloqueio não alcança outra filial, empresa, administrador ou conta pendente', async () => {
+    const id: string = (await criar()).json().id;
+    const payload = { justificativa: 'Alteração de acesso autorizada' };
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `${base()}/${id}/bloquear`,
+          headers,
+          payload,
+        })
+      ).statusCode,
+    ).toBe(409);
+    await ativar(id);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `/empresas/${empresaId}/filiais/${destinoId}/usuarios/${id}/bloquear`,
+          headers,
+          payload,
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `${base()}/${adminId}/bloquear`,
+          headers,
+          payload,
+        })
+      ).statusCode,
+    ).toBe(404);
+    const outra = await criarEmpresa();
+    const externo = await database.usuario.create({
+      data: {
+        nome: 'Externo',
+        email: 'externo@empresa.test',
+        perfil: 'OPERACIONAL',
+        empresaId: outra.id,
+        filialId: outra.filiais[0].id,
+        estado: 'ATIVA',
+        habilitada: true,
+      },
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `${base()}/${externo.id}/bloquear`,
+          headers,
+          payload,
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(await database.usuario.findUnique({ where: { id } })).toMatchObject({
+      estado: 'ATIVA',
+    });
+  });
+  it('falha de auditoria reverte bloqueio e revogação na mesma transação', async () => {
+    const id: string = (await criar()).json().id;
+    await ativar(id);
+    await login('op@empresa.test');
+    await pool.query(
+      "CREATE FUNCTION public.rejeitar_bloqueio_op_teste() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'BLOQUEAR_CONTA' THEN RAISE EXCEPTION 'Falha de teste'; END IF; RETURN NEW; END $$; CREATE TRIGGER rejeitar_bloqueio_op_teste BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW EXECUTE FUNCTION public.rejeitar_bloqueio_op_teste()",
+    );
+    try {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: `${base()}/${id}/bloquear`,
+            headers,
+            payload: { justificativa: 'Teste de atomicidade' },
+          })
+        ).statusCode,
+      ).toBe(500);
+      expect(
+        await database.usuario.findUnique({ where: { id } }),
+      ).toMatchObject({ estado: 'ATIVA' });
+      expect(
+        await database.sessao.count({
+          where: { usuarioId: id, revokedAt: null },
+        }),
+      ).toBe(1);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER rejeitar_bloqueio_op_teste ON public.eventos_auditoria; DROP FUNCTION public.rejeitar_bloqueio_op_teste()',
+      );
     }
   });
   it('falha de auditoria reverte transferência, revogação e histórico na mesma transação', async () => {

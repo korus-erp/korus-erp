@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import type { IdentidadeAutenticada } from "@/features/session/model/session";
@@ -33,23 +33,32 @@ export function FilialContextControl({
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedFilialId = searchParams.get("filialId") ?? "";
-  const [view, setView] = useState<AdminView>(() => identity.filiaisAtivas
-    ? { status: "ready", filiais: identity.filiaisAtivas }
-    : { status: "loading" });
+  const [view, setView] = useState<AdminView>(() =>
+    identity.filiaisAtivas
+      ? { status: "ready", filiais: identity.filiaisAtivas }
+      : { status: "loading" },
+  );
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [automaticCompleted, setAutomaticCompleted] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     if (identity.perfil !== "ADMINISTRADOR" || !identity.empresaId) return;
     if (identity.filiaisAtivas && retry === 0) return;
     const controller = new AbortController();
     listarFiliaisAtivas(identity.empresaId, controller.signal).then(
-      (filiais) => { if (!controller.signal.aborted) setView({ status: "ready", filiais }); },
+      (filiais) => {
+        if (!controller.signal.aborted) setView({ status: "ready", filiais });
+      },
       (error: unknown) => {
         if (controller.signal.aborted) return;
-        if (error instanceof FilialContextRequestError &&
-          error.kind === "unauthenticated") {
+        if (
+          error instanceof FilialContextRequestError &&
+          error.kind === "unauthenticated"
+        ) {
           router.replace("/login");
           return;
         }
@@ -57,26 +66,50 @@ export function FilialContextControl({
       },
     );
     return () => controller.abort();
-  }, [identity.empresaId, identity.perfil, identity.filiaisAtivas, retry, router]);
+  }, [
+    identity.empresaId,
+    identity.perfil,
+    identity.filiaisAtivas,
+    retry,
+    router,
+  ]);
 
   useEffect(() => {
-    if (identity.perfil !== "OPERACIONAL" || !searchParams.has("filialId")) return;
+    if (identity.perfil !== "OPERACIONAL" || !searchParams.has("filialId"))
+      return;
     const params = new URLSearchParams(searchParams.toString());
     params.delete("filialId");
     const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
   }, [identity.perfil, pathname, router, searchParams]);
 
   const currentFilialId = useMemo(
-    () => view.status === "ready"
-      ? selectedFilialId(requestedFilialId, view.filiais)
-      : "",
+    () =>
+      view.status === "ready"
+        ? selectedFilialId(requestedFilialId, view.filiais)
+        : "",
     [requestedFilialId, view],
   );
+  const automaticKey =
+    identity.perfil === "ADMINISTRADOR" &&
+    !requestedFilialId &&
+    view.status === "ready" &&
+    view.filiais.length === 1
+      ? `${identity.empresaId}:${identity.usuarioId}:${pathname}:${searchParams.toString()}:${view.filiais[0].id}`
+      : null;
+  const automaticPending =
+    automaticKey !== null && automaticCompleted !== automaticKey;
 
   useEffect(() => {
-    if (identity.perfil !== "ADMINISTRADOR" || view.status !== "ready" ||
-      !requestedFilialId || currentFilialId) return;
+    if (
+      identity.perfil !== "ADMINISTRADOR" ||
+      view.status !== "ready" ||
+      !requestedFilialId ||
+      currentFilialId
+    )
+      return;
     const params = new URLSearchParams(searchParams.toString());
     params.delete("filialId");
     params.delete("pagina");
@@ -84,6 +117,8 @@ export function FilialContextControl({
     params.delete("localPagina");
     params.delete("produtoId");
     params.delete("localId");
+    params.delete("usuarioId");
+    params.delete("usuarioFilialId");
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname);
   }, [
@@ -96,49 +131,144 @@ export function FilialContextControl({
     view.status,
   ]);
 
-  function replaceContext(filialId: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (filialId) params.set("filialId", filialId);
-    else params.delete("filialId");
-    params.delete("pagina");
-    params.delete("historicoPagina");
-    params.delete("localPagina");
-    params.delete("produtoId");
-    params.delete("localId");
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname);
-  }
+  const replaceContext = useCallback(
+    (filialId: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (filialId) params.set("filialId", filialId);
+      else params.delete("filialId");
+      params.delete("pagina");
+      params.delete("historicoPagina");
+      params.delete("localPagina");
+      params.delete("produtoId");
+      params.delete("localId");
+      params.delete("usuarioId");
+      params.delete("usuarioFilialId");
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname);
+    },
+    [pathname, router, searchParams],
+  );
 
-  async function changeContext(nextFilialId: string) {
-    if (!identity.empresaId || busy || nextFilialId === currentFilialId) return;
-    setMessage(null);
-    if (!nextFilialId) {
-      replaceContext("");
+  const changeContext = useCallback(
+    async (nextFilialId: string) => {
+      if (
+        !identity.empresaId ||
+        busy ||
+        automaticPending ||
+        nextFilialId === currentFilialId
+      )
+        return;
+      setMessage(null);
+      if (!nextFilialId) {
+        replaceContext("");
+        return;
+      }
+      setBusy(true);
+      try {
+        const context = await validarFilialAtiva(
+          identity.empresaId,
+          nextFilialId,
+        );
+        if (
+          context.usuarioId !== identity.usuarioId ||
+          context.perfil !== identity.perfil
+        ) {
+          throw new FilialContextRequestError("unavailable");
+        }
+        replaceContext(nextFilialId);
+      } catch (error) {
+        if (
+          error instanceof FilialContextRequestError &&
+          error.kind === "unauthenticated"
+        ) {
+          router.replace("/login");
+        } else if (
+          error instanceof FilialContextRequestError &&
+          error.kind === "forbidden"
+        ) {
+          setMessage("A filial não está mais disponível para este acesso.");
+          setView({ status: "loading" });
+          setRetry((value) => value + 1);
+        } else {
+          setMessage("Não foi possível trocar a filial.");
+        }
+      } finally {
+        setBusy(false);
+      }
+    },
+    [
+      busy,
+      automaticPending,
+      currentFilialId,
+      identity.empresaId,
+      identity.perfil,
+      identity.usuarioId,
+      replaceContext,
+      router,
+    ],
+  );
+
+  useEffect(() => {
+    if (
+      identity.perfil !== "ADMINISTRADOR" ||
+      requestedFilialId ||
+      view.status !== "ready" ||
+      view.filiais.length !== 1
+    )
       return;
-    }
-    setBusy(true);
-    try {
-      const context = await validarFilialAtiva(identity.empresaId, nextFilialId);
-      if (context.usuarioId !== identity.usuarioId || context.perfil !== identity.perfil) {
-        throw new FilialContextRequestError("unavailable");
-      }
-      replaceContext(nextFilialId);
-    } catch (error) {
-      if (error instanceof FilialContextRequestError &&
-        error.kind === "unauthenticated") {
-        router.replace("/login");
-      } else if (error instanceof FilialContextRequestError &&
-        error.kind === "forbidden") {
-        setMessage("A filial não está mais disponível para este acesso.");
-        setView({ status: "loading" });
-        setRetry((value) => value + 1);
-      } else {
-        setMessage("Não foi possível trocar a filial.");
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
+    if (
+      !identity.empresaId ||
+      !automaticKey ||
+      automaticCompleted === automaticKey
+    )
+      return;
+    const filial = view.filiais[0];
+    let cancelled = false;
+    validarFilialAtiva(identity.empresaId, filial.id)
+      .then(
+        (context) => {
+          if (cancelled) return;
+          setMessage(null);
+          if (
+            context.usuarioId !== identity.usuarioId ||
+            context.perfil !== identity.perfil
+          ) {
+            setMessage("Não foi possível selecionar a filial automaticamente.");
+            return;
+          }
+          replaceContext(filial.id);
+        },
+        (error: unknown) => {
+          if (cancelled) return;
+          if (
+            error instanceof FilialContextRequestError &&
+            error.kind === "unauthenticated"
+          )
+            router.replace("/login");
+          else
+            setMessage(
+              "Não foi possível selecionar a filial automaticamente. Selecione uma filial disponível para tentar novamente.",
+            );
+        },
+      )
+      .finally(() => {
+        if (!cancelled) setAutomaticCompleted(automaticKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    automaticKey,
+    automaticCompleted,
+    identity.empresaId,
+    identity.perfil,
+    identity.usuarioId,
+    pathname,
+    replaceContext,
+    requestedFilialId,
+    router,
+    view,
+  ]);
 
   if (identity.perfil === "OPERACIONAL") {
     return (
@@ -148,8 +278,13 @@ export function FilialContextControl({
         role="group"
       >
         <p className="text-xs text-muted">Filial vinculada</p>
-        <p className="truncate text-sm font-semibold text-ink" title={identity.filialId ?? undefined}>
-          {identity.filiaisAtivas?.find(filial => filial.id === identity.filialId)?.nome ?? identity.filialId}
+        <p
+          className="truncate text-sm font-semibold text-ink"
+          title={identity.filialId ?? undefined}
+        >
+          {identity.filiaisAtivas?.find(
+            (filial) => filial.id === identity.filialId,
+          )?.nome ?? identity.filialId}
         </p>
       </div>
     );
@@ -158,7 +293,9 @@ export function FilialContextControl({
   if (view.status === "error") {
     return (
       <div className="flex items-center gap-1" role="alert">
-        <span className="hidden text-xs text-danger sm:inline">Filiais indisponíveis</span>
+        <span className="hidden text-xs text-danger sm:inline">
+          Filiais indisponíveis
+        </span>
         <Button
           aria-label="Tentar carregar filiais novamente"
           onClick={() => {
@@ -176,22 +313,31 @@ export function FilialContextControl({
 
   return (
     <div className="min-w-0">
-      <label className="sr-only" htmlFor="active-branch">Contexto de filial</label>
+      <label className="sr-only" htmlFor="active-branch">
+        Contexto de filial
+      </label>
       <select
-        aria-busy={busy || view.status === "loading" || undefined}
+        aria-busy={
+          busy || automaticPending || view.status === "loading" || undefined
+        }
         aria-describedby={message ? "active-branch-error" : undefined}
         className="select-control w-32 sm:w-56"
-        disabled={busy || view.status === "loading"}
+        disabled={busy || automaticPending || view.status === "loading"}
         id="active-branch"
         onChange={(event) => void changeContext(event.target.value)}
         value={currentFilialId}
       >
         <option value="">
-          {view.status === "loading" ? "Carregando filiais…" : "Todas as filiais"}
+          {view.status === "loading"
+            ? "Carregando filiais…"
+            : "Todas as filiais"}
         </option>
-        {view.status === "ready" && view.filiais.map((filial) => (
-          <option key={filial.id} value={filial.id}>{filial.nome}</option>
-        ))}
+        {view.status === "ready" &&
+          view.filiais.map((filial) => (
+            <option key={filial.id} value={filial.id}>
+              {filial.nome}
+            </option>
+          ))}
       </select>
       {message && (
         <p

@@ -1,4 +1,5 @@
 import type { ApplicationNavigationItem } from "@/components/application-shell/navigation";
+import type { PerfilEmpresa } from "./empresa-context";
 
 export const empresaNavigationItems: readonly ApplicationNavigationItem[] = [
   { label: "Dashboard", icon: "dashboard", href: "/app/dashboard" },
@@ -13,3 +14,14 @@ export const empresaNavigationItems: readonly ApplicationNavigationItem[] = [
     ],
   },
 ];
+
+export function empresaNavigationForPerfil(
+  perfil: PerfilEmpresa,
+): readonly ApplicationNavigationItem[] {
+  return perfil === "ADMINISTRADOR"
+    ? [
+        ...empresaNavigationItems,
+        { label: "Usuários", icon: "users", href: "/app/usuarios" },
+      ]
+    : empresaNavigationItems;
+}

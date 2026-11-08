@@ -4,7 +4,12 @@ import { ApplicationError } from '../common/errors/application-error.js';
 import { validarCadastroIdentidade } from '../identidades/domain/cadastro-identidade.js';
 import { isValidUuid } from '../database/transaction-executors.js';
 import { ProcessarConvitesService } from '../administradores/processar-convites.service.js';
-import { OperacionaisRepository } from './operacionais.repository.js';
+import { validarJustificativaAdministrativa } from '../empresas/domain/justificativa-administrativa.js';
+import {
+  OperacionaisRepository,
+  estadosOperacional,
+  type FiltrosOperacionais,
+} from './operacionais.repository.js';
 
 function objeto(input: unknown, campos: string[]): Record<string, unknown> {
   if (
@@ -52,17 +57,62 @@ export class OperacionaisService {
   }
   listar(context: TenantAuthorizationContext, input: unknown) {
     this.autorizar(context);
-    const query = objeto(input, ['pagina', 'limite']);
+    const query = objeto(input, ['pagina', 'limite', 'busca', 'estado']);
+    const filtros: FiltrosOperacionais = {};
+    if (query.busca !== undefined) {
+      if (typeof query.busca !== 'string' || query.busca.trim().length > 254)
+        throw new ApplicationError('VALIDATION', 'Busca inválida.');
+      if (query.busca.trim()) filtros.busca = query.busca.trim();
+    }
+    if (query.estado !== undefined) {
+      const estado = estadosOperacional.find((value) => value === query.estado);
+      if (!estado)
+        throw new ApplicationError('VALIDATION', 'Situação inválida.');
+      filtros.estado = estado;
+    }
     return this.repository.listar(
       context,
       inteiro(query.pagina, 1, 100000),
       inteiro(query.limite, 20, 100),
+      filtros,
     );
   }
   consultar(context: TenantAuthorizationContext, id: string) {
     this.autorizar(context);
     idValido(id);
     return this.repository.consultar(context, id);
+  }
+  historico(context: TenantAuthorizationContext, id: string, input: unknown) {
+    this.autorizar(context);
+    idValido(id);
+    const query = objeto(input, ['pagina', 'limite']);
+    return this.repository.historico(
+      context,
+      id,
+      inteiro(query.pagina, 1, 100000),
+      inteiro(query.limite, 20, 100),
+    );
+  }
+  bloquear(context: TenantAuthorizationContext, id: string, input: unknown) {
+    return this.alterarEstado(context, id, 'BLOQUEADA', input);
+  }
+  desbloquear(context: TenantAuthorizationContext, id: string, input: unknown) {
+    return this.alterarEstado(context, id, 'ATIVA', input);
+  }
+  private alterarEstado(
+    context: TenantAuthorizationContext,
+    id: string,
+    estado: 'ATIVA' | 'BLOQUEADA',
+    input: unknown,
+  ) {
+    this.autorizar(context, true);
+    idValido(id);
+    return this.repository.alterarEstado(
+      context,
+      id,
+      estado,
+      validarJustificativaAdministrativa(input),
+    );
   }
   criar(context: TenantAuthorizationContext, input: unknown) {
     this.autorizar(context, true);
