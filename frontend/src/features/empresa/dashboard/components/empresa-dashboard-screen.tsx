@@ -7,7 +7,6 @@ import {
 
 const modulosFuturos = [
   "Filiais",
-  "Usuários",
   "Vendas",
   "Ordem de Serviço",
 ] as const;

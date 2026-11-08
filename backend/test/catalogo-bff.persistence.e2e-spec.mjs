@@ -12,6 +12,8 @@ import { configureAuthHttp } from '../src/auth/auth-http.js';
 import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
 import { relayLogin } from '../../frontend/src/features/session/services/login-relay.ts';
+import { relayOperacionais } from '../../frontend/src/features/empresa/usuarios/services/operacionais-relay.ts';
+import { listarOperacionais, consultarOperacional, salvarOperacional, transferirOperacional, solicitarConviteOperacional } from '../../frontend/src/features/empresa/usuarios/services/operacionais-http.ts';
 import { relayEstoque } from '../../frontend/src/features/empresa/estoque/services/estoque-relay.ts';
 import { estoqueRequest } from '../../frontend/src/features/empresa/estoque/services/estoque-http.ts';
 import { relayCatalogoItem } from '../../frontend/src/features/empresa/produtos/services/catalogo-actions-relay.ts';
@@ -164,6 +166,10 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         headers: { ...init?.headers, Cookie: cookie, Origin: origin },
       });
       const parts = new URL(request.url).pathname.split('/');
+      if (parts[5] === 'usuarios') return relayOperacionais(request, backendUrl, { empresaId: parts[4], filialId: null });
+      if (parts[7] === 'usuarios') return relayOperacionais(request, backendUrl, {
+        empresaId: parts[4], filialId: parts[6], usuarioId: parts[8], acao: parts[9],
+      });
       if (parts[3] === 'estoque')
         return relayEstoque(request, parts.slice(4), backendUrl);
       const empresa = parts[4];
@@ -773,6 +779,31 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         )
       ).itens[0].disponivel,
     ).toBe(0);
+  });
+  it('operacionais atravessam frontend/BFF/API real com filtros, convite separado e transferência auditada', async () => {
+    const admin = await session('ADMINISTRADOR');
+    const input = { nome: 'Ana Usuários BFF', email: `ana-usuarios-${suffix}@example.test` };
+    const usuario = await salvarOperacional(empresaId, filialId, null, input, admin);
+    expect(usuario).toMatchObject({ ...input, filialId, estado: 'PENDENTE_ATIVACAO', habilitada: false });
+    expect(await database.conviteAdministrador.count({ where: { usuarioId: usuario.id } })).toBe(0);
+    const filtro = { busca: input.email.toUpperCase(), estado: 'PENDENTE_ATIVACAO', pagina: 1, limite: 20 };
+    expect((await listarOperacionais(empresaId, filialId, filtro, undefined, admin)).itens.map((u) => u.id)).toEqual([usuario.id]);
+    expect((await listarOperacionais(empresaId, null, filtro, undefined, admin)).total).toBe(1);
+    await salvarOperacional(empresaId, filialId, usuario.id, { ...input, nome: 'Ana Editada BFF' }, admin);
+    expect((await consultarOperacional(empresaId, filialId, usuario.id, undefined, admin)).nome).toBe('Ana Editada BFF');
+    await expect(salvarOperacional(empresaId, filialId, null, { ...input, email: emails.ADMINISTRADOR }, admin)).rejects.toMatchObject({ kind: 'conflict' });
+    const operacional = await session('OPERACIONAL');
+    await expect(listarOperacionais(empresaId, filialId, filtro, undefined, operacional)).rejects.toMatchObject({ kind: 'forbidden' });
+    await expect(listarOperacionais(outraEmpresaId, outraFilialId, filtro, undefined, admin)).rejects.toMatchObject({ kind: 'forbidden' });
+    await solicitarConviteOperacional(empresaId, filialId, usuario.id, admin);
+    expect(await database.conviteAdministrador.count({ where: { usuarioId: usuario.id } })).toBe(1);
+    const movido = await transferirOperacional(empresaId, filialId, usuario, segundaFilialId, admin);
+    expect(movido.filialId).toBe(segundaFilialId);
+    await expect(consultarOperacional(empresaId, filialId, usuario.id, undefined, admin)).rejects.toMatchObject({ kind: 'not-found' });
+    expect((await consultarOperacional(empresaId, segundaFilialId, usuario.id, undefined, admin)).id).toBe(usuario.id);
+    expect((await listarOperacionais(empresaId, filialId, filtro, undefined, admin)).total).toBe(0);
+    expect(await database.usuarioFilialHistorico.count({ where: { usuarioId: usuario.id } })).toBe(2);
+    expect(await database.eventoAuditoria.findFirst({ where: { entidadeId: usuario.id, acao: 'TRANSFERIR_OPERACIONAL' } })).toMatchObject({ empresaId });
   });
   it.skipIf(process.env.KORUS_BROWSER_SMOKE !== '1')(
     'mantém somente o ambiente descartável disponível para smoke no navegador',
