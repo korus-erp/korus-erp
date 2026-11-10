@@ -3,7 +3,10 @@ import { createHash } from 'node:crypto';
 import type { GlobalAuthorizationContext } from '../authorization/authorization-context.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
-import { criarHashDeSenha } from '../identidades/domain/senha.js';
+import {
+  criarHashDeSenha,
+  senhaAtendePolitica,
+} from '../identidades/domain/senha.js';
 import { AdministradoresRepository } from './administradores.repository.js';
 import { validarCadastroAdministrador } from './cadastro-administrador.js';
 import { ProcessarConvitesService } from './processar-convites.service.js';
@@ -143,11 +146,7 @@ export class AdministradoresService {
     if (
       typeof token !== 'string' ||
       !/^[A-Za-z0-9_-]{43}$/.test(token) ||
-      typeof senha !== 'string' ||
-      senha.length < 8 ||
-      senha.length > 36 ||
-      !/\p{L}/u.test(senha) ||
-      !/[0-9]/.test(senha)
+      !senhaAtendePolitica(senha)
     ) {
       throw new ApplicationError('VALIDATION', 'Token ou senha inválidos.');
     }
