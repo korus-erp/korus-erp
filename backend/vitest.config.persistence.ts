@@ -13,6 +13,7 @@ export default defineConfig({
       'test/catalogo-bff.persistence.e2e-spec.mjs',
       'test/estoque.persistence.e2e-spec.ts',
       'test/ordens-servico.persistence.e2e-spec.ts',
+      'test/empresa-dashboard.persistence.e2e-spec.ts',
       'test/unidades-fisicas.persistence.e2e-spec.ts',
       'test/produtos.persistence.e2e-spec.ts',
       'test/categorias.persistence.e2e-spec.ts',

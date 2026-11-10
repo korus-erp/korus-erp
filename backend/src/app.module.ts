@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RecuperacaoModule } from './recuperacao-senha/recuperacao.module.js';
 import { OperacionaisModule } from './operacionais/operacionais.module.js';
 import { APP_FILTER } from '@nestjs/core';
 import { ApplicationExceptionFilter } from './common/errors/application-exception.filter.js';
@@ -17,9 +18,11 @@ import { EstoqueModule } from './estoque/estoque.module.js';
 import { UnidadesFisicasModule } from './unidades-fisicas/unidades-fisicas.module.js';
 import { LocaisModule } from './locais/locais.module.js';
 import { OrdensServicoModule } from './ordens-servico/ordens-servico.module.js';
+import { EmpresaDashboardModule } from './empresa-dashboard/empresa-dashboard.module.js';
 
 @Module({
   imports: [
+    RecuperacaoModule,
     OperacionaisModule,
     DatabaseModule,
     EmpresasModule,
@@ -31,6 +34,7 @@ import { OrdensServicoModule } from './ordens-servico/ordens-servico.module.js';
     ProdutosModule,
     EstoqueModule,
     LocaisModule,
+    EmpresaDashboardModule,
     UnidadesFisicasModule,
     OrdensServicoModule,
   ],

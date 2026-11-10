@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { empresaNavigationItems } from "./navigation.ts";
+import {
+  empresaNavigationItems,
+  empresaNavigationForPerfil,
+} from "./navigation.ts";
 
 test("expõe as rotas empresariais implementadas", () => {
   assert.deepEqual(empresaNavigationItems, [
@@ -21,4 +24,19 @@ test("expõe as rotas empresariais implementadas", () => {
   for (const inexistente of ["Vendas", "Caixa", "Manutenção"]) {
     assert.equal(labels.includes(inexistente), false);
   }
+});
+
+test("somente administrador recebe navegação de usuários", () => {
+  assert.equal(
+    empresaNavigationForPerfil("ADMINISTRADOR").some(
+      (item) => item.href === "/app/usuarios",
+    ),
+    true,
+  );
+  assert.equal(
+    empresaNavigationForPerfil("OPERACIONAL").some(
+      (item) => item.href === "/app/usuarios",
+    ),
+    false,
+  );
 });

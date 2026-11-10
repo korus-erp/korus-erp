@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -127,7 +128,7 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
 
   return <div className="space-y-6">
     <header>
-      <Link href={editing ? detailHref : returnHref} onClick={editing ? (event) => { event.preventDefault(); requestEditCancel(); } : undefined} className="text-sm font-medium text-muted underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">Empresas / {editing ? "Editar cadastro" : details?.nomeFantasia ?? "Detalhe"}</Link>
+      <BackLink href={editing ? detailHref : returnHref} label={editing ? "Voltar para empresa" : "Voltar para empresas"} onClick={editing ? (event) => { event.preventDefault(); requestEditCancel(); } : undefined} />
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold text-ink sm:text-[2rem]" aria-label={editing ? "Editar empresa" : "Detalhes da empresa"}>{editing ? "Editar empresa" : details?.nomeFantasia ?? "Detalhes da empresa"}</h1><p className="mt-1 text-sm text-muted">{editing ? "Atualize a identidade cadastral da empresa" : details?.razaoSocial}</p></div>
         {details && !editing && <div className="flex flex-wrap items-center gap-2"><Badge tone={details.status === "ATIVA" ? "success" : "danger"}>{details.status === "ATIVA" ? "Ativa" : "Bloqueada"}</Badge><Link href={editHref} className="inline-flex min-h-10 cursor-pointer items-center rounded-control border border-line bg-surface px-4 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-primary">Editar cadastro</Link><Button variant="secondary" onClick={() => { setChangingStatus(true); setStatusReason(""); setStatusError(null); setStatusTouched(false); }}>{details.status === "ATIVA" ? "Bloquear empresa" : "Desbloquear empresa"}</Button></div>}</div>
     </header>

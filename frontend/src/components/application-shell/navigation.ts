@@ -1,8 +1,16 @@
-import type { IconName } from "@/components/ui/icons";
+export type ApplicationNavigationIcon =
+  | "audit"
+  | "building"
+  | "dashboard"
+  | "layers"
+  | "mail"
+  | "package"
+  | "tag"
+  | "users";
 
 export type ApplicationNavigationItem = {
   label: string;
-  icon: IconName;
+  icon: ApplicationNavigationIcon;
   href?: string;
   items?: readonly ApplicationNavigationItem[];
 };

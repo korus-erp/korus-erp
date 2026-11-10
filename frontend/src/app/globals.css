@@ -108,6 +108,13 @@ body {
   font-family: var(--brand-font-sans);
 }
 
+/* O shell tem sua própria área de rolagem; evite a barra nativa do documento. */
+html:has([data-shell-content]),
+body:has([data-shell-content]) {
+  height: 100%;
+  overflow: hidden;
+}
+
 .auth-page {
   background: var(--auth-paper);
 }
@@ -440,7 +447,12 @@ a.sidebar-item.sidebar-item-active:hover {
   select:not([multiple]):not([size]) option::checkmark {
     order: 1;
     margin-inline-start: auto;
-    color: var(--ink);
+    inline-size: 1rem;
+    block-size: 1rem;
+    content: "";
+    background: var(--ink);
+    /* Geometria do ícone Check do Lucide. */
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 
   select:not([multiple]):not([size]) option:disabled {

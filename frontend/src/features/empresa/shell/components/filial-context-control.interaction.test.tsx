@@ -1,6 +1,11 @@
 import type { ReactElement } from "react";
 import { ToastProvider } from "@/components/ui/toast";
-import { cleanup, render as renderView, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render as renderView,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { FilialContextControl } from "./filial-context-control";
@@ -20,6 +25,84 @@ vi.mock("next/navigation", () => ({
 const empresaId = "11111111-1111-4111-8111-111111111111";
 const filialId = "22222222-2222-4222-8222-222222222222";
 
+test("resposta atrasada da seleção automática não desfaz navegação", async () => {
+  let finish: ((response: Response) => void) | undefined;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  const context = {
+    scope: "FILIAL",
+    access: "READ_WRITE",
+    usuarioId: "usuario-1",
+    perfil: "ADMINISTRADOR",
+    empresaId,
+    filialId,
+    state: { usuario: "ATIVA", empresa: "ATIVA", filial: "ATIVA" },
+  };
+  let calls = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async () =>
+      ++calls === 1 ? pending : Response.json(context),
+    ),
+  );
+  const identity = {
+    usuarioId: "usuario-1",
+    perfil: "ADMINISTRADOR" as const,
+    empresaId,
+    filialId: null,
+    filiaisAtivas: [{ id: filialId, nome: "Matriz" }],
+  };
+  const { rerender } = render(<FilialContextControl identity={identity} />);
+  await waitFor(() => expect(calls).toBe(1));
+  navigation.pathname = "/app/usuarios";
+  rerender(<FilialContextControl identity={identity} />);
+  finish?.(Response.json(context));
+  await waitFor(() =>
+    expect(navigation.router.replace).toHaveBeenCalledWith(
+      `/app/usuarios?filialId=${filialId}`,
+    ),
+  );
+  expect(navigation.router.replace).not.toHaveBeenCalledWith(
+    `/app/produtos?filialId=${filialId}`,
+  );
+});
+
+test("seleciona automaticamente a única filial validada ao entrar sem contexto", async () => {
+  navigation.searchParams = new URLSearchParams(
+    "busca=Ana&pagina=3&usuarioId=anterior&usuarioFilialId=anterior",
+  );
+  const request = vi.fn<typeof fetch>(async () =>
+    Response.json({
+      scope: "FILIAL",
+      access: "READ_WRITE",
+      usuarioId: "usuario-1",
+      perfil: "ADMINISTRADOR",
+      empresaId,
+      filialId,
+      state: { usuario: "ATIVA", empresa: "ATIVA", filial: "ATIVA" },
+    }),
+  );
+  vi.stubGlobal("fetch", request);
+  render(
+    <FilialContextControl
+      identity={{
+        usuarioId: "usuario-1",
+        perfil: "ADMINISTRADOR",
+        empresaId,
+        filialId: null,
+        filiaisAtivas: [{ id: filialId, nome: "Matriz" }],
+      }}
+    />,
+  );
+  await waitFor(() =>
+    expect(navigation.router.replace).toHaveBeenCalledWith(
+      `/app/produtos?busca=Ana&filialId=${filialId}`,
+    ),
+  );
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
 afterEach(() => {
   cleanup();
   navigation.router.replace.mockReset();
@@ -32,7 +115,10 @@ test("administrador valida a filial real antes de trocar o contexto na URL", asy
   const request = vi.fn<typeof fetch>(async (input) => {
     const path = String(input);
     if (path.endsWith("/filiais")) {
-      return Response.json([{ id: filialId, nome: "Matriz" }]);
+      return Response.json([
+        { id: filialId, nome: "Matriz" },
+        { id: "33333333-3333-4333-8333-333333333333", nome: "Norte" },
+      ]);
     }
     return Response.json({
       scope: "FILIAL",
@@ -47,14 +133,20 @@ test("administrador valida a filial real antes de trocar o contexto na URL", asy
   vi.stubGlobal("fetch", request);
   const user = userEvent.setup();
 
-  render(<FilialContextControl identity={{
-    usuarioId: "usuario-1",
-    perfil: "ADMINISTRADOR",
-    empresaId,
-    filialId: null,
-  }} />);
+  render(
+    <FilialContextControl
+      identity={{
+        usuarioId: "usuario-1",
+        perfil: "ADMINISTRADOR",
+        empresaId,
+        filialId: null,
+      }}
+    />,
+  );
 
-  const select = await screen.findByRole("combobox", { name: "Contexto de filial" });
+  const select = await screen.findByRole("combobox", {
+    name: "Contexto de filial",
+  });
   expect(screen.getByRole("option", { name: "Todas as filiais" })).toBeTruthy();
   await user.selectOptions(select, filialId);
 
@@ -68,36 +160,63 @@ test("administrador valida a filial real antes de trocar o contexto na URL", asy
 });
 
 test.each([
-  { destino: "33333333-3333-4333-8333-333333333333", descricao: "outra filial" },
+  {
+    destino: "33333333-3333-4333-8333-333333333333",
+    descricao: "outra filial",
+  },
   { destino: "", descricao: "Todas as filiais" },
-])("limpa filtros de produto e local ao selecionar $descricao", async ({ destino }) => {
-  const outraFilialId = "33333333-3333-4333-8333-333333333333";
-  navigation.pathname = "/app/locais";
-  navigation.searchParams = new URLSearchParams(
-    `filialId=${filialId}&busca=deposito&ativo=true&pagina=3&historicoPagina=4&localPagina=2&produtoId=44444444-4444-4444-8444-444444444444&localId=55555555-5555-4555-8555-555555555555`,
-  );
-  const request = vi.fn<typeof fetch>(async () => Response.json({
-    scope: "FILIAL", access: "READ_WRITE", usuarioId: "usuario-1",
-    perfil: "ADMINISTRADOR", empresaId, filialId: outraFilialId,
-    state: { usuario: "ATIVA", empresa: "ATIVA", filial: "ATIVA" },
-  }));
-  vi.stubGlobal("fetch", request);
-  const user = userEvent.setup();
-  render(<FilialContextControl identity={{
-    usuarioId: "usuario-1", perfil: "ADMINISTRADOR", empresaId, filialId: null,
-    filiaisAtivas: [{ id: filialId, nome: "Matriz" }, { id: outraFilialId, nome: "Norte" }],
-  }} />);
+])(
+  "limpa filtros de produto e local ao selecionar $descricao",
+  async ({ destino }) => {
+    const outraFilialId = "33333333-3333-4333-8333-333333333333";
+    navigation.pathname = "/app/locais";
+    navigation.searchParams = new URLSearchParams(
+      `filialId=${filialId}&busca=deposito&ativo=true&pagina=3&historicoPagina=4&localPagina=2&produtoId=44444444-4444-4444-8444-444444444444&localId=55555555-5555-4555-8555-555555555555`,
+    );
+    const request = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        scope: "FILIAL",
+        access: "READ_WRITE",
+        usuarioId: "usuario-1",
+        perfil: "ADMINISTRADOR",
+        empresaId,
+        filialId: outraFilialId,
+        state: { usuario: "ATIVA", empresa: "ATIVA", filial: "ATIVA" },
+      }),
+    );
+    vi.stubGlobal("fetch", request);
+    const user = userEvent.setup();
+    render(
+      <FilialContextControl
+        identity={{
+          usuarioId: "usuario-1",
+          perfil: "ADMINISTRADOR",
+          empresaId,
+          filialId: null,
+          filiaisAtivas: [
+            { id: filialId, nome: "Matriz" },
+            { id: outraFilialId, nome: "Norte" },
+          ],
+        }}
+      />,
+    );
 
-  await user.selectOptions(screen.getByRole("combobox", { name: "Contexto de filial" }), destino);
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Contexto de filial" }),
+      destino,
+    );
 
-  await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith(
-    destino
-      ? `/app/locais?filialId=${outraFilialId}&busca=deposito&ativo=true`
-      : "/app/locais?busca=deposito&ativo=true",
-  ));
-  expect(request).toHaveBeenCalledTimes(destino ? 1 : 0);
-  expect(screen.queryByRole("status")).toBeNull();
-});
+    await waitFor(() =>
+      expect(navigation.router.replace).toHaveBeenCalledWith(
+        destino
+          ? `/app/locais?filialId=${outraFilialId}&busca=deposito&ativo=true`
+          : "/app/locais?busca=deposito&ativo=true",
+      ),
+    );
+    expect(request).toHaveBeenCalledTimes(destino ? 1 : 0);
+    expect(screen.queryByRole("status")).toBeNull();
+  },
+);
 
 test("limpa filtros vinculados ao remover uma filial indisponível da URL", async () => {
   navigation.pathname = "/app/locais";
@@ -106,26 +225,39 @@ test("limpa filtros vinculados ao remover uma filial indisponível da URL", asyn
   );
   const request = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", request);
-  render(<FilialContextControl identity={{
-    usuarioId: "usuario-1", perfil: "ADMINISTRADOR", empresaId, filialId: null,
-    filiaisAtivas: [],
-  }} />);
+  render(
+    <FilialContextControl
+      identity={{
+        usuarioId: "usuario-1",
+        perfil: "ADMINISTRADOR",
+        empresaId,
+        filialId: null,
+        filiaisAtivas: [],
+      }}
+    />,
+  );
 
-  await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith(
-    "/app/locais?busca=deposito&ativo=true",
-  ));
+  await waitFor(() =>
+    expect(navigation.router.replace).toHaveBeenCalledWith(
+      "/app/locais?busca=deposito&ativo=true",
+    ),
+  );
   expect(request).not.toHaveBeenCalled();
 });
 
 test("operacional vê a filial vinculada sem controle de alternância", () => {
   const request = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", request);
-  render(<FilialContextControl identity={{
-    usuarioId: "usuario-2",
-    perfil: "OPERACIONAL",
-    empresaId,
-    filialId,
-  }} />);
+  render(
+    <FilialContextControl
+      identity={{
+        usuarioId: "usuario-2",
+        perfil: "OPERACIONAL",
+        empresaId,
+        filialId,
+      }}
+    />,
+  );
   expect(screen.getByText("Filial vinculada")).toBeTruthy();
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(request).not.toHaveBeenCalled();
@@ -135,15 +267,35 @@ test("mantém as opções da sessão ao navegar entre abas sem nova consulta ou 
   navigation.searchParams = new URLSearchParams(`filialId=${filialId}`);
   const request = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", request);
-  const identity = { usuarioId: "usuario-1", perfil: "ADMINISTRADOR" as const, empresaId, filialId: null,
-    empresaNomeFantasia: "Loja Centro", filiaisAtivas: [{ id: filialId, nome: "Matriz" }] };
+  const identity = {
+    usuarioId: "usuario-1",
+    perfil: "ADMINISTRADOR" as const,
+    empresaId,
+    filialId: null,
+    empresaNomeFantasia: "Loja Centro",
+    filiaisAtivas: [{ id: filialId, nome: "Matriz" }],
+  };
   const { rerender } = render(<FilialContextControl identity={identity} />);
-  expect((screen.getByRole("combobox", { name: "Contexto de filial" }) as HTMLSelectElement).value).toBe(filialId);
+  expect(
+    (
+      screen.getByRole("combobox", {
+        name: "Contexto de filial",
+      }) as HTMLSelectElement
+    ).value,
+  ).toBe(filialId);
   for (const pathname of ["/app/categorias", "/app/locais", "/app/dashboard"]) {
     navigation.pathname = pathname;
     rerender(<FilialContextControl identity={identity} />);
-    expect(screen.queryByRole("option", { name: "Carregando filiais…" })).toBeNull();
-    expect((screen.getByRole("combobox", { name: "Contexto de filial" }) as HTMLSelectElement).disabled).toBe(false);
+    expect(
+      screen.queryByRole("option", { name: "Carregando filiais…" }),
+    ).toBeNull();
+    expect(
+      (
+        screen.getByRole("combobox", {
+          name: "Contexto de filial",
+        }) as HTMLSelectElement
+      ).disabled,
+    ).toBe(false);
   }
   expect(request).not.toHaveBeenCalled();
 });
@@ -179,15 +331,23 @@ test("operacional mantém o contexto visível e remove filial manipulada da URL"
 });
 
 test("sessão expirada ao listar filiais redireciona para o login", async () => {
-  vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () =>
-    Response.json({ code: "SESSION_INVALID" }, { status: 401 })));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async () =>
+      Response.json({ code: "SESSION_INVALID" }, { status: 401 }),
+    ),
+  );
 
-  render(<FilialContextControl identity={{
-    usuarioId: "usuario-1",
-    perfil: "ADMINISTRADOR",
-    empresaId,
-    filialId: null,
-  }} />);
+  render(
+    <FilialContextControl
+      identity={{
+        usuarioId: "usuario-1",
+        perfil: "ADMINISTRADOR",
+        empresaId,
+        filialId: null,
+      }}
+    />,
+  );
 
   await waitFor(() => {
     expect(navigation.router.replace).toHaveBeenCalledWith("/login");
@@ -199,19 +359,30 @@ test("filial inativada entre listagem e seleção é recusada e recarrega opçõ
   const request = vi.fn<typeof fetch>(async (input) => {
     if (String(input).endsWith("/filiais")) {
       listCalls += 1;
-      return Response.json(listCalls === 1 ? [{ id: filialId, nome: "Matriz" }] : []);
+      return Response.json(
+        listCalls === 1
+          ? [
+              { id: filialId, nome: "Matriz" },
+              { id: "33333333-3333-4333-8333-333333333333", nome: "Norte" },
+            ]
+          : [],
+      );
     }
     return Response.json({ code: "ACCESS_DENIED" }, { status: 403 });
   });
   vi.stubGlobal("fetch", request);
   const user = userEvent.setup();
 
-  render(<FilialContextControl identity={{
-    usuarioId: "usuario-1",
-    perfil: "ADMINISTRADOR",
-    empresaId,
-    filialId: null,
-  }} />);
+  render(
+    <FilialContextControl
+      identity={{
+        usuarioId: "usuario-1",
+        perfil: "ADMINISTRADOR",
+        empresaId,
+        filialId: null,
+      }}
+    />,
+  );
 
   await user.selectOptions(
     await screen.findByRole("combobox", { name: "Contexto de filial" }),
@@ -233,17 +404,24 @@ test("falha da listagem permite retry acionado por teclado", async () => {
     calls += 1;
     return calls === 1
       ? Response.json({ code: "SERVICE_UNAVAILABLE" }, { status: 503 })
-      : Response.json([{ id: filialId, nome: "Matriz" }]);
+      : Response.json([
+          { id: filialId, nome: "Matriz" },
+          { id: "33333333-3333-4333-8333-333333333333", nome: "Norte" },
+        ]);
   });
   vi.stubGlobal("fetch", request);
   const user = userEvent.setup();
 
-  render(<FilialContextControl identity={{
-    usuarioId: "usuario-1",
-    perfil: "ADMINISTRADOR",
-    empresaId,
-    filialId: null,
-  }} />);
+  render(
+    <FilialContextControl
+      identity={{
+        usuarioId: "usuario-1",
+        perfil: "ADMINISTRADOR",
+        empresaId,
+        filialId: null,
+      }}
+    />,
+  );
 
   const retry = await screen.findByRole("button", {
     name: "Tentar carregar filiais novamente",
@@ -251,7 +429,9 @@ test("falha da listagem permite retry acionado por teclado", async () => {
   await user.tab();
   expect(document.activeElement).toBe(retry);
   await user.keyboard("{Enter}");
-  expect(await screen.findByRole("combobox", { name: "Contexto de filial" })).toBeTruthy();
+  expect(
+    await screen.findByRole("combobox", { name: "Contexto de filial" }),
+  ).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(2);
 });
 
