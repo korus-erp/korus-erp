@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { ApplicationShell } from "@/components/application-shell/application-shell";
 import { korusAdminBrand, korusBrand, type BrandConfig } from "@/config/brand";
-import { empresaNavigationItems } from "../model/navigation";
+import { empresaNavigationForPerfil } from "../model/navigation";
 const route = vi.hoisted(() => ({ pathname: "/app/locais" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => route.pathname,
@@ -13,13 +13,19 @@ afterEach(() => {
   cleanup();
   route.pathname = "/app/locais";
 });
-function Shell({ brand = korusBrand }: { brand?: BrandConfig }) {
+function Shell({
+  brand = korusBrand,
+  perfil = "ADMINISTRADOR",
+}: {
+  brand?: BrandConfig;
+  perfil?: "ADMINISTRADOR" | "OPERACIONAL";
+}) {
   return (
     <ApplicationShell
       brand={brand}
       headerTitle="Empresa autenticada"
       navigationLabel="Navegação da empresa"
-      navigationItems={empresaNavigationItems}
+      navigationItems={empresaNavigationForPerfil(perfil)}
       profileAction={<button>Sair</button>}
       profileInitials="AD"
       profileLabel="Administrador"
@@ -78,6 +84,10 @@ test("Estoque expande, recolhe e mantém rotas, filial e indicação do subitem 
   const view = render(<Shell />);
   const parent = screen.getByRole("button", { name: "Estoque" });
   expect(parent.getAttribute("aria-expanded")).toBe("true");
+  expect(parent.querySelector("svg")?.classList.contains("lucide-layers-3")).toBe(true);
+  const submenu = document.getElementById(parent.getAttribute("aria-controls") ?? "");
+  expect(submenu?.classList.contains("grid-rows-[1fr]")).toBe(true);
+  expect(submenu?.hasAttribute("inert")).toBe(false);
   expect(
     screen.getByRole("link", { name: "Locais" }).getAttribute("href"),
   ).toBe("/app/locais?filialId=filial");
@@ -89,6 +99,9 @@ test("Estoque expande, recolhe e mantém rotas, filial e indicação do subitem 
   ).toBe("/app/estoque?filialId=filial");
   expect(screen.queryByRole("link", { name: "Locais de estoque" })).toBeNull();
   await user.click(parent);
+  expect(submenu?.classList.contains("grid-rows-[0fr]")).toBe(true);
+  expect(submenu?.getAttribute("aria-hidden")).toBe("true");
+  expect(submenu?.hasAttribute("inert")).toBe(true);
   expect(screen.queryByRole("link", { name: "Locais" })).toBeNull();
   route.pathname = "/app/estoque";
   view.rerender(<Shell />);
@@ -105,6 +118,14 @@ test("Estoque expande, recolhe e mantém rotas, filial e indicação do subitem 
     screen.getByRole("link", { name: "Locais" }).getAttribute("title"),
   ).toBe("Locais");
   expect(screen.getByRole("link", { name: "Produtos" })).toBeTruthy();
+});
+test("admin vê Usuários com contexto preservado e operacional não recebe o link", async () => {
+  const view = render(<Shell />);
+  expect(
+    screen.getByRole("link", { name: "Usuários" }).getAttribute("href"),
+  ).toBe("/app/usuarios?filialId=filial");
+  view.rerender(<Shell perfil="OPERACIONAL" />);
+  expect(screen.queryByRole("link", { name: "Usuários" })).toBeNull();
 });
 test("menu mobile mantém submenu e fecha ao navegar", async () => {
   const user = userEvent.setup();

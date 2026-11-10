@@ -11,6 +11,8 @@ import {
   OperacionaisRepository,
   type CadastroOperacional,
   type Operacional,
+  type FiltrosOperacionais,
+  type HistoricoBloqueios,
 } from './operacionais.repository.js';
 
 const select = {
@@ -31,13 +33,32 @@ export class PrismaOperacionaisRepository extends OperacionaisRepository {
     super();
   }
 
-  listar(context: TenantAuthorizationContext, pagina: number, limite: number) {
+  listar(
+    context: TenantAuthorizationContext,
+    pagina: number,
+    limite: number,
+    filtros: FiltrosOperacionais = {},
+  ) {
     return this.transactions.read(
       context,
       prismaTransactionOperation(async (tx) => {
-        const where = {
+        const busca = filtros.busca?.replace(/[\\%_]/g, '\\$&');
+        const where: Prisma.UsuarioWhereInput = {
           empresaId: context.empresaId,
-          perfil: 'OPERACIONAL' as const,
+          perfil: 'OPERACIONAL',
+          filialId:
+            context.scope === 'FILIAL'
+              ? context.filialId
+              : { in: [...context.activeFilialIds] },
+          ...(filtros.estado ? { estado: filtros.estado } : {}),
+          ...(busca
+            ? {
+                OR: [
+                  { nome: { contains: busca, mode: 'insensitive' } },
+                  { email: { contains: busca, mode: 'insensitive' } },
+                ],
+              }
+            : {}),
         };
         const itens = await tx.usuario.findMany({
           where,
@@ -64,6 +85,19 @@ export class PrismaOperacionaisRepository extends OperacionaisRepository {
         return usuario as Operacional;
       }),
     );
+  }
+  historico(
+    context: TenantAuthorizationContext,
+    id: string,
+    pagina: number,
+    limite: number,
+  ) {
+    return this.escrever(context, async (tx) => {
+      const [row] = await tx.$queryRaw<
+        { dados: HistoricoBloqueios }[]
+      >`SELECT public.korus_operacional_historico_bloqueios(${id}::UUID, ${pagina}::INTEGER, ${limite}::INTEGER) AS dados`;
+      return row.dados;
+    });
   }
   private async escrever<T>(
     context: TenantAuthorizationContext,
@@ -104,6 +138,19 @@ export class PrismaOperacionaisRepository extends OperacionaisRepository {
       const [row] = await tx.$queryRaw<
         { dados: Operacional }[]
       >`SELECT public.korus_operacional_criar(${cadastro.nome}, ${cadastro.email}) AS dados`;
+      return row.dados;
+    });
+  }
+  alterarEstado(
+    context: TenantAuthorizationContext,
+    id: string,
+    estado: 'ATIVA' | 'BLOQUEADA',
+    justificativa: string,
+  ) {
+    return this.escrever(context, async (tx) => {
+      const [row] = await tx.$queryRaw<
+        { dados: Operacional }[]
+      >`SELECT public.korus_operacional_alterar_estado(${id}::UUID, ${estado}, ${justificativa}) AS dados`;
       return row.dados;
     });
   }

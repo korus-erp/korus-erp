@@ -4,9 +4,9 @@ import { useToast } from "@/components/ui/toast";
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -89,7 +89,7 @@ export function AdministradorCreateScreen({ empresaId, returnHref }: { empresaId
   }
 
   return <div className="space-y-6">
-    <header><Link href={companyHref} onClick={(event) => { event.preventDefault(); cancel(); }} className="text-sm text-muted hover:underline focus-visible:outline-2 focus-visible:outline-primary">Empresas / Administradores / Novo administrador</Link>
+    <header><BackLink href={companyHref} label="Voltar para empresa" onClick={(event) => { event.preventDefault(); cancel(); }} />
       <h1 className="mt-2 text-2xl font-bold text-ink sm:text-[2rem]">Novo administrador</h1>
       <p className="mt-2 text-sm text-muted">Cadastre um responsável pela empresa.</p></header>
     {company.status === "loading" && <LoadingState message="Carregando empresa…" />}

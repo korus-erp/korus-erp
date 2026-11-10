@@ -97,6 +97,11 @@ export type Usuario = Prisma.UsuarioModel;
  */
 export type ConviteAdministrador = Prisma.ConviteAdministradorModel;
 /**
+ * Model RecuperacaoSenha
+ *
+ */
+export type RecuperacaoSenha = Prisma.RecuperacaoSenhaModel;
+/**
  * Model ConviteLimite
  *
  */

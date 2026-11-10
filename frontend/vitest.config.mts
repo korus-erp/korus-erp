@@ -7,9 +7,12 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: [
+      "src/features/empresa/usuarios/**/*.test.ts",
+      "src/features/empresa/usuarios/**/*.interaction.test.tsx",
       "src/features/empresa/shell/components/*.interaction.test.tsx",
       "src/features/empresa/produtos/components/*.interaction.test.tsx",
       "src/features/empresa/categorias/components/*.interaction.test.tsx",
+      "src/features/empresa/dashboard/components/*.interaction.test.tsx",
       "src/features/super-admin/empresas/components/*.interaction.test.tsx",
       "src/features/super-admin/administradores/components/*.interaction.test.tsx",
       "src/features/super-admin/dashboard/components/*.interaction.test.tsx",

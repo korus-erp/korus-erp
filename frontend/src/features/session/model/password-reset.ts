@@ -13,7 +13,7 @@ export type NewPasswordValidation =
   | { valid: true }
   | { valid: false; errors: NewPasswordFieldErrors };
 
-const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+$/;
+const EMAIL_FORMAT = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
 export function validateRecoveryEmail(
   emailValue: FormDataEntryValue | null,
@@ -23,7 +23,7 @@ export function validateRecoveryEmail(
   if (!email) {
     return { valid: false, errors: { email: "Informe seu e-mail." } };
   }
-  if (!EMAIL_FORMAT.test(email)) {
+  if (email.length > 254 || !EMAIL_FORMAT.test(email)) {
     return {
       valid: false,
       errors: { email: "Informe um e-mail válido." },

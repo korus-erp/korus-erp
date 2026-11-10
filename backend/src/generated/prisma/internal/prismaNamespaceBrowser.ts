@@ -64,6 +64,7 @@ export const ModelName = {
   IdentificadorImei: 'IdentificadorImei',
   Usuario: 'Usuario',
   ConviteAdministrador: 'ConviteAdministrador',
+  RecuperacaoSenha: 'RecuperacaoSenha',
   ConviteLimite: 'ConviteLimite',
   UsuarioCredencial: 'UsuarioCredencial',
   Sessao: 'Sessao',
@@ -237,6 +238,22 @@ export const ConviteAdministradorScalarFieldEnum = {
 
 export type ConviteAdministradorScalarFieldEnum =
   (typeof ConviteAdministradorScalarFieldEnum)[keyof typeof ConviteAdministradorScalarFieldEnum];
+
+export const RecuperacaoSenhaScalarFieldEnum = {
+  usuarioId: 'usuarioId',
+  solicitadoEm: 'solicitadoEm',
+  estado: 'estado',
+  tokenHash: 'tokenHash',
+  expiraEm: 'expiraEm',
+  consumidoEm: 'consumidoEm',
+  tentativaId: 'tentativaId',
+  leaseAte: 'leaseAte',
+  proximaTentativaEm: 'proximaTentativaEm',
+  enviadoEm: 'enviadoEm',
+} as const;
+
+export type RecuperacaoSenhaScalarFieldEnum =
+  (typeof RecuperacaoSenhaScalarFieldEnum)[keyof typeof RecuperacaoSenhaScalarFieldEnum];
 
 export const ConviteLimiteScalarFieldEnum = {
   ipHash: 'ipHash',

@@ -1,10 +1,24 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import {
+  randomBytes,
+  scrypt as scryptCallback,
+  timingSafeEqual,
+} from 'node:crypto';
 import { promisify } from 'node:util';
 
 const scrypt = promisify(scryptCallback);
 const algoritmo = 'scrypt';
 const tamanhoSalt = 16;
 const tamanhoHash = 64;
+
+export function senhaAtendePolitica(senha: unknown): senha is string {
+  return (
+    typeof senha === 'string' &&
+    senha.length >= 8 &&
+    senha.length <= 36 &&
+    /\p{L}/u.test(senha) &&
+    /[0-9]/.test(senha)
+  );
+}
 
 export async function criarHashDeSenha(senha: string): Promise<string> {
   if (!senha) throw new Error('A senha não pode ser vazia.');

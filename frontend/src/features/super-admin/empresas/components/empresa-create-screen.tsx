@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BackLink } from "@/components/ui/back-link";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -219,7 +220,7 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
 
   return <div className="space-y-6">
     <header>
-      <Link href={returnHref} onClick={(event) => { event.preventDefault(); requestCancel(); }} className="text-sm font-medium text-muted underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary">Empresas / Nova empresa</Link>
+      <BackLink href={returnHref} label="Voltar para empresas" onClick={(event) => { event.preventDefault(); requestCancel(); }} />
       <h1 className="mt-2 text-2xl font-bold text-ink sm:text-[2rem]">Nova empresa</h1>
       <p className="mt-2 text-sm text-muted">Cadastre a empresa, a primeira filial e o administrador.</p>
     </header>

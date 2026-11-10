@@ -533,7 +533,6 @@ export function LocaisScreen({
   );
   return (
     <div className={`${styles.workspace} space-y-6`} aria-busy={blocked}>
-      <p className="text-xs text-muted">Estoque / Locais</p>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>Locais de estoque</h1>
