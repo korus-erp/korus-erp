@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RecuperacaoModule } from './recuperacao-senha/recuperacao.module.js';
 import { OperacionaisModule } from './operacionais/operacionais.module.js';
 import { APP_FILTER } from '@nestjs/core';
 import { ApplicationExceptionFilter } from './common/errors/application-exception.filter.js';
@@ -19,6 +20,7 @@ import { LocaisModule } from './locais/locais.module.js';
 
 @Module({
   imports: [
+    RecuperacaoModule,
     OperacionaisModule,
     DatabaseModule,
     EmpresasModule,

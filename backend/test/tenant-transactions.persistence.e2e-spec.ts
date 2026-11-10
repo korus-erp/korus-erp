@@ -111,7 +111,7 @@ describe('contexto transacional de tenant no PostgreSQL', () => {
     await migrationClient.$executeRaw`
       TRUNCATE TABLE
         public.importacoes_produtos, public.reconciliacoes_estoque,
-        "chaves_estoque", "movimentos_locais", "saldos_locais", "locais_estoque", "convites_administrador", "convite_limites", "eventos_auditoria",
+        "chaves_estoque", "movimentos_locais", "saldos_locais", "locais_estoque", "recuperacoes_senha", "convites_administrador", "convite_limites", "eventos_auditoria",
         "eventos_autenticacao", "sessoes",
         "usuario_filial_historico",
         "usuario_credenciais",
