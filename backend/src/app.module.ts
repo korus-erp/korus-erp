@@ -17,6 +17,7 @@ import { ProdutosModule } from './produtos/produtos.module.js';
 import { EstoqueModule } from './estoque/estoque.module.js';
 import { UnidadesFisicasModule } from './unidades-fisicas/unidades-fisicas.module.js';
 import { LocaisModule } from './locais/locais.module.js';
+import { OrdensServicoModule } from './ordens-servico/ordens-servico.module.js';
 import { EmpresaDashboardModule } from './empresa-dashboard/empresa-dashboard.module.js';
 
 @Module({
@@ -35,6 +36,7 @@ import { EmpresaDashboardModule } from './empresa-dashboard/empresa-dashboard.mo
     LocaisModule,
     EmpresaDashboardModule,
     UnidadesFisicasModule,
+    OrdensServicoModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

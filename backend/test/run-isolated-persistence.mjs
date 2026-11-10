@@ -81,7 +81,13 @@ async function waitForRuntime(connectionString) {
   );
 }
 
-function runVitest(testEnvironment, cleanDatabase, testName, outputFile) {
+function runVitest(
+  testEnvironment,
+  cleanDatabase,
+  testName,
+  outputFile,
+  testFile,
+) {
   const args = [
     vitestCli,
     'run',
@@ -91,7 +97,7 @@ function runVitest(testEnvironment, cleanDatabase, testName, outputFile) {
       : './vitest.config.persistence.ts',
   ];
   if (testName) {
-    args.push('./test/rls.persistence.e2e-spec.ts', '-t', testName);
+    args.push(testFile ?? './test/rls.persistence.e2e-spec.ts', '-t', testName);
   }
   if (!testName) {
     const file = process.argv.find((arg) => arg.startsWith('--test-file='));
@@ -164,6 +170,48 @@ async function proveRegressionSensitivity(testEnvironment, migrationUrl) {
   requireSuccess(restored, 'A confirmação após restaurar o RLS');
 }
 
+async function proveOsRegressionSensitivity(testEnvironment, migrationUrl) {
+  const reportFile = join(tmpdir(), `korus-os-${suffix}.json`);
+  const pool = new Pool({ connectionString: migrationUrl, max: 1 });
+  const name =
+    'SQL adversarial: COMMIT sem checklist reverte recepção completa';
+  const file = './test/ordens-servico.persistence.e2e-spec.ts';
+  const { rows } = await pool.query(
+    "SELECT pg_get_functiondef('public.korus_os_conferir_agregado(uuid)'::regprocedure) AS definition",
+  );
+  try {
+    console.log(
+      '[OS regressão] Removendo somente o validador de agregado no banco descartável.',
+    );
+    await pool.query(`CREATE OR REPLACE FUNCTION public.korus_os_conferir_agregado(os_uuid UUID) RETURNS VOID
+      LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$ BEGIN RETURN; END $$`);
+    const mutated = runVitest(testEnvironment, false, name, reportFile, file);
+    if (mutated.status !== 1 || !existsSync(reportFile))
+      throw new Error('Mutação OS não produziu falha esperada.');
+    const report = JSON.parse(readFileSync(reportFile, 'utf8'));
+    const failed = (report.testResults ?? [])
+      .flatMap((r) => r.assertionResults ?? [])
+      .filter((a) => a.status === 'failed');
+    if (
+      report.numFailedTests !== 1 ||
+      failed.length !== 1 ||
+      failed[0].title !== name
+    )
+      throw new Error('Falha não corresponde à invariante de agregado.');
+    console.log(
+      '[OS regressão] Teste detectou a remoção; restaurando proteção.',
+    );
+  } finally {
+    await pool.query(rows[0].definition);
+    await pool.end();
+    if (existsSync(reportFile)) unlinkSync(reportFile);
+  }
+  requireSuccess(
+    runVitest(testEnvironment, false, name, undefined, file),
+    'A confirmação da proteção OS restaurada',
+  );
+}
+
 let containerStarted = false;
 try {
   console.log(`[isolado] Iniciando PostgreSQL descartável (${projectName}).`);
@@ -192,8 +240,18 @@ try {
   };
 
   await waitForRuntime(runtimeUrl);
+  if (process.argv.includes('--os-migration-proof')) {
+    const { proveOsMigration } = await import('./os-migration-proof.mjs');
+    const shadowUrl = new URL(migrationUrl);
+    shadowUrl.pathname = `/${databaseName}_shadow`;
+    await proveOsMigration(shadowUrl.toString());
+  }
   const baseline = runVitest(testEnvironment, true);
   requireSuccess(baseline, 'A suíte de persistência em banco limpo');
+
+  if (process.argv.includes('--os-regression-proof')) {
+    await proveOsRegressionSensitivity(testEnvironment, migrationUrl);
+  }
 
   if (process.argv.includes('--regression-proof')) {
     await proveRegressionSensitivity(testEnvironment, migrationUrl);
