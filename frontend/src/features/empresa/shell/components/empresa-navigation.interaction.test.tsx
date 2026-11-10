@@ -84,6 +84,10 @@ test("Estoque expande, recolhe e mantém rotas, filial e indicação do subitem 
   const view = render(<Shell />);
   const parent = screen.getByRole("button", { name: "Estoque" });
   expect(parent.getAttribute("aria-expanded")).toBe("true");
+  expect(parent.querySelector("svg")?.classList.contains("lucide-layers-3")).toBe(true);
+  const submenu = document.getElementById(parent.getAttribute("aria-controls") ?? "");
+  expect(submenu?.classList.contains("grid-rows-[1fr]")).toBe(true);
+  expect(submenu?.hasAttribute("inert")).toBe(false);
   expect(
     screen.getByRole("link", { name: "Locais" }).getAttribute("href"),
   ).toBe("/app/locais?filialId=filial");
@@ -95,6 +99,9 @@ test("Estoque expande, recolhe e mantém rotas, filial e indicação do subitem 
   ).toBe("/app/estoque?filialId=filial");
   expect(screen.queryByRole("link", { name: "Locais de estoque" })).toBeNull();
   await user.click(parent);
+  expect(submenu?.classList.contains("grid-rows-[0fr]")).toBe(true);
+  expect(submenu?.getAttribute("aria-hidden")).toBe("true");
+  expect(submenu?.hasAttribute("inert")).toBe(true);
   expect(screen.queryByRole("link", { name: "Locais" })).toBeNull();
   route.pathname = "/app/estoque";
   view.rerender(<Shell />);
