@@ -572,6 +572,7 @@ model ReconciliacaoEstoque {
 // FKs compostas, RLS, CHECKs, triggers e políticas são definidos na
 // migration 20261108010000_ordens_servico_nucleo.
 model OrdemServico {
+  checklistEstruturaVersao Int @default(1) @map("checklist_estrutura_versao")
   id                 String                        @id @default(uuid()) @db.Uuid
   empresaId          String                        @map("empresa_id") @db.Uuid
   filialId           String                        @map("filial_id") @db.Uuid

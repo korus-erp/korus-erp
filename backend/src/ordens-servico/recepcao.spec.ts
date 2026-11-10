@@ -85,17 +85,23 @@ describe('normalizarRecepcao', () => {
   });
 
   it('canonicaliza a chave de idempotência em minúsculas', () => {
-    expect(normalizada({ chaveIdempotencia: CHAVE.toUpperCase() }).chaveIdempotencia)
-      .toBe(CHAVE);
+    expect(
+      normalizada({ chaveIdempotencia: CHAVE.toUpperCase() }).chaveIdempotencia,
+    ).toBe(CHAVE);
   });
 
   it('aceita aparelho sem identificador quando há marca ou modelo', () => {
     expect(
-      normalizada({ aparelho: { identificadores: [] } }).aparelho.identificadores,
+      normalizada({ aparelho: { identificadores: [] } }).aparelho
+        .identificadores,
     ).toEqual([]);
     expect(
       normalizada({
-        aparelho: { marca: undefined, modelo: 'Galaxy A15', identificadores: [] },
+        aparelho: {
+          marca: undefined,
+          modelo: 'Galaxy A15',
+          identificadores: [],
+        },
       }).aparelho.modelo,
     ).toBe('Galaxy A15');
   });
@@ -127,6 +133,14 @@ describe('normalizarRecepcao', () => {
     expect(() => normalizada({ cliente: { cpf: '529.982.247-26' } })).toThrow(
       ApplicationError,
     );
+  });
+
+  it('rejeita CPF ausente ou de tipo incorreto como validação', () => {
+    for (const cpf of [undefined, null, 52998224725, {}]) {
+      expect(() => normalizada({ cliente: { cpf } })).toThrowError(
+        expect.objectContaining({ category: 'VALIDATION' }),
+      );
+    }
   });
 
   it('rejeita telefone inválido', () => {
@@ -167,15 +181,20 @@ describe('normalizarRecepcao', () => {
     expect(() =>
       normalizarRecepcao({
         ...recepcao(),
-        cliente: { cpf: '529.982.247-25', nome: 'Ana', telefone: '11999999999', extra: 1 },
+        cliente: {
+          cpf: '529.982.247-25',
+          nome: 'Ana',
+          telefone: '11999999999',
+          extra: 1,
+        },
       }),
     ).toThrow(ApplicationError);
   });
 
   it('rejeita checklist com campos inválidos', () => {
-    expect(() =>
-      normalizada({ checklist: [{ item: 'Tela' }] }),
-    ).toThrow(ApplicationError);
+    expect(() => normalizada({ checklist: [{ item: 'Tela' }] })).toThrow(
+      ApplicationError,
+    );
     expect(() =>
       normalizada({ checklist: [{ item: 'Tela', condicao: 'OK', extra: 1 }] }),
     ).toThrow(ApplicationError);
@@ -241,7 +260,10 @@ describe('foraDoHashIgual', () => {
     const base = normalizada();
     expect(foraDoHashIgual(base, base)).toBe(true);
     expect(
-      foraDoHashIgual(base, normalizada({ cliente: { cpf: '111.444.777-35' } })),
+      foraDoHashIgual(
+        base,
+        normalizada({ cliente: { cpf: '111.444.777-35' } }),
+      ),
     ).toBe(false);
     expect(
       foraDoHashIgual(

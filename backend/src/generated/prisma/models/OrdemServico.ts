@@ -20,11 +20,22 @@ export type OrdemServicoModel =
 
 export type AggregateOrdemServico = {
   _count: OrdemServicoCountAggregateOutputType | null;
+  _avg: OrdemServicoAvgAggregateOutputType | null;
+  _sum: OrdemServicoSumAggregateOutputType | null;
   _min: OrdemServicoMinAggregateOutputType | null;
   _max: OrdemServicoMaxAggregateOutputType | null;
 };
 
+export type OrdemServicoAvgAggregateOutputType = {
+  checklistEstruturaVersao: number | null;
+};
+
+export type OrdemServicoSumAggregateOutputType = {
+  checklistEstruturaVersao: number | null;
+};
+
 export type OrdemServicoMinAggregateOutputType = {
+  checklistEstruturaVersao: number | null;
   id: string | null;
   empresaId: string | null;
   filialId: string | null;
@@ -45,6 +56,7 @@ export type OrdemServicoMinAggregateOutputType = {
 };
 
 export type OrdemServicoMaxAggregateOutputType = {
+  checklistEstruturaVersao: number | null;
   id: string | null;
   empresaId: string | null;
   filialId: string | null;
@@ -65,6 +77,7 @@ export type OrdemServicoMaxAggregateOutputType = {
 };
 
 export type OrdemServicoCountAggregateOutputType = {
+  checklistEstruturaVersao: number;
   id: number;
   empresaId: number;
   filialId: number;
@@ -85,7 +98,16 @@ export type OrdemServicoCountAggregateOutputType = {
   _all: number;
 };
 
+export type OrdemServicoAvgAggregateInputType = {
+  checklistEstruturaVersao?: true;
+};
+
+export type OrdemServicoSumAggregateInputType = {
+  checklistEstruturaVersao?: true;
+};
+
 export type OrdemServicoMinAggregateInputType = {
+  checklistEstruturaVersao?: true;
   id?: true;
   empresaId?: true;
   filialId?: true;
@@ -106,6 +128,7 @@ export type OrdemServicoMinAggregateInputType = {
 };
 
 export type OrdemServicoMaxAggregateInputType = {
+  checklistEstruturaVersao?: true;
   id?: true;
   empresaId?: true;
   filialId?: true;
@@ -126,6 +149,7 @@ export type OrdemServicoMaxAggregateInputType = {
 };
 
 export type OrdemServicoCountAggregateInputType = {
+  checklistEstruturaVersao?: true;
   id?: true;
   empresaId?: true;
   filialId?: true;
@@ -189,6 +213,18 @@ export type OrdemServicoAggregateArgs<
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    *
+   * Select which fields to average
+   **/
+  _avg?: OrdemServicoAvgAggregateInputType;
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to sum
+   **/
+  _sum?: OrdemServicoSumAggregateInputType;
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
    * Select which fields to find the minimum value
    **/
   _min?: OrdemServicoMinAggregateInputType;
@@ -222,11 +258,14 @@ export type OrdemServicoGroupByArgs<
   take?: number;
   skip?: number;
   _count?: OrdemServicoCountAggregateInputType | true;
+  _avg?: OrdemServicoAvgAggregateInputType;
+  _sum?: OrdemServicoSumAggregateInputType;
   _min?: OrdemServicoMinAggregateInputType;
   _max?: OrdemServicoMaxAggregateInputType;
 };
 
 export type OrdemServicoGroupByOutputType = {
+  checklistEstruturaVersao: number;
   id: string;
   empresaId: string;
   filialId: string;
@@ -245,6 +284,8 @@ export type OrdemServicoGroupByOutputType = {
   criadaEm: Date;
   atualizadaEm: Date;
   _count: OrdemServicoCountAggregateOutputType | null;
+  _avg: OrdemServicoAvgAggregateOutputType | null;
+  _sum: OrdemServicoSumAggregateOutputType | null;
   _min: OrdemServicoMinAggregateOutputType | null;
   _max: OrdemServicoMaxAggregateOutputType | null;
 };
@@ -266,6 +307,7 @@ export type OrdemServicoWhereInput = {
   AND?: Prisma.OrdemServicoWhereInput | Prisma.OrdemServicoWhereInput[];
   OR?: Prisma.OrdemServicoWhereInput[];
   NOT?: Prisma.OrdemServicoWhereInput | Prisma.OrdemServicoWhereInput[];
+  checklistEstruturaVersao?: Prisma.IntFilter<'OrdemServico'> | number;
   id?: Prisma.UuidFilter<'OrdemServico'> | string;
   empresaId?: Prisma.UuidFilter<'OrdemServico'> | string;
   filialId?: Prisma.UuidFilter<'OrdemServico'> | string;
@@ -308,6 +350,7 @@ export type OrdemServicoWhereInput = {
 };
 
 export type OrdemServicoOrderByWithRelationInput = {
+  checklistEstruturaVersao?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -343,6 +386,7 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.OrdemServicoWhereInput | Prisma.OrdemServicoWhereInput[];
     OR?: Prisma.OrdemServicoWhereInput[];
     NOT?: Prisma.OrdemServicoWhereInput | Prisma.OrdemServicoWhereInput[];
+    checklistEstruturaVersao?: Prisma.IntFilter<'OrdemServico'> | number;
     empresaId?: Prisma.UuidFilter<'OrdemServico'> | string;
     filialId?: Prisma.UuidFilter<'OrdemServico'> | string;
     situacao?:
@@ -386,6 +430,7 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type OrdemServicoOrderByWithAggregationInput = {
+  checklistEstruturaVersao?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -404,8 +449,10 @@ export type OrdemServicoOrderByWithAggregationInput = {
   criadaEm?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
   _count?: Prisma.OrdemServicoCountOrderByAggregateInput;
+  _avg?: Prisma.OrdemServicoAvgOrderByAggregateInput;
   _max?: Prisma.OrdemServicoMaxOrderByAggregateInput;
   _min?: Prisma.OrdemServicoMinOrderByAggregateInput;
+  _sum?: Prisma.OrdemServicoSumOrderByAggregateInput;
 };
 
 export type OrdemServicoScalarWhereWithAggregatesInput = {
@@ -416,6 +463,8 @@ export type OrdemServicoScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.OrdemServicoScalarWhereWithAggregatesInput
     | Prisma.OrdemServicoScalarWhereWithAggregatesInput[];
+  checklistEstruturaVersao?:
+    Prisma.IntWithAggregatesFilter<'OrdemServico'> | number;
   id?: Prisma.UuidWithAggregatesFilter<'OrdemServico'> | string;
   empresaId?: Prisma.UuidWithAggregatesFilter<'OrdemServico'> | string;
   filialId?: Prisma.UuidWithAggregatesFilter<'OrdemServico'> | string;
@@ -446,6 +495,7 @@ export type OrdemServicoScalarWhereWithAggregatesInput = {
 };
 
 export type OrdemServicoCreateInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -471,6 +521,7 @@ export type OrdemServicoCreateInput = {
 };
 
 export type OrdemServicoUncheckedCreateInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -496,6 +547,7 @@ export type OrdemServicoUncheckedCreateInput = {
 };
 
 export type OrdemServicoUpdateInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -526,6 +578,7 @@ export type OrdemServicoUpdateInput = {
 };
 
 export type OrdemServicoUncheckedUpdateInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -556,6 +609,7 @@ export type OrdemServicoUncheckedUpdateInput = {
 };
 
 export type OrdemServicoCreateManyInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -576,6 +630,7 @@ export type OrdemServicoCreateManyInput = {
 };
 
 export type OrdemServicoUpdateManyMutationInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -598,6 +653,7 @@ export type OrdemServicoUpdateManyMutationInput = {
 };
 
 export type OrdemServicoUncheckedUpdateManyInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -644,6 +700,7 @@ export type OrdemServicoIdEmpresaIdFilialIdCompoundUniqueInput = {
 };
 
 export type OrdemServicoCountOrderByAggregateInput = {
+  checklistEstruturaVersao?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -663,7 +720,12 @@ export type OrdemServicoCountOrderByAggregateInput = {
   atualizadaEm?: Prisma.SortOrder;
 };
 
+export type OrdemServicoAvgOrderByAggregateInput = {
+  checklistEstruturaVersao?: Prisma.SortOrder;
+};
+
 export type OrdemServicoMaxOrderByAggregateInput = {
+  checklistEstruturaVersao?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -684,6 +746,7 @@ export type OrdemServicoMaxOrderByAggregateInput = {
 };
 
 export type OrdemServicoMinOrderByAggregateInput = {
+  checklistEstruturaVersao?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -701,6 +764,10 @@ export type OrdemServicoMinOrderByAggregateInput = {
   abertaPor?: Prisma.SortOrder;
   criadaEm?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
+};
+
+export type OrdemServicoSumOrderByAggregateInput = {
+  checklistEstruturaVersao?: Prisma.SortOrder;
 };
 
 export type OrdemServicoScalarRelationFilter = {
@@ -1150,6 +1217,7 @@ export type OrdemServicoUpdateOneRequiredWithoutRecibosNestedInput = {
 };
 
 export type OrdemServicoCreateWithoutEmpresaInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -1174,6 +1242,7 @@ export type OrdemServicoCreateWithoutEmpresaInput = {
 };
 
 export type OrdemServicoUncheckedCreateWithoutEmpresaInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
@@ -1246,6 +1315,7 @@ export type OrdemServicoScalarWhereInput = {
   OR?: Prisma.OrdemServicoScalarWhereInput[];
   NOT?:
     Prisma.OrdemServicoScalarWhereInput | Prisma.OrdemServicoScalarWhereInput[];
+  checklistEstruturaVersao?: Prisma.IntFilter<'OrdemServico'> | number;
   id?: Prisma.UuidFilter<'OrdemServico'> | string;
   empresaId?: Prisma.UuidFilter<'OrdemServico'> | string;
   filialId?: Prisma.UuidFilter<'OrdemServico'> | string;
@@ -1271,6 +1341,7 @@ export type OrdemServicoScalarWhereInput = {
 };
 
 export type OrdemServicoCreateWithoutFilialInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -1295,6 +1366,7 @@ export type OrdemServicoCreateWithoutFilialInput = {
 };
 
 export type OrdemServicoUncheckedCreateWithoutFilialInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -1361,6 +1433,7 @@ export type OrdemServicoUpdateManyWithWhereWithoutFilialInput = {
 };
 
 export type OrdemServicoCreateWithoutAbertaPorUsuarioInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -1385,6 +1458,7 @@ export type OrdemServicoCreateWithoutAbertaPorUsuarioInput = {
 };
 
 export type OrdemServicoUncheckedCreateWithoutAbertaPorUsuarioInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1452,6 +1526,7 @@ export type OrdemServicoUpdateManyWithWhereWithoutAbertaPorUsuarioInput = {
 };
 
 export type OrdemServicoCreateWithoutIdentificadoresInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -1476,6 +1551,7 @@ export type OrdemServicoCreateWithoutIdentificadoresInput = {
 };
 
 export type OrdemServicoUncheckedCreateWithoutIdentificadoresInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1528,6 +1604,7 @@ export type OrdemServicoUpdateToOneWithWhereWithoutIdentificadoresInput = {
 };
 
 export type OrdemServicoUpdateWithoutIdentificadoresInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -1557,6 +1634,7 @@ export type OrdemServicoUpdateWithoutIdentificadoresInput = {
 };
 
 export type OrdemServicoUncheckedUpdateWithoutIdentificadoresInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1586,6 +1664,7 @@ export type OrdemServicoUncheckedUpdateWithoutIdentificadoresInput = {
 };
 
 export type OrdemServicoCreateWithoutChecklistItensInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -1610,6 +1689,7 @@ export type OrdemServicoCreateWithoutChecklistItensInput = {
 };
 
 export type OrdemServicoUncheckedCreateWithoutChecklistItensInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1662,6 +1742,7 @@ export type OrdemServicoUpdateToOneWithWhereWithoutChecklistItensInput = {
 };
 
 export type OrdemServicoUpdateWithoutChecklistItensInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -1691,6 +1772,7 @@ export type OrdemServicoUpdateWithoutChecklistItensInput = {
 };
 
 export type OrdemServicoUncheckedUpdateWithoutChecklistItensInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1720,6 +1802,7 @@ export type OrdemServicoUncheckedUpdateWithoutChecklistItensInput = {
 };
 
 export type OrdemServicoCreateWithoutCustodiaEventosInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -1744,6 +1827,7 @@ export type OrdemServicoCreateWithoutCustodiaEventosInput = {
 };
 
 export type OrdemServicoUncheckedCreateWithoutCustodiaEventosInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1796,6 +1880,7 @@ export type OrdemServicoUpdateToOneWithWhereWithoutCustodiaEventosInput = {
 };
 
 export type OrdemServicoUpdateWithoutCustodiaEventosInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -1825,6 +1910,7 @@ export type OrdemServicoUpdateWithoutCustodiaEventosInput = {
 };
 
 export type OrdemServicoUncheckedUpdateWithoutCustodiaEventosInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1854,6 +1940,7 @@ export type OrdemServicoUncheckedUpdateWithoutCustodiaEventosInput = {
 };
 
 export type OrdemServicoCreateWithoutPropostasInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -1878,6 +1965,7 @@ export type OrdemServicoCreateWithoutPropostasInput = {
 };
 
 export type OrdemServicoUncheckedCreateWithoutPropostasInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1930,6 +2018,7 @@ export type OrdemServicoUpdateToOneWithWhereWithoutPropostasInput = {
 };
 
 export type OrdemServicoUpdateWithoutPropostasInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -1959,6 +2048,7 @@ export type OrdemServicoUpdateWithoutPropostasInput = {
 };
 
 export type OrdemServicoUncheckedUpdateWithoutPropostasInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1988,6 +2078,7 @@ export type OrdemServicoUncheckedUpdateWithoutPropostasInput = {
 };
 
 export type OrdemServicoCreateWithoutRecibosInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -2012,6 +2103,7 @@ export type OrdemServicoCreateWithoutRecibosInput = {
 };
 
 export type OrdemServicoUncheckedCreateWithoutRecibosInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -2064,6 +2156,7 @@ export type OrdemServicoUpdateToOneWithWhereWithoutRecibosInput = {
 };
 
 export type OrdemServicoUpdateWithoutRecibosInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -2093,6 +2186,7 @@ export type OrdemServicoUpdateWithoutRecibosInput = {
 };
 
 export type OrdemServicoUncheckedUpdateWithoutRecibosInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2122,6 +2216,7 @@ export type OrdemServicoUncheckedUpdateWithoutRecibosInput = {
 };
 
 export type OrdemServicoCreateManyEmpresaInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
@@ -2141,6 +2236,7 @@ export type OrdemServicoCreateManyEmpresaInput = {
 };
 
 export type OrdemServicoUpdateWithoutEmpresaInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -2170,6 +2266,7 @@ export type OrdemServicoUpdateWithoutEmpresaInput = {
 };
 
 export type OrdemServicoUncheckedUpdateWithoutEmpresaInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
@@ -2199,6 +2296,7 @@ export type OrdemServicoUncheckedUpdateWithoutEmpresaInput = {
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutEmpresaInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
@@ -2223,6 +2321,7 @@ export type OrdemServicoUncheckedUpdateManyWithoutEmpresaInput = {
 };
 
 export type OrdemServicoCreateManyFilialInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
@@ -2241,6 +2340,7 @@ export type OrdemServicoCreateManyFilialInput = {
 };
 
 export type OrdemServicoUpdateWithoutFilialInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -2270,6 +2370,7 @@ export type OrdemServicoUpdateWithoutFilialInput = {
 };
 
 export type OrdemServicoUncheckedUpdateWithoutFilialInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -2298,6 +2399,7 @@ export type OrdemServicoUncheckedUpdateWithoutFilialInput = {
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutFilialInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -2321,6 +2423,7 @@ export type OrdemServicoUncheckedUpdateManyWithoutFilialInput = {
 };
 
 export type OrdemServicoCreateManyAbertaPorUsuarioInput = {
+  checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -2340,6 +2443,7 @@ export type OrdemServicoCreateManyAbertaPorUsuarioInput = {
 };
 
 export type OrdemServicoUpdateWithoutAbertaPorUsuarioInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   situacao?:
     | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
@@ -2369,6 +2473,7 @@ export type OrdemServicoUpdateWithoutAbertaPorUsuarioInput = {
 };
 
 export type OrdemServicoUncheckedUpdateWithoutAbertaPorUsuarioInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2398,6 +2503,7 @@ export type OrdemServicoUncheckedUpdateWithoutAbertaPorUsuarioInput = {
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2514,6 +2620,7 @@ export type OrdemServicoSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    checklistEstruturaVersao?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -2551,6 +2658,7 @@ export type OrdemServicoSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    checklistEstruturaVersao?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -2580,6 +2688,7 @@ export type OrdemServicoSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    checklistEstruturaVersao?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -2605,6 +2714,7 @@ export type OrdemServicoSelectUpdateManyAndReturn<
 >;
 
 export type OrdemServicoSelectScalar = {
+  checklistEstruturaVersao?: boolean;
   id?: boolean;
   empresaId?: boolean;
   filialId?: boolean;
@@ -2628,6 +2738,7 @@ export type OrdemServicoOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'checklistEstruturaVersao'
   | 'id'
   | 'empresaId'
   | 'filialId'
@@ -2695,6 +2806,7 @@ export type $OrdemServicoPayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      checklistEstruturaVersao: number;
       id: string;
       empresaId: string;
       filialId: string;
@@ -2859,8 +2971,8 @@ export interface OrdemServicoDelegate<
    * // Get first 10 OrdemServicos
    * const ordemServicos = await prisma.ordemServico.findMany({ take: 10 })
    *
-   * // Only select the `id`
-   * const ordemServicoWithIdOnly = await prisma.ordemServico.findMany({ select: { id: true } })
+   * // Only select the `checklistEstruturaVersao`
+   * const ordemServicoWithChecklistEstruturaVersaoOnly = await prisma.ordemServico.findMany({ select: { checklistEstruturaVersao: true } })
    *
    */
   findMany<T extends OrdemServicoFindManyArgs>(
@@ -2927,9 +3039,9 @@ export interface OrdemServicoDelegate<
    *   ]
    * })
    *
-   * // Create many OrdemServicos and only return the `id`
-   * const ordemServicoWithIdOnly = await prisma.ordemServico.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many OrdemServicos and only return the `checklistEstruturaVersao`
+   * const ordemServicoWithChecklistEstruturaVersaoOnly = await prisma.ordemServico.createManyAndReturn({
+   *   select: { checklistEstruturaVersao: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -3055,9 +3167,9 @@ export interface OrdemServicoDelegate<
    *   ]
    * })
    *
-   * // Update zero or more OrdemServicos and only return the `id`
-   * const ordemServicoWithIdOnly = await prisma.ordemServico.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more OrdemServicos and only return the `checklistEstruturaVersao`
+   * const ordemServicoWithChecklistEstruturaVersaoOnly = await prisma.ordemServico.updateManyAndReturn({
+   *   select: { checklistEstruturaVersao: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -3407,6 +3519,7 @@ export interface Prisma__OrdemServicoClient<
  * Fields of the OrdemServico model
  */
 export interface OrdemServicoFieldRefs {
+  readonly checklistEstruturaVersao: Prisma.FieldRef<'OrdemServico', 'Int'>;
   readonly id: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly empresaId: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly filialId: Prisma.FieldRef<'OrdemServico', 'String'>;

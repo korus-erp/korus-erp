@@ -30,7 +30,11 @@ function orcamento(extra: PropostaExtra = {}): Record<string, unknown> {
     tipo: 'ORCAMENTO',
     diagnostico: '  Tela trincada; substituição recomendada.  ',
     itens: [
-      { descricao: '  Tela original  ', quantidade: 1, valorUnitario: ' 299.90 ' },
+      {
+        descricao: '  Tela original  ',
+        quantidade: 1,
+        valorUnitario: ' 299.90 ',
+      },
       { descricao: 'Mão de obra', quantidade: 2, valorUnitario: '49.90' },
     ],
     condicoes: ' Peça com garantia do fornecedor ',
@@ -38,9 +42,7 @@ function orcamento(extra: PropostaExtra = {}): Record<string, unknown> {
   };
 }
 
-function precoAcordado(
-  extra: PropostaExtra = {},
-): Record<string, unknown> {
+function precoAcordado(extra: PropostaExtra = {}): Record<string, unknown> {
   return {
     chaveIdempotencia: CHAVE,
     tipo: 'PRECO_ACORDADO',
@@ -79,21 +81,22 @@ describe('normalizarProposta', () => {
     expect(comando.condicoesGarantia).toBe('90 dias a partir da retirada.');
   });
 
-  it('aceita taxa de diagnóstico apenas com autorização prévia', () => {
-    const comando = normalizarProposta(
-      precoAcordado({
-        taxaDiagnostico: { valor: ' 49.90 ', autorizadaPreviamente: true },
-      }),
-    );
-    expect(comando.taxaDiagnostico).toEqual({
-      valor: '49.90',
-      autorizadaPreviamente: true,
-    });
+  it('rejeita taxa de diagnóstico sem evidência anterior à avaliação', () => {
+    for (const autorizadaPreviamente of [true, false]) {
+      expect(() =>
+        normalizarProposta(
+          precoAcordado({
+            taxaDiagnostico: { valor: '49.90', autorizadaPreviamente },
+          }),
+        ),
+      ).toThrowError(expect.objectContaining({ category: 'CONFLICT' }));
+    }
   });
 
   it('canonicaliza a chave de idempotência em minúsculas', () => {
-    expect(normalizada({ chaveIdempotencia: CHAVE.toUpperCase() }).chaveIdempotencia)
-      .toBe(CHAVE);
+    expect(
+      normalizada({ chaveIdempotencia: CHAVE.toUpperCase() }).chaveIdempotencia,
+    ).toBe(CHAVE);
   });
 
   it('rejeita valor total informado no orçamento discriminado', () => {
@@ -123,37 +126,36 @@ describe('normalizarProposta', () => {
   });
 
   it('rejeita taxa de diagnóstico sem autorização prévia', () => {
-    expect(() =>
-      normalizada({ taxaDiagnostico: { valor: '49.90' } }),
-    ).toThrow(ApplicationError);
+    expect(() => normalizada({ taxaDiagnostico: { valor: '49.90' } })).toThrow(
+      ApplicationError,
+    );
   });
 
   it('rejeita valores monetários inválidos', () => {
     expect(() =>
       normalizada({
-        itens: [
-          { descricao: 'Tela', quantidade: 1, valorUnitario: '10.999' },
-        ],
+        itens: [{ descricao: 'Tela', quantidade: 1, valorUnitario: '10.999' }],
       }),
     ).toThrow(ApplicationError);
-    expect(() => normalizada({ itens: [{ descricao: 'Tela', quantidade: 0, valorUnitario: '10.00' }] }))
-      .toThrow(ApplicationError);
     expect(() =>
       normalizada({
-        itens: [
-          { descricao: 'Tela', quantidade: 1, valorUnitario: 'abc' },
-        ],
+        itens: [{ descricao: 'Tela', quantidade: 0, valorUnitario: '10.00' }],
       }),
     ).toThrow(ApplicationError);
-    expect(() => normalizarProposta(precoAcordado({ valorTotal: '1.000' }))).toThrow(
-      ApplicationError,
-    );
+    expect(() =>
+      normalizada({
+        itens: [{ descricao: 'Tela', quantidade: 1, valorUnitario: 'abc' }],
+      }),
+    ).toThrow(ApplicationError);
+    expect(() =>
+      normalizarProposta(precoAcordado({ valorTotal: '1.000' })),
+    ).toThrow(ApplicationError);
   });
 
   it('rejeita campos obrigatórios ausentes ou desconhecidos', () => {
-    expect(() => normalizarProposta({ ...orcamento(), diagnostico: ' ' })).toThrow(
-      ApplicationError,
-    );
+    expect(() =>
+      normalizarProposta({ ...orcamento(), diagnostico: ' ' }),
+    ).toThrow(ApplicationError);
     expect(() =>
       normalizarProposta({ ...orcamento(), observacao: 'x' }),
     ).toThrow(ApplicationError);
@@ -171,7 +173,11 @@ describe('hashDoComando', () => {
         FILIAL,
         normalizada({
           itens: [
-            { descricao: 'Tela original', quantidade: 1, valorUnitario: '300.00' },
+            {
+              descricao: 'Tela original',
+              quantidade: 1,
+              valorUnitario: '300.00',
+            },
             { descricao: 'Mão de obra', quantidade: 2, valorUnitario: '49.90' },
           ],
         }),

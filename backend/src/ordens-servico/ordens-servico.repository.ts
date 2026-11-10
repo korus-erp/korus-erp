@@ -6,10 +6,7 @@ import type {
   PropostaSituacao,
 } from './estados.js';
 import type { ComandoProposta, PropostaTipo } from './proposta.js';
-import type {
-  ComandoRecepcao,
-  OsIdentificadorTipo,
-} from './recepcao.js';
+import type { ComandoRecepcao, OsIdentificadorTipo } from './recepcao.js';
 
 export type IdentificadorPublico = {
   tipo: OsIdentificadorTipo;
@@ -40,6 +37,7 @@ export type OrdemServicoPublica = {
     identificadores: IdentificadorPublico[];
   };
   defeitoRelatado: string;
+  checklistEstruturaVersao: number;
   checklist: ChecklistItemPublico[];
   custodia: {
     tipo: OsCustodiaEventoTipo;
@@ -108,6 +106,7 @@ export type OrdemServicoPersistida = {
     identificadores: IdentificadorPublico[];
   };
   defeitoRelatado: string;
+  checklistEstruturaVersao: number;
   checklist: ChecklistItemPublico[];
   custodia: {
     tipo: OsCustodiaEventoTipo;
@@ -135,6 +134,7 @@ export type PropostaPersistida = PropostaPublica & {
 
 export type DadosCriacaoOrdemServico = ComandoRecepcao & {
   hashConteudo: string;
+  recebidaEm: Date;
   reciboVersao: number;
   reciboConteudo: unknown;
 };
@@ -153,7 +153,9 @@ export type OrdemServicoTransaction = {
   buscarOrdemServicoPorChave(
     chave: string,
   ): Promise<OrdemServicoPersistida | null>;
-  criarOrdemServico(dados: DadosCriacaoOrdemServico): Promise<OrdemServicoPersistida>;
+  criarOrdemServico(
+    dados: DadosCriacaoOrdemServico,
+  ): Promise<OrdemServicoPersistida>;
   buscarPropostaPorChave(chave: string): Promise<PropostaPersistida | null>;
   bloquearOrdemServico(osId: string): Promise<OrdemServicoPersistida>;
   contarPropostas(osId: string): Promise<number>;
@@ -162,8 +164,13 @@ export type OrdemServicoTransaction = {
     osId: string,
     situacaoAtual: OrdemServicoSituacao,
     situacaoNova: OrdemServicoSituacao,
-  ): Promise<void>;  consultarReciboAtual(osId: string): Promise<{ versao: number } | null>;
-  registrarRecibo(osId: string, versao: number, conteudo: unknown): Promise<void>;
+  ): Promise<void>;
+  consultarReciboAtual(osId: string): Promise<{ versao: number } | null>;
+  registrarRecibo(
+    osId: string,
+    versao: number,
+    conteudo: unknown,
+  ): Promise<void>;
 };
 
 export abstract class OrdensServicoRepository {

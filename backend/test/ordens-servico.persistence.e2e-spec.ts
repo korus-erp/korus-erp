@@ -4,7 +4,7 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 import { randomUUID } from 'node:crypto';
 import {
   PrismaClient,
@@ -16,6 +16,13 @@ import { AuthConfig } from '../src/auth/auth.config.js';
 import { configureAuthHttp } from '../src/auth/auth-http.js';
 import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
+
+import {
+  inserirRecepcaoSql,
+  inserirPropostaSql,
+  inserirAuditoriaSql,
+  type OsSqlContext,
+} from './os-sql.fixture.js';
 
 const origin = 'http://localhost:3000';
 const CPF = '529.982.247-25';
@@ -168,7 +175,593 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     return app.inject({ method: 'POST', url: target, headers, payload });
   }
 
-  it('recebe OS na filial ativa com custódia, recibo e auditoria mascarada', async () => {
+  async function withRuntimeContext<T>(
+    empresaId: string,
+    filialId: string,
+    usuarioId: string,
+    operation: (client: PoolClient) => Promise<T>,
+    perfil: UsuarioPerfil = 'ADMINISTRADOR',
+  ): Promise<T> {
+    const client = await runtime.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `SELECT set_config('app.current_usuario_id', $1, true),
+                set_config('app.current_perfil', $4, true),
+                set_config('app.current_empresa_id', $2, true),
+                set_config('app.current_filial_id', $3, true),
+                set_config('app.current_access', 'READ_WRITE', true)`,
+        [usuarioId, empresaId, filialId, perfil],
+      );
+      const result = await operation(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async function sqlContext() {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const ctx: OsSqlContext = {
+      empresaId: dados.empresa.id,
+      filialId: dados.filiais[0].id,
+      usuarioId: admin.user.id,
+    };
+    const run = <T>(op: (client: PoolClient) => Promise<T>) =>
+      withRuntimeContext(ctx.empresaId, ctx.filialId, ctx.usuarioId, op);
+    return { ctx, run, dados, admin };
+  }
+
+  it('SQL adversarial: confirma recepção e publicação v1 completas com runtime', async () => {
+    const { ctx, run } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    await run((c) => inserirPropostaSql(c, ctx, osId));
+    expect(await database.ordemServicoReciboEvento.count()).toBe(2);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: 'ORDEM_SERVICO' },
+      }),
+    ).toBe(2);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('AGUARDANDO_DECISAO');
+  });
+
+  it.each([
+    'EM_DIAGNOSTICO',
+    'AGUARDANDO_DECISAO',
+    'AUTORIZADA',
+    'EM_EXECUCAO',
+    'EM_TERCEIRO',
+    'PRONTA_PARA_RETIRADA',
+    'RECUSADA_AGUARDANDO_RETIRADA',
+    'ENCERRADA',
+  ])('SQL adversarial: INSERT inicial %s é negado', async (situacao) => {
+    const { ctx, run } = await sqlContext();
+    await expect(
+      run((c) => inserirRecepcaoSql(c, ctx, { situacao })),
+    ).rejects.toMatchObject({ code: '23514' });
+    expect(await database.ordemServico.count()).toBe(0);
+    expect(await database.chaveOs.count()).toBe(0);
+  });
+
+  it.each(['checklist', 'custodia', 'recibo', 'auditoria'] as const)(
+    'SQL adversarial: COMMIT sem %s reverte recepção completa',
+    async (omitir) => {
+      const { ctx, run } = await sqlContext();
+      let statementsCompleted = false;
+      await expect(
+        run(async (c) => {
+          await inserirRecepcaoSql(c, ctx, { omitir });
+          statementsCompleted = true;
+        }),
+      ).rejects.toMatchObject({ code: '23514' });
+      expect(statementsCompleted).toBe(true);
+      expect(await database.ordemServico.count()).toBe(0);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: 'ORDEM_SERVICO' },
+        }),
+      ).toBe(0);
+      expect(await database.chaveOs.count()).toBe(0);
+    },
+  );
+
+  it.each([
+    { recibo: { situacao: 'EM_EXECUCAO' } },
+    {
+      recibo: {
+        cliente: { cpf: '11111111111', nome: 'Outro', telefone: '11988887777' },
+      },
+    },
+    { recibo: { custodiaAbertaEm: '2000-01-01T00:00:00.000Z' } },
+    { recibo: { custodiaAbertaEm: 'data inválida' } },
+    { depois: { cliente: { nome: 'Não deve constar', cpf: '52998224725' } } },
+    {
+      depois: {
+        aparelho: { quantidadeIdentificadores: 0, aninhado: { imei: IMEI } },
+      },
+    },
+  ])(
+    'SQL adversarial: rejeita recibo/auditoria inconsistentes %#',
+    async (options) => {
+      const { ctx, run } = await sqlContext();
+      await expect(
+        run((c) => inserirRecepcaoSql(c, ctx, options)),
+      ).rejects.toMatchObject({ code: '23514' });
+      expect(await database.ordemServico.count()).toBe(0);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: 'ORDEM_SERVICO' },
+        }),
+      ).toBe(0);
+    },
+  );
+
+  it.each([
+    'ENTREGA_CLIENTE',
+    'SAIDA_TERCEIRO',
+    'RETORNO_FILIAL',
+    'RECEBIMENTO_FILIAL',
+  ])('SQL adversarial: custódia %s fora da recepção é negada', async (tipo) => {
+    const { ctx, run } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    await expect(
+      run((c) =>
+        c.query(
+          `INSERT INTO ordens_servico_custodia_eventos(id,empresa_id,filial_id,os_id,tipo,responsavel_usuario_id)
+        VALUES($1,$2,$3,$4,$5,$6)`,
+          [
+            randomUUID(),
+            ctx.empresaId,
+            ctx.filialId,
+            osId,
+            tipo,
+            ctx.usuarioId,
+          ],
+        ),
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    expect(await database.ordemServicoCustodiaEvento.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: 'ORDEM_SERVICO' },
+      }),
+    ).toBe(1);
+  });
+
+  it.each(['identificadores', 'checklist_itens', 'recibo_eventos'])(
+    'SQL adversarial: acréscimo tardio de %s é negado',
+    async (tabela) => {
+      const { ctx, run } = await sqlContext();
+      const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+      const statement =
+        tabela === 'identificadores'
+          ? "INSERT INTO ordens_servico_identificadores(id,empresa_id,filial_id,os_id,tipo,valor) VALUES($1,$2,$3,$4,'SERIAL','Tardio')"
+          : tabela === 'checklist_itens'
+            ? "INSERT INTO ordens_servico_checklist_itens(id,empresa_id,filial_id,os_id,sequencia,item,condicao) VALUES($1,$2,$3,$4,2,'Tardio','Tardio')"
+            : "INSERT INTO ordens_servico_recibo_eventos(id,empresa_id,filial_id,os_id,versao,conteudo,gerado_por) VALUES($1,$2,$3,$4,3,'{}',$5)";
+      await expect(
+        run((c) =>
+          c.query(statement, [
+            randomUUID(),
+            ctx.empresaId,
+            ctx.filialId,
+            osId,
+            ...(tabela === 'recibo_eventos' ? [ctx.usuarioId] : []),
+          ]),
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+    },
+  );
+
+  it.each([
+    { rascunho: true },
+    { total: '11.00' },
+    { semItens: true },
+    { semAuditoria: true },
+    { numero: 2 },
+  ])(
+    'SQL adversarial: proposta incompleta ou contraditória %# não confirma',
+    async (options) => {
+      const { ctx, run } = await sqlContext();
+      const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+      await expect(
+        run((c) => inserirPropostaSql(c, ctx, osId, options)),
+      ).rejects.toMatchObject({ code: '23514' });
+      expect(await database.ordemServicoProposta.count()).toBe(0);
+      expect(await database.ordemServicoReciboEvento.count()).toBe(1);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidade: 'ORDEM_SERVICO' },
+        }),
+      ).toBe(1);
+    },
+  );
+
+  it('SQL adversarial: auditoria avulsa não pode se apoiar em recibo de transação anterior', async () => {
+    const { ctx, run } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    await expect(
+      run((c) =>
+        inserirAuditoriaSql(c, ctx, osId, 'ABRIR_OS_RECEPCAO', {}, {}),
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: 'ORDEM_SERVICO' },
+      }),
+    ).toBe(1);
+  });
+
+  it('SQL adversarial: matriz efetiva de privilégios e funções privadas', async () => {
+    const tables = [
+      'ordens_servico',
+      'ordens_servico_identificadores',
+      'ordens_servico_checklist_itens',
+      'ordens_servico_custodia_eventos',
+      'ordens_servico_propostas',
+      'ordens_servico_proposta_itens',
+      'ordens_servico_recibo_eventos',
+      'chaves_os',
+      'eventos_auditoria',
+    ];
+    for (const table of tables) {
+      const { rows } = await runtime.query(
+        `SELECT has_table_privilege(current_user,$1,'SELECT') AS s,
+        has_table_privilege(current_user,$1,'INSERT') AS i, has_table_privilege(current_user,$1,'UPDATE') AS u,
+        has_any_column_privilege(current_user,$1,'UPDATE') AS cu,has_table_privilege(current_user,$1,'DELETE') AS d,
+        has_table_privilege(current_user,$1,'TRUNCATE') AS t,
+        has_table_privilege(current_user,$1,'TRIGGER') AS trigger,
+        has_table_privilege(current_user,$1,'REFERENCES') AS references`,
+        [table],
+      );
+      expect(rows[0], table).toEqual({
+        s: !['chaves_os', 'eventos_auditoria'].includes(table),
+        i: table !== 'chaves_os',
+        u: false,
+        cu: ['ordens_servico', 'ordens_servico_propostas'].includes(table),
+        d: false,
+        t: false,
+        trigger: false,
+        references: false,
+      });
+      const flags = await runtime.query(
+        'SELECT relrowsecurity,relforcerowsecurity FROM pg_class WHERE oid=$1::regclass',
+        [table],
+      );
+      expect(flags.rows[0]).toEqual({
+        relrowsecurity: true,
+        relforcerowsecurity: true,
+      });
+      if (!['ordens_servico', 'ordens_servico_propostas'].includes(table))
+        await expect(
+          runtime.query(
+            `UPDATE public.${table} SET ${table === 'chaves_os' ? 'chave' : 'id'}=gen_random_uuid()`,
+          ),
+        ).rejects.toMatchObject({ code: '42501' });
+      await expect(
+        runtime.query(`DELETE FROM public.${table}`),
+      ).rejects.toMatchObject({ code: '42501' });
+    }
+    const { rows } =
+      await runtime.query(`SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace
+      AND (proname LIKE 'korus_os_%' OR proname='korus_reservar_chave_os') AND has_function_privilege(current_user,oid,'EXECUTE')`);
+    expect(rows).toEqual([]);
+    const version = await runtime.query('SHOW server_version_num');
+    expect(Number(version.rows[0].server_version_num)).toBeGreaterThanOrEqual(
+      180000,
+    );
+    expect(Number(version.rows[0].server_version_num)).toBeLessThan(190000);
+    await expect(
+      runtime.query('SET session_replication_role=replica'),
+    ).rejects.toMatchObject({ code: '42501' });
+    await expect(
+      runtime.query('ALTER TABLE ordens_servico DISABLE TRIGGER ALL'),
+    ).rejects.toMatchObject({ code: '42501' });
+    const roles = await runtime.query(
+      'SELECT rolsuper,rolbypassrls,rolcreaterole FROM pg_roles WHERE rolname=current_user',
+    );
+    expect(roles.rows[0]).toEqual({
+      rolsuper: false,
+      rolbypassrls: false,
+      rolcreaterole: false,
+    });
+  });
+
+  it('SQL adversarial: publicações concorrentes runtime confirmam apenas um agregado', async () => {
+    const { ctx, run } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    const results = await Promise.allSettled([
+      run((c) => inserirPropostaSql(c, ctx, osId)),
+      run((c) => inserirPropostaSql(c, ctx, osId)),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
+    expect(await database.ordemServicoProposta.count()).toBe(1);
+    expect(await database.ordemServicoPropostaItem.count()).toBe(1);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(2);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: osId } }),
+    ).toBe(2);
+  });
+
+  it('SQL adversarial: status da proposta não permite fabricar autorização', async () => {
+    const { ctx, run } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    await expect(
+      run(async (c) => {
+        const id = await inserirPropostaSql(c, ctx, osId, { rascunho: true });
+        await c.query(
+          "UPDATE ordens_servico_propostas SET situacao='AUTORIZADA' WHERE id=$1",
+          [id],
+        );
+      }),
+    ).rejects.toMatchObject({ code: '42501' });
+    const propostaId = await run((c) => inserirPropostaSql(c, ctx, osId));
+    const result = await run((c) =>
+      c.query(
+        "UPDATE ordens_servico_propostas SET situacao='AUTORIZADA' WHERE id=$1",
+        [propostaId],
+      ),
+    );
+    expect(result.rowCount).toBe(0);
+    await expect(
+      run((c) =>
+        c.query(
+          'UPDATE ordens_servico_propostas SET valor_total=1 WHERE id=$1',
+          [propostaId],
+        ),
+      ),
+    ).rejects.toMatchObject({ code: '42501' });
+    await expect(
+      run((c) =>
+        c.query('UPDATE ordens_servico SET id=$1 WHERE id=$2', [
+          randomUUID(),
+          osId,
+        ]),
+      ),
+    ).rejects.toMatchObject({ code: '42501' });
+  });
+
+  it('SQL adversarial: leituras e escritas de todos os filhos respeitam tenant e filial', async () => {
+    const { ctx, run, dados, admin } = await sqlContext();
+    const resposta = await post(
+      admin.headers,
+      url(ctx.empresaId, ctx.filialId),
+      recepcao(),
+    );
+    expect(resposta.statusCode).toBe(201);
+    const osId = resposta.json().ordemServico.id as string;
+    await run((c) => inserirPropostaSql(c, ctx, osId));
+    const outra = await sqlContext();
+    for (const escopo of [
+      outra.ctx,
+      { ...ctx, filialId: dados.filiais[1].id },
+    ]) {
+      await withRuntimeContext(
+        escopo.empresaId,
+        escopo.filialId,
+        escopo.usuarioId,
+        async (c) => {
+          for (const table of [
+            'ordens_servico',
+            'ordens_servico_identificadores',
+            'ordens_servico_checklist_itens',
+            'ordens_servico_custodia_eventos',
+            'ordens_servico_propostas',
+            'ordens_servico_proposta_itens',
+            'ordens_servico_recibo_eventos',
+          ]) {
+            const result = await c.query(`SELECT * FROM public.${table}`);
+            expect(result.rows, table).toEqual([]);
+          }
+          expect(
+            (
+              await c.query(
+                "UPDATE ordens_servico SET situacao='EM_EXECUCAO' WHERE id=$1",
+                [osId],
+              )
+            ).rowCount,
+          ).toBe(0);
+          expect(
+            (
+              await c.query(
+                "UPDATE ordens_servico_propostas SET situacao='AUTORIZADA' WHERE os_id=$1",
+                [osId],
+              )
+            ).rowCount,
+          ).toBe(0);
+        },
+      );
+      await expect(
+        withRuntimeContext(
+          escopo.empresaId,
+          escopo.filialId,
+          escopo.usuarioId,
+          (c) => inserirRecepcaoSql(c, ctx),
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    }
+  });
+
+  it('SQL adversarial: auditoria não pode inventar o estado anterior da publicação', async () => {
+    const { ctx, run } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    await expect(
+      run((c) => inserirPropostaSql(c, ctx, osId, { antes: 'EM_DIAGNOSTICO' })),
+    ).rejects.toMatchObject({
+      code: '23514',
+      message: 'estado anterior da auditoria difere da transição',
+    });
+    expect(await database.ordemServicoProposta.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: osId } }),
+    ).toBe(1);
+  });
+
+  it('SQL adversarial: Super Admin e filial inativa não acessam agregados', async () => {
+    const { ctx, run, dados } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    const superAdmin = await session('SUPER_ADMIN', null);
+    for (const acesso of [
+      {
+        usuarioId: superAdmin.user.id,
+        filialId: ctx.filialId,
+        perfil: 'SUPER_ADMIN' as const,
+      },
+      {
+        usuarioId: ctx.usuarioId,
+        filialId: dados.filiais[2].id,
+        perfil: 'ADMINISTRADOR' as const,
+      },
+    ]) {
+      await withRuntimeContext(
+        ctx.empresaId,
+        acesso.filialId,
+        acesso.usuarioId,
+        async (c) => {
+          expect(
+            (await c.query('SELECT id FROM ordens_servico WHERE id=$1', [osId]))
+              .rows,
+          ).toEqual([]);
+        },
+        acesso.perfil,
+      );
+      await expect(
+        withRuntimeContext(
+          ctx.empresaId,
+          acesso.filialId,
+          acesso.usuarioId,
+          (c) =>
+            inserirRecepcaoSql(c, {
+              ...ctx,
+              filialId: acesso.filialId,
+              usuarioId: acesso.usuarioId,
+            }),
+          acesso.perfil,
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    }
+  });
+
+  it('SQL adversarial: INSERT somente da OS não confirma recepção parcial', async () => {
+    const { ctx, run } = await sqlContext();
+    let inserida = false;
+    await expect(
+      run(async (c) => {
+        await inserirRecepcaoSql(c, ctx, { somenteOs: true });
+        inserida = true;
+      }),
+    ).rejects.toMatchObject({ code: '23514' });
+    expect(inserida).toBe(true);
+    expect(await database.ordemServico.count()).toBe(0);
+    expect(await database.chaveOs.count()).toBe(0);
+  });
+
+  it('SQL adversarial: INSERT em cada filho recusa empresa e filial divergentes', async () => {
+    const { ctx, run, dados } = await sqlContext();
+    const outro = await tenant();
+    const escopos = [
+      { empresaId: ctx.empresaId, filialId: dados.filiais[1].id },
+      { empresaId: outro.empresa.id, filialId: outro.filiais[0].id },
+    ];
+    for (const escopo of escopos)
+      for (const tabela of [
+        'identificadores',
+        'checklist_itens',
+        'custodia_eventos',
+        'propostas',
+        'proposta_itens',
+        'recibo_eventos',
+        'auditoria',
+      ]) {
+        await expect(
+          run(async (c) => {
+            const osId = await inserirRecepcaoSql(c, ctx);
+            const params = [
+              randomUUID(),
+              escopo.empresaId,
+              escopo.filialId,
+              osId,
+            ];
+            if (tabela === 'auditoria') {
+              await inserirAuditoriaSql(
+                c,
+                { ...ctx, ...escopo },
+                osId,
+                'ABRIR_OS_RECEPCAO',
+                {},
+                {},
+              );
+              return;
+            }
+            if (tabela === 'proposta_itens') {
+              const propostaId = await inserirPropostaSql(c, ctx, osId, {
+                rascunho: true,
+              });
+              await c.query(
+                `INSERT INTO ordens_servico_proposta_itens(id,empresa_id,filial_id,os_id,proposta_id,sequencia,descricao,quantidade,valor_unitario) VALUES($1,$2,$3,$4,$5,2,'Teste',1,1)`,
+                [...params, propostaId],
+              );
+              return;
+            }
+            const suffix: Record<string, string> = {
+              identificadores:
+                "(id,empresa_id,filial_id,os_id,tipo,valor) VALUES($1,$2,$3,$4,'SERIAL','Teste')",
+              checklist_itens:
+                "(id,empresa_id,filial_id,os_id,sequencia,item,condicao) VALUES($1,$2,$3,$4,2,'Teste','Teste')",
+              custodia_eventos:
+                "(id,empresa_id,filial_id,os_id,tipo,responsavel_usuario_id) VALUES($1,$2,$3,$4,'RECEBIMENTO_FILIAL',$5)",
+              propostas:
+                "(id,empresa_id,filial_id,os_id,numero_versao,situacao,tipo,diagnostico,valor_total,chave_idempotencia,hash_conteudo,publicada_por) VALUES($1,$2,$3,$4,1,'RASCUNHO','PRECO_ACORDADO','Teste',1,gen_random_uuid(),repeat('a',64),$5)",
+              recibo_eventos:
+                "(id,empresa_id,filial_id,os_id,versao,conteudo,gerado_por) VALUES($1,$2,$3,$4,1,'{}',$5)",
+            };
+            if (
+              ['custodia_eventos', 'propostas', 'recibo_eventos'].includes(
+                tabela,
+              )
+            )
+              params.push(ctx.usuarioId);
+            await c.query(
+              `INSERT INTO ordens_servico_${tabela} ${suffix[tabela]}`,
+              params,
+            );
+          }),
+        ).rejects.toMatchObject({
+          // Os triggers de proposta/itens conferem a chave composta antes da policy.
+          code:
+            tabela === 'proposta_itens'
+              ? '23514'
+              : tabela === 'propostas'
+                ? '23503'
+                : '42501',
+        });
+      }
+    expect(await database.ordemServico.count()).toBe(0);
+  });
+
+  it('SQL adversarial: proteção permanece após SET CONSTRAINTS e erro em savepoint', async () => {
+    const { ctx, run } = await sqlContext();
+    await expect(
+      run(async (c) => {
+        await c.query('SAVEPOINT tentativa');
+        await c.query('ROLLBACK TO SAVEPOINT tentativa');
+        await c.query('SET CONSTRAINTS ALL IMMEDIATE');
+        await inserirRecepcaoSql(c, ctx);
+      }),
+    ).rejects.toMatchObject({ code: '23514' });
+    expect(await database.ordemServico.count()).toBe(0);
+  });
+
+  it('recebe OS na filial ativa com custódia, recibo e auditoria mínima', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
     const target = url(dados.empresa.id, dados.filiais[0].id);
@@ -179,11 +772,16 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(corpo.repetido).toBe(false);
     expect(corpo.ordemServico).toMatchObject({
       situacao: 'RECEBIDA',
+      checklistEstruturaVersao: 1,
       cliente: { cpf: '52998224725', nome: 'João da Silva' },
       defeitoRelatado: 'Tela trincada',
     });
     expect(corpo.ordemServico.custodia).toEqual([
-      { tipo: 'RECEBIMENTO_FILIAL', observacao: null, ocorridoEm: expect.any(String) },
+      {
+        tipo: 'RECEBIMENTO_FILIAL',
+        observacao: null,
+        ocorridoEm: expect.any(String),
+      },
     ]);
     expect(corpo.ordemServico.recibo.versao).toBe(1);
     expect(corpo.ordemServico.recibo.conteudo.situacao).toBe('RECEBIDA');
@@ -201,16 +799,74 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       where: { acao: 'ABRIR_OS_RECEPCAO' },
     });
     expect(eventos).toHaveLength(1);
-    const depois = eventos[0].depois as {
-      cliente: { cpf: string; nome: string; telefone: string };
-      aparelho: { identificadores: Array<{ tipo: string; valor: string }> };
-    };
-    expect(depois.cliente.cpf).toBe('529******25');
-    expect(depois.cliente.telefone).toBe('11*******77');
-    expect(depois.cliente.nome).toBe('João da Silva');
-    expect(depois.aparelho.identificadores[0]).toEqual({
-      tipo: 'IMEI',
-      valor: '***********7518',
+    expect(eventos[0].depois).toEqual({
+      situacao: 'RECEBIDA',
+      custodia: { tipo: 'RECEBIMENTO_FILIAL' },
+      recibo: { versao: 1 },
+      checklist: { quantidadeItens: 1 },
+      aparelho: { quantidadeIdentificadores: 1 },
+    });
+  });
+
+  it('não duplica dados pessoais, identificadores nem textos livres na auditoria', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const entrada = recepcao({
+      aparelho: {
+        marca: 'Samsung',
+        modelo: 'Galaxy A15',
+        identificadores: [
+          { tipo: 'IMEI', valor: IMEI },
+          { tipo: 'SERIAL', valor: 'SERIAL-PRIVADO-123' },
+        ],
+      },
+      defeitoRelatado: 'Defeito informado com dado pessoal livre',
+      checklist: [
+        {
+          item: 'Tela',
+          condicao: 'Trincada',
+          observacao: 'Observação privada',
+        },
+      ],
+    });
+    const criada = await post(admin.headers, target, entrada);
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id;
+    const proposta = await post(
+      admin.headers,
+      `${target}/${osId}/propostas`,
+      orcamento({
+        itens: [
+          {
+            descricao: 'Texto livre privado',
+            quantidade: 1,
+            valorUnitario: '10.00',
+          },
+        ],
+      }),
+    );
+    expect(proposta.statusCode, proposta.body).toBe(201);
+
+    const eventos = await database.eventoAuditoria.findMany({
+      where: { entidadeId: osId },
+      orderBy: { ocorridoEm: 'asc' },
+    });
+    expect(eventos).toHaveLength(2);
+    const auditoria = JSON.stringify(eventos.map((evento) => evento.depois));
+    for (const valor of [
+      'João da Silva',
+      '52998224725',
+      '11988887777',
+      IMEI,
+      'SERIAL-PRIVADO-123',
+      'dado pessoal livre',
+      'Observação privada',
+      'Texto livre privado',
+    ])
+      expect(auditoria).not.toContain(valor);
+    expect(eventos[1].depois).toMatchObject({
+      proposta: { numeroVersao: 1, quantidadeItens: 1 },
     });
   });
 
@@ -221,6 +877,10 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
 
     const invalidos = [
       recepcao({ cliente: { cpf: '529.982.247-26' } }),
+      recepcao({ cliente: { nome: 'Ana', telefone: '(11) 98888-7777' } }),
+      recepcao({
+        cliente: { cpf: 52998224725, nome: 'Ana', telefone: '(11) 98888-7777' },
+      }),
       recepcao({ cliente: { cpf: CPF, nome: 'Ana', telefone: '123' } }),
       recepcao({ defeitoRelatado: '  ' }),
       recepcao({ checklist: [] }),
@@ -276,6 +936,56 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     );
     expect(resposta.statusCode).toBe(403);
     expect(await database.ordemServico.count()).toBe(0);
+  });
+
+  it('isola OS entre filiais da mesma empresa no HTTP e no RLS de runtime', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const filialA = url(dados.empresa.id, dados.filiais[0].id);
+    const filialB = url(dados.empresa.id, dados.filiais[1].id);
+    const criada = await post(admin.headers, filialA, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id;
+
+    const cruzada = await post(
+      admin.headers,
+      `${filialB}/${osId}/propostas`,
+      orcamento(),
+    );
+    expect(cruzada.statusCode).toBe(404);
+    const operacionalCruzado = await post(
+      operacional.headers,
+      filialB,
+      recepcao(),
+    );
+    expect(operacionalCruzado.statusCode).toBe(403);
+
+    const visivelA = await withRuntimeContext(
+      dados.empresa.id,
+      dados.filiais[0].id,
+      admin.user.id,
+      async (client) =>
+        client.query<{ total: string }>(
+          'SELECT COUNT(*)::text AS total FROM public.ordens_servico',
+        ),
+    );
+    const visivelB = await withRuntimeContext(
+      dados.empresa.id,
+      dados.filiais[1].id,
+      admin.user.id,
+      async (client) =>
+        client.query<{ total: string }>(
+          'SELECT COUNT(*)::text AS total FROM public.ordens_servico',
+        ),
+    );
+    expect(visivelA.rows[0].total).toBe('1');
+    expect(visivelB.rows[0].total).toBe('0');
+    expect(await database.ordemServicoProposta.count()).toBe(0);
   });
 
   it('replay idempotente não duplica OS, custódia, recibo ou auditoria', async () => {
@@ -418,6 +1128,709 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     ).toBe(1);
   });
 
+  it('impede que operacional sem atribuição técnica registre diagnóstico', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(operacional.headers, target, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id;
+
+    const negada = await post(
+      operacional.headers,
+      `${target}/${osId}/propostas`,
+      orcamento(),
+    );
+    expect(negada.statusCode).toBe(403);
+    expect(await database.ordemServicoProposta.count()).toBe(0);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(1);
+
+    const permitida = await post(
+      admin.headers,
+      `${target}/${osId}/propostas`,
+      orcamento(),
+    );
+    expect(permitida.statusCode, permitida.body).toBe(201);
+  });
+
+  it('RLS impede INSERT de proposta por operacional com credencial runtime', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const criada = await post(
+      admin.headers,
+      url(dados.empresa.id, dados.filiais[0].id),
+      recepcao(),
+    );
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        operacional.user.id,
+        async (client) =>
+          client.query(
+            `INSERT INTO public.ordens_servico_propostas
+         (id, empresa_id, filial_id, os_id, numero_versao, situacao, tipo,
+          diagnostico, valor_total, chave_idempotencia, hash_conteudo, publicada_por)
+         VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid, 1,
+                 'RASCUNHO', 'PRECO_ACORDADO', 'Diagnóstico indevido',
+                 100.00, gen_random_uuid(), repeat('a', 64), $4::uuid)`,
+            [dados.empresa.id, dados.filiais[0].id, osId, operacional.user.id],
+          ),
+        'OPERACIONAL',
+      ),
+    ).rejects.toThrow(/row-level security/);
+    expect(await database.ordemServicoProposta.count()).toBe(0);
+    expect(await database.chaveOs.count()).toBe(1);
+  });
+
+  it('nega início técnico direto por operacional runtime sem atribuição', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const criada = await post(
+      admin.headers,
+      url(dados.empresa.id, dados.filiais[0].id),
+      recepcao(),
+    );
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+
+    const negada = await withRuntimeContext(
+      dados.empresa.id,
+      dados.filiais[0].id,
+      operacional.user.id,
+      (client) =>
+        client.query(
+          `UPDATE public.ordens_servico SET situacao = 'EM_DIAGNOSTICO' WHERE id = $1::uuid`,
+          [osId],
+        ),
+      'OPERACIONAL',
+    );
+    expect(negada.rowCount).toBe(0);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('RECEBIDA');
+    expect(await database.ordemServicoReciboEvento.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: osId } }),
+    ).toBe(1);
+  });
+
+  it('nega execução técnica direta por operacional runtime sem atribuição', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    const osId = criada.json().ordemServico.id as string;
+    const publicada = await post(
+      admin.headers,
+      `${target}/${osId}/propostas`,
+      orcamento(),
+    );
+    expect(publicada.statusCode, publicada.body).toBe(201);
+    const propostaId = publicada.json().proposta.id as string;
+    await database.$transaction(async (tx) => {
+      await tx.ordemServicoProposta.update({
+        where: { id: propostaId },
+        data: { situacao: 'AUTORIZADA' },
+      });
+      await tx.ordemServico.update({
+        where: { id: osId },
+        data: { situacao: 'AUTORIZADA' },
+      });
+    });
+
+    const negada = await withRuntimeContext(
+      dados.empresa.id,
+      dados.filiais[0].id,
+      operacional.user.id,
+      (client) =>
+        client.query(
+          `UPDATE public.ordens_servico SET situacao = 'EM_EXECUCAO' WHERE id = $1::uuid`,
+          [osId],
+        ),
+      'OPERACIONAL',
+    );
+    expect(negada.rowCount).toBe(0);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('AUTORIZADA');
+    expect(await database.ordemServicoReciboEvento.count()).toBe(2);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: osId } }),
+    ).toBe(2);
+
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        admin.user.id,
+        (client) =>
+          client.query(
+            `UPDATE public.ordens_servico SET situacao = 'EM_EXECUCAO' WHERE id = $1::uuid`,
+            [osId],
+          ),
+      ),
+    ).rejects.toThrow(/transição exige comando autorizado e auditado/);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('AUTORIZADA');
+  });
+
+  it('nega INSERT runtime de item após publicação da proposta', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    const osId = criada.json().ordemServico.id as string;
+    const publicada = await post(
+      admin.headers,
+      `${target}/${osId}/propostas`,
+      orcamento(),
+    );
+    expect(publicada.statusCode, publicada.body).toBe(201);
+    const propostaId = publicada.json().proposta.id as string;
+
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        operacional.user.id,
+        (client) =>
+          client.query(
+            `INSERT INTO public.ordens_servico_proposta_itens
+             (id, empresa_id, filial_id, os_id, proposta_id, sequencia, descricao, quantidade, valor_unitario)
+             VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid, $4::uuid, 3, 'Item indevido', 1, 10.00)`,
+            [dados.empresa.id, dados.filiais[0].id, osId, propostaId],
+          ),
+        'OPERACIONAL',
+      ),
+    ).rejects.toThrow();
+    expect(await database.ordemServicoPropostaItem.count()).toBe(2);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(2);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: osId } }),
+    ).toBe(2);
+  });
+
+  it('nega transições técnicas diretas também ao administrador runtime e preserva auditoria', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        admin.user.id,
+        (client) =>
+          client.query(
+            `UPDATE public.ordens_servico SET situacao = 'EM_DIAGNOSTICO' WHERE id = $1::uuid`,
+            [osId],
+          ),
+      ),
+    ).rejects.toThrow(/transição exige comando autorizado e auditado/);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('RECEBIDA');
+    expect(await database.ordemServicoReciboEvento.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: osId } }),
+    ).toBe(1);
+  });
+
+  it('reverte publicação direta sem recibo e auditoria na mesma transação runtime', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const criada = await post(
+      admin.headers,
+      url(dados.empresa.id, dados.filiais[0].id),
+      recepcao(),
+    );
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    await database.ordemServicoProposta.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        osId,
+        numeroVersao: 1,
+        situacao: 'AGUARDANDO_DECISAO',
+        tipo: 'PRECO_ACORDADO',
+        diagnostico: 'Diagnóstico preparado pelo migrador no teste',
+        valorTotal: '10.00',
+        chaveIdempotencia: randomUUID(),
+        hashConteudo: 'a'.repeat(64),
+        publicadaPor: admin.user.id,
+      },
+    });
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        admin.user.id,
+        (client) =>
+          client.query(
+            `UPDATE public.ordens_servico SET situacao = 'AGUARDANDO_DECISAO' WHERE id = $1::uuid`,
+            [osId],
+          ),
+      ),
+    ).rejects.toThrow(/publicação exige recibo e auditoria na mesma transação/);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('RECEBIDA');
+    expect(await database.ordemServicoReciboEvento.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: osId } }),
+    ).toBe(1);
+  });
+
+  it('nega INSERT de proposta já publicada e publicação isolada por runtime', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const criada = await post(
+      admin.headers,
+      url(dados.empresa.id, dados.filiais[0].id),
+      recepcao(),
+    );
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    const propostaId = randomUUID();
+    const inserir = (client: PoolClient, situacao: string) =>
+      client.query(
+        `INSERT INTO public.ordens_servico_propostas
+         (id, empresa_id, filial_id, os_id, numero_versao, situacao, tipo,
+          diagnostico, valor_total, chave_idempotencia, hash_conteudo, publicada_por)
+         VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 1, $5::proposta_situacao,
+                 'PRECO_ACORDADO', 'Diagnóstico', 10.00, $6::uuid, repeat('a', 64), $7::uuid)`,
+        [
+          propostaId,
+          dados.empresa.id,
+          dados.filiais[0].id,
+          osId,
+          situacao,
+          randomUUID(),
+          admin.user.id,
+        ],
+      );
+
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        admin.user.id,
+        (client) => inserir(client, 'AGUARDANDO_DECISAO'),
+      ),
+    ).rejects.toThrow(/row-level security/);
+
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        admin.user.id,
+        async (client) => {
+          await inserir(client, 'RASCUNHO');
+          await client.query(
+            `UPDATE public.ordens_servico_propostas SET situacao = 'AGUARDANDO_DECISAO'
+           WHERE id = $1::uuid`,
+            [propostaId],
+          );
+        },
+      ),
+    ).rejects.toThrow(/OS: proposta incompatível com estado/);
+    expect(await database.ordemServicoProposta.count()).toBe(0);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: osId } }),
+    ).toBe(1);
+  });
+
+  it('nega INSERT concorrente e UPDATE/DELETE de itens publicados pelo administrador runtime', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    const publicada = await post(
+      admin.headers,
+      `${target}/${osId}/propostas`,
+      orcamento(),
+    );
+    expect(publicada.statusCode, publicada.body).toBe(201);
+    const propostaId = publicada.json().proposta.id as string;
+    const itens = await database.ordemServicoPropostaItem.findMany({
+      where: { propostaId },
+    });
+
+    const tentativas = await Promise.allSettled(
+      [3, 4].map((sequencia) =>
+        withRuntimeContext(
+          dados.empresa.id,
+          dados.filiais[0].id,
+          admin.user.id,
+          (client) =>
+            client.query(
+              `INSERT INTO public.ordens_servico_proposta_itens
+           (id, empresa_id, filial_id, os_id, proposta_id, sequencia, descricao, quantidade, valor_unitario)
+           VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, 'Item indevido', 1, 10.00)`,
+              [
+                dados.empresa.id,
+                dados.filiais[0].id,
+                osId,
+                propostaId,
+                sequencia,
+              ],
+            ),
+        ),
+      ),
+    );
+    expect(
+      tentativas.every((tentativa) => tentativa.status === 'rejected'),
+    ).toBe(true);
+    for (const tentativa of tentativas) {
+      if (tentativa.status === 'rejected')
+        expect(String(tentativa.reason)).toContain(
+          'itens de proposta publicada são imutáveis',
+        );
+    }
+
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        admin.user.id,
+        (client) =>
+          client.query(
+            `UPDATE public.ordens_servico_proposta_itens SET descricao = 'Alterado' WHERE id = $1::uuid`,
+            [itens[0].id],
+          ),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        admin.user.id,
+        (client) =>
+          client.query(
+            `DELETE FROM public.ordens_servico_proposta_itens WHERE id = $1::uuid`,
+            [itens[0].id],
+          ),
+      ),
+    ).rejects.toThrow(/permission denied/);
+
+    expect(
+      await database.ordemServicoPropostaItem.count({ where: { propostaId } }),
+    ).toBe(2);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(2);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: osId } }),
+    ).toBe(2);
+  });
+
+  it('serializa INSERT de item com publicação concorrente da proposta', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const criada = await post(
+      admin.headers,
+      url(dados.empresa.id, dados.filiais[0].id),
+      recepcao(),
+    );
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    const proposta = await database.ordemServicoProposta.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        osId,
+        numeroVersao: 1,
+        situacao: 'RASCUNHO',
+        tipo: 'ORCAMENTO',
+        diagnostico: 'Diagnóstico de teste',
+        valorTotal: '10.00',
+        chaveIdempotencia: randomUUID(),
+        hashConteudo: 'a'.repeat(64),
+        publicadaPor: admin.user.id,
+      },
+    });
+    const publicador = await pool.connect();
+    const escritor = await runtime.connect();
+    try {
+      await publicador.query('BEGIN');
+      await publicador.query(
+        `UPDATE public.ordens_servico_propostas
+         SET situacao = 'AGUARDANDO_DECISAO' WHERE id = $1::uuid`,
+        [proposta.id],
+      );
+      await escritor.query('BEGIN');
+      await escritor.query(
+        `SELECT set_config('app.current_usuario_id', $1, true),
+                set_config('app.current_empresa_id', $2, true),
+                set_config('app.current_filial_id', $3, true),
+                set_config('app.current_perfil', 'ADMINISTRADOR', true),
+                set_config('app.current_access', 'READ_WRITE', true)`,
+        [admin.user.id, dados.empresa.id, dados.filiais[0].id],
+      );
+      const tentativa = escritor
+        .query(
+          `INSERT INTO public.ordens_servico_proposta_itens
+         (id, empresa_id, filial_id, os_id, proposta_id, sequencia, descricao, quantidade, valor_unitario)
+         VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid, $4::uuid, 1, 'Item tardio', 1, 1.00)`,
+          [dados.empresa.id, dados.filiais[0].id, osId, proposta.id],
+        )
+        .then(
+          () => null,
+          (error: unknown) => error,
+        );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await publicador.query('COMMIT');
+      expect(String(await tentativa)).toContain(
+        'itens de proposta publicada são imutáveis',
+      );
+      await escritor.query('ROLLBACK');
+    } finally {
+      await publicador.query('ROLLBACK');
+      await escritor.query('ROLLBACK');
+      publicador.release();
+      escritor.release();
+    }
+    expect(
+      await database.ordemServicoPropostaItem.count({
+        where: { propostaId: proposta.id },
+      }),
+    ).toBe(0);
+    expect(
+      (
+        await database.ordemServicoProposta.findUniqueOrThrow({
+          where: { id: proposta.id },
+        })
+      ).situacao,
+    ).toBe('AGUARDANDO_DECISAO');
+  });
+
+  it('não aceita taxa de diagnóstico declarada como previamente autorizada pelo HTTP', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode).toBe(201);
+    const osId = criada.json().ordemServico.id;
+
+    const negada = await post(
+      admin.headers,
+      `${target}/${osId}/propostas`,
+      orcamento({
+        taxaDiagnostico: { valor: '49.90', autorizadaPreviamente: true },
+      }),
+    );
+    expect(negada.statusCode).toBe(409);
+    expect(await database.ordemServicoProposta.count()).toBe(0);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { acao: 'PUBLICAR_PROPOSTA_OS' },
+      }),
+    ).toBe(0);
+  });
+
+  it('RLS impede taxa sem evidência também por INSERT direto com runtime administrador', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const criada = await post(
+      admin.headers,
+      url(dados.empresa.id, dados.filiais[0].id),
+      recepcao(),
+    );
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        admin.user.id,
+        async (client) =>
+          client.query(
+            `INSERT INTO public.ordens_servico_propostas
+         (id, empresa_id, filial_id, os_id, numero_versao, situacao, tipo,
+          diagnostico, taxa_diagnostico, taxa_diagnostico_autorizada_previamente,
+          valor_total, chave_idempotencia, hash_conteudo, publicada_por)
+         VALUES (gen_random_uuid(), $1::uuid, $2::uuid, $3::uuid, 1,
+                 'RASCUNHO', 'PRECO_ACORDADO', 'Diagnóstico tarifado',
+                 49.90, true, 100.00, gen_random_uuid(), repeat('a', 64), $4::uuid)`,
+            [dados.empresa.id, dados.filiais[0].id, osId, admin.user.id],
+          ),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    expect(await database.ordemServicoProposta.count()).toBe(0);
+    expect(await database.chaveOs.count()).toBe(1);
+  });
+
+  it('serializa publicações concorrentes da mesma OS', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    const osId = criada.json().ordemServico.id;
+
+    const respostas = await Promise.all([
+      post(admin.headers, `${target}/${osId}/propostas`, orcamento()),
+      post(admin.headers, `${target}/${osId}/propostas`, orcamento()),
+    ]);
+    expect(
+      respostas.map((resposta) => resposta.statusCode).sort((a, b) => a - b),
+    ).toEqual([201, 409]);
+    expect(await database.ordemServicoProposta.count()).toBe(1);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(2);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { acao: 'PUBLICAR_PROPOSTA_OS' },
+      }),
+    ).toBe(1);
+  });
+
+  it('não libera execução por autorização de versão antiga após mudança material', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    const osId = criada.json().ordemServico.id as string;
+    const publicada = await post(
+      admin.headers,
+      `${target}/${osId}/propostas`,
+      orcamento(),
+    );
+    expect(publicada.statusCode, publicada.body).toBe(201);
+    const propostaV1Id = publicada.json().proposta.id as string;
+
+    // Estados das issues de decisão são preparados pelo migrador somente no
+    // banco descartável; o fluxo HTTP dessas issues não pertence à S04-05.
+    const propostaV2 = await database.$transaction(async (tx) => {
+      await tx.ordemServicoProposta.update({
+        where: { id: propostaV1Id },
+        data: { situacao: 'AUTORIZADA' },
+      });
+      await tx.ordemServico.update({
+        where: { id: osId },
+        data: { situacao: 'AUTORIZADA' },
+      });
+      await tx.ordemServico.update({
+        where: { id: osId },
+        data: { situacao: 'AGUARDANDO_DECISAO' },
+      });
+      return tx.ordemServicoProposta.create({
+        data: {
+          empresaId: dados.empresa.id,
+          filialId: dados.filiais[0].id,
+          osId,
+          numeroVersao: 2,
+          situacao: 'AGUARDANDO_DECISAO',
+          tipo: 'PRECO_ACORDADO',
+          diagnostico: 'Mudança material de preço',
+          valorTotal: '499.90',
+          chaveIdempotencia: randomUUID(),
+          hashConteudo: 'a'.repeat(64),
+          publicadaPor: admin.user.id,
+        },
+      });
+    });
+
+    await expect(
+      database.ordemServico.update({
+        where: { id: osId },
+        data: { situacao: 'AUTORIZADA' },
+      }),
+    ).rejects.toThrow(/versão vigente autorizada/);
+    expect(
+      (
+        await database.ordemServico.findUniqueOrThrow({
+          where: { id: osId },
+        })
+      ).situacao,
+    ).toBe('AGUARDANDO_DECISAO');
+
+    await database.$transaction(async (tx) => {
+      await tx.ordemServicoProposta.update({
+        where: { id: propostaV1Id },
+        data: { situacao: 'SUBSTITUIDA' },
+      });
+      await tx.ordemServicoProposta.update({
+        where: { id: propostaV2.id },
+        data: { situacao: 'AUTORIZADA' },
+      });
+      await tx.ordemServico.update({
+        where: { id: osId },
+        data: { situacao: 'AUTORIZADA' },
+      });
+      await tx.ordemServico.update({
+        where: { id: osId },
+        data: { situacao: 'EM_EXECUCAO' },
+      });
+    });
+    expect(
+      (
+        await database.ordemServico.findUniqueOrThrow({
+          where: { id: osId },
+        })
+      ).situacao,
+    ).toBe('EM_EXECUCAO');
+
+    await expect(
+      database.ordemServicoProposta.create({
+        data: {
+          empresaId: dados.empresa.id,
+          filialId: dados.filiais[0].id,
+          osId,
+          numeroVersao: 3,
+          situacao: 'AGUARDANDO_DECISAO',
+          tipo: 'PRECO_ACORDADO',
+          diagnostico: 'Outra mudança material',
+          valorTotal: '599.90',
+          chaveIdempotencia: randomUUID(),
+          hashConteudo: 'b'.repeat(64),
+          publicadaPor: admin.user.id,
+        },
+      }),
+    ).rejects.toThrow();
+    expect(await database.ordemServicoProposta.count()).toBe(2);
+  });
+
   it('aceita preço acordado sem itens e rejeita segunda proposta', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
@@ -544,6 +1957,60 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(await database.ordemServico.count()).toBe(1);
   });
 
+  it('falha de auditoria reverte proposta, estado, recibo e chave da publicação', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    const comando = orcamento();
+
+    await pool.query(
+      `CREATE FUNCTION public.test_os_proposta_audit_failure() RETURNS TRIGGER LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'PUBLICAR_PROPOSTA_OS' THEN RAISE EXCEPTION 'falha de auditoria de proposta'; END IF; RETURN NEW; END $$`,
+    );
+    await pool.query(
+      `CREATE CONSTRAINT TRIGGER test_os_proposta_audit_failure AFTER INSERT ON public.eventos_auditoria DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.test_os_proposta_audit_failure()`,
+    );
+    try {
+      const falha = await post(
+        admin.headers,
+        `${target}/${osId}/propostas`,
+        comando,
+      );
+      expect(falha.statusCode).toBe(500);
+      expect(falha.body).not.toContain('falha de auditoria de proposta');
+      expect(await database.ordemServicoProposta.count()).toBe(0);
+      expect(await database.ordemServicoPropostaItem.count()).toBe(0);
+      expect(await database.ordemServicoReciboEvento.count()).toBe(1);
+      expect(await database.chaveOs.count()).toBe(1);
+      expect(
+        (
+          await database.ordemServico.findUniqueOrThrow({
+            where: { id: osId },
+          })
+        ).situacao,
+      ).toBe('RECEBIDA');
+      expect(
+        await database.eventoAuditoria.count({
+          where: { acao: 'PUBLICAR_PROPOSTA_OS' },
+        }),
+      ).toBe(0);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER test_os_proposta_audit_failure ON public.eventos_auditoria',
+      );
+      await pool.query('DROP FUNCTION public.test_os_proposta_audit_failure()');
+    }
+
+    const repetida = await post(
+      admin.headers,
+      `${target}/${osId}/propostas`,
+      comando,
+    );
+    expect(repetida.statusCode, repetida.body).toBe(201);
+  });
+
   it('falha ao registrar o recibo reverte a recepção inteira', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
@@ -598,7 +2065,9 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
        VALUES (gen_random_uuid(), $1::uuid, $2::uuid, 'RECEBIDA', '52998224725', 'Cliente', '11988887777', 'Defeito', gen_random_uuid(), repeat('a', 64), $3::uuid)`,
       [dados.empresa.id, dados.filiais[0].id, admin.user.id],
     );
-    await expect(tentativa).rejects.toThrow(/row-level security|permission denied/);
+    await expect(tentativa).rejects.toThrow(
+      /row-level security|permission denied/,
+    );
 
     const privilegios = runtime.query(
       `SELECT has_table_privilege('korus_runtime', 'public.ordens_servico', 'DELETE') AS pode_apagar`,

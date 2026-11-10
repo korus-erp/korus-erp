@@ -436,6 +436,7 @@ export type ReconciliacaoEstoqueScalarFieldEnum =
   (typeof ReconciliacaoEstoqueScalarFieldEnum)[keyof typeof ReconciliacaoEstoqueScalarFieldEnum];
 
 export const OrdemServicoScalarFieldEnum = {
+  checklistEstruturaVersao: 'checklistEstruturaVersao',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',

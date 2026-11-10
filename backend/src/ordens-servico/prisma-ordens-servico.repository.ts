@@ -57,6 +57,7 @@ function mapearOrdemServico(os: OrdemServicoRow): OrdemServicoPersistida {
       })),
     },
     defeitoRelatado: os.defeitoRelatado,
+    checklistEstruturaVersao: os.checklistEstruturaVersao,
     checklist: os.checklistItens.map((item) => ({
       item: item.item,
       condicao: item.condicao,
@@ -210,6 +211,7 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
           custodiaEventos: {
             create: {
               tipo: 'RECEBIMENTO_FILIAL',
+              ocorridoEm: dados.recebidaEm,
               responsavelUsuarioId: this.usuarioId,
             },
           },
@@ -257,7 +259,10 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
       FOR UPDATE
     `;
     if (linhas.length === 0)
-      throw new ApplicationError('NOT_FOUND', 'Ordem de serviço não encontrada.');
+      throw new ApplicationError(
+        'NOT_FOUND',
+        'Ordem de serviço não encontrada.',
+      );
     const os = await this.tx.ordemServico.findUniqueOrThrow({
       where: { id: osId },
       include: ORDEM_SERVICO_INCLUDE,
@@ -277,13 +282,13 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
 
   async criarProposta(dados: DadosCriacaoProposta) {
     try {
-      const criada = await this.tx.ordemServicoProposta.create({
+      const rascunho = await this.tx.ordemServicoProposta.create({
         data: {
           empresaId: this.empresaId,
           filialId: this.filialId,
           osId: dados.osId,
           numeroVersao: dados.numeroVersao,
-          situacao: dados.situacao,
+          situacao: 'RASCUNHO',
           tipo: dados.tipo,
           diagnostico: dados.diagnostico,
           taxaDiagnostico:
@@ -309,6 +314,10 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
             },
           },
         },
+      });
+      const criada = await this.tx.ordemServicoProposta.update({
+        where: { id: rascunho.id },
+        data: { situacao: dados.situacao },
         include: PROPOSTA_INCLUDE,
       });
       return mapearProposta(criada);

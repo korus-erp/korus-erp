@@ -36,7 +36,6 @@ const CAMPOS_COMANDO = [
   'condicoes',
   'condicoesGarantia',
 ];
-const CAMPOS_TAXA = ['valor', 'autorizadaPreviamente'];
 const CAMPOS_ITEM = ['descricao', 'quantidade', 'valorUnitario'];
 const MAX_ITENS = 100;
 /** NUMERIC(11,2): valor máximo em centavos, sem ponto flutuante binário. */
@@ -87,7 +86,10 @@ function textoOpcional(
 }
 
 /** Valor monetário decimal exato: string com até 2 casas, centavos como BigInt. */
-function valorMonetario(value: unknown, campo: string): {
+function valorMonetario(
+  value: unknown,
+  campo: string,
+): {
   valor: string;
   centavos: bigint;
 } {
@@ -97,7 +99,8 @@ function valorMonetario(value: unknown, campo: string): {
   if (!/^(?:0|[1-9]\d{0,8})(?:\.\d{1,2})?$/.test(normalizado))
     throw new ApplicationError('VALIDATION', `${campo} inválido.`);
   const [inteiro, decimal = ''] = normalizado.split('.');
-  const centavos = BigInt(inteiro) * 100n + BigInt((decimal + '00').slice(0, 2));
+  const centavos =
+    BigInt(inteiro) * 100n + BigInt((decimal + '00').slice(0, 2));
   if (centavos > MAX_VALOR_CENTAVOS)
     throw new ApplicationError('VALIDATION', `${campo} inválido.`);
   return {
@@ -134,21 +137,10 @@ function itens(value: unknown): ItemProposta[] {
     return {
       descricao: textoObrigatorio(campos.descricao, 'Descrição do item', 500),
       quantidade: quantidade(campos.quantidade),
-      valorUnitario: valorMonetario(campos.valorUnitario, 'Valor unitário').valor,
+      valorUnitario: valorMonetario(campos.valorUnitario, 'Valor unitário')
+        .valor,
     };
   });
-}
-
-function taxaDiagnostico(value: unknown): TaxaDiagnostico | null {
-  if (value === undefined || value === null) return null;
-  const campos = objeto(value, CAMPOS_TAXA);
-  const { valor } = valorMonetario(campos.valor, 'Taxa de diagnóstico');
-  if (typeof campos.autorizadaPreviamente !== 'boolean')
-    throw new ApplicationError(
-      'VALIDATION',
-      'Autorização prévia da taxa inválida.',
-    );
-  return { valor, autorizadaPreviamente: campos.autorizadaPreviamente };
 }
 
 /**
@@ -170,6 +162,11 @@ function calcularTotal(comandoItens: ItemProposta[]): string {
 
 export function normalizarProposta(input: unknown): ComandoProposta {
   const body = objeto(input, CAMPOS_COMANDO);
+  if (body.taxaDiagnostico !== undefined && body.taxaDiagnostico !== null)
+    throw new ApplicationError(
+      'CONFLICT',
+      'Taxa de diagnóstico exige autorização prévia registrada antes da avaliação.',
+    );
   const chaveIdempotencia = uuid(
     body.chaveIdempotencia,
     'Chave de idempotência',
@@ -201,7 +198,7 @@ export function normalizarProposta(input: unknown): ComandoProposta {
     chaveIdempotencia,
     tipo,
     diagnostico: textoObrigatorio(body.diagnostico, 'Diagnóstico', 2000),
-    taxaDiagnostico: taxaDiagnostico(body.taxaDiagnostico),
+    taxaDiagnostico: null,
     itens: comandoItens,
     valorTotal,
     condicoes: textoOpcional(body.condicoes, 'Condições', 2000),

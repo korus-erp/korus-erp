@@ -7,11 +7,6 @@ import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
 import { validarTransicao, type OrdemServicoSituacao } from './estados.js';
 import {
-  mascararCpf,
-  mascararImei,
-  mascararTelefone,
-} from './mascaramento.js';
-import {
   OrdensServicoRepository,
   type OrdemServicoPersistida,
   type OrdemServicoPublica,
@@ -21,7 +16,10 @@ import {
   type ResultadoPublicacaoProposta,
   type ResultadoRecepcao,
 } from './ordens-servico.repository.js';
-import { normalizarProposta, hashDoComando as hashProposta } from './proposta.js';
+import {
+  normalizarProposta,
+  hashDoComando as hashProposta,
+} from './proposta.js';
 import {
   foraDoHashIgual,
   hashDoComando as hashRecepcao,
@@ -48,7 +46,9 @@ function idValido(id: string, campo: string): void {
     throw new ApplicationError('VALIDATION', `${campo} inválido.`);
 }
 
-export function comandoDaPersistida(os: OrdemServicoPersistida): ComandoRecepcao {
+export function comandoDaPersistida(
+  os: OrdemServicoPersistida,
+): ComandoRecepcao {
   return {
     chaveIdempotencia: os.chaveIdempotencia,
     cliente: {
@@ -67,8 +67,15 @@ export function comandoDaPersistida(os: OrdemServicoPersistida): ComandoRecepcao
   };
 }
 
-export function ordemServicoPublica(os: OrdemServicoPersistida): OrdemServicoPublica {
-  const { chaveIdempotencia: _chave, hashConteudo: _hash, atorUsuarioId: _ator, ...publica } = os;
+export function ordemServicoPublica(
+  os: OrdemServicoPersistida,
+): OrdemServicoPublica {
+  const {
+    chaveIdempotencia: _chave,
+    hashConteudo: _hash,
+    atorUsuarioId: _ator,
+    ...publica
+  } = os;
   return publica;
 }
 
@@ -83,44 +90,29 @@ export function propostaPublica(proposta: PropostaPersistida): PropostaPublica {
   return publica;
 }
 
-function identificadorAuditavel(identificador: {
-  tipo: string;
-  valor: string;
-}): { tipo: string; valor: string } {
-  return {
-    tipo: identificador.tipo,
-    valor:
-      identificador.tipo === 'IMEI'
-        ? mascararImei(identificador.valor)
-        : identificador.valor,
-  };
-}
-
 /**
  * Conteúdo do recibo lógico evolutivo não fiscal. Cada mutação relevante da
  * OS gera uma nova versão do recibo na mesma transação; o histórico das
  * versões anteriores permanece preservado (RN-180, RNF-107).
  */
-export function conteudoDoRecibo(
-  dados: {
-    situacao: OrdemServicoSituacao;
-    cliente: ComandoRecepcao['cliente'];
-    aparelho: ComandoRecepcao['aparelho'];
-    defeitoRelatado: string;
-    checklist: ComandoRecepcao['checklist'];
-    custodiaAbertaEm: Date;
-    proposta?: {
-      numeroVersao: number;
-      tipo: string;
-      diagnostico: string;
-      taxaDiagnostico: { valor: string; autorizadaPreviamente: boolean } | null;
-      itens: { descricao: string; quantidade: number; valorUnitario: string }[];
-      valorTotal: string;
-      condicoes: string | null;
-      condicoesGarantia: string | null;
-    };
-  },
-): Record<string, unknown> {
+export function conteudoDoRecibo(dados: {
+  situacao: OrdemServicoSituacao;
+  cliente: ComandoRecepcao['cliente'];
+  aparelho: ComandoRecepcao['aparelho'];
+  defeitoRelatado: string;
+  checklist: ComandoRecepcao['checklist'];
+  custodiaAbertaEm: Date;
+  proposta?: {
+    numeroVersao: number;
+    tipo: string;
+    diagnostico: string;
+    taxaDiagnostico: { valor: string; autorizadaPreviamente: boolean } | null;
+    itens: { descricao: string; quantidade: number; valorUnitario: string }[];
+    valorTotal: string;
+    condicoes: string | null;
+    condicoesGarantia: string | null;
+  };
+}): Record<string, unknown> {
   return {
     situacao: dados.situacao,
     cliente: { ...dados.cliente },
@@ -175,9 +167,11 @@ export class OrdensServicoService {
       return { ordemServico: ordemServicoPublica(existente), repetido: true };
     }
 
+    const recebidaEm = new Date();
     const criada = await tx.criarOrdemServico({
       ...comando,
       hashConteudo,
+      recebidaEm,
       reciboVersao: 1,
       reciboConteudo: conteudoDoRecibo({
         situacao: 'RECEBIDA',
@@ -185,7 +179,7 @@ export class OrdensServicoService {
         aparelho: comando.aparelho,
         defeitoRelatado: comando.defeitoRelatado,
         checklist: comando.checklist,
-        custodiaAbertaEm: new Date(),
+        custodiaAbertaEm: recebidaEm,
       }),
     });
 
@@ -201,21 +195,12 @@ export class OrdensServicoService {
       antes: {},
       depois: {
         situacao: 'RECEBIDA',
-        cliente: {
-          cpf: mascararCpf(comando.cliente.cpf),
-          nome: comando.cliente.nome,
-          telefone: mascararTelefone(comando.cliente.telefone),
-        },
+        custodia: { tipo: 'RECEBIMENTO_FILIAL' },
+        recibo: { versao: 1 },
+        checklist: { quantidadeItens: comando.checklist.length },
         aparelho: {
-          marca: comando.aparelho.marca,
-          modelo: comando.aparelho.modelo,
-          cor: comando.aparelho.cor,
-          identificadores: comando.aparelho.identificadores.map(
-            identificadorAuditavel,
-          ),
+          quantidadeIdentificadores: comando.aparelho.identificadores.length,
         },
-        defeitoRelatado: comando.defeitoRelatado,
-        checklist: comando.checklist,
       },
     });
     return { ordemServico: ordemServicoPublica(criada), repetido: false };
@@ -227,6 +212,7 @@ export class OrdensServicoService {
     input: unknown,
   ) {
     escrita(context);
+    this.exigirAutorTecnico(context);
     idValido(osId, 'Ordem de serviço');
     return this.ordens.transaction(context, (tx) =>
       this.publicarNaTransacao(tx, context, osId, input),
@@ -241,12 +227,15 @@ export class OrdensServicoService {
     input: unknown,
   ): Promise<ResultadoPublicacaoProposta> {
     escrita(context);
+    this.exigirAutorTecnico(context);
     idValido(osId, 'Ordem de serviço');
     const comando = normalizarProposta(input);
     const hashConteudo = hashProposta(context.filialId, comando);
 
     await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
-    const existente = await tx.buscarPropostaPorChave(comando.chaveIdempotencia);
+    const existente = await tx.buscarPropostaPorChave(
+      comando.chaveIdempotencia,
+    );
     if (existente) {
       if (
         existente.osId !== osId ||
@@ -322,8 +311,7 @@ export class OrdensServicoService {
           numeroVersao: criada.numeroVersao,
           tipo: criada.tipo,
           valorTotal: criada.valorTotal,
-          itens: criada.itens,
-          taxaDiagnostico: criada.taxaDiagnostico,
+          quantidadeItens: criada.itens.length,
         },
       },
     });
@@ -333,5 +321,15 @@ export class OrdensServicoService {
       ordemServicoSituacao: 'AGUARDANDO_DECISAO',
       repetido: false,
     };
+  }
+
+  private exigirAutorTecnico(context: FilialAuthorizationContext): void {
+    // A atribuição técnica pertence à S04-10. Até existir vínculo verificável,
+    // somente o Administrador pode informar diagnóstico neste comando.
+    if (context.perfil !== 'ADMINISTRADOR')
+      throw new ApplicationError(
+        'AUTHORIZATION',
+        'O diagnóstico exige Administrador ou técnico atribuído.',
+      );
   }
 }

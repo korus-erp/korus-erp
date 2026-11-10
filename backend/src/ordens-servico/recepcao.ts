@@ -108,6 +108,12 @@ function telefone(value: unknown): string {
   return digitos;
 }
 
+function cpf(value: unknown): string {
+  if (typeof value !== 'string')
+    throw new ApplicationError('VALIDATION', 'CPF inválido.');
+  return Cpf.from(value).value;
+}
+
 function identificadores(value: unknown): IdentificadorAparelho[] {
   if (value === undefined) return [];
   const itens = lista(value, 'Identificadores');
@@ -154,9 +160,7 @@ export function normalizarRecepcao(input: unknown): ComandoRecepcao {
   );
   const cliente = objeto(body.cliente, CAMPOS_CLIENTE);
   const aparelho = objeto(body.aparelho, CAMPOS_APARELHO);
-  const aparelhoIdentificadores = identificadores(
-    aparelho.identificadores,
-  );
+  const aparelhoIdentificadores = identificadores(aparelho.identificadores);
   const marca = textoOpcional(aparelho.marca, 'Marca', 60);
   const modelo = textoOpcional(aparelho.modelo, 'Modelo', 60);
   if (!marca && !modelo && aparelhoIdentificadores.length === 0)
@@ -167,7 +171,7 @@ export function normalizarRecepcao(input: unknown): ComandoRecepcao {
   return {
     chaveIdempotencia,
     cliente: {
-      cpf: Cpf.from(cliente.cpf as string).value,
+      cpf: cpf(cliente.cpf),
       nome: textoObrigatorio(cliente.nome, 'Nome', 120),
       telefone: telefone(cliente.telefone),
     },
@@ -222,7 +226,9 @@ function identificadoresIguais(
 ): boolean {
   if (a.length !== b.length) return false;
   const chave = (item: IdentificadorAparelho) => `${item.tipo}:${item.valor}`;
-  return [...a].map(chave).sort().join('|') === [...b].map(chave).sort().join('|');
+  return (
+    [...a].map(chave).sort().join('|') === [...b].map(chave).sort().join('|')
+  );
 }
 
 /**
@@ -240,7 +246,12 @@ export function foraDoHashIgual(
     a.cliente.telefone !== b.cliente.telefone
   )
     return false;
-  if (!identificadoresIguais(a.aparelho.identificadores, b.aparelho.identificadores))
+  if (
+    !identificadoresIguais(
+      a.aparelho.identificadores,
+      b.aparelho.identificadores,
+    )
+  )
     return false;
   if (a.checklist.length !== b.checklist.length) return false;
   const chave = (item: ChecklistItem) =>
