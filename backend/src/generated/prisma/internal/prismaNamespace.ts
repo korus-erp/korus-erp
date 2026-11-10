@@ -437,6 +437,7 @@ export const ModelName = {
   IdentificadorImei: 'IdentificadorImei',
   Usuario: 'Usuario',
   ConviteAdministrador: 'ConviteAdministrador',
+  RecuperacaoSenha: 'RecuperacaoSenha',
   ConviteLimite: 'ConviteLimite',
   UsuarioCredencial: 'UsuarioCredencial',
   Sessao: 'Sessao',
@@ -490,6 +491,7 @@ export type TypeMap<
       | 'identificadorImei'
       | 'usuario'
       | 'conviteAdministrador'
+      | 'recuperacaoSenha'
       | 'conviteLimite'
       | 'usuarioCredencial'
       | 'sessao'
@@ -1270,6 +1272,82 @@ export type TypeMap<
           args: Prisma.ConviteAdministradorCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.ConviteAdministradorCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    RecuperacaoSenha: {
+      payload: Prisma.$RecuperacaoSenhaPayload<ExtArgs>;
+      fields: Prisma.RecuperacaoSenhaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.RecuperacaoSenhaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.RecuperacaoSenhaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload>;
+        };
+        findFirst: {
+          args: Prisma.RecuperacaoSenhaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.RecuperacaoSenhaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload>;
+        };
+        findMany: {
+          args: Prisma.RecuperacaoSenhaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload>[];
+        };
+        create: {
+          args: Prisma.RecuperacaoSenhaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload>;
+        };
+        createMany: {
+          args: Prisma.RecuperacaoSenhaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.RecuperacaoSenhaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload>[];
+        };
+        delete: {
+          args: Prisma.RecuperacaoSenhaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload>;
+        };
+        update: {
+          args: Prisma.RecuperacaoSenhaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.RecuperacaoSenhaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.RecuperacaoSenhaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.RecuperacaoSenhaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload>[];
+        };
+        upsert: {
+          args: Prisma.RecuperacaoSenhaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RecuperacaoSenhaPayload>;
+        };
+        aggregate: {
+          args: Prisma.RecuperacaoSenhaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRecuperacaoSenha>;
+        };
+        groupBy: {
+          args: Prisma.RecuperacaoSenhaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.RecuperacaoSenhaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.RecuperacaoSenhaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.RecuperacaoSenhaCountAggregateOutputType>
             | number;
         };
       };
@@ -3052,6 +3130,22 @@ export const ConviteAdministradorScalarFieldEnum = {
 export type ConviteAdministradorScalarFieldEnum =
   (typeof ConviteAdministradorScalarFieldEnum)[keyof typeof ConviteAdministradorScalarFieldEnum];
 
+export const RecuperacaoSenhaScalarFieldEnum = {
+  usuarioId: 'usuarioId',
+  solicitadoEm: 'solicitadoEm',
+  estado: 'estado',
+  tokenHash: 'tokenHash',
+  expiraEm: 'expiraEm',
+  consumidoEm: 'consumidoEm',
+  tentativaId: 'tentativaId',
+  leaseAte: 'leaseAte',
+  proximaTentativaEm: 'proximaTentativaEm',
+  enviadoEm: 'enviadoEm',
+} as const;
+
+export type RecuperacaoSenhaScalarFieldEnum =
+  (typeof RecuperacaoSenhaScalarFieldEnum)[keyof typeof RecuperacaoSenhaScalarFieldEnum];
+
 export const ConviteLimiteScalarFieldEnum = {
   ipHash: 'ipHash',
   inicio: 'inicio',
@@ -3867,6 +3961,7 @@ export type GlobalOmitConfig = {
   identificadorImei?: Prisma.IdentificadorImeiOmit;
   usuario?: Prisma.UsuarioOmit;
   conviteAdministrador?: Prisma.ConviteAdministradorOmit;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaOmit;
   conviteLimite?: Prisma.ConviteLimiteOmit;
   usuarioCredencial?: Prisma.UsuarioCredencialOmit;
   sessao?: Prisma.SessaoOmit;

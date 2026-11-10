@@ -240,6 +240,23 @@ test("detalhe da empresa exibe administradores reais e liga às páginas própri
   expect(screen.getAllByText("Loja A Ltda").length).toBeGreaterThan(0);
 });
 
+test("voltar do cadastro de administrador confirma descarte e preserva o retorno", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => json(company)));
+  const user = userEvent.setup();
+  render(<AdministradorCreateScreen empresaId={company.id} returnHref="/admin/empresas?pagina=2" />);
+  await screen.findByRole("textbox", { name: "Empresa" });
+  const back = screen.getByRole("link", { name: "Voltar para empresa" });
+  const companyHref = `/admin/empresas/${company.id}?retorno=%2Fadmin%2Fempresas%3Fpagina%3D2`;
+  expect(back.getAttribute("href")).toBe(companyHref);
+  expect(screen.queryByText("Empresas / Administradores / Novo administrador")).toBeNull();
+  await user.type(screen.getByRole("textbox", { name: "Nome completo" }), "Ana");
+  await user.click(back);
+  expect(screen.getByRole("dialog", { name: "Descartar cadastro?" })).toBeTruthy();
+  expect(router.push).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Descartar rascunho" }));
+  expect(router.push).toHaveBeenCalledWith(companyHref);
+});
+
 test("página de novo administrador valida, preserva dados no 409 e não solicita convite", async () => {
   const posts: Record<string, unknown>[] = [];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -289,6 +306,9 @@ test("detalhe consulta convite real, solicita separadamente e só confirma pedid
   const user = userEvent.setup();
   render(<AdministradorDetailScreen empresaId={company.id} usuarioId={first.id} returnHref="/admin/empresas" />, { wrapper: ToastProvider });
   expect(await screen.findByText("Convite ainda não solicitado")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Voltar para empresa" }).getAttribute("href"))
+    .toBe(`/admin/empresas/${company.id}?retorno=%2Fadmin%2Fempresas`);
+  expect(screen.queryByText(/Empresas \/ .* \/ Administrador/)).toBeNull();
   await user.click(screen.getByRole("button", { name: "Solicitar convite" }));
   expect(screen.getByRole("dialog", { name: "Solicitar convite de acesso?" })).toBeTruthy();
   expect(requests).toBe(0);

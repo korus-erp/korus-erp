@@ -52,6 +52,20 @@ export class OperacionaisController {
     );
   }
   @Header('Cache-Control', 'no-store')
+  @Get('filiais/:filialId/usuarios/:id/historico-bloqueios')
+  @RequireFilialAccess()
+  historico(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Query() query: unknown,
+  ) {
+    return this.service.historico(
+      req.authorizationContext as TenantAuthorizationContext,
+      id,
+      query,
+    );
+  }
+  @Header('Cache-Control', 'no-store')
   @Post('filiais/:filialId/usuarios')
   @RequireFilialAccess()
   criar(@Req() req: AuthorizationRequest, @Body() body: unknown) {
@@ -84,6 +98,36 @@ export class OperacionaisController {
     @Body() body: unknown,
   ) {
     return this.service.transferir(
+      req.authorizationContext as TenantAuthorizationContext,
+      id,
+      body,
+    );
+  }
+  @Header('Cache-Control', 'no-store')
+  @Post('filiais/:filialId/usuarios/:id/bloquear')
+  @HttpCode(200)
+  @RequireFilialAccess()
+  bloquear(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.service.bloquear(
+      req.authorizationContext as TenantAuthorizationContext,
+      id,
+      body,
+    );
+  }
+  @Header('Cache-Control', 'no-store')
+  @Post('filiais/:filialId/usuarios/:id/desbloquear')
+  @HttpCode(200)
+  @RequireFilialAccess()
+  desbloquear(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.service.desbloquear(
       req.authorizationContext as TenantAuthorizationContext,
       id,
       body,

@@ -4,6 +4,18 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  Building2,
+  ChevronRight,
+  ClipboardList,
+  Layers3,
+  LayoutDashboard,
+  Mail,
+  Package,
+  Tag,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import type { BrandConfig } from "@/config/brand";
@@ -30,6 +42,17 @@ type ApplicationShellProps = {
   preservedNavigationSearchParams?: readonly string[];
 };
 
+const navigationIcons: Record<ApplicationNavigationItem["icon"], LucideIcon> = {
+  audit: ClipboardList,
+  building: Building2,
+  dashboard: LayoutDashboard,
+  layers: Layers3,
+  mail: Mail,
+  package: Package,
+  tag: Tag,
+  users: UsersRound,
+};
+
 function SidebarItem({
   items,
   label,
@@ -48,6 +71,7 @@ function SidebarItem({
     items?.some((child) => isNavigationItemActive(pathname, child.href)) ??
     false;
   const [expanded, setExpanded] = useState(childActive);
+  const NavigationIcon = navigationIcons[icon];
   const [previousPath, setPreviousPath] = useState(pathname);
   if (previousPath !== pathname) {
     setPreviousPath(pathname);
@@ -64,37 +88,44 @@ function SidebarItem({
           className={`sidebar-item cursor-pointer ${childActive ? "bg-subtle text-ink" : ""} ${collapsed ? "sidebar-item-collapsed" : ""}`}
           onClick={() => setExpanded((value) => !value)}
         >
-          <Icon name={icon} className="h-[1.125rem] w-[1.125rem] shrink-0" />
+          <NavigationIcon aria-hidden="true" className="h-[1.125rem] w-[1.125rem] shrink-0" />
           <span className={collapsed ? "sr-only" : "flex-1 text-left"}>
             {label}
           </span>
           {!collapsed && (
-            <Icon
-              name="chevron"
-              className={`h-3.5 w-3.5 ${expanded ? "rotate-90" : ""}`}
+            <ChevronRight
+              aria-hidden="true"
+              className={`h-3.5 w-3.5 transition-transform duration-200 ease-in-out motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}
             />
           )}
         </button>
-        <ul
+        <div
           id={submenuId}
-          hidden={!expanded}
-          className={
-            collapsed
-              ? "mt-2 space-y-1"
-              : "my-2 ml-6 space-y-1 border-l border-line pl-3"
-          }
+          aria-hidden={!expanded}
+          inert={!expanded}
+          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
         >
-          {items.map((child) => (
-            <li key={child.label}>
-              <SidebarItem
-                {...child}
-                collapsed={collapsed}
-                pathname={pathname}
-                onNavigate={onNavigate}
-              />
-            </li>
-          ))}
-        </ul>
+          <div className="min-h-0 overflow-hidden">
+            <ul
+              className={
+                collapsed
+                  ? "mt-2 space-y-1"
+                  : "my-2 ml-6 space-y-1 border-l border-line pl-3"
+              }
+            >
+              {items.map((child) => (
+                <li key={child.label}>
+                  <SidebarItem
+                    {...child}
+                    collapsed={collapsed}
+                    pathname={pathname}
+                    onNavigate={onNavigate}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </>
     );
   const active = isNavigationItemActive(pathname, href);
@@ -103,7 +134,7 @@ function SidebarItem({
   } ${active ? "sidebar-item-active" : ""}`;
   const content = (
     <>
-      <Icon name={icon} className="h-[1.125rem] w-[1.125rem] shrink-0" />
+      <NavigationIcon aria-hidden="true" className="h-[1.125rem] w-[1.125rem] shrink-0" />
       <span className={collapsed ? "sr-only" : "flex-1"}>
         {label}
         {collapsed && !href ? " — Em breve" : ""}
@@ -216,8 +247,8 @@ function ApplicationSidebar({
             }
             variant="secondary"
           >
-            <Icon
-              name="chevron"
+            <ChevronRight
+              aria-hidden="true"
               className={`h-3.5 w-3.5 transition-transform duration-200 ${
                 collapsed ? "" : "rotate-180"
               }`}

@@ -8,5 +8,19 @@ export const metadata: Metadata = {
 };
 
 export default function PasswordRecoveryPage() {
-  return <PasswordRecoveryForm />;
+  const backendUrl =
+    process.env.KORUS_PUBLIC_BACKEND_URL ??
+    (process.env.NODE_ENV === "production"
+      ? undefined
+      : "http://127.0.0.1:3333");
+  return (
+    <PasswordRecoveryForm
+      backendUrl={
+        process.env.NODE_ENV === "production" &&
+        !backendUrl?.startsWith("https://")
+          ? undefined
+          : backendUrl
+      }
+    />
+  );
 }

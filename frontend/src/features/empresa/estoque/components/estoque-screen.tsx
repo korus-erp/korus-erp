@@ -528,7 +528,6 @@ export function EstoqueScreen({
   );
   return (
     <div className={`${styles.workspace} space-y-6`} aria-busy={loading}>
-      <p className="text-xs text-muted">Estoque / Movimentações</p>
       <header className="flex flex-wrap items-center justify-between gap-5">
         <div>
           <h1 className="text-2xl font-semibold">Estoque e movimentações</h1>

@@ -9,7 +9,7 @@ import {
   iniciaisDoPerfil,
   rotuloDoPerfil,
 } from "../model/empresa-context";
-import { empresaNavigationItems } from "../model/navigation";
+import { empresaNavigationForPerfil } from "../model/navigation";
 
 export function EmpresaShell({
   children,
@@ -26,7 +26,7 @@ export function EmpresaShell({
       contextControl={<FilialContextControl identity={identity} />}
       headerTitle={contexto.empresaNomeFantasia ?? "Nome fantasia indisponível"}
       navigationLabel="Navegação da empresa"
-      navigationItems={empresaNavigationItems}
+      navigationItems={empresaNavigationForPerfil(contexto.perfil)}
       profileAction={<LogoutButton />}
       profileInitials={iniciaisDoPerfil(contexto.perfil)}
       profileLabel={rotuloDoPerfil(contexto.perfil)}

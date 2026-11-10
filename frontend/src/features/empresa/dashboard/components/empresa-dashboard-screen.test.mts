@@ -1,89 +1,33 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
-import { criarContextoEmpresa } from "../../shell/model/empresa-context.ts";
-import { protectedView } from "../../../session/model/protected-view.ts";
-import { consultSession } from "../../../session/services/session-service.ts";
+import { isDashboardData, formatarDia } from "../model/dashboard-data.ts";
+import { consultarDashboard } from "../services/dashboard-service.ts";
 
-// O runner existente executa TS, mas não TSX. Transpile os componentes reais
-// e resolva seus imports sem substituir as primitives por mocks.
-const require = createRequire(import.meta.url);
-const srcRoot = new URL("../../../../", import.meta.url);
-function componentModule(sourceUrl: URL): string {
-  const compiled = ts.transpileModule(readFileSync(sourceUrl, "utf8"), {
-    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext },
-  }).outputText.replace(/from "([^"]+)"/g, (_match, specifier: string) => {
-    if (!specifier.startsWith(".") && !specifier.startsWith("@/")) {
-      return `from "${pathToFileURL(require.resolve(specifier)).href}"`;
-    }
-    const base = specifier.startsWith("@/")
-      ? new URL(specifier.slice(2), srcRoot)
-      : new URL(specifier, sourceUrl);
-    const dependency = [".tsx", ".ts"].map((extension) => new URL(base.href + extension))
-      .find((candidate) => existsSync(fileURLToPath(candidate)));
-    assert.ok(dependency, `Import não encontrado: ${specifier}`);
-    return `from "${componentModule(dependency)}"`;
-  });
-  return `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`;
-}
+const dia = { dia: "2026-11-09", produtos: 2, entradas: 1, saidas: 0, ajustes: 0 };
+const data = { periodoDias: 7, produtosAtivos: 12, produtosCriados: 2, movimentos: 1, filiaisAtivas: 2,
+  unidadesDisponiveisLoja: 20, serie: Array.from({ length: 7 }, () => dia),
+  recentes: [{ id: "mov-1", produto: "Aparelho", filial: "Centro", tipo: "ENTRADA", sentido: "AUMENTO",
+    quantidade: 1, ocorridoEm: "2026-11-09T12:00:00.000Z" }] };
 
-const { EmpresaDashboardScreen } = await import(
-  componentModule(new URL("./empresa-dashboard-screen.tsx", import.meta.url))
-);
-
-test("landing usa empresa e perfil recebidos da sessão autorizada", async () => {
-  const identity = {
-    usuarioId: "admin-ativado", perfil: "ADMINISTRADOR",
-    empresaId: "empresa-autorizada", filialId: null, empresaNomeFantasia: "Loja Centro",
-  };
-  const session = await consultSession("a".repeat(43), "http://127.0.0.1:3333",
-    async () => Response.json(identity));
-  assert.equal(session.status, "authenticated");
-  if (session.status !== "authenticated") return;
-  const view = await protectedView(Promise.resolve(session), "empresa",
-    createElement(EmpresaDashboardScreen, { contexto: criarContextoEmpresa(session.identity) }));
-  assert.equal(view.status, "allowed");
-  if (view.status !== "allowed") return;
-  const html = renderToStaticMarkup(view.content);
-  assert.match(html, /Loja Centro/);
-  assert.doesNotMatch(html, /empresa-autorizada/);
-  assert.match(html, /Administrador/);
-  assert.match(html, /Todas as filiais/);
-  assert.doesNotMatch(html, /admin-ativado/);
+test("valida séries e contagens sem aceitar dados incompletos", () => {
+  assert.equal(isDashboardData(data), true);
+  assert.equal(isDashboardData({ ...data, serie: [dia] }), false);
+  assert.equal(isDashboardData({ ...data, movimentos: -1 }), false);
+  assert.equal(isDashboardData({ ...data, filiaisAtivas: -1 }), false);
+  assert.equal(isDashboardData({ ...data, recentes: [{ ...data.recentes[0], ocorridoEm: "inválido" }] }), false);
+  assert.equal(formatarDia("2026-11-09"), "09/11/2026");
 });
 
-test("preserva filial recebida e orienta pelo contexto do cabeçalho", () => {
-  const contexto = criarContextoEmpresa({
-    usuarioId: "admin", perfil: "ADMINISTRADOR", empresaId: "empresa-2", filialId: null,
-    empresaNomeFantasia: "Loja Norte", filiaisAtivas: [{ id: "filial-2", nome: "Norte" }],
-  }, "filial-2");
-  const html = renderToStaticMarkup(createElement(EmpresaDashboardScreen, { contexto }));
-  assert.match(html, /Contexto de filial/);
-  assert.match(html, /Norte/);
-  assert.doesNotMatch(html, /filial-2|empresa-2/);
-  assert.match(html, /Use o seletor no cabeçalho/);
-  for (const label of ["Filiais", "Usuários", "Vendas", "Ordem de Serviço"]) {
-    assert.ok(html.includes(label));
-  }
-  assert.equal((html.match(/>Indisponível</g) ?? []).length, 4);
-  assert.doesNotMatch(html, /Categorias|Estoque/);
-  assert.doesNotMatch(html, /<a\b|<select\b/);
-});
-
-test("sessão negada, revogada ou indisponível não expõe a landing empresarial", async () => {
-  const content = createElement(EmpresaDashboardScreen, {
-    contexto: criarContextoEmpresa({
-      usuarioId: "admin", perfil: "ADMINISTRADOR", empresaId: "empresa-privada", filialId: null,
-    }),
-  });
-  for (const status of ["unauthenticated", "forbidden", "unavailable"] as const) {
-    const result = await protectedView(Promise.resolve({ status }), "empresa", content);
-    assert.notEqual(result.status, "allowed");
-    assert.equal("content" in result, false);
-  }
+test("consulta a filial solicitada e rejeita resposta de outro período", async () => {
+  const requests: string[] = [];
+  const fetcher = async (input: RequestInfo | URL) => { requests.push(String(input)); return Response.json(data); };
+  const filial = "22222222-2222-4222-8222-222222222222";
+  await consultarDashboard("11111111-1111-4111-8111-111111111111", filial, 7,
+    new AbortController().signal, fetcher as typeof fetch);
+  assert.match(requests[0], new RegExp(`/filiais/${filial}/dashboard\\?dias=7$`));
+  await assert.rejects(() => consultarDashboard("empresa", filial, 30,
+    new AbortController().signal, fetcher as typeof fetch));
+  await consultarDashboard("11111111-1111-4111-8111-111111111111", null, 7,
+    new AbortController().signal, fetcher as typeof fetch);
+  assert.match(requests[2], /\/empresas\/11111111-1111-4111-8111-111111111111\/dashboard\?dias=7$/);
 });

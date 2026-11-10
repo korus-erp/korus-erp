@@ -108,13 +108,13 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **RN-008** — Administrador cria e gerencia usuários operacionais dentro das permissões.
 - **RN-009** — Usuário operacional pertence a uma única filial por vez.
 - **RN-010** — Transferência de usuário preserva histórico de filial anterior.
-- **RN-011** — Administrador escolhe filial ativa para escrita.
+- **RN-011** — Administrador escolhe filial ativa para escrita. Quando há apenas uma filial ativa disponível, ela é selecionada automaticamente após validação do contexto.
 - **RN-012** — Troca de filial não exige relogin.
 - **RN-013** — Todas as filiais é contexto exclusivamente de leitura.
 - **RN-014** — Consulta consolidada inclui somente filiais ativas.
 - **RN-015** — Operacional não alterna filial livremente.
 - **RN-016** — Não existe perfil separado de administrador de filial.
-- **RN-017** — Bloqueio/desativação de contas pertence ao Super Admin.
+- **RN-017** — Bloqueio e desbloqueio de usuários operacionais pertencem ao administrador da empresa na filial ativa selecionada. Super Admin gerencia bloqueio e desbloqueio de contas administrativas, sem permissão para essas operações sobre operacionais. A desativação permanece restrita ao Super Admin, fora deste fluxo.
 - **RN-018** — Permissões são verificadas pelo backend.
 
 #### Requisitos não funcionais
@@ -177,7 +177,7 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **RN-025** — Inatividade de 15 minutos encerra sessão.
 - **RN-026** — Logout invalida a sessão.
 - **RN-027** — Administrador gerencia sessões apenas de sua empresa.
-- **RN-028** — Administrador não bloqueia nem desativa contas.
+- **RN-028** — Administrador da empresa bloqueia e desbloqueia somente operacionais da própria empresa e da filial ativa selecionada, mediante confirmação explícita e justificativa obrigatória. A alteração e a auditoria são atômicas; o bloqueio revoga as sessões do alvo e o desbloqueio preserva sua habilitação, sem restaurar sessões antigas. Administradores não bloqueiam contas administrativas nem desativam contas.
 - **RN-029** — Bloqueio de conta revoga sessão e impede login.
 - **RN-030** — Bloqueio de empresa revoga sessões de seus usuários.
 - **RN-031** — Desbloqueio não restaura sessões antigas.
@@ -245,7 +245,7 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 - **RF-047** — Editar identidade e status de empresa.
 - **RF-048** — Criar administradores adicionais.
 - **RF-049** — Consultar usuários para administração.
-- **RF-050** — Bloquear e desbloquear contas.
+- **RF-050** — Super Admin bloqueia e desbloqueia contas administrativas; o administrador da empresa bloqueia e desbloqueia operacionais no escopo definido em RN-028.
 - **RF-051** — Bloquear e desbloquear empresas.
 
 #### Regras de negócio
@@ -261,7 +261,7 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 - **RN-049** — Super Admin edita identidade e status da empresa.
 - **RN-050** — Super Admin edita white-label conforme Domínio 05.
 - **RN-051** — Os campos cadastrais da Empresa seguem a matriz de campos aprovada na seção 4.1; o Administrador da Empresa não edita razão social, nome fantasia, CNPJ ou status.
-- **RN-052** — Super Admin pode bloquear e reativar contas.
+- **RN-052** — Super Admin pode bloquear e desbloquear contas administrativas. Bloqueio e desbloqueio de operacionais são exclusivos do administrador da empresa, conforme RN-028, inclusive em chamadas diretas à API.
 - **RN-053** — Super Admin não edita dados operacionais de usuários.
 - **RN-054** — Bloqueio de empresa revoga todas as sessões.
 - **RN-055** — Desbloqueio não reativa contas individualmente desabilitadas.
@@ -271,6 +271,8 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 - **RN-059** — Auditar convites e bloqueios.
 
 **Adendo aprovado na Sprint 02 (13/10/2026):** bloqueio e desbloqueio manuais de Empresa pelo Super Admin exigem justificativa textual de 10 a 500 pontos de código Unicode após remoção de espaços nas extremidades. O evento de auditoria registra a justificativa na mesma transação da alteração de status. A revogação de sessões no bloqueio permanece obrigatória.
+
+**Ajuste autorizado pelo responsável em 08/11/2026:** a gestão de bloqueio e desbloqueio de operacionais passa do Super Admin para o administrador da empresa na filial selecionada (RN-017, RN-028 e RN-052). Mantêm-se os três perfis existentes e a consulta consolidada somente para leitura; não existe perfil separado de administrador de filial (RN-016).
 
 #### Requisitos não funcionais
 
@@ -1115,8 +1117,10 @@ Matheus Pereira da Silva aprovou expressamente os cinco parâmetros residuais ab
 |---|---|---|---|
 | Cadastrar empresas | Sim | Não | Não |
 | Criar administradores | Sim | Não | Não |
-| Cadastrar/editar usuários operacionais | Somente ações de estado autorizadas | Própria empresa | Não |
-| Bloquear/desativar contas | Sim | Não | Não |
+| Cadastrar/editar usuários operacionais | Não | Própria empresa | Não |
+| Bloquear/desbloquear contas administrativas | Sim | Não | Não |
+| Bloquear/desbloquear usuários operacionais | Não | Somente da própria empresa na filial ativa selecionada | Não |
+| Desativar contas (fora do fluxo de bloqueio/desbloqueio) | Sim | Não | Não |
 | Administrar filiais | Não; sem cadastro individual | Própria empresa | Não |
 | Selecionar filial de escrita | Não | Ativa da própria empresa | Filial vinculada |
 | Todas as filiais | Não | Leitura de filiais ativas | Não |

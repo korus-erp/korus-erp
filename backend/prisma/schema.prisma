@@ -300,6 +300,7 @@ model Usuario {
   filial               Filial?                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Cascade)
   credencial           UsuarioCredencial?
   conviteAdministrador ConviteAdministrador?
+  recuperacaoSenha      RecuperacaoSenha?
   sessoes              Sessao[]
   eventosAutenticacao  EventoAutenticacao[]
   eventosAuditoria     EventoAuditoria[]
@@ -329,6 +330,23 @@ model ConviteAdministrador {
 
   // Partial delivery index and checks are defined in the migration.
   @@map("convites_administrador")
+}
+
+model RecuperacaoSenha {
+  usuarioId          String    @id @map("usuario_id") @db.Uuid
+  usuario            Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  solicitadoEm       DateTime  @default(now()) @map("solicitado_em") @db.Timestamptz(3)
+  estado             String    @default("SOLICITADO")
+  tokenHash          String?   @unique @map("token_hash") @db.Char(64)
+  expiraEm           DateTime? @map("expira_em") @db.Timestamptz(3)
+  consumidoEm        DateTime? @map("consumido_em") @db.Timestamptz(3)
+  tentativaId        String?   @map("tentativa_id") @db.Uuid
+  leaseAte           DateTime? @map("lease_ate") @db.Timestamptz(3)
+  proximaTentativaEm DateTime  @default(now()) @map("proxima_tentativa_em") @db.Timestamptz(3)
+  enviadoEm          DateTime? @map("enviado_em") @db.Timestamptz(3)
+
+  // RLS, checks and partial delivery index are defined in the migration.
+  @@map("recuperacoes_senha")
 }
 
 model ConviteLimite {

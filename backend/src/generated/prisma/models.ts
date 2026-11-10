@@ -17,6 +17,7 @@ export type * from './models/UnidadeFisica.js';
 export type * from './models/IdentificadorImei.js';
 export type * from './models/Usuario.js';
 export type * from './models/ConviteAdministrador.js';
+export type * from './models/RecuperacaoSenha.js';
 export type * from './models/ConviteLimite.js';
 export type * from './models/UsuarioCredencial.js';
 export type * from './models/Sessao.js';

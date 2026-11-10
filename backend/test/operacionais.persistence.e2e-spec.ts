@@ -7,6 +7,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer, type Socket } from 'node:net';
+import { Writable } from 'node:stream';
 import { EntregarConvitesService } from '../src/administradores/entregar-convites.service.js';
 import {
   SmtpConfig,
@@ -18,10 +19,16 @@ import { AppModule } from '../src/app.module.js';
 import { DatabaseConfig } from '../src/database/database-config.js';
 import { AuthConfig } from '../src/auth/auth.config.js';
 import { configureAuthHttp } from '../src/auth/auth-http.js';
-import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
+import {
+  criarHashDeSenha,
+  verificarSenha,
+} from '../src/identidades/domain/senha.js';
 import { AdministradoresRepository } from '../src/administradores/administradores.repository.js';
 import { ProcessarConvitesService } from '../src/administradores/processar-convites.service.js';
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
+import { RecuperacaoRepository } from '../src/recuperacao-senha/recuperacao.repository.js';
+import { ProcessarRecuperacoesService } from '../src/recuperacao-senha/processar-recuperacoes.service.js';
+import { SmtpConfigurationService } from '../src/email/smtp-configuration.service.js';
 
 const origin = 'http://localhost:3000';
 const senha = 'senha-operacional-teste123';
@@ -39,6 +46,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
   let adminId: string;
   let headers: Record<string, string>;
   let convites: AdministradoresRepository;
+  const httpLogs: string[] = [];
   beforeAll(async () => {
     if (
       !process.env.TEST_DATABASE_URL ||
@@ -53,6 +61,8 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     senhaHash = await criarHashDeSenha(senha);
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ProcessarRecuperacoesService)
+      .useValue({})
       .overrideProvider(ProcessarConvitesService)
       .useValue({ despertar() {} })
       .overrideProvider(DatabaseConfig)
@@ -61,7 +71,16 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
       .useValue(config)
       .compile();
     app = module.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
+      new FastifyAdapter({
+        logger: {
+          stream: new Writable({
+            write(chunk: Buffer, _encoding, callback) {
+              httpLogs.push(chunk.toString());
+              callback();
+            },
+          }),
+        },
+      }),
       { logger: false },
     );
     await configureAuthHttp(app, config);
@@ -69,7 +88,8 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     convites = app.get(AdministradoresRepository);
   });
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    httpLogs.length = 0;
+    await database.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     const empresa = await criarEmpresa();
     empresaId = empresa.id;
     filialId = empresa.filiais[0].id;
@@ -188,6 +208,441 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     return token;
   }
 
+  async function linkRecuperacao() {
+    const id: string = (await criar()).json().id;
+    await ativar(id);
+    await app.inject({
+      method: 'POST',
+      url: '/auth/recuperacao',
+      headers: { origin },
+      payload: { email: 'op@empresa.test' },
+    });
+    const token = randomBytes(32).toString('base64url');
+    const repository = app.get(RecuperacaoRepository);
+    const entrega = await repository.reservar(hash(token));
+    if (!entrega) throw new Error('Entrega obrigatória.');
+    await repository.concluir(entrega, true);
+    return { id, token, entrega };
+  }
+  function redefinicao(
+    token: string,
+    requestHeaders: Record<string, string> = { origin },
+  ) {
+    return app.inject({
+      method: 'POST',
+      url: '/auth/redefinicao',
+      headers: requestHeaders,
+      payload: { token, senha: 'NovaSenha123' },
+    });
+  }
+
+  it('rejeita link expirado, token de convite, origem ausente e origem não autorizada', async () => {
+    const { id, token } = await linkRecuperacao();
+    const invitation = await database.conviteAdministrador.findUniqueOrThrow({
+      where: { usuarioId: id },
+    });
+    expect(
+      await app
+        .get(RecuperacaoRepository)
+        .redefinir(invitation.tokenHash!, senhaHash),
+    ).toBe(false);
+    expect((await redefinicao(token, {})).statusCode).toBe(403);
+    expect(
+      (await redefinicao(token, { origin: 'https://intruso.test' })).statusCode,
+    ).toBe(403);
+    const options = await app.inject({
+      method: 'OPTIONS',
+      url: '/auth/redefinicao',
+      headers: { origin, 'access-control-request-method': 'POST' },
+    });
+    expect(options.headers['access-control-allow-origin']).toBe(origin);
+    const evil = await app.inject({
+      method: 'OPTIONS',
+      url: '/auth/redefinicao',
+      headers: {
+        origin: 'https://intruso.test',
+        'access-control-request-method': 'POST',
+      },
+    });
+    expect(evil.headers['access-control-allow-origin']).toBeUndefined();
+    await pool.query(
+      'UPDATE public.recuperacoes_senha SET expira_em = clock_timestamp() WHERE usuario_id = $1',
+      [id],
+    );
+    expect((await redefinicao(token)).statusCode).toBe(400);
+    expect(
+      await verificarSenha(
+        senha,
+        (
+          await database.usuarioCredencial.findUniqueOrThrow({
+            where: { usuarioId: id },
+          })
+        ).senhaHash,
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    'conta',
+    'empresa',
+    'filial',
+    'transferencia',
+    'email',
+    'credencial',
+  ] as const)(
+    'invalida recuperação após alteração de %s, sem ressuscitar o link',
+    async (mudanca) => {
+      const { id, token } = await linkRecuperacao();
+      if (mudanca === 'conta') {
+        await database.usuario.update({
+          where: { id },
+          data: { estado: 'BLOQUEADA' },
+        });
+        await database.usuario.update({
+          where: { id },
+          data: { estado: 'ATIVA' },
+        });
+      } else if (mudanca === 'empresa') {
+        await database.empresa.update({
+          where: { id: empresaId },
+          data: { status: 'BLOQUEADA' },
+        });
+        await database.empresa.update({
+          where: { id: empresaId },
+          data: { status: 'ATIVA' },
+        });
+      } else if (mudanca === 'filial') {
+        await database.filial.update({
+          where: { id: filialId },
+          data: { ativa: false },
+        });
+        await database.filial.update({
+          where: { id: filialId },
+          data: { ativa: true },
+        });
+      } else if (mudanca === 'transferencia') {
+        expect((await transferir(id)).statusCode).toBe(200);
+      } else if (mudanca === 'credencial') {
+        await database.usuarioCredencial.delete({ where: { usuarioId: id } });
+        await database.usuarioCredencial.create({
+          data: { usuarioId: id, senhaHash },
+        });
+      } else
+        await database.usuario.update({
+          where: { id },
+          data: { email: 'novo@empresa.test' },
+        });
+      expect((await redefinicao(token)).statusCode).toBe(400);
+      expect(
+        await verificarSenha(
+          senha,
+          (
+            await database.usuarioCredencial.findUniqueOrThrow({
+              where: { usuarioId: id },
+            })
+          ).senhaHash,
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it('consome uma única vez em redefinições concorrentes', async () => {
+    const { token } = await linkRecuperacao();
+    const respostas = await Promise.all([
+      redefinicao(token),
+      redefinicao(token),
+    ]);
+    expect(respostas.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([
+      200, 400,
+    ]);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { acao: 'REDEFINIR_SENHA' },
+      }),
+    ).toBe(1);
+  });
+
+  it('limita recuperação e redefinição em janelas distintas, inclusive entradas malformadas', async () => {
+    for (let i = 0; i < 5; i++) {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/auth/recuperacao',
+            headers: { origin },
+            payload: { email: 'ausente@empresa.test' },
+          })
+        ).statusCode,
+      ).toBe(202);
+      expect((await redefinicao('invalido')).statusCode).toBe(400);
+    }
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/auth/recuperacao',
+          headers: { origin },
+          payload: { email: 'ausente@empresa.test' },
+        })
+      ).statusCode,
+    ).toBe(429);
+    expect((await redefinicao('invalido')).statusCode).toBe(429);
+  });
+
+  it('impede leitura e escrita direta de recuperações pelo runtime', async () => {
+    await expect(
+      runtime.query('SELECT * FROM public.recuperacoes_senha'),
+    ).rejects.toMatchObject({ code: '42501' });
+    await expect(
+      runtime.query('DELETE FROM public.recuperacoes_senha'),
+    ).rejects.toMatchObject({ code: '42501' });
+    await expect(
+      runtime.query('SELECT public.korus_recuperacao_elegivel($1)', [adminId]),
+    ).rejects.toMatchObject({ code: '42501' });
+  });
+
+  it('mantém resposta neutra mesmo quando a auditoria da solicitação falha', async () => {
+    await pool.query(`CREATE FUNCTION public.falhar_solicitacao_reset_teste() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'SOLICITAR_RECUPERACAO' THEN RAISE EXCEPTION 'falha controlada'; END IF; RETURN NEW; END $$;
+      CREATE TRIGGER falhar_solicitacao_reset_teste BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW EXECUTE FUNCTION public.falhar_solicitacao_reset_teste()`);
+    try {
+      for (const email of ['admin@empresa.test', 'ausente@empresa.test']) {
+        const response = await app.inject({
+          method: 'POST',
+          url: '/auth/recuperacao',
+          headers: { origin },
+          payload: { email },
+        });
+        expect(response.statusCode).toBe(202);
+        expect(response.json()).toEqual({ estado: 'RECEBIDO' });
+      }
+      expect(
+        (
+          await pool.query(
+            'SELECT count(*)::int AS total FROM public.recuperacoes_senha',
+          )
+        ).rows[0].total,
+      ).toBe(0);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER falhar_solicitacao_reset_teste ON public.eventos_auditoria; DROP FUNCTION public.falhar_solicitacao_reset_teste()',
+      );
+    }
+  });
+
+  it('expira o link em 30 minutos e limita reemissão a um envio por minuto por conta', async () => {
+    const { id, token } = await linkRecuperacao();
+    const row = (
+      await pool.query(
+        'SELECT expira_em, solicitado_em, enviado_em FROM public.recuperacoes_senha WHERE usuario_id = $1',
+        [id],
+      )
+    ).rows[0];
+    expect(
+      row.expira_em.getTime() - row.solicitado_em.getTime(),
+    ).toBeGreaterThanOrEqual(30 * 60_000);
+    expect(row.expira_em.getTime() - row.solicitado_em.getTime()).toBeLessThan(
+      30 * 60_000 + 5_000,
+    );
+    const request = () =>
+      app.inject({
+        method: 'POST',
+        url: '/auth/recuperacao',
+        headers: { origin },
+        payload: { email: 'op@empresa.test' },
+      });
+    expect((await request()).statusCode).toBe(202);
+    expect(
+      await app.get(RecuperacaoRepository).reservar(hash('outro-token')),
+    ).toBeNull();
+    await pool.query(
+      "UPDATE public.recuperacoes_senha SET solicitado_em = clock_timestamp() - interval '2 minutes', enviado_em = clock_timestamp() - interval '2 minutes' WHERE usuario_id = $1",
+      [id],
+    );
+    expect((await request()).statusCode).toBe(202);
+    expect((await redefinicao(token)).statusCode).toBe(400);
+    const novo = await app
+      .get(RecuperacaoRepository)
+      .reservar(hash(randomBytes(32).toString('base64url')));
+    expect(novo?.usuarioId).toBe(id);
+  });
+
+  it.each(['conta', 'empresa', 'filial', 'pendente'] as const)(
+    'não inicia recuperação de conta indisponível por %s',
+    async (tipo) => {
+      const id: string = (await criar()).json().id;
+      if (tipo !== 'pendente') await ativar(id);
+      if (tipo === 'conta')
+        await database.usuario.update({
+          where: { id },
+          data: { estado: 'BLOQUEADA' },
+        });
+      if (tipo === 'empresa')
+        await database.empresa.update({
+          where: { id: empresaId },
+          data: { status: 'BLOQUEADA' },
+        });
+      if (tipo === 'filial')
+        await database.filial.update({
+          where: { id: filialId },
+          data: { ativa: false },
+        });
+      const response = await app.inject({
+        method: 'POST',
+        url: '/auth/recuperacao',
+        headers: { origin },
+        payload: { email: 'op@empresa.test' },
+      });
+      expect(response.statusCode).toBe(202);
+      expect(response.json()).toEqual({ estado: 'RECEBIDO' });
+      expect(
+        (
+          await pool.query(
+            'SELECT count(*)::int AS total FROM public.recuperacoes_senha WHERE usuario_id = $1',
+            [id],
+          )
+        ).rows[0].total,
+      ).toBe(0);
+    },
+  );
+
+  it('reverte senha, consumo e revogação quando a auditoria falha', async () => {
+    const { id, token } = await linkRecuperacao();
+    const sessao = await login('op@empresa.test');
+    await pool.query(`CREATE FUNCTION public.falhar_auditoria_reset_teste() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'REDEFINIR_SENHA' THEN RAISE EXCEPTION 'falha controlada'; END IF; RETURN NEW; END $$;
+      CREATE TRIGGER falhar_auditoria_reset_teste BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW EXECUTE FUNCTION public.falhar_auditoria_reset_teste()`);
+    try {
+      expect((await redefinicao(token)).statusCode).toBe(503);
+      expect(
+        (
+          await app.inject({
+            method: 'GET',
+            url: '/auth/session',
+            headers: sessao,
+          })
+        ).statusCode,
+      ).toBe(200);
+      expect(
+        await verificarSenha(
+          senha,
+          (
+            await database.usuarioCredencial.findUniqueOrThrow({
+              where: { usuarioId: id },
+            })
+          ).senhaHash,
+        ),
+      ).toBe(true);
+      expect(
+        (
+          await pool.query(
+            'SELECT consumido_em FROM public.recuperacoes_senha WHERE usuario_id = $1',
+            [id],
+          )
+        ).rows[0].consumido_em,
+      ).toBeNull();
+    } finally {
+      await pool.query(
+        'DROP TRIGGER falhar_auditoria_reset_teste ON public.eventos_auditoria; DROP FUNCTION public.falhar_auditoria_reset_teste()',
+      );
+    }
+    expect((await redefinicao(token)).statusCode).toBe(200);
+    for (const segredo of [token, 'NovaSenha123', 'op@empresa.test'])
+      expect(httpLogs.join('')).not.toContain(segredo);
+  });
+
+  it('recebe recuperação sem revelar se a conta existe ou está pendente', async () => {
+    await criar();
+    for (const email of [
+      'op@empresa.test',
+      'ausente@empresa.test',
+      'admin@empresa.test',
+    ]) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/auth/recuperacao',
+        headers: { origin },
+        payload: { email },
+      });
+      expect(response.statusCode).toBe(202);
+      expect(response.json()).toEqual({ estado: 'RECEBIDO' });
+      expect(response.cookies).toEqual([]);
+      expect(response.headers['cache-control']).toBe('no-store');
+    }
+  });
+
+  it('redefine com link único, revoga sessão e exige a nova senha no próximo login', async () => {
+    const id: string = (await criar()).json().id;
+    await ativar(id);
+    const sessao = await login('op@empresa.test');
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/auth/recuperacao',
+          headers: { origin },
+          payload: { email: 'op@empresa.test' },
+        })
+      ).statusCode,
+    ).toBe(202);
+    const token = randomBytes(32).toString('base64url');
+    const repository = app.get(RecuperacaoRepository);
+    const entrega = await repository.reservar(hash(token));
+    expect(entrega?.usuarioId).toBe(id);
+    if (!entrega) throw new Error('Entrega obrigatória.');
+    expect(await repository.concluir(entrega, true)).toBe(true);
+    const senhaNova = 'SenhaNova123';
+    const redefinir = () =>
+      app.inject({
+        method: 'POST',
+        url: '/auth/redefinicao',
+        headers: { origin },
+        payload: { token, senha: senhaNova },
+      });
+    const response = await redefinir();
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ estado: 'REDEFINIDA' });
+    expect(response.cookies).toEqual([]);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/auth/session',
+          headers: sessao,
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect((await redefinir()).statusCode).toBe(400);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/auth/login',
+          headers: { origin },
+          payload: { email: 'op@empresa.test', senha },
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/auth/login',
+          headers: { origin },
+          payload: { email: 'op@empresa.test', senha: senhaNova },
+        })
+      ).json(),
+    ).toMatchObject({ usuarioId: id, empresaId, filialId });
+    const eventos = await database.eventoAuditoria.findMany({
+      where: { entidadeId: id },
+    });
+    expect(
+      eventos.some(
+        (e) => e.acao === 'REDEFINIR_SENHA' && e.escopo === 'OPERACIONAL',
+      ),
+    ).toBe(true);
+    for (const segredo of [token, hash(token), senhaNova])
+      expect(JSON.stringify(eventos)).not.toContain(segredo);
+  });
+
   it('cadastra uma identidade pendente com histórico e auditoria, sem solicitar convite implicitamente', async () => {
     const response = await criar();
     expect(response.statusCode).toBe(201);
@@ -226,6 +681,98 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     expect(lista.json()).toMatchObject({ total: 1, pagina: 1, limite: 1 });
     expect(JSON.stringify(lista.json())).not.toMatch(/senha|token|credencial/);
   });
+  it('filtra nome/e-mail e situação antes de paginar sem ampliar escopo tenant/filial', async () => {
+    const outra = await criarEmpresa();
+    const inativa = await filial(empresaId, false);
+    const dados = [
+      {
+        nome: 'Ana Centro',
+        email: 'ana.centro@empresa.test',
+        empresaId,
+        filialId,
+      },
+      {
+        nome: 'Ana Shopping',
+        email: 'ana.shopping@empresa.test',
+        empresaId,
+        filialId: destinoId,
+      },
+      {
+        nome: 'Ana Inativa',
+        email: 'ana.inativa@empresa.test',
+        empresaId,
+        filialId: inativa.id,
+      },
+      {
+        nome: 'Ana Outro Tenant',
+        email: 'ana.outro@empresa.test',
+        empresaId: outra.id,
+        filialId: outra.filiais[0].id,
+      },
+    ];
+    for (const data of dados)
+      await database.usuario.create({
+        data: {
+          ...data,
+          perfil: 'OPERACIONAL',
+          estado: 'BLOQUEADA',
+          habilitada: false,
+        },
+      });
+    await criar('nao-corresponde@empresa.test');
+    const local = await app.inject({
+      method: 'GET',
+      url: `${base()}?busca=ANA&estado=BLOQUEADA`,
+      headers,
+    });
+    expect(local.statusCode).toBe(200);
+    expect(local.json()).toMatchObject({
+      total: 1,
+      itens: [expect.objectContaining({ nome: 'Ana Centro' })],
+    });
+    const consolidado = await app.inject({
+      method: 'GET',
+      url: `/empresas/${empresaId}/usuarios?busca=ana&estado=BLOQUEADA&pagina=2&limite=1`,
+      headers,
+    });
+    expect(consolidado.statusCode).toBe(200);
+    expect(consolidado.json()).toMatchObject({
+      total: 2,
+      pagina: 2,
+      limite: 1,
+      itens: [
+        expect.objectContaining({ nome: 'Ana Shopping', filialId: destinoId }),
+      ],
+    });
+    const email = await app.inject({
+      method: 'GET',
+      url: `${base()}?busca=ANA.CENTRO%40EMPRESA.TEST`,
+      headers,
+    });
+    expect(email.json().total).toBe(1);
+    const literal = await app.inject({
+      method: 'GET',
+      url: `${base()}?busca=%25`,
+      headers,
+    });
+    expect(literal.json().total).toBe(0);
+    for (const query of [
+      'estado=INVALIDO',
+      'estado=ATIVA&estado=BLOQUEADA',
+      'busca=a&busca=b',
+      'perfil=ADMINISTRADOR',
+    ]) {
+      expect(
+        (
+          await app.inject({
+            method: 'GET',
+            url: `${base()}?${query}`,
+            headers,
+          })
+        ).statusCode,
+      ).toBe(400);
+    }
+  });
   it('rejeita e-mail global duplicado inclusive entre perfis e tenants, sob concorrência', async () => {
     expect((await criar('admin@empresa.test')).statusCode).toBe(409);
     const responses = await Promise.all([criar(), criar()]);
@@ -246,7 +793,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     });
     expect((await criar('outro@empresa.test')).statusCode).toBe(409);
   });
-  it('rejeita campos não autorizados, IDs e paginação inválidos; não oferece bloqueio nem criação de administrador', async () => {
+  it('rejeita campos não autorizados, IDs, paginação e bloqueio sem justificativa; não cria administrador', async () => {
     for (const extra of [
       { perfil: 'ADMINISTRADOR' },
       { habilitada: true },
@@ -288,7 +835,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
           headers,
         })
       ).statusCode,
-    ).toBe(404);
+    ).toBe(400);
     expect(
       (
         await app.inject({
@@ -450,7 +997,54 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
           where: { usuarioId: id },
         }),
       ).toMatchObject({ estado: 'CONSUMIDO' });
+      // Recovery uses the persisted/fallback SMTP configuration service and the
+      // same real TCP transport. A negative SMTP result must keep a retryable intent.
+      vi.stubEnv('SMTP_HOST', '127.0.0.1');
+      vi.stubEnv('SMTP_PORT', String(address.port));
+      vi.stubEnv('SMTP_FROM', 'convites@korus.local');
+      vi.stubEnv('SMTP_SECURE', 'false');
+      vi.stubEnv('SMTP_USER', '');
+      vi.stubEnv('SMTP_PASSWORD', '');
+      vi.stubEnv('CONVITE_ACTIVATION_URL', 'http://localhost:3000/ativar');
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: '/auth/recuperacao',
+            headers: { origin },
+            payload: { email: 'op@empresa.test' },
+          })
+        ).statusCode,
+      ).toBe(202);
+      const recuperacoes = new ProcessarRecuperacoesService(
+        app.get(RecuperacaoRepository),
+        app.get(SmtpConfigurationService),
+        new SmtpTransport(),
+      );
+      aceitar = false;
+      expect(await recuperacoes.executar()).toBe('PENDENTE');
+      expect(
+        (
+          await pool.query(
+            'SELECT estado, enviado_em FROM public.recuperacoes_senha WHERE usuario_id = $1',
+            [id],
+          )
+        ).rows[0],
+      ).toEqual({ estado: 'SOLICITADO', enviado_em: null });
+      await pool.query(
+        'UPDATE public.recuperacoes_senha SET proxima_tentativa_em = $1 WHERE usuario_id = $2',
+        [new Date(0), id],
+      );
+      aceitar = true;
+      recebido = '';
+      expect(await recuperacoes.executar()).toBe('ENVIADO');
+      const resetMessage = recebido.replace(/=\r\n/g, '').replace(/=3D/g, '=');
+      expect(resetMessage).toContain('/nova-senha#token=');
+      const resetToken = resetMessage.match(/#token=([A-Za-z0-9_-]{43})/)?.[1];
+      expect(resetToken).toBeTruthy();
+      expect((await redefinicao(resetToken!)).statusCode).toBe(200);
     } finally {
+      vi.unstubAllEnvs();
       for (const socket of sockets) socket.destroy();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
@@ -713,6 +1307,284 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     } finally {
       await client.query('ROLLBACK');
       client.release();
+    }
+  });
+  it('consulta histórico real paginado apenas da filial consultada e impede leitura de outros alvos e perfis', async () => {
+    const id: string = (await criar()).json().id;
+    await ativar(id);
+    for (const [acao, justificativa] of [
+      ['bloquear', 'Motivo do bloqueio'],
+      ['desbloquear', 'Motivo do desbloqueio'],
+    ]) {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: `${base()}/${id}/${acao}`,
+            headers,
+            payload: { justificativa },
+          })
+        ).statusCode,
+      ).toBe(200);
+    }
+    const historyUrl = `${base()}/${id}/historico-bloqueios`;
+    const response = await app.inject({
+      method: 'GET',
+      url: `${historyUrl}?limite=1`,
+      headers,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      usuarioId: id,
+      empresaId,
+      filialId,
+      pagina: 1,
+      limite: 1,
+      total: 2,
+      itens: [
+        {
+          acao: 'DESBLOQUEAR_CONTA',
+          motivo: 'Motivo do desbloqueio',
+          responsavel: 'Admin',
+          ocorridoEm: expect.any(String),
+        },
+      ],
+    });
+    const page2 = await app.inject({
+      method: 'GET',
+      url: `${historyUrl}?limite=1&pagina=2`,
+      headers,
+    });
+    expect(page2.json().itens).toEqual([
+      expect.objectContaining({
+        acao: 'BLOQUEAR_CONTA',
+        motivo: 'Motivo do bloqueio',
+      }),
+    ]);
+    expect(JSON.stringify(response.json())).not.toMatch(
+      /token|senha|credencial|admin@/,
+    );
+    const opHeaders = await login('op@empresa.test');
+    expect(
+      (await app.inject({ method: 'GET', url: historyUrl, headers: opHeaders }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `${historyUrl}?limite=101`,
+          headers,
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `${base()}/${adminId}/historico-bloqueios`,
+          headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+    const outra = await criarEmpresa();
+    const externo = await database.usuario.create({
+      data: {
+        nome: 'Externo',
+        email: 'historico.externo@empresa.test',
+        perfil: 'OPERACIONAL',
+        empresaId: outra.id,
+        filialId: outra.filiais[0].id,
+      },
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `${base()}/${externo.id}/historico-bloqueios`,
+          headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+    await transferir(id);
+    expect(
+      (await app.inject({ method: 'GET', url: historyUrl, headers }))
+        .statusCode,
+    ).toBe(404);
+    const newHistory = `/empresas/${empresaId}/filiais/${destinoId}/usuarios/${id}/historico-bloqueios`;
+    const empty = await app.inject({ method: 'GET', url: newHistory, headers });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.json()).toMatchObject({ total: 0, itens: [] });
+  });
+  it('admin bloqueia e desbloqueia operacional da filial com auditoria e sem restaurar sessões', async () => {
+    const id: string = (await criar()).json().id;
+    await ativar(id);
+    const opHeaders = await login('op@empresa.test');
+    const outroAdmin = await database.usuario.findUniqueOrThrow({
+      where: { id: adminId },
+    });
+    const change = (acao: string, auth = headers) =>
+      app.inject({
+        method: 'POST',
+        url: `${base()}/${id}/${acao}`,
+        headers: auth,
+        payload: { justificativa: 'Alteração de acesso autorizada' },
+      });
+    expect((await change('bloquear', opHeaders)).statusCode).toBe(403);
+    expect((await change('bloquear')).json()).toMatchObject({
+      id,
+      estado: 'BLOQUEADA',
+      habilitada: true,
+    });
+    expect(
+      await database.sessao.count({
+        where: { usuarioId: id, revokedAt: null },
+      }),
+    ).toBe(0);
+    expect(
+      await database.usuario.findUnique({ where: { id: adminId } }),
+    ).toMatchObject({ estado: outroAdmin.estado });
+    expect((await change('bloquear')).statusCode).toBe(409);
+    expect((await change('desbloquear')).json()).toMatchObject({
+      id,
+      estado: 'ATIVA',
+      habilitada: true,
+    });
+    expect(
+      await database.sessao.count({
+        where: { usuarioId: id, revokedAt: null },
+      }),
+    ).toBe(0);
+    const audit = await database.eventoAuditoria.findMany({
+      where: { entidadeId: id, acao: 'BLOQUEAR_CONTA' },
+    });
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      atorUsuarioId: adminId,
+      empresaId,
+      filialId,
+      escopo: 'OPERACIONAL',
+      antes: { estado: 'ATIVA', habilitada: true },
+      depois: {
+        estado: 'BLOQUEADA',
+        habilitada: true,
+        justificativa: 'Alteração de acesso autorizada',
+      },
+    });
+    const superAdmin = await database.usuario.create({
+      data: {
+        nome: 'Super',
+        email: 'super@empresa.test',
+        perfil: 'SUPER_ADMIN',
+        estado: 'ATIVA',
+        habilitada: true,
+        credencial: { create: { senhaHash } },
+      },
+    });
+    const globalHeaders = await login(superAdmin.email);
+    for (const acao of ['bloquear', 'desbloquear']) {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: `/super-admin/usuarios/${id}/${acao}`,
+            headers: globalHeaders,
+            payload: { justificativa: 'Tentativa não autorizada' },
+          })
+        ).statusCode,
+      ).toBe(403);
+    }
+  });
+  it('bloqueio não alcança outra filial, empresa, administrador ou conta pendente', async () => {
+    const id: string = (await criar()).json().id;
+    const payload = { justificativa: 'Alteração de acesso autorizada' };
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `${base()}/${id}/bloquear`,
+          headers,
+          payload,
+        })
+      ).statusCode,
+    ).toBe(409);
+    await ativar(id);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `/empresas/${empresaId}/filiais/${destinoId}/usuarios/${id}/bloquear`,
+          headers,
+          payload,
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `${base()}/${adminId}/bloquear`,
+          headers,
+          payload,
+        })
+      ).statusCode,
+    ).toBe(404);
+    const outra = await criarEmpresa();
+    const externo = await database.usuario.create({
+      data: {
+        nome: 'Externo',
+        email: 'externo@empresa.test',
+        perfil: 'OPERACIONAL',
+        empresaId: outra.id,
+        filialId: outra.filiais[0].id,
+        estado: 'ATIVA',
+        habilitada: true,
+      },
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: `${base()}/${externo.id}/bloquear`,
+          headers,
+          payload,
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(await database.usuario.findUnique({ where: { id } })).toMatchObject({
+      estado: 'ATIVA',
+    });
+  });
+  it('falha de auditoria reverte bloqueio e revogação na mesma transação', async () => {
+    const id: string = (await criar()).json().id;
+    await ativar(id);
+    await login('op@empresa.test');
+    await pool.query(
+      "CREATE FUNCTION public.rejeitar_bloqueio_op_teste() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'BLOQUEAR_CONTA' THEN RAISE EXCEPTION 'Falha de teste'; END IF; RETURN NEW; END $$; CREATE TRIGGER rejeitar_bloqueio_op_teste BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW EXECUTE FUNCTION public.rejeitar_bloqueio_op_teste()",
+    );
+    try {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: `${base()}/${id}/bloquear`,
+            headers,
+            payload: { justificativa: 'Teste de atomicidade' },
+          })
+        ).statusCode,
+      ).toBe(500);
+      expect(
+        await database.usuario.findUnique({ where: { id } }),
+      ).toMatchObject({ estado: 'ATIVA' });
+      expect(
+        await database.sessao.count({
+          where: { usuarioId: id, revokedAt: null },
+        }),
+      ).toBe(1);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER rejeitar_bloqueio_op_teste ON public.eventos_auditoria; DROP FUNCTION public.rejeitar_bloqueio_op_teste()',
+      );
     }
   });
   it('falha de auditoria reverte transferência, revogação e histórico na mesma transação', async () => {
