@@ -208,8 +208,11 @@ test("CNPJ próprio da filial exige raiz igual e dígitos válidos", async () =>
 test("cancelar cadastro preenchido exige confirmação e preserva o rascunho ao continuar", async () => {
   const user = userEvent.setup();
   render(<EmpresaCreateScreen returnHref="/admin/empresas?pagina=2" />);
+  const back = screen.getByRole("link", { name: "Voltar para empresas" });
+  expect(back.getAttribute("href")).toBe("/admin/empresas?pagina=2");
+  expect(screen.queryByText("Empresas / Nova empresa")).toBeNull();
   await user.type(screen.getByRole("textbox", { name: "Razão social" }), "Empresa Ltda");
-  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  await user.click(back);
   expect(router.push).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog", { name: "Descartar cadastro?" })).toBeTruthy();
   await user.keyboard("{Escape}");
@@ -231,7 +234,9 @@ test("cancelar edição alterada exige confirmação e não envia PATCH", async 
   expect((screen.getByRole("button", { name: "Salvar alterações" }) as HTMLButtonElement).disabled).toBe(true);
   await user.clear(fantasy);
   await user.type(fantasy, "Novo nome");
-  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  const back = screen.getByRole("link", { name: "Voltar para empresa" });
+  expect(back.getAttribute("href")).toBe(`/admin/empresas/${company.id}?retorno=%2Fadmin%2Fempresas`);
+  await user.click(back);
   expect(screen.getByRole("dialog", { name: "Descartar alterações?" })).toBeTruthy();
   expect(router.push).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Continuar editando" }));
@@ -286,6 +291,8 @@ test("bloqueio no detalhe exige justificativa e atualiza status após HTTP 201",
   const user = userEvent.setup();
   render(<EmpresaDetailScreen id={company.id} />, { wrapper: ToastProvider });
   await screen.findByRole("button", { name: "Bloquear empresa" });
+  expect(screen.getByRole("link", { name: "Voltar para empresas" }).getAttribute("href")).toBe("/admin/empresas");
+  expect(screen.queryByText(/Empresas \/ Empresa/)).toBeNull();
   await user.click(screen.getByRole("button", { name: "Bloquear empresa" }));
   const confirm = screen.getByRole("button", { name: "Confirmar bloqueio" }) as HTMLButtonElement;
   expect(confirm.disabled).toBe(true);

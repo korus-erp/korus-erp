@@ -4,9 +4,9 @@ import { useToast } from "@/components/ui/toast";
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -156,7 +156,7 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
   const action = item?.estado === "ATIVA" ? "bloquear" : item?.estado === "BLOQUEADA" ? "desbloquear" : null;
 
   return <div className="space-y-6">
-    <header><Link href={companyHref} className="text-sm text-muted hover:underline focus-visible:outline-2 focus-visible:outline-primary">Empresas / {companyItem?.nomeFantasia ?? "Empresa"} / Administrador</Link>
+    <header><BackLink href={companyHref} label="Voltar para empresa" />
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold text-ink sm:text-[2rem]">{item?.nome ?? "Detalhe do administrador"}</h1><p className="mt-1 text-sm text-muted">Administrador · {companyItem?.nomeFantasia ?? "Empresa"}</p></div>
         {item && badge && <div className="flex flex-wrap items-center gap-3"><Badge tone={badge.tone}>{badge.text}</Badge>{action && <Button variant={action === "bloquear" ? "destructive" : "secondary"} onClick={() => openStatus(action)}>{action === "bloquear" ? "Bloquear administrador" : "Desbloquear administrador"}</Button>}</div>}</div>
     </header>
