@@ -6,7 +6,7 @@ import { getServerSession } from "@/features/session/services/server-session";
 import { criarContextoEmpresa } from "@/features/empresa/shell/model/empresa-context";
 
 export const metadata: Metadata = {
-  title: "Ambiente da empresa | Korus",
+  title: "Dashboard | Korus",
 };
 
 export default async function AppDashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -19,7 +19,7 @@ export default async function AppDashboardPage({ searchParams }: { searchParams:
 
   return (
     <RouteAccess ambiente="empresa">
-      {contexto && <EmpresaDashboardScreen contexto={contexto} />}
+      {contexto && <EmpresaDashboardScreen key={contexto.filial.status === "selecionada" ? contexto.filial.filialId : "consolidado"} contexto={contexto} />}
     </RouteAccess>
   );
 }
