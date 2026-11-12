@@ -452,6 +452,11 @@ export const ModelName = {
   MovimentoLocal: 'MovimentoLocal',
   ReconciliacaoEstoque: 'ReconciliacaoEstoque',
   OrdemServico: 'OrdemServico',
+  Caixa: 'Caixa',
+  ChaveCaixa: 'ChaveCaixa',
+  CaixaMovimento: 'CaixaMovimento',
+  CaixaFechamento: 'CaixaFechamento',
+  CaixaFechamentoContagem: 'CaixaFechamentoContagem',
   OrdemServicoIdentificador: 'OrdemServicoIdentificador',
   OrdemServicoChecklistItem: 'OrdemServicoChecklistItem',
   OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
@@ -506,6 +511,11 @@ export type TypeMap<
       | 'movimentoLocal'
       | 'reconciliacaoEstoque'
       | 'ordemServico'
+      | 'caixa'
+      | 'chaveCaixa'
+      | 'caixaMovimento'
+      | 'caixaFechamento'
+      | 'caixaFechamentoContagem'
       | 'ordemServicoIdentificador'
       | 'ordemServicoChecklistItem'
       | 'ordemServicoCustodiaEvento'
@@ -2416,6 +2426,386 @@ export type TypeMap<
         };
       };
     };
+    Caixa: {
+      payload: Prisma.$CaixaPayload<ExtArgs>;
+      fields: Prisma.CaixaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.CaixaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.CaixaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload>;
+        };
+        findFirst: {
+          args: Prisma.CaixaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.CaixaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload>;
+        };
+        findMany: {
+          args: Prisma.CaixaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload>[];
+        };
+        create: {
+          args: Prisma.CaixaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload>;
+        };
+        createMany: {
+          args: Prisma.CaixaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.CaixaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload>[];
+        };
+        delete: {
+          args: Prisma.CaixaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload>;
+        };
+        update: {
+          args: Prisma.CaixaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.CaixaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.CaixaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.CaixaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload>[];
+        };
+        upsert: {
+          args: Prisma.CaixaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaPayload>;
+        };
+        aggregate: {
+          args: Prisma.CaixaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCaixa>;
+        };
+        groupBy: {
+          args: Prisma.CaixaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.CaixaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.CaixaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.CaixaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    ChaveCaixa: {
+      payload: Prisma.$ChaveCaixaPayload<ExtArgs>;
+      fields: Prisma.ChaveCaixaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ChaveCaixaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ChaveCaixaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload>;
+        };
+        findFirst: {
+          args: Prisma.ChaveCaixaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ChaveCaixaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload>;
+        };
+        findMany: {
+          args: Prisma.ChaveCaixaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload>[];
+        };
+        create: {
+          args: Prisma.ChaveCaixaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload>;
+        };
+        createMany: {
+          args: Prisma.ChaveCaixaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ChaveCaixaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload>[];
+        };
+        delete: {
+          args: Prisma.ChaveCaixaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload>;
+        };
+        update: {
+          args: Prisma.ChaveCaixaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ChaveCaixaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ChaveCaixaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ChaveCaixaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload>[];
+        };
+        upsert: {
+          args: Prisma.ChaveCaixaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveCaixaPayload>;
+        };
+        aggregate: {
+          args: Prisma.ChaveCaixaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateChaveCaixa>;
+        };
+        groupBy: {
+          args: Prisma.ChaveCaixaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ChaveCaixaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ChaveCaixaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ChaveCaixaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    CaixaMovimento: {
+      payload: Prisma.$CaixaMovimentoPayload<ExtArgs>;
+      fields: Prisma.CaixaMovimentoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.CaixaMovimentoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.CaixaMovimentoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload>;
+        };
+        findFirst: {
+          args: Prisma.CaixaMovimentoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.CaixaMovimentoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload>;
+        };
+        findMany: {
+          args: Prisma.CaixaMovimentoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload>[];
+        };
+        create: {
+          args: Prisma.CaixaMovimentoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload>;
+        };
+        createMany: {
+          args: Prisma.CaixaMovimentoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.CaixaMovimentoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload>[];
+        };
+        delete: {
+          args: Prisma.CaixaMovimentoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload>;
+        };
+        update: {
+          args: Prisma.CaixaMovimentoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.CaixaMovimentoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.CaixaMovimentoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.CaixaMovimentoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload>[];
+        };
+        upsert: {
+          args: Prisma.CaixaMovimentoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaMovimentoPayload>;
+        };
+        aggregate: {
+          args: Prisma.CaixaMovimentoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCaixaMovimento>;
+        };
+        groupBy: {
+          args: Prisma.CaixaMovimentoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.CaixaMovimentoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.CaixaMovimentoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.CaixaMovimentoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    CaixaFechamento: {
+      payload: Prisma.$CaixaFechamentoPayload<ExtArgs>;
+      fields: Prisma.CaixaFechamentoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.CaixaFechamentoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.CaixaFechamentoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload>;
+        };
+        findFirst: {
+          args: Prisma.CaixaFechamentoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.CaixaFechamentoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload>;
+        };
+        findMany: {
+          args: Prisma.CaixaFechamentoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload>[];
+        };
+        create: {
+          args: Prisma.CaixaFechamentoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload>;
+        };
+        createMany: {
+          args: Prisma.CaixaFechamentoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.CaixaFechamentoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload>[];
+        };
+        delete: {
+          args: Prisma.CaixaFechamentoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload>;
+        };
+        update: {
+          args: Prisma.CaixaFechamentoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.CaixaFechamentoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.CaixaFechamentoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.CaixaFechamentoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload>[];
+        };
+        upsert: {
+          args: Prisma.CaixaFechamentoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoPayload>;
+        };
+        aggregate: {
+          args: Prisma.CaixaFechamentoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCaixaFechamento>;
+        };
+        groupBy: {
+          args: Prisma.CaixaFechamentoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.CaixaFechamentoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.CaixaFechamentoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.CaixaFechamentoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    CaixaFechamentoContagem: {
+      payload: Prisma.$CaixaFechamentoContagemPayload<ExtArgs>;
+      fields: Prisma.CaixaFechamentoContagemFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.CaixaFechamentoContagemFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.CaixaFechamentoContagemFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload>;
+        };
+        findFirst: {
+          args: Prisma.CaixaFechamentoContagemFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.CaixaFechamentoContagemFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload>;
+        };
+        findMany: {
+          args: Prisma.CaixaFechamentoContagemFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload>[];
+        };
+        create: {
+          args: Prisma.CaixaFechamentoContagemCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload>;
+        };
+        createMany: {
+          args: Prisma.CaixaFechamentoContagemCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.CaixaFechamentoContagemCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload>[];
+        };
+        delete: {
+          args: Prisma.CaixaFechamentoContagemDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload>;
+        };
+        update: {
+          args: Prisma.CaixaFechamentoContagemUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload>;
+        };
+        deleteMany: {
+          args: Prisma.CaixaFechamentoContagemDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.CaixaFechamentoContagemUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.CaixaFechamentoContagemUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload>[];
+        };
+        upsert: {
+          args: Prisma.CaixaFechamentoContagemUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CaixaFechamentoContagemPayload>;
+        };
+        aggregate: {
+          args: Prisma.CaixaFechamentoContagemAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCaixaFechamentoContagem>;
+        };
+        groupBy: {
+          args: Prisma.CaixaFechamentoContagemGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.CaixaFechamentoContagemGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.CaixaFechamentoContagemCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.CaixaFechamentoContagemCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
     OrdemServicoIdentificador: {
       payload: Prisma.$OrdemServicoIdentificadorPayload<ExtArgs>;
       fields: Prisma.OrdemServicoIdentificadorFieldRefs;
@@ -3359,6 +3749,79 @@ export const OrdemServicoScalarFieldEnum = {
 export type OrdemServicoScalarFieldEnum =
   (typeof OrdemServicoScalarFieldEnum)[keyof typeof OrdemServicoScalarFieldEnum];
 
+export const CaixaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  abertaPor: 'abertaPor',
+  abertaEm: 'abertaEm',
+  fechadoEm: 'fechadoEm',
+  fundoInicial: 'fundoInicial',
+} as const;
+
+export type CaixaScalarFieldEnum =
+  (typeof CaixaScalarFieldEnum)[keyof typeof CaixaScalarFieldEnum];
+
+export const ChaveCaixaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  tipo: 'tipo',
+  hashConteudo: 'hashConteudo',
+  resultado: 'resultado',
+  atorUsuarioId: 'atorUsuarioId',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type ChaveCaixaScalarFieldEnum =
+  (typeof ChaveCaixaScalarFieldEnum)[keyof typeof ChaveCaixaScalarFieldEnum];
+
+export const CaixaMovimentoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  osId: 'osId',
+  tipo: 'tipo',
+  meio: 'meio',
+  valor: 'valor',
+  motivo: 'motivo',
+  chaveIdempotencia: 'chaveIdempotencia',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type CaixaMovimentoScalarFieldEnum =
+  (typeof CaixaMovimentoScalarFieldEnum)[keyof typeof CaixaMovimentoScalarFieldEnum];
+
+export const CaixaFechamentoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  fechadoPor: 'fechadoPor',
+  fechadoEm: 'fechadoEm',
+} as const;
+
+export type CaixaFechamentoScalarFieldEnum =
+  (typeof CaixaFechamentoScalarFieldEnum)[keyof typeof CaixaFechamentoScalarFieldEnum];
+
+export const CaixaFechamentoContagemScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  fechamentoId: 'fechamentoId',
+  meio: 'meio',
+  esperado: 'esperado',
+  contado: 'contado',
+  diferenca: 'diferenca',
+} as const;
+
+export type CaixaFechamentoContagemScalarFieldEnum =
+  (typeof CaixaFechamentoContagemScalarFieldEnum)[keyof typeof CaixaFechamentoContagemScalarFieldEnum];
+
 export const OrdemServicoIdentificadorScalarFieldEnum = {
   id: 'id',
   empresaId: 'empresaId',
@@ -3725,6 +4188,44 @@ export type ListEnumOrdemServicoMotivoEncerramentoFieldRefInput<$PrismaModel> =
   FieldRefInputType<$PrismaModel, 'OrdemServicoMotivoEncerramento[]'>;
 
 /**
+ * Reference to a field of type 'CaixaComandoTipo'
+ */
+export type EnumCaixaComandoTipoFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'CaixaComandoTipo'
+>;
+
+/**
+ * Reference to a field of type 'CaixaComandoTipo[]'
+ */
+export type ListEnumCaixaComandoTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'CaixaComandoTipo[]'>;
+
+/**
+ * Reference to a field of type 'CaixaMovimentoTipo'
+ */
+export type EnumCaixaMovimentoTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'CaixaMovimentoTipo'>;
+
+/**
+ * Reference to a field of type 'CaixaMovimentoTipo[]'
+ */
+export type ListEnumCaixaMovimentoTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'CaixaMovimentoTipo[]'>;
+
+/**
+ * Reference to a field of type 'CaixaMeioPagamento'
+ */
+export type EnumCaixaMeioPagamentoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'CaixaMeioPagamento'>;
+
+/**
+ * Reference to a field of type 'CaixaMeioPagamento[]'
+ */
+export type ListEnumCaixaMeioPagamentoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'CaixaMeioPagamento[]'>;
+
+/**
  * Reference to a field of type 'OsIdentificadorTipo'
  */
 export type EnumOsIdentificadorTipoFieldRefInput<$PrismaModel> =
@@ -3976,6 +4477,11 @@ export type GlobalOmitConfig = {
   movimentoLocal?: Prisma.MovimentoLocalOmit;
   reconciliacaoEstoque?: Prisma.ReconciliacaoEstoqueOmit;
   ordemServico?: Prisma.OrdemServicoOmit;
+  caixa?: Prisma.CaixaOmit;
+  chaveCaixa?: Prisma.ChaveCaixaOmit;
+  caixaMovimento?: Prisma.CaixaMovimentoOmit;
+  caixaFechamento?: Prisma.CaixaFechamentoOmit;
+  caixaFechamentoContagem?: Prisma.CaixaFechamentoContagemOmit;
   ordemServicoIdentificador?: Prisma.OrdemServicoIdentificadorOmit;
   ordemServicoChecklistItem?: Prisma.OrdemServicoChecklistItemOmit;
   ordemServicoCustodiaEvento?: Prisma.OrdemServicoCustodiaEventoOmit;

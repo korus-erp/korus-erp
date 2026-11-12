@@ -8,6 +8,7 @@ export default defineConfig({
     root: './',
     fileParallelism: false,
     include: [
+      'test/caixa.persistence.e2e-spec.ts',
       'test/operacionais.persistence.e2e-spec.ts',
       'test/smtp-configuration.persistence.e2e-spec.ts',
       'test/catalogo-bff.persistence.e2e-spec.mjs',

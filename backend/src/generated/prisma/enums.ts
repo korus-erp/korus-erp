@@ -131,3 +131,32 @@ export const OsCustodiaEventoTipo = {
 
 export type OsCustodiaEventoTipo =
   (typeof OsCustodiaEventoTipo)[keyof typeof OsCustodiaEventoTipo];
+
+export const CaixaMeioPagamento = {
+  DINHEIRO: 'DINHEIRO',
+  PIX: 'PIX',
+  CARTAO_DEBITO: 'CARTAO_DEBITO',
+  CARTAO_CREDITO: 'CARTAO_CREDITO',
+} as const;
+
+export type CaixaMeioPagamento =
+  (typeof CaixaMeioPagamento)[keyof typeof CaixaMeioPagamento];
+
+export const CaixaMovimentoTipo = {
+  FUNDO: 'FUNDO',
+  SANGRIA: 'SANGRIA',
+  PAGAMENTO_OS: 'PAGAMENTO_OS',
+} as const;
+
+export type CaixaMovimentoTipo =
+  (typeof CaixaMovimentoTipo)[keyof typeof CaixaMovimentoTipo];
+
+export const CaixaComandoTipo = {
+  ABRIR: 'ABRIR',
+  FUNDO: 'FUNDO',
+  SANGRIA: 'SANGRIA',
+  FECHAR: 'FECHAR',
+} as const;
+
+export type CaixaComandoTipo =
+  (typeof CaixaComandoTipo)[keyof typeof CaixaComandoTipo];
