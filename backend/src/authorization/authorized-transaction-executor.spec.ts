@@ -45,17 +45,55 @@ describe('executor transacional autorizado', () => {
   it.each([filialContext, consolidatedContext])(
     'propaga o tenant autorizado em leituras $scope',
     async (context) => {
-      await expect(executor.read(context, operation)).resolves.toBe(
-        'resultado',
+      await expect(
+        executor.read(context, operation, { sqlReadOnly: true }),
+      ).resolves.toBe('resultado');
+      expect(execute).toHaveBeenCalledWith(
+        EMPRESA,
+        operation,
+        {
+          usuarioId: 'usuario',
+          perfil: 'ADMINISTRADOR',
+          filialId: context.filialId,
+          access: context.access,
+        },
+        { readOnly: true },
       );
-      expect(execute).toHaveBeenCalledWith(EMPRESA, operation, {
-        usuarioId: 'usuario',
-        perfil: 'ADMINISTRADOR',
-        filialId: context.filialId,
-        access: context.access,
-      });
     },
   );
+
+  it('preserva leitura legada de filial sem impor read-only SQL', async () => {
+    await executor.read(filialContext, operation);
+    expect(execute).toHaveBeenCalledWith(
+      EMPRESA,
+      operation,
+      {
+        usuarioId: 'usuario',
+        perfil: 'ADMINISTRADOR',
+        filialId: FILIAL,
+        access: 'READ_WRITE',
+      },
+      undefined,
+    );
+  });
+
+  it('propaga snapshot consistente somente quando solicitado', async () => {
+    await executor.read(filialContext, operation, {
+      sqlReadOnly: true,
+      consistentSnapshot: true,
+    });
+    expect(execute).toHaveBeenCalledWith(
+      EMPRESA,
+      operation,
+      {
+        usuarioId: 'usuario',
+        perfil: 'ADMINISTRADOR',
+        filialId: FILIAL,
+        access: 'READ_WRITE',
+      },
+      { readOnly: true, consistentSnapshot: true },
+    );
+  });
 
   it('permite escrita de filial e rejeita escrita consolidada antes da persistência', async () => {
     await expect(executor.write(filialContext, operation)).resolves.toBe(

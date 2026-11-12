@@ -1,5 +1,17 @@
-import { Body, Controller, Header, Param, Post, Req } from '@nestjs/common';
-import { RequireFilialAccess } from '../authorization/authorization.decorators.js';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Param,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import {
+  RequireConsolidatedRead,
+  RequireFilialAccess,
+} from '../authorization/authorization.decorators.js';
 import type {
   AuthorizationRequest,
   TenantAuthorizationContext,
@@ -10,6 +22,29 @@ import { OrdensServicoService } from './ordens-servico.service.js';
 @RequireFilialAccess()
 export class OrdensServicoController {
   constructor(private readonly ordens: OrdensServicoService) {}
+
+  @Header('Cache-Control', 'no-store')
+  @Get()
+  listar(@Req() req: AuthorizationRequest, @Query() query: unknown) {
+    return this.ordens.listar(
+      req.authorizationContext as TenantAuthorizationContext,
+      query,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Get(':osId')
+  consultar(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Query() query: unknown,
+  ) {
+    return this.ordens.consultar(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      query,
+    );
+  }
 
   @Header('Cache-Control', 'no-store')
   @Post()
@@ -31,6 +66,35 @@ export class OrdensServicoController {
       req.authorizationContext as TenantAuthorizationContext,
       osId,
       body,
+    );
+  }
+}
+
+@Controller('empresas/:empresaId/ordens-servico')
+@RequireConsolidatedRead()
+export class OrdensServicoConsolidadoController {
+  constructor(private readonly ordens: OrdensServicoService) {}
+
+  @Header('Cache-Control', 'no-store')
+  @Get()
+  listar(@Req() req: AuthorizationRequest, @Query() query: unknown) {
+    return this.ordens.listar(
+      req.authorizationContext as TenantAuthorizationContext,
+      query,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Get(':osId')
+  consultar(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Query() query: unknown,
+  ) {
+    return this.ordens.consultar(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      query,
     );
   }
 }

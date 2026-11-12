@@ -82,6 +82,48 @@ export type PropostaPublica = {
   criadaEm: Date;
 };
 
+export type PropostaResumoPublica = Pick<
+  PropostaPublica,
+  'id' | 'numeroVersao' | 'situacao' | 'valorTotal'
+>;
+
+export type OrdemServicoResumoPublico = Pick<
+  OrdemServicoPublica,
+  | 'id'
+  | 'empresaId'
+  | 'filialId'
+  | 'situacao'
+  | 'motivoEncerramento'
+  | 'criadaEm'
+  | 'atualizadaEm'
+> & {
+  cliente: Pick<OrdemServicoPublica['cliente'], 'nome'>;
+  aparelho: Pick<OrdemServicoPublica['aparelho'], 'marca' | 'modelo'>;
+  propostaVigente: PropostaResumoPublica | null;
+};
+
+export type OrdemServicoDetalhePublico = OrdemServicoPublica & {
+  propostas: PropostaPublica[];
+  propostaVigente: PropostaPublica | null;
+  recibos: NonNullable<OrdemServicoPublica['recibo']>[];
+};
+
+export type FiltrosOrdensServico = {
+  pagina: number;
+  limite: number;
+  situacao?: OrdemServicoSituacao;
+  cpf?: string;
+  busca?: string;
+  filialId?: string;
+};
+
+export type PaginaOrdensServico = {
+  itens: OrdemServicoResumoPublico[];
+  total: number;
+  pagina: number;
+  limite: number;
+};
+
 export type ResultadoPublicacaoProposta = {
   proposta: PropostaPublica;
   ordemServicoSituacao: OrdemServicoSituacao;
@@ -174,6 +216,14 @@ export type OrdemServicoTransaction = {
 };
 
 export abstract class OrdensServicoRepository {
+  abstract listar(
+    context: TenantAuthorizationContext,
+    filtros: FiltrosOrdensServico,
+  ): Promise<PaginaOrdensServico>;
+  abstract consultarPorId(
+    context: TenantAuthorizationContext,
+    osId: string,
+  ): Promise<OrdemServicoDetalhePublico | null>;
   abstract transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: OrdemServicoTransaction) => Promise<T>,

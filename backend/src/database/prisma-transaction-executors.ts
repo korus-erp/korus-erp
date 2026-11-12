@@ -38,7 +38,9 @@ function executePrismaOperation<T>(
   transaction: Prisma.TransactionClient,
 ): Promise<T> {
   if (!(operation instanceof PrismaTransactionOperation)) {
-    throw new TypeError('A operação transacional não pertence ao adaptador Prisma.');
+    throw new TypeError(
+      'A operação transacional não pertence ao adaptador Prisma.',
+    );
   }
   return operation.execute(transaction);
 }
@@ -66,18 +68,23 @@ export class PrismaTenantTransactionExecutor extends TenantTransactionExecutor {
     empresaId: TrustedEmpresaId,
     operation: TransactionOperation<T>,
     authorization: TenantTransactionAuthorization,
+    options?: {
+      readonly readOnly?: boolean;
+      readonly consistentSnapshot?: boolean;
+    },
   ): Promise<T> {
     if (!isValidUuid(empresaId)) {
       throw new InvalidTenantIdError();
     }
 
-    return this.database.executeTransaction(async (transaction) => {
-      if (authorization.access === 'READ_ONLY') {
-        await transaction.$executeRaw`SET TRANSACTION READ ONLY`;
-      }
-      const [validation] = await transaction.$queryRaw<
-        Array<{ authorized: boolean }>
-      >`
+    return this.database.executeTransaction(
+      async (transaction) => {
+        if (authorization.access === 'READ_ONLY' || options?.readOnly) {
+          await transaction.$executeRaw`SET TRANSACTION READ ONLY`;
+        }
+        const [validation] = await transaction.$queryRaw<
+          Array<{ authorized: boolean }>
+        >`
         SELECT public.korus_authorization_contexto_valido(
           ${authorization.usuarioId}::UUID,
           ${authorization.perfil}::public.usuario_perfil,
@@ -86,10 +93,10 @@ export class PrismaTenantTransactionExecutor extends TenantTransactionExecutor {
           ${authorization.access}
         ) AS authorized
       `;
-      if (!validation?.authorized) {
-        throw new InvalidAuthorizationContextError();
-      }
-      await transaction.$queryRaw`
+        if (!validation?.authorized) {
+          throw new InvalidAuthorizationContextError();
+        }
+        await transaction.$queryRaw`
         SELECT
           set_config('app.current_usuario_id', ${authorization.usuarioId}, true),
           set_config('app.current_perfil', ${authorization.perfil}, true),
@@ -97,8 +104,12 @@ export class PrismaTenantTransactionExecutor extends TenantTransactionExecutor {
           set_config('app.current_filial_id', ${authorization.filialId ?? ''}, true),
           set_config('app.current_access', ${authorization.access}, true)
       `;
-      return executePrismaOperation(operation, transaction);
-    });
+        return executePrismaOperation(operation, transaction);
+      },
+      options?.consistentSnapshot
+        ? { isolationLevel: 'RepeatableRead' }
+        : undefined,
+    );
   }
 }
 
