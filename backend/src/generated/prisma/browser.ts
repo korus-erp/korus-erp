@@ -136,3 +136,53 @@ export type MovimentoLocal = Prisma.MovimentoLocalModel;
  *
  */
 export type ReconciliacaoEstoque = Prisma.ReconciliacaoEstoqueModel;
+/**
+ * Model OrdemServico
+ *
+ */
+export type OrdemServico = Prisma.OrdemServicoModel;
+/**
+ * Model OrdemServicoIdentificador
+ *
+ */
+export type OrdemServicoIdentificador = Prisma.OrdemServicoIdentificadorModel;
+/**
+ * Model OrdemServicoChecklistItem
+ *
+ */
+export type OrdemServicoChecklistItem = Prisma.OrdemServicoChecklistItemModel;
+/**
+ * Model OrdemServicoCustodiaEvento
+ *
+ */
+export type OrdemServicoCustodiaEvento = Prisma.OrdemServicoCustodiaEventoModel;
+/**
+ * Model OrdemServicoProposta
+ *
+ */
+export type OrdemServicoProposta = Prisma.OrdemServicoPropostaModel;
+/**
+ * Model OrdemServicoPropostaItem
+ *
+ */
+export type OrdemServicoPropostaItem = Prisma.OrdemServicoPropostaItemModel;
+/**
+ * Model OrdemServicoReciboEvento
+ *
+ */
+export type OrdemServicoReciboEvento = Prisma.OrdemServicoReciboEventoModel;
+/**
+ * Model OrdemServicoDecisao
+ *
+ */
+export type OrdemServicoDecisao = Prisma.OrdemServicoDecisaoModel;
+/**
+ * Model OrdemServicoLinkDecisao
+ *
+ */
+export type OrdemServicoLinkDecisao = Prisma.OrdemServicoLinkDecisaoModel;
+/**
+ * Model ChaveOs
+ *
+ */
+export type ChaveOs = Prisma.ChaveOsModel;

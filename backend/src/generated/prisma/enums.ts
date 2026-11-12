@@ -72,3 +72,62 @@ export const MovimentoEstoqueSentido = {
 
 export type MovimentoEstoqueSentido =
   (typeof MovimentoEstoqueSentido)[keyof typeof MovimentoEstoqueSentido];
+
+export const OrdemServicoSituacao = {
+  RECEBIDA: 'RECEBIDA',
+  EM_DIAGNOSTICO: 'EM_DIAGNOSTICO',
+  AGUARDANDO_DECISAO: 'AGUARDANDO_DECISAO',
+  AUTORIZADA: 'AUTORIZADA',
+  EM_EXECUCAO: 'EM_EXECUCAO',
+  EM_TERCEIRO: 'EM_TERCEIRO',
+  PRONTA_PARA_RETIRADA: 'PRONTA_PARA_RETIRADA',
+  RECUSADA_AGUARDANDO_RETIRADA: 'RECUSADA_AGUARDANDO_RETIRADA',
+  ENCERRADA: 'ENCERRADA',
+} as const;
+
+export type OrdemServicoSituacao =
+  (typeof OrdemServicoSituacao)[keyof typeof OrdemServicoSituacao];
+
+export const OrdemServicoMotivoEncerramento = {
+  REPARO_REALIZADO: 'REPARO_REALIZADO',
+  ORCAMENTO_RECUSADO: 'ORCAMENTO_RECUSADO',
+} as const;
+
+export type OrdemServicoMotivoEncerramento =
+  (typeof OrdemServicoMotivoEncerramento)[keyof typeof OrdemServicoMotivoEncerramento];
+
+export const PropostaSituacao = {
+  RASCUNHO: 'RASCUNHO',
+  AGUARDANDO_DECISAO: 'AGUARDANDO_DECISAO',
+  AUTORIZADA: 'AUTORIZADA',
+  RECUSADA: 'RECUSADA',
+  SUBSTITUIDA: 'SUBSTITUIDA',
+} as const;
+
+export type PropostaSituacao =
+  (typeof PropostaSituacao)[keyof typeof PropostaSituacao];
+
+export const PropostaTipo = {
+  ORCAMENTO: 'ORCAMENTO',
+  PRECO_ACORDADO: 'PRECO_ACORDADO',
+} as const;
+
+export type PropostaTipo = (typeof PropostaTipo)[keyof typeof PropostaTipo];
+
+export const OsIdentificadorTipo = {
+  IMEI: 'IMEI',
+  SERIAL: 'SERIAL',
+} as const;
+
+export type OsIdentificadorTipo =
+  (typeof OsIdentificadorTipo)[keyof typeof OsIdentificadorTipo];
+
+export const OsCustodiaEventoTipo = {
+  RECEBIMENTO_FILIAL: 'RECEBIMENTO_FILIAL',
+  SAIDA_TERCEIRO: 'SAIDA_TERCEIRO',
+  RETORNO_FILIAL: 'RETORNO_FILIAL',
+  ENTREGA_CLIENTE: 'ENTREGA_CLIENTE',
+} as const;
+
+export type OsCustodiaEventoTipo =
+  (typeof OsCustodiaEventoTipo)[keyof typeof OsCustodiaEventoTipo];

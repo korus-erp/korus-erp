@@ -93,12 +93,12 @@ export type PrismaVersion = {
 };
 
 /**
- * Prisma Client JS version: 7.10.0
- * Query Engine version: 0edf323efd1d98336f3f0a68684b56f689b900d3
+ * Prisma Client JS version: 7.10.1
+ * Query Engine version: d1b3f377ca835d73fd50954a5e22128b9ebdd6b8
  */
 export const prismaVersion: PrismaVersion = {
-  client: '7.10.0',
-  engine: '0edf323efd1d98336f3f0a68684b56f689b900d3',
+  client: '7.10.1',
+  engine: 'd1b3f377ca835d73fd50954a5e22128b9ebdd6b8',
 };
 
 /**
@@ -451,6 +451,16 @@ export const ModelName = {
   SaldoLocal: 'SaldoLocal',
   MovimentoLocal: 'MovimentoLocal',
   ReconciliacaoEstoque: 'ReconciliacaoEstoque',
+  OrdemServico: 'OrdemServico',
+  OrdemServicoIdentificador: 'OrdemServicoIdentificador',
+  OrdemServicoChecklistItem: 'OrdemServicoChecklistItem',
+  OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
+  OrdemServicoProposta: 'OrdemServicoProposta',
+  OrdemServicoPropostaItem: 'OrdemServicoPropostaItem',
+  OrdemServicoReciboEvento: 'OrdemServicoReciboEvento',
+  OrdemServicoDecisao: 'OrdemServicoDecisao',
+  OrdemServicoLinkDecisao: 'OrdemServicoLinkDecisao',
+  ChaveOs: 'ChaveOs',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -496,7 +506,17 @@ export type TypeMap<
       | 'chaveEstoque'
       | 'saldoLocal'
       | 'movimentoLocal'
-      | 'reconciliacaoEstoque';
+      | 'reconciliacaoEstoque'
+      | 'ordemServico'
+      | 'ordemServicoIdentificador'
+      | 'ordemServicoChecklistItem'
+      | 'ordemServicoCustodiaEvento'
+      | 'ordemServicoProposta'
+      | 'ordemServicoPropostaItem'
+      | 'ordemServicoReciboEvento'
+      | 'ordemServicoDecisao'
+      | 'ordemServicoLinkDecisao'
+      | 'chaveOs';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -2324,6 +2344,766 @@ export type TypeMap<
         };
       };
     };
+    OrdemServico: {
+      payload: Prisma.$OrdemServicoPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServico>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    OrdemServicoIdentificador: {
+      payload: Prisma.$OrdemServicoIdentificadorPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoIdentificadorFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoIdentificadorFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoIdentificadorFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoIdentificadorFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoIdentificadorFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoIdentificadorFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoIdentificadorCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoIdentificadorCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoIdentificadorCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoIdentificadorDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoIdentificadorUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoIdentificadorDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoIdentificadorUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoIdentificadorUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoIdentificadorUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoIdentificadorPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoIdentificadorAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoIdentificador>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoIdentificadorGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoIdentificadorGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoIdentificadorCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoIdentificadorCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    OrdemServicoChecklistItem: {
+      payload: Prisma.$OrdemServicoChecklistItemPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoChecklistItemFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoChecklistItemFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoChecklistItemFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoChecklistItemFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoChecklistItemFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoChecklistItemFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoChecklistItemCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoChecklistItemCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoChecklistItemCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoChecklistItemDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoChecklistItemUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoChecklistItemDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoChecklistItemUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoChecklistItemUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoChecklistItemUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoChecklistItemPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoChecklistItemAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoChecklistItem>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoChecklistItemGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoChecklistItemGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoChecklistItemCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoChecklistItemCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    OrdemServicoCustodiaEvento: {
+      payload: Prisma.$OrdemServicoCustodiaEventoPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoCustodiaEventoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoCustodiaEventoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoCustodiaEventoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoCustodiaEventoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoCustodiaEventoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoCustodiaEventoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoCustodiaEventoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoCustodiaEventoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoCustodiaEventoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoCustodiaEventoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoCustodiaEventoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoCustodiaEventoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoCustodiaEventoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoCustodiaEventoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoCustodiaEventoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaEventoPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoCustodiaEventoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoCustodiaEvento>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoCustodiaEventoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoCustodiaEventoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoCustodiaEventoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoCustodiaEventoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    OrdemServicoProposta: {
+      payload: Prisma.$OrdemServicoPropostaPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoPropostaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoPropostaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoPropostaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoPropostaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoPropostaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoPropostaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoPropostaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoPropostaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoPropostaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoPropostaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoPropostaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoPropostaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoPropostaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoPropostaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoPropostaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoPropostaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoProposta>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoPropostaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoPropostaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoPropostaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoPropostaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    OrdemServicoPropostaItem: {
+      payload: Prisma.$OrdemServicoPropostaItemPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoPropostaItemFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoPropostaItemFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoPropostaItemFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoPropostaItemFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoPropostaItemFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoPropostaItemFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoPropostaItemCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoPropostaItemCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoPropostaItemCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoPropostaItemDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoPropostaItemUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoPropostaItemDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoPropostaItemUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoPropostaItemUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoPropostaItemUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoPropostaItemPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoPropostaItemAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoPropostaItem>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoPropostaItemGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoPropostaItemGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoPropostaItemCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoPropostaItemCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    OrdemServicoReciboEvento: {
+      payload: Prisma.$OrdemServicoReciboEventoPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoReciboEventoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoReciboEventoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoReciboEventoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoReciboEventoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoReciboEventoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoReciboEventoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoReciboEventoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoReciboEventoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoReciboEventoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoReciboEventoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoReciboEventoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoReciboEventoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoReciboEventoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoReciboEventoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoReciboEventoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoReciboEventoPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoReciboEventoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoReciboEvento>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoReciboEventoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoReciboEventoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoReciboEventoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoReciboEventoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    OrdemServicoDecisao: {
+      payload: Prisma.$OrdemServicoDecisaoPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoDecisaoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoDecisaoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoDecisaoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoDecisaoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoDecisaoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoDecisaoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoDecisaoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoDecisaoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoDecisaoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoDecisaoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoDecisaoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoDecisaoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoDecisaoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoDecisaoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoDecisaoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoDecisaoPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoDecisaoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoDecisao>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoDecisaoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoDecisaoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoDecisaoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoDecisaoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    OrdemServicoLinkDecisao: {
+      payload: Prisma.$OrdemServicoLinkDecisaoPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoLinkDecisaoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoLinkDecisaoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoLinkDecisaoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoLinkDecisaoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoLinkDecisaoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoLinkDecisaoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoLinkDecisaoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoLinkDecisaoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoLinkDecisaoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoLinkDecisaoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoLinkDecisaoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoLinkDecisaoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoLinkDecisaoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoLinkDecisaoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoLinkDecisaoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoLinkDecisaoPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoLinkDecisaoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoLinkDecisao>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoLinkDecisaoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoLinkDecisaoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoLinkDecisaoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoLinkDecisaoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    ChaveOs: {
+      payload: Prisma.$ChaveOsPayload<ExtArgs>;
+      fields: Prisma.ChaveOsFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ChaveOsFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ChaveOsFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload>;
+        };
+        findFirst: {
+          args: Prisma.ChaveOsFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ChaveOsFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload>;
+        };
+        findMany: {
+          args: Prisma.ChaveOsFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload>[];
+        };
+        create: {
+          args: Prisma.ChaveOsCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload>;
+        };
+        createMany: {
+          args: Prisma.ChaveOsCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ChaveOsCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload>[];
+        };
+        delete: {
+          args: Prisma.ChaveOsDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload>;
+        };
+        update: {
+          args: Prisma.ChaveOsUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ChaveOsDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ChaveOsUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ChaveOsUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload>[];
+        };
+        upsert: {
+          args: Prisma.ChaveOsUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ChaveOsPayload>;
+        };
+        aggregate: {
+          args: Prisma.ChaveOsAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateChaveOs>;
+        };
+        groupBy: {
+          args: Prisma.ChaveOsGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ChaveOsGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ChaveOsCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ChaveOsCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -2711,6 +3491,171 @@ export const ReconciliacaoEstoqueScalarFieldEnum = {
 export type ReconciliacaoEstoqueScalarFieldEnum =
   (typeof ReconciliacaoEstoqueScalarFieldEnum)[keyof typeof ReconciliacaoEstoqueScalarFieldEnum];
 
+export const OrdemServicoScalarFieldEnum = {
+  checklistEstruturaVersao: 'checklistEstruturaVersao',
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  situacao: 'situacao',
+  motivoEncerramento: 'motivoEncerramento',
+  cpf: 'cpf',
+  nome: 'nome',
+  telefone: 'telefone',
+  marca: 'marca',
+  modelo: 'modelo',
+  cor: 'cor',
+  defeitoRelatado: 'defeitoRelatado',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  abertaPor: 'abertaPor',
+  criadaEm: 'criadaEm',
+  atualizadaEm: 'atualizadaEm',
+} as const;
+
+export type OrdemServicoScalarFieldEnum =
+  (typeof OrdemServicoScalarFieldEnum)[keyof typeof OrdemServicoScalarFieldEnum];
+
+export const OrdemServicoIdentificadorScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  tipo: 'tipo',
+  valor: 'valor',
+} as const;
+
+export type OrdemServicoIdentificadorScalarFieldEnum =
+  (typeof OrdemServicoIdentificadorScalarFieldEnum)[keyof typeof OrdemServicoIdentificadorScalarFieldEnum];
+
+export const OrdemServicoChecklistItemScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  sequencia: 'sequencia',
+  item: 'item',
+  condicao: 'condicao',
+  observacao: 'observacao',
+} as const;
+
+export type OrdemServicoChecklistItemScalarFieldEnum =
+  (typeof OrdemServicoChecklistItemScalarFieldEnum)[keyof typeof OrdemServicoChecklistItemScalarFieldEnum];
+
+export const OrdemServicoCustodiaEventoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  tipo: 'tipo',
+  responsavelUsuarioId: 'responsavelUsuarioId',
+  observacao: 'observacao',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type OrdemServicoCustodiaEventoScalarFieldEnum =
+  (typeof OrdemServicoCustodiaEventoScalarFieldEnum)[keyof typeof OrdemServicoCustodiaEventoScalarFieldEnum];
+
+export const OrdemServicoPropostaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  numeroVersao: 'numeroVersao',
+  situacao: 'situacao',
+  tipo: 'tipo',
+  diagnostico: 'diagnostico',
+  taxaDiagnostico: 'taxaDiagnostico',
+  taxaDiagnosticoAutorizadaPreviamente: 'taxaDiagnosticoAutorizadaPreviamente',
+  valorTotal: 'valorTotal',
+  condicoes: 'condicoes',
+  condicoesGarantia: 'condicoesGarantia',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  publicadaPor: 'publicadaPor',
+  criadaEm: 'criadaEm',
+} as const;
+
+export type OrdemServicoPropostaScalarFieldEnum =
+  (typeof OrdemServicoPropostaScalarFieldEnum)[keyof typeof OrdemServicoPropostaScalarFieldEnum];
+
+export const OrdemServicoPropostaItemScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  propostaId: 'propostaId',
+  sequencia: 'sequencia',
+  descricao: 'descricao',
+  quantidade: 'quantidade',
+  valorUnitario: 'valorUnitario',
+} as const;
+
+export type OrdemServicoPropostaItemScalarFieldEnum =
+  (typeof OrdemServicoPropostaItemScalarFieldEnum)[keyof typeof OrdemServicoPropostaItemScalarFieldEnum];
+
+export const OrdemServicoReciboEventoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  versao: 'versao',
+  conteudo: 'conteudo',
+  geradoPor: 'geradoPor',
+  geradoEm: 'geradoEm',
+} as const;
+
+export type OrdemServicoReciboEventoScalarFieldEnum =
+  (typeof OrdemServicoReciboEventoScalarFieldEnum)[keyof typeof OrdemServicoReciboEventoScalarFieldEnum];
+
+export const OrdemServicoDecisaoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  propostaId: 'propostaId',
+  numeroVersao: 'numeroVersao',
+  tipo: 'tipo',
+  origem: 'origem',
+  clienteIdentificacao: 'clienteIdentificacao',
+  referenciaManifestacao: 'referenciaManifestacao',
+  usuarioId: 'usuarioId',
+  linkId: 'linkId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  decididaEm: 'decididaEm',
+} as const;
+
+export type OrdemServicoDecisaoScalarFieldEnum =
+  (typeof OrdemServicoDecisaoScalarFieldEnum)[keyof typeof OrdemServicoDecisaoScalarFieldEnum];
+
+export const OrdemServicoLinkDecisaoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  propostaId: 'propostaId',
+  numeroVersao: 'numeroVersao',
+  tokenHash: 'tokenHash',
+  chaveIdempotencia: 'chaveIdempotencia',
+  emitidoPor: 'emitidoPor',
+  emitidoEm: 'emitidoEm',
+  expiraEm: 'expiraEm',
+  revogadoEm: 'revogadoEm',
+  consumidoEm: 'consumidoEm',
+  chaveRevogacao: 'chaveRevogacao',
+  revogadaPorVersao: 'revogadaPorVersao',
+} as const;
+
+export type OrdemServicoLinkDecisaoScalarFieldEnum =
+  (typeof OrdemServicoLinkDecisaoScalarFieldEnum)[keyof typeof OrdemServicoLinkDecisaoScalarFieldEnum];
+
+export const ChaveOsScalarFieldEnum = {
+  empresaId: 'empresaId',
+  chave: 'chave',
+} as const;
+
+export type ChaveOsScalarFieldEnum =
+  (typeof ChaveOsScalarFieldEnum)[keyof typeof ChaveOsScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -2953,6 +3898,84 @@ export type ListEnumMovimentoEstoqueSentidoFieldRefInput<$PrismaModel> =
   FieldRefInputType<$PrismaModel, 'MovimentoEstoqueSentido[]'>;
 
 /**
+ * Reference to a field of type 'OrdemServicoSituacao'
+ */
+export type EnumOrdemServicoSituacaoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'OrdemServicoSituacao'>;
+
+/**
+ * Reference to a field of type 'OrdemServicoSituacao[]'
+ */
+export type ListEnumOrdemServicoSituacaoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'OrdemServicoSituacao[]'>;
+
+/**
+ * Reference to a field of type 'OrdemServicoMotivoEncerramento'
+ */
+export type EnumOrdemServicoMotivoEncerramentoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'OrdemServicoMotivoEncerramento'>;
+
+/**
+ * Reference to a field of type 'OrdemServicoMotivoEncerramento[]'
+ */
+export type ListEnumOrdemServicoMotivoEncerramentoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'OrdemServicoMotivoEncerramento[]'>;
+
+/**
+ * Reference to a field of type 'OsIdentificadorTipo'
+ */
+export type EnumOsIdentificadorTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'OsIdentificadorTipo'>;
+
+/**
+ * Reference to a field of type 'OsIdentificadorTipo[]'
+ */
+export type ListEnumOsIdentificadorTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'OsIdentificadorTipo[]'>;
+
+/**
+ * Reference to a field of type 'OsCustodiaEventoTipo'
+ */
+export type EnumOsCustodiaEventoTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'OsCustodiaEventoTipo'>;
+
+/**
+ * Reference to a field of type 'OsCustodiaEventoTipo[]'
+ */
+export type ListEnumOsCustodiaEventoTipoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'OsCustodiaEventoTipo[]'>;
+
+/**
+ * Reference to a field of type 'PropostaSituacao'
+ */
+export type EnumPropostaSituacaoFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'PropostaSituacao'
+>;
+
+/**
+ * Reference to a field of type 'PropostaSituacao[]'
+ */
+export type ListEnumPropostaSituacaoFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'PropostaSituacao[]'>;
+
+/**
+ * Reference to a field of type 'PropostaTipo'
+ */
+export type EnumPropostaTipoFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'PropostaTipo'
+>;
+
+/**
+ * Reference to a field of type 'PropostaTipo[]'
+ */
+export type ListEnumPropostaTipoFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'PropostaTipo[]'
+>;
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<
@@ -3149,6 +4172,16 @@ export type GlobalOmitConfig = {
   saldoLocal?: Prisma.SaldoLocalOmit;
   movimentoLocal?: Prisma.MovimentoLocalOmit;
   reconciliacaoEstoque?: Prisma.ReconciliacaoEstoqueOmit;
+  ordemServico?: Prisma.OrdemServicoOmit;
+  ordemServicoIdentificador?: Prisma.OrdemServicoIdentificadorOmit;
+  ordemServicoChecklistItem?: Prisma.OrdemServicoChecklistItemOmit;
+  ordemServicoCustodiaEvento?: Prisma.OrdemServicoCustodiaEventoOmit;
+  ordemServicoProposta?: Prisma.OrdemServicoPropostaOmit;
+  ordemServicoPropostaItem?: Prisma.OrdemServicoPropostaItemOmit;
+  ordemServicoReciboEvento?: Prisma.OrdemServicoReciboEventoOmit;
+  ordemServicoDecisao?: Prisma.OrdemServicoDecisaoOmit;
+  ordemServicoLinkDecisao?: Prisma.OrdemServicoLinkDecisaoOmit;
+  chaveOs?: Prisma.ChaveOsOmit;
 };
 
 /* Types for Logging */
