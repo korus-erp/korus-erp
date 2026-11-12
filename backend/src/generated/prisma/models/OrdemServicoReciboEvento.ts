@@ -211,7 +211,7 @@ export type OrdemServicoReciboEventoGroupByOutputType = {
   osId: string;
   versao: number;
   conteudo: runtime.JsonValue;
-  geradoPor: string;
+  geradoPor: string | null;
   geradoEm: Date;
   _count: OrdemServicoReciboEventoCountAggregateOutputType | null;
   _avg: OrdemServicoReciboEventoAvgAggregateOutputType | null;
@@ -259,16 +259,17 @@ export type OrdemServicoReciboEventoWhereInput = {
   osId?: Prisma.UuidFilter<'OrdemServicoReciboEvento'> | string;
   versao?: Prisma.IntFilter<'OrdemServicoReciboEvento'> | number;
   conteudo?: Prisma.JsonFilter<'OrdemServicoReciboEvento'>;
-  geradoPor?: Prisma.UuidFilter<'OrdemServicoReciboEvento'> | string;
+  geradoPor?:
+    Prisma.UuidNullableFilter<'OrdemServicoReciboEvento'> | string | null;
   geradoEm?: Prisma.DateTimeFilter<'OrdemServicoReciboEvento'> | Date | string;
   os?: Prisma.XOR<
     Prisma.OrdemServicoScalarRelationFilter,
     Prisma.OrdemServicoWhereInput
   >;
   geradoPorUsuario?: Prisma.XOR<
-    Prisma.UsuarioScalarRelationFilter,
+    Prisma.UsuarioNullableScalarRelationFilter,
     Prisma.UsuarioWhereInput
-  >;
+  > | null;
 };
 
 export type OrdemServicoReciboEventoOrderByWithRelationInput = {
@@ -278,7 +279,7 @@ export type OrdemServicoReciboEventoOrderByWithRelationInput = {
   osId?: Prisma.SortOrder;
   versao?: Prisma.SortOrder;
   conteudo?: Prisma.SortOrder;
-  geradoPor?: Prisma.SortOrder;
+  geradoPor?: Prisma.SortOrderInput | Prisma.SortOrder;
   geradoEm?: Prisma.SortOrder;
   os?: Prisma.OrdemServicoOrderByWithRelationInput;
   geradoPorUsuario?: Prisma.UsuarioOrderByWithRelationInput;
@@ -300,7 +301,8 @@ export type OrdemServicoReciboEventoWhereUniqueInput = Prisma.AtLeast<
     osId?: Prisma.UuidFilter<'OrdemServicoReciboEvento'> | string;
     versao?: Prisma.IntFilter<'OrdemServicoReciboEvento'> | number;
     conteudo?: Prisma.JsonFilter<'OrdemServicoReciboEvento'>;
-    geradoPor?: Prisma.UuidFilter<'OrdemServicoReciboEvento'> | string;
+    geradoPor?:
+      Prisma.UuidNullableFilter<'OrdemServicoReciboEvento'> | string | null;
     geradoEm?:
       Prisma.DateTimeFilter<'OrdemServicoReciboEvento'> | Date | string;
     os?: Prisma.XOR<
@@ -308,9 +310,9 @@ export type OrdemServicoReciboEventoWhereUniqueInput = Prisma.AtLeast<
       Prisma.OrdemServicoWhereInput
     >;
     geradoPorUsuario?: Prisma.XOR<
-      Prisma.UsuarioScalarRelationFilter,
+      Prisma.UsuarioNullableScalarRelationFilter,
       Prisma.UsuarioWhereInput
-    >;
+    > | null;
   },
   'id' | 'osId_versao'
 >;
@@ -322,7 +324,7 @@ export type OrdemServicoReciboEventoOrderByWithAggregationInput = {
   osId?: Prisma.SortOrder;
   versao?: Prisma.SortOrder;
   conteudo?: Prisma.SortOrder;
-  geradoPor?: Prisma.SortOrder;
+  geradoPor?: Prisma.SortOrderInput | Prisma.SortOrder;
   geradoEm?: Prisma.SortOrder;
   _count?: Prisma.OrdemServicoReciboEventoCountOrderByAggregateInput;
   _avg?: Prisma.OrdemServicoReciboEventoAvgOrderByAggregateInput;
@@ -348,7 +350,9 @@ export type OrdemServicoReciboEventoScalarWhereWithAggregatesInput = {
   versao?: Prisma.IntWithAggregatesFilter<'OrdemServicoReciboEvento'> | number;
   conteudo?: Prisma.JsonWithAggregatesFilter<'OrdemServicoReciboEvento'>;
   geradoPor?:
-    Prisma.UuidWithAggregatesFilter<'OrdemServicoReciboEvento'> | string;
+    | Prisma.UuidNullableWithAggregatesFilter<'OrdemServicoReciboEvento'>
+    | string
+    | null;
   geradoEm?:
     | Prisma.DateTimeWithAggregatesFilter<'OrdemServicoReciboEvento'>
     | Date
@@ -361,7 +365,7 @@ export type OrdemServicoReciboEventoCreateInput = {
   conteudo: Prisma.JsonNullValueInput | runtime.InputJsonValue;
   geradoEm?: Date | string;
   os: Prisma.OrdemServicoCreateNestedOneWithoutRecibosInput;
-  geradoPorUsuario: Prisma.UsuarioCreateNestedOneWithoutRecibosGeradosInput;
+  geradoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutRecibosGeradosInput;
 };
 
 export type OrdemServicoReciboEventoUncheckedCreateInput = {
@@ -371,7 +375,7 @@ export type OrdemServicoReciboEventoUncheckedCreateInput = {
   osId: string;
   versao: number;
   conteudo: Prisma.JsonNullValueInput | runtime.InputJsonValue;
-  geradoPor: string;
+  geradoPor?: string | null;
   geradoEm?: Date | string;
 };
 
@@ -381,7 +385,7 @@ export type OrdemServicoReciboEventoUpdateInput = {
   conteudo?: Prisma.JsonNullValueInput | runtime.InputJsonValue;
   geradoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   os?: Prisma.OrdemServicoUpdateOneRequiredWithoutRecibosNestedInput;
-  geradoPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutRecibosGeradosNestedInput;
+  geradoPorUsuario?: Prisma.UsuarioUpdateOneWithoutRecibosGeradosNestedInput;
 };
 
 export type OrdemServicoReciboEventoUncheckedUpdateInput = {
@@ -391,7 +395,7 @@ export type OrdemServicoReciboEventoUncheckedUpdateInput = {
   osId?: Prisma.StringFieldUpdateOperationsInput | string;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
   conteudo?: Prisma.JsonNullValueInput | runtime.InputJsonValue;
-  geradoPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  geradoPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   geradoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -402,7 +406,7 @@ export type OrdemServicoReciboEventoCreateManyInput = {
   osId: string;
   versao: number;
   conteudo: Prisma.JsonNullValueInput | runtime.InputJsonValue;
-  geradoPor: string;
+  geradoPor?: string | null;
   geradoEm?: Date | string;
 };
 
@@ -420,7 +424,7 @@ export type OrdemServicoReciboEventoUncheckedUpdateManyInput = {
   osId?: Prisma.StringFieldUpdateOperationsInput | string;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
   conteudo?: Prisma.JsonNullValueInput | runtime.InputJsonValue;
-  geradoPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  geradoPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   geradoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -782,7 +786,8 @@ export type OrdemServicoReciboEventoScalarWhereInput = {
   osId?: Prisma.UuidFilter<'OrdemServicoReciboEvento'> | string;
   versao?: Prisma.IntFilter<'OrdemServicoReciboEvento'> | number;
   conteudo?: Prisma.JsonFilter<'OrdemServicoReciboEvento'>;
-  geradoPor?: Prisma.UuidFilter<'OrdemServicoReciboEvento'> | string;
+  geradoPor?:
+    Prisma.UuidNullableFilter<'OrdemServicoReciboEvento'> | string | null;
   geradoEm?: Prisma.DateTimeFilter<'OrdemServicoReciboEvento'> | Date | string;
 };
 
@@ -791,14 +796,14 @@ export type OrdemServicoReciboEventoCreateWithoutOsInput = {
   versao: number;
   conteudo: Prisma.JsonNullValueInput | runtime.InputJsonValue;
   geradoEm?: Date | string;
-  geradoPorUsuario: Prisma.UsuarioCreateNestedOneWithoutRecibosGeradosInput;
+  geradoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutRecibosGeradosInput;
 };
 
 export type OrdemServicoReciboEventoUncheckedCreateWithoutOsInput = {
   id?: string;
   versao: number;
   conteudo: Prisma.JsonNullValueInput | runtime.InputJsonValue;
-  geradoPor: string;
+  geradoPor?: string | null;
   geradoEm?: Date | string;
 };
 
@@ -889,7 +894,7 @@ export type OrdemServicoReciboEventoCreateManyOsInput = {
   id?: string;
   versao: number;
   conteudo: Prisma.JsonNullValueInput | runtime.InputJsonValue;
-  geradoPor: string;
+  geradoPor?: string | null;
   geradoEm?: Date | string;
 };
 
@@ -898,14 +903,14 @@ export type OrdemServicoReciboEventoUpdateWithoutOsInput = {
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
   conteudo?: Prisma.JsonNullValueInput | runtime.InputJsonValue;
   geradoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  geradoPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutRecibosGeradosNestedInput;
+  geradoPorUsuario?: Prisma.UsuarioUpdateOneWithoutRecibosGeradosNestedInput;
 };
 
 export type OrdemServicoReciboEventoUncheckedUpdateWithoutOsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
   conteudo?: Prisma.JsonNullValueInput | runtime.InputJsonValue;
-  geradoPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  geradoPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   geradoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -913,7 +918,7 @@ export type OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
   conteudo?: Prisma.JsonNullValueInput | runtime.InputJsonValue;
-  geradoPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  geradoPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   geradoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -931,7 +936,8 @@ export type OrdemServicoReciboEventoSelect<
     geradoPor?: boolean;
     geradoEm?: boolean;
     os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
-    geradoPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    geradoPorUsuario?:
+      boolean | Prisma.OrdemServicoReciboEvento$geradoPorUsuarioArgs<ExtArgs>;
   },
   ExtArgs['result']['ordemServicoReciboEvento']
 >;
@@ -950,7 +956,8 @@ export type OrdemServicoReciboEventoSelectCreateManyAndReturn<
     geradoPor?: boolean;
     geradoEm?: boolean;
     os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
-    geradoPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    geradoPorUsuario?:
+      boolean | Prisma.OrdemServicoReciboEvento$geradoPorUsuarioArgs<ExtArgs>;
   },
   ExtArgs['result']['ordemServicoReciboEvento']
 >;
@@ -969,7 +976,8 @@ export type OrdemServicoReciboEventoSelectUpdateManyAndReturn<
     geradoPor?: boolean;
     geradoEm?: boolean;
     os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
-    geradoPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    geradoPorUsuario?:
+      boolean | Prisma.OrdemServicoReciboEvento$geradoPorUsuarioArgs<ExtArgs>;
   },
   ExtArgs['result']['ordemServicoReciboEvento']
 >;
@@ -1004,21 +1012,24 @@ export type OrdemServicoReciboEventoInclude<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
-  geradoPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  geradoPorUsuario?:
+    boolean | Prisma.OrdemServicoReciboEvento$geradoPorUsuarioArgs<ExtArgs>;
 };
 export type OrdemServicoReciboEventoIncludeCreateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
   os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
-  geradoPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  geradoPorUsuario?:
+    boolean | Prisma.OrdemServicoReciboEvento$geradoPorUsuarioArgs<ExtArgs>;
 };
 export type OrdemServicoReciboEventoIncludeUpdateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
   os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
-  geradoPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  geradoPorUsuario?:
+    boolean | Prisma.OrdemServicoReciboEvento$geradoPorUsuarioArgs<ExtArgs>;
 };
 
 export type $OrdemServicoReciboEventoPayload<
@@ -1028,7 +1039,7 @@ export type $OrdemServicoReciboEventoPayload<
   name: 'OrdemServicoReciboEvento';
   objects: {
     os: Prisma.$OrdemServicoPayload<ExtArgs>;
-    geradoPorUsuario: Prisma.$UsuarioPayload<ExtArgs>;
+    geradoPorUsuario: Prisma.$UsuarioPayload<ExtArgs> | null;
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -1038,7 +1049,7 @@ export type $OrdemServicoReciboEventoPayload<
       osId: string;
       versao: number;
       conteudo: runtime.JsonValue;
-      geradoPor: string;
+      geradoPor: string | null;
       geradoEm: Date;
     },
     ExtArgs['result']['ordemServicoReciboEvento']
@@ -1648,17 +1659,22 @@ export interface Prisma__OrdemServicoReciboEventoClient<
     ExtArgs,
     GlobalOmitOptions
   >;
-  geradoPorUsuario<T extends Prisma.UsuarioDefaultArgs<ExtArgs> = {}>(
-    args?: Prisma.Subset<T, Prisma.UsuarioDefaultArgs<ExtArgs>>,
+  geradoPorUsuario<
+    T extends Prisma.OrdemServicoReciboEvento$geradoPorUsuarioArgs<ExtArgs> =
+      {},
+  >(
+    args?: Prisma.Subset<
+      T,
+      Prisma.OrdemServicoReciboEvento$geradoPorUsuarioArgs<ExtArgs>
+    >,
   ): Prisma.Prisma__UsuarioClient<
-    | runtime.Types.Result.GetResult<
-        Prisma.$UsuarioPayload<ExtArgs>,
-        T,
-        'findUniqueOrThrow',
-        GlobalOmitOptions
-      >
-    | Null,
-    Null,
+    runtime.Types.Result.GetResult<
+      Prisma.$UsuarioPayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
     ExtArgs,
     GlobalOmitOptions
   >;
@@ -2179,6 +2195,28 @@ export type OrdemServicoReciboEventoDeleteManyArgs<
    * Limit how many OrdemServicoReciboEventos to delete.
    */
   limit?: number;
+};
+
+/**
+ * OrdemServicoReciboEvento.geradoPorUsuario
+ */
+export type OrdemServicoReciboEvento$geradoPorUsuarioArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Usuario
+   */
+  select?: Prisma.UsuarioSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Usuario
+   */
+  omit?: Prisma.UsuarioOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UsuarioInclude<ExtArgs> | null;
+  where?: Prisma.UsuarioWhereInput;
 };
 
 /**

@@ -38,5 +38,7 @@ export type * from './models/OrdemServicoCustodiaEvento.js';
 export type * from './models/OrdemServicoProposta.js';
 export type * from './models/OrdemServicoPropostaItem.js';
 export type * from './models/OrdemServicoReciboEvento.js';
+export type * from './models/OrdemServicoDecisao.js';
+export type * from './models/OrdemServicoLinkDecisao.js';
 export type * from './models/ChaveOs.js';
 export type * from './commonInputTypes.js';

@@ -394,6 +394,7 @@ export type OrdemServicoPropostaWhereUniqueInput = Prisma.AtLeast<
     empresaId_chaveIdempotencia?: Prisma.OrdemServicoPropostaEmpresaIdChaveIdempotenciaCompoundUniqueInput;
     osId_numeroVersao?: Prisma.OrdemServicoPropostaOsIdNumeroVersaoCompoundUniqueInput;
     id_empresaId_filialId_osId?: Prisma.OrdemServicoPropostaIdEmpresaIdFilialIdOsIdCompoundUniqueInput;
+    id_empresaId_filialId_osId_numeroVersao?: Prisma.OrdemServicoPropostaIdEmpresaIdFilialIdOsIdNumeroVersaoCompoundUniqueInput;
     AND?:
       | Prisma.OrdemServicoPropostaWhereInput
       | Prisma.OrdemServicoPropostaWhereInput[];
@@ -449,6 +450,7 @@ export type OrdemServicoPropostaWhereUniqueInput = Prisma.AtLeast<
   | 'empresaId_chaveIdempotencia'
   | 'osId_numeroVersao'
   | 'id_empresaId_filialId_osId'
+  | 'id_empresaId_filialId_osId_numeroVersao'
 >;
 
 export type OrdemServicoPropostaOrderByWithAggregationInput = {
@@ -764,6 +766,15 @@ export type OrdemServicoPropostaIdEmpresaIdFilialIdOsIdCompoundUniqueInput = {
   filialId: string;
   osId: string;
 };
+
+export type OrdemServicoPropostaIdEmpresaIdFilialIdOsIdNumeroVersaoCompoundUniqueInput =
+  {
+    id: string;
+    empresaId: string;
+    filialId: string;
+    osId: string;
+    numeroVersao: number;
+  };
 
 export type OrdemServicoPropostaCountOrderByAggregateInput = {
   id?: Prisma.SortOrder;
