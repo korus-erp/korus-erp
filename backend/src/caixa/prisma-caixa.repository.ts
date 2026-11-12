@@ -1,0 +1,431 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client.js';
+import type { AuditValue } from '../audit/audit.repository.js';
+import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
+import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
+import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
+import { ApplicationError } from '../common/errors/application-error.js';
+import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
+import {
+  MEIOS_PAGAMENTO,
+  type ContagemCaixa,
+  type MeioPagamento,
+} from './caixa.js';
+import {
+  CaixaRepository,
+  type CaixaFechamentoPersistido,
+  type CaixaMovimentoPersistido,
+  type CaixaPersistido,
+  type CaixaTransaction,
+  type ComandoCaixaPersistido,
+  type DadosChaveCaixa,
+  type DadosCriacaoCaixa,
+  type DadosFechamentoCaixa,
+  type DadosMovimentoCaixa,
+  type TotaisEsperadosCaixa,
+} from './caixa.repository.js';
+
+const CAIXA_INCLUDE = {
+  movimentos: { orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }] },
+  fechamento: { include: { contagens: true } },
+} satisfies Prisma.CaixaInclude;
+
+const FECHAMENTO_INCLUDE = {
+  contagens: true,
+} satisfies Prisma.CaixaFechamentoInclude;
+
+type MovimentoRow = Prisma.CaixaMovimentoGetPayload<object>;
+type FechamentoRow = Prisma.CaixaFechamentoGetPayload<{
+  include: typeof FECHAMENTO_INCLUDE;
+}>;
+type CaixaBasicoRow = {
+  id: string;
+  empresaId: string;
+  filialId: string;
+  abertaPor: string;
+  abertaEm: Date;
+  fechadoEm: Date | null;
+  fundoInicial: Prisma.Decimal;
+  movimentos?: MovimentoRow[];
+  fechamento?: FechamentoRow | null;
+};
+
+function mapearMovimento(movimento: MovimentoRow): CaixaMovimentoPersistido {
+  return {
+    id: movimento.id,
+    empresaId: movimento.empresaId,
+    filialId: movimento.filialId,
+    caixaId: movimento.caixaId,
+    osId: movimento.osId,
+    tipo: movimento.tipo,
+    meio: movimento.meio,
+    valor: movimento.valor.toFixed(2),
+    motivo: movimento.motivo,
+    atorUsuarioId: movimento.atorUsuarioId,
+    ocorridoEm: movimento.ocorridoEm,
+  };
+}
+
+function mapearContagens(rows: FechamentoRow['contagens']): ContagemCaixa {
+  const result = {} as ContagemCaixa;
+  for (const row of rows) {
+    result[row.meio] = {
+      esperado: row.esperado.toFixed(2),
+      contado: row.contado.toFixed(2),
+      diferenca: row.diferenca.toFixed(2),
+    };
+  }
+  if (MEIOS_PAGAMENTO.some((meio) => result[meio] === undefined))
+    throw new ApplicationError(
+      'INTERNAL',
+      'Fechamento persistido sem todas as contagens.',
+    );
+  return result;
+}
+
+function mapearFechamento(
+  fechamento: FechamentoRow,
+): CaixaFechamentoPersistido {
+  return {
+    id: fechamento.id,
+    empresaId: fechamento.empresaId,
+    filialId: fechamento.filialId,
+    caixaId: fechamento.caixaId,
+    fechadoPor: fechamento.fechadoPor,
+    fechadoEm: fechamento.fechadoEm,
+    contagens: mapearContagens(fechamento.contagens),
+  };
+}
+
+function mapearCaixa(caixa: CaixaBasicoRow): CaixaPersistido {
+  return {
+    id: caixa.id,
+    empresaId: caixa.empresaId,
+    filialId: caixa.filialId,
+    abertaPor: caixa.abertaPor,
+    abertaEm: caixa.abertaEm,
+    fechadoEm: caixa.fechadoEm,
+    fundoInicial: caixa.fundoInicial.toFixed(2),
+    movimentos: (caixa.movimentos ?? []).map(mapearMovimento),
+    fechamento:
+      caixa.fechamento === undefined || caixa.fechamento === null
+        ? null
+        : mapearFechamento(caixa.fechamento),
+  };
+}
+
+function mapearComando(
+  command: Prisma.ChaveCaixaGetPayload<object>,
+): ComandoCaixaPersistido {
+  const resultado = command.resultado;
+  if (
+    resultado === null ||
+    resultado === undefined ||
+    Array.isArray(resultado) ||
+    typeof resultado !== 'object'
+  )
+    throw new ApplicationError(
+      'INTERNAL',
+      'Resultado idempotente persistido inválido.',
+    );
+  return {
+    tipo: command.tipo,
+    hashConteudo: command.hashConteudo,
+    atorUsuarioId: command.atorUsuarioId,
+    filialId: command.filialId,
+    caixaId: command.caixaId,
+    resultado: mapearResultado(resultado),
+  };
+}
+
+function mapearValorAuditoria(value: Prisma.JsonValue | undefined): AuditValue {
+  if (value === undefined)
+    throw new ApplicationError(
+      'INTERNAL',
+      'Resultado idempotente persistido inválido.',
+    );
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  )
+    return value;
+  if (Array.isArray(value)) return value.map(mapearValorAuditoria);
+  return Object.fromEntries(
+    Object.entries(value).map(([field, item]) => [
+      field,
+      mapearValorAuditoria(item),
+    ]),
+  );
+}
+
+function mapearResultado(value: Prisma.JsonValue): {
+  [field: string]: AuditValue;
+} {
+  if (!value || Array.isArray(value) || typeof value !== 'object')
+    throw new ApplicationError(
+      'INTERNAL',
+      'Resultado idempotente persistido inválido.',
+    );
+  return Object.fromEntries(
+    Object.entries(value).map(([field, item]) => [
+      field,
+      mapearValorAuditoria(item),
+    ]),
+  );
+}
+
+export class PrismaCaixaTransaction implements CaixaTransaction {
+  readonly auditoria;
+
+  constructor(
+    private readonly tx: Prisma.TransactionClient,
+    private readonly empresaId: string,
+    private readonly filialId: string,
+    private readonly usuarioId: string,
+    audit: PrismaAuditRepositoryFactory,
+  ) {
+    this.auditoria = audit.forTransaction(tx);
+  }
+
+  async bloquearChaveIdempotencia(chave: string): Promise<void> {
+    await this.tx.$queryRaw`
+      SELECT 1 AS locked
+      FROM (
+        SELECT pg_advisory_xact_lock(
+          hashtext(${this.empresaId}),
+          hashtext(${chave})
+        )
+      ) AS lock
+    `;
+  }
+
+  async buscarComando(chave: string) {
+    const command = await this.tx.chaveCaixa.findUnique({
+      where: {
+        empresaId_chaveIdempotencia: {
+          empresaId: this.empresaId,
+          chaveIdempotencia: chave,
+        },
+      },
+    });
+    return command ? mapearComando(command) : null;
+  }
+
+  async criarChave(dados: DadosChaveCaixa): Promise<void> {
+    await this.tx.chaveCaixa.create({
+      data: {
+        empresaId: this.empresaId,
+        chaveIdempotencia: dados.chaveIdempotencia,
+        filialId: dados.filialId,
+        caixaId: dados.caixaId,
+        tipo: dados.tipo,
+        hashConteudo: dados.hashConteudo,
+        atorUsuarioId: this.usuarioId,
+      },
+    });
+  }
+
+  async gravarResultado(
+    chave: string,
+    resultado: ComandoCaixaPersistido['resultado'],
+  ): Promise<void> {
+    await this.tx.chaveCaixa.update({
+      where: {
+        empresaId_chaveIdempotencia: {
+          empresaId: this.empresaId,
+          chaveIdempotencia: chave,
+        },
+      },
+      data: { resultado },
+    });
+  }
+
+  async criarCaixa(dados: DadosCriacaoCaixa) {
+    const caixa = await this.tx.caixa.create({
+      data: {
+        id: dados.id,
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        abertaPor: this.usuarioId,
+        fundoInicial: new Prisma.Decimal(dados.fundoInicial),
+      },
+    });
+    return mapearCaixa(caixa);
+  }
+
+  async criarMovimento(dados: DadosMovimentoCaixa) {
+    const movimento = await this.tx.caixaMovimento.create({
+      data: {
+        id: dados.id,
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        caixaId: dados.caixaId,
+        tipo: dados.tipo,
+        meio: 'DINHEIRO',
+        valor: new Prisma.Decimal(dados.valor),
+        motivo: dados.motivo,
+        chaveIdempotencia: dados.chaveIdempotencia,
+        atorUsuarioId: this.usuarioId,
+      },
+    });
+    return mapearMovimento(movimento);
+  }
+
+  async saldoDinheiro(caixaId: string): Promise<string> {
+    const [row] = await this.tx.$queryRaw<Array<{ saldo: string }>>`
+      SELECT COALESCE(SUM(
+        CASE
+          WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS') AND meio = 'DINHEIRO' THEN valor
+          WHEN tipo = 'SANGRIA' AND meio = 'DINHEIRO' THEN -valor
+          ELSE 0
+        END
+      ), 0)::TEXT AS saldo
+      FROM public.caixa_movimentos
+      WHERE empresa_id = ${this.empresaId}::UUID
+        AND filial_id = ${this.filialId}::UUID
+        AND caixa_id = ${caixaId}::UUID
+    `;
+    if (!row)
+      throw new ApplicationError('INTERNAL', 'Saldo de caixa indisponível.');
+    const [inteiro, decimal = ''] = row.saldo.split('.');
+    return `${inteiro}.${(decimal + '00').slice(0, 2)}`;
+  }
+
+  async calcularTotaisEsperados(
+    caixaId: string,
+  ): Promise<TotaisEsperadosCaixa> {
+    const rows = await this.tx.$queryRaw<
+      Array<{ meio: MeioPagamento; esperado: string }>
+    >`
+      SELECT meio::TEXT AS meio,
+        COALESCE(SUM(
+          CASE
+            WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS') THEN valor
+            WHEN tipo = 'SANGRIA' THEN -valor
+            ELSE 0
+          END
+        ), 0)::TEXT AS esperado
+      FROM public.caixa_movimentos
+      WHERE empresa_id = ${this.empresaId}::UUID
+        AND filial_id = ${this.filialId}::UUID
+        AND caixa_id = ${caixaId}::UUID
+      GROUP BY meio
+    `;
+    const result = Object.fromEntries(
+      MEIOS_PAGAMENTO.map((meio) => [meio, '0.00']),
+    ) as TotaisEsperadosCaixa;
+    for (const row of rows) {
+      const inteiro = row.esperado.includes('.')
+        ? row.esperado.split('.')[0]
+        : row.esperado;
+      const decimal = row.esperado.includes('.')
+        ? row.esperado.split('.')[1]
+        : '00';
+      result[row.meio] = `${inteiro}.${(decimal + '00').slice(0, 2)}`;
+    }
+    return result;
+  }
+
+  async bloquearCaixaAberto(caixaId: string): Promise<void> {
+    await this.tx.$queryRaw`
+      SELECT public.korus_caixa_bloquear_aberto(
+        ${this.empresaId}::UUID,
+        ${this.filialId}::UUID,
+        ${caixaId}::UUID
+      )
+    `;
+  }
+
+  async listarAbertos() {
+    const caixas = await this.tx.caixa.findMany({
+      where: {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        fechadoEm: null,
+      },
+      orderBy: [{ abertaEm: 'asc' }, { id: 'asc' }],
+    });
+    return caixas.map(mapearCaixa);
+  }
+
+  async consultar(caixaId: string) {
+    const caixa = await this.tx.caixa.findFirst({
+      where: {
+        id: caixaId,
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+      },
+      include: CAIXA_INCLUDE,
+    });
+    if (!caixa)
+      throw new ApplicationError('NOT_FOUND', 'Caixa não encontrado.');
+    return mapearCaixa(caixa);
+  }
+
+  async criarFechamento(dados: DadosFechamentoCaixa) {
+    const closure = await this.tx.caixaFechamento.create({
+      data: {
+        id: dados.id,
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        caixaId: dados.caixaId,
+        chaveIdempotencia: dados.chaveIdempotencia,
+        fechadoPor: this.usuarioId,
+        contagens: {
+          create: MEIOS_PAGAMENTO.map((meio) => ({
+            meio,
+            esperado: new Prisma.Decimal(
+              dados.contagensCalculadas[meio].esperado,
+            ),
+            contado: new Prisma.Decimal(
+              dados.contagensCalculadas[meio].contado,
+            ),
+            diferenca: new Prisma.Decimal(
+              dados.contagensCalculadas[meio].diferenca,
+            ),
+          })),
+        },
+      },
+      include: FECHAMENTO_INCLUDE,
+    });
+    return mapearFechamento(closure);
+  }
+}
+
+@Injectable()
+export class PrismaCaixaRepository extends CaixaRepository {
+  constructor(
+    private readonly transactions: AuthorizedTenantTransactionExecutor,
+    private readonly audit: PrismaAuditRepositoryFactory,
+  ) {
+    super();
+  }
+
+  transaction<T>(
+    context: TenantAuthorizationContext,
+    operation: (tx: CaixaTransaction) => Promise<T>,
+  ) {
+    if (context.scope !== 'FILIAL') {
+      throw new ApplicationError(
+        'AUTHORIZATION',
+        'A operação exige contexto de filial autorizado.',
+      );
+    }
+    const op = prismaTransactionOperation((tx) =>
+      operation(
+        new PrismaCaixaTransaction(
+          tx,
+          context.empresaId,
+          context.filialId,
+          context.usuarioId,
+          this.audit,
+        ),
+      ),
+    );
+    return context.access === 'READ_WRITE'
+      ? this.transactions.write(context, op)
+      : this.transactions.read(context, op);
+  }
+}

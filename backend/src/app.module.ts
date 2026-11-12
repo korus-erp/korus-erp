@@ -19,6 +19,7 @@ import { UnidadesFisicasModule } from './unidades-fisicas/unidades-fisicas.modul
 import { LocaisModule } from './locais/locais.module.js';
 import { OrdensServicoModule } from './ordens-servico/ordens-servico.module.js';
 import { EmpresaDashboardModule } from './empresa-dashboard/empresa-dashboard.module.js';
+import { CaixaModule } from './caixa/caixa.module.js';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { EmpresaDashboardModule } from './empresa-dashboard/empresa-dashboard.mo
     EmpresaDashboardModule,
     UnidadesFisicasModule,
     OrdensServicoModule,
+    CaixaModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

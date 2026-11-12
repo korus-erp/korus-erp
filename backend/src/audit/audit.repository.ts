@@ -12,6 +12,7 @@ export type AuditActor =
 
 /** Internal contract, never a request DTO. Select relevant fields explicitly. */
 export type AuditEvent = {
+  ocorridoEm?: Date;
   ator: AuditActor;
   acao: string;
   entidade: string;
