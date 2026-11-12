@@ -46,9 +46,11 @@ flutuante.
 ### `caixas`
 
 - Identidade UUID e vínculo obrigatório a `empresa_id` e `filial_id`.
-- Estado `ABERTO` ou `FECHADO`; ator e instante de abertura. Ator e instante
-  de fechamento existem somente no registro imutável de `caixa_fechamentos`,
-  evitando duplicar a fonte desses dados.
+- Estado derivado de `caixas.fechado_em` nulo ou preenchido; ator e instante
+  de abertura. `caixa_fechamentos` é o registro detalhado e imutável, com ator,
+  instante e contagens. `caixas.fechado_em` é o marcador persistido da transição,
+  sincronizado pelo trigger com o mesmo instante do fechamento. O marcador
+  permite bloquear movimentos e serializar transições na linha do caixa.
 - Abertura pode receber `fundoInicial` igual a zero ou positivo. Um valor
   positivo cria movimento `FUNDO` na mesma transação da abertura; zero não cria
   movimento, mas a abertura permanece auditada. Quando positivo, o motivo do
@@ -91,6 +93,10 @@ nos demais meios soma somente pagamentos daquele meio. O backend persiste a
 gravação integral das quatro contagens,
 fechamento, transição do caixa para `FECHADO` e auditoria é atômica. A revisão
 técnica deve validar as quatro contagens no banco e impedir fechamento parcial.
+O instante é obtido após o bloqueio efetivo do caixa, e o trigger grava o
+mesmo valor em `caixas.fechado_em`. A migration incremental
+`20261112010000_caixa_fechamento_cronologia` corrige a função sem reescrever a
+migration S04-11, que pode já ter sido aplicada.
 
 Diferença de fechamento é somente informativa: nunca cria movimento
 compensatório. PIX e cartões são conferências manuais dos registros, sem

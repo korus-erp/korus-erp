@@ -149,8 +149,10 @@ function adicionarAuditoria(
   entidadeId: string,
   antes: { [field: string]: AuditValue },
   depois: { [field: string]: AuditValue },
+  ocorridoEm?: Date,
 ): Promise<void> {
   return tx.auditoria.append({
+    ocorridoEm,
     ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
     acao,
     entidade,
@@ -365,6 +367,7 @@ export class CaixaService {
           {
             estado: 'FECHADO',
             fechamentoId: fechamento.id,
+            fechadoEm: fechamento.fechadoEm.toISOString(),
             contagens: Object.fromEntries(
               MEIOS_PAGAMENTO.map((meio) => [
                 meio,
@@ -376,6 +379,7 @@ export class CaixaService {
               ]),
             ),
           },
+          fechamento.fechadoEm,
         );
         const resultado = {
           fechamento: fechamentoPublico(fechamento),
