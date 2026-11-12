@@ -15,13 +15,27 @@ export class AuthorizedTenantTransactionExecutor {
   read<T>(
     context: TenantAuthorizationContext,
     operation: TransactionOperation<T>,
+    options?: {
+      readonly sqlReadOnly?: boolean;
+      readonly consistentSnapshot?: boolean;
+    },
   ) {
-    return this.transactions.execute(context.empresaId, operation, {
-      usuarioId: context.usuarioId,
-      perfil: context.perfil,
-      filialId: context.filialId,
-      access: context.access,
-    });
+    return this.transactions.execute(
+      context.empresaId,
+      operation,
+      {
+        usuarioId: context.usuarioId,
+        perfil: context.perfil,
+        filialId: context.filialId,
+        access: context.access,
+      },
+      options?.sqlReadOnly || options?.consistentSnapshot
+        ? {
+            ...(options.sqlReadOnly ? { readOnly: true } : {}),
+            ...(options.consistentSnapshot ? { consistentSnapshot: true } : {}),
+          }
+        : undefined,
+    );
   }
 
   write<T>(

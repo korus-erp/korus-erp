@@ -1,5 +1,98 @@
 # Núcleo transacional de OS, recepção, checklist e custódia — Issue #88
 
+## Leitura de OS — Issue #90
+
+Os quatro GETs abaixo retornam `Cache-Control: no-store`, inclusive nos erros
+de autenticação e autorização. Não alteram dados.
+Super Admin recebe 403. Administrador e Operacional podem ler uma filial ativa
+autorizada; Operacional só lê sua filial vinculada. Apenas Administrador pode
+usar as rotas consolidadas, que incluem somente filiais ativas da empresa.
+
+| Rota | Escopo |
+| --- | --- |
+| `GET /empresas/:empresaId/filiais/:filialId/ordens-servico` | Lista da filial |
+| `GET /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId` | Detalhe da filial |
+| `GET /empresas/:empresaId/ordens-servico` | Lista consolidada |
+| `GET /empresas/:empresaId/ordens-servico/:osId` | Detalhe consolidado |
+
+Listagens aceitam `pagina` (inteiro positivo, padrão 1, máximo 100000),
+`limite` (inteiro positivo, padrão 20, máximo 100), `situacao` (um dos estados
+oficiais abaixo), `cpf` (CPF completo válido, comparação exata) e `busca`
+(texto de 1 a 100 caracteres após aparar espaços; trecho literal sem distinguir
+maiúsculas em nome do cliente, marca ou modelo). Somente a lista consolidada
+aceita `filialId`, UUID de filial ativa autorizada. Parâmetros desconhecidos,
+duplicados, arrays ou inválidos retornam 400. Filial fora do escopo retorna
+403 neutro. No caminho de filial, `filialId` malformado ou não autorizado
+retorna 403 pelo `FilialGuard`. No filtro consolidado, `filialId` malformado
+retorna 400 `VALIDATION`. `osId` malformado retorna 400 `VALIDATION`; UUID
+válido de OS inexistente ou fora do escopo retorna 404 `NOT_FOUND`.
+
+Estados aceitos: `RECEBIDA`, `EM_DIAGNOSTICO`, `AGUARDANDO_DECISAO`,
+`AUTORIZADA`, `EM_EXECUCAO`, `EM_TERCEIRO`, `PRONTA_PARA_RETIRADA`,
+`RECUSADA_AGUARDANDO_RETIRADA`, `ENCERRADA`.
+
+Resposta paginada, ordenada por `criadaEm DESC, id DESC`:
+
+```json
+{
+  "itens": [{
+    "id": "uuid", "empresaId": "uuid", "filialId": "uuid",
+    "situacao": "RECEBIDA", "motivoEncerramento": null,
+    "cliente": { "nome": "João da Silva" },
+    "aparelho": { "marca": "Samsung", "modelo": "Galaxy A15" },
+    "criadaEm": "2026-11-11T12:00:00.000Z",
+    "atualizadaEm": "2026-11-11T12:00:00.000Z",
+    "propostaVigente": null
+  }],
+  "total": 1, "pagina": 1, "limite": 20
+}
+```
+
+`propostaVigente` é a versão de maior `numeroVersao` persistida; quando
+presente na lista, contém apenas `id`, `numeroVersao`, `situacao` e
+`valorTotal` decimal em string. O detalhe segue `OrdemServicoPublica` e
+acrescenta `propostas`, `propostaVigente` completa e `recibos` em ordem de
+versão; `recibo` permanece a última versão, como no POST existente. Exemplo
+resumido de detalhe:
+
+```json
+{
+  "id": "uuid", "empresaId": "uuid", "filialId": "uuid",
+  "situacao": "AGUARDANDO_DECISAO", "motivoEncerramento": null,
+  "cliente": { "cpf": "52998224725", "nome": "João da Silva", "telefone": "11988887777" },
+  "aparelho": { "marca": "Samsung", "modelo": "Galaxy A15", "cor": null,
+    "identificadores": [{ "tipo": "IMEI", "valor": "490154203237518" }] },
+  "defeitoRelatado": "Tela trincada", "checklistEstruturaVersao": 1,
+  "checklist": [{ "item": "Tela", "condicao": "Trincada", "observacao": null }],
+  "custodia": [{ "tipo": "RECEBIMENTO_FILIAL", "observacao": null,
+    "ocorridoEm": "2026-11-11T12:00:00.000Z" }],
+  "propostas": [{ "id": "uuid", "osId": "uuid", "numeroVersao": 1,
+    "situacao": "AGUARDANDO_DECISAO", "tipo": "ORCAMENTO",
+    "diagnostico": "Tela trincada", "taxaDiagnostico": null,
+    "itens": [{ "descricao": "Tela", "quantidade": 1, "valorUnitario": "299.90" }],
+    "valorTotal": "299.90", "condicoes": null, "condicoesGarantia": null,
+    "criadaEm": "2026-11-11T12:00:00.000Z" }],
+  "propostaVigente": { "id": "uuid", "osId": "uuid", "numeroVersao": 1,
+    "situacao": "AGUARDANDO_DECISAO", "tipo": "ORCAMENTO",
+    "diagnostico": "Tela trincada", "taxaDiagnostico": null,
+    "itens": [{ "descricao": "Tela", "quantidade": 1, "valorUnitario": "299.90" }],
+    "valorTotal": "299.90", "condicoes": null, "condicoesGarantia": null,
+    "criadaEm": "2026-11-11T12:00:00.000Z" },
+  "recibo": { "versao": 2, "conteudo": {},
+    "geradoEm": "2026-11-11T12:00:00.000Z" },
+  "recibos": [
+    { "versao": 1, "conteudo": {}, "geradoEm": "2026-11-11T11:00:00.000Z" },
+    { "versao": 2, "conteudo": {}, "geradoEm": "2026-11-11T12:00:00.000Z" }
+  ],
+  "criadaEm": "2026-11-11T12:00:00.000Z",
+  "atualizadaEm": "2026-11-11T12:00:00.000Z"
+}
+```
+
+Não há histórico artificial de estados, pagamento ou execução técnica.
+Nenhuma rota de escrita foi acrescentada. Os erros seguem o formato comum
+`{ statusCode, code, message, requestId }` (400/403/404).
+
 Autenticação usa a sessão existente; mutações mantêm a proteção de Origin.
 Rotas-base: `/empresas/:empresaId/filiais/:filialId/ordens-servico`. Erros seguem
 `{ statusCode, code, message, requestId }`. Recepção: ADMINISTRADOR ou OPERACIONAL

@@ -11,6 +11,9 @@ import {
   type UsuarioPerfil,
 } from '../src/generated/prisma/client.js';
 import { AppModule } from '../src/app.module.js';
+import { AuthorizedTenantTransactionExecutor } from '../src/authorization/authorized-transaction-executor.js';
+import type { TenantAuthorizationContext } from '../src/authorization/authorization-context.js';
+import { prismaTransactionOperation } from '../src/database/prisma-transaction-executors.js';
 import { DatabaseConfig } from '../src/database/database-config.js';
 import { AuthConfig } from '../src/auth/auth.config.js';
 import { configureAuthHttp } from '../src/auth/auth-http.js';
@@ -2075,5 +2078,599 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     await expect(privilegios).resolves.toMatchObject({
       rows: [{ pode_apagar: false }],
     });
+  });
+
+  it('GET lista vazia, valida filtros e retorna 404 neutro para ID fora do escopo', async () => {
+    const dados = await tenant();
+    const outro = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const adminOutro = await session('ADMINISTRADOR', outro.empresa.id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const consolidado = `/empresas/${dados.empresa.id}/ordens-servico`;
+    const vazio = await app.inject({
+      method: 'GET',
+      url: base,
+      headers: admin.headers,
+    });
+    expect(vazio.statusCode).toBe(200);
+    expect(vazio.headers['cache-control']).toBe('no-store');
+    expect(vazio.json()).toEqual({
+      itens: [],
+      total: 0,
+      pagina: 1,
+      limite: 20,
+    });
+    const criada = await post(
+      adminOutro.headers,
+      url(outro.empresa.id, outro.filiais[0].id),
+      recepcao(),
+    );
+    const osId = criada.json().ordemServico.id;
+    for (const target of [
+      `${base}/${osId}`,
+      `${consolidado}/${osId}`,
+      `${base}/${randomUUID()}`,
+    ]) {
+      const resposta = await app.inject({
+        method: 'GET',
+        url: target,
+        headers: admin.headers,
+      });
+      expect(resposta.statusCode).toBe(404);
+    }
+    for (const target of [
+      `${base}/invalido`,
+      `${consolidado}/invalido`,
+      `${base}?situacao=DESCONHECIDA`,
+      `${base}?cpf=123`,
+      `${base}?busca=`,
+      `${base}?busca=${'a'.repeat(101)}`,
+      `${base}?pagina=0`,
+      `${base}?pagina=100001`,
+      `${base}?limite=101`,
+      `${base}?pagina=1&pagina=2`,
+      `${base}?novo=1`,
+      `${base}?filialId=${dados.filiais[0].id}`,
+      `${consolidado}?filialId=invalido`,
+      `${base}/${randomUUID()}?busca=x`,
+    ]) {
+      const resposta = await app.inject({
+        method: 'GET',
+        url: target,
+        headers: admin.headers,
+      });
+      expect(resposta.statusCode, target).toBe(400);
+    }
+    const filialAlheia = await app.inject({
+      method: 'GET',
+      url: `${consolidado}?filialId=${outro.filiais[0].id}`,
+      headers: admin.headers,
+    });
+    expect(filialAlheia.statusCode).toBe(403);
+    const inativa = await app.inject({
+      method: 'GET',
+      url: `${consolidado}?filialId=${dados.filiais[2].id}`,
+      headers: admin.headers,
+    });
+    expect(inativa.statusCode).toBe(403);
+    const filialMalformada = await app.inject({
+      method: 'GET',
+      url: url(dados.empresa.id, 'invalido'),
+      headers: admin.headers,
+    });
+    expect(filialMalformada.statusCode).toBe(403);
+    expect(filialMalformada.headers['cache-control']).toBe('no-store');
+    const osMalformada = await app.inject({
+      method: 'GET',
+      url: `${base}/invalido`,
+      headers: admin.headers,
+    });
+    expect(osMalformada.json().code).toBe('VALIDATION');
+    const osInexistente = await app.inject({
+      method: 'GET',
+      url: `${base}/${randomUUID()}`,
+      headers: admin.headers,
+    });
+    expect(osInexistente.json().code).toBe('NOT_FOUND');
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `${consolidado}?filialId=invalido`,
+          headers: admin.headers,
+        })
+      ).json().code,
+    ).toBe('VALIDATION');
+  });
+
+  it('GETs de OS enviam no-store inclusive em 401 e 403 dos guards', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const superAdmin = await session('SUPER_ADMIN', null);
+    const filial = url(dados.empresa.id, dados.filiais[0].id);
+    const outraFilial = url(dados.empresa.id, dados.filiais[1].id);
+    const consolidado = `/empresas/${dados.empresa.id}/ordens-servico`;
+    const osId = randomUUID();
+    for (const target of [
+      filial,
+      `${filial}/${osId}`,
+      consolidado,
+      `${consolidado}/${osId}`,
+    ]) {
+      const semSessao = await app.inject({ method: 'GET', url: target });
+      expect(semSessao.statusCode, target).toBe(401);
+      expect(semSessao.headers['cache-control'], target).toBe('no-store');
+      const superResposta = await app.inject({
+        method: 'GET',
+        url: target,
+        headers: superAdmin.headers,
+      });
+      expect(superResposta.statusCode, target).toBe(403);
+      expect(superResposta.headers['cache-control'], target).toBe('no-store');
+    }
+    for (const target of [consolidado, `${consolidado}/${osId}`]) {
+      const resposta = await app.inject({
+        method: 'GET',
+        url: target,
+        headers: operacional.headers,
+      });
+      expect(resposta.statusCode).toBe(403);
+      expect(resposta.headers['cache-control']).toBe('no-store');
+    }
+    for (const target of [outraFilial, `${outraFilial}/${osId}`]) {
+      const resposta = await app.inject({
+        method: 'GET',
+        url: target,
+        headers: operacional.headers,
+      });
+      expect(resposta.statusCode).toBe(403);
+      expect(resposta.headers['cache-control']).toBe('no-store');
+    }
+    const autorizado = await app.inject({
+      method: 'GET',
+      url: filial,
+      headers: admin.headers,
+    });
+    expect(autorizado.statusCode).toBe(200);
+    expect(autorizado.headers['cache-control']).toBe('no-store');
+  });
+
+  it('GET lista, filtra, pagina e detalha sem campos internos nem mutações', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const superAdmin = await session('SUPER_ADMIN', null);
+    const primeiraBase = url(dados.empresa.id, dados.filiais[0].id);
+    const segundaBase = url(dados.empresa.id, dados.filiais[1].id);
+    const consolidado = `/empresas/${dados.empresa.id}/ordens-servico`;
+    const primeira = await post(admin.headers, primeiraBase, recepcao());
+    const segunda = await post(
+      admin.headers,
+      segundaBase,
+      recepcao({
+        cliente: {
+          cpf: '529.982.247-25',
+          nome: 'Cliente Especial',
+          telefone: '11988887777',
+        },
+        aparelho: {
+          marca: 'Marca_100%',
+          modelo: 'Modelo\\Busca',
+          identificadores: [],
+        },
+      }),
+    );
+    expect(primeira.statusCode).toBe(201);
+    expect(segunda.statusCode).toBe(201);
+    const os1 = primeira.json().ordemServico.id;
+    const os2 = segunda.json().ordemServico.id;
+    const proposta = await post(
+      admin.headers,
+      `${primeiraBase}/${os1}/propostas`,
+      orcamento(),
+    );
+    expect(proposta.statusCode).toBe(201);
+    const antes = {
+      os: await database.ordemServico.count(),
+      recibos: await database.ordemServicoReciboEvento.count(),
+      auditoria: await database.eventoAuditoria.count(),
+    };
+    const lista = await app.inject({
+      method: 'GET',
+      url: consolidado,
+      headers: admin.headers,
+    });
+    expect(lista.statusCode, lista.body).toBe(200);
+    expect(lista.headers['cache-control']).toBe('no-store');
+    expect(lista.json().total).toBe(2);
+    expect(lista.json().itens).toHaveLength(2);
+    expect(JSON.stringify(lista.json())).not.toMatch(
+      /chaveIdempotencia|hashConteudo|abertaPor|publicadaPor|cpf|telefone|identificadores/,
+    );
+    const ordenada = [...lista.json().itens].sort(
+      (a, b) =>
+        b.criadaEm.localeCompare(a.criadaEm) || b.id.localeCompare(a.id),
+    );
+    expect(lista.json().itens).toEqual(ordenada);
+    const pagina = await app.inject({
+      method: 'GET',
+      url: `${consolidado}?pagina=2&limite=1`,
+      headers: admin.headers,
+    });
+    expect(pagina.json()).toMatchObject({ total: 2, pagina: 2, limite: 1 });
+    expect(pagina.json().itens).toHaveLength(1);
+    for (const [filtro, esperado] of [
+      ['situacao=AGUARDANDO_DECISAO', os1],
+      ['cpf=529.982.247-25&situacao=AGUARDANDO_DECISAO', os1],
+      ['busca=especial', os2],
+      ['busca=marca_', os2],
+      ['busca=100%25', os2],
+      ['busca=Modelo%5CBusca', os2],
+      [`filialId=${dados.filiais[1].id}`, os2],
+      [
+        `situacao=RECEBIDA&cpf=52998224725&filialId=${dados.filiais[1].id}&busca=especial`,
+        os2,
+      ],
+    ]) {
+      const resposta = await app.inject({
+        method: 'GET',
+        url: `${consolidado}?${filtro}`,
+        headers: admin.headers,
+      });
+      expect(resposta.statusCode, filtro).toBe(200);
+      expect(
+        resposta.json().itens.map((item: { id: string }) => item.id),
+        filtro,
+      ).toEqual([esperado]);
+    }
+    const semWildcard = await app.inject({
+      method: 'GET',
+      url: `${consolidado}?busca=marca_%25`,
+      headers: admin.headers,
+    });
+    expect(semWildcard.json().itens).toEqual([]);
+    const detalhe = await app.inject({
+      method: 'GET',
+      url: `${consolidado}/${os1}`,
+      headers: admin.headers,
+    });
+    expect(detalhe.statusCode, detalhe.body).toBe(200);
+    expect(detalhe.headers['cache-control']).toBe('no-store');
+    expect(detalhe.json()).toMatchObject({
+      id: os1,
+      situacao: 'AGUARDANDO_DECISAO',
+      checklistEstruturaVersao: 1,
+      cliente: { cpf: '52998224725' },
+      propostaVigente: { numeroVersao: 1, valorTotal: '399.70' },
+    });
+    expect(detalhe.json().propostas).toHaveLength(1);
+    expect(detalhe.json().propostas[0].itens).toHaveLength(2);
+    expect(detalhe.json().recibos).toHaveLength(2);
+    expect(detalhe.json().custodia).toHaveLength(1);
+    expect(JSON.stringify(detalhe.json())).not.toMatch(
+      /chaveIdempotencia|hashConteudo|abertaPor|publicadaPor|geradoPor|responsavelUsuarioId/,
+    );
+    const detalheFilial = await app.inject({
+      method: 'GET',
+      url: `${primeiraBase}/${os1}`,
+      headers: admin.headers,
+    });
+    expect(detalheFilial.statusCode).toBe(200);
+    expect(detalheFilial.json()).toEqual(detalhe.json());
+    const opLista = await app.inject({
+      method: 'GET',
+      url: primeiraBase,
+      headers: operacional.headers,
+    });
+    expect(opLista.statusCode).toBe(200);
+    expect(opLista.json().itens.map((item: { id: string }) => item.id)).toEqual(
+      [os1],
+    );
+    const opOutra = await app.inject({
+      method: 'GET',
+      url: segundaBase,
+      headers: operacional.headers,
+    });
+    expect(opOutra.statusCode).toBe(403);
+    const opConsolidada = await app.inject({
+      method: 'GET',
+      url: consolidado,
+      headers: operacional.headers,
+    });
+    expect(opConsolidada.statusCode).toBe(403);
+    const superLista = await app.inject({
+      method: 'GET',
+      url: consolidado,
+      headers: superAdmin.headers,
+    });
+    expect(superLista.statusCode).toBe(403);
+    const superFilial = await app.inject({
+      method: 'GET',
+      url: primeiraBase,
+      headers: superAdmin.headers,
+    });
+    expect(superFilial.statusCode).toBe(403);
+    expect(await database.ordemServico.count()).toBe(antes.os);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(antes.recibos);
+    expect(await database.eventoAuditoria.count()).toBe(antes.auditoria);
+  });
+
+  it('RLS consolidado e SQL READ ONLY protegem sete tabelas e ambos os contextos', async () => {
+    const dados = await tenant();
+    const outro = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const adminOutro = await session('ADMINISTRADOR', outro.empresa.id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, base, recepcao());
+    const osId = criada.json().ordemServico.id;
+    await post(admin.headers, `${base}/${osId}/propostas`, orcamento());
+    const baseInativa = url(dados.empresa.id, dados.filiais[1].id);
+    const criadaInativa = await post(admin.headers, baseInativa, recepcao());
+    await post(
+      admin.headers,
+      `${baseInativa}/${criadaInativa.json().ordemServico.id}/propostas`,
+      orcamento(),
+    );
+    const baseOutro = url(outro.empresa.id, outro.filiais[0].id);
+    const criadaOutro = await post(adminOutro.headers, baseOutro, recepcao());
+    await post(
+      adminOutro.headers,
+      `${baseOutro}/${criadaOutro.json().ordemServico.id}/propostas`,
+      orcamento(),
+    );
+    await database.filial.update({
+      where: { id: dados.filiais[1].id },
+      data: { ativa: false },
+    });
+    const consolidado = `/empresas/${dados.empresa.id}/ordens-servico`;
+    const listaAtiva = await app.inject({
+      method: 'GET',
+      url: consolidado,
+      headers: admin.headers,
+    });
+    expect(listaAtiva.statusCode).toBe(200);
+    expect(
+      listaAtiva.json().itens.map((item: { id: string }) => item.id),
+    ).toEqual([osId]);
+    const detalheInativo = await app.inject({
+      method: 'GET',
+      url: `${consolidado}/${criadaInativa.json().ordemServico.id}`,
+      headers: admin.headers,
+    });
+    expect(detalheInativo.statusCode).toBe(404);
+    const filialInativa = await app.inject({
+      method: 'GET',
+      url: baseInativa,
+      headers: admin.headers,
+    });
+    expect(filialInativa.statusCode).toBe(403);
+    const tabelas = [
+      'ordens_servico',
+      'ordens_servico_identificadores',
+      'ordens_servico_checklist_itens',
+      'ordens_servico_custodia_eventos',
+      'ordens_servico_propostas',
+      'ordens_servico_proposta_itens',
+      'ordens_servico_recibo_eventos',
+    ];
+    const esperados = [1, 1, 1, 1, 1, 2, 2];
+    const client = await runtime.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `SELECT set_config('app.current_usuario_id', $1, true), set_config('app.current_perfil', 'ADMINISTRADOR', true),
+        set_config('app.current_empresa_id', $2, true), set_config('app.current_filial_id', '', true), set_config('app.current_access', 'READ_ONLY', true)`,
+        [admin.user.id, dados.empresa.id],
+      );
+      for (const [indice, tabela] of tabelas.entries()) {
+        const lida = await client.query(
+          `SELECT COUNT(*)::int AS total FROM public.${tabela}`,
+        );
+        expect(lida.rows[0].total, tabela).toBe(esperados[indice]);
+      }
+      await client.query('COMMIT');
+    } finally {
+      client.release();
+    }
+    for (const tabela of tabelas) {
+      const semContexto = await runtime.query(
+        `SELECT COUNT(*)::int AS total FROM public.${tabela}`,
+      );
+      expect(semContexto.rows[0].total, tabela).toBe(0);
+    }
+    const invalido = await runtime.connect();
+    try {
+      await invalido.query('BEGIN');
+      await invalido.query(
+        `SELECT set_config('app.current_usuario_id', $1, true), set_config('app.current_perfil', 'ADMINISTRADOR', true),
+        set_config('app.current_empresa_id', $2, true), set_config('app.current_filial_id', '', true), set_config('app.current_access', 'READ_ONLY', true)`,
+        [randomUUID(), dados.empresa.id],
+      );
+      for (const tabela of tabelas) {
+        const linhas = await invalido.query(
+          `SELECT COUNT(*)::int AS total FROM public.${tabela}`,
+        );
+        expect(linhas.rows[0].total, tabela).toBe(0);
+      }
+      await invalido.query('ROLLBACK');
+    } finally {
+      invalido.release();
+    }
+    const executor = app.get(AuthorizedTenantTransactionExecutor);
+    for (const context of [
+      {
+        scope: 'FILIAL',
+        access: 'READ_WRITE',
+        usuarioId: admin.user.id,
+        perfil: 'ADMINISTRADOR',
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+      },
+      {
+        scope: 'CONSOLIDATED',
+        access: 'READ_ONLY',
+        usuarioId: admin.user.id,
+        perfil: 'ADMINISTRADOR',
+        empresaId: dados.empresa.id,
+        filialId: null,
+        activeFilialIds: [dados.filiais[0].id],
+      },
+    ]) {
+      await expect(
+        executor.read(
+          context as unknown as TenantAuthorizationContext,
+          prismaTransactionOperation(
+            async (tx) =>
+              tx.$executeRaw`UPDATE public.ordens_servico SET atualizada_em = now() WHERE id = ${osId}::UUID`,
+          ),
+          { sqlReadOnly: true },
+        ),
+      ).rejects.toThrow(/read.only|25006/i);
+    }
+  });
+
+  it('REPEATABLE READ mantém count e página no mesmo snapshot enquanto outra conexão cria OS', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const context = {
+      scope: 'FILIAL',
+      access: 'READ_WRITE',
+      usuarioId: admin.user.id,
+      perfil: 'ADMINISTRADOR',
+      empresaId: dados.empresa.id,
+      filialId: dados.filiais[0].id,
+    } as unknown as TenantAuthorizationContext;
+    function deferred() {
+      let resolve!: () => void;
+      let reject!: (error: unknown) => void;
+      const promise = new Promise<void>((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    }
+    const countFeito = deferred();
+    const continuar = deferred();
+    const executor = app.get(AuthorizedTenantTransactionExecutor);
+    const listagem = executor.read(
+      context,
+      prismaTransactionOperation(async (tx) => {
+        try {
+          const [estado] = await tx.$queryRaw<
+            Array<{ isolamento: string; somenteLeitura: string }>
+          >`
+          SELECT current_setting('transaction_isolation') AS isolamento,
+                 current_setting('transaction_read_only') AS "somenteLeitura"
+        `;
+          const where = {
+            empresaId: dados.empresa.id,
+            filialId: dados.filiais[0].id,
+          };
+          const total = await tx.ordemServico.count({ where });
+          countFeito.resolve();
+          await continuar.promise;
+          const itens = await tx.ordemServico.findMany({
+            where,
+            select: { id: true },
+          });
+          return { estado, total, itens };
+        } catch (error) {
+          countFeito.reject(error);
+          throw error;
+        }
+      }),
+      { sqlReadOnly: true, consistentSnapshot: true },
+    );
+    let criada;
+    try {
+      await countFeito.promise;
+      criada = await post(
+        admin.headers,
+        url(dados.empresa.id, dados.filiais[0].id),
+        recepcao(),
+      );
+      expect(criada.statusCode, criada.body).toBe(201);
+    } finally {
+      continuar.resolve();
+    }
+    const resultado = await listagem;
+    expect(resultado.estado).toMatchObject({
+      isolamento: 'repeatable read',
+      somenteLeitura: 'on',
+    });
+    expect(resultado.total).toBe(0);
+    expect(resultado.itens).toEqual([]);
+    const novaRequisicao = await app.inject({
+      method: 'GET',
+      url: url(dados.empresa.id, dados.filiais[0].id),
+      headers: admin.headers,
+    });
+    expect(novaRequisicao.statusCode).toBe(200);
+    expect(novaRequisicao.json().total).toBe(1);
+    expect(novaRequisicao.json().itens[0].id).toBe(
+      criada?.json().ordemServico.id,
+    );
+  });
+
+  it('RLS impede leitura consolidada por OPERACIONAL com contexto SQL forjado', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, base, recepcao());
+    expect(criada.statusCode).toBe(201);
+    const proposta = await post(
+      admin.headers,
+      `${base}/${criada.json().ordemServico.id}/propostas`,
+      orcamento(),
+    );
+    expect(proposta.statusCode).toBe(201);
+    const client = await runtime.connect();
+    try {
+      await client.query('BEGIN');
+      const autorizacao = await client.query<{ valido: boolean }>(
+        `SELECT public.korus_authorization_contexto_valido($1::uuid, 'OPERACIONAL'::public.usuario_perfil, $2::uuid, NULL::uuid, 'READ_ONLY') AS valido`,
+        [operacional.user.id, dados.empresa.id],
+      );
+      expect(autorizacao.rows[0].valido).toBe(false);
+      await client.query(
+        `SELECT set_config('app.current_usuario_id', $1, true),
+        set_config('app.current_perfil', 'OPERACIONAL', true),
+        set_config('app.current_empresa_id', $2, true),
+        set_config('app.current_filial_id', '', true),
+        set_config('app.current_access', 'READ_ONLY', true)`,
+        [operacional.user.id, dados.empresa.id],
+      );
+      for (const tabela of [
+        'ordens_servico',
+        'ordens_servico_identificadores',
+        'ordens_servico_checklist_itens',
+        'ordens_servico_custodia_eventos',
+        'ordens_servico_propostas',
+        'ordens_servico_proposta_itens',
+        'ordens_servico_recibo_eventos',
+      ]) {
+        const leitura = await client.query<{ total: number }>(
+          `SELECT COUNT(*)::int AS total FROM public.${tabela}`,
+        );
+        expect(leitura.rows[0].total, tabela).toBe(0);
+      }
+      await client.query('ROLLBACK');
+    } finally {
+      client.release();
+    }
   });
 });

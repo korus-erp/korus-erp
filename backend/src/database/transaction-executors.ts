@@ -39,6 +39,10 @@ export abstract class TenantTransactionExecutor {
     empresaId: TrustedEmpresaId,
     operation: TransactionOperation<T>,
     authorization: TenantTransactionAuthorization,
+    options?: {
+      readonly readOnly?: boolean;
+      readonly consistentSnapshot?: boolean;
+    },
   ): Promise<T>;
 }
 
