@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
 import type {
   FilialAuthorizationContext,
   TenantAuthorizationContext,
@@ -6,6 +7,7 @@ import type {
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
 import { validarTransicao, type OrdemServicoSituacao } from './estados.js';
+import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
 import {
   OrdensServicoRepository,
   type OrdemServicoPersistida,
@@ -254,23 +256,39 @@ export class OrdensServicoService {
     }
 
     const os = await tx.bloquearOrdemServico(osId);
-    validarTransicao(os.situacao, 'AGUARDANDO_DECISAO');
-    if ((await tx.contarPropostas(osId)) > 0)
-      throw new ApplicationError(
-        'CONFLICT',
-        'Já existe proposta publicada para esta OS.',
-      );
+    const anterior = await tx.buscarPropostaVigente(osId);
+    if (anterior) {
+      if (!['AGUARDANDO_DECISAO','AUTORIZADA','EM_EXECUCAO'].includes(os.situacao)
+        || !['AGUARDANDO_DECISAO','AUTORIZADA'].includes(anterior.situacao))
+        throw new ApplicationError('CONFLICT', 'A versão vigente não permite nova publicação.');
+      if (JSON.stringify({ tipo: anterior.tipo, diagnostico: anterior.diagnostico,
+        itens: anterior.itens, valorTotal: anterior.valorTotal,
+        condicoes: anterior.condicoes, condicoesGarantia: anterior.condicoesGarantia }) ===
+        JSON.stringify({ tipo: comando.tipo, diagnostico: comando.diagnostico,
+          itens: comando.itens, valorTotal: comando.valorTotal,
+          condicoes: comando.condicoes, condicoesGarantia: comando.condicoesGarantia }))
+        throw new ApplicationError('CONFLICT', 'A nova versão deve alterar o conteúdo da proposta.');
+      await tx.substituirProposta(anterior.id);
+    }
+    if (os.situacao !== 'AGUARDANDO_DECISAO')
+      validarTransicao(os.situacao, 'AGUARDANDO_DECISAO');
+    if (anterior)
+      await tx.atualizarSituacao(osId, os.situacao, 'AGUARDANDO_DECISAO');
 
     const criada = await tx.criarProposta({
       ...comando,
       osId,
-      numeroVersao: 1,
+      numeroVersao: (anterior?.numeroVersao ?? 0) + 1,
       situacao: 'AGUARDANDO_DECISAO',
       hashConteudo,
     });
-    await tx.atualizarSituacao(osId, os.situacao, 'AGUARDANDO_DECISAO');
+    if (!anterior)
+      await tx.atualizarSituacao(osId, os.situacao, 'AGUARDANDO_DECISAO');
 
     const recibo = await tx.consultarReciboAtual(osId);
+    const linksRevogados = anterior
+      ? await tx.linksRevogadosNaPublicacao(osId, criada.numeroVersao)
+      : [];
     await tx.registrarRecibo(
       osId,
       (recibo?.versao ?? 0) + 1,
@@ -306,6 +324,8 @@ export class OrdensServicoService {
       antes: { situacao: os.situacao },
       depois: {
         situacao: 'AGUARDANDO_DECISAO',
+        ...(anterior ? { recibo: { versao: (recibo?.versao ?? 0) + 1 } } : {}),
+        ...(anterior ? { linksRevogados } : {}),
         proposta: {
           id: criada.id,
           numeroVersao: criada.numeroVersao,
@@ -321,6 +341,68 @@ export class OrdensServicoService {
       ordemServicoSituacao: 'AGUARDANDO_DECISAO',
       repetido: false,
     };
+  }
+
+  decidirPresencial(context: TenantAuthorizationContext, osId: string, input: unknown) {
+    escrita(context);
+    idValido(osId, 'Ordem de serviço');
+    const comando = normalizarDecisao(input, true);
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      return tx.decidirPresencial({ osId, ...comando });
+    });
+  }
+
+  emitirLink(context: TenantAuthorizationContext, osId: string,
+    propostaId: string, input: unknown) {
+    escrita(context);
+    idValido(osId, 'Ordem de serviço');
+    idValido(propostaId, 'Proposta');
+    const chaveIdempotencia = normalizarChave(input);
+    const token = randomBytes(32).toString('base64url');
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearChaveIdempotencia(chaveIdempotencia);
+      const resultado = await tx.emitirLink({ osId, propostaId, chaveIdempotencia, tokenHash });
+      return { ...resultado, token: resultado.repetido ? null : token };
+    });
+  }
+
+  revogarLink(context: TenantAuthorizationContext, osId: string,
+    linkId: string, input: unknown) {
+    escrita(context);
+    idValido(osId, 'Ordem de serviço');
+    idValido(linkId, 'Link');
+    const chaveIdempotencia = normalizarChave(input);
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearChaveIdempotencia(chaveIdempotencia);
+      return tx.revogarLink({ osId, linkId, chaveIdempotencia });
+    });
+  }
+
+  async consultarLink(token: unknown) {
+    const proposta = await this.ordens.consultarLink(hashToken(token));
+    if (!proposta) throw new ApplicationError('NOT_FOUND', 'Link indisponível.');
+    return proposta;
+  }
+
+  decidirLink(token: unknown, input: unknown) {
+    const comando = normalizarDecisao(input, false);
+    return this.ordens.decidirLink({ tokenHash: hashToken(token), ...comando });
+  }
+
+  /** Usar dentro da mesma transação autorizada da ação protegida. */
+  async exigirVersaoVigenteAutorizada(tx: OrdemServicoTransaction, osId: string,
+    numeroVersao: number): Promise<void> {
+    uuid(osId, 'Ordem de serviço');
+    if (!Number.isSafeInteger(numeroVersao) || numeroVersao < 1)
+      throw new ApplicationError('VALIDATION', 'Número da versão inválido.');
+    const os = await tx.bloquearOrdemServico(osId);
+    const proposta = await tx.buscarPropostaVigente(osId);
+    if (!proposta || proposta.numeroVersao !== numeroVersao
+      || proposta.situacao !== 'AUTORIZADA'
+      || !['AUTORIZADA','EM_EXECUCAO','EM_TERCEIRO','PRONTA_PARA_RETIRADA'].includes(os.situacao))
+      throw new ApplicationError('CONFLICT', 'A versão vigente não está autorizada.');
   }
 
   private exigirAutorTecnico(context: FilialAuthorizationContext): void {

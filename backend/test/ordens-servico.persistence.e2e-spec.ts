@@ -16,6 +16,9 @@ import { AuthConfig } from '../src/auth/auth.config.js';
 import { configureAuthHttp } from '../src/auth/auth-http.js';
 import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
+import { OrdensServicoRepository } from '../src/ordens-servico/ordens-servico.repository.js';
+import { OrdensServicoService } from '../src/ordens-servico/ordens-servico.service.js';
+import type { FilialAuthorizationContext } from '../src/authorization/authorization-context.js';
 
 import {
   inserirRecepcaoSql,
@@ -63,7 +66,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
       public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
@@ -453,7 +456,15 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const { rows } =
       await runtime.query(`SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace
       AND (proname LIKE 'korus_os_%' OR proname='korus_reservar_chave_os') AND has_function_privilege(current_user,oid,'EXECUTE')`);
-    expect(rows).toEqual([]);
+    expect(rows.map((row) => row.proname).sort((a: string, b: string) =>
+      a.localeCompare(b))).toEqual([
+      'korus_os_consultar_link',
+      'korus_os_decidir_link',
+      'korus_os_decidir_presencial',
+      'korus_os_emitir_link',
+      'korus_os_links_revogados_publicacao',
+      'korus_os_revogar_link',
+    ].sort());
     const version = await runtime.query('SHOW server_version_num');
     expect(Number(version.rows[0].server_version_num)).toBeGreaterThanOrEqual(
       180000,
@@ -503,15 +514,14 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
           [id],
         );
       }),
-    ).rejects.toMatchObject({ code: '42501' });
+    ).rejects.toMatchObject({ code: '23514' });
     const propostaId = await run((c) => inserirPropostaSql(c, ctx, osId));
-    const result = await run((c) =>
+    await expect(run((c) =>
       c.query(
         "UPDATE ordens_servico_propostas SET situacao='AUTORIZADA' WHERE id=$1",
         [propostaId],
       ),
-    );
-    expect(result.rowCount).toBe(0);
+    )).rejects.toMatchObject({ code: '23514' });
     await expect(
       run((c) =>
         c.query(
@@ -738,7 +748,9 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
         ).rejects.toMatchObject({
           // Os triggers de proposta/itens conferem a chave composta antes da policy.
           code:
-            tabela === 'proposta_itens'
+            tabela === 'recibo_eventos'
+              ? '23514'
+              : tabela === 'proposta_itens'
               ? '23514'
               : tabela === 'propostas'
                 ? '23503'
@@ -1373,7 +1385,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     ).toBe(1);
   });
 
-  it('reverte publicação direta sem recibo e auditoria na mesma transação runtime', async () => {
+  it('rejeita publicação direta sem proposta nova, recibo e auditoria na mesma transação runtime', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
     const criada = await post(
@@ -1409,7 +1421,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
             [osId],
           ),
       ),
-    ).rejects.toThrow(/publicação exige recibo e auditoria na mesma transação/);
+    ).rejects.toThrow(/transição exige comando autorizado e auditado/);
     expect(
       (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
         .situacao,
@@ -1472,7 +1484,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
           );
         },
       ),
-    ).rejects.toThrow(/OS: proposta incompatível com estado/);
+    ).rejects.toThrow(/OS: propostas incompatíveis com estado/);
     expect(await database.ordemServicoProposta.count()).toBe(0);
     expect(await database.ordemServicoReciboEvento.count()).toBe(1);
     expect(
@@ -1831,7 +1843,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(await database.ordemServicoProposta.count()).toBe(2);
   });
 
-  it('aceita preço acordado sem itens e rejeita segunda proposta', async () => {
+  it('aceita preço acordado sem itens e publica versão material seguinte', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
     const target = url(dados.empresa.id, dados.filiais[0].id);
@@ -1858,8 +1870,12 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       `${target}/${osId}/propostas`,
       orcamento(),
     );
-    expect(segunda.statusCode).toBe(409);
-    expect(segunda.json().code).toBe('CONFLICT');
+    expect(segunda.statusCode, segunda.body).toBe(201);
+    expect(segunda.json().proposta.numeroVersao).toBe(2);
+    expect(segunda.json().proposta.situacao).toBe('AGUARDANDO_DECISAO');
+    expect((await database.ordemServicoProposta.findFirstOrThrow({
+      where: { osId, numeroVersao: 1 },
+    })).situacao).toBe('SUBSTITUIDA');
   });
 
   it('rejeita proposta para OS inexistente com 404', async () => {
@@ -2075,5 +2091,492 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     await expect(privilegios).resolves.toMatchObject({
       rows: [{ pode_apagar: false }],
     });
+  });
+
+  async function criarOsComProposta() {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, base, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    const publicada = await post(admin.headers, `${base}/${osId}/propostas`, orcamento());
+    expect(publicada.statusCode, publicada.body).toBe(201);
+    const propostaId = publicada.json().proposta.id as string;
+    return { dados, admin, base, osId, propostaId };
+  }
+
+  it('decisão presencial aprova versão exata com autoria, recibo, auditoria e replay', async () => {
+    const { admin, base, osId, propostaId } = await criarOsComProposta();
+    const comando = {
+      chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA',
+      clienteIdentificacao: 'João da Silva',
+      referenciaManifestacao: 'Cliente confirmou presencialmente a proposta 1.',
+    };
+    const target = `${base}/${osId}/decisoes/presencial`;
+    const primeira = await post(admin.headers, target, comando);
+    expect(primeira.statusCode, primeira.body).toBe(201);
+    expect(primeira.json()).toMatchObject({ numeroVersao: 1, situacao: 'AUTORIZADA', repetido: false });
+    const repetida = await post(admin.headers, target, comando);
+    expect(repetida.statusCode).toBe(201);
+    expect(repetida.json().repetido).toBe(true);
+    const contraria = await post(admin.headers, target,
+      { ...comando, chaveIdempotencia: randomUUID(), tipo: 'RECUSADA' });
+    expect(contraria.statusCode).toBe(409);
+    const chaveAlterada = await post(admin.headers, target,
+      { ...comando, referenciaManifestacao: 'Outra manifestação' });
+    expect(chaveAlterada.statusCode).toBe(409);
+    expect((await database.ordemServicoProposta.findUniqueOrThrow({ where: { id: propostaId } })).situacao)
+      .toBe('AUTORIZADA');
+    expect(await database.ordemServicoDecisao.count()).toBe(1);
+    const decisao = await database.ordemServicoDecisao.findFirstOrThrow();
+    expect(decisao).toMatchObject({ usuarioId: admin.user.id,
+      clienteIdentificacao: comando.clienteIdentificacao, origem: 'PRESENCIAL' });
+    expect(await database.ordemServicoReciboEvento.count()).toBe(3);
+    const audit = await database.eventoAuditoria.findFirstOrThrow({
+      where: { entidadeId: osId, acao: 'DECIDIR_PROPOSTA_OS' },
+    });
+    expect(JSON.stringify(audit)).not.toContain(comando.clienteIdentificacao);
+    expect(JSON.stringify(audit)).not.toContain(comando.referenciaManifestacao);
+  });
+
+  it('link consulta só proposta, GET não decide e POST consome com versão exata', async () => {
+    const { admin, base, osId, propostaId } = await criarOsComProposta();
+    const emitido = await post(admin.headers,
+      `${base}/${osId}/propostas/${propostaId}/links`,
+      { chaveIdempotencia: randomUUID() });
+    expect(emitido.statusCode, emitido.body).toBe(201);
+    const token = emitido.json().token as string;
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const link = await database.ordemServicoLinkDecisao.findFirstOrThrow();
+    expect(link.tokenHash).not.toBe(token);
+    expect(link.expiraEm.getTime() - link.emitidoEm.getTime()).toBe(48 * 60 * 60 * 1000);
+    const publicTarget = '/publico/ordens-servico/proposta';
+    const leitura = await app.inject({ method: 'GET', url: publicTarget,
+      headers: { 'x-os-token': token } });
+    expect(leitura.statusCode, leitura.body).toBe(200);
+    expect(leitura.headers['cache-control']).toBe('no-store');
+    expect(leitura.headers['referrer-policy']).toBe('no-referrer');
+    expect(leitura.json()).toMatchObject({ propostaId, numeroVersao: 1 });
+    expect(JSON.stringify(leitura.json())).not.toContain('52998224725');
+    expect(JSON.stringify(leitura.json())).not.toContain('João da Silva');
+    expect(await database.ordemServicoDecisao.count()).toBe(0);
+    const leituraRepetida = await app.inject({ method: 'GET', url: publicTarget,
+      headers: { 'x-os-token': token } });
+    expect(leituraRepetida.statusCode).toBe(200);
+    const comando = { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'RECUSADA' };
+    const versaoErrada = await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+      headers: { origin, 'x-os-token': token }, payload: { ...comando, numeroVersao: 2 } });
+    expect(versaoErrada.statusCode).toBe(404);
+    const decidida = await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+      headers: { origin, 'x-os-token': token }, payload: comando });
+    expect(decidida.statusCode, decidida.body).toBe(201);
+    expect(decidida.json()).toMatchObject({ situacao: 'RECUSADA_AGUARDANDO_RETIRADA', repetido: false });
+    expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).situacao)
+      .toBe('RECUSADA_AGUARDANDO_RETIRADA');
+    expect((await database.ordemServicoLinkDecisao.findFirstOrThrow()).consumidoEm).not.toBeNull();
+    const apos = await app.inject({ method: 'GET', url: publicTarget,
+      headers: { 'x-os-token': token } });
+    expect(apos.statusCode).toBe(404);
+    const replay = await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+      headers: { origin, 'x-os-token': token }, payload: comando });
+    expect(replay.statusCode).toBe(201);
+    expect(replay.json().repetido).toBe(true);
+    const reuso = await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+      headers: { origin, 'x-os-token': token },
+      payload: { ...comando, chaveIdempotencia: randomUUID() } });
+    expect(reuso.statusCode).toBe(409);
+  });
+
+  it('v2 revoga link antigo e reprova decisão da versão substituída', async () => {
+    const { admin, base, osId, propostaId } = await criarOsComProposta();
+    const emitido = await post(admin.headers,
+      `${base}/${osId}/propostas/${propostaId}/links`,
+      { chaveIdempotencia: randomUUID() });
+    expect(emitido.statusCode).toBe(201);
+    const nova = await post(admin.headers, `${base}/${osId}/propostas`,
+      orcamento({ condicoes: 'Condições revistas para nova versão.' }));
+    expect(nova.statusCode, nova.body).toBe(201);
+    expect(nova.json().proposta.numeroVersao).toBe(2);
+    expect((await database.ordemServicoLinkDecisao.findFirstOrThrow()).revogadoEm).not.toBeNull();
+    const antiga = await app.inject({ method: 'POST', url: '/publico/ordens-servico/proposta/decisao',
+      headers: { origin, 'x-os-token': emitido.json().token },
+      payload: { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA' } });
+    expect(antiga.statusCode).toBe(404);
+    const presencialAntiga = await post(admin.headers,
+      `${base}/${osId}/decisoes/presencial`,
+      { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'João', referenciaManifestacao: 'Confirmou' });
+    expect(presencialAntiga.statusCode).toBe(404);
+    expect(await database.ordemServicoDecisao.count()).toBe(0);
+  });
+
+  it('v1, decisão, v2, decisão e v3 mantêm recibos e auditorias vinculados à versão exata', async () => {
+    const { admin, base, osId } = await criarOsComProposta();
+    const decidir = (numeroVersao: number) => post(admin.headers,
+      `${base}/${osId}/decisoes/presencial`, {
+        chaveIdempotencia: randomUUID(), numeroVersao, tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'João', referenciaManifestacao: `Aceitou v${numeroVersao}`,
+      });
+    expect((await decidir(1)).statusCode).toBe(201);
+    expect((await post(admin.headers, `${base}/${osId}/propostas`,
+      orcamento({ condicoes: 'Condição v2.' }))).statusCode).toBe(201);
+    expect((await decidir(2)).statusCode).toBe(201);
+    expect((await post(admin.headers, `${base}/${osId}/propostas`,
+      orcamento({ condicoes: 'Condição v3.' }))).statusCode).toBe(201);
+    const recibos = await database.ordemServicoReciboEvento.findMany({
+      where: { osId }, orderBy: { versao: 'asc' }, select: { versao: true },
+    });
+    expect(recibos.map((r) => r.versao)).toEqual([1, 2, 3, 4, 5, 6]);
+    const publicacoes = await database.eventoAuditoria.findMany({
+      where: { entidadeId: osId, acao: 'PUBLICAR_PROPOSTA_OS' },
+    });
+    expect(publicacoes).toHaveLength(3);
+    expect(publicacoes.map((a) => {
+      const depois = a.depois as { proposta: { numeroVersao: number };
+        recibo?: { versao: number } };
+      return { proposta: depois.proposta.numeroVersao,
+        recibo: depois.recibo?.versao ?? null };
+    }).sort((a, b) => a.proposta - b.proposta)).toEqual([
+      { proposta: 1, recibo: null }, { proposta: 2, recibo: 4 },
+      { proposta: 3, recibo: 6 },
+    ]);
+    await expect(pool.query('SELECT public.korus_os_conferir_agregado($1::UUID)', [osId]))
+      .resolves.toBeDefined();
+  });
+
+  it('publicação v2 audita IDs de todos os links anteriores invalidados, sem token ou hash', async () => {
+    const { admin, base, osId, propostaId } = await criarOsComProposta();
+    const target = `${base}/${osId}/propostas/${propostaId}/links`;
+    const primeiro = await post(admin.headers, target, { chaveIdempotencia: randomUUID() });
+    expect(primeiro.statusCode).toBe(201);
+    const emitidoEm = new Date(Date.now() - 49 * 60 * 60 * 1000);
+    await database.ordemServicoLinkDecisao.update({ where: { id: primeiro.json().linkId },
+      data: { emitidoEm, expiraEm: new Date(emitidoEm.getTime() + 48 * 60 * 60 * 1000) } });
+    const segundo = await post(admin.headers, target, { chaveIdempotencia: randomUUID() });
+    expect(segundo.statusCode).toBe(201);
+    const nova = await post(admin.headers, `${base}/${osId}/propostas`,
+      orcamento({ condicoes: 'Mudança de escopo.' }));
+    expect(nova.statusCode, nova.body).toBe(201);
+    const ids = [primeiro.json().linkId, segundo.json().linkId].sort((a, b) =>
+      a.localeCompare(b));
+    const links = await database.ordemServicoLinkDecisao.findMany({ where: { osId } });
+    expect(links).toHaveLength(2);
+    expect(links.every((l) => l.revogadaPorVersao === 2 && l.revogadoEm !== null)).toBe(true);
+    const audit = await database.eventoAuditoria.findFirstOrThrow({ where: {
+      entidadeId: osId, acao: 'PUBLICAR_PROPOSTA_OS',
+      depois: { path: ['recibo', 'versao'], equals: 3 },
+    } });
+    expect((audit.depois as Record<string, unknown>).linksRevogados).toEqual(ids);
+    const conteudo = JSON.stringify(audit);
+    expect(conteudo).not.toContain(primeiro.json().token);
+    expect(conteudo).not.toContain(segundo.json().token);
+    expect(links.every((l) => !conteudo.includes(l.tokenHash))).toBe(true);
+  });
+
+  it('link vence em 48h, reemissão não reativa o anterior e revogação é auditada', async () => {
+    const { admin, base, osId, propostaId } = await criarOsComProposta();
+    const target = `${base}/${osId}/propostas/${propostaId}/links`;
+    const primeira = await post(admin.headers, target, { chaveIdempotencia: randomUUID() });
+    expect(primeira.statusCode).toBe(201);
+    const primeiraId = primeira.json().linkId as string;
+    const emitidoEm = new Date(Date.now() - 49 * 60 * 60 * 1000);
+    await database.ordemServicoLinkDecisao.update({ where: { id: primeiraId }, data: {
+      emitidoEm, expiraEm: new Date(emitidoEm.getTime() + 48 * 60 * 60 * 1000),
+    } });
+    const publicTarget = '/publico/ordens-servico/proposta';
+    expect((await app.inject({ method: 'GET', url: publicTarget,
+      headers: { 'x-os-token': primeira.json().token } })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+      headers: { origin, 'x-os-token': primeira.json().token },
+      payload: { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA' } })).statusCode)
+      .toBe(404);
+    const segunda = await post(admin.headers, target, { chaveIdempotencia: randomUUID() });
+    expect(segunda.statusCode, segunda.body).toBe(201);
+    expect((await app.inject({ method: 'GET', url: publicTarget,
+      headers: { 'x-os-token': segunda.json().token } })).statusCode).toBe(200);
+    const revogacao = await post(admin.headers,
+      `${base}/${osId}/links/${segunda.json().linkId}/revogacao`,
+      { chaveIdempotencia: randomUUID() });
+    expect(revogacao.statusCode, revogacao.body).toBe(201);
+    expect((await app.inject({ method: 'GET', url: publicTarget,
+      headers: { 'x-os-token': segunda.json().token } })).statusCode).toBe(404);
+    expect(await database.eventoAuditoria.count({ where: { acao: 'REVOGAR_LINK_OS' } })).toBe(1);
+    expect(await database.ordemServicoDecisao.count()).toBe(0);
+    expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).situacao)
+      .toBe('AGUARDANDO_DECISAO');
+  });
+
+  it('decisões concorrentes não duplicam recibo nem permitem resultados opostos', async () => {
+    const { admin, base, osId } = await criarOsComProposta();
+    const target = `${base}/${osId}/decisoes/presencial`;
+    const comum = { numeroVersao: 1, clienteIdentificacao: 'João',
+      referenciaManifestacao: 'Confirmação presencial registrada.' };
+    const respostas = await Promise.all([
+      post(admin.headers, target,
+        { ...comum, tipo: 'AUTORIZADA', chaveIdempotencia: randomUUID() }),
+      post(admin.headers, target,
+        { ...comum, tipo: 'RECUSADA', chaveIdempotencia: randomUUID() }),
+    ]);
+    expect(respostas.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([201, 409]);
+    expect(await database.ordemServicoDecisao.count()).toBe(1);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(3);
+    expect(await database.eventoAuditoria.count({ where: { entidadeId: osId } })).toBe(3);
+  });
+
+  it('duas aprovações concorrentes com a mesma chave têm um único efeito', async () => {
+    const { admin, base, osId } = await criarOsComProposta();
+    const target = `${base}/${osId}/decisoes/presencial`;
+    const comando = { chaveIdempotencia: randomUUID(), numeroVersao: 1,
+      tipo: 'AUTORIZADA', clienteIdentificacao: 'João',
+      referenciaManifestacao: 'Confirmação presencial da versão 1.' };
+    const respostas = await Promise.all([
+      post(admin.headers, target, comando), post(admin.headers, target, comando),
+    ]);
+    expect(respostas.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(respostas.map((r) => r.json().repetido).sort((a: boolean, b: boolean) =>
+      Number(a) - Number(b))).toEqual([false, true]);
+    expect(await database.ordemServicoDecisao.count()).toBe(1);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(3);
+    expect(await database.eventoAuditoria.count({ where: { entidadeId: osId } })).toBe(3);
+  });
+
+  it('sem token válido, Super Admin, tenant e filial inativa não obtêm proposta pública', async () => {
+    const { dados, admin, base, osId, propostaId } = await criarOsComProposta();
+    const emitir = `${base}/${osId}/propostas/${propostaId}/links`;
+    const superAdmin = await session('SUPER_ADMIN', null);
+    expect((await post(superAdmin.headers, emitir,
+      { chaveIdempotencia: randomUUID() })).statusCode).toBe(403);
+    const outro = await tenant();
+    const outroAdmin = await session('ADMINISTRADOR', outro.empresa.id);
+    expect((await post(outroAdmin.headers, emitir,
+      { chaveIdempotencia: randomUUID() })).statusCode).toBe(403);
+    const filialB = url(dados.empresa.id, dados.filiais[1].id);
+    expect((await post(admin.headers,
+      `${filialB}/${osId}/propostas/${propostaId}/links`,
+      { chaveIdempotencia: randomUUID() })).statusCode).toBe(404);
+    const emitido = await post(admin.headers, emitir,
+      { chaveIdempotencia: randomUUID() });
+    expect(emitido.statusCode).toBe(201);
+    expect((await app.inject({ method: 'GET', url: '/publico/ordens-servico/proposta' })).statusCode)
+      .toBe(404);
+    await database.filial.update({ where: { id: dados.filiais[0].id }, data: { ativa: false } });
+    expect((await app.inject({ method: 'GET', url: '/publico/ordens-servico/proposta',
+      headers: { 'x-os-token': emitido.json().token } })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'POST', url: '/publico/ordens-servico/proposta/decisao',
+      headers: { origin, 'x-os-token': emitido.json().token },
+      payload: { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA' } })).statusCode)
+      .toBe(404);
+  });
+
+  it('validador interno exige autorização da versão vigente na mesma transação', async () => {
+    const { dados, admin, base, osId } = await criarOsComProposta();
+    const contexto = { scope: 'FILIAL', access: 'READ_WRITE',
+      usuarioId: admin.user.id, perfil: 'ADMINISTRADOR',
+      empresaId: dados.empresa.id, filialId: dados.filiais[0].id,
+      state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'ATIVA' },
+    } as FilialAuthorizationContext;
+    const repo = app.get(OrdensServicoRepository);
+    const service = app.get(OrdensServicoService);
+    await expect(repo.transaction(contexto, (tx) =>
+      service.exigirVersaoVigenteAutorizada(tx, osId, 1)))
+      .rejects.toMatchObject({ category: 'CONFLICT' });
+    const decisao = await post(admin.headers, `${base}/${osId}/decisoes/presencial`,
+      { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'João', referenciaManifestacao: 'Aceitou' });
+    expect(decisao.statusCode).toBe(201);
+    await expect(repo.transaction(contexto, (tx) =>
+      service.exigirVersaoVigenteAutorizada(tx, osId, 1))).resolves.toBeUndefined();
+    const nova = await post(admin.headers, `${base}/${osId}/propostas`,
+      orcamento({ condicoes: 'Escopo atualizado.' }));
+    expect(nova.statusCode, nova.body).toBe(201);
+    await expect(repo.transaction(contexto, (tx) =>
+      service.exigirVersaoVigenteAutorizada(tx, osId, 1)))
+      .rejects.toMatchObject({ category: 'CONFLICT' });
+  });
+
+  it('SQL runtime não lê links/decisões, não os insere e não executa o núcleo privado', async () => {
+    const { dados, admin, osId } = await criarOsComProposta();
+    for (const tabela of ['ordens_servico_decisoes','ordens_servico_links_decisao']) {
+      const privileges = await runtime.query(
+        "SELECT has_table_privilege(current_user,$1,'SELECT') AS s, has_table_privilege(current_user,$1,'INSERT') AS i, has_table_privilege(current_user,$1,'UPDATE') AS u",
+        [tabela]);
+      expect(privileges.rows[0]).toEqual({ s: false, i: false, u: false });
+      await expect(withRuntimeContext(dados.empresa.id, dados.filiais[0].id,
+        admin.user.id, (c) => c.query(`SELECT * FROM public.${tabela}`)))
+        .rejects.toMatchObject({ code: '42501' });
+    }
+    const permission = await runtime.query(
+      "SELECT has_function_privilege(current_user,'public.korus_os_decidir_nucleo(uuid,integer,text,uuid,text,text,text,uuid,character)','EXECUTE') AS pode",
+    );
+    expect(permission.rows[0].pode).toBe(false);
+    expect(await database.ordemServicoDecisao.count()).toBe(0);
+    expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).situacao)
+      .toBe('AGUARDANDO_DECISAO');
+  });
+
+  it('SQL runtime não combina policies para saltar RASCUNHO ou repetir transições', async () => {
+    const { ctx, run } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    await expect(run(async (c) => {
+      const propostaId = await inserirPropostaSql(c, ctx, osId, { rascunho: true });
+      await c.query("UPDATE ordens_servico_propostas SET situacao='SUBSTITUIDA' WHERE id=$1",
+        [propostaId]);
+    })).rejects.toMatchObject({ code: '23514' });
+    expect(await database.ordemServicoProposta.count()).toBe(0);
+
+    const { dados, admin, osId: publicada } = await criarOsComProposta();
+    await expect(withRuntimeContext(dados.empresa.id, dados.filiais[0].id,
+      admin.user.id, (c) => c.query(
+        "UPDATE ordens_servico_propostas SET situacao='AGUARDANDO_DECISAO' WHERE os_id=$1",
+        [publicada]))).rejects.toMatchObject({ code: '23514' });
+    await expect(withRuntimeContext(dados.empresa.id, dados.filiais[0].id,
+      admin.user.id, (c) => c.query(
+        "UPDATE ordens_servico SET situacao='AGUARDANDO_DECISAO' WHERE id=$1",
+        [publicada]))).rejects.toMatchObject({ code: '23514' });
+    expect((await database.ordemServico.findUniqueOrThrow({ where: { id: publicada } })).situacao)
+      .toBe('AGUARDANDO_DECISAO');
+  });
+
+  it.each(['antes_nulo', 'depois_nulo', 'versao_errada', 'evento_duplicado'])(
+    'conferidor rejeita auditoria de publicação adulterada: %s', async (modo) => {
+      const { admin, base, osId } = await criarOsComProposta();
+      expect((await post(admin.headers, `${base}/${osId}/propostas`,
+        orcamento({ condicoes: 'Versão 2.' }))).statusCode).toBe(201);
+      const auditoria = await pool.query<{ id: string }>(
+        `SELECT id FROM eventos_auditoria WHERE entidade_id=$1
+          AND acao='PUBLICAR_PROPOSTA_OS'
+          AND depois #>> '{recibo,versao}' = '3'`, [osId]);
+      const id = auditoria.rows[0].id;
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        if (modo === 'evento_duplicado') {
+          await client.query(`INSERT INTO eventos_auditoria
+            (id,ator_tipo,ator_usuario_id,ator_identificador_tecnico,acao,entidade,
+              entidade_id,resultado,escopo,empresa_id,filial_id,antes,depois)
+            SELECT gen_random_uuid(),ator_tipo,ator_usuario_id,ator_identificador_tecnico,
+              acao,entidade,entidade_id,resultado,escopo,empresa_id,filial_id,antes,depois
+              FROM eventos_auditoria WHERE id=$1`, [id]);
+        } else if (modo === 'antes_nulo') {
+          await client.query('UPDATE eventos_auditoria SET antes=NULL WHERE id=$1', [id]);
+        } else if (modo === 'depois_nulo') {
+          await client.query('UPDATE eventos_auditoria SET depois=NULL WHERE id=$1', [id]);
+        } else {
+          await client.query(`UPDATE eventos_auditoria
+            SET depois=jsonb_set(depois,'{recibo,versao}','99'::jsonb) WHERE id=$1`, [id]);
+        }
+        await expect(client.query('SELECT public.korus_os_conferir_agregado($1::UUID)', [osId]))
+          .rejects.toMatchObject({ code: '23514' });
+      } finally {
+        await client.query('ROLLBACK');
+        client.release();
+      }
+      expect(await database.eventoAuditoria.count({ where: { entidadeId: osId } })).toBe(3);
+    });
+
+  it.each(['v1_duplicada', 'v3_vinculo_trocado'])(
+    'conferidor rejeita associação ambígua entre publicação e recibo: %s', async (modo) => {
+      const { admin, base, osId } = await criarOsComProposta();
+      if (modo === 'v3_vinculo_trocado') {
+        expect((await post(admin.headers, `${base}/${osId}/propostas`,
+          orcamento({ condicoes: 'Versão 2.' }))).statusCode).toBe(201);
+        expect((await post(admin.headers, `${base}/${osId}/propostas`,
+          orcamento({ condicoes: 'Versão 3.' }))).statusCode).toBe(201);
+      }
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        if (modo === 'v1_duplicada') {
+          await client.query(`INSERT INTO eventos_auditoria
+            (id,ator_tipo,ator_usuario_id,ator_identificador_tecnico,acao,entidade,
+              entidade_id,resultado,escopo,empresa_id,filial_id,antes,depois)
+            SELECT gen_random_uuid(),ator_tipo,ator_usuario_id,ator_identificador_tecnico,
+              acao,entidade,entidade_id,resultado,escopo,empresa_id,filial_id,antes,depois
+            FROM eventos_auditoria WHERE entidade_id=$1 AND acao='PUBLICAR_PROPOSTA_OS'
+              AND NOT (depois ? 'recibo')`, [osId]);
+        } else {
+          await client.query(`UPDATE eventos_auditoria
+            SET depois=jsonb_set(depois,'{recibo,versao}','3'::jsonb)
+            WHERE entidade_id=$1 AND acao='PUBLICAR_PROPOSTA_OS'
+              AND depois #>> '{recibo,versao}'='4'`, [osId]);
+        }
+        await expect(client.query('SELECT public.korus_os_conferir_agregado($1::UUID)', [osId]))
+          .rejects.toMatchObject({ code: '23514' });
+      } finally {
+        await client.query('ROLLBACK');
+        client.release();
+      }
+    });
+
+  it('SQL runtime não forja revogação explícita durante invalidação automática', async () => {
+    const { dados, admin, base, osId, propostaId } = await criarOsComProposta();
+    const emitido = await post(admin.headers, `${base}/${osId}/propostas/${propostaId}/links`,
+      { chaveIdempotencia: randomUUID() });
+    expect(emitido.statusCode).toBe(201);
+    await expect(withRuntimeContext(dados.empresa.id, dados.filiais[0].id,
+      admin.user.id, async (c) => {
+        await c.query(`SELECT public.korus_os_decidir_presencial($1::UUID,1,'AUTORIZADA',
+          $2::UUID,'João','Aceitou')`, [osId, randomUUID()]);
+        await c.query(`INSERT INTO eventos_auditoria
+          (id,ator_tipo,ator_usuario_id,acao,entidade,entidade_id,resultado,escopo,
+            empresa_id,filial_id,antes,depois)
+          VALUES($1,'USUARIO',$2,'REVOGAR_LINK_OS','ORDEM_SERVICO_LINK',$3,
+            'SUCESSO','OPERACIONAL',$4,$5,'{}',$6)`, [randomUUID(), admin.user.id,
+          emitido.json().linkId, dados.empresa.id, dados.filiais[0].id,
+          JSON.stringify({ token: emitido.json().token })]);
+      })).rejects.toMatchObject({ code: '23514' });
+    expect(await database.ordemServicoDecisao.count()).toBe(0);
+    expect(await database.eventoAuditoria.count({ where: { acao: 'REVOGAR_LINK_OS' } })).toBe(0);
+    expect((await database.ordemServicoLinkDecisao.findFirstOrThrow()).revogadoEm).toBeNull();
+  });
+
+  it('falha deliberada de auditoria reverte decisão, recibo, estado e chave', async () => {
+    const { admin, base, osId, propostaId } = await criarOsComProposta();
+    const chave = randomUUID();
+    await pool.query(`CREATE FUNCTION public.test_os_decision_audit_failure() RETURNS trigger
+      LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'DECIDIR_PROPOSTA_OS' THEN
+        RAISE EXCEPTION 'falha de auditoria de decisão' USING ERRCODE='23514'; END IF;
+        RETURN NEW; END $$`);
+    await pool.query(`CREATE TRIGGER test_os_decision_audit_failure
+      BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW
+      EXECUTE FUNCTION public.test_os_decision_audit_failure()`);
+    try {
+      const response = await post(admin.headers, `${base}/${osId}/decisoes/presencial`,
+        { chaveIdempotencia: chave, numeroVersao: 1, tipo: 'AUTORIZADA',
+          clienteIdentificacao: 'João', referenciaManifestacao: 'Aceitou' });
+      expect(response.statusCode).toBe(500);
+      expect(await database.ordemServicoDecisao.count()).toBe(0);
+      expect(await database.ordemServicoReciboEvento.count()).toBe(2);
+      expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).situacao)
+        .toBe('AGUARDANDO_DECISAO');
+      expect((await database.ordemServicoProposta.findUniqueOrThrow({ where: { id: propostaId } })).situacao)
+        .toBe('AGUARDANDO_DECISAO');
+      expect(await database.chaveOs.count({ where: { chave } })).toBe(0);
+    } finally {
+      await pool.query('DROP TRIGGER test_os_decision_audit_failure ON public.eventos_auditoria');
+      await pool.query('DROP FUNCTION public.test_os_decision_audit_failure()');
+    }
+  });
+
+  it('publicação v2 concorrente com decisão v1 termina em versão vigente pendente', async () => {
+    const { admin, base, osId } = await criarOsComProposta();
+    const resultados = await Promise.all([
+      post(admin.headers, `${base}/${osId}/decisoes/presencial`,
+        { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA',
+          clienteIdentificacao: 'João', referenciaManifestacao: 'Aceitou' }),
+      post(admin.headers, `${base}/${osId}/propostas`,
+        orcamento({ condicoes: 'Novo escopo contratado.' })),
+    ]);
+    expect(resultados[1].statusCode, resultados[1].body).toBe(201);
+    expect([201, 404]).toContain(resultados[0].statusCode);
+    const propostas = await database.ordemServicoProposta.findMany({
+      where: { osId }, orderBy: { numeroVersao: 'asc' },
+    });
+    expect(propostas.map((p) => p.situacao)).toEqual(['SUBSTITUIDA','AGUARDANDO_DECISAO']);
+    expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).situacao)
+      .toBe('AGUARDANDO_DECISAO');
+    expect(await database.ordemServicoDecisao.count()).toBe(resultados[0].statusCode === 201 ? 1 : 0);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(3 + (resultados[0].statusCode === 201 ? 1 : 0));
   });
 });
