@@ -657,11 +657,11 @@ export class OrdensServicoService {
     input: unknown,
   ) {
     escrita(context);
-    this.exigirAdministradorParaPeca(context);
     osId = uuid(osId, 'Ordem de serviço');
     const comando = normalizarUsoPeca(input);
     const hashConteudo = hashUsoPeca(context.filialId, osId, comando);
     return this.ordens.transaction(context, async (tx) => {
+      const os = await this.exigirAutorParaPeca(tx, context, osId);
       await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
       const existente = await tx.buscarUsoPecaPorChave(
         comando.chaveIdempotencia,
@@ -681,7 +681,6 @@ export class OrdensServicoService {
       }
 
       await this.exigirVersaoVigenteAutorizada(tx, osId, comando.numeroVersao);
-      const os = await tx.bloquearOrdemServico(osId);
       if (os.situacao !== 'EM_EXECUCAO')
         throw new ApplicationError(
           'CONFLICT',
@@ -707,6 +706,7 @@ export class OrdensServicoService {
           operacaoVinculadaId: osId,
           chaveIdempotencia: comando.chaveIdempotencia,
         },
+        true,
       );
       if (resultadoEstoque.repetido)
         throw new ApplicationError(
@@ -1218,40 +1218,49 @@ export class OrdensServicoService {
       throw new ApplicationError('CONFLICT', 'A versão vigente não está autorizada.');
   }
 
-  private async exigirAutorTecnico(
+  private exigirAutorTecnico(
     tx: OrdemServicoTransaction,
     context: FilialAuthorizationContext,
     osId: string,
+  ): Promise<OrdemServicoPersistida> {
+    return this.exigirTecnicoOuAdminNaOs(
+      tx,
+      context,
+      osId,
+      'O diagnóstico exige Administrador ou técnico atribuído.',
+    );
+  }
+
+  private exigirAutorParaPeca(
+    tx: OrdemServicoTransaction,
+    context: FilialAuthorizationContext,
+    osId: string,
+  ): Promise<OrdemServicoPersistida> {
+    return this.exigirTecnicoOuAdminNaOs(
+      tx,
+      context,
+      osId,
+      'O uso de peças exige Administrador ou técnico atribuído.',
+    );
+  }
+
+  private async exigirTecnicoOuAdminNaOs(
+    tx: OrdemServicoTransaction,
+    context: FilialAuthorizationContext,
+    osId: string,
+    mensagem: string,
   ): Promise<OrdemServicoPersistida> {
     if (
       context.perfil !== 'ADMINISTRADOR' &&
       !(await tx.tecnicoEstaAtribuido(osId, context.usuarioId))
     )
-      throw new ApplicationError(
-        'AUTHORIZATION',
-        'O diagnóstico exige Administrador ou técnico atribuído.',
-      );
+      throw new ApplicationError('AUTHORIZATION', mensagem);
     const os = await tx.bloquearOrdemServico(osId);
     if (
       context.perfil !== 'ADMINISTRADOR' &&
       os.tecnicoUsuarioId !== context.usuarioId
     )
-      throw new ApplicationError(
-        'AUTHORIZATION',
-        'O diagnóstico exige Administrador ou técnico atribuído.',
-      );
+      throw new ApplicationError('AUTHORIZATION', mensagem);
     return os;
-  }
-
-  private exigirAdministradorParaPeca(
-    context: FilialAuthorizationContext,
-  ): void {
-    // A S04-10 ainda não integra a atribuição técnica. Até lá, o consumo de
-    // peça fica restrito ao Administrador, sem simular técnico atribuído.
-    if (context.perfil !== 'ADMINISTRADOR')
-      throw new ApplicationError(
-        'AUTHORIZATION',
-        'O uso de peças exige Administrador enquanto a atribuição técnica não estiver integrada.',
-      );
   }
 }

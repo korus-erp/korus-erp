@@ -8,6 +8,7 @@ import type {
   TrustedFilialId,
 } from '../database/transaction-executors.js';
 import { ApplicationError } from '../common/errors/application-error.js';
+import type { EstoqueService } from '../estoque/estoque.service.js';
 import {
   OrdensServicoRepository,
   type ConsultaLink,
@@ -15,6 +16,7 @@ import {
   type OrdemServicoDetalhePublico,
   type OrdemServicoTransaction,
   type PaginaOrdensServico,
+  type PaginaPecas,
   type ResultadoDecisao,
 } from './ordens-servico.repository.js';
 import { OrdensServicoService } from './ordens-servico.service.js';
@@ -58,6 +60,16 @@ class RepositoryStub extends OrdensServicoRepository {
   }): Promise<ResultadoDecisao> {
     return Promise.reject(new Error('Método não usado pelo teste.'));
   }
+
+  listarPecas(
+    _context: TenantAuthorizationContext,
+    _osId: string,
+    _pagina: number,
+    _limite: number,
+    _limiteHistorico?: number,
+  ): Promise<PaginaPecas> {
+    return Promise.reject(new Error('Método não usado pelo teste.'));
+  }
 }
 
 function context(
@@ -81,7 +93,7 @@ function context(
 describe('atribuição técnica da OS', () => {
   it('nega a atribuição por OPERACIONAL antes de abrir uma transação', () => {
     const repository = new RepositoryStub();
-    const service = new OrdensServicoService(repository);
+    const service = new OrdensServicoService(repository, {} as EstoqueService);
 
     expect(() =>
       service.atribuirTecnico(context('OPERACIONAL'), uuid, {
@@ -93,7 +105,7 @@ describe('atribuição técnica da OS', () => {
 
   it('rejeita campos de atribuição não contratados antes da transação', () => {
     const repository = new RepositoryStub();
-    const service = new OrdensServicoService(repository);
+    const service = new OrdensServicoService(repository, {} as EstoqueService);
 
     expect(() =>
       service.atribuirTecnico(context('ADMINISTRADOR'), uuid, {

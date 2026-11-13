@@ -6696,4 +6696,250 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       ajusteIndependenteQuantidade.body,
     ).toBe(201);
   });
+
+  it('S04-13 + S04-10 fluxo E2E completo via HTTP: OS -> proposta v1 -> autorização -> técnico atribuído -> execução -> consumo -> rejeição não atribuído -> estorno parcial/integral -> conferência APTA/INAPTA -> auditoria', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const tecnicoAtribuido = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const tecnicoNaoAtribuido = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const filialUrl = `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}`;
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Bateria original E2E',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '199.90',
+      },
+    });
+    const entradaInicial = await post(
+      admin.headers,
+      `${filialUrl}/estoque/movimentos`,
+      {
+        tipo: 'ENTRADA',
+        produtoId: produto.id,
+        localId: local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: 5,
+        custoUnitario: '80.00',
+        origem: 'Estoque inicial E2E',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(entradaInicial.statusCode, entradaInicial.body).toBe(201);
+
+    // 1–3. Recepção -> proposta v1 -> autorização via HTTP (sem alterar situacao no banco)
+    const { osId, propostaId } = await abrirOsAutorizada(dados, admin);
+
+    // 4. Atribuição de técnico via HTTP
+    const atribuicao = await post(admin.headers, `${base}/${osId}/tecnico`, {
+      usuarioId: tecnicoAtribuido.user.id,
+    });
+    expect(atribuicao.statusCode, atribuicao.body).toBe(201);
+
+    // 5. Início de execução via HTTP pelo técnico atribuído
+    const execucao = await post(
+      tecnicoAtribuido.headers,
+      `${base}/${osId}/execucao/iniciar`,
+      {},
+    );
+    expect(execucao.statusCode, execucao.body).toBe(201);
+    expect(execucao.json().situacao).toBe('EM_EXECUCAO');
+
+    // 6. Técnico não atribuído é rejeitado ao tentar consumir peça
+    const consumoNaoAtribuido = await post(
+      tecnicoNaoAtribuido.headers,
+      `${base}/${osId}/pecas`,
+      {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        produtoId: produto.id,
+        localId: local.id,
+        quantidade: 1,
+      },
+    );
+    expect(consumoNaoAtribuido.statusCode).toBe(403);
+
+    // 7. Técnico atribuído consome 3 unidades via HTTP
+    const chaveConsumo = randomUUID();
+    const consumo = await post(
+      tecnicoAtribuido.headers,
+      `${base}/${osId}/pecas`,
+      {
+        chaveIdempotencia: chaveConsumo,
+        numeroVersao: 1,
+        produtoId: produto.id,
+        localId: local.id,
+        quantidade: 3,
+      },
+    );
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const usoId = consumo.json().uso.id as string;
+    expect(consumo.json().uso).toMatchObject({
+      osId,
+      propostaId,
+      numeroVersao: 1,
+      quantidade: 3,
+      atorUsuarioId: tecnicoAtribuido.user.id,
+    });
+
+    // 8. Verifica movimento SAIDA e saldo reduzido (5 -> 2)
+    const saldoAposConsumo = await database.saldoEstoque.findFirstOrThrow({
+      where: { produtoId: produto.id, classificacao: 'PROPRIO_LOJA' },
+    });
+    expect(saldoAposConsumo.quantidadeDisponivel).toBe(2);
+    const movSaida = await database.movimentoEstoque.findUniqueOrThrow({
+      where: { id: consumo.json().uso.movimentoEstoqueId as string },
+    });
+    expect(movSaida).toMatchObject({
+      tipo: 'SAIDA',
+      sentido: 'REDUCAO',
+      quantidade: 3,
+      operacaoVinculadaId: osId,
+      atorUsuarioId: tecnicoAtribuido.user.id,
+    });
+
+    // 9. Estorno parcial (1) + estorno integral do saldo restante (2) pelo Administrador
+    const estornoParcial = await post(
+      admin.headers,
+      `${base}/${osId}/pecas/${usoId}/estornos`,
+      {
+        chaveIdempotencia: randomUUID(),
+        quantidade: 1,
+        motivo: 'Peça sobressalente não aplicada',
+      },
+    );
+    expect(estornoParcial.statusCode, estornoParcial.body).toBe(201);
+    const estorno1Id = estornoParcial.json().estorno.id as string;
+
+    const estornoRestante = await post(
+      admin.headers,
+      `${base}/${osId}/pecas/${usoId}/estornos`,
+      {
+        chaveIdempotencia: randomUUID(),
+        quantidade: 2,
+        motivo: 'Substituição de diagnóstico na execução',
+      },
+    );
+    expect(estornoRestante.statusCode, estornoRestante.body).toBe(201);
+    const estorno2Id = estornoRestante.json().estorno.id as string;
+
+    // Estorno não devolve automaticamente ao estoque
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: { produtoId: produto.id, classificacao: 'PROPRIO_LOJA' },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(2);
+
+    // 10. Conferência APTA (1 unidade) e INAPTA (2 unidades) pelo Administrador
+    const confApta = await post(
+      admin.headers,
+      `${base}/${osId}/pecas/estornos/${estorno1Id}/conferencias`,
+      {
+        chaveIdempotencia: randomUUID(),
+        condicao: 'APTA',
+        quantidade: 1,
+        observacao: 'Embalagem intacta, apta para retorno',
+        localId: local.id,
+      },
+    );
+    expect(confApta.statusCode, confApta.body).toBe(201);
+    expect(confApta.json().conferencia.movimentoEntradaId).toBeTruthy();
+
+    const confInapta = await post(
+      admin.headers,
+      `${base}/${osId}/pecas/estornos/${estorno2Id}/conferencias`,
+      {
+        chaveIdempotencia: randomUUID(),
+        condicao: 'INAPTA',
+        quantidade: 2,
+        observacao: 'Conector danificado durante teste',
+      },
+    );
+    expect(confInapta.statusCode, confInapta.body).toBe(201);
+    expect(confInapta.json().conferencia.movimentoEntradaId).toBeNull();
+
+    // 11. Saldo final: 2 + 1 (APTA) = 3; INAPTA não retorna ao estoque
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: { produtoId: produto.id, classificacao: 'PROPRIO_LOJA' },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(3);
+
+    // 12. Consulta consolidada, histórico de movimentos e auditoria
+    const consulta = await app.inject({
+      method: 'GET',
+      url: `${base}/${osId}/pecas`,
+      headers: tecnicoAtribuido.headers,
+    });
+    expect(consulta.statusCode, consulta.body).toBe(200);
+    expect(consulta.json().resumo).toMatchObject({
+      quantidadeUtilizada: 3,
+      quantidadeEstornada: 3,
+      quantidadeAplicada: 0,
+      quantidadeDevolvida: 1,
+      quantidadeInapta: 2,
+      quantidadePendente: 0,
+    });
+    expect(consulta.json().itens).toHaveLength(1);
+    expect(consulta.json().itens[0].estornos).toHaveLength(2);
+    expect(consulta.json().itens[0].estornos[0].conferencias).toHaveLength(1);
+    expect(consulta.json().itens[0].estornos[1].conferencias).toHaveLength(1);
+
+    const movimentos = await database.movimentoEstoque.findMany({
+      where: { produtoId: produto.id },
+      orderBy: { ocorridoEm: 'asc' },
+    });
+    expect(movimentos.map((m) => [m.tipo, m.quantidade])).toEqual([
+      ['ENTRADA', 5],
+      ['SAIDA', 3],
+      ['ENTRADA', 1],
+    ]);
+
+    const auditorias = await database.eventoAuditoria.findMany({
+      where: {
+        empresaId: dados.empresa.id,
+        acao: {
+          in: [
+            'ATRIBUIR_TECNICO_OS',
+            'INICIAR_EXECUCAO_OS',
+            'CONSUMIR_PECA_OS',
+            'ESTORNAR_PECA_OS',
+            'CONFERIR_PECA_OS',
+          ],
+        },
+      },
+    });
+    expect(auditorias.map((a) => a.acao)).toEqual(
+      expect.arrayContaining([
+        'ATRIBUIR_TECNICO_OS',
+        'INICIAR_EXECUCAO_OS',
+        'CONSUMIR_PECA_OS',
+        'ESTORNAR_PECA_OS',
+        'CONFERIR_PECA_OS',
+      ]),
+    );
+  });
 });

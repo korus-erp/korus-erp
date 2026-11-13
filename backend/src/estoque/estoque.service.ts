@@ -222,12 +222,16 @@ export class EstoqueService {
     tx: EstoqueTransaction,
     context: TenantAuthorizationContext,
     input: unknown,
+    autorizadoPelaOs = false,
   ): Promise<ResultadoMovimento> {
     escrita(context);
-    if (context.perfil !== 'ADMINISTRADOR')
+    if (
+      context.perfil !== 'ADMINISTRADOR' &&
+      !(context.perfil === 'OPERACIONAL' && autorizadoPelaOs)
+    )
       throw new ApplicationError(
         'AUTHORIZATION',
-        'O uso de peças exige Administrador enquanto a atribuição técnica não estiver integrada.',
+        'O uso de peças exige Administrador ou técnico atribuído à OS.',
       );
     return this.registrarMovimentoNaTransacao(tx, context, input, 'CONSUMO');
   }
