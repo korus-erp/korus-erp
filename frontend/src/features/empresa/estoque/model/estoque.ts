@@ -1,4 +1,5 @@
 import type { UnidadeFisica } from "../../produtos/model/unidade-fisica";
+import { moedaParaDecimal } from "../../../../lib/moeda.ts";
 
 export type Classificacao = "PROPRIO_LOJA" | "PROPRIO_TERCEIRO";
 export type TipoMovimento = "ENTRADA" | "SAIDA" | "AJUSTE";
@@ -89,6 +90,8 @@ export type MovimentoFormInput = {
 export function comandoDoFormulario(
   input: MovimentoFormInput,
 ): ComandoMovimento {
+  const custo = moedaParaDecimal(input.custo);
+  if (custo.estado === "invalido") throw new Error("Custo unitário inválido.");
   const reducao =
     input.tipo === "SAIDA" ||
     (input.tipo === "AJUSTE" && input.sentido === "REDUCAO");
@@ -114,8 +117,8 @@ export function comandoDoFormulario(
     ...(input.tipo !== "ENTRADA" && input.destino.trim()
       ? { destino: input.destino.trim() }
       : {}),
-    ...(!reducao && input.custo.trim()
-      ? { custoUnitario: input.custo.trim().replace(",", ".") }
+    ...(!reducao && custo.estado === "valido"
+      ? { custoUnitario: custo.decimal }
       : {}),
     ...(input.observacao.trim() ? { observacao: input.observacao.trim() } : {}),
   };

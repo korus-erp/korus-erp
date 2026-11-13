@@ -1,4 +1,5 @@
 import { isUuid } from "../../model/identifiers.ts";
+import { formatarMoedaBRL, moedaParaDecimal } from "../../../../lib/moeda.ts";
 import type { ControleEstoque, Produto, ProdutoCondicao } from "./produto.ts";
 
 export const atributosProduto = ["marca", "modelo", "cor", "armazenamento", "bateria", "garantia", "codigoBarras"] as const;
@@ -57,16 +58,18 @@ export function produtoForm(produto?: Produto): ProdutoForm {
   return {
     nome: produto?.nome ?? "", categoriaId: produto?.categoriaId ?? "",
     controleEstoque: produto?.controleEstoque ?? "",
-    precoVenda: produto?.precoVenda.replace(".", ",") ?? "",
-    precoCusto: produto?.precoCusto?.replace(".", ",") ?? "", condicao: produto?.condicao ?? "",
+    precoVenda: produto ? formatarMoedaBRL(produto.precoVenda) : "",
+    precoCusto: produto?.precoCusto ? formatarMoedaBRL(produto.precoCusto) : "", condicao: produto?.condicao ?? "",
     ...Object.fromEntries(atributosProduto.map((key) => [key, produto?.[key] ?? ""])) as Record<typeof atributosProduto[number], string>,
   };
 }
 
 function formValues(form: ProdutoForm) {
+  const precoVenda = moedaParaDecimal(form.precoVenda);
+  const precoCusto = moedaParaDecimal(form.precoCusto);
   return {
-    ...form, precoVenda: form.precoVenda.trim().replace(",", "."),
-    precoCusto: form.precoCusto.trim() ? form.precoCusto.trim().replace(",", ".") : null,
+    ...form, precoVenda: precoVenda.estado === "valido" ? precoVenda.decimal : "",
+    precoCusto: precoCusto.estado === "valido" ? precoCusto.decimal : precoCusto.estado === "vazio" ? null : "",
     condicao: form.condicao || null,
     ...Object.fromEntries(atributosProduto.map((key) => [key, form[key].trim() || null])),
   };
@@ -82,7 +85,7 @@ export function produtoFormErrors(form: ProdutoForm, editando = false): Partial<
     }
     if (!normalizeProdutoInput({ [key]: input[key] }, true)) {
       errors[key] = key === "precoVenda" || key === "precoCusto"
-        ? "Use até 9 dígitos inteiros e 2 decimais, sem separador de milhar."
+        ? "Informe um valor em reais com até 9 dígitos inteiros e 2 decimais."
         : "Informe um valor válido para este campo.";
     }
   }

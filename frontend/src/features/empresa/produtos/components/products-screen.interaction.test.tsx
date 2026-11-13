@@ -172,7 +172,7 @@ test("preço de custo inválido identifica o campo e associa o erro acessível s
   await user.click(dialog.getByRole("button", { name: "Salvar produto" }));
   expect(cost.getAttribute("aria-invalid")).toBe("true");
   const errorId = cost.getAttribute("aria-describedby");
-  expect(document.getElementById(errorId!)?.textContent).toBe("Use até 9 dígitos inteiros e 2 decimais, sem separador de milhar.");
+  expect(document.getElementById(errorId!)?.textContent).toBe("Informe um valor em reais com até 9 dígitos inteiros e 2 decimais.");
   expect(writes).toBe(0);
 });
 
