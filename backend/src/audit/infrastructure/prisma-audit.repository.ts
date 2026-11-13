@@ -19,6 +19,7 @@ class PrismaAuditRepository extends AuditRepository {
     await this.transaction.eventoAuditoria.createMany({
       data: [
         {
+          ocorridoEm: event.ocorridoEm,
           atorTipo: event.ator.tipo,
           atorUsuarioId,
           atorIdentificadorTecnico,

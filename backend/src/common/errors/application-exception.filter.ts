@@ -57,6 +57,14 @@ export class ApplicationExceptionFilter implements ExceptionFilter {
       ? request.id
       : randomUUID();
     const response = httpErrorResponse(error, requestId);
+    if (
+      request.method === 'GET' &&
+      /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?ordens-servico(?:\/[^/]+)?$/.test(
+        request.url.split('?')[0] ?? '',
+      )
+    ) {
+      reply.header('Cache-Control', 'no-store');
+    }
     if (response.code === 'INTERNAL') {
       const diagnostic =
         error instanceof Error &&

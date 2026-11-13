@@ -11,13 +11,181 @@ import {
   OrdensServicoRepository,
   type DadosCriacaoOrdemServico,
   type DadosCriacaoProposta,
+  type FiltrosOrdensServico,
+  type OrdemServicoDetalhePublico,
   type OrdemServicoPersistida,
+  type OrdemServicoResumoPublico,
   type OrdemServicoTransaction,
   type PropostaPersistida,
   type ConsultaLink,
   type ResultadoDecisao,
   type ResultadoLinkEmitido,
 } from './ordens-servico.repository.js';
+
+const RESUMO_SELECT = {
+  id: true,
+  empresaId: true,
+  filialId: true,
+  situacao: true,
+  motivoEncerramento: true,
+  nome: true,
+  marca: true,
+  modelo: true,
+  criadaEm: true,
+  atualizadaEm: true,
+  propostas: {
+    orderBy: { numeroVersao: 'desc' },
+    take: 1,
+    select: {
+      id: true,
+      numeroVersao: true,
+      situacao: true,
+      valorTotal: true,
+    },
+  },
+} satisfies Prisma.OrdemServicoSelect;
+
+const DETALHE_SELECT = {
+  id: true,
+  empresaId: true,
+  filialId: true,
+  situacao: true,
+  motivoEncerramento: true,
+  cpf: true,
+  nome: true,
+  telefone: true,
+  marca: true,
+  modelo: true,
+  cor: true,
+  defeitoRelatado: true,
+  checklistEstruturaVersao: true,
+  criadaEm: true,
+  atualizadaEm: true,
+  identificadores: {
+    orderBy: [{ tipo: 'asc' }, { valor: 'asc' }],
+    select: { tipo: true, valor: true },
+  },
+  checklistItens: {
+    orderBy: { sequencia: 'asc' },
+    select: { item: true, condicao: true, observacao: true },
+  },
+  custodiaEventos: {
+    orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+    select: { tipo: true, observacao: true, ocorridoEm: true },
+  },
+  propostas: {
+    orderBy: { numeroVersao: 'asc' },
+    select: {
+      id: true,
+      osId: true,
+      numeroVersao: true,
+      situacao: true,
+      tipo: true,
+      diagnostico: true,
+      taxaDiagnostico: true,
+      taxaDiagnosticoAutorizadaPreviamente: true,
+      valorTotal: true,
+      condicoes: true,
+      condicoesGarantia: true,
+      criadaEm: true,
+      itens: {
+        orderBy: { sequencia: 'asc' },
+        select: { descricao: true, quantidade: true, valorUnitario: true },
+      },
+    },
+  },
+  recibos: {
+    orderBy: { versao: 'asc' },
+    select: { versao: true, conteudo: true, geradoEm: true },
+  },
+} satisfies Prisma.OrdemServicoSelect;
+
+type ResumoRow = Prisma.OrdemServicoGetPayload<{
+  select: typeof RESUMO_SELECT;
+}>;
+type DetalheRow = Prisma.OrdemServicoGetPayload<{
+  select: typeof DETALHE_SELECT;
+}>;
+
+function mapearResumo(os: ResumoRow): OrdemServicoResumoPublico {
+  const vigente = os.propostas[0];
+  return {
+    id: os.id,
+    empresaId: os.empresaId,
+    filialId: os.filialId,
+    situacao: os.situacao,
+    motivoEncerramento: os.motivoEncerramento,
+    cliente: { nome: os.nome },
+    aparelho: { marca: os.marca, modelo: os.modelo },
+    criadaEm: os.criadaEm,
+    atualizadaEm: os.atualizadaEm,
+    propostaVigente: vigente
+      ? {
+          id: vigente.id,
+          numeroVersao: vigente.numeroVersao,
+          situacao: vigente.situacao,
+          valorTotal: vigente.valorTotal.toFixed(2),
+        }
+      : null,
+  };
+}
+
+function mapearDetalhe(os: DetalheRow): OrdemServicoDetalhePublico {
+  const propostas = os.propostas.map((proposta) => ({
+    id: proposta.id,
+    osId: proposta.osId,
+    numeroVersao: proposta.numeroVersao,
+    situacao: proposta.situacao,
+    tipo: proposta.tipo,
+    diagnostico: proposta.diagnostico,
+    taxaDiagnostico:
+      proposta.taxaDiagnostico === null
+        ? null
+        : {
+            valor: proposta.taxaDiagnostico.toFixed(2),
+            autorizadaPreviamente:
+              proposta.taxaDiagnosticoAutorizadaPreviamente === true,
+          },
+    itens: proposta.itens.map((item) => ({
+      descricao: item.descricao,
+      quantidade: item.quantidade,
+      valorUnitario: item.valorUnitario.toFixed(2),
+    })),
+    valorTotal: proposta.valorTotal.toFixed(2),
+    condicoes: proposta.condicoes,
+    condicoesGarantia: proposta.condicoesGarantia,
+    criadaEm: proposta.criadaEm,
+  }));
+  const recibos = os.recibos.map((recibo) => ({
+    versao: recibo.versao,
+    conteudo: recibo.conteudo,
+    geradoEm: recibo.geradoEm,
+  }));
+  return {
+    id: os.id,
+    empresaId: os.empresaId,
+    filialId: os.filialId,
+    situacao: os.situacao,
+    motivoEncerramento: os.motivoEncerramento,
+    cliente: { cpf: os.cpf, nome: os.nome, telefone: os.telefone },
+    aparelho: {
+      marca: os.marca,
+      modelo: os.modelo,
+      cor: os.cor,
+      identificadores: os.identificadores,
+    },
+    defeitoRelatado: os.defeitoRelatado,
+    checklistEstruturaVersao: os.checklistEstruturaVersao,
+    checklist: os.checklistItens,
+    custodia: os.custodiaEventos,
+    recibo: recibos.at(-1) ?? null,
+    recibos,
+    propostas,
+    propostaVigente: propostas.at(-1) ?? null,
+    criadaEm: os.criadaEm,
+    atualizadaEm: os.atualizadaEm,
+  };
+}
 
 function resultadoSql<T>(resultado: unknown): T {
   if (!resultado || typeof resultado !== 'object')
@@ -460,6 +628,73 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
     private readonly audit: PrismaAuditRepositoryFactory,
   ) {
     super();
+  }
+
+  listar(context: TenantAuthorizationContext, filtros: FiltrosOrdensServico) {
+    const filiais =
+      context.scope === 'FILIAL'
+        ? [context.filialId]
+        : filtros.filialId
+          ? [filtros.filialId]
+          : [...context.activeFilialIds];
+    return this.transactions.read(
+      context,
+      prismaTransactionOperation(async (tx) => {
+        const trecho = filtros.busca?.replace(/[\\%_]/g, '\\$&');
+        const where: Prisma.OrdemServicoWhereInput = {
+          empresaId: context.empresaId,
+          filialId: { in: filiais },
+          ...(filtros.situacao ? { situacao: filtros.situacao } : {}),
+          ...(filtros.cpf ? { cpf: filtros.cpf } : {}),
+          ...(trecho
+            ? {
+                OR: [
+                  { nome: { contains: trecho, mode: 'insensitive' } },
+                  { marca: { contains: trecho, mode: 'insensitive' } },
+                  { modelo: { contains: trecho, mode: 'insensitive' } },
+                ],
+              }
+            : {}),
+        };
+        const total = await tx.ordemServico.count({ where });
+        const itens = await tx.ordemServico.findMany({
+          where,
+          select: RESUMO_SELECT,
+          orderBy: [{ criadaEm: 'desc' }, { id: 'desc' }],
+          skip: (filtros.pagina - 1) * filtros.limite,
+          take: filtros.limite,
+        });
+        return {
+          itens: itens.map(mapearResumo),
+          total,
+          pagina: filtros.pagina,
+          limite: filtros.limite,
+        };
+      }),
+      { sqlReadOnly: true, consistentSnapshot: true },
+    );
+  }
+
+  consultarPorId(context: TenantAuthorizationContext, osId: string) {
+    const filiais =
+      context.scope === 'FILIAL'
+        ? [context.filialId]
+        : [...context.activeFilialIds];
+    return this.transactions.read(
+      context,
+      prismaTransactionOperation(async (tx) => {
+        const os = await tx.ordemServico.findFirst({
+          where: {
+            id: osId,
+            empresaId: context.empresaId,
+            filialId: { in: filiais },
+          },
+          select: DETALHE_SELECT,
+        });
+        return os ? mapearDetalhe(os) : null;
+      }),
+      { sqlReadOnly: true, consistentSnapshot: true },
+    );
   }
 
   consultarLink(tokenHash: string): Promise<ConsultaLink | null> {

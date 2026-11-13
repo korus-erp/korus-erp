@@ -41,7 +41,8 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
 
   executeTransaction<T>(
     operation: (transaction: Prisma.TransactionClient) => Promise<T>,
+    options?: { readonly isolationLevel?: Prisma.TransactionIsolationLevel },
   ): Promise<T> {
-    return this.client.$transaction(operation);
+    return this.client.$transaction(operation, options);
   }
 }

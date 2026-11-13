@@ -1015,6 +1015,105 @@ export type EnumOrdemServicoMotivoEncerramentoNullableWithAggregatesFilter<
   _max?: Prisma.NestedEnumOrdemServicoMotivoEncerramentoNullableFilter<$PrismaModel>;
 };
 
+export type EnumCaixaComandoTipoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.CaixaComandoTipo
+    | Prisma.EnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaComandoTipo[]
+    | Prisma.ListEnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaComandoTipo[]
+    | Prisma.ListEnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaComandoTipoFilter<$PrismaModel>
+    | $Enums.CaixaComandoTipo;
+};
+
+export type EnumCaixaComandoTipoWithAggregatesFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.CaixaComandoTipo
+    | Prisma.EnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaComandoTipo[]
+    | Prisma.ListEnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaComandoTipo[]
+    | Prisma.ListEnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaComandoTipoWithAggregatesFilter<$PrismaModel>
+    | $Enums.CaixaComandoTipo;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumCaixaComandoTipoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumCaixaComandoTipoFilter<$PrismaModel>;
+};
+
+export type EnumCaixaMovimentoTipoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.CaixaMovimentoTipo
+    | Prisma.EnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaMovimentoTipo[]
+    | Prisma.ListEnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaMovimentoTipo[]
+    | Prisma.ListEnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaMovimentoTipoFilter<$PrismaModel>
+    | $Enums.CaixaMovimentoTipo;
+};
+
+export type EnumCaixaMeioPagamentoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.CaixaMeioPagamento
+    | Prisma.EnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaMeioPagamento[]
+    | Prisma.ListEnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaMeioPagamento[]
+    | Prisma.ListEnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaMeioPagamentoFilter<$PrismaModel>
+    | $Enums.CaixaMeioPagamento;
+};
+
+export type EnumCaixaMovimentoTipoWithAggregatesFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.CaixaMovimentoTipo
+    | Prisma.EnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaMovimentoTipo[]
+    | Prisma.ListEnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaMovimentoTipo[]
+    | Prisma.ListEnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaMovimentoTipoWithAggregatesFilter<$PrismaModel>
+    | $Enums.CaixaMovimentoTipo;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumCaixaMovimentoTipoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumCaixaMovimentoTipoFilter<$PrismaModel>;
+};
+
+export type EnumCaixaMeioPagamentoWithAggregatesFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.CaixaMeioPagamento
+    | Prisma.EnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaMeioPagamento[]
+    | Prisma.ListEnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaMeioPagamento[]
+    | Prisma.ListEnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaMeioPagamentoWithAggregatesFilter<$PrismaModel>
+    | $Enums.CaixaMeioPagamento;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumCaixaMeioPagamentoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumCaixaMeioPagamentoFilter<$PrismaModel>;
+};
+
 export type EnumOsIdentificadorTipoFilter<$PrismaModel = never> = {
   equals?:
     | $Enums.OsIdentificadorTipo
@@ -2128,6 +2227,111 @@ export type NestedEnumOrdemServicoMotivoEncerramentoNullableWithAggregatesFilter
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
   _min?: Prisma.NestedEnumOrdemServicoMotivoEncerramentoNullableFilter<$PrismaModel>;
   _max?: Prisma.NestedEnumOrdemServicoMotivoEncerramentoNullableFilter<$PrismaModel>;
+};
+
+export type NestedEnumCaixaComandoTipoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.CaixaComandoTipo
+    | Prisma.EnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaComandoTipo[]
+    | Prisma.ListEnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaComandoTipo[]
+    | Prisma.ListEnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaComandoTipoFilter<$PrismaModel>
+    | $Enums.CaixaComandoTipo;
+};
+
+export type NestedEnumCaixaComandoTipoWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.CaixaComandoTipo
+    | Prisma.EnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaComandoTipo[]
+    | Prisma.ListEnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaComandoTipo[]
+    | Prisma.ListEnumCaixaComandoTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaComandoTipoWithAggregatesFilter<$PrismaModel>
+    | $Enums.CaixaComandoTipo;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumCaixaComandoTipoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumCaixaComandoTipoFilter<$PrismaModel>;
+};
+
+export type NestedEnumCaixaMovimentoTipoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.CaixaMovimentoTipo
+    | Prisma.EnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaMovimentoTipo[]
+    | Prisma.ListEnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaMovimentoTipo[]
+    | Prisma.ListEnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaMovimentoTipoFilter<$PrismaModel>
+    | $Enums.CaixaMovimentoTipo;
+};
+
+export type NestedEnumCaixaMeioPagamentoFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.CaixaMeioPagamento
+    | Prisma.EnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaMeioPagamento[]
+    | Prisma.ListEnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaMeioPagamento[]
+    | Prisma.ListEnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaMeioPagamentoFilter<$PrismaModel>
+    | $Enums.CaixaMeioPagamento;
+};
+
+export type NestedEnumCaixaMovimentoTipoWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.CaixaMovimentoTipo
+    | Prisma.EnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaMovimentoTipo[]
+    | Prisma.ListEnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaMovimentoTipo[]
+    | Prisma.ListEnumCaixaMovimentoTipoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaMovimentoTipoWithAggregatesFilter<$PrismaModel>
+    | $Enums.CaixaMovimentoTipo;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumCaixaMovimentoTipoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumCaixaMovimentoTipoFilter<$PrismaModel>;
+};
+
+export type NestedEnumCaixaMeioPagamentoWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.CaixaMeioPagamento
+    | Prisma.EnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.CaixaMeioPagamento[]
+    | Prisma.ListEnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.CaixaMeioPagamento[]
+    | Prisma.ListEnumCaixaMeioPagamentoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumCaixaMeioPagamentoWithAggregatesFilter<$PrismaModel>
+    | $Enums.CaixaMeioPagamento;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumCaixaMeioPagamentoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumCaixaMeioPagamentoFilter<$PrismaModel>;
 };
 
 export type NestedEnumOsIdentificadorTipoFilter<$PrismaModel = never> = {

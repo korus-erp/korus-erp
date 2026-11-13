@@ -28,8 +28,7 @@ function databaseDouble(transaction: Prisma.TransactionClient): {
   const executeTransaction = vi.fn(
     async <T>(
       operation: (transaction: Prisma.TransactionClient) => Promise<T>,
-    ): Promise<T> =>
-      operation(transaction),
+    ): Promise<T> => operation(transaction),
   );
   return {
     database: { executeTransaction } as unknown as PrismaService,
@@ -150,6 +149,70 @@ describe('executores transacionais Prisma', () => {
     );
     expect(queryRaw.mock.invocationCallOrder[1]).toBeLessThan(
       operation.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('impõe transação SQL somente leitura em consulta de filial com autorização READ_WRITE', async () => {
+    const executeRaw = vi.fn().mockResolvedValue(0);
+    const queryRaw = vi
+      .fn()
+      .mockResolvedValueOnce([{ authorized: true }])
+      .mockResolvedValueOnce([]);
+    const transaction = {
+      $executeRaw: executeRaw,
+      $queryRaw: queryRaw,
+    } as unknown as Prisma.TransactionClient;
+    const { database } = databaseDouble(transaction);
+    const operation = vi.fn().mockResolvedValue('lido');
+    const executor = new PrismaTenantTransactionExecutor(database);
+    await expect(
+      executor.execute(
+        trustedEmpresaId(EMPRESA_A),
+        prismaTransactionOperation(operation),
+        {
+          usuarioId: USUARIO_A,
+          perfil: 'ADMINISTRADOR',
+          filialId: FILIAL_A as TrustedFilialId,
+          access: 'READ_WRITE',
+        },
+        { readOnly: true },
+      ),
+    ).resolves.toBe('lido');
+    expect(executeRaw).toHaveBeenCalledOnce();
+    expect(executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      queryRaw.mock.invocationCallOrder[0],
+    );
+    expect(operation).toHaveBeenCalledOnce();
+  });
+
+  it('solicita REPEATABLE READ antes do callback sem mudar a autorização de filial', async () => {
+    const executeRaw = vi.fn().mockResolvedValue(0);
+    const queryRaw = vi
+      .fn()
+      .mockResolvedValueOnce([{ authorized: true }])
+      .mockResolvedValueOnce([]);
+    const transaction = {
+      $executeRaw: executeRaw,
+      $queryRaw: queryRaw,
+    } as unknown as Prisma.TransactionClient;
+    const { database, executeTransaction } = databaseDouble(transaction);
+    const executor = new PrismaTenantTransactionExecutor(database);
+    await executor.execute(
+      trustedEmpresaId(EMPRESA_A),
+      prismaTransactionOperation(vi.fn().mockResolvedValue('lido')),
+      {
+        usuarioId: USUARIO_A,
+        perfil: 'ADMINISTRADOR',
+        filialId: FILIAL_A as TrustedFilialId,
+        access: 'READ_WRITE',
+      },
+      { readOnly: true, consistentSnapshot: true },
+    );
+    expect(executeTransaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
+    });
+    expect(executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      queryRaw.mock.invocationCallOrder[0],
     );
   });
 

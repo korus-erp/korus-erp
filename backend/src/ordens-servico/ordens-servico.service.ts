@@ -6,13 +6,19 @@ import type {
 } from '../authorization/authorization-context.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
-import { validarTransicao, type OrdemServicoSituacao } from './estados.js';
+import {
+  situacaoValida,
+  validarTransicao,
+  type OrdemServicoSituacao,
+} from './estados.js';
+import { Cpf } from './cpf.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
 import {
   OrdensServicoRepository,
   type OrdemServicoPersistida,
   type OrdemServicoPublica,
   type OrdemServicoTransaction,
+  type FiltrosOrdensServico,
   type PropostaPersistida,
   type PropostaPublica,
   type ResultadoPublicacaoProposta,
@@ -134,6 +140,97 @@ export function conteudoDoRecibo(dados: {
 @Injectable()
 export class OrdensServicoService {
   constructor(private readonly ordens: OrdensServicoRepository) {}
+
+  listar(context: TenantAuthorizationContext, input: unknown) {
+    const query = this.query(input, context.scope === 'CONSOLIDATED');
+    const filtros: FiltrosOrdensServico = {
+      pagina: this.inteiro(query.pagina, 1, 100000),
+      limite: this.inteiro(query.limite, 20, 100),
+    };
+    if (query.situacao !== undefined)
+      filtros.situacao = situacaoValida(query.situacao);
+    if (query.cpf !== undefined) {
+      if (typeof query.cpf !== 'string')
+        throw new ApplicationError('VALIDATION', 'CPF inválido.');
+      filtros.cpf = Cpf.from(query.cpf).value;
+    }
+    if (query.busca !== undefined) {
+      if (
+        typeof query.busca !== 'string' ||
+        !query.busca.trim() ||
+        query.busca.trim().length > 100
+      )
+        throw new ApplicationError('VALIDATION', 'Busca inválida.');
+      filtros.busca = query.busca.trim();
+    }
+    if (query.filialId !== undefined) {
+      if (typeof query.filialId !== 'string' || !isValidUuid(query.filialId))
+        throw new ApplicationError('VALIDATION', 'Filial inválida.');
+      if (
+        context.scope !== 'CONSOLIDATED' ||
+        !context.activeFilialIds.includes(
+          query.filialId as (typeof context.activeFilialIds)[number],
+        )
+      )
+        throw new ApplicationError(
+          'AUTHORIZATION',
+          'Filial fora do escopo autorizado.',
+        );
+      filtros.filialId = query.filialId;
+    }
+    return this.ordens.listar(context, filtros);
+  }
+
+  async consultar(
+    context: TenantAuthorizationContext,
+    osId: string,
+    input: unknown,
+  ) {
+    this.query(input, false, true);
+    idValido(osId, 'Ordem de serviço');
+    const os = await this.ordens.consultarPorId(context, osId);
+    if (!os)
+      throw new ApplicationError(
+        'NOT_FOUND',
+        'Ordem de serviço não encontrada.',
+      );
+    return os;
+  }
+
+  private query(
+    input: unknown,
+    consolidado: boolean,
+    detalhe = false,
+  ): Record<string, unknown> {
+    const campos = detalhe
+      ? []
+      : consolidado
+        ? ['pagina', 'limite', 'situacao', 'cpf', 'busca', 'filialId']
+        : ['pagina', 'limite', 'situacao', 'cpf', 'busca'];
+    if (
+      !input ||
+      typeof input !== 'object' ||
+      Array.isArray(input) ||
+      Object.keys(input).some((chave) => !campos.includes(chave))
+    )
+      throw new ApplicationError(
+        'VALIDATION',
+        'Parâmetros de consulta inválidos.',
+      );
+    return input as Record<string, unknown>;
+  }
+
+  private inteiro(value: unknown, padrao: number, maximo: number): number {
+    if (value === undefined) return padrao;
+    if (
+      typeof value !== 'string' ||
+      !/^[1-9]\d*$/.test(value) ||
+      !Number.isSafeInteger(Number(value)) ||
+      Number(value) > maximo
+    )
+      throw new ApplicationError('VALIDATION', 'Paginação inválida.');
+    return Number(value);
+  }
 
   receber(context: TenantAuthorizationContext, input: unknown) {
     escrita(context);

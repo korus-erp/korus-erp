@@ -133,7 +133,37 @@ enum OsCustodiaEventoTipo {
   @@map("os_custodia_evento_tipo")
 }
 
+enum CaixaMeioPagamento {
+  DINHEIRO
+  PIX
+  CARTAO_DEBITO
+  CARTAO_CREDITO
+
+  @@map("caixa_meio_pagamento")
+}
+
+enum CaixaMovimentoTipo {
+  FUNDO
+  SANGRIA
+  PAGAMENTO_OS
+
+  @@map("caixa_movimento_tipo")
+}
+
+enum CaixaComandoTipo {
+  ABRIR
+  FUNDO
+  SANGRIA
+  FECHAR
+
+  @@map("caixa_comando_tipo")
+}
+
 model Empresa {
+  chavesCaixa       ChaveCaixa[]
+  caixas            Caixa[]
+  movimentosCaixa   CaixaMovimento[]
+  fechamentosCaixa  CaixaFechamento[]
   chavesEstoque     ChaveEstoque[]
   chavesOs          ChaveOs[]
   ordensServico     OrdemServico[]
@@ -157,6 +187,10 @@ model Empresa {
 }
 
 model Filial {
+  caixas            Caixa[]
+  chavesCaixa       ChaveCaixa[]
+  movimentosCaixa   CaixaMovimento[]
+  fechamentosCaixa  CaixaFechamento[]
   importacoesProdutos ImportacaoProdutos[]
   locaisEstoque     LocalEstoque[]
   ordensServico     OrdemServico[]
@@ -282,6 +316,10 @@ model IdentificadorImei {
 }
 
 model Usuario {
+  chavesCaixa       ChaveCaixa[]
+  caixasAbertos     Caixa[]                  @relation("CaixaAbertoPor")
+  movimentosCaixa   CaixaMovimento[]
+  fechamentosCaixa  CaixaFechamento[]
   reconciliacoes       ReconciliacaoEstoque[]
   movimentosLocais     MovimentoLocal[]
   ordensServicoAbertas OrdemServico[]
@@ -616,11 +654,119 @@ model OrdemServico {
   custodiaEventos    OrdemServicoCustodiaEvento[]
   propostas          OrdemServicoProposta[]
   recibos            OrdemServicoReciboEvento[]
+  movimentosCaixa    CaixaMovimento[]
 
   @@unique([empresaId, chaveIdempotencia])
   @@unique([id, empresaId, filialId])
   @@index([empresaId, filialId, criadaEm, id])
   @@map("ordens_servico")
+}
+
+model Caixa {
+  id              String              @id @default(uuid()) @db.Uuid
+  empresaId       String              @map("empresa_id") @db.Uuid
+  filialId        String              @map("filial_id") @db.Uuid
+  abertaPor       String              @map("aberta_por") @db.Uuid
+  abertaEm        DateTime            @default(now()) @map("aberta_em") @db.Timestamptz(3)
+  fechadoEm       DateTime?           @map("fechado_em") @db.Timestamptz(3)
+  fundoInicial    Decimal             @default(0) @map("fundo_inicial") @db.Decimal(11, 2)
+  empresa         Empresa             @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial          Filial              @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  administrador   Usuario             @relation("CaixaAbertoPor", fields: [abertaPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  movimentos      CaixaMovimento[]
+  fechamento      CaixaFechamento?
+  comandos        ChaveCaixa[]
+
+  @@unique([id, empresaId, filialId])
+  @@index([empresaId, filialId, abertaEm, id])
+  @@map("caixas")
+}
+
+model ChaveCaixa {
+  empresaId       String           @map("empresa_id") @db.Uuid
+  chaveIdempotencia String         @map("chave_idempotencia") @db.Uuid
+  filialId        String           @map("filial_id") @db.Uuid
+  caixaId         String           @map("caixa_id") @db.Uuid
+  tipo            CaixaComandoTipo
+  hashConteudo    String           @map("hash_conteudo") @db.Char(64)
+  resultado       Json?            @db.JsonB
+  atorUsuarioId   String           @map("ator_usuario_id") @db.Uuid
+  criadoEm        DateTime         @default(now()) @map("criado_em") @db.Timestamptz(3)
+  empresa         Empresa          @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial          Filial           @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  caixa           Caixa            @relation(fields: [caixaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
+  ator            Usuario          @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  movimento       CaixaMovimento?  @relation("CaixaMovimentoComando")
+  fechamento      CaixaFechamento?
+
+  @@id([empresaId, chaveIdempotencia])
+  @@index([empresaId, filialId, caixaId, criadoEm])
+  @@map("chaves_caixa")
+}
+
+model CaixaMovimento {
+  id                 String             @id @default(uuid()) @db.Uuid
+  empresaId          String             @map("empresa_id") @db.Uuid
+  filialId           String             @map("filial_id") @db.Uuid
+  caixaId            String             @map("caixa_id") @db.Uuid
+  osId               String?            @map("os_id") @db.Uuid
+  tipo               CaixaMovimentoTipo
+  meio               CaixaMeioPagamento
+  valor              Decimal            @db.Decimal(11, 2)
+  motivo             String?
+  chaveIdempotencia  String             @map("chave_idempotencia") @db.Uuid
+  atorUsuarioId      String             @map("ator_usuario_id") @db.Uuid
+  ocorridoEm         DateTime           @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  empresa            Empresa            @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial             Filial             @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  caixa              Caixa              @relation(fields: [caixaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
+  ordemServico       OrdemServico?      @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
+  ator               Usuario            @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  comando            ChaveCaixa         @relation("CaixaMovimentoComando", fields: [empresaId, chaveIdempotencia], references: [empresaId, chaveIdempotencia], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([id, empresaId, filialId, caixaId])
+  @@unique([empresaId, chaveIdempotencia])
+  @@index([empresaId, filialId, caixaId, ocorridoEm, id])
+  @@index([empresaId, filialId, caixaId, meio, ocorridoEm])
+  @@map("caixa_movimentos")
+}
+
+model CaixaFechamento {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  empresaId          String                    @map("empresa_id") @db.Uuid
+  filialId           String                    @map("filial_id") @db.Uuid
+  caixaId            String                    @unique @map("caixa_id") @db.Uuid
+  chaveIdempotencia  String                    @map("chave_idempotencia") @db.Uuid
+  fechadoPor         String                    @map("fechado_por") @db.Uuid
+  fechadoEm          DateTime                  @default(now()) @map("fechado_em") @db.Timestamptz(3)
+  empresa            Empresa                   @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial             Filial                    @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  caixa              Caixa                     @relation(fields: [caixaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
+  administrador      Usuario                   @relation(fields: [fechadoPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  comando            ChaveCaixa                @relation(fields: [empresaId, chaveIdempotencia], references: [empresaId, chaveIdempotencia], onDelete: Restrict, onUpdate: Restrict)
+  contagens          CaixaFechamentoContagem[]
+
+  @@unique([id, empresaId, filialId, caixaId])
+  @@unique([empresaId, chaveIdempotencia])
+  @@unique([caixaId, empresaId, filialId])
+  @@index([empresaId, filialId, fechadoEm, id])
+  @@map("caixa_fechamentos")
+}
+
+model CaixaFechamentoContagem {
+  empresaId       String             @map("empresa_id") @db.Uuid
+  filialId        String             @map("filial_id") @db.Uuid
+  caixaId         String             @map("caixa_id") @db.Uuid
+  fechamentoId   String             @map("fechamento_id") @db.Uuid
+  meio            CaixaMeioPagamento
+  esperado        Decimal            @db.Decimal(30, 2)
+  contado         Decimal            @db.Decimal(11, 2)
+  diferenca       Decimal            @db.Decimal(30, 2)
+  fechamento      CaixaFechamento    @relation(fields: [fechamentoId, empresaId, filialId, caixaId], references: [id, empresaId, filialId, caixaId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([fechamentoId, meio])
+  @@index([empresaId, filialId, caixaId])
+  @@map("caixa_fechamento_contagens")
 }
 
 model OrdemServicoIdentificador {

@@ -79,6 +79,11 @@ export const ModelName = {
   MovimentoLocal: 'MovimentoLocal',
   ReconciliacaoEstoque: 'ReconciliacaoEstoque',
   OrdemServico: 'OrdemServico',
+  Caixa: 'Caixa',
+  ChaveCaixa: 'ChaveCaixa',
+  CaixaMovimento: 'CaixaMovimento',
+  CaixaFechamento: 'CaixaFechamento',
+  CaixaFechamentoContagem: 'CaixaFechamentoContagem',
   OrdemServicoIdentificador: 'OrdemServicoIdentificador',
   OrdemServicoChecklistItem: 'OrdemServicoChecklistItem',
   OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
@@ -477,6 +482,79 @@ export const OrdemServicoScalarFieldEnum = {
 
 export type OrdemServicoScalarFieldEnum =
   (typeof OrdemServicoScalarFieldEnum)[keyof typeof OrdemServicoScalarFieldEnum];
+
+export const CaixaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  abertaPor: 'abertaPor',
+  abertaEm: 'abertaEm',
+  fechadoEm: 'fechadoEm',
+  fundoInicial: 'fundoInicial',
+} as const;
+
+export type CaixaScalarFieldEnum =
+  (typeof CaixaScalarFieldEnum)[keyof typeof CaixaScalarFieldEnum];
+
+export const ChaveCaixaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  tipo: 'tipo',
+  hashConteudo: 'hashConteudo',
+  resultado: 'resultado',
+  atorUsuarioId: 'atorUsuarioId',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type ChaveCaixaScalarFieldEnum =
+  (typeof ChaveCaixaScalarFieldEnum)[keyof typeof ChaveCaixaScalarFieldEnum];
+
+export const CaixaMovimentoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  osId: 'osId',
+  tipo: 'tipo',
+  meio: 'meio',
+  valor: 'valor',
+  motivo: 'motivo',
+  chaveIdempotencia: 'chaveIdempotencia',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type CaixaMovimentoScalarFieldEnum =
+  (typeof CaixaMovimentoScalarFieldEnum)[keyof typeof CaixaMovimentoScalarFieldEnum];
+
+export const CaixaFechamentoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  fechadoPor: 'fechadoPor',
+  fechadoEm: 'fechadoEm',
+} as const;
+
+export type CaixaFechamentoScalarFieldEnum =
+  (typeof CaixaFechamentoScalarFieldEnum)[keyof typeof CaixaFechamentoScalarFieldEnum];
+
+export const CaixaFechamentoContagemScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  fechamentoId: 'fechamentoId',
+  meio: 'meio',
+  esperado: 'esperado',
+  contado: 'contado',
+  diferenca: 'diferenca',
+} as const;
+
+export type CaixaFechamentoContagemScalarFieldEnum =
+  (typeof CaixaFechamentoContagemScalarFieldEnum)[keyof typeof CaixaFechamentoContagemScalarFieldEnum];
 
 export const OrdemServicoIdentificadorScalarFieldEnum = {
   id: 'id',

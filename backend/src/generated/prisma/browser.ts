@@ -142,6 +142,31 @@ export type ReconciliacaoEstoque = Prisma.ReconciliacaoEstoqueModel;
  */
 export type OrdemServico = Prisma.OrdemServicoModel;
 /**
+ * Model Caixa
+ *
+ */
+export type Caixa = Prisma.CaixaModel;
+/**
+ * Model ChaveCaixa
+ *
+ */
+export type ChaveCaixa = Prisma.ChaveCaixaModel;
+/**
+ * Model CaixaMovimento
+ *
+ */
+export type CaixaMovimento = Prisma.CaixaMovimentoModel;
+/**
+ * Model CaixaFechamento
+ *
+ */
+export type CaixaFechamento = Prisma.CaixaFechamentoModel;
+/**
+ * Model CaixaFechamentoContagem
+ *
+ */
+export type CaixaFechamentoContagem = Prisma.CaixaFechamentoContagemModel;
+/**
  * Model OrdemServicoIdentificador
  *
  */
