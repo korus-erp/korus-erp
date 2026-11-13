@@ -89,6 +89,8 @@ export const ModelName = {
   OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
   OrdemServicoProposta: 'OrdemServicoProposta',
   OrdemServicoPecaUtilizada: 'OrdemServicoPecaUtilizada',
+  OrdemServicoPecaEstorno: 'OrdemServicoPecaEstorno',
+  OrdemServicoPecaConferencia: 'OrdemServicoPecaConferencia',
   OrdemServicoPropostaItem: 'OrdemServicoPropostaItem',
   OrdemServicoReciboEvento: 'OrdemServicoReciboEvento',
   OrdemServicoDecisao: 'OrdemServicoDecisao',
@@ -640,6 +642,47 @@ export const OrdemServicoPecaUtilizadaScalarFieldEnum = {
 
 export type OrdemServicoPecaUtilizadaScalarFieldEnum =
   (typeof OrdemServicoPecaUtilizadaScalarFieldEnum)[keyof typeof OrdemServicoPecaUtilizadaScalarFieldEnum];
+
+export const OrdemServicoPecaEstornoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  usoId: 'usoId',
+  movimentoSaidaId: 'movimentoSaidaId',
+  quantidade: 'quantidade',
+  unidadesIds: 'unidadesIds',
+  motivo: 'motivo',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type OrdemServicoPecaEstornoScalarFieldEnum =
+  (typeof OrdemServicoPecaEstornoScalarFieldEnum)[keyof typeof OrdemServicoPecaEstornoScalarFieldEnum];
+
+export const OrdemServicoPecaConferenciaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  usoId: 'usoId',
+  estornoId: 'estornoId',
+  condicao: 'condicao',
+  quantidade: 'quantidade',
+  unidadesIds: 'unidadesIds',
+  localId: 'localId',
+  movimentoEntradaId: 'movimentoEntradaId',
+  observacao: 'observacao',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type OrdemServicoPecaConferenciaScalarFieldEnum =
+  (typeof OrdemServicoPecaConferenciaScalarFieldEnum)[keyof typeof OrdemServicoPecaConferenciaScalarFieldEnum];
 
 export const OrdemServicoPropostaItemScalarFieldEnum = {
   id: 'id',

@@ -111,6 +111,7 @@ export type EstoqueTransaction = {
   bloquearChaveIdempotencia(chave: string): Promise<void>;
   buscarMovimentoPorChave(chave: string): Promise<MovimentoEstoque | null>;
   validarProduto(produtoId: string): Promise<void>;
+  referenciaDeOs(id: string): Promise<boolean>;
   atualizarLocal(comando: ComandoMovimento): Promise<void>;
   garantirSaldoParaAtualizacao(
     produtoId: string,

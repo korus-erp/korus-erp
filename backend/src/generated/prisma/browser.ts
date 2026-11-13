@@ -192,6 +192,17 @@ export type OrdemServicoProposta = Prisma.OrdemServicoPropostaModel;
  */
 export type OrdemServicoPecaUtilizada = Prisma.OrdemServicoPecaUtilizadaModel;
 /**
+ * Model OrdemServicoPecaEstorno
+ *
+ */
+export type OrdemServicoPecaEstorno = Prisma.OrdemServicoPecaEstornoModel;
+/**
+ * Model OrdemServicoPecaConferencia
+ *
+ */
+export type OrdemServicoPecaConferencia =
+  Prisma.OrdemServicoPecaConferenciaModel;
+/**
  * Model OrdemServicoPropostaItem
  *
  */

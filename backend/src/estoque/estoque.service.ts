@@ -214,8 +214,64 @@ export class EstoqueService {
     context: TenantAuthorizationContext,
     input: unknown,
   ): Promise<ResultadoMovimento> {
+    return this.registrarMovimentoNaTransacao(tx, context, input, null);
+  }
+
+  /** Somente o consumo de peça da OS chama este participante na própria transação da OS. */
+  async registrarConsumoOsNaTransacao(
+    tx: EstoqueTransaction,
+    context: TenantAuthorizationContext,
+    input: unknown,
+  ): Promise<ResultadoMovimento> {
+    escrita(context);
+    if (context.perfil !== 'ADMINISTRADOR')
+      throw new ApplicationError(
+        'AUTHORIZATION',
+        'O uso de peças exige Administrador enquanto a atribuição técnica não estiver integrada.',
+      );
+    return this.registrarMovimentoNaTransacao(tx, context, input, 'CONSUMO');
+  }
+
+  /** Somente a conferência D13 chama este participante na própria transação da OS. */
+  async registrarDevolucaoOsNaTransacao(
+    tx: EstoqueTransaction,
+    context: TenantAuthorizationContext,
+    input: unknown,
+  ): Promise<ResultadoMovimento> {
+    escrita(context);
+    if (context.perfil !== 'ADMINISTRADOR')
+      throw new ApplicationError(
+        'AUTHORIZATION',
+        'Conferência exige Administrador.',
+      );
+    return this.registrarMovimentoNaTransacao(tx, context, input, 'DEVOLUCAO');
+  }
+
+  private async registrarMovimentoNaTransacao(
+    tx: EstoqueTransaction,
+    context: TenantAuthorizationContext,
+    input: unknown,
+    origemOs: 'CONSUMO' | 'DEVOLUCAO' | null,
+  ): Promise<ResultadoMovimento> {
     escrita(context);
     const comando = normalizarComando(input);
+    if (
+      origemOs === 'CONSUMO' &&
+      (comando.tipo !== 'SAIDA' ||
+        comando.sentido !== 'REDUCAO' ||
+        !comando.operacaoVinculadaId)
+    )
+      throw new ApplicationError('CONFLICT', 'Movimento de consumo inválido.');
+    if (
+      origemOs === 'DEVOLUCAO' &&
+      (comando.tipo !== 'ENTRADA' ||
+        comando.sentido !== 'AUMENTO' ||
+        !comando.operacaoVinculadaId)
+    )
+      throw new ApplicationError(
+        'CONFLICT',
+        'Movimento de conferência inválido.',
+      );
     const hashConteudo = hashDoComando(context.filialId, comando);
 
     await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
@@ -247,6 +303,28 @@ export class EstoqueService {
         ? { classificacao: comando.classificacao, localId: comando.localId }
         : null,
     );
+    if (origemOs === null) {
+      if (
+        comando.operacaoVinculadaId &&
+        (await tx.referenciaDeOs(comando.operacaoVinculadaId))
+      )
+        throw new ApplicationError(
+          'CONFLICT',
+          'Devolução de OS exige conferência autorizada.',
+        );
+      if (
+        comando.sentido === 'AUMENTO' &&
+        comando.unidadesIds?.length &&
+        (await tx.unidades.possuiConsumoOsPendente(
+          comando.produtoId,
+          comando.unidadesIds,
+        ))
+      )
+        throw new ApplicationError(
+          'CONFLICT',
+          'Unidade de OS exige conferência APTA.',
+        );
+    }
     await tx.atualizarLocal(comando);
     const saldo = await tx.garantirSaldoParaAtualizacao(
       comando.produtoId,

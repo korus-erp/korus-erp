@@ -131,7 +131,16 @@ class PrismaReconciliacaoTransaction implements ReconciliacaoTransaction {
   async criarUnidade(produtoId: string, imeis: string[]) {
     return (await this.unidades.criar(produtoId, imeis)).id;
   }
-  posicionar(produtoId: string, ids: string[], localId: string | null) {
+  async posicionar(produtoId: string, ids: string[], localId: string | null) {
+    if (
+      localId !== null &&
+      ids.length &&
+      (await this.composicao.possuiConsumoOsPendente(produtoId, ids))
+    )
+      throw new ApplicationError(
+        'CONFLICT',
+        'Unidade de OS exige conferência APTA.',
+      );
     return this.composicao.posicionar(
       produtoId,
       ids,
