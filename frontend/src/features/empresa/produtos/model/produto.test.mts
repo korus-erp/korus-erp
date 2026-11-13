@@ -98,7 +98,8 @@ test("formulário preserva preços exatos e limpa atributos opcionais sem invent
   assert.equal(input?.marca, null);
   assert.equal(input?.condicao, null);
   assert.equal(input?.codigoBarras, "000123");
-  for (const price of ["1.234,56", "-1", "1000000000", "1,234", "1e3", "NaN"]) {
+  assert.equal(produtoFormInput({ ...form, precoVenda: "R$ 1.234,56" })?.precoVenda, "1234.56");
+  for (const price of ["-1", "1000000000", "1,234", "1e3", "NaN"]) {
     assert.equal(produtoFormInput({ ...form, precoVenda: price }), null);
   }
   assert.equal(normalizeProdutoInput({ nome: "" }, true), null);
