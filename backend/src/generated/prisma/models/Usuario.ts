@@ -306,7 +306,6 @@ export type UsuarioWhereUniqueInput = Prisma.AtLeast<
   {
     id?: string;
     email?: string;
-    id_empresaId_filialId?: Prisma.UsuarioIdEmpresaIdFilialIdCompoundUniqueInput;
     AND?: Prisma.UsuarioWhereInput | Prisma.UsuarioWhereInput[];
     OR?: Prisma.UsuarioWhereInput[];
     NOT?: Prisma.UsuarioWhereInput | Prisma.UsuarioWhereInput[];
@@ -357,7 +356,7 @@ export type UsuarioWhereUniqueInput = Prisma.AtLeast<
     historicoVinculos?: Prisma.UsuarioFilialHistoricoListRelationFilter;
     movimentosEstoque?: Prisma.MovimentoEstoqueListRelationFilter;
   },
-  'id' | 'email' | 'id_empresaId_filialId'
+  'id' | 'email'
 >;
 
 export type UsuarioOrderByWithAggregationInput = {
@@ -590,12 +589,6 @@ export type UsuarioListRelationFilter = {
 
 export type UsuarioOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
-};
-
-export type UsuarioIdEmpresaIdFilialIdCompoundUniqueInput = {
-  id: string;
-  empresaId: string;
-  filialId: string;
 };
 
 export type UsuarioCountOrderByAggregateInput = {

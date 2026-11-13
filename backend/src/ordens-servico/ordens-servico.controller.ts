@@ -123,6 +123,32 @@ export class OrdensServicoController {
   }
 
   @Header('Cache-Control', 'no-store')
+  @Post(':osId/pagamentos')
+  registrarPagamento(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.registrarPagamento(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Get(':osId/pagamentos')
+  consultarPagamentos(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+  ) {
+    return this.ordens.consultarPagamentos(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
   @Post(':osId/propostas')
   publicarProposta(
     @Req() req: AuthorizationRequest,

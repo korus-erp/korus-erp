@@ -1,3 +1,5 @@
+import type { TerceirizacaoProposta } from './proposta.js';
+import { PrismaCaixaTransaction } from '../caixa/prisma-caixa.repository.js';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
@@ -94,6 +96,7 @@ const DETALHE_SELECT = {
       valorTotal: true,
       condicoes: true,
       condicoesGarantia: true,
+      terceirizacoes: true,
       criadaEm: true,
       itens: {
         orderBy: { sequencia: 'asc' },
@@ -161,6 +164,7 @@ function mapearDetalhe(os: DetalheRow): OrdemServicoDetalhePublico {
     valorTotal: proposta.valorTotal.toFixed(2),
     condicoes: proposta.condicoes,
     condicoesGarantia: proposta.condicoesGarantia,
+    terceirizacoes: (proposta.terceirizacoes ?? []) as TerceirizacaoProposta[],
     criadaEm: proposta.criadaEm,
   }));
   const recibos = os.recibos.map((recibo) => ({
@@ -336,6 +340,7 @@ function mapearProposta(proposta: PropostaRow): PropostaPersistida {
     valorTotal: proposta.valorTotal.toFixed(2),
     condicoes: proposta.condicoes,
     condicoesGarantia: proposta.condicoesGarantia,
+    terceirizacoes: (proposta.terceirizacoes ?? []) as TerceirizacaoProposta[],
     criadaEm: proposta.criadaEm,
     chaveIdempotencia: proposta.chaveIdempotencia,
     hashConteudo: proposta.hashConteudo,
@@ -365,6 +370,7 @@ function chaveIdempotenciaDuplicada(error: unknown): boolean {
 /** Apenas infraestrutura: compor com o mesmo cliente/contexto da transação externa. */
 export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
   readonly auditoria;
+  readonly caixa;
 
   constructor(
     private readonly tx: Prisma.TransactionClient,
@@ -374,6 +380,7 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
     audit: PrismaAuditRepositoryFactory,
   ) {
     this.auditoria = audit.forTransaction(tx);
+    this.caixa = new PrismaCaixaTransaction(tx, empresaId, filialId, usuarioId, audit);
   }
 
   async bloquearChaveIdempotencia(chave: string) {
@@ -479,14 +486,10 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
 
   async bloquearOrdemServico(osId: string) {
     const linhas = await this.tx.$queryRaw<Array<{ id: string }>>`
-      SELECT id
-      FROM public.ordens_servico
-      WHERE id = ${osId}::UUID
-        AND empresa_id = ${this.empresaId}::UUID
-        AND filial_id = ${this.filialId}::UUID
-      FOR UPDATE
+      SELECT public.korus_os_bloquear_para_recebimento(
+        ${this.empresaId}::UUID, ${this.filialId}::UUID, ${osId}::UUID) AS id
     `;
-    if (linhas.length === 0)
+    if (!linhas[0]?.id)
       throw new ApplicationError(
         'NOT_FOUND',
         'Ordem de serviço não encontrada.',
@@ -568,6 +571,8 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
   }
 
   async registrarCustodiaEvento(dados: {
+    numeroVersao: number | null;
+    terceirizacaoId: string | null;
     osId: string;
     tipo: OsCustodiaEventoTipo;
     responsavelUsuarioId: string;
@@ -582,11 +587,51 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
         tipo: dados.tipo,
         responsavelUsuarioId: dados.responsavelUsuarioId,
         observacao: dados.observacao,
+        numeroVersao: dados.numeroVersao,
+        terceirizacaoId: dados.terceirizacaoId,
         ocorridoEm: dados.ocorridoEm,
       },
       select: { id: true, tipo: true, observacao: true, ocorridoEm: true },
     });
     return evento;
+  }
+
+  async listarPagamentos(osId: string) {
+    const rows = await this.tx.caixaMovimento.findMany({
+      where: {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        osId,
+        tipo: 'PAGAMENTO_OS',
+      },
+      orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      empresaId: row.empresaId,
+      filialId: row.filialId,
+      caixaId: row.caixaId,
+      osId: row.osId,
+      tipo: row.tipo,
+      meio: row.meio,
+      valor: row.valor.toFixed(2),
+      motivo: row.motivo,
+      atorUsuarioId: row.atorUsuarioId,
+      ocorridoEm: row.ocorridoEm,
+    }));
+  }
+
+  async totalPago(osId: string): Promise<string> {
+    const result = await this.tx.caixaMovimento.aggregate({
+      where: {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        osId,
+        tipo: 'PAGAMENTO_OS',
+      },
+      _sum: { valor: true },
+    });
+    return result._sum.valor?.toFixed(2) ?? '0.00';
   }
 
   async contarPropostas(osId: string) {
@@ -645,6 +690,7 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
           valorTotal: new Prisma.Decimal(dados.valorTotal),
           condicoes: dados.condicoes,
           condicoesGarantia: dados.condicoesGarantia,
+          terceirizacoes: dados.terceirizacoes,
           chaveIdempotencia: dados.chaveIdempotencia,
           hashConteudo: dados.hashConteudo,
           publicadaPor: this.usuarioId,

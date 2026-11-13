@@ -141,10 +141,7 @@ export function produtoApiSearchParams(query: ProdutosQuery): URLSearchParams {
   return params;
 }
 
-export function formatarPreco(value: string): string {
-  const [integer = "0", decimals = "00"] = value.split(".");
-  return `R$ ${integer.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${decimals}`;
-}
+export { formatarMoedaBRL as formatarPreco } from "../../../../lib/moeda.ts";
 
 export function rotuloCondicao(value: ProdutoCondicao | null): string {
   if (value === "NOVO") return "Novo";

@@ -5,6 +5,7 @@ export const empresaNavigationItems: readonly ApplicationNavigationItem[] = [
   { label: "Dashboard", icon: "dashboard", href: "/app/dashboard" },
   { label: "Produtos", icon: "package", href: "/app/produtos" },
   { label: "Categorias", icon: "tag", href: "/app/categorias" },
+  { label: "Ordens de serviço", icon: "package", href: "/app/ordens-servico" },
   {
     label: "Estoque",
     icon: "layers",

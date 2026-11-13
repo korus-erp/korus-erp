@@ -17,6 +17,8 @@ import {
   type CaixaMovimentoPersistido,
   type CaixaPersistido,
   type CaixaTransaction,
+  type CaixaPagamentoOsParticipant,
+  type DadosPagamentoOsCaixa,
   type ComandoCaixaPersistido,
   type DadosChaveCaixa,
   type DadosCriacaoCaixa,
@@ -176,7 +178,7 @@ function mapearResultado(value: Prisma.JsonValue): {
   );
 }
 
-export class PrismaCaixaTransaction implements CaixaTransaction {
+export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant {
   readonly auditoria;
 
   constructor(
@@ -214,17 +216,30 @@ export class PrismaCaixaTransaction implements CaixaTransaction {
   }
 
   async criarChave(dados: DadosChaveCaixa): Promise<void> {
-    await this.tx.chaveCaixa.create({
-      data: {
-        empresaId: this.empresaId,
-        chaveIdempotencia: dados.chaveIdempotencia,
-        filialId: dados.filialId,
-        caixaId: dados.caixaId,
-        tipo: dados.tipo,
-        hashConteudo: dados.hashConteudo,
-        atorUsuarioId: this.usuarioId,
-      },
-    });
+    try {
+      await this.tx.chaveCaixa.create({
+        data: {
+          empresaId: this.empresaId,
+          chaveIdempotencia: dados.chaveIdempotencia,
+          filialId: dados.filialId,
+          caixaId: dados.caixaId,
+          tipo: dados.tipo,
+          hashConteudo: dados.hashConteudo,
+          atorUsuarioId: this.usuarioId,
+        },
+      });
+    } catch (error) {
+      // A única unicidade desse INSERT é a chave por empresa; não revela a filial.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      )
+        throw new ApplicationError(
+          'CONFLICT',
+          'Chave de idempotência reutilizada com conteúdo incompatível.',
+        );
+      throw error;
+    }
   }
 
   async gravarResultado(
@@ -268,6 +283,20 @@ export class PrismaCaixaTransaction implements CaixaTransaction {
         motivo: dados.motivo,
         chaveIdempotencia: dados.chaveIdempotencia,
         atorUsuarioId: this.usuarioId,
+      },
+    });
+    return mapearMovimento(movimento);
+  }
+
+  async registrarPagamentoOs(dados: DadosPagamentoOsCaixa) {
+    const movimento = await this.tx.caixaMovimento.create({
+      data: {
+        ...dados,
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        atorUsuarioId: this.usuarioId,
+        tipo: 'PAGAMENTO_OS',
+        valor: new Prisma.Decimal(dados.valor),
       },
     });
     return mapearMovimento(movimento);
@@ -329,13 +358,23 @@ export class PrismaCaixaTransaction implements CaixaTransaction {
   }
 
   async bloquearCaixaAberto(caixaId: string): Promise<void> {
-    await this.tx.$queryRaw`
-      SELECT public.korus_caixa_bloquear_aberto(
-        ${this.empresaId}::UUID,
-        ${this.filialId}::UUID,
-        ${caixaId}::UUID
-      )
-    `;
+    try {
+      await this.tx.$queryRaw`SELECT public.korus_caixa_bloquear_aberto(
+        ${this.empresaId}::UUID, ${this.filialId}::UUID, ${caixaId}::UUID)`;
+    } catch (error) {
+      const meta =
+        error instanceof Prisma.PrismaClientKnownRequestError
+          ? (error.meta as
+              | { driverAdapterError?: { cause?: { originalCode?: string } } }
+              | undefined)
+          : undefined;
+      if (meta?.driverAdapterError?.cause?.originalCode === 'PCA01')
+        throw new ApplicationError(
+          'CONFLICT',
+          'Caixa não encontrado ou fechado.',
+        );
+      throw error;
+    }
   }
 
   async listarAbertos() {

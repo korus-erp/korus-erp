@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { Label } from "@/components/ui/label";
 import type { Categoria } from "../../categorias/model/categoria";
 import type { Produto } from "../model/produto";
@@ -79,7 +80,7 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
               </select>{invalid.categoriaId && <p id="product-categoriaId-error" className="text-xs text-danger">{invalid.categoriaId}</p>}</div>
             {(["precoVenda", "precoCusto"] as const).map((key) => <div key={key} className="space-y-2">
               <Label htmlFor={`product-${key}`}>{key === "precoVenda" ? "Preço de venda (R$) *" : "Preço de custo (R$)"}</Label>
-              <Input id={`product-${key}`} inputMode="decimal" placeholder="0,00" required={key === "precoVenda"} aria-invalid={!!invalid[key]} aria-describedby={invalid[key] ? `product-${key}-error` : undefined} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+              <MoneyInput id={`product-${key}`} placeholder="R$ 0,00" required={key === "precoVenda"} aria-invalid={!!invalid[key]} aria-describedby={invalid[key] ? `product-${key}-error` : undefined} value={form[key]} onChange={(value) => setForm({ ...form, [key]: value })} />
               {invalid[key] && <p id={`product-${key}-error`} className="text-xs text-danger">{invalid[key]}</p>}
             </div>)}
             {atributosProduto.map((key) => <div key={key} className="space-y-2"><Label htmlFor={`product-${key}`}>{labels[key]}</Label>
@@ -91,7 +92,7 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
                 <option value="">Não informada</option><option value="NOVO">Novo</option><option value="SEMINOVO">Seminovo</option>
               </select></div>
           </fieldset>
-          <p className="text-xs text-muted">Informe preços sem separador de milhar. Código de barras existente pode ser digitado ou lido por leitor que preencha o campo.</p>
+          <p className="text-xs text-muted">Digite os preços em reais. Código de barras existente pode ser digitado ou lido por leitor que preencha o campo.</p>
         </DialogBody>
         <DialogFooter className="shrink-0"><Button type="button" variant="ghost" disabled={saving} onClick={onClose}>Cancelar</Button>
           <Button type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar produto"}</Button></DialogFooter>

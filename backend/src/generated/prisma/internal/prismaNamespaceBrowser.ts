@@ -601,6 +601,8 @@ export type OrdemServicoCustodiaEventoScalarFieldEnum =
   (typeof OrdemServicoCustodiaEventoScalarFieldEnum)[keyof typeof OrdemServicoCustodiaEventoScalarFieldEnum];
 
 export const OrdemServicoCustodiaTerceiroEventoScalarFieldEnum = {
+  numeroVersao: 'numeroVersao',
+  terceirizacaoId: 'terceirizacaoId',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -615,6 +617,7 @@ export type OrdemServicoCustodiaTerceiroEventoScalarFieldEnum =
   (typeof OrdemServicoCustodiaTerceiroEventoScalarFieldEnum)[keyof typeof OrdemServicoCustodiaTerceiroEventoScalarFieldEnum];
 
 export const OrdemServicoPropostaScalarFieldEnum = {
+  terceirizacoes: 'terceirizacoes',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',

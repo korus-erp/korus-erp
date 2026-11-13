@@ -151,6 +151,7 @@ enum CaixaMovimentoTipo {
 }
 
 enum CaixaComandoTipo {
+  PAGAMENTO_OS
   ABRIR
   FUNDO
   SANGRIA
@@ -352,7 +353,6 @@ model Usuario {
 
   @@index([empresaId, perfil])
   @@index([filialId])
-  @@unique([id, empresaId, filialId], map: "usuarios_id_empresa_id_filial_id_key")
   @@map("usuarios")
 }
 
@@ -656,7 +656,7 @@ model OrdemServico {
   empresa            Empresa                       @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   filial             Filial                        @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_filial_fkey")
   abertaPorUsuario   Usuario                       @relation(fields: [abertaPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  tecnicoUsuario     Usuario?                      @relation("OrdemServicoTecnico", fields: [tecnicoUsuarioId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_tecnico_empresa_filial_fkey")
+  tecnicoUsuario     Usuario?                      @relation("OrdemServicoTecnico", fields: [tecnicoUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_tecnico_usuario_id_fkey")
   tecnicoAtribuidoPorUsuario Usuario?              @relation("OrdemServicoTecnicoAtribuidoPor", fields: [tecnicoAtribuidoPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
   identificadores    OrdemServicoIdentificador[]
   checklistItens     OrdemServicoChecklistItem[]
@@ -826,6 +826,9 @@ model OrdemServicoCustodiaEvento {
 }
 
 model OrdemServicoCustodiaTerceiroEvento {
+  numeroVersao Int? @map("numero_versao")
+  terceirizacaoId String? @map("terceirizacao_id") @db.Uuid
+  proposta OrdemServicoProposta? @relation(fields: [osId, numeroVersao], references: [osId, numeroVersao], onDelete: Restrict, onUpdate: Restrict, map: "os_custodia_proposta_fkey")
   id                   String                @id @default(uuid()) @db.Uuid
   empresaId            String                @map("empresa_id") @db.Uuid
   filialId             String                @map("filial_id") @db.Uuid
@@ -842,6 +845,8 @@ model OrdemServicoCustodiaTerceiroEvento {
 }
 
 model OrdemServicoProposta {
+  terceirizacoes Json? @default("[]") @db.JsonB
+  saidas OrdemServicoCustodiaTerceiroEvento[]
   id                                  String                    @id @default(uuid()) @db.Uuid
   empresaId                           String                    @map("empresa_id") @db.Uuid
   filialId                            String                    @map("filial_id") @db.Uuid

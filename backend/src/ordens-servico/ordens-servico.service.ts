@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type {
   FilialAuthorizationContext,
   TenantAuthorizationContext,
@@ -11,6 +11,8 @@ import {
   validarTransicao,
   type OrdemServicoSituacao,
 } from './estados.js';
+import { normalizarPagamento, hashPagamento } from './pagamento.js';
+import { valorMonetario, formatarCentavos } from '../caixa/caixa.js';
 import { Cpf } from './cpf.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
 import {
@@ -26,6 +28,8 @@ import {
 } from './ordens-servico.repository.js';
 import {
   normalizarProposta,
+  normalizarPrestador,
+  type TerceirizacaoProposta,
   hashDoComando as hashProposta,
 } from './proposta.js';
 import {
@@ -67,14 +71,13 @@ function normalizarAtribuicaoTecnico(input: unknown): { usuarioId: string } {
   return { usuarioId: dados.usuarioId };
 }
 
-function normalizarDadosCustodia(
-  input: unknown,
-  observacaoObrigatoria: boolean,
-): { observacao: string | null } {
+function normalizarDadosCustodia(input: unknown, saida: boolean): {
+  observacao: string; numeroVersao: number | null; terceirizacaoId: string | null;
+} {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     throw new ApplicationError('VALIDATION', 'Dados de custódia inválidos.');
   const dados = input as Record<string, unknown>;
-  if (Object.keys(dados).some((key) => key !== 'observacao'))
+  if (Object.keys(dados).some((key) => !(saida ? ['observacao', 'numeroVersao', 'terceirizacaoId'] : ['observacao']).includes(key)))
     throw new ApplicationError('VALIDATION', 'Dados de custódia inválidos.');
   if (
     'observacao' in dados &&
@@ -83,13 +86,14 @@ function normalizarDadosCustodia(
     throw new ApplicationError('VALIDATION', 'Observação de custódia inválida.');
   const observacao =
     typeof dados.observacao === 'string' ? dados.observacao.trim() || null : null;
-  if (
-    (observacaoObrigatoria && !observacao) ||
-    (observacao !== null && observacao.length > 500)
-  )
+  if (!observacao || observacao.length > 500)
     throw new ApplicationError('VALIDATION', 'Observação de custódia inválida.');
+  if (saida && (!Number.isSafeInteger(dados.numeroVersao) || (dados.numeroVersao as number) < 1))
+    throw new ApplicationError('VALIDATION', 'Número da versão inválido.');
   return {
     observacao,
+    numeroVersao: saida ? dados.numeroVersao as number : null,
+    terceirizacaoId: saida ? uuid(dados.terceirizacaoId, 'Terceirização') : null,
   };
 }
 
@@ -158,6 +162,7 @@ export function conteudoDoRecibo(dados: {
     valorTotal: string;
     condicoes: string | null;
     condicoesGarantia: string | null;
+    terceirizacoes: TerceirizacaoProposta[];
   };
 }): Record<string, unknown> {
   return {
@@ -365,7 +370,6 @@ export class OrdensServicoService {
   ): Promise<ResultadoPublicacaoProposta> {
     escrita(context);
     idValido(osId, 'Ordem de serviço');
-    await this.exigirAutorTecnico(tx, context, osId);
     const comando = normalizarProposta(input);
     const hashConteudo = hashProposta(context.filialId, comando);
 
@@ -392,10 +396,20 @@ export class OrdensServicoService {
 
     const osAtual = await tx.bloquearOrdemServico(osId);
     const anterior = await tx.buscarPropostaVigente(osId);
+    const pago = valorMonetario(
+      await tx.totalPago(osId),
+      'Total pago',
+      true,
+    ).centavos;
+    if (valorMonetario(comando.valorTotal, 'Valor total', true).centavos < pago)
+      throw new ApplicationError(
+        'CONFLICT',
+        'A proposta não pode ser inferior ao total já pago.',
+      );
     if (anterior) {
       if (!['AGUARDANDO_DECISAO', 'AUTORIZADA', 'EM_EXECUCAO'].includes(osAtual.situacao) || !['AGUARDANDO_DECISAO', 'AUTORIZADA'].includes(anterior.situacao))
         throw new ApplicationError('CONFLICT', 'A versão vigente não permite nova publicação.');
-      if (JSON.stringify({ tipo: anterior.tipo, diagnostico: anterior.diagnostico, itens: anterior.itens, valorTotal: anterior.valorTotal, condicoes: anterior.condicoes, condicoesGarantia: anterior.condicoesGarantia }) === JSON.stringify({ tipo: comando.tipo, diagnostico: comando.diagnostico, itens: comando.itens, valorTotal: comando.valorTotal, condicoes: comando.condicoes, condicoesGarantia: comando.condicoesGarantia }))
+      if (JSON.stringify({ tipo: anterior.tipo, diagnostico: anterior.diagnostico, itens: anterior.itens, valorTotal: anterior.valorTotal, condicoes: anterior.condicoes, condicoesGarantia: anterior.condicoesGarantia, terceirizacoes: anterior.terceirizacoes }) === JSON.stringify({ tipo: comando.tipo, diagnostico: comando.diagnostico, itens: comando.itens, valorTotal: comando.valorTotal, condicoes: comando.condicoes, condicoesGarantia: comando.condicoesGarantia, terceirizacoes: comando.terceirizacoes }))
         throw new ApplicationError('CONFLICT', 'A nova versão deve alterar o conteúdo da proposta.');
       await tx.substituirProposta(anterior.id);
     }
@@ -437,6 +451,7 @@ export class OrdensServicoService {
           valorTotal: criada.valorTotal,
           condicoes: criada.condicoes,
           condicoesGarantia: criada.condicoesGarantia,
+          terceirizacoes: criada.terceirizacoes,
         },
       }),
     );
@@ -470,6 +485,123 @@ export class OrdensServicoService {
       ordemServicoSituacao: 'AGUARDANDO_DECISAO',
       repetido: false,
     };
+  }
+
+  registrarPagamento(
+    context: TenantAuthorizationContext,
+    osId: string,
+    input: unknown,
+  ) {
+    escrita(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    const comando = normalizarPagamento(input);
+    const hashConteudo = hashPagamento(context.filialId, osId, comando);
+    return this.ordens.transaction(context, async (tx) => {
+      // Mesma ordem de locks dos outros comandos: chave, OS, caixa.
+      await tx.caixa.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const existente = await tx.caixa.buscarComando(comando.chaveIdempotencia);
+      if (existente) {
+        if (
+          existente.tipo !== 'PAGAMENTO_OS' ||
+          existente.hashConteudo !== hashConteudo ||
+          existente.atorUsuarioId !== context.usuarioId ||
+          existente.filialId !== context.filialId
+        )
+          throw new ApplicationError(
+            'CONFLICT',
+            'Chave de idempotência reutilizada com conteúdo incompatível.',
+          );
+        return { ...existente.resultado, repetido: true };
+      }
+      await this.exigirVersaoVigenteAutorizada(tx, osId, comando.numeroVersao);
+      const proposta = await tx.buscarPropostaVigente(osId);
+      if (!proposta)
+        throw new ApplicationError('CONFLICT', 'Proposta indisponível.');
+      const pago = valorMonetario(
+        await tx.totalPago(osId),
+        'Total pago',
+        true,
+      ).centavos;
+      const total = valorMonetario(
+        proposta.valorTotal,
+        'Valor total',
+        true,
+      ).centavos;
+      const valor = valorMonetario(comando.valor, 'Valor', false).centavos;
+      if (pago + valor > total)
+        throw new ApplicationError(
+          'CONFLICT',
+          'Pagamento superior ao saldo restante da OS.',
+        );
+      await tx.caixa.bloquearCaixaAberto(comando.caixaId);
+      await tx.caixa.criarChave({
+        ...comando,
+        filialId: context.filialId,
+        tipo: 'PAGAMENTO_OS',
+        hashConteudo,
+      });
+      const movimento = await tx.caixa.registrarPagamentoOs({
+        id: randomUUID(),
+        osId,
+        caixaId: comando.caixaId,
+        meio: comando.meio,
+        valor: comando.valor,
+        chaveIdempotencia: comando.chaveIdempotencia,
+      });
+      const resultado = {
+        pagamento: {
+          id: movimento.id,
+          osId,
+          caixaId: movimento.caixaId,
+          valor: movimento.valor,
+          meio: movimento.meio,
+          atorUsuarioId: movimento.atorUsuarioId,
+          ocorridoEm: movimento.ocorridoEm.toISOString(),
+          propostaId: proposta.id,
+          numeroVersao: proposta.numeroVersao,
+        },
+        valorTotal: proposta.valorTotal,
+        totalPago: formatarCentavos(pago + valor),
+        saldoRestante: formatarCentavos(total - pago - valor),
+      };
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'RECEBER_PAGAMENTO_OS',
+        entidade: 'CAIXA_MOVIMENTO',
+        entidadeId: movimento.id,
+        resultado: 'SUCESSO',
+        escopo: 'OPERACIONAL',
+        empresaId: context.empresaId,
+        filialId: context.filialId,
+        antes: { totalPago: formatarCentavos(pago) },
+        depois: resultado,
+      });
+      await tx.caixa.gravarResultado(comando.chaveIdempotencia, resultado);
+      return { ...resultado, repetido: false };
+    });
+  }
+
+  consultarPagamentos(context: TenantAuthorizationContext, osId: string) {
+    escrita(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearOrdemServico(osId);
+      const proposta = await tx.buscarPropostaVigente(osId);
+      const totalPago = await tx.totalPago(osId);
+      const total = proposta
+        ? valorMonetario(proposta.valorTotal, 'Valor total', true).centavos
+        : 0n;
+      return {
+        pagamentos: await tx.listarPagamentos(osId),
+        valorTotal: proposta?.valorTotal ?? null,
+        totalPago,
+        saldoRestante: proposta
+          ? formatarCentavos(
+              total - valorMonetario(totalPago, 'Total pago', true).centavos,
+            )
+          : null,
+      };
+    });
   }
 
   decidirPresencial(context: TenantAuthorizationContext, osId: string, input: unknown) {
@@ -714,12 +846,21 @@ export class OrdensServicoService {
         osId,
         proposta.numeroVersao,
       );
+      if (tipo === 'SAIDA_TERCEIRO') {
+        const prevista = proposta.terceirizacoes.find((item) => item.id === dados.terceirizacaoId);
+        if (dados.numeroVersao !== proposta.numeroVersao || !prevista ||
+          (prevista.prestadorAcordado !== null &&
+            normalizarPrestador(prevista.prestadorAcordado) !== normalizarPrestador(dados.observacao)))
+          throw new ApplicationError('CONFLICT', 'A saída não está coberta pela terceirização autorizada na versão vigente.');
+      }
       validarTransicao(os.situacao, situacaoNova);
       const evento = await tx.registrarCustodiaEvento({
         osId,
         tipo,
         responsavelUsuarioId: context.usuarioId,
         observacao: dados.observacao,
+        numeroVersao: dados.numeroVersao,
+        terceirizacaoId: dados.terceirizacaoId,
         ocorridoEm: new Date(),
       });
       await tx.atualizarSituacao(osId, os.situacao, situacaoNova);
