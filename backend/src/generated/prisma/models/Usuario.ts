@@ -1260,13 +1260,15 @@ export type UsuarioCreateNestedOneWithoutRecibosGeradosInput = {
   connect?: Prisma.UsuarioWhereUniqueInput;
 };
 
-export type UsuarioUpdateOneRequiredWithoutRecibosGeradosNestedInput = {
+export type UsuarioUpdateOneWithoutRecibosGeradosNestedInput = {
   create?: Prisma.XOR<
     Prisma.UsuarioCreateWithoutRecibosGeradosInput,
     Prisma.UsuarioUncheckedCreateWithoutRecibosGeradosInput
   >;
   connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutRecibosGeradosInput;
   upsert?: Prisma.UsuarioUpsertWithoutRecibosGeradosInput;
+  disconnect?: Prisma.UsuarioWhereInput | boolean;
+  delete?: Prisma.UsuarioWhereInput | boolean;
   connect?: Prisma.UsuarioWhereUniqueInput;
   update?: Prisma.XOR<
     Prisma.XOR<

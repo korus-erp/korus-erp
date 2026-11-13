@@ -1,17 +1,23 @@
 import { Module } from '@nestjs/common';
 import { AuthorizationModule } from '../authorization/authorization.module.js';
 import { AuditModule } from '../audit/audit.module.js';
+import { DatabaseModule } from '../database/database.module.js';
 import {
   OrdensServicoController,
   OrdensServicoConsolidadoController,
+  OrdensServicoLinkController,
 } from './ordens-servico.controller.js';
 import { OrdensServicoRepository } from './ordens-servico.repository.js';
 import { OrdensServicoService } from './ordens-servico.service.js';
 import { PrismaOrdensServicoRepository } from './prisma-ordens-servico.repository.js';
 
 @Module({
-  imports: [AuthorizationModule, AuditModule],
-  controllers: [OrdensServicoController, OrdensServicoConsolidadoController],
+  imports: [AuthorizationModule, AuditModule, DatabaseModule],
+  controllers: [
+    OrdensServicoController,
+    OrdensServicoConsolidadoController,
+    OrdensServicoLinkController,
+  ],
   providers: [
     OrdensServicoService,
     {

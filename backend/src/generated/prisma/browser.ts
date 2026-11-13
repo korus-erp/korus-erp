@@ -197,6 +197,16 @@ export type OrdemServicoPropostaItem = Prisma.OrdemServicoPropostaItemModel;
  */
 export type OrdemServicoReciboEvento = Prisma.OrdemServicoReciboEventoModel;
 /**
+ * Model OrdemServicoDecisao
+ *
+ */
+export type OrdemServicoDecisao = Prisma.OrdemServicoDecisaoModel;
+/**
+ * Model OrdemServicoLinkDecisao
+ *
+ */
+export type OrdemServicoLinkDecisao = Prisma.OrdemServicoLinkDecisaoModel;
+/**
  * Model ChaveOs
  *
  */

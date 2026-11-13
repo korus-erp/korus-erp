@@ -840,6 +840,7 @@ model OrdemServicoProposta {
   @@unique([empresaId, chaveIdempotencia])
   @@unique([osId, numeroVersao])
   @@unique([id, empresaId, filialId, osId])
+  @@unique([id, empresaId, filialId, osId, numeroVersao], map: "os_proposta_id_escopo_versao_key")
   @@index([empresaId, filialId, osId, numeroVersao])
   @@map("ordens_servico_propostas")
 }
@@ -868,14 +869,58 @@ model OrdemServicoReciboEvento {
   osId         String       @map("os_id") @db.Uuid
   versao       Int
   conteudo     Json
-  geradoPor    String       @map("gerado_por") @db.Uuid
+  geradoPor    String?      @map("gerado_por") @db.Uuid
   geradoEm     DateTime     @default(now()) @map("gerado_em") @db.Timestamptz(3)
   os           OrdemServico @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_recibo_eventos_os_fkey")
-  geradoPorUsuario Usuario  @relation(fields: [geradoPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  geradoPorUsuario Usuario? @relation(fields: [geradoPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([osId, versao])
   @@index([empresaId, filialId, osId, versao])
   @@map("ordens_servico_recibo_eventos")
+}
+
+model OrdemServicoDecisao {
+  id                    String   @id @default(uuid()) @db.Uuid
+  empresaId             String   @map("empresa_id") @db.Uuid
+  filialId              String   @map("filial_id") @db.Uuid
+  osId                  String   @map("os_id") @db.Uuid
+  propostaId            String   @unique @map("proposta_id") @db.Uuid
+  numeroVersao          Int      @map("numero_versao")
+  tipo                  String
+  origem                String
+  clienteIdentificacao  String?  @map("cliente_identificacao")
+  referenciaManifestacao String? @map("referencia_manifestacao")
+  usuarioId             String?  @map("usuario_id") @db.Uuid
+  linkId                String?  @unique @map("link_id") @db.Uuid
+  chaveIdempotencia     String   @map("chave_idempotencia") @db.Uuid
+  decididaEm            DateTime @default(now()) @map("decidida_em") @db.Timestamptz(3)
+
+  @@unique([empresaId, chaveIdempotencia])
+  @@index([empresaId, filialId, osId])
+  @@map("ordens_servico_decisoes")
+}
+
+model OrdemServicoLinkDecisao {
+  id                  String    @id @default(uuid()) @db.Uuid
+  empresaId           String    @map("empresa_id") @db.Uuid
+  filialId            String    @map("filial_id") @db.Uuid
+  osId                String    @map("os_id") @db.Uuid
+  propostaId          String    @map("proposta_id") @db.Uuid
+  numeroVersao        Int       @map("numero_versao")
+  tokenHash           String    @unique @map("token_hash") @db.Char(64)
+  chaveIdempotencia   String    @map("chave_idempotencia") @db.Uuid
+  emitidoPor          String    @map("emitido_por") @db.Uuid
+  emitidoEm           DateTime  @default(now()) @map("emitido_em") @db.Timestamptz(3)
+  expiraEm            DateTime  @map("expira_em") @db.Timestamptz(3)
+  revogadoEm          DateTime? @map("revogado_em") @db.Timestamptz(3)
+  consumidoEm         DateTime? @map("consumido_em") @db.Timestamptz(3)
+  chaveRevogacao      String?   @map("chave_revogacao") @db.Uuid
+  revogadaPorVersao    Int?      @map("revogada_por_versao")
+
+  @@unique([empresaId, chaveIdempotencia])
+  @@unique([empresaId, chaveRevogacao])
+  @@index([empresaId, filialId, osId, propostaId])
+  @@map("ordens_servico_links_decisao")
 }
 
 // Registro compartilhado de chaves de idempotência dos comandos de OS;

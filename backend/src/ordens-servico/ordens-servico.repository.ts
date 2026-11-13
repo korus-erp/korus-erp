@@ -201,6 +201,9 @@ export type OrdemServicoTransaction = {
   buscarPropostaPorChave(chave: string): Promise<PropostaPersistida | null>;
   bloquearOrdemServico(osId: string): Promise<OrdemServicoPersistida>;
   contarPropostas(osId: string): Promise<number>;
+  buscarPropostaVigente(osId: string): Promise<PropostaPersistida | null>;
+  substituirProposta(propostaId: string): Promise<void>;
+  linksRevogadosNaPublicacao(osId: string, numeroVersao: number): Promise<string[]>;
   criarProposta(dados: DadosCriacaoProposta): Promise<PropostaPersistida>;
   atualizarSituacao(
     osId: string,
@@ -213,6 +216,51 @@ export type OrdemServicoTransaction = {
     versao: number,
     conteudo: unknown,
   ): Promise<void>;
+  decidirPresencial(dados: {
+    osId: string;
+    numeroVersao: number;
+    tipo: 'AUTORIZADA' | 'RECUSADA';
+    chaveIdempotencia: string;
+    clienteIdentificacao: string;
+    referenciaManifestacao: string;
+  }): Promise<ResultadoDecisao>;
+  emitirLink(dados: {
+    osId: string;
+    propostaId: string;
+    chaveIdempotencia: string;
+    tokenHash: string;
+  }): Promise<ResultadoLinkEmitido>;
+  revogarLink(dados: {
+    osId: string;
+    linkId: string;
+    chaveIdempotencia: string;
+  }): Promise<{ linkId: string; repetido: boolean }>;
+};
+
+export type ResultadoDecisao = {
+  decisaoId: string;
+  numeroVersao: number;
+  situacao: OrdemServicoSituacao;
+  repetido: boolean;
+};
+
+export type ResultadoLinkEmitido = {
+  linkId: string;
+  numeroVersao: number;
+  expiraEm: string;
+  repetido: boolean;
+};
+
+export type ConsultaLink = {
+  propostaId: string;
+  numeroVersao: number;
+  tipo: PropostaTipo;
+  diagnostico: string;
+  itens: ItemPropostaPublico[];
+  valorTotal: string;
+  condicoes: string | null;
+  condicoesGarantia: string | null;
+  expiraEm: string;
 };
 
 export abstract class OrdensServicoRepository {
@@ -228,4 +276,11 @@ export abstract class OrdensServicoRepository {
     context: TenantAuthorizationContext,
     operation: (tx: OrdemServicoTransaction) => Promise<T>,
   ): Promise<T>;
+  abstract consultarLink(tokenHash: string): Promise<ConsultaLink | null>;
+  abstract decidirLink(dados: {
+    tokenHash: string;
+    numeroVersao: number;
+    tipo: 'AUTORIZADA' | 'RECUSADA';
+    chaveIdempotencia: string;
+  }): Promise<ResultadoDecisao>;
 }

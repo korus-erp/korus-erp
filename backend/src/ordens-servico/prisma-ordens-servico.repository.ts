@@ -5,6 +5,7 @@ import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized
 import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
+import { GlobalTransactionExecutor } from '../database/transaction-executors.js';
 import type { OrdemServicoSituacao } from './estados.js';
 import {
   OrdensServicoRepository,
@@ -16,6 +17,9 @@ import {
   type OrdemServicoResumoPublico,
   type OrdemServicoTransaction,
   type PropostaPersistida,
+  type ConsultaLink,
+  type ResultadoDecisao,
+  type ResultadoLinkEmitido,
 } from './ordens-servico.repository.js';
 
 const RESUMO_SELECT = {
@@ -181,6 +185,19 @@ function mapearDetalhe(os: DetalheRow): OrdemServicoDetalhePublico {
     criadaEm: os.criadaEm,
     atualizadaEm: os.atualizadaEm,
   };
+}
+
+function resultadoSql<T>(resultado: unknown): T {
+  if (!resultado || typeof resultado !== 'object')
+    throw new ApplicationError('NOT_FOUND', 'Link ou proposta indisponível.');
+  const valor = resultado as Record<string, unknown>;
+  if (valor.erro === 'INVALID')
+    throw new ApplicationError('NOT_FOUND', 'Link ou proposta indisponível.');
+  if (valor.erro === 'CONFLICT')
+    throw new ApplicationError('CONFLICT', 'A operação não é permitida no estado atual.');
+  if (valor.erro === 'VALIDATION')
+    throw new ApplicationError('VALIDATION', 'Decisão inválida.');
+  return resultado as T;
 }
 
 const ORDEM_SERVICO_INCLUDE = {
@@ -448,6 +465,32 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
     });
   }
 
+  async buscarPropostaVigente(osId: string) {
+    const proposta = await this.tx.ordemServicoProposta.findFirst({
+      where: { empresaId: this.empresaId, filialId: this.filialId, osId },
+      orderBy: { numeroVersao: 'desc' },
+      include: PROPOSTA_INCLUDE,
+    });
+    return proposta ? mapearProposta(proposta) : null;
+  }
+
+  async substituirProposta(propostaId: string) {
+    const atualizada = await this.tx.ordemServicoProposta.updateMany({
+      where: { id: propostaId, empresaId: this.empresaId, filialId: this.filialId,
+        situacao: { in: ['AGUARDANDO_DECISAO', 'AUTORIZADA'] } },
+      data: { situacao: 'SUBSTITUIDA' },
+    });
+    if (atualizada.count !== 1)
+      throw new ApplicationError('CONFLICT', 'A versão vigente não pode ser substituída.');
+  }
+
+  async linksRevogadosNaPublicacao(osId: string, numeroVersao: number) {
+    const rows = await this.tx.$queryRaw<Array<{ links: string[] }>>`
+      SELECT public.korus_os_links_revogados_publicacao(${osId}::UUID,
+        ${numeroVersao}::INTEGER) AS links`;
+    return rows[0]?.links ?? [];
+  }
+
   async criarProposta(dados: DadosCriacaoProposta) {
     try {
       const rascunho = await this.tx.ordemServicoProposta.create({
@@ -545,12 +588,43 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
       },
     });
   }
+
+  async decidirPresencial(dados: {
+    osId: string; numeroVersao: number; tipo: 'AUTORIZADA' | 'RECUSADA';
+    chaveIdempotencia: string; clienteIdentificacao: string;
+    referenciaManifestacao: string;
+  }): Promise<ResultadoDecisao> {
+    const rows = await this.tx.$queryRaw<Array<{ resultado: unknown }>>`
+      SELECT public.korus_os_decidir_presencial(${dados.osId}::UUID,
+        ${dados.numeroVersao}::INTEGER, ${dados.tipo}::TEXT,
+        ${dados.chaveIdempotencia}::UUID, ${dados.clienteIdentificacao}::TEXT,
+        ${dados.referenciaManifestacao}::TEXT) AS resultado`;
+    return resultadoSql<ResultadoDecisao>(rows[0]?.resultado);
+  }
+
+  async emitirLink(dados: {
+    osId: string; propostaId: string; chaveIdempotencia: string; tokenHash: string;
+  }): Promise<ResultadoLinkEmitido> {
+    const rows = await this.tx.$queryRaw<Array<{ resultado: unknown }>>`
+      SELECT public.korus_os_emitir_link(${dados.osId}::UUID,
+        ${dados.propostaId}::UUID, ${dados.chaveIdempotencia}::UUID,
+        ${dados.tokenHash}::CHAR(64)) AS resultado`;
+    return resultadoSql<ResultadoLinkEmitido>(rows[0]?.resultado);
+  }
+
+  async revogarLink(dados: { osId: string; linkId: string; chaveIdempotencia: string }) {
+    const rows = await this.tx.$queryRaw<Array<{ resultado: unknown }>>`
+      SELECT public.korus_os_revogar_link(${dados.osId}::UUID,
+        ${dados.linkId}::UUID, ${dados.chaveIdempotencia}::UUID) AS resultado`;
+    return resultadoSql<{ linkId: string; repetido: boolean }>(rows[0]?.resultado);
+  }
 }
 
 @Injectable()
 export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
   constructor(
     private readonly transactions: AuthorizedTenantTransactionExecutor,
+    private readonly globalTransactions: GlobalTransactionExecutor,
     private readonly audit: PrismaAuditRepositoryFactory,
   ) {
     super();
@@ -621,6 +695,27 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
       }),
       { sqlReadOnly: true, consistentSnapshot: true },
     );
+  }
+
+  consultarLink(tokenHash: string): Promise<ConsultaLink | null> {
+    return this.globalTransactions.execute(prismaTransactionOperation(async (tx) => {
+      const rows = await tx.$queryRaw<Array<{ resultado: ConsultaLink | null }>>`
+        SELECT public.korus_os_consultar_link(${tokenHash}::CHAR(64)) AS resultado`;
+      return rows[0]?.resultado ?? null;
+    }));
+  }
+
+  decidirLink(dados: {
+    tokenHash: string; numeroVersao: number; tipo: 'AUTORIZADA' | 'RECUSADA';
+    chaveIdempotencia: string;
+  }): Promise<ResultadoDecisao> {
+    return this.globalTransactions.execute(prismaTransactionOperation(async (tx) => {
+      const rows = await tx.$queryRaw<Array<{ resultado: unknown }>>`
+        SELECT public.korus_os_decidir_link(${dados.tokenHash}::CHAR(64),
+          ${dados.numeroVersao}::INTEGER, ${dados.tipo}::TEXT,
+          ${dados.chaveIdempotencia}::UUID) AS resultado`;
+      return resultadoSql<ResultadoDecisao>(rows[0]?.resultado);
+    }));
   }
 
   transaction<T>(

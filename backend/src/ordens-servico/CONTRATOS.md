@@ -1,4 +1,4 @@
-# Núcleo transacional de OS, recepção, checklist e custódia — Issue #88
+# Núcleo transacional de OS, recepção, propostas e decisões — Issues #88 e #91
 
 ## Leitura de OS — Issue #90
 
@@ -140,7 +140,7 @@ Regras:
 - Replay com conteúdo idêntico retorna a OS original sem novas linhas ou
   auditoria; chave reutilizada com conteúdo incompatível responde 409.
 
-### `POST /:osId/propostas` — registrar diagnóstico e publicar proposta v1
+### `POST /:osId/propostas` — registrar diagnóstico e publicar proposta vN
 
 Publica a versão 1 (`AGUARDANDO_DECISAO`) e transita a OS de `RECEBIDA` para
 `AGUARDANDO_DECISAO` (matriz S04-01), com recibo versão 2 e auditoria. Retorna
@@ -168,9 +168,70 @@ Regras:
   persistida da autorização do cliente antes da avaliação (RF-160/OS-D06).
   O booleano enviado pelo HTTP não comprova essa anterioridade. A policy de
   INSERT da proposta também rejeita taxa gravada diretamente pelo runtime.
-- Publicação de segunda versão (mudança material, `SUBSTITUIDA`) pertence à
-  S04-08; hoje a segunda tentativa responde 409.
+- Uma mudança material cria `vN+1`, marca a versão anterior `SUBSTITUIDA`,
+  invalida seus links e recoloca a OS em `AGUARDANDO_DECISAO`. Republicar o
+  mesmo conteúdo com outra chave responde 409.
 - Replay: compara hash + `osId` + ator; incompatível → 409.
+
+## S04-08 — decisões e links (Issue #91)
+
+As rotas administrativas abaixo usam a mesma base, sessão, proteção de Origin
+e autorização de escrita da filial ativa. Todas exigem `chaveIdempotencia`
+UUID no corpo. `numeroVersao` é inteiro positivo e deve ser a versão vigente
+exata. As respostas de escrita repetida incluem `repetido: true` e não criam
+recibo ou auditoria adicionais.
+
+| Método e caminho | Corpo adicional | Resposta 201 |
+|---|---|---|
+| `POST /:osId/decisoes/presencial` | `numeroVersao`, `tipo` (`AUTORIZADA` ou `RECUSADA`), `clienteIdentificacao` e `referenciaManifestacao` | `decisaoId`, `numeroVersao`, `situacao`, `repetido` |
+| `POST /:osId/propostas/:propostaId/links` | Nenhum | `linkId`, `expiraEm`, `numeroVersao`, `repetido`, `token` |
+| `POST /:osId/links/:linkId/revogacao` | Nenhum | `linkId`, `repetido` |
+
+O token é devolvido somente na primeira emissão; em replay idempotente,
+`token: null`. Ele tem 32 bytes aleatórios, é persistido apenas como SHA-256
+e vence 48 horas após a emissão. Uma nova emissão após o vencimento não reativa
+o link antigo. Substituição, decisão, encerramento e revogação tornam o link
+inutilizável. A proposta continua pendente quando o link vence. Revogação e
+emissão são auditadas sem registrar o token.
+
+Na publicação de `vN+1`, a auditoria da própria publicação inclui
+`linksRevogados`: IDs ordenados dos links da versão anterior invalidados por
+essa substituição. `revogada_por_versao` identifica a causa em cada link; hashes
+e tokens não entram no evento. O conferidor de agregado associa cada recibo a
+um único evento pela ação e pela versão exata do recibo (v1/v2 legados e v3+),
+rejeitando eventos ausentes, duplicados ou com campos anuláveis incompatíveis.
+Um trigger impõe as transições completas de situação da proposta, inclusive
+quando políticas RLS permissivas poderiam combinar `USING` e `WITH CHECK` de
+políticas diferentes.
+
+Rotas públicas sem sessão, com token exclusivamente no header `X-OS-Token`:
+
+| Método e caminho | Corpo | Resultado |
+|---|---|---|
+| `GET /publico/ordens-servico/proposta` | Nenhum | `propostaId`, `numeroVersao`, `tipo`, `diagnostico`, `itens`, `valorTotal`, `condicoes`, `condicoesGarantia` |
+| `POST /publico/ordens-servico/proposta/decisao` | `chaveIdempotencia`, `numeroVersao`, `tipo` (`AUTORIZADA` ou `RECUSADA`) | `decisaoId`, `numeroVersao`, `situacao`, `repetido` (201) |
+
+O GET não consome o link e não altera a OS. O POST confirma a manifestação
+explícita, consome o link e registra decisão, recibo e auditoria na mesma
+transação. A recusa leva a `RECUSADA_AGUARDANDO_RETIRADA`; a aprovação leva a
+`AUTORIZADA`. Token ausente, vencido, revogado, consumido ou de versão antiga
+não revela dados da OS. As respostas públicas usam `Cache-Control: no-store`
+e `Referrer-Policy: no-referrer`. A página da #96 pode carregar o token no
+fragmento da URL e enviá-lo no header, sem incluí-lo no caminho ou query da API.
+
+O SQL público consulta apenas o hash de um token válido e expõe projeção mínima.
+As funções restritas `SECURITY DEFINER` definem `app.current_empresa_id` e
+`app.current_filial_id` dentro da própria transação e conexão da consulta ou
+decisão. A credencial runtime não recebe SELECT/INSERT/UPDATE nas tabelas de
+links/decisões, EXECUTE do núcleo privado nem acesso genérico às propostas.
+Os comandos administrativos mantêm o executor de transação autorizada e RLS.
+
+`OrdensServicoService.exigirVersaoVigenteAutorizada(tx, osId, numeroVersao)`
+é a porta para S04-10/13/14. O chamador deve invocá-la na **mesma transação**
+da execução, terceirização, peça ou retirada, usando o `tx` autorizado; a
+verificação bloqueia a OS e exige versão vigente `AUTORIZADA`. Esses comandos
+continuam fora desta issue. Taxa de diagnóstico permanece proibida sem
+autorização prévia persistida.
 
 ## Persistência e invariantes
 
@@ -183,8 +244,8 @@ Regras:
   converte em 409 de domínio, nunca 500.
 - Migration complementar `20261109010000_os_autorizacao_versao_vigente` reforça
   a versão mais recente da proposta nas transições protegidas. A publicação
-  serializa com a OS e exige que ela esteja em recepção, diagnóstico ou decisão;
-  S04-08 deve mover a OS para `AGUARDANDO_DECISAO` antes de inserir `vN+1`.
+  serializa com a OS e exige estado permitido pela matriz; `vN+1` recoloca a
+  OS em `AGUARDANDO_DECISAO` antes da nova publicação.
   A policy de INSERT da proposta fica restrita ao Administrador enquanto a
   atribuição técnica não puder ser comprovada no banco (S04-10).
 - Migration `20261109020000_os_runtime_transicoes_itens_imutaveis` restringe
@@ -193,7 +254,7 @@ Regras:
   As transições técnicas permanecem fechadas até os comandos com atribuição e
   auditoria das S04-10/08/14. Uma verificação diferida exige recibo e evento de
   publicação da mesma transação para confirmar a mudança de estado. A proposta
-  v1 só pode nascer como `RASCUNHO` no runtime, recebe seus itens e é publicada
+  cada versão só pode nascer como `RASCUNHO` no runtime, recebe seus itens e é publicada
   na mesma transação da OS. O trigger dos itens bloqueia a proposta pai antes
   do INSERT e rejeita itens se ela já foi publicada; UPDATE
   e DELETE de itens não são concedidos ao runtime. A publicação preserva os
@@ -228,10 +289,9 @@ Regras:
   políticas RLS. Super Admin sem acesso.
 - **S04-07 (UI):** os dois comandos acima são a superfície de escrita; respostas
   `{ ... , repetido }` devem ser tratadas como sucesso idempotente.
-- **S04-08 (orçamento versionado/links):** publicar `vN+1` exige marcar `vN`
-  como `SUBSTITUIDA` na mesma transação e revalidar a matriz (origens
-  `AGUARDANDO_DECISAO`/`AUTORIZADA`/`EM_EXECUCAO`); os estados `RASCUNHO`,
-  `RECUSADA`, `AUTORIZADA` e a mecânica de link pertencem a essa issue.
+- **S04-08 (orçamento versionado/links):** implementado nesta issue. Publicar
+  `vN+1` marca `vN` como `SUBSTITUIDA` na mesma transação e revalida a matriz
+  (origens `AGUARDANDO_DECISAO`/`AUTORIZADA`/`EM_EXECUCAO`).
 - **S04-10 (técnico/terceirização):** transições `RECEBIDA → EM_DIAGNOSTICO`,
   `AUTORIZADA → EM_EXECUCAO` e custódia `SAIDA_TERCEIRO`/`RETORNO_FILIAL`
   (eventos na tabela de custódia) — a atribuição de técnico é pré-condição
@@ -245,13 +305,13 @@ Regras:
 
 ## Consolidação da fronteira SQL — 10/11/2026
 
-A migration `20261110010000_os_agregados_atomicos` acrescenta validação do
-agregado no COMMIT. O runtime só confirma os dois comandos implementados:
-recepção completa e publicação v1 completa. Nenhuma migração anterior foi
-reescrita. A autorização de versões e a imutabilidade de itens das duas
-migrações anteriores continuam ativas.
+A migration `20261110010000_os_agregados_atomicos` acrescentou validação do
+agregado no COMMIT para recepção e publicação v1. A migration
+`20261112010000_os_versoes_decisoes_links` estende essa validação para versões
+sucessivas, decisões, recibos e auditoria, mantendo a validação anterior.
+Nenhuma migração anterior foi reescrita.
 
-### Matriz de escrita efetiva
+### Matriz de escrita da #88 e extensão da #91
 
 Todos os objetos abaixo usam RLS ENABLE + FORCE. `S` é SELECT e `I` é INSERT;
 `U(colunas)` significa privilégio apenas nas colunas indicadas. Não há DELETE,
@@ -261,20 +321,22 @@ perfil, vínculo, acesso de escrita e filial ativa são revalidados pelas polici
 
 | Tabela | Privilégios runtime | Pré-condição / proteção | Evidência de teste |
 |---|---|---|---|
-| `ordens_servico` | S, I, U(situacao, atualizada_em) | INSERT só RECEBIDA; agregado inicial obrigatório no COMMIT; UPDATE só publicação v1 pelo Administrador, com recibo/auditoria correspondentes | Estados iniciais proibidos; omissões; publicação legítima; transições técnicas negadas |
+| `ordens_servico` | S, I, U(situacao, atualizada_em) | INSERT só RECEBIDA; agregado inicial obrigatório no COMMIT; UPDATE de publicação vN pelo Administrador, com recibo/auditoria correspondentes | Estados iniciais proibidos; omissões; publicação legítima; transições técnicas negadas |
 | `ordens_servico_identificadores` | S, I | Apenas na transação da recepção; FK composta; IMEI válido; máximo 5; snapshot do recibo deve coincidir | Recepção HTTP; acréscimo tardio; isolamento |
 | `ordens_servico_checklist_itens` | S, I | Apenas na recepção; 1–50 itens, sequência contínua, limites de texto; snapshot imutável | Ausência no COMMIT; acréscimo tardio; HTTP |
 | `ordens_servico_custodia_eventos` | S, I | Apenas RECEBIMENTO_FILIAL na recepção; um evento, mesmo responsável, recibo e auditoria; demais comandos fechados | Entrega prematura, saída, retorno e segundo recebimento negados |
-| `ordens_servico_propostas` | S, I, U(situacao) | Administrador; RASCUNHO → AGUARDANDO_DECISAO na mesma transação; v1, OS elegível, sem taxa; total/itens coerentes | Rascunho incompleto, total divergente, autorização fabricada e concorrência |
+| `ordens_servico_propostas` | S, I, U(situacao) | Administrador; RASCUNHO → AGUARDANDO_DECISAO na mesma transação; versões sucessivas com anterior SUBSTITUIDA; OS elegível, sem taxa; total/itens coerentes | Rascunho incompleto, total divergente, autorização fabricada e concorrência |
 | `ordens_servico_proposta_itens` | S, I | Pai bloqueado FOR UPDATE e ainda RASCUNHO; publicação do agregado obrigatória | INSERT tardio/concorrente, UPDATE/DELETE negados; total |
-| `ordens_servico_recibo_eventos` | S, I | v1 recepção / v2 publicação; mutação e auditoria da mesma transação; conteúdo confere com os dados, inclusive data de custódia para novas gravações | Recibo avulso, adulterado ou ausente; rollback |
+| `ordens_servico_recibo_eventos` | S, I | v1 recepção / v2 publicação inicial / versões seguintes e decisões sequenciais; mutação e auditoria da mesma transação; conteúdo confere com os dados | Recibo avulso, adulterado ou ausente; rollback |
+| `ordens_servico_links_decisao` | Nenhum direto | Emissão/revogação por funções restritas; hash, vínculo composto, 48h e versão vigente | Expiração, revogação, substituição, isolamento |
+| `ordens_servico_decisoes` | Nenhum direto | Decisão por funções restritas; uma por proposta, versão vigente e recibo/auditoria atômicos | Concorrência, rollback, autoria |
 | `chaves_os` | Nenhum direto | Reserva por trigger privado, chave única entre recepção/proposta por empresa | Replay, colisão entre comandos, rollback |
 | `eventos_auditoria` | I | Policy existente + conferência de eventos ORDEM_SERVICO no COMMIT; campos exatos, sem dados pessoais/textos livres; estado anterior confere com UPDATE | Auditoria ausente, avulsa, aninhada indevida, estado anterior falso; rollback |
 
 Cliente e dispositivo são snapshots em `ordens_servico`, com identificadores
 em tabela própria; não existem tabelas de produto/unidade criadas para custódia.
-Versão e situação da proposta ficam em `ordens_servico_propostas`; não há ainda
-link, autorização presencial ou atribuição técnica implementados nesta issue.
+Versão e situação da proposta ficam em `ordens_servico_propostas`; links e
+decisões foram acrescentados pela #91. Atribuição técnica continua pendente.
 Nenhuma função privada de escrita/conferência concede EXECUTE ao runtime ou
 PUBLIC. O índice parcial de auditoria por entidade OS apoia as conferências.
 
@@ -298,10 +360,10 @@ RLS verifica vínculos reais; não se alega resistência ao proprietário da
 credencial que deliberadamente impersona outro contexto válido. Migrator é
 credencial administrativa separada, nunca usada pelo servidor HTTP.
 
-S04-08/10/14 precisam evoluir explicitamente as policies, os comandos e a
-conferência do agregado ao habilitar versões sucessivas, decisão, atribuição,
-terceirização e retirada. A validação atual não deve ser reaproveitada como
-permissão para esses comandos ainda ausentes.
+S04-10/14 precisam evoluir explicitamente as policies, os comandos e a
+conferência do agregado ao habilitar atribuição, terceirização e retirada.
+A validação atual não deve ser reaproveitada como permissão para esses comandos
+ainda ausentes.
 
 ### Aplicação em banco existente
 
