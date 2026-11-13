@@ -461,6 +461,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       AND (proname LIKE 'korus_os_%' OR proname='korus_reservar_chave_os') AND has_function_privilege(current_user,oid,'EXECUTE')`);
     expect(rows.map((row) => row.proname).sort((a: string, b: string) =>
       a.localeCompare(b))).toEqual([
+      'korus_os_bloquear_para_recebimento',
       'korus_os_consultar_link',
       'korus_os_decidir_link',
       'korus_os_decidir_presencial',
@@ -468,6 +469,8 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       'korus_os_links_revogados_publicacao',
       'korus_os_revogar_link',
     ].sort());
+    await expect(runtime.query('SELECT public.korus_os_bloquear_para_recebimento($1,$2,$3)',
+      [randomUUID(), randomUUID(), randomUUID()])).rejects.toMatchObject({ code: '42501' });
     const version = await runtime.query('SHOW server_version_num');
     expect(Number(version.rows[0].server_version_num)).toBeGreaterThanOrEqual(
       180000,
@@ -3175,5 +3178,636 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       .toBe('AGUARDANDO_DECISAO');
     expect(await database.ordemServicoDecisao.count()).toBe(resultados[0].statusCode === 201 ? 1 : 0);
     expect(await database.ordemServicoReciboEvento.count()).toBe(3 + (resultados[0].statusCode === 201 ? 1 : 0));
+  });
+
+  async function prepararRecebimento(total = '100.30') {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const base =
+      '/empresas/' + dados.empresa.id + '/filiais/' + dados.filiais[0].id;
+    const recebida = await post(
+      operacional.headers,
+      base + '/ordens-servico',
+      recepcao(),
+    );
+    expect(recebida.statusCode).toBe(201);
+    const osId = recebida.json().ordemServico.id;
+    const osUrl = base + '/ordens-servico/' + osId;
+    const proposta = await post(admin.headers, osUrl + '/propostas', {
+      chaveIdempotencia: randomUUID(),
+      tipo: 'PRECO_ACORDADO',
+      diagnostico: 'Substituição de tela',
+      valorTotal: total,
+    });
+    expect(proposta.statusCode).toBe(201);
+    const decisao = await post(
+      operacional.headers,
+      osUrl + '/decisoes/presencial',
+      {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'Cliente presente',
+        referenciaManifestacao: 'Confirmado presencialmente',
+      },
+    );
+    expect(decisao.statusCode).toBe(201);
+    const caixas: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const abertura = await post(admin.headers, base + '/caixas', {
+        chaveIdempotencia: randomUUID(),
+        fundoInicial: '0',
+      });
+      expect(abertura.statusCode).toBe(201);
+      caixas.push(abertura.json().caixa.id as string);
+    }
+    const pagamento = (valor: string, caixaId = caixas[0], meio = 'PIX') => ({
+      chaveIdempotencia: randomUUID(),
+      caixaId,
+      meio,
+      valor,
+      numeroVersao: 1,
+    });
+    return { dados, admin, operacional, base, osUrl, osId, caixas, pagamento };
+  }
+
+  it('S04-12 recebe sinal e saldo uma vez em caixas distintos e preserva replay após fechamento', async () => {
+    const f = await prepararRecebimento();
+    const sinal = f.pagamento('0.10');
+    const primeiro = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      sinal,
+    );
+    expect(primeiro.statusCode).toBe(201);
+    expect(primeiro.json()).toMatchObject({
+      totalPago: '0.10',
+      saldoRestante: '100.20',
+      repetido: false,
+    });
+    const contagens = {
+      DINHEIRO: '0',
+      PIX: '0.10',
+      CARTAO_DEBITO: '0',
+      CARTAO_CREDITO: '0',
+    };
+    const fechado = await post(
+      f.admin.headers,
+      f.base + '/caixas/' + f.caixas[0] + '/fechamento',
+      {
+        chaveIdempotencia: randomUUID(),
+        contagens,
+      },
+    );
+    expect(fechado.statusCode).toBe(201);
+    const replay = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      sinal,
+    );
+    expect(replay.statusCode).toBe(201);
+    expect(replay.json()).toEqual({ ...primeiro.json(), repetido: true });
+    expect(
+      (
+        await post(
+          f.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1.00'),
+        )
+      ).statusCode,
+    ).toBe(409);
+    const saldo = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      f.pagamento('100.20', f.caixas[1], 'DINHEIRO'),
+    );
+    expect(saldo.statusCode).toBe(201);
+    expect(saldo.json()).toMatchObject({
+      totalPago: '100.30',
+      saldoRestante: '0.00',
+    });
+    const consulta = await app.inject({
+      method: 'GET',
+      url: f.osUrl + '/pagamentos',
+      headers: f.operacional.headers,
+    });
+    expect(consulta.statusCode).toBe(200);
+    expect(consulta.json()).toMatchObject({
+      totalPago: '100.30',
+      saldoRestante: '0.00',
+    });
+    expect(consulta.json().pagamentos).toHaveLength(2);
+    const movimentos = await database.caixaMovimento.findMany({
+      where: { osId: f.osId },
+      orderBy: { valor: 'asc' },
+    });
+    expect(movimentos.map((m) => [m.caixaId, m.valor.toFixed(2)])).toEqual([
+      [f.caixas[0], '0.10'],
+      [f.caixas[1], '100.20'],
+    ]);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { acao: 'RECEBER_PAGAMENTO_OS' },
+      }),
+    ).toBe(2);
+    expect(await database.movimentoEstoque.count()).toBe(0);
+  });
+
+  it('S04-12 serializa repetições e pagamentos concorrentes em caixas distintos sem exceder o saldo', async () => {
+    const f = await prepararRecebimento('100.00');
+    const comando = f.pagamento('60.00');
+    const repeticoes = await Promise.all(
+      [1, 2].map(() =>
+        post(f.operacional.headers, f.osUrl + '/pagamentos', comando),
+      ),
+    );
+    expect(repeticoes.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(
+      repeticoes
+        .map((r) => r.json().repetido)
+        .sort((a, b) => Number(a) - Number(b)),
+    ).toEqual([false, true]);
+    const concorrentes = await Promise.all(
+      f.caixas.map((c) =>
+        post(
+          f.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('30.00', c),
+        ),
+      ),
+    );
+    expect(concorrentes.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual(
+      [201, 409],
+    );
+    const consulta = await app.inject({
+      method: 'GET',
+      url: f.osUrl + '/pagamentos',
+      headers: f.operacional.headers,
+    });
+    expect(consulta.json()).toMatchObject({
+      totalPago: '90.00',
+      saldoRestante: '10.00',
+    });
+    expect(
+      await database.caixaMovimento.count({ where: { osId: f.osId } }),
+    ).toBe(2);
+  });
+
+  it('S04-12 recusa chave divergente, método/valor inválidos, versão antiga e redução abaixo do pago', async () => {
+    const f = await prepararRecebimento();
+    const comando = f.pagamento('40.00');
+    expect(
+      (await post(f.operacional.headers, f.osUrl + '/pagamentos', comando))
+        .statusCode,
+    ).toBe(201);
+    for (const payload of [
+      { ...comando, valor: '41.00' },
+      { ...comando, caixaId: f.caixas[1] },
+    ])
+      expect(
+        (await post(f.operacional.headers, f.osUrl + '/pagamentos', payload))
+          .statusCode,
+      ).toBe(409);
+    for (const valor of ['0', '-1', '1.001', '1e2', 1, '1000000000'])
+      expect(
+        (
+          await post(f.operacional.headers, f.osUrl + '/pagamentos', {
+            ...f.pagamento('1'),
+            valor,
+          })
+        ).statusCode,
+      ).toBe(400);
+    expect(
+      (
+        await post(f.operacional.headers, f.osUrl + '/pagamentos', {
+          ...f.pagamento('1'),
+          meio: 'BOLETO',
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await post(f.operacional.headers, f.osUrl + '/pagamentos', {
+          ...f.pagamento('1'),
+          numeroVersao: 2,
+        })
+      ).statusCode,
+    ).toBe(409);
+    const proposta = (valorTotal: string) => ({
+      chaveIdempotencia: randomUUID(),
+      tipo: 'PRECO_ACORDADO',
+      diagnostico: 'Nova avaliação',
+      valorTotal,
+    });
+    expect(
+      (await post(f.admin.headers, f.osUrl + '/propostas', proposta('39.99')))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (await post(f.admin.headers, f.osUrl + '/propostas', proposta('120.00')))
+        .statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(
+          f.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1'),
+        )
+      ).statusCode,
+    ).toBe(409);
+    const replay = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      comando,
+    );
+    expect(replay.statusCode).toBe(201);
+    expect(replay.json()).toMatchObject({
+      totalPago: '40.00',
+      saldoRestante: '60.30',
+      repetido: true,
+    });
+    expect(
+      (
+        await post(f.operacional.headers, f.osUrl + '/decisoes/presencial', {
+          chaveIdempotencia: randomUUID(),
+          numeroVersao: 2,
+          tipo: 'AUTORIZADA',
+          clienteIdentificacao: 'Cliente',
+          referenciaManifestacao: 'Aprovação',
+        })
+      ).statusCode,
+    ).toBe(201);
+    const novo = await post(f.operacional.headers, f.osUrl + '/pagamentos', {
+      ...f.pagamento('80'),
+      numeroVersao: 2,
+    });
+    expect(novo.statusCode).toBe(201);
+    expect(novo.json()).toMatchObject({
+      totalPago: '120.00',
+      saldoRestante: '0.00',
+    });
+  });
+
+  it('S04-12 protege empresa/filial, Super Admin e autoria idempotente', async () => {
+    const f = await prepararRecebimento();
+    const outra = await prepararRecebimento();
+    const superAdmin = await session('SUPER_ADMIN', null);
+    expect(
+      (
+        await post(
+          superAdmin.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1'),
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await post(
+          outra.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1'),
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await post(
+          f.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1', outra.caixas[0]),
+        )
+      ).statusCode,
+    ).toBe(409);
+    const filialUrl = f.base.replace(
+      f.dados.filiais[0].id,
+      f.dados.filiais[1].id,
+    );
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          filialUrl + '/ordens-servico/' + f.osId + '/pagamentos',
+          f.pagamento('1'),
+        )
+      ).statusCode,
+    ).toBe(404);
+    const comando = f.pagamento('1');
+    expect(
+      (await post(f.operacional.headers, f.osUrl + '/pagamentos', comando))
+        .statusCode,
+    ).toBe(201);
+    expect(
+      (await post(f.admin.headers, f.osUrl + '/pagamentos', comando))
+        .statusCode,
+    ).toBe(409);
+    const consulta = await withRuntimeContext(
+      outra.dados.empresa.id,
+      outra.dados.filiais[0].id,
+      outra.operacional.user.id,
+      (c) =>
+        c.query('SELECT id FROM public.caixa_movimentos WHERE os_id=$1', [
+          f.osId,
+        ]),
+      'OPERACIONAL',
+    );
+    expect(consulta.rowCount).toBe(0);
+  });
+
+  it('S04-12 serializa pagamento com fechamento e não grava mutação parcial', async () => {
+    const f = await prepararRecebimento('1.00');
+    const [pagamento, fechamento] = await Promise.all([
+      post(f.operacional.headers, f.osUrl + '/pagamentos', f.pagamento('1.00')),
+      post(f.admin.headers, f.base + '/caixas/' + f.caixas[0] + '/fechamento', {
+        chaveIdempotencia: randomUUID(),
+        contagens: {
+          DINHEIRO: '0',
+          PIX: '0',
+          CARTAO_DEBITO: '0',
+          CARTAO_CREDITO: '0',
+        },
+      }),
+    ]);
+    expect(fechamento.statusCode).toBe(201);
+    expect([201, 409]).toContain(pagamento.statusCode);
+    const registrado = pagamento.statusCode === 201;
+    const caixa = await database.caixa.findUniqueOrThrow({
+      where: { id: f.caixas[0] },
+      include: {
+        movimentos: true,
+        fechamento: { include: { contagens: true } },
+      },
+    });
+    expect(caixa.movimentos).toHaveLength(registrado ? 1 : 0);
+    expect(
+      caixa.fechamento?.contagens
+        .find((c) => c.meio === 'PIX')
+        ?.esperado.toFixed(2),
+    ).toBe(registrado ? '1.00' : '0.00');
+  });
+
+  it('S04-12 falha de auditoria reverte pagamento, chave e saldo', async () => {
+    const f = await prepararRecebimento();
+    await database.$executeRawUnsafe(`CREATE FUNCTION public.teste_falha_pagamento() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN IF NEW.acao='RECEBER_PAGAMENTO_OS' THEN RAISE EXCEPTION 'Falha injetada'; END IF; RETURN NEW; END; $$`);
+    await database.$executeRawUnsafe(
+      'CREATE TRIGGER teste_falha_pagamento BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW EXECUTE FUNCTION public.teste_falha_pagamento()',
+    );
+    const comando = f.pagamento('10.00');
+    try {
+      const falha = await post(
+        f.operacional.headers,
+        f.osUrl + '/pagamentos',
+        comando,
+      );
+      expect(falha.statusCode).toBe(500);
+      expect(
+        await database.caixaMovimento.count({ where: { osId: f.osId } }),
+      ).toBe(0);
+      expect(
+        await database.chaveCaixa.count({
+          where: { chaveIdempotencia: comando.chaveIdempotencia },
+        }),
+      ).toBe(0);
+    } finally {
+      await database.$executeRawUnsafe(
+        'DROP TRIGGER teste_falha_pagamento ON public.eventos_auditoria',
+      );
+      await database.$executeRawUnsafe(
+        'DROP FUNCTION public.teste_falha_pagamento()',
+      );
+    }
+    const sucesso = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      comando,
+    );
+    expect(sucesso.statusCode).toBe(201);
+    expect(sucesso.json()).toMatchObject({
+      totalPago: '10.00',
+      saldoRestante: '90.30',
+    });
+  });
+
+  it.each(['CARTAO_DEBITO', 'CARTAO_CREDITO'])(
+    'S04-12 registra o meio %s sem recebível ou lançamento duplicado',
+    async (meio) => {
+      const f = await prepararRecebimento('0.30');
+      const resposta = await post(
+        f.operacional.headers,
+        f.osUrl + '/pagamentos',
+        f.pagamento('0.30', f.caixas[0], meio),
+      );
+      expect(resposta.statusCode).toBe(201);
+      expect(resposta.json()).toMatchObject({
+        pagamento: {
+          meio,
+          valor: '0.30',
+          atorUsuarioId: f.operacional.user.id,
+        },
+        totalPago: '0.30',
+        saldoRestante: '0.00',
+      });
+      expect(
+        await database.caixaMovimento.count({ where: { osId: f.osId } }),
+      ).toBe(1);
+    },
+  );
+
+  it('S04-12 rejeita reutilização da chave em outra filial da mesma empresa', async () => {
+    const f = await prepararRecebimento();
+    const comando = f.pagamento('1.00');
+    expect(
+      (await post(f.admin.headers, f.osUrl + '/pagamentos', comando))
+        .statusCode,
+    ).toBe(201);
+    const base = f.base.replace(f.dados.filiais[0].id, f.dados.filiais[1].id);
+    const os = await post(
+      f.admin.headers,
+      base + '/ordens-servico',
+      recepcao(),
+    );
+    expect(os.statusCode).toBe(201);
+    const alvo = base + '/ordens-servico/' + os.json().ordemServico.id;
+    expect(
+      (
+        await post(f.admin.headers, alvo + '/propostas', {
+          chaveIdempotencia: randomUUID(),
+          tipo: 'PRECO_ACORDADO',
+          diagnostico: 'Teste',
+          valorTotal: '10.00',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(f.admin.headers, alvo + '/decisoes/presencial', {
+          chaveIdempotencia: randomUUID(),
+          numeroVersao: 1,
+          tipo: 'AUTORIZADA',
+          clienteIdentificacao: 'Cliente',
+          referenciaManifestacao: 'Confirmação',
+        })
+      ).statusCode,
+    ).toBe(201);
+    const caixa = await post(f.admin.headers, base + '/caixas', {
+      chaveIdempotencia: randomUUID(),
+      fundoInicial: '0',
+    });
+    expect(caixa.statusCode).toBe(201);
+    const rejeitado = await post(f.admin.headers, alvo + '/pagamentos', {
+      ...comando,
+      caixaId: caixa.json().caixa.id,
+    });
+    expect(rejeitado.statusCode).toBe(409);
+    expect(
+      await database.caixaMovimento.count({ where: { tipo: 'PAGAMENTO_OS' } }),
+    ).toBe(1);
+  });
+
+  it('S04-12 commit sem auditoria reverte o pagamento mesmo por SQL runtime direto', async () => {
+    const f = await prepararRecebimento();
+    const proposta = await database.ordemServicoProposta.findFirstOrThrow({
+      where: { osId: f.osId },
+    });
+    const chave = randomUUID(),
+      id = randomUUID();
+    await expect(
+      withRuntimeContext(
+        f.dados.empresa.id,
+        f.dados.filiais[0].id,
+        f.operacional.user.id,
+        async (c) => {
+          await c.query(
+            `INSERT INTO public.chaves_caixa(empresa_id,filial_id,caixa_id,chave_idempotencia,tipo,hash_conteudo,ator_usuario_id)
+        VALUES ($1,$2,$3,$4,'PAGAMENTO_OS',$5,$6)`,
+            [
+              f.dados.empresa.id,
+              f.dados.filiais[0].id,
+              f.caixas[0],
+              chave,
+              'a'.repeat(64),
+              f.operacional.user.id,
+            ],
+          );
+          const movimento = await c.query(
+            `INSERT INTO public.caixa_movimentos(id,empresa_id,filial_id,caixa_id,os_id,tipo,meio,valor,chave_idempotencia,ator_usuario_id)
+        VALUES ($1,$2,$3,$4,$5,'PAGAMENTO_OS','PIX',10,$6,$7) RETURNING ocorrido_em`,
+            [
+              id,
+              f.dados.empresa.id,
+              f.dados.filiais[0].id,
+              f.caixas[0],
+              f.osId,
+              chave,
+              f.operacional.user.id,
+            ],
+          );
+          const resultado = {
+            pagamento: {
+              id,
+              osId: f.osId,
+              caixaId: f.caixas[0],
+              valor: '10.00',
+              meio: 'PIX',
+              atorUsuarioId: f.operacional.user.id,
+              ocorridoEm: (movimento.rows[0].ocorrido_em as Date).toISOString(),
+              propostaId: proposta.id,
+              numeroVersao: 1,
+            },
+            valorTotal: '100.30',
+            totalPago: '10.00',
+            saldoRestante: '90.30',
+          };
+          await c.query(
+            'UPDATE public.chaves_caixa SET resultado=$1::JSONB WHERE empresa_id=$2 AND chave_idempotencia=$3',
+            [JSON.stringify(resultado), f.dados.empresa.id, chave],
+          );
+        },
+        'OPERACIONAL',
+      ),
+    ).rejects.toThrow(/auditoria/);
+    expect(
+      await database.caixaMovimento.count({ where: { osId: f.osId } }),
+    ).toBe(0);
+    expect(
+      await database.chaveCaixa.count({ where: { chaveIdempotencia: chave } }),
+    ).toBe(0);
+  });
+
+  it('S04-12 soma sinal de dia anterior e saldo atual em caixas distintos (relógio controlado no banco descartável)', async () => {
+    // Apenas o relógio do trigger é deslocado para montar o histórico de ontem;
+    // todas as validações, HTTP, RLS e auditoria continuam reais. Restaura antes do saldo.
+    const [definicao] = await database.$queryRaw<
+      Array<{ sql: string }>
+    >`SELECT pg_get_functiondef('public.korus_caixa_validar_movimento()'::regprocedure) AS sql`;
+    let f: Awaited<ReturnType<typeof prepararRecebimento>>;
+    let sinal: { pagamento: { ocorridoEm: string } };
+    try {
+      await database.$executeRawUnsafe(
+        definicao.sql.replace(
+          'clock_timestamp()',
+          "(clock_timestamp() - interval '1 day')",
+        ),
+      );
+      await database.$executeRawUnsafe(
+        "ALTER TABLE public.caixas ALTER COLUMN aberta_em SET DEFAULT (CURRENT_TIMESTAMP - interval '1 day')",
+      );
+      f = await prepararRecebimento('100.00');
+      const resposta = await post(
+        f.operacional.headers,
+        f.osUrl + '/pagamentos',
+        f.pagamento('25.00'),
+      );
+      expect(resposta.statusCode).toBe(201);
+      sinal = resposta.json();
+    } finally {
+      await database.$executeRawUnsafe(definicao.sql);
+      await database.$executeRawUnsafe(
+        'ALTER TABLE public.caixas ALTER COLUMN aberta_em SET DEFAULT CURRENT_TIMESTAMP',
+      );
+    }
+    const fechado = await post(
+      f.admin.headers,
+      f.base + '/caixas/' + f.caixas[0] + '/fechamento',
+      {
+        chaveIdempotencia: randomUUID(),
+        contagens: {
+          DINHEIRO: '0',
+          PIX: '25',
+          CARTAO_DEBITO: '0',
+          CARTAO_CREDITO: '0',
+        },
+      },
+    );
+    expect(fechado.statusCode).toBe(201);
+    const novo = await post(f.admin.headers, f.base + '/caixas', {
+      chaveIdempotencia: randomUUID(),
+      fundoInicial: '0',
+    });
+    expect(novo.statusCode).toBe(201);
+    const saldo = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      f.pagamento('75.00', novo.json().caixa.id),
+    );
+    expect(saldo.statusCode).toBe(201);
+    expect(saldo.json()).toMatchObject({
+      totalPago: '100.00',
+      saldoRestante: '0.00',
+    });
+    const intervalo =
+      new Date(saldo.json().pagamento.ocorridoEm).getTime() -
+      new Date(sinal.pagamento.ocorridoEm).getTime();
+    expect(intervalo).toBeGreaterThanOrEqual(86_400_000);
+    expect(
+      await database.caixaMovimento.count({ where: { osId: f.osId } }),
+    ).toBe(2);
   });
 });

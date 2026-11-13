@@ -11,7 +11,7 @@ export const MEIOS_PAGAMENTO = [
 
 export type MeioPagamento = (typeof MEIOS_PAGAMENTO)[number];
 export type TipoMovimentoCaixa = 'FUNDO' | 'SANGRIA' | 'PAGAMENTO_OS';
-export type TipoComandoCaixa = 'ABRIR' | 'FUNDO' | 'SANGRIA' | 'FECHAR';
+export type TipoComandoCaixa = 'ABRIR' | 'FUNDO' | 'SANGRIA' | 'FECHAR' | 'PAGAMENTO_OS';
 
 export type ValorMonetario = {
   valor: string;

@@ -152,6 +152,7 @@ export type CaixaMovimentoTipo =
   (typeof CaixaMovimentoTipo)[keyof typeof CaixaMovimentoTipo];
 
 export const CaixaComandoTipo = {
+  PAGAMENTO_OS: 'PAGAMENTO_OS',
   ABRIR: 'ABRIR',
   FUNDO: 'FUNDO',
   SANGRIA: 'SANGRIA',

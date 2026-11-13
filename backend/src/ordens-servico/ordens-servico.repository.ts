@@ -1,3 +1,4 @@
+import type { CaixaPagamentoOsParticipant, CaixaMovimentoPersistido } from '../caixa/caixa.repository.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import type {
@@ -191,6 +192,9 @@ export type DadosCriacaoProposta = ComandoProposta & {
 /** Participante vinculado à transação autorizada; não abre conexão própria. */
 export type OrdemServicoTransaction = {
   auditoria: AuditRepository;
+  caixa: CaixaPagamentoOsParticipant;
+  totalPago(osId: string): Promise<string>;
+  listarPagamentos(osId: string): Promise<CaixaMovimentoPersistido[]>;
   bloquearChaveIdempotencia(chave: string): Promise<void>;
   buscarOrdemServicoPorChave(
     chave: string,
