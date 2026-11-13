@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type {
   FilialAuthorizationContext,
   TenantAuthorizationContext,
@@ -11,6 +11,8 @@ import {
   validarTransicao,
   type OrdemServicoSituacao,
 } from './estados.js';
+import { normalizarPagamento, hashPagamento } from './pagamento.js';
+import { valorMonetario, formatarCentavos } from '../caixa/caixa.js';
 import { Cpf } from './cpf.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
 import {
@@ -354,6 +356,16 @@ export class OrdensServicoService {
 
     const os = await tx.bloquearOrdemServico(osId);
     const anterior = await tx.buscarPropostaVigente(osId);
+    const pago = valorMonetario(
+      await tx.totalPago(osId),
+      'Total pago',
+      true,
+    ).centavos;
+    if (valorMonetario(comando.valorTotal, 'Valor total', true).centavos < pago)
+      throw new ApplicationError(
+        'CONFLICT',
+        'A proposta não pode ser inferior ao total já pago.',
+      );
     if (anterior) {
       if (!['AGUARDANDO_DECISAO','AUTORIZADA','EM_EXECUCAO'].includes(os.situacao)
         || !['AGUARDANDO_DECISAO','AUTORIZADA'].includes(anterior.situacao))
@@ -438,6 +450,123 @@ export class OrdensServicoService {
       ordemServicoSituacao: 'AGUARDANDO_DECISAO',
       repetido: false,
     };
+  }
+
+  registrarPagamento(
+    context: TenantAuthorizationContext,
+    osId: string,
+    input: unknown,
+  ) {
+    escrita(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    const comando = normalizarPagamento(input);
+    const hashConteudo = hashPagamento(context.filialId, osId, comando);
+    return this.ordens.transaction(context, async (tx) => {
+      // Mesma ordem de locks dos outros comandos: chave, OS, caixa.
+      await tx.caixa.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const existente = await tx.caixa.buscarComando(comando.chaveIdempotencia);
+      if (existente) {
+        if (
+          existente.tipo !== 'PAGAMENTO_OS' ||
+          existente.hashConteudo !== hashConteudo ||
+          existente.atorUsuarioId !== context.usuarioId ||
+          existente.filialId !== context.filialId
+        )
+          throw new ApplicationError(
+            'CONFLICT',
+            'Chave de idempotência reutilizada com conteúdo incompatível.',
+          );
+        return { ...existente.resultado, repetido: true };
+      }
+      await this.exigirVersaoVigenteAutorizada(tx, osId, comando.numeroVersao);
+      const proposta = await tx.buscarPropostaVigente(osId);
+      if (!proposta)
+        throw new ApplicationError('CONFLICT', 'Proposta indisponível.');
+      const pago = valorMonetario(
+        await tx.totalPago(osId),
+        'Total pago',
+        true,
+      ).centavos;
+      const total = valorMonetario(
+        proposta.valorTotal,
+        'Valor total',
+        true,
+      ).centavos;
+      const valor = valorMonetario(comando.valor, 'Valor', false).centavos;
+      if (pago + valor > total)
+        throw new ApplicationError(
+          'CONFLICT',
+          'Pagamento superior ao saldo restante da OS.',
+        );
+      await tx.caixa.bloquearCaixaAberto(comando.caixaId);
+      await tx.caixa.criarChave({
+        ...comando,
+        filialId: context.filialId,
+        tipo: 'PAGAMENTO_OS',
+        hashConteudo,
+      });
+      const movimento = await tx.caixa.registrarPagamentoOs({
+        id: randomUUID(),
+        osId,
+        caixaId: comando.caixaId,
+        meio: comando.meio,
+        valor: comando.valor,
+        chaveIdempotencia: comando.chaveIdempotencia,
+      });
+      const resultado = {
+        pagamento: {
+          id: movimento.id,
+          osId,
+          caixaId: movimento.caixaId,
+          valor: movimento.valor,
+          meio: movimento.meio,
+          atorUsuarioId: movimento.atorUsuarioId,
+          ocorridoEm: movimento.ocorridoEm.toISOString(),
+          propostaId: proposta.id,
+          numeroVersao: proposta.numeroVersao,
+        },
+        valorTotal: proposta.valorTotal,
+        totalPago: formatarCentavos(pago + valor),
+        saldoRestante: formatarCentavos(total - pago - valor),
+      };
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'RECEBER_PAGAMENTO_OS',
+        entidade: 'CAIXA_MOVIMENTO',
+        entidadeId: movimento.id,
+        resultado: 'SUCESSO',
+        escopo: 'OPERACIONAL',
+        empresaId: context.empresaId,
+        filialId: context.filialId,
+        antes: { totalPago: formatarCentavos(pago) },
+        depois: resultado,
+      });
+      await tx.caixa.gravarResultado(comando.chaveIdempotencia, resultado);
+      return { ...resultado, repetido: false };
+    });
+  }
+
+  consultarPagamentos(context: TenantAuthorizationContext, osId: string) {
+    escrita(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearOrdemServico(osId);
+      const proposta = await tx.buscarPropostaVigente(osId);
+      const totalPago = await tx.totalPago(osId);
+      const total = proposta
+        ? valorMonetario(proposta.valorTotal, 'Valor total', true).centavos
+        : 0n;
+      return {
+        pagamentos: await tx.listarPagamentos(osId),
+        valorTotal: proposta?.valorTotal ?? null,
+        totalPago,
+        saldoRestante: proposta
+          ? formatarCentavos(
+              total - valorMonetario(totalPago, 'Total pago', true).centavos,
+            )
+          : null,
+      };
+    });
   }
 
   decidirPresencial(context: TenantAuthorizationContext, osId: string, input: unknown) {

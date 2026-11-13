@@ -443,3 +443,62 @@ issues relacionadas não equivale à aprovação tácita do contrato ausente.
 Checklist padronizado e referências de fotos constam do escopo da #88; devem
 ser concluídos com decisão da equipe ou ter a fronteira de entrega formalmente
 aprovada. Prontidão técnica de segurança não representa aceite funcional integral.
+
+
+## Recebimentos transacionais de OS — S04-12 / #94
+
+Decisão do responsável nesta implementação: receber somente contra a versão
+vigente autorizada; preservar pagamentos anteriores na OS quando houver nova
+proposta; rejeitar preço inferior ao já pago. Estorno/correção e bloqueio
+financeiro da retirada permanecem indisponíveis por ausência de regra aprovada.
+Não se atribui aprovação a esses fluxos nem se altera o catálogo normativo.
+
+Base: /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId.
+
+- POST /pagamentos: body { chaveIdempotencia: UUID, caixaId: UUID,
+  numeroVersao: inteiro positivo, meio, valor: string decimal positiva }.
+  Meios: DINHEIRO, PIX, CARTAO_DEBITO, CARTAO_CREDITO, confirmados manualmente.
+  Administrador ou Operacional da filial ativa; Super Admin e contexto
+  consolidado são recusados. Não há gateway, troco ou recebível de cartão.
+- GET /pagamentos: histórico dos recebimentos da OS e resumo com valorTotal,
+  totalPago e saldoRestante, incluindo pagamentos em caixas já fechados.
+  Sem proposta, valorTotal e saldoRestante são null; totalPago é 0.00.
+- Resposta POST 201: pagamento { id, osId, caixaId, valor, meio, atorUsuarioId,
+  ocorridoEm, propostaId, numeroVersao }, valorTotal, totalPago, saldoRestante,
+  repetido. Valores decimais têm duas casas. Datas HTTP seguem ISO 8601,
+  conforme os contratos existentes; apresentação usa DD/MM/AAAA.
+- Valores maiores que o saldo e versões desatualizadas/sem autorização: 409.
+  Caixa fechado ou incompatível: 409; OS não encontrada no escopo: 404;
+  entrada inválida: 400; falta de autorização: 403. Erros usam o envelope seguro.
+- Sinal e saldo são recebimentos parciais da mesma OS: podem usar caixas
+  diferentes e datas diferentes. Não se exige uma quantidade fixa de parcelas.
+  O saldo é calculado pelo ledger; não existe coluna duplicada de total recebido.
+- A resposta original fica em chaves_caixa, tipo PAGAMENTO_OS, com hash do
+  conteúdo normalizado e ator. Replay idêntico retorna a resposta original
+  com repetido=true mesmo após fechamento ou nova proposta. Outra identidade,
+  valor, OS, versão, método ou caixa com a mesma chave retorna 409.
+- A infraestrutura de OS compõe PrismaCaixaTransaction na mesma TransactionClient.
+  Ordem dos locks: chave por empresa, linha da OS, linha do caixa. Nenhuma segunda
+  transação é aberta. A publicação de proposta usa o mesmo lock da OS.
+- Um único caixa_movimentos do tipo PAGAMENTO_OS representa o pagamento e a
+  receita de serviço. Fundo/sangria e futura receita de venda não compõem o total
+  pago da OS. Movimento, resposta idempotente e evento RECEBER_PAGAMENTO_OS
+  (entidade CAIXA_MOVIMENTO) são confirmados juntos. O evento não usa entidade
+  ORDEM_SERVICO, preservando a conferência dos recibos de custódia/propostas.
+- RLS existente continua forçada; políticas adicionais são restritas a
+  PAGAMENTO_OS e à filial autorizada. Fundo, sangria, fechamento e histórico
+  geral de caixa continuam administrativos. O participante de caixa agora
+  implementa registrarPagamentoOs; não existe rota de pagamento avulso no caixa.
+- Constraints diferidas verificam lançamento, versão autorizada, saldo, resposta
+  e auditoria na mesma transação. Histórico permanece imutável; falha reverte tudo.
+  A nova regra de preço também é reforçada por trigger de inserção de proposta.
+
+Migrações incrementais: 20261113010000_caixa_comando_pagamento_os adiciona o enum;
+20261113020000_os_pagamentos_caixa habilita o comando e suas proteções. O enum é
+confirmado antes de ser usado, respeitando a exigência do PostgreSQL. Não se
+reescrevem migrations aplicadas. A API permanece bloqueada antes da implantação
+completa dessas migrations; não há fallback ou pagamento simulado.
+
+Validação local: npm run test:persistence:isolated --
+--test-file=./test/ordens-servico.persistence.e2e-spec.ts --test-name=S04-12
+(em backend/). A suíte usa PostgreSQL descartável, sem resetar banco existente.

@@ -231,3 +231,14 @@ demonstrar:
 - gravação das quatro contagens, cálculo das diferenças com sinal e rejeição de
   fechamento parcial;
 - imutabilidade de movimentos e consulta autorizada ao histórico fechado.
+
+
+## Integração posterior S04-12 / #94
+
+A S04-12 implementa CaixaPagamentoOsParticipant em PrismaCaixaTransaction e o
+compõe no adaptador da OS, na mesma conexão/transação autorizada. As referências
+acima à indisponibilidade de PAGAMENTO_OS descrevem a entrega histórica S04-11.
+Após as duas migrations de 13/11/2026, o comando é habilitado exclusivamente pelo
+fluxo da OS, com autorização vigente, teto do saldo, idempotência e auditoria
+atômica. Consulte ../ordens-servico/CONTRATOS.md para o contrato HTTP e a decisão
+financeira autorizada. Não se disponibiliza pagamento avulso pelo caixa.
