@@ -54,7 +54,7 @@ describe('caixa HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
+    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
       public.caixa_movimentos, public.chaves_caixa, public.caixas,
       public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
       public.importacoes_produtos, public.ordens_servico_identificadores,
