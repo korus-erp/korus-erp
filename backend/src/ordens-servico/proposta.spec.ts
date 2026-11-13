@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { ApplicationError } from '../common/errors/application-error.js';
 import {
   hashDoComando,
@@ -19,6 +20,7 @@ type PropostaExtra = {
   diagnostico?: unknown;
   taxaDiagnostico?: TaxaExtra | null;
   itens?: unknown;
+  terceirizacoes?: unknown;
   valorTotal?: unknown;
   condicoes?: unknown;
   condicoesGarantia?: unknown;
@@ -192,5 +194,37 @@ describe('hashDoComando', () => {
         normalizada({ chaveIdempotencia: CHAVE }),
       ),
     );
+  });
+});
+
+describe('terceirizações versionadas', () => {
+  const prevista = { id: CHAVE, escopo: 'Reparo da placa', prestadorAcordado: 'Oficina Alfa' };
+
+  it.each([null, {}, [null], [{ ...prevista, id: 'invalido' }],
+    [{ ...prevista, escopo: '   ' }], [{ ...prevista, prestadorAcordado: '' }],
+    [prevista, prevista], [{ ...prevista, extra: true }],
+  ])('rejeita contrato ambíguo ou malformado %#', (terceirizacoes) => {
+    expect(() => normalizada({ terceirizacoes })).toThrow(ApplicationError);
+  });
+
+  it('exige outro hash para inclusão, alteração de escopo ou prestador', () => {
+    const base = normalizada({ terceirizacoes: [prevista] });
+    for (const terceirizacoes of [[], [{ ...prevista, escopo: 'Outro reparo' }],
+      [{ ...prevista, prestadorAcordado: 'Oficina Beta' }]]) {
+      expect(hashDoComando(FILIAL, base)).not.toBe(hashDoComando(FILIAL, normalizada({ terceirizacoes })));
+    }
+  });
+
+  it('mantém o hash histórico quando não há terceirização prevista', () => {
+    const comando = normalizada();
+    const antigo = createHash('sha256').update(JSON.stringify({
+      filialId: FILIAL, chaveIdempotencia: comando.chaveIdempotencia,
+      tipo: comando.tipo, diagnostico: comando.diagnostico,
+      taxaDiagnostico: comando.taxaDiagnostico, itens: comando.itens,
+      valorTotal: comando.valorTotal, condicoes: comando.condicoes,
+      condicoesGarantia: comando.condicoesGarantia,
+    })).digest('hex');
+    expect(hashDoComando(FILIAL, comando)).toBe(antigo);
+    expect(hashDoComando(FILIAL, normalizada({ terceirizacoes: [] }))).toBe(antigo);
   });
 });

@@ -40,6 +40,7 @@ export type * from './models/CaixaFechamentoContagem.js';
 export type * from './models/OrdemServicoIdentificador.js';
 export type * from './models/OrdemServicoChecklistItem.js';
 export type * from './models/OrdemServicoCustodiaEvento.js';
+export type * from './models/OrdemServicoCustodiaTerceiroEvento.js';
 export type * from './models/OrdemServicoProposta.js';
 export type * from './models/OrdemServicoPropostaItem.js';
 export type * from './models/OrdemServicoReciboEvento.js';

@@ -324,7 +324,10 @@ model Usuario {
   reconciliacoes       ReconciliacaoEstoque[]
   movimentosLocais     MovimentoLocal[]
   ordensServicoAbertas OrdemServico[]
+  ordensServicoTecnico OrdemServico[] @relation("OrdemServicoTecnico")
+  ordensServicoAtribuidas OrdemServico[] @relation("OrdemServicoTecnicoAtribuidoPor")
   custodiaEventos      OrdemServicoCustodiaEvento[]
+  custodiaTerceiroEventos OrdemServicoCustodiaTerceiroEvento[]
   propostasPublicadas  OrdemServicoProposta[]
   recibosGerados       OrdemServicoReciboEvento[]
   id                   String                   @id @default(uuid()) @db.Uuid
@@ -645,14 +648,20 @@ model OrdemServico {
   chaveIdempotencia  String                        @map("chave_idempotencia") @db.Uuid
   hashConteudo       String                        @map("hash_conteudo") @db.Char(64)
   abertaPor          String                        @map("aberta_por") @db.Uuid
+  tecnicoUsuarioId    String?                       @map("tecnico_usuario_id") @db.Uuid
+  tecnicoAtribuidoPor String?                      @map("tecnico_atribuido_por") @db.Uuid
+  tecnicoAtribuidoEm DateTime?                     @map("tecnico_atribuido_em") @db.Timestamptz(3)
   criadaEm           DateTime                      @default(now()) @map("criada_em") @db.Timestamptz(3)
   atualizadaEm       DateTime                      @default(now()) @updatedAt @map("atualizada_em") @db.Timestamptz(3)
   empresa            Empresa                       @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   filial             Filial                        @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_filial_fkey")
   abertaPorUsuario   Usuario                       @relation(fields: [abertaPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tecnicoUsuario     Usuario?                      @relation("OrdemServicoTecnico", fields: [tecnicoUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_tecnico_usuario_id_fkey")
+  tecnicoAtribuidoPorUsuario Usuario?              @relation("OrdemServicoTecnicoAtribuidoPor", fields: [tecnicoAtribuidoPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
   identificadores    OrdemServicoIdentificador[]
   checklistItens     OrdemServicoChecklistItem[]
   custodiaEventos    OrdemServicoCustodiaEvento[]
+  custodiaTerceiroEventos OrdemServicoCustodiaTerceiroEvento[]
   propostas          OrdemServicoProposta[]
   recibos            OrdemServicoReciboEvento[]
   movimentosCaixa    CaixaMovimento[]
@@ -816,7 +825,28 @@ model OrdemServicoCustodiaEvento {
   @@map("ordens_servico_custodia_eventos")
 }
 
+model OrdemServicoCustodiaTerceiroEvento {
+  numeroVersao Int? @map("numero_versao")
+  terceirizacaoId String? @map("terceirizacao_id") @db.Uuid
+  proposta OrdemServicoProposta? @relation(fields: [osId, numeroVersao], references: [osId, numeroVersao], onDelete: Restrict, onUpdate: Restrict, map: "os_custodia_proposta_fkey")
+  id                   String                @id @default(uuid()) @db.Uuid
+  empresaId            String                @map("empresa_id") @db.Uuid
+  filialId             String                @map("filial_id") @db.Uuid
+  osId                 String                @map("os_id") @db.Uuid
+  tipo                 OsCustodiaEventoTipo
+  responsavelUsuarioId String                @map("responsavel_usuario_id") @db.Uuid
+  observacao           String?
+  ocorridoEm           DateTime              @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  os                   OrdemServico          @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_custodia_terceiros_os_fkey")
+  responsavel          Usuario               @relation(fields: [responsavelUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([empresaId, filialId, osId, ocorridoEm, id])
+  @@map("ordens_servico_custodia_terceiros")
+}
+
 model OrdemServicoProposta {
+  terceirizacoes Json? @default("[]") @db.JsonB
+  saidas OrdemServicoCustodiaTerceiroEvento[]
   id                                  String                    @id @default(uuid()) @db.Uuid
   empresaId                           String                    @map("empresa_id") @db.Uuid
   filialId                            String                    @map("filial_id") @db.Uuid

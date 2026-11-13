@@ -15,7 +15,14 @@ export type TaxaDiagnostico = {
   autorizadaPreviamente: boolean;
 };
 
+export type TerceirizacaoProposta = {
+  id: string;
+  escopo: string;
+  prestadorAcordado: string | null;
+};
+
 export type ComandoProposta = {
+  terceirizacoes: TerceirizacaoProposta[];
   chaveIdempotencia: string;
   tipo: PropostaTipo;
   diagnostico: string;
@@ -35,6 +42,7 @@ const CAMPOS_COMANDO = [
   'valorTotal',
   'condicoes',
   'condicoesGarantia',
+  'terceirizacoes',
 ];
 const CAMPOS_ITEM = ['descricao', 'quantidade', 'valorUnitario'];
 const MAX_ITENS = 100;
@@ -160,6 +168,27 @@ function calcularTotal(comandoItens: ItemProposta[]): string {
   return `${inteiro}.${decimal}`;
 }
 
+export function normalizarPrestador(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function terceirizacoes(value: unknown): TerceirizacaoProposta[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_ITENS)
+    throw new ApplicationError('VALIDATION', 'Terceirizações inválidas.');
+  const resultado = value.map((item) => {
+    const campos = objeto(item, ['id', 'escopo', 'prestadorAcordado']);
+    return {
+      id: uuid(campos.id, 'Terceirização'),
+      escopo: textoObrigatorio(campos.escopo, 'Escopo da terceirização', 2000),
+      prestadorAcordado: textoOpcional(campos.prestadorAcordado, 'Prestador acordado', 500),
+    };
+  });
+  if (new Set(resultado.map((item) => item.id)).size !== resultado.length)
+    throw new ApplicationError('VALIDATION', 'Terceirizações duplicadas.');
+  return resultado;
+}
+
 export function normalizarProposta(input: unknown): ComandoProposta {
   const body = objeto(input, CAMPOS_COMANDO);
   if (body.taxaDiagnostico !== undefined && body.taxaDiagnostico !== null)
@@ -196,6 +225,7 @@ export function normalizarProposta(input: unknown): ComandoProposta {
   }
   return {
     chaveIdempotencia,
+    terceirizacoes: terceirizacoes(body.terceirizacoes),
     tipo,
     diagnostico: textoObrigatorio(body.diagnostico, 'Diagnóstico', 2000),
     taxaDiagnostico: null,
@@ -228,6 +258,8 @@ export function hashDoComando(
         diagnostico: comando.diagnostico,
         taxaDiagnostico: comando.taxaDiagnostico,
         itens: comando.itens,
+        // Preserva o hash de comandos históricos sem terceirização.
+        ...(comando.terceirizacoes.length ? { terceirizacoes: comando.terceirizacoes } : {}),
         valorTotal: comando.valorTotal,
         condicoes: comando.condicoes,
         condicoesGarantia: comando.condicoesGarantia,

@@ -1,3 +1,4 @@
+import type { TerceirizacaoProposta } from './proposta.js';
 import { PrismaCaixaTransaction } from '../caixa/prisma-caixa.repository.js';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
@@ -7,7 +8,7 @@ import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-aud
 import { ApplicationError } from '../common/errors/application-error.js';
 import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
 import { GlobalTransactionExecutor } from '../database/transaction-executors.js';
-import type { OrdemServicoSituacao } from './estados.js';
+import type { OrdemServicoSituacao, OsCustodiaEventoTipo } from './estados.js';
 import {
   OrdensServicoRepository,
   type DadosCriacaoOrdemServico,
@@ -52,6 +53,9 @@ const DETALHE_SELECT = {
   filialId: true,
   situacao: true,
   motivoEncerramento: true,
+  tecnicoUsuarioId: true,
+  tecnicoAtribuidoPor: true,
+  tecnicoAtribuidoEm: true,
   cpf: true,
   nome: true,
   telefone: true,
@@ -72,7 +76,11 @@ const DETALHE_SELECT = {
   },
   custodiaEventos: {
     orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
-    select: { tipo: true, observacao: true, ocorridoEm: true },
+    select: { id: true, tipo: true, observacao: true, ocorridoEm: true },
+  },
+  custodiaTerceiroEventos: {
+    orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+    select: { id: true, tipo: true, observacao: true, ocorridoEm: true },
   },
   propostas: {
     orderBy: { numeroVersao: 'asc' },
@@ -88,6 +96,7 @@ const DETALHE_SELECT = {
       valorTotal: true,
       condicoes: true,
       condicoesGarantia: true,
+      terceirizacoes: true,
       criadaEm: true,
       itens: {
         orderBy: { sequencia: 'asc' },
@@ -155,6 +164,7 @@ function mapearDetalhe(os: DetalheRow): OrdemServicoDetalhePublico {
     valorTotal: proposta.valorTotal.toFixed(2),
     condicoes: proposta.condicoes,
     condicoesGarantia: proposta.condicoesGarantia,
+    terceirizacoes: (proposta.terceirizacoes ?? []) as TerceirizacaoProposta[],
     criadaEm: proposta.criadaEm,
   }));
   const recibos = os.recibos.map((recibo) => ({
@@ -168,6 +178,9 @@ function mapearDetalhe(os: DetalheRow): OrdemServicoDetalhePublico {
     filialId: os.filialId,
     situacao: os.situacao,
     motivoEncerramento: os.motivoEncerramento,
+    tecnicoUsuarioId: os.tecnicoUsuarioId,
+    tecnicoAtribuidoPor: os.tecnicoAtribuidoPor,
+    tecnicoAtribuidoEm: os.tecnicoAtribuidoEm,
     cliente: { cpf: os.cpf, nome: os.nome, telefone: os.telefone },
     aparelho: {
       marca: os.marca,
@@ -178,7 +191,10 @@ function mapearDetalhe(os: DetalheRow): OrdemServicoDetalhePublico {
     defeitoRelatado: os.defeitoRelatado,
     checklistEstruturaVersao: os.checklistEstruturaVersao,
     checklist: os.checklistItens,
-    custodia: os.custodiaEventos,
+    custodia: custodiaOrdenada(
+      os.custodiaEventos,
+      os.custodiaTerceiroEventos,
+    ),
     recibo: recibos.at(-1) ?? null,
     recibos,
     propostas,
@@ -205,6 +221,7 @@ const ORDEM_SERVICO_INCLUDE = {
   identificadores: { orderBy: [{ tipo: 'asc' }, { valor: 'asc' }] },
   checklistItens: { orderBy: { sequencia: 'asc' } },
   custodiaEventos: { orderBy: { ocorridoEm: 'asc' } },
+  custodiaTerceiroEventos: { orderBy: { ocorridoEm: 'asc' } },
   recibos: { orderBy: { versao: 'desc' }, take: 1 },
 } satisfies Prisma.OrdemServicoInclude;
 
@@ -221,6 +238,33 @@ type PropostaRow = Prisma.OrdemServicoPropostaGetPayload<{
   include: typeof PROPOSTA_INCLUDE;
 }>;
 
+function custodiaOrdenada(
+  recebimentos: {
+    id: string;
+    tipo: OrdemServicoPersistida['custodia'][number]['tipo'];
+    observacao: string | null;
+    ocorridoEm: Date;
+  }[],
+  eventosTerceirizados: {
+    id: string;
+    tipo: OrdemServicoPersistida['custodia'][number]['tipo'];
+    observacao: string | null;
+    ocorridoEm: Date;
+  }[],
+) {
+  return [...recebimentos, ...eventosTerceirizados]
+    .sort(
+      (a, b) =>
+        a.ocorridoEm.getTime() - b.ocorridoEm.getTime() ||
+        a.id.localeCompare(b.id),
+    )
+    .map(({ tipo, observacao, ocorridoEm }) => ({
+      tipo,
+      observacao,
+      ocorridoEm,
+    }));
+}
+
 function mapearOrdemServico(os: OrdemServicoRow): OrdemServicoPersistida {
   return {
     id: os.id,
@@ -228,6 +272,9 @@ function mapearOrdemServico(os: OrdemServicoRow): OrdemServicoPersistida {
     filialId: os.filialId,
     situacao: os.situacao,
     motivoEncerramento: os.motivoEncerramento,
+    tecnicoUsuarioId: os.tecnicoUsuarioId,
+    tecnicoAtribuidoPor: os.tecnicoAtribuidoPor,
+    tecnicoAtribuidoEm: os.tecnicoAtribuidoEm,
     cliente: {
       cpf: os.cpf,
       nome: os.nome,
@@ -249,11 +296,10 @@ function mapearOrdemServico(os: OrdemServicoRow): OrdemServicoPersistida {
       condicao: item.condicao,
       observacao: item.observacao,
     })),
-    custodia: os.custodiaEventos.map((evento) => ({
-      tipo: evento.tipo,
-      observacao: evento.observacao,
-      ocorridoEm: evento.ocorridoEm,
-    })),
+    custodia: custodiaOrdenada(
+      os.custodiaEventos,
+      os.custodiaTerceiroEventos,
+    ),
     recibo:
       os.recibos[0] === undefined
         ? null
@@ -294,6 +340,7 @@ function mapearProposta(proposta: PropostaRow): PropostaPersistida {
     valorTotal: proposta.valorTotal.toFixed(2),
     condicoes: proposta.condicoes,
     condicoesGarantia: proposta.condicoesGarantia,
+    terceirizacoes: (proposta.terceirizacoes ?? []) as TerceirizacaoProposta[],
     criadaEm: proposta.criadaEm,
     chaveIdempotencia: proposta.chaveIdempotencia,
     hashConteudo: proposta.hashConteudo,
@@ -454,6 +501,101 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
     return mapearOrdemServico(os);
   }
 
+  async tecnicoEstaAtribuido(osId: string, usuarioId: string) {
+    const os = await this.tx.ordemServico.findFirst({
+      where: {
+        id: osId,
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        tecnicoUsuarioId: usuarioId,
+      },
+      select: { id: true },
+    });
+    return os !== null;
+  }
+
+  async consultarUsuarioParaTecnico(input: {
+    usuarioId: string;
+    empresaId: string;
+    filialId: string;
+  }) {
+    const usuario = await this.tx.usuario.findUnique({
+      where: { id: input.usuarioId },
+      select: {
+        id: true,
+        perfil: true,
+        empresaId: true,
+        filialId: true,
+        estado: true,
+        habilitada: true,
+      },
+    });
+    if (!usuario) return null;
+    if (
+      usuario.perfil !== 'OPERACIONAL' ||
+      usuario.estado !== 'ATIVA' ||
+      !usuario.habilitada ||
+      usuario.empresaId !== input.empresaId ||
+      usuario.filialId !== input.filialId
+    )
+      return null;
+    return {
+      id: usuario.id,
+      perfil: 'OPERACIONAL' as const,
+      empresaId: usuario.empresaId,
+      filialId: usuario.filialId,
+      estado: 'ATIVA' as const,
+    };
+  }
+
+  async atribuirTecnico(dados: {
+    osId: string;
+    tecnicoUsuarioId: string;
+    atribuidoPor: string;
+    atribuidoEm: Date;
+  }) {
+    const os = await this.tx.ordemServico.update({
+      where: {
+        id: dados.osId,
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+      },
+      data: {
+        tecnicoUsuarioId: dados.tecnicoUsuarioId,
+        tecnicoAtribuidoPor: dados.atribuidoPor,
+        tecnicoAtribuidoEm: dados.atribuidoEm,
+      },
+      include: ORDEM_SERVICO_INCLUDE,
+    });
+    return mapearOrdemServico(os);
+  }
+
+  async registrarCustodiaEvento(dados: {
+    numeroVersao: number | null;
+    terceirizacaoId: string | null;
+    osId: string;
+    tipo: OsCustodiaEventoTipo;
+    responsavelUsuarioId: string;
+    observacao: string | null;
+    ocorridoEm: Date;
+  }) {
+    const evento = await this.tx.ordemServicoCustodiaTerceiroEvento.create({
+      data: {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        osId: dados.osId,
+        tipo: dados.tipo,
+        responsavelUsuarioId: dados.responsavelUsuarioId,
+        observacao: dados.observacao,
+        numeroVersao: dados.numeroVersao,
+        terceirizacaoId: dados.terceirizacaoId,
+        ocorridoEm: dados.ocorridoEm,
+      },
+      select: { id: true, tipo: true, observacao: true, ocorridoEm: true },
+    });
+    return evento;
+  }
+
   async listarPagamentos(osId: string) {
     const rows = await this.tx.caixaMovimento.findMany({
       where: {
@@ -548,6 +690,7 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
           valorTotal: new Prisma.Decimal(dados.valorTotal),
           condicoes: dados.condicoes,
           condicoesGarantia: dados.condicoesGarantia,
+          terceirizacoes: dados.terceirizacoes,
           chaveIdempotencia: dados.chaveIdempotencia,
           hashConteudo: dados.hashConteudo,
           publicadaPor: this.usuarioId,

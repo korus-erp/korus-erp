@@ -79,6 +79,7 @@ export type OrdemServicoPropostaMaxAggregateOutputType = {
 };
 
 export type OrdemServicoPropostaCountAggregateOutputType = {
+  terceirizacoes: number;
   id: number;
   empresaId: number;
   filialId: number;
@@ -152,6 +153,7 @@ export type OrdemServicoPropostaMaxAggregateInputType = {
 };
 
 export type OrdemServicoPropostaCountAggregateInputType = {
+  terceirizacoes?: true;
   id?: true;
   empresaId?: true;
   filialId?: true;
@@ -271,6 +273,7 @@ export type OrdemServicoPropostaGroupByArgs<
 };
 
 export type OrdemServicoPropostaGroupByOutputType = {
+  terceirizacoes: runtime.JsonValue | null;
   id: string;
   empresaId: string;
   filialId: string;
@@ -319,6 +322,7 @@ export type OrdemServicoPropostaWhereInput = {
   NOT?:
     | Prisma.OrdemServicoPropostaWhereInput
     | Prisma.OrdemServicoPropostaWhereInput[];
+  terceirizacoes?: Prisma.JsonNullableFilter<'OrdemServicoProposta'>;
   id?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
   empresaId?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
   filialId?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
@@ -353,6 +357,7 @@ export type OrdemServicoPropostaWhereInput = {
   hashConteudo?: Prisma.StringFilter<'OrdemServicoProposta'> | string;
   publicadaPor?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
   criadaEm?: Prisma.DateTimeFilter<'OrdemServicoProposta'> | Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoListRelationFilter;
   os?: Prisma.XOR<
     Prisma.OrdemServicoScalarRelationFilter,
     Prisma.OrdemServicoWhereInput
@@ -365,6 +370,7 @@ export type OrdemServicoPropostaWhereInput = {
 };
 
 export type OrdemServicoPropostaOrderByWithRelationInput = {
+  terceirizacoes?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -383,6 +389,7 @@ export type OrdemServicoPropostaOrderByWithRelationInput = {
   hashConteudo?: Prisma.SortOrder;
   publicadaPor?: Prisma.SortOrder;
   criadaEm?: Prisma.SortOrder;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoOrderByRelationAggregateInput;
   os?: Prisma.OrdemServicoOrderByWithRelationInput;
   publicadaPorUsuario?: Prisma.UsuarioOrderByWithRelationInput;
   itens?: Prisma.OrdemServicoPropostaItemOrderByRelationAggregateInput;
@@ -402,6 +409,7 @@ export type OrdemServicoPropostaWhereUniqueInput = Prisma.AtLeast<
     NOT?:
       | Prisma.OrdemServicoPropostaWhereInput
       | Prisma.OrdemServicoPropostaWhereInput[];
+    terceirizacoes?: Prisma.JsonNullableFilter<'OrdemServicoProposta'>;
     empresaId?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
     filialId?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
     osId?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
@@ -436,6 +444,7 @@ export type OrdemServicoPropostaWhereUniqueInput = Prisma.AtLeast<
     hashConteudo?: Prisma.StringFilter<'OrdemServicoProposta'> | string;
     publicadaPor?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
     criadaEm?: Prisma.DateTimeFilter<'OrdemServicoProposta'> | Date | string;
+    saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoListRelationFilter;
     os?: Prisma.XOR<
       Prisma.OrdemServicoScalarRelationFilter,
       Prisma.OrdemServicoWhereInput
@@ -454,6 +463,7 @@ export type OrdemServicoPropostaWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type OrdemServicoPropostaOrderByWithAggregationInput = {
+  terceirizacoes?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -487,6 +497,7 @@ export type OrdemServicoPropostaScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.OrdemServicoPropostaScalarWhereWithAggregatesInput
     | Prisma.OrdemServicoPropostaScalarWhereWithAggregatesInput[];
+  terceirizacoes?: Prisma.JsonNullableWithAggregatesFilter<'OrdemServicoProposta'>;
   id?: Prisma.UuidWithAggregatesFilter<'OrdemServicoProposta'> | string;
   empresaId?: Prisma.UuidWithAggregatesFilter<'OrdemServicoProposta'> | string;
   filialId?: Prisma.UuidWithAggregatesFilter<'OrdemServicoProposta'> | string;
@@ -537,6 +548,7 @@ export type OrdemServicoPropostaScalarWhereWithAggregatesInput = {
 };
 
 export type OrdemServicoPropostaCreateInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   numeroVersao: number;
   situacao: $Enums.PropostaSituacao;
@@ -551,12 +563,14 @@ export type OrdemServicoPropostaCreateInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   criadaEm?: Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutPropostaInput;
   os: Prisma.OrdemServicoCreateNestedOneWithoutPropostasInput;
   publicadaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutPropostasPublicadasInput;
   itens?: Prisma.OrdemServicoPropostaItemCreateNestedManyWithoutPropostaInput;
 };
 
 export type OrdemServicoPropostaUncheckedCreateInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -575,10 +589,12 @@ export type OrdemServicoPropostaUncheckedCreateInput = {
   hashConteudo: string;
   publicadaPor: string;
   criadaEm?: Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutPropostaInput;
   itens?: Prisma.OrdemServicoPropostaItemUncheckedCreateNestedManyWithoutPropostaInput;
 };
 
 export type OrdemServicoPropostaUpdateInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   numeroVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   situacao?:
@@ -608,12 +624,14 @@ export type OrdemServicoPropostaUpdateInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutPropostaNestedInput;
   os?: Prisma.OrdemServicoUpdateOneRequiredWithoutPropostasNestedInput;
   publicadaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutPropostasPublicadasNestedInput;
   itens?: Prisma.OrdemServicoPropostaItemUpdateManyWithoutPropostaNestedInput;
 };
 
 export type OrdemServicoPropostaUncheckedUpdateInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -647,10 +665,12 @@ export type OrdemServicoPropostaUncheckedUpdateInput = {
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   publicadaPor?: Prisma.StringFieldUpdateOperationsInput | string;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutPropostaNestedInput;
   itens?: Prisma.OrdemServicoPropostaItemUncheckedUpdateManyWithoutPropostaNestedInput;
 };
 
 export type OrdemServicoPropostaCreateManyInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -672,6 +692,7 @@ export type OrdemServicoPropostaCreateManyInput = {
 };
 
 export type OrdemServicoPropostaUpdateManyMutationInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   numeroVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   situacao?:
@@ -704,6 +725,7 @@ export type OrdemServicoPropostaUpdateManyMutationInput = {
 };
 
 export type OrdemServicoPropostaUncheckedUpdateManyInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -749,6 +771,11 @@ export type OrdemServicoPropostaOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
 };
 
+export type OrdemServicoPropostaNullableScalarRelationFilter = {
+  is?: Prisma.OrdemServicoPropostaWhereInput | null;
+  isNot?: Prisma.OrdemServicoPropostaWhereInput | null;
+};
+
 export type OrdemServicoPropostaEmpresaIdChaveIdempotenciaCompoundUniqueInput =
   {
     empresaId: string;
@@ -777,6 +804,7 @@ export type OrdemServicoPropostaIdEmpresaIdFilialIdOsIdNumeroVersaoCompoundUniqu
   };
 
 export type OrdemServicoPropostaCountOrderByAggregateInput = {
+  terceirizacoes?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -1077,6 +1105,34 @@ export type OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput = {
     | Prisma.OrdemServicoPropostaScalarWhereInput[];
 };
 
+export type OrdemServicoPropostaCreateNestedOneWithoutSaidasInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoPropostaCreateWithoutSaidasInput,
+    Prisma.OrdemServicoPropostaUncheckedCreateWithoutSaidasInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoPropostaCreateOrConnectWithoutSaidasInput;
+  connect?: Prisma.OrdemServicoPropostaWhereUniqueInput;
+};
+
+export type OrdemServicoPropostaUpdateOneWithoutSaidasNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoPropostaCreateWithoutSaidasInput,
+    Prisma.OrdemServicoPropostaUncheckedCreateWithoutSaidasInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoPropostaCreateOrConnectWithoutSaidasInput;
+  upsert?: Prisma.OrdemServicoPropostaUpsertWithoutSaidasInput;
+  disconnect?: Prisma.OrdemServicoPropostaWhereInput | boolean;
+  delete?: Prisma.OrdemServicoPropostaWhereInput | boolean;
+  connect?: Prisma.OrdemServicoPropostaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.OrdemServicoPropostaUpdateToOneWithWhereWithoutSaidasInput,
+      Prisma.OrdemServicoPropostaUpdateWithoutSaidasInput
+    >,
+    Prisma.OrdemServicoPropostaUncheckedUpdateWithoutSaidasInput
+  >;
+};
+
 export type EnumPropostaSituacaoFieldUpdateOperationsInput = {
   set?: $Enums.PropostaSituacao;
 };
@@ -1116,6 +1172,7 @@ export type OrdemServicoPropostaUpdateOneRequiredWithoutItensNestedInput = {
 };
 
 export type OrdemServicoPropostaCreateWithoutPublicadaPorUsuarioInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   numeroVersao: number;
   situacao: $Enums.PropostaSituacao;
@@ -1130,12 +1187,14 @@ export type OrdemServicoPropostaCreateWithoutPublicadaPorUsuarioInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   criadaEm?: Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutPropostaInput;
   os: Prisma.OrdemServicoCreateNestedOneWithoutPropostasInput;
   itens?: Prisma.OrdemServicoPropostaItemCreateNestedManyWithoutPropostaInput;
 };
 
 export type OrdemServicoPropostaUncheckedCreateWithoutPublicadaPorUsuarioInput =
   {
+    terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
     id?: string;
     empresaId: string;
     filialId: string;
@@ -1153,6 +1212,7 @@ export type OrdemServicoPropostaUncheckedCreateWithoutPublicadaPorUsuarioInput =
     chaveIdempotencia: string;
     hashConteudo: string;
     criadaEm?: Date | string;
+    saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutPropostaInput;
     itens?: Prisma.OrdemServicoPropostaItemUncheckedCreateNestedManyWithoutPropostaInput;
   };
 
@@ -1211,6 +1271,7 @@ export type OrdemServicoPropostaScalarWhereInput = {
   NOT?:
     | Prisma.OrdemServicoPropostaScalarWhereInput
     | Prisma.OrdemServicoPropostaScalarWhereInput[];
+  terceirizacoes?: Prisma.JsonNullableFilter<'OrdemServicoProposta'>;
   id?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
   empresaId?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
   filialId?: Prisma.UuidFilter<'OrdemServicoProposta'> | string;
@@ -1248,6 +1309,7 @@ export type OrdemServicoPropostaScalarWhereInput = {
 };
 
 export type OrdemServicoPropostaCreateWithoutOsInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   numeroVersao: number;
   situacao: $Enums.PropostaSituacao;
@@ -1262,11 +1324,13 @@ export type OrdemServicoPropostaCreateWithoutOsInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   criadaEm?: Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutPropostaInput;
   publicadaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutPropostasPublicadasInput;
   itens?: Prisma.OrdemServicoPropostaItemCreateNestedManyWithoutPropostaInput;
 };
 
 export type OrdemServicoPropostaUncheckedCreateWithoutOsInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   numeroVersao: number;
   situacao: $Enums.PropostaSituacao;
@@ -1282,6 +1346,7 @@ export type OrdemServicoPropostaUncheckedCreateWithoutOsInput = {
   hashConteudo: string;
   publicadaPor: string;
   criadaEm?: Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutPropostaInput;
   itens?: Prisma.OrdemServicoPropostaItemUncheckedCreateNestedManyWithoutPropostaInput;
 };
 
@@ -1328,7 +1393,8 @@ export type OrdemServicoPropostaUpdateManyWithWhereWithoutOsInput = {
   >;
 };
 
-export type OrdemServicoPropostaCreateWithoutItensInput = {
+export type OrdemServicoPropostaCreateWithoutSaidasInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   numeroVersao: number;
   situacao: $Enums.PropostaSituacao;
@@ -1345,9 +1411,11 @@ export type OrdemServicoPropostaCreateWithoutItensInput = {
   criadaEm?: Date | string;
   os: Prisma.OrdemServicoCreateNestedOneWithoutPropostasInput;
   publicadaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutPropostasPublicadasInput;
+  itens?: Prisma.OrdemServicoPropostaItemCreateNestedManyWithoutPropostaInput;
 };
 
-export type OrdemServicoPropostaUncheckedCreateWithoutItensInput = {
+export type OrdemServicoPropostaUncheckedCreateWithoutSaidasInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1366,37 +1434,39 @@ export type OrdemServicoPropostaUncheckedCreateWithoutItensInput = {
   hashConteudo: string;
   publicadaPor: string;
   criadaEm?: Date | string;
+  itens?: Prisma.OrdemServicoPropostaItemUncheckedCreateNestedManyWithoutPropostaInput;
 };
 
-export type OrdemServicoPropostaCreateOrConnectWithoutItensInput = {
+export type OrdemServicoPropostaCreateOrConnectWithoutSaidasInput = {
   where: Prisma.OrdemServicoPropostaWhereUniqueInput;
   create: Prisma.XOR<
-    Prisma.OrdemServicoPropostaCreateWithoutItensInput,
-    Prisma.OrdemServicoPropostaUncheckedCreateWithoutItensInput
+    Prisma.OrdemServicoPropostaCreateWithoutSaidasInput,
+    Prisma.OrdemServicoPropostaUncheckedCreateWithoutSaidasInput
   >;
 };
 
-export type OrdemServicoPropostaUpsertWithoutItensInput = {
+export type OrdemServicoPropostaUpsertWithoutSaidasInput = {
   update: Prisma.XOR<
-    Prisma.OrdemServicoPropostaUpdateWithoutItensInput,
-    Prisma.OrdemServicoPropostaUncheckedUpdateWithoutItensInput
+    Prisma.OrdemServicoPropostaUpdateWithoutSaidasInput,
+    Prisma.OrdemServicoPropostaUncheckedUpdateWithoutSaidasInput
   >;
   create: Prisma.XOR<
-    Prisma.OrdemServicoPropostaCreateWithoutItensInput,
-    Prisma.OrdemServicoPropostaUncheckedCreateWithoutItensInput
+    Prisma.OrdemServicoPropostaCreateWithoutSaidasInput,
+    Prisma.OrdemServicoPropostaUncheckedCreateWithoutSaidasInput
   >;
   where?: Prisma.OrdemServicoPropostaWhereInput;
 };
 
-export type OrdemServicoPropostaUpdateToOneWithWhereWithoutItensInput = {
+export type OrdemServicoPropostaUpdateToOneWithWhereWithoutSaidasInput = {
   where?: Prisma.OrdemServicoPropostaWhereInput;
   data: Prisma.XOR<
-    Prisma.OrdemServicoPropostaUpdateWithoutItensInput,
-    Prisma.OrdemServicoPropostaUncheckedUpdateWithoutItensInput
+    Prisma.OrdemServicoPropostaUpdateWithoutSaidasInput,
+    Prisma.OrdemServicoPropostaUncheckedUpdateWithoutSaidasInput
   >;
 };
 
-export type OrdemServicoPropostaUpdateWithoutItensInput = {
+export type OrdemServicoPropostaUpdateWithoutSaidasInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   numeroVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   situacao?:
@@ -1428,9 +1498,11 @@ export type OrdemServicoPropostaUpdateWithoutItensInput = {
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   os?: Prisma.OrdemServicoUpdateOneRequiredWithoutPropostasNestedInput;
   publicadaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutPropostasPublicadasNestedInput;
+  itens?: Prisma.OrdemServicoPropostaItemUpdateManyWithoutPropostaNestedInput;
 };
 
-export type OrdemServicoPropostaUncheckedUpdateWithoutItensInput = {
+export type OrdemServicoPropostaUncheckedUpdateWithoutSaidasInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1464,9 +1536,32 @@ export type OrdemServicoPropostaUncheckedUpdateWithoutItensInput = {
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   publicadaPor?: Prisma.StringFieldUpdateOperationsInput | string;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  itens?: Prisma.OrdemServicoPropostaItemUncheckedUpdateManyWithoutPropostaNestedInput;
 };
 
-export type OrdemServicoPropostaCreateManyPublicadaPorUsuarioInput = {
+export type OrdemServicoPropostaCreateWithoutItensInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+  id?: string;
+  numeroVersao: number;
+  situacao: $Enums.PropostaSituacao;
+  tipo: $Enums.PropostaTipo;
+  diagnostico: string;
+  taxaDiagnostico?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  taxaDiagnosticoAutorizadaPreviamente?: boolean | null;
+  valorTotal: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  condicoes?: string | null;
+  condicoesGarantia?: string | null;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  criadaEm?: Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutPropostaInput;
+  os: Prisma.OrdemServicoCreateNestedOneWithoutPropostasInput;
+  publicadaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutPropostasPublicadasInput;
+};
+
+export type OrdemServicoPropostaUncheckedCreateWithoutItensInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1483,10 +1578,41 @@ export type OrdemServicoPropostaCreateManyPublicadaPorUsuarioInput = {
   condicoesGarantia?: string | null;
   chaveIdempotencia: string;
   hashConteudo: string;
+  publicadaPor: string;
   criadaEm?: Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutPropostaInput;
 };
 
-export type OrdemServicoPropostaUpdateWithoutPublicadaPorUsuarioInput = {
+export type OrdemServicoPropostaCreateOrConnectWithoutItensInput = {
+  where: Prisma.OrdemServicoPropostaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoPropostaCreateWithoutItensInput,
+    Prisma.OrdemServicoPropostaUncheckedCreateWithoutItensInput
+  >;
+};
+
+export type OrdemServicoPropostaUpsertWithoutItensInput = {
+  update: Prisma.XOR<
+    Prisma.OrdemServicoPropostaUpdateWithoutItensInput,
+    Prisma.OrdemServicoPropostaUncheckedUpdateWithoutItensInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoPropostaCreateWithoutItensInput,
+    Prisma.OrdemServicoPropostaUncheckedCreateWithoutItensInput
+  >;
+  where?: Prisma.OrdemServicoPropostaWhereInput;
+};
+
+export type OrdemServicoPropostaUpdateToOneWithWhereWithoutItensInput = {
+  where?: Prisma.OrdemServicoPropostaWhereInput;
+  data: Prisma.XOR<
+    Prisma.OrdemServicoPropostaUpdateWithoutItensInput,
+    Prisma.OrdemServicoPropostaUncheckedUpdateWithoutItensInput
+  >;
+};
+
+export type OrdemServicoPropostaUpdateWithoutItensInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   numeroVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   situacao?:
@@ -1516,12 +1642,109 @@ export type OrdemServicoPropostaUpdateWithoutPublicadaPorUsuarioInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutPropostaNestedInput;
+  os?: Prisma.OrdemServicoUpdateOneRequiredWithoutPropostasNestedInput;
+  publicadaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutPropostasPublicadasNestedInput;
+};
+
+export type OrdemServicoPropostaUncheckedUpdateWithoutItensInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  osId?: Prisma.StringFieldUpdateOperationsInput | string;
+  numeroVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  situacao?:
+    | Prisma.EnumPropostaSituacaoFieldUpdateOperationsInput
+    | $Enums.PropostaSituacao;
+  tipo?:
+    Prisma.EnumPropostaTipoFieldUpdateOperationsInput | $Enums.PropostaTipo;
+  diagnostico?: Prisma.StringFieldUpdateOperationsInput | string;
+  taxaDiagnostico?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  taxaDiagnosticoAutorizadaPreviamente?:
+    Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+  valorTotal?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  condicoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicoesGarantia?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  publicadaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutPropostaNestedInput;
+};
+
+export type OrdemServicoPropostaCreateManyPublicadaPorUsuarioInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  osId: string;
+  numeroVersao: number;
+  situacao: $Enums.PropostaSituacao;
+  tipo: $Enums.PropostaTipo;
+  diagnostico: string;
+  taxaDiagnostico?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  taxaDiagnosticoAutorizadaPreviamente?: boolean | null;
+  valorTotal: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  condicoes?: string | null;
+  condicoesGarantia?: string | null;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  criadaEm?: Date | string;
+};
+
+export type OrdemServicoPropostaUpdateWithoutPublicadaPorUsuarioInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  numeroVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  situacao?:
+    | Prisma.EnumPropostaSituacaoFieldUpdateOperationsInput
+    | $Enums.PropostaSituacao;
+  tipo?:
+    Prisma.EnumPropostaTipoFieldUpdateOperationsInput | $Enums.PropostaTipo;
+  diagnostico?: Prisma.StringFieldUpdateOperationsInput | string;
+  taxaDiagnostico?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  taxaDiagnosticoAutorizadaPreviamente?:
+    Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+  valorTotal?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  condicoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicoesGarantia?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutPropostaNestedInput;
   os?: Prisma.OrdemServicoUpdateOneRequiredWithoutPropostasNestedInput;
   itens?: Prisma.OrdemServicoPropostaItemUpdateManyWithoutPropostaNestedInput;
 };
 
 export type OrdemServicoPropostaUncheckedUpdateWithoutPublicadaPorUsuarioInput =
   {
+    terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
     id?: Prisma.StringFieldUpdateOperationsInput | string;
     empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
     filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1554,11 +1777,13 @@ export type OrdemServicoPropostaUncheckedUpdateWithoutPublicadaPorUsuarioInput =
     chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
     hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
     criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutPropostaNestedInput;
     itens?: Prisma.OrdemServicoPropostaItemUncheckedUpdateManyWithoutPropostaNestedInput;
   };
 
 export type OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioInput =
   {
+    terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
     id?: Prisma.StringFieldUpdateOperationsInput | string;
     empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
     filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1594,6 +1819,7 @@ export type OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioInp
   };
 
 export type OrdemServicoPropostaCreateManyOsInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: string;
   numeroVersao: number;
   situacao: $Enums.PropostaSituacao;
@@ -1612,6 +1838,7 @@ export type OrdemServicoPropostaCreateManyOsInput = {
 };
 
 export type OrdemServicoPropostaUpdateWithoutOsInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   numeroVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   situacao?:
@@ -1641,11 +1868,13 @@ export type OrdemServicoPropostaUpdateWithoutOsInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutPropostaNestedInput;
   publicadaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutPropostasPublicadasNestedInput;
   itens?: Prisma.OrdemServicoPropostaItemUpdateManyWithoutPropostaNestedInput;
 };
 
 export type OrdemServicoPropostaUncheckedUpdateWithoutOsInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   numeroVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   situacao?:
@@ -1676,10 +1905,12 @@ export type OrdemServicoPropostaUncheckedUpdateWithoutOsInput = {
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   publicadaPor?: Prisma.StringFieldUpdateOperationsInput | string;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  saidas?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutPropostaNestedInput;
   itens?: Prisma.OrdemServicoPropostaItemUncheckedUpdateManyWithoutPropostaNestedInput;
 };
 
 export type OrdemServicoPropostaUncheckedUpdateManyWithoutOsInput = {
+  terceirizacoes?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   numeroVersao?: Prisma.IntFieldUpdateOperationsInput | number;
   situacao?:
@@ -1717,6 +1948,7 @@ export type OrdemServicoPropostaUncheckedUpdateManyWithoutOsInput = {
  */
 
 export type OrdemServicoPropostaCountOutputType = {
+  saidas: number;
   itens: number;
 };
 
@@ -1724,6 +1956,7 @@ export type OrdemServicoPropostaCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  saidas?: boolean | OrdemServicoPropostaCountOutputTypeCountSaidasArgs;
   itens?: boolean | OrdemServicoPropostaCountOutputTypeCountItensArgs;
 };
 
@@ -1743,6 +1976,16 @@ export type OrdemServicoPropostaCountOutputTypeDefaultArgs<
 /**
  * OrdemServicoPropostaCountOutputType without action
  */
+export type OrdemServicoPropostaCountOutputTypeCountSaidasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput;
+};
+
+/**
+ * OrdemServicoPropostaCountOutputType without action
+ */
 export type OrdemServicoPropostaCountOutputTypeCountItensArgs<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -1755,6 +1998,7 @@ export type OrdemServicoPropostaSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    terceirizacoes?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -1772,6 +2016,7 @@ export type OrdemServicoPropostaSelect<
     hashConteudo?: boolean;
     publicadaPor?: boolean;
     criadaEm?: boolean;
+    saidas?: boolean | Prisma.OrdemServicoProposta$saidasArgs<ExtArgs>;
     os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
     publicadaPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
     itens?: boolean | Prisma.OrdemServicoProposta$itensArgs<ExtArgs>;
@@ -1786,6 +2031,7 @@ export type OrdemServicoPropostaSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    terceirizacoes?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -1814,6 +2060,7 @@ export type OrdemServicoPropostaSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    terceirizacoes?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -1838,6 +2085,7 @@ export type OrdemServicoPropostaSelectUpdateManyAndReturn<
 >;
 
 export type OrdemServicoPropostaSelectScalar = {
+  terceirizacoes?: boolean;
   id?: boolean;
   empresaId?: boolean;
   filialId?: boolean;
@@ -1861,6 +2109,7 @@ export type OrdemServicoPropostaOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'terceirizacoes'
   | 'id'
   | 'empresaId'
   | 'filialId'
@@ -1884,6 +2133,7 @@ export type OrdemServicoPropostaInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  saidas?: boolean | Prisma.OrdemServicoProposta$saidasArgs<ExtArgs>;
   os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
   publicadaPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   itens?: boolean | Prisma.OrdemServicoProposta$itensArgs<ExtArgs>;
@@ -1911,12 +2161,14 @@ export type $OrdemServicoPropostaPayload<
 > = {
   name: 'OrdemServicoProposta';
   objects: {
+    saidas: Prisma.$OrdemServicoCustodiaTerceiroEventoPayload<ExtArgs>[];
     os: Prisma.$OrdemServicoPayload<ExtArgs>;
     publicadaPorUsuario: Prisma.$UsuarioPayload<ExtArgs>;
     itens: Prisma.$OrdemServicoPropostaItemPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      terceirizacoes: runtime.JsonValue | null;
       id: string;
       empresaId: string;
       filialId: string;
@@ -2087,8 +2339,8 @@ export interface OrdemServicoPropostaDelegate<
    * // Get first 10 OrdemServicoPropostas
    * const ordemServicoPropostas = await prisma.ordemServicoProposta.findMany({ take: 10 })
    *
-   * // Only select the `id`
-   * const ordemServicoPropostaWithIdOnly = await prisma.ordemServicoProposta.findMany({ select: { id: true } })
+   * // Only select the `terceirizacoes`
+   * const ordemServicoPropostaWithTerceirizacoesOnly = await prisma.ordemServicoProposta.findMany({ select: { terceirizacoes: true } })
    *
    */
   findMany<T extends OrdemServicoPropostaFindManyArgs>(
@@ -2155,9 +2407,9 @@ export interface OrdemServicoPropostaDelegate<
    *   ]
    * })
    *
-   * // Create many OrdemServicoPropostas and only return the `id`
-   * const ordemServicoPropostaWithIdOnly = await prisma.ordemServicoProposta.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many OrdemServicoPropostas and only return the `terceirizacoes`
+   * const ordemServicoPropostaWithTerceirizacoesOnly = await prisma.ordemServicoProposta.createManyAndReturn({
+   *   select: { terceirizacoes: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -2286,9 +2538,9 @@ export interface OrdemServicoPropostaDelegate<
    *   ]
    * })
    *
-   * // Update zero or more OrdemServicoPropostas and only return the `id`
-   * const ordemServicoPropostaWithIdOnly = await prisma.ordemServicoProposta.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more OrdemServicoPropostas and only return the `terceirizacoes`
+   * const ordemServicoPropostaWithTerceirizacoesOnly = await prisma.ordemServicoProposta.updateManyAndReturn({
+   *   select: { terceirizacoes: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -2506,6 +2758,17 @@ export interface Prisma__OrdemServicoPropostaClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  saidas<T extends Prisma.OrdemServicoProposta$saidasArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.OrdemServicoProposta$saidasArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoCustodiaTerceiroEventoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   os<T extends Prisma.OrdemServicoDefaultArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.OrdemServicoDefaultArgs<ExtArgs>>,
   ): Prisma.Prisma__OrdemServicoClient<
@@ -2581,6 +2844,7 @@ export interface Prisma__OrdemServicoPropostaClient<
  * Fields of the OrdemServicoProposta model
  */
 export interface OrdemServicoPropostaFieldRefs {
+  readonly terceirizacoes: Prisma.FieldRef<'OrdemServicoProposta', 'Json'>;
   readonly id: Prisma.FieldRef<'OrdemServicoProposta', 'String'>;
   readonly empresaId: Prisma.FieldRef<'OrdemServicoProposta', 'String'>;
   readonly filialId: Prisma.FieldRef<'OrdemServicoProposta', 'String'>;
@@ -3077,6 +3341,37 @@ export type OrdemServicoPropostaDeleteManyArgs<
    * Limit how many OrdemServicoPropostas to delete.
    */
   limit?: number;
+};
+
+/**
+ * OrdemServicoProposta.saidas
+ */
+export type OrdemServicoProposta$saidasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoCustodiaTerceiroEvento
+   */
+  select?: Prisma.OrdemServicoCustodiaTerceiroEventoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoCustodiaTerceiroEvento
+   */
+  omit?: Prisma.OrdemServicoCustodiaTerceiroEventoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoCustodiaTerceiroEventoInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoCustodiaTerceiroEventoOrderByWithRelationInput
+    | Prisma.OrdemServicoCustodiaTerceiroEventoOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoCustodiaTerceiroEventoScalarFieldEnum
+    | Prisma.OrdemServicoCustodiaTerceiroEventoScalarFieldEnum[];
 };
 
 /**
