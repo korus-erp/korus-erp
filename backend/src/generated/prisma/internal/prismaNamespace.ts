@@ -460,6 +460,7 @@ export const ModelName = {
   OrdemServicoIdentificador: 'OrdemServicoIdentificador',
   OrdemServicoChecklistItem: 'OrdemServicoChecklistItem',
   OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
+  OrdemServicoCustodiaTerceiroEvento: 'OrdemServicoCustodiaTerceiroEvento',
   OrdemServicoProposta: 'OrdemServicoProposta',
   OrdemServicoPecaUtilizada: 'OrdemServicoPecaUtilizada',
   OrdemServicoPecaEstorno: 'OrdemServicoPecaEstorno',
@@ -524,6 +525,7 @@ export type TypeMap<
       | 'ordemServicoIdentificador'
       | 'ordemServicoChecklistItem'
       | 'ordemServicoCustodiaEvento'
+      | 'ordemServicoCustodiaTerceiroEvento'
       | 'ordemServicoProposta'
       | 'ordemServicoPecaUtilizada'
       | 'ordemServicoPecaEstorno'
@@ -3044,6 +3046,82 @@ export type TypeMap<
         };
       };
     };
+    OrdemServicoCustodiaTerceiroEvento: {
+      payload: Prisma.$OrdemServicoCustodiaTerceiroEventoPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoCustodiaTerceiroEventoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoCustodiaTerceiroEventoPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoCustodiaTerceiroEvento>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoCustodiaTerceiroEventoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoCustodiaTerceiroEventoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoCustodiaTerceiroEventoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
     OrdemServicoProposta: {
       payload: Prisma.$OrdemServicoPropostaPayload<ExtArgs>;
       fields: Prisma.OrdemServicoPropostaFieldRefs;
@@ -4132,6 +4210,9 @@ export const OrdemServicoScalarFieldEnum = {
   chaveIdempotencia: 'chaveIdempotencia',
   hashConteudo: 'hashConteudo',
   abertaPor: 'abertaPor',
+  tecnicoUsuarioId: 'tecnicoUsuarioId',
+  tecnicoAtribuidoPor: 'tecnicoAtribuidoPor',
+  tecnicoAtribuidoEm: 'tecnicoAtribuidoEm',
   criadaEm: 'criadaEm',
   atualizadaEm: 'atualizadaEm',
 } as const;
@@ -4252,7 +4333,24 @@ export const OrdemServicoCustodiaEventoScalarFieldEnum = {
 export type OrdemServicoCustodiaEventoScalarFieldEnum =
   (typeof OrdemServicoCustodiaEventoScalarFieldEnum)[keyof typeof OrdemServicoCustodiaEventoScalarFieldEnum];
 
+export const OrdemServicoCustodiaTerceiroEventoScalarFieldEnum = {
+  numeroVersao: 'numeroVersao',
+  terceirizacaoId: 'terceirizacaoId',
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  tipo: 'tipo',
+  responsavelUsuarioId: 'responsavelUsuarioId',
+  observacao: 'observacao',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type OrdemServicoCustodiaTerceiroEventoScalarFieldEnum =
+  (typeof OrdemServicoCustodiaTerceiroEventoScalarFieldEnum)[keyof typeof OrdemServicoCustodiaTerceiroEventoScalarFieldEnum];
+
 export const OrdemServicoPropostaScalarFieldEnum = {
+  terceirizacoes: 'terceirizacoes',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -4978,6 +5076,7 @@ export type GlobalOmitConfig = {
   ordemServicoIdentificador?: Prisma.OrdemServicoIdentificadorOmit;
   ordemServicoChecklistItem?: Prisma.OrdemServicoChecklistItemOmit;
   ordemServicoCustodiaEvento?: Prisma.OrdemServicoCustodiaEventoOmit;
+  ordemServicoCustodiaTerceiroEvento?: Prisma.OrdemServicoCustodiaTerceiroEventoOmit;
   ordemServicoProposta?: Prisma.OrdemServicoPropostaOmit;
   ordemServicoPecaUtilizada?: Prisma.OrdemServicoPecaUtilizadaOmit;
   ordemServicoPecaEstorno?: Prisma.OrdemServicoPecaEstornoOmit;

@@ -54,7 +54,7 @@ describe('isolamento RLS dos dados de tenant', () => {
 
   beforeEach(async () => {
     await migrationClient.$executeRaw`
-      TRUNCATE TABLE public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, "ordens_servico_identificadores", "ordens_servico_checklist_itens", "ordens_servico_custodia_eventos", "ordens_servico_proposta_itens", "ordens_servico_propostas", "ordens_servico_recibo_eventos", "ordens_servico_links_decisao", "ordens_servico_decisoes", "chaves_os", "ordens_servico", public.reconciliacoes_estoque,
+      TRUNCATE TABLE public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, "ordens_servico_identificadores", "ordens_servico_checklist_itens", "ordens_servico_custodia_terceiros", "ordens_servico_custodia_eventos", "ordens_servico_proposta_itens", "ordens_servico_propostas", "ordens_servico_recibo_eventos", "ordens_servico_links_decisao", "ordens_servico_decisoes", "chaves_os", "ordens_servico", public.reconciliacoes_estoque,
         "chaves_estoque", "movimentos_locais", "saldos_locais", "locais_estoque", "recuperacoes_senha", "convites_administrador", "convite_limites", "eventos_auditoria",
         "eventos_autenticacao", "sessoes",
         "usuario_filial_historico",

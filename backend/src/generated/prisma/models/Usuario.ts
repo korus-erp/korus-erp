@@ -233,7 +233,10 @@ export type UsuarioWhereInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueListRelationFilter;
   movimentosLocais?: Prisma.MovimentoLocalListRelationFilter;
   ordensServicoAbertas?: Prisma.OrdemServicoListRelationFilter;
+  ordensServicoTecnico?: Prisma.OrdemServicoListRelationFilter;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoListRelationFilter;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoListRelationFilter;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoListRelationFilter;
   propostasPublicadas?: Prisma.OrdemServicoPropostaListRelationFilter;
   recibosGerados?: Prisma.OrdemServicoReciboEventoListRelationFilter;
   empresa?: Prisma.XOR<
@@ -284,7 +287,10 @@ export type UsuarioOrderByWithRelationInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueOrderByRelationAggregateInput;
   movimentosLocais?: Prisma.MovimentoLocalOrderByRelationAggregateInput;
   ordensServicoAbertas?: Prisma.OrdemServicoOrderByRelationAggregateInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoOrderByRelationAggregateInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoOrderByRelationAggregateInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoOrderByRelationAggregateInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoOrderByRelationAggregateInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaOrderByRelationAggregateInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoOrderByRelationAggregateInput;
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
@@ -324,7 +330,10 @@ export type UsuarioWhereUniqueInput = Prisma.AtLeast<
     reconciliacoes?: Prisma.ReconciliacaoEstoqueListRelationFilter;
     movimentosLocais?: Prisma.MovimentoLocalListRelationFilter;
     ordensServicoAbertas?: Prisma.OrdemServicoListRelationFilter;
+    ordensServicoTecnico?: Prisma.OrdemServicoListRelationFilter;
+    ordensServicoAtribuidas?: Prisma.OrdemServicoListRelationFilter;
     custodiaEventos?: Prisma.OrdemServicoCustodiaEventoListRelationFilter;
+    custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoListRelationFilter;
     propostasPublicadas?: Prisma.OrdemServicoPropostaListRelationFilter;
     recibosGerados?: Prisma.OrdemServicoReciboEventoListRelationFilter;
     empresa?: Prisma.XOR<
@@ -416,7 +425,10 @@ export type UsuarioCreateInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -452,7 +464,10 @@ export type UsuarioUncheckedCreateInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -486,7 +501,10 @@ export type UsuarioUpdateInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -524,7 +542,10 @@ export type UsuarioUncheckedUpdateInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -1099,6 +1120,24 @@ export type UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput = {
   connect?: Prisma.UsuarioWhereUniqueInput;
 };
 
+export type UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrdensServicoTecnicoInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrdensServicoTecnicoInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrdensServicoTecnicoInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+};
+
+export type UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrdensServicoAtribuidasInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrdensServicoAtribuidasInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrdensServicoAtribuidasInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+};
+
 export type UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput = {
   create?: Prisma.XOR<
     Prisma.UsuarioCreateWithoutOrdensServicoAbertasInput,
@@ -1113,6 +1152,44 @@ export type UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput = {
       Prisma.UsuarioUpdateWithoutOrdensServicoAbertasInput
     >,
     Prisma.UsuarioUncheckedUpdateWithoutOrdensServicoAbertasInput
+  >;
+};
+
+export type UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrdensServicoTecnicoInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrdensServicoTecnicoInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrdensServicoTecnicoInput;
+  upsert?: Prisma.UsuarioUpsertWithoutOrdensServicoTecnicoInput;
+  disconnect?: Prisma.UsuarioWhereInput | boolean;
+  delete?: Prisma.UsuarioWhereInput | boolean;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UsuarioUpdateToOneWithWhereWithoutOrdensServicoTecnicoInput,
+      Prisma.UsuarioUpdateWithoutOrdensServicoTecnicoInput
+    >,
+    Prisma.UsuarioUncheckedUpdateWithoutOrdensServicoTecnicoInput
+  >;
+};
+
+export type UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrdensServicoAtribuidasInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrdensServicoAtribuidasInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrdensServicoAtribuidasInput;
+  upsert?: Prisma.UsuarioUpsertWithoutOrdensServicoAtribuidasInput;
+  disconnect?: Prisma.UsuarioWhereInput | boolean;
+  delete?: Prisma.UsuarioWhereInput | boolean;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UsuarioUpdateToOneWithWhereWithoutOrdensServicoAtribuidasInput,
+      Prisma.UsuarioUpdateWithoutOrdensServicoAtribuidasInput
+    >,
+    Prisma.UsuarioUncheckedUpdateWithoutOrdensServicoAtribuidasInput
   >;
 };
 
@@ -1245,6 +1322,33 @@ export type UsuarioUpdateOneRequiredWithoutCustodiaEventosNestedInput = {
     Prisma.UsuarioUncheckedUpdateWithoutCustodiaEventosInput
   >;
 };
+
+export type UsuarioCreateNestedOneWithoutCustodiaTerceiroEventosInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutCustodiaTerceiroEventosInput,
+    Prisma.UsuarioUncheckedCreateWithoutCustodiaTerceiroEventosInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutCustodiaTerceiroEventosInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+};
+
+export type UsuarioUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput =
+  {
+    create?: Prisma.XOR<
+      Prisma.UsuarioCreateWithoutCustodiaTerceiroEventosInput,
+      Prisma.UsuarioUncheckedCreateWithoutCustodiaTerceiroEventosInput
+    >;
+    connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutCustodiaTerceiroEventosInput;
+    upsert?: Prisma.UsuarioUpsertWithoutCustodiaTerceiroEventosInput;
+    connect?: Prisma.UsuarioWhereUniqueInput;
+    update?: Prisma.XOR<
+      Prisma.XOR<
+        Prisma.UsuarioUpdateToOneWithWhereWithoutCustodiaTerceiroEventosInput,
+        Prisma.UsuarioUpdateWithoutCustodiaTerceiroEventosInput
+      >,
+      Prisma.UsuarioUncheckedUpdateWithoutCustodiaTerceiroEventosInput
+    >;
+  };
 
 export type UsuarioCreateNestedOneWithoutPropostasPublicadasInput = {
   create?: Prisma.XOR<
@@ -1394,7 +1498,10 @@ export type UsuarioCreateWithoutEmpresaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
@@ -1428,7 +1535,10 @@ export type UsuarioUncheckedCreateWithoutEmpresaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -1519,7 +1629,10 @@ export type UsuarioCreateWithoutFilialInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -1552,7 +1665,10 @@ export type UsuarioUncheckedCreateWithoutFilialInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -1626,7 +1742,10 @@ export type UsuarioCreateWithoutConviteAdministradorInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -1661,7 +1780,10 @@ export type UsuarioUncheckedCreateWithoutConviteAdministradorInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -1722,7 +1844,10 @@ export type UsuarioUpdateWithoutConviteAdministradorInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -1759,7 +1884,10 @@ export type UsuarioUncheckedUpdateWithoutConviteAdministradorInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -1790,7 +1918,10 @@ export type UsuarioCreateWithoutRecuperacaoSenhaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -1825,7 +1956,10 @@ export type UsuarioUncheckedCreateWithoutRecuperacaoSenhaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -1886,7 +2020,10 @@ export type UsuarioUpdateWithoutRecuperacaoSenhaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -1923,7 +2060,10 @@ export type UsuarioUncheckedUpdateWithoutRecuperacaoSenhaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -1954,7 +2094,10 @@ export type UsuarioCreateWithoutCredencialInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -1989,7 +2132,10 @@ export type UsuarioUncheckedCreateWithoutCredencialInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -2050,7 +2196,10 @@ export type UsuarioUpdateWithoutCredencialInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -2087,7 +2236,10 @@ export type UsuarioUncheckedUpdateWithoutCredencialInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -2118,7 +2270,10 @@ export type UsuarioCreateWithoutSessoesInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -2153,7 +2308,10 @@ export type UsuarioUncheckedCreateWithoutSessoesInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -2214,7 +2372,10 @@ export type UsuarioUpdateWithoutSessoesInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -2251,7 +2412,10 @@ export type UsuarioUncheckedUpdateWithoutSessoesInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -2282,7 +2446,10 @@ export type UsuarioCreateWithoutEventosAutenticacaoInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -2317,7 +2484,10 @@ export type UsuarioUncheckedCreateWithoutEventosAutenticacaoInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -2378,7 +2548,10 @@ export type UsuarioUpdateWithoutEventosAutenticacaoInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -2415,7 +2588,10 @@ export type UsuarioUncheckedUpdateWithoutEventosAutenticacaoInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -2446,7 +2622,10 @@ export type UsuarioCreateWithoutEventosAuditoriaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -2481,7 +2660,10 @@ export type UsuarioUncheckedCreateWithoutEventosAuditoriaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -2542,7 +2724,10 @@ export type UsuarioUpdateWithoutEventosAuditoriaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -2579,7 +2764,10 @@ export type UsuarioUncheckedUpdateWithoutEventosAuditoriaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -2610,7 +2798,10 @@ export type UsuarioCreateWithoutHistoricoVinculosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -2645,7 +2836,10 @@ export type UsuarioUncheckedCreateWithoutHistoricoVinculosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -2706,7 +2900,10 @@ export type UsuarioUpdateWithoutHistoricoVinculosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -2743,7 +2940,10 @@ export type UsuarioUncheckedUpdateWithoutHistoricoVinculosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -2774,7 +2974,10 @@ export type UsuarioCreateWithoutMovimentosEstoqueInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -2809,7 +3012,10 @@ export type UsuarioUncheckedCreateWithoutMovimentosEstoqueInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -2870,7 +3076,10 @@ export type UsuarioUpdateWithoutMovimentosEstoqueInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -2907,7 +3116,10 @@ export type UsuarioUncheckedUpdateWithoutMovimentosEstoqueInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -2937,7 +3149,10 @@ export type UsuarioCreateWithoutMovimentosLocaisInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -2972,7 +3187,10 @@ export type UsuarioUncheckedCreateWithoutMovimentosLocaisInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -3033,7 +3251,10 @@ export type UsuarioUpdateWithoutMovimentosLocaisInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -3070,7 +3291,10 @@ export type UsuarioUncheckedUpdateWithoutMovimentosLocaisInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -3101,7 +3325,10 @@ export type UsuarioCreateWithoutReconciliacoesInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -3136,7 +3363,10 @@ export type UsuarioUncheckedCreateWithoutReconciliacoesInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -3197,7 +3427,10 @@ export type UsuarioUpdateWithoutReconciliacoesInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -3234,7 +3467,10 @@ export type UsuarioUncheckedUpdateWithoutReconciliacoesInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -3265,7 +3501,10 @@ export type UsuarioCreateWithoutOrdensServicoAbertasInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -3300,7 +3539,10 @@ export type UsuarioUncheckedCreateWithoutOrdensServicoAbertasInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -3321,6 +3563,166 @@ export type UsuarioCreateOrConnectWithoutOrdensServicoAbertasInput = {
   create: Prisma.XOR<
     Prisma.UsuarioCreateWithoutOrdensServicoAbertasInput,
     Prisma.UsuarioUncheckedCreateWithoutOrdensServicoAbertasInput
+  >;
+};
+
+export type UsuarioCreateWithoutOrdensServicoTecnicoInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
+  empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
+  filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioUncheckedCreateWithoutOrdensServicoTecnicoInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  empresaId?: string | null;
+  filialId?: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaUncheckedCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioCreateOrConnectWithoutOrdensServicoTecnicoInput = {
+  where: Prisma.UsuarioWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrdensServicoTecnicoInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrdensServicoTecnicoInput
+  >;
+};
+
+export type UsuarioCreateWithoutOrdensServicoAtribuidasInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
+  empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
+  filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioUncheckedCreateWithoutOrdensServicoAtribuidasInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  empresaId?: string | null;
+  filialId?: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaUncheckedCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioCreateOrConnectWithoutOrdensServicoAtribuidasInput = {
+  where: Prisma.UsuarioWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrdensServicoAtribuidasInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrdensServicoAtribuidasInput
   >;
 };
 
@@ -3361,7 +3763,10 @@ export type UsuarioUpdateWithoutOrdensServicoAbertasInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -3398,7 +3803,202 @@ export type UsuarioUncheckedUpdateWithoutOrdensServicoAbertasInput = {
   fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioUpsertWithoutOrdensServicoTecnicoInput = {
+  update: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutOrdensServicoTecnicoInput,
+    Prisma.UsuarioUncheckedUpdateWithoutOrdensServicoTecnicoInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrdensServicoTecnicoInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrdensServicoTecnicoInput
+  >;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+export type UsuarioUpdateToOneWithWhereWithoutOrdensServicoTecnicoInput = {
+  where?: Prisma.UsuarioWhereInput;
+  data: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutOrdensServicoTecnicoInput,
+    Prisma.UsuarioUncheckedUpdateWithoutOrdensServicoTecnicoInput
+  >;
+};
+
+export type UsuarioUpdateWithoutOrdensServicoTecnicoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
+  filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioUncheckedUpdateWithoutOrdensServicoTecnicoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUncheckedUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioUpsertWithoutOrdensServicoAtribuidasInput = {
+  update: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutOrdensServicoAtribuidasInput,
+    Prisma.UsuarioUncheckedUpdateWithoutOrdensServicoAtribuidasInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrdensServicoAtribuidasInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrdensServicoAtribuidasInput
+  >;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+export type UsuarioUpdateToOneWithWhereWithoutOrdensServicoAtribuidasInput = {
+  where?: Prisma.UsuarioWhereInput;
+  data: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutOrdensServicoAtribuidasInput,
+    Prisma.UsuarioUncheckedUpdateWithoutOrdensServicoAtribuidasInput
+  >;
+};
+
+export type UsuarioUpdateWithoutOrdensServicoAtribuidasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
+  filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioUncheckedUpdateWithoutOrdensServicoAtribuidasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUncheckedUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -3429,7 +4029,10 @@ export type UsuarioCreateWithoutCaixasAbertosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -3464,7 +4067,10 @@ export type UsuarioUncheckedCreateWithoutCaixasAbertosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -3525,7 +4131,10 @@ export type UsuarioUpdateWithoutCaixasAbertosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -3562,7 +4171,10 @@ export type UsuarioUncheckedUpdateWithoutCaixasAbertosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -3593,7 +4205,10 @@ export type UsuarioCreateWithoutChavesCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -3628,7 +4243,10 @@ export type UsuarioUncheckedCreateWithoutChavesCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -3689,7 +4307,10 @@ export type UsuarioUpdateWithoutChavesCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -3726,7 +4347,10 @@ export type UsuarioUncheckedUpdateWithoutChavesCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -3757,7 +4381,10 @@ export type UsuarioCreateWithoutMovimentosCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -3792,7 +4419,10 @@ export type UsuarioUncheckedCreateWithoutMovimentosCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -3853,7 +4483,10 @@ export type UsuarioUpdateWithoutMovimentosCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -3890,7 +4523,10 @@ export type UsuarioUncheckedUpdateWithoutMovimentosCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -3921,7 +4557,10 @@ export type UsuarioCreateWithoutFechamentosCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -3956,7 +4595,10 @@ export type UsuarioUncheckedCreateWithoutFechamentosCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -4017,7 +4659,10 @@ export type UsuarioUpdateWithoutFechamentosCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -4054,7 +4699,10 @@ export type UsuarioUncheckedUpdateWithoutFechamentosCaixaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -4086,6 +4734,9 @@ export type UsuarioCreateWithoutCustodiaEventosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -4121,6 +4772,9 @@ export type UsuarioUncheckedCreateWithoutCustodiaEventosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -4182,6 +4836,9 @@ export type UsuarioUpdateWithoutCustodiaEventosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -4219,6 +4876,185 @@ export type UsuarioUncheckedUpdateWithoutCustodiaEventosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioCreateWithoutCustodiaTerceiroEventosInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
+  empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
+  filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioUncheckedCreateWithoutCustodiaTerceiroEventosInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  empresaId?: string | null;
+  filialId?: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaUncheckedCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioCreateOrConnectWithoutCustodiaTerceiroEventosInput = {
+  where: Prisma.UsuarioWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutCustodiaTerceiroEventosInput,
+    Prisma.UsuarioUncheckedCreateWithoutCustodiaTerceiroEventosInput
+  >;
+};
+
+export type UsuarioUpsertWithoutCustodiaTerceiroEventosInput = {
+  update: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutCustodiaTerceiroEventosInput,
+    Prisma.UsuarioUncheckedUpdateWithoutCustodiaTerceiroEventosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutCustodiaTerceiroEventosInput,
+    Prisma.UsuarioUncheckedCreateWithoutCustodiaTerceiroEventosInput
+  >;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+export type UsuarioUpdateToOneWithWhereWithoutCustodiaTerceiroEventosInput = {
+  where?: Prisma.UsuarioWhereInput;
+  data: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutCustodiaTerceiroEventosInput,
+    Prisma.UsuarioUncheckedUpdateWithoutCustodiaTerceiroEventosInput
+  >;
+};
+
+export type UsuarioUpdateWithoutCustodiaTerceiroEventosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
+  filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioUncheckedUpdateWithoutCustodiaTerceiroEventosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUncheckedUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -4250,7 +5086,10 @@ export type UsuarioCreateWithoutPropostasPublicadasInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
@@ -4285,7 +5124,10 @@ export type UsuarioUncheckedCreateWithoutPropostasPublicadasInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -4346,7 +5188,10 @@ export type UsuarioUpdateWithoutPropostasPublicadasInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
@@ -4383,7 +5228,10 @@ export type UsuarioUncheckedUpdateWithoutPropostasPublicadasInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -4414,7 +5262,10 @@ export type UsuarioCreateWithoutPecasUtilizadasInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -4449,7 +5300,10 @@ export type UsuarioUncheckedCreateWithoutPecasUtilizadasInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -4510,7 +5364,10 @@ export type UsuarioUpdateWithoutPecasUtilizadasInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -4547,7 +5404,10 @@ export type UsuarioUncheckedUpdateWithoutPecasUtilizadasInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -4578,7 +5438,10 @@ export type UsuarioCreateWithoutEstornosPecaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -4613,7 +5476,10 @@ export type UsuarioUncheckedCreateWithoutEstornosPecaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -4674,7 +5540,10 @@ export type UsuarioUpdateWithoutEstornosPecaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -4711,7 +5580,10 @@ export type UsuarioUncheckedUpdateWithoutEstornosPecaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -4742,7 +5614,10 @@ export type UsuarioCreateWithoutConferenciasPecaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
@@ -4777,7 +5652,10 @@ export type UsuarioUncheckedCreateWithoutConferenciasPecaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -4838,7 +5716,10 @@ export type UsuarioUpdateWithoutConferenciasPecaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -4875,7 +5756,10 @@ export type UsuarioUncheckedUpdateWithoutConferenciasPecaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -4906,7 +5790,10 @@ export type UsuarioCreateWithoutRecibosGeradosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
@@ -4941,7 +5828,10 @@ export type UsuarioUncheckedCreateWithoutRecibosGeradosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
@@ -5002,7 +5892,10 @@ export type UsuarioUpdateWithoutRecibosGeradosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
@@ -5039,7 +5932,10 @@ export type UsuarioUncheckedUpdateWithoutRecibosGeradosInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -5084,7 +5980,10 @@ export type UsuarioUpdateWithoutEmpresaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
@@ -5120,7 +6019,10 @@ export type UsuarioUncheckedUpdateWithoutEmpresaInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -5179,7 +6081,10 @@ export type UsuarioUpdateWithoutFilialInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
@@ -5214,7 +6119,10 @@ export type UsuarioUncheckedUpdateWithoutFilialInput = {
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -5255,7 +6163,10 @@ export type UsuarioCountOutputType = {
   reconciliacoes: number;
   movimentosLocais: number;
   ordensServicoAbertas: number;
+  ordensServicoTecnico: number;
+  ordensServicoAtribuidas: number;
   custodiaEventos: number;
+  custodiaTerceiroEventos: number;
   propostasPublicadas: number;
   recibosGerados: number;
   sessoes: number;
@@ -5280,7 +6191,13 @@ export type UsuarioCountOutputTypeSelect<
   movimentosLocais?: boolean | UsuarioCountOutputTypeCountMovimentosLocaisArgs;
   ordensServicoAbertas?:
     boolean | UsuarioCountOutputTypeCountOrdensServicoAbertasArgs;
+  ordensServicoTecnico?:
+    boolean | UsuarioCountOutputTypeCountOrdensServicoTecnicoArgs;
+  ordensServicoAtribuidas?:
+    boolean | UsuarioCountOutputTypeCountOrdensServicoAtribuidasArgs;
   custodiaEventos?: boolean | UsuarioCountOutputTypeCountCustodiaEventosArgs;
+  custodiaTerceiroEventos?:
+    boolean | UsuarioCountOutputTypeCountCustodiaTerceiroEventosArgs;
   propostasPublicadas?:
     boolean | UsuarioCountOutputTypeCountPropostasPublicadasArgs;
   recibosGerados?: boolean | UsuarioCountOutputTypeCountRecibosGeradosArgs;
@@ -5383,11 +6300,41 @@ export type UsuarioCountOutputTypeCountOrdensServicoAbertasArgs<
 /**
  * UsuarioCountOutputType without action
  */
+export type UsuarioCountOutputTypeCountOrdensServicoTecnicoArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoWhereInput;
+};
+
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountOrdensServicoAtribuidasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoWhereInput;
+};
+
+/**
+ * UsuarioCountOutputType without action
+ */
 export type UsuarioCountOutputTypeCountCustodiaEventosArgs<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
   where?: Prisma.OrdemServicoCustodiaEventoWhereInput;
+};
+
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountCustodiaTerceiroEventosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput;
 };
 
 /**
@@ -5513,7 +6460,13 @@ export type UsuarioSelect<
     movimentosLocais?: boolean | Prisma.Usuario$movimentosLocaisArgs<ExtArgs>;
     ordensServicoAbertas?:
       boolean | Prisma.Usuario$ordensServicoAbertasArgs<ExtArgs>;
+    ordensServicoTecnico?:
+      boolean | Prisma.Usuario$ordensServicoTecnicoArgs<ExtArgs>;
+    ordensServicoAtribuidas?:
+      boolean | Prisma.Usuario$ordensServicoAtribuidasArgs<ExtArgs>;
     custodiaEventos?: boolean | Prisma.Usuario$custodiaEventosArgs<ExtArgs>;
+    custodiaTerceiroEventos?:
+      boolean | Prisma.Usuario$custodiaTerceiroEventosArgs<ExtArgs>;
     propostasPublicadas?:
       boolean | Prisma.Usuario$propostasPublicadasArgs<ExtArgs>;
     recibosGerados?: boolean | Prisma.Usuario$recibosGeradosArgs<ExtArgs>;
@@ -5620,7 +6573,13 @@ export type UsuarioInclude<
   movimentosLocais?: boolean | Prisma.Usuario$movimentosLocaisArgs<ExtArgs>;
   ordensServicoAbertas?:
     boolean | Prisma.Usuario$ordensServicoAbertasArgs<ExtArgs>;
+  ordensServicoTecnico?:
+    boolean | Prisma.Usuario$ordensServicoTecnicoArgs<ExtArgs>;
+  ordensServicoAtribuidas?:
+    boolean | Prisma.Usuario$ordensServicoAtribuidasArgs<ExtArgs>;
   custodiaEventos?: boolean | Prisma.Usuario$custodiaEventosArgs<ExtArgs>;
+  custodiaTerceiroEventos?:
+    boolean | Prisma.Usuario$custodiaTerceiroEventosArgs<ExtArgs>;
   propostasPublicadas?:
     boolean | Prisma.Usuario$propostasPublicadasArgs<ExtArgs>;
   recibosGerados?: boolean | Prisma.Usuario$recibosGeradosArgs<ExtArgs>;
@@ -5669,7 +6628,10 @@ export type $UsuarioPayload<
     reconciliacoes: Prisma.$ReconciliacaoEstoquePayload<ExtArgs>[];
     movimentosLocais: Prisma.$MovimentoLocalPayload<ExtArgs>[];
     ordensServicoAbertas: Prisma.$OrdemServicoPayload<ExtArgs>[];
+    ordensServicoTecnico: Prisma.$OrdemServicoPayload<ExtArgs>[];
+    ordensServicoAtribuidas: Prisma.$OrdemServicoPayload<ExtArgs>[];
     custodiaEventos: Prisma.$OrdemServicoCustodiaEventoPayload<ExtArgs>[];
+    custodiaTerceiroEventos: Prisma.$OrdemServicoCustodiaTerceiroEventoPayload<ExtArgs>[];
     propostasPublicadas: Prisma.$OrdemServicoPropostaPayload<ExtArgs>[];
     recibosGerados: Prisma.$OrdemServicoReciboEventoPayload<ExtArgs>[];
     empresa: Prisma.$EmpresaPayload<ExtArgs> | null;
@@ -6327,11 +7289,56 @@ export interface Prisma__UsuarioClient<
       >
     | Null
   >;
+  ordensServicoTecnico<
+    T extends Prisma.Usuario$ordensServicoTecnicoArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.Usuario$ordensServicoTecnicoArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  ordensServicoAtribuidas<
+    T extends Prisma.Usuario$ordensServicoAtribuidasArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<
+      T,
+      Prisma.Usuario$ordensServicoAtribuidasArgs<ExtArgs>
+    >,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   custodiaEventos<T extends Prisma.Usuario$custodiaEventosArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.Usuario$custodiaEventosArgs<ExtArgs>>,
   ): Prisma.PrismaPromise<
     | runtime.Types.Result.GetResult<
         Prisma.$OrdemServicoCustodiaEventoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  custodiaTerceiroEventos<
+    T extends Prisma.Usuario$custodiaTerceiroEventosArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<
+      T,
+      Prisma.Usuario$custodiaTerceiroEventosArgs<ExtArgs>
+    >,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoCustodiaTerceiroEventoPayload<ExtArgs>,
         T,
         'findMany',
         GlobalOmitOptions
@@ -7248,6 +8255,66 @@ export type Usuario$ordensServicoAbertasArgs<
 };
 
 /**
+ * Usuario.ordensServicoTecnico
+ */
+export type Usuario$ordensServicoTecnicoArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServico
+   */
+  select?: Prisma.OrdemServicoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServico
+   */
+  omit?: Prisma.OrdemServicoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoOrderByWithRelationInput
+    | Prisma.OrdemServicoOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.OrdemServicoScalarFieldEnum | Prisma.OrdemServicoScalarFieldEnum[];
+};
+
+/**
+ * Usuario.ordensServicoAtribuidas
+ */
+export type Usuario$ordensServicoAtribuidasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServico
+   */
+  select?: Prisma.OrdemServicoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServico
+   */
+  omit?: Prisma.OrdemServicoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoOrderByWithRelationInput
+    | Prisma.OrdemServicoOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.OrdemServicoScalarFieldEnum | Prisma.OrdemServicoScalarFieldEnum[];
+};
+
+/**
  * Usuario.custodiaEventos
  */
 export type Usuario$custodiaEventosArgs<
@@ -7276,6 +8343,37 @@ export type Usuario$custodiaEventosArgs<
   distinct?:
     | Prisma.OrdemServicoCustodiaEventoScalarFieldEnum
     | Prisma.OrdemServicoCustodiaEventoScalarFieldEnum[];
+};
+
+/**
+ * Usuario.custodiaTerceiroEventos
+ */
+export type Usuario$custodiaTerceiroEventosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoCustodiaTerceiroEvento
+   */
+  select?: Prisma.OrdemServicoCustodiaTerceiroEventoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoCustodiaTerceiroEvento
+   */
+  omit?: Prisma.OrdemServicoCustodiaTerceiroEventoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoCustodiaTerceiroEventoInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoCustodiaTerceiroEventoOrderByWithRelationInput
+    | Prisma.OrdemServicoCustodiaTerceiroEventoOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoCustodiaTerceiroEventoScalarFieldEnum
+    | Prisma.OrdemServicoCustodiaTerceiroEventoScalarFieldEnum[];
 };
 
 /**

@@ -183,6 +183,7 @@ export async function inserirPropostaSql(
       valorTotal: options.total ?? '10.00',
       condicoes: null,
       condicoesGarantia: null,
+      terceirizacoes: [],
     },
   };
   await client.query(

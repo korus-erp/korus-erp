@@ -58,7 +58,7 @@ describe('caixa HTTP/PostgreSQL', () => {
       public.caixa_movimentos, public.chaves_caixa, public.caixas,
       public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
       public.importacoes_produtos, public.ordens_servico_identificadores,
-      public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos,
+      public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos,
       public.ordens_servico_proposta_itens, public.ordens_servico_propostas,
       public.ordens_servico_recibo_eventos, public.chaves_os,
       public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque,

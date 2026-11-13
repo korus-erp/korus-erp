@@ -57,6 +57,72 @@ export class OrdensServicoController {
   }
 
   @Header('Cache-Control', 'no-store')
+  @Post(':osId/diagnostico/iniciar')
+  iniciarDiagnostico(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+  ) {
+    return this.ordens.iniciarDiagnostico(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/execucao/iniciar')
+  iniciarExecucao(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+  ) {
+    return this.ordens.iniciarExecucao(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/tecnico')
+  atribuirTecnico(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.atribuirTecnico(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/custodia/saida-terceiro')
+  registrarSaidaTerceiro(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.registrarSaidaTerceiro(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/custodia/retorno-filial')
+  registrarRetornoFilial(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.registrarRetornoFilial(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
   @Post(':osId/pagamentos')
   registrarPagamento(
     @Req() req: AuthorizationRequest,

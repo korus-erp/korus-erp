@@ -182,6 +182,12 @@ export type OrdemServicoChecklistItem = Prisma.OrdemServicoChecklistItemModel;
  */
 export type OrdemServicoCustodiaEvento = Prisma.OrdemServicoCustodiaEventoModel;
 /**
+ * Model OrdemServicoCustodiaTerceiroEvento
+ *
+ */
+export type OrdemServicoCustodiaTerceiroEvento =
+  Prisma.OrdemServicoCustodiaTerceiroEventoModel;
+/**
  * Model OrdemServicoProposta
  *
  */
