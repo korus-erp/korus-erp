@@ -89,15 +89,16 @@ resumido de detalhe:
 }
 ```
 
-Não há histórico artificial de estados, pagamento ou execução técnica.
-Nenhuma rota de escrita foi acrescentada. Os erros seguem o formato comum
-`{ statusCode, code, message, requestId }` (400/403/404).
+Não há histórico artificial de estados nem fluxo de pagamento. Os GETs desta
+seção são somente de leitura; as rotas de escrita estão documentadas nas seções
+seguintes. Erros de leitura seguem `{ statusCode, code, message, requestId }`
+(400/403/404).
 
 Autenticação usa a sessão existente; mutações mantêm a proteção de Origin.
 Rotas-base: `/empresas/:empresaId/filiais/:filialId/ordens-servico`. Erros seguem
 `{ statusCode, code, message, requestId }`. Recepção: ADMINISTRADOR ou OPERACIONAL
-da filial ativa. A publicação com diagnóstico exige ADMINISTRADOR enquanto não
-existe atribuição técnica verificável (S04-10). Super Admin não acessa OS.
+da filial ativa. A publicação de proposta aceita ADMINISTRADOR ou OPERACIONAL
+atribuído à OS, validada também na transação/RLS. Super Admin não acessa OS.
 
 ## Operações HTTP
 
@@ -226,12 +227,52 @@ decisão. A credencial runtime não recebe SELECT/INSERT/UPDATE nas tabelas de
 links/decisões, EXECUTE do núcleo privado nem acesso genérico às propostas.
 Os comandos administrativos mantêm o executor de transação autorizada e RLS.
 
+## S04-10 — atribuição técnica e custódia externa
+
+Rotas protegidas pela mesma sessão, proteção de Origin, autorização de filial
+ativa e `AuthorizedTenantTransactionExecutor`. A atribuição é exclusiva do
+ADMINISTRADOR; os demais comandos aceitam ADMINISTRADOR ou o OPERACIONAL
+atribuído, sem conceder um novo perfil. A autorização e a matriz de estados
+continuam centralizadas em `OrdensServicoService`/`estados.ts`; as policies e
+triggers PostgreSQL reforçam os mesmos limites e a atomicidade.
+
+| Método e caminho | Corpo | Resultado 201 |
+|---|---|---|
+| `POST /:osId/tecnico` | `{ "usuarioId": "uuid" }` | `{ ordemServico, repetido }` |
+| `POST /:osId/diagnostico/iniciar` | Nenhum | `{ ordemServicoId, situacao: "EM_DIAGNOSTICO" }` |
+| `POST /:osId/execucao/iniciar` | Nenhum | `{ ordemServicoId, situacao: "EM_EXECUCAO" }` |
+| `POST /:osId/custodia/saida-terceiro` | `{ "observacao": "Oficina externa Alfa" }` | `{ evento, ordemServicoSituacao: "EM_TERCEIRO" }` |
+| `POST /:osId/custodia/retorno-filial` | `{}` | `{ evento, ordemServicoSituacao: "EM_EXECUCAO" }` |
+
+A atribuição aceita somente OPERACIONAL ativo e habilitado da mesma empresa e
+filial. Repetir a atribuição já vigente retorna `repetido: true` sem nova
+auditoria; outra atribuição é uma alteração auditada com antes/depois. Tentativas
+por não administrador ou para usuário fora do vínculo autorizado são negadas.
+No detalhe da OS, `tecnicoUsuarioId`, `tecnicoAtribuidoPor` e
+`tecnicoAtribuidoEm` identificam a atribuição vigente; a listagem resumida não
+expõe esses dados.
+
+Iniciar diagnóstico aplica a transição central a partir de `RECEBIDA`.
+Iniciar execução exige proposta vigente autorizada e transição válida; OS em
+`EM_TERCEIRO` deve primeiro registrar o retorno. O envio ao prestador exige
+proposta vigente autorizada e OS `AUTORIZADA` ou `EM_EXECUCAO`; retorno somente
+é aceito durante `EM_TERCEIRO`. O retorno não autoriza por si só outra proposta
+ou altera estoque/caixa.
+
+`observacao` é obrigatória na saída, aparada e limitada a 500 caracteres. É o
+campo existente usado para identificar o prestador, não um cadastro de
+fornecedores; o retorno recebe `{}`. Eventos externos são append-only e
+aparecem na timeline `custodia` do detalhe, ordenados com o recebimento inicial.
+O evento e a transição da OS são gravados na mesma transação; falha na auditoria
+reverte ambos. Auditorias usam `ORDEM_SERVICO_TECNICO`/
+`ORDEM_SERVICO_CUSTODIA`, registram ator, estado/tipo e valores anteriores/
+novos quando aplicável, sem copiar a observação do prestador.
+
 `OrdensServicoService.exigirVersaoVigenteAutorizada(tx, osId, numeroVersao)`
-é a porta para S04-10/13/14. O chamador deve invocá-la na **mesma transação**
-da execução, terceirização, peça ou retirada, usando o `tx` autorizado; a
-verificação bloqueia a OS e exige versão vigente `AUTORIZADA`. Esses comandos
-continuam fora desta issue. Taxa de diagnóstico permanece proibida sem
-autorização prévia persistida.
+é a porta transacional para a execução/terceirização da S04-10 e para os
+participantes posteriores de estoque e retirada. Deve usar o `tx` autorizado
+do chamador; a verificação bloqueia a OS e exige versão vigente `AUTORIZADA`.
+Taxa de diagnóstico permanece proibida sem autorização prévia persistida.
 
 ## Persistência e invariantes
 
@@ -246,17 +287,15 @@ autorização prévia persistida.
   a versão mais recente da proposta nas transições protegidas. A publicação
   serializa com a OS e exige estado permitido pela matriz; `vN+1` recoloca a
   OS em `AGUARDANDO_DECISAO` antes da nova publicação.
-  A policy de INSERT da proposta fica restrita ao Administrador enquanto a
-  atribuição técnica não puder ser comprovada no banco (S04-10).
 - Migration `20261109020000_os_runtime_transicoes_itens_imutaveis` restringe
-  UPDATE runtime da OS ao Administrador da filial ativa e apenas à transição
-  `RECEBIDA`/`EM_DIAGNOSTICO` → `AGUARDANDO_DECISAO` da publicação de proposta.
-  As transições técnicas permanecem fechadas até os comandos com atribuição e
-  auditoria das S04-10/08/14. Uma verificação diferida exige recibo e evento de
-  publicação da mesma transação para confirmar a mudança de estado. A proposta
-  cada versão só pode nascer como `RASCUNHO` no runtime, recebe seus itens e é publicada
-  na mesma transação da OS. O trigger dos itens bloqueia a proposta pai antes
-  do INSERT e rejeita itens se ela já foi publicada; UPDATE
+  inicialmente UPDATE runtime da OS ao Administrador da filial ativa e apenas
+  à publicação de proposta. A migration `20261113010000_os_tecnico_terceirizacao`
+  estende a policy para o OPERACIONAL atribuído e adiciona as transições
+  técnicas/custódia auditadas da S04-10. Uma verificação diferida exige recibo
+  e evento de publicação da mesma transação para confirmar a mudança de estado.
+  Cada versão da proposta só pode nascer como `RASCUNHO` no runtime, recebe seus
+  itens e é publicada na mesma transação da OS. O trigger dos itens bloqueia a
+  proposta pai antes do INSERT e rejeita itens se ela já foi publicada; UPDATE
   e DELETE de itens não são concedidos ao runtime. A publicação preserva os
   comandos HTTP existentes, sem expor rascunho entre transações.
 - Trigger `korus_os_validar_transicao()`: somente `situacao` e
@@ -321,22 +360,28 @@ perfil, vínculo, acesso de escrita e filial ativa são revalidados pelas polici
 
 | Tabela | Privilégios runtime | Pré-condição / proteção | Evidência de teste |
 |---|---|---|---|
-| `ordens_servico` | S, I, U(situacao, atualizada_em) | INSERT só RECEBIDA; agregado inicial obrigatório no COMMIT; UPDATE de publicação vN pelo Administrador, com recibo/auditoria correspondentes | Estados iniciais proibidos; omissões; publicação legítima; transições técnicas negadas |
+| `ordens_servico` | S, I, U(situacao, atualizada_em, campos de atribuição técnica) | INSERT só RECEBIDA; agregado inicial obrigatório no COMMIT; atualização de técnico só pelo Administrador; transições técnicas pelo Administrador/técnico atribuído com auditoria | Estados iniciais proibidos; omissões; atribuição/auditoria; acesso técnico e transições |
 | `ordens_servico_identificadores` | S, I | Apenas na transação da recepção; FK composta; IMEI válido; máximo 5; snapshot do recibo deve coincidir | Recepção HTTP; acréscimo tardio; isolamento |
 | `ordens_servico_checklist_itens` | S, I | Apenas na recepção; 1–50 itens, sequência contínua, limites de texto; snapshot imutável | Ausência no COMMIT; acréscimo tardio; HTTP |
 | `ordens_servico_custodia_eventos` | S, I | Apenas RECEBIMENTO_FILIAL na recepção; um evento, mesmo responsável, recibo e auditoria; demais comandos fechados | Entrega prematura, saída, retorno e segundo recebimento negados |
-| `ordens_servico_propostas` | S, I, U(situacao) | Administrador; RASCUNHO → AGUARDANDO_DECISAO na mesma transação; versões sucessivas com anterior SUBSTITUIDA; OS elegível, sem taxa; total/itens coerentes | Rascunho incompleto, total divergente, autorização fabricada e concorrência |
-| `ordens_servico_proposta_itens` | S, I | Pai bloqueado FOR UPDATE e ainda RASCUNHO; publicação do agregado obrigatória | INSERT tardio/concorrente, UPDATE/DELETE negados; total |
+| `ordens_servico_propostas` | S, I, U(situacao) | Administrador ou técnico atribuído; RASCUNHO → AGUARDANDO_DECISAO na mesma transação; versões sucessivas com anterior SUBSTITUIDA; OS elegível, sem taxa; total/itens coerentes | Rascunho incompleto, total divergente, autorização fabricada e concorrência |
+| `ordens_servico_proposta_itens` | S, I | Pai bloqueado FOR UPDATE e ainda RASCUNHO; técnico só insere itens na proposta da OS atribuída; publicação do agregado obrigatória | INSERT tardio/concorrente, UPDATE/DELETE negados; total |
 | `ordens_servico_recibo_eventos` | S, I | v1 recepção / v2 publicação inicial / versões seguintes e decisões sequenciais; mutação e auditoria da mesma transação; conteúdo confere com os dados | Recibo avulso, adulterado ou ausente; rollback |
+| `ordens_servico_custodia_terceiros` | S, I | Contexto de filial; técnico atribuído ou Administrador; saída com proposta vigente autorizada; retorno somente após saída; transição e auditoria correspondentes | Proposta não autorizada, saída/retorno inválidos, isolamento e auditoria |
 | `ordens_servico_links_decisao` | Nenhum direto | Emissão/revogação por funções restritas; hash, vínculo composto, 48h e versão vigente | Expiração, revogação, substituição, isolamento |
 | `ordens_servico_decisoes` | Nenhum direto | Decisão por funções restritas; uma por proposta, versão vigente e recibo/auditoria atômicos | Concorrência, rollback, autoria |
 | `chaves_os` | Nenhum direto | Reserva por trigger privado, chave única entre recepção/proposta por empresa | Replay, colisão entre comandos, rollback |
-| `eventos_auditoria` | I | Policy existente + conferência de eventos ORDEM_SERVICO no COMMIT; campos exatos, sem dados pessoais/textos livres; estado anterior confere com UPDATE | Auditoria ausente, avulsa, aninhada indevida, estado anterior falso; rollback |
+| `eventos_auditoria` | I | Policy existente + conferência de eventos OS/técnicos no COMMIT; campos exatos, sem dados pessoais/textos livres; estado anterior confere com UPDATE | Auditoria ausente, avulsa, aninhada indevida, estado anterior falso; rollback |
 
 Cliente e dispositivo são snapshots em `ordens_servico`, com identificadores
 em tabela própria; não existem tabelas de produto/unidade criadas para custódia.
 Versão e situação da proposta ficam em `ordens_servico_propostas`; links e
-decisões foram acrescentados pela #91. Atribuição técnica continua pendente.
+decisões foram acrescentados pela #91. A atribuição técnica e o rastreio de
+custódia/terceirização passam a ser persistidos com vínculo do usuário
+operacional à empresa/filial e auditoria da mesma transação. A custódia inicial
+`RECEBIMENTO_FILIAL` permanece na tabela original; eventos externos ficam em
+`ordens_servico_custodia_terceiros` para preservar o invariante existente do
+agregado da recepção.
 Nenhuma função privada de escrita/conferência concede EXECUTE ao runtime ou
 PUBLIC. O índice parcial de auditoria por entidade OS apoia as conferências.
 
@@ -360,10 +405,13 @@ RLS verifica vínculos reais; não se alega resistência ao proprietário da
 credencial que deliberadamente impersona outro contexto válido. Migrator é
 credencial administrativa separada, nunca usada pelo servidor HTTP.
 
-S04-10/14 precisam evoluir explicitamente as policies, os comandos e a
-conferência do agregado ao habilitar atribuição, terceirização e retirada.
-A validação atual não deve ser reaproveitada como permissão para esses comandos
-ainda ausentes.
+S04-10 foi implementado com atribuição técnica e custódia/terceirização
+vinculada ao contexto da filial e à auditoria da mesma transação. A revisão
+obrigatória do Moretto sobre autorização e transições permanece pendente e
+bloqueia o aceite. S04-14
+continua exigindo evolução específica para retirada/garantia e confirmação de
+entrega ao cliente; a validação atual não deve ser reaproveitada como permissão
+para esses comandos ainda ausentes.
 
 ### Aplicação em banco existente
 

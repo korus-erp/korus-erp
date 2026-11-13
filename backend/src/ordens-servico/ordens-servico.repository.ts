@@ -25,6 +25,9 @@ export type OrdemServicoPublica = {
   filialId: string;
   situacao: OrdemServicoSituacao;
   motivoEncerramento: string | null;
+  tecnicoUsuarioId: string | null;
+  tecnicoAtribuidoPor: string | null;
+  tecnicoAtribuidoEm: Date | null;
   cliente: {
     cpf: string;
     nome: string;
@@ -136,6 +139,9 @@ export type OrdemServicoPersistida = {
   filialId: string;
   situacao: OrdemServicoSituacao;
   motivoEncerramento: string | null;
+  tecnicoUsuarioId: string | null;
+  tecnicoAtribuidoPor: string | null;
+  tecnicoAtribuidoEm: Date | null;
   cliente: {
     cpf: string;
     nome: string;
@@ -199,7 +205,32 @@ export type OrdemServicoTransaction = {
     dados: DadosCriacaoOrdemServico,
   ): Promise<OrdemServicoPersistida>;
   buscarPropostaPorChave(chave: string): Promise<PropostaPersistida | null>;
+  tecnicoEstaAtribuido(osId: string, usuarioId: string): Promise<boolean>;
   bloquearOrdemServico(osId: string): Promise<OrdemServicoPersistida>;
+  consultarUsuarioParaTecnico(input: {
+    usuarioId: string;
+    empresaId: string;
+    filialId: string;
+  }): Promise<{
+    id: string;
+    perfil: 'ADMINISTRADOR' | 'OPERACIONAL';
+    empresaId: string | null;
+    filialId: string | null;
+    estado: 'ATIVA' | 'BLOQUEADA' | 'DESATIVADA' | 'PENDENTE_ATIVACAO';
+  } | null>;
+  atribuirTecnico(dados: {
+    osId: string;
+    tecnicoUsuarioId: string;
+    atribuidoPor: string;
+    atribuidoEm: Date;
+  }): Promise<OrdemServicoPersistida>;
+  registrarCustodiaEvento(dados: {
+    osId: string;
+    tipo: OsCustodiaEventoTipo;
+    responsavelUsuarioId: string;
+    observacao: string | null;
+    ocorridoEm: Date;
+  }): Promise<{ id: string; tipo: OsCustodiaEventoTipo; observacao: string | null; ocorridoEm: Date }>;
   contarPropostas(osId: string): Promise<number>;
   buscarPropostaVigente(osId: string): Promise<PropostaPersistida | null>;
   substituirProposta(propostaId: string): Promise<void>;

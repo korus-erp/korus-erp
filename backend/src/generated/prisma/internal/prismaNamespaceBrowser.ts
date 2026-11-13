@@ -87,6 +87,7 @@ export const ModelName = {
   OrdemServicoIdentificador: 'OrdemServicoIdentificador',
   OrdemServicoChecklistItem: 'OrdemServicoChecklistItem',
   OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
+  OrdemServicoCustodiaTerceiroEvento: 'OrdemServicoCustodiaTerceiroEvento',
   OrdemServicoProposta: 'OrdemServicoProposta',
   OrdemServicoPropostaItem: 'OrdemServicoPropostaItem',
   OrdemServicoReciboEvento: 'OrdemServicoReciboEvento',
@@ -476,6 +477,9 @@ export const OrdemServicoScalarFieldEnum = {
   chaveIdempotencia: 'chaveIdempotencia',
   hashConteudo: 'hashConteudo',
   abertaPor: 'abertaPor',
+  tecnicoUsuarioId: 'tecnicoUsuarioId',
+  tecnicoAtribuidoPor: 'tecnicoAtribuidoPor',
+  tecnicoAtribuidoEm: 'tecnicoAtribuidoEm',
   criadaEm: 'criadaEm',
   atualizadaEm: 'atualizadaEm',
 } as const;
@@ -595,6 +599,20 @@ export const OrdemServicoCustodiaEventoScalarFieldEnum = {
 
 export type OrdemServicoCustodiaEventoScalarFieldEnum =
   (typeof OrdemServicoCustodiaEventoScalarFieldEnum)[keyof typeof OrdemServicoCustodiaEventoScalarFieldEnum];
+
+export const OrdemServicoCustodiaTerceiroEventoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  tipo: 'tipo',
+  responsavelUsuarioId: 'responsavelUsuarioId',
+  observacao: 'observacao',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type OrdemServicoCustodiaTerceiroEventoScalarFieldEnum =
+  (typeof OrdemServicoCustodiaTerceiroEventoScalarFieldEnum)[keyof typeof OrdemServicoCustodiaTerceiroEventoScalarFieldEnum];
 
 export const OrdemServicoPropostaScalarFieldEnum = {
   id: 'id',

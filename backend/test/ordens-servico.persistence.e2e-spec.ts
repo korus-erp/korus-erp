@@ -69,7 +69,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
       public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
@@ -1173,6 +1173,247 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(permitida.statusCode, permitida.body).toBe(201);
   });
 
+  it('admin atribui técnico da mesma filial e comandos técnicos exigem essa atribuição', async () => {
+    const dados = await tenant();
+    const outroTenant = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const adminOutroTenant = await session(
+      'ADMINISTRADOR',
+      outroTenant.empresa.id,
+    );
+    const tecnico = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const outraFilial = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[1].id,
+    );
+    const naoAtribuido = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+
+    const diagnosticoOutroTenant = await post(
+      adminOutroTenant.headers,
+      `${target}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(diagnosticoOutroTenant.statusCode).toBe(403);
+
+    const atribuicaoOperacional = await post(
+      naoAtribuido.headers,
+      `${target}/${osId}/tecnico`,
+      { usuarioId: tecnico.user.id },
+    );
+    expect(atribuicaoOperacional.statusCode).toBe(403);
+
+    const negada = await post(
+      admin.headers,
+      `${target}/${osId}/tecnico`,
+      { usuarioId: outraFilial.user.id },
+    );
+    expect(negada.statusCode).toBe(403);
+
+    const atribuida = await post(
+      admin.headers,
+      `${target}/${osId}/tecnico`,
+      { usuarioId: tecnico.user.id },
+    );
+    expect(atribuida.statusCode, atribuida.body).toBe(201);
+    expect(atribuida.json()).toMatchObject({
+      repetido: false,
+      ordemServico: {
+        tecnicoUsuarioId: tecnico.user.id,
+        tecnicoAtribuidoPor: admin.user.id,
+      },
+    });
+
+    const repetida = await post(
+      admin.headers,
+      `${target}/${osId}/tecnico`,
+      { usuarioId: tecnico.user.id },
+    );
+    expect(repetida.statusCode, repetida.body).toBe(201);
+    expect(repetida.json().repetido).toBe(true);
+    const auditoriaAtribuicao = await database.eventoAuditoria.findMany({
+      where: {
+        entidade: 'ORDEM_SERVICO_TECNICO',
+        entidadeId: osId,
+        acao: 'ATRIBUIR_TECNICO_OS',
+      },
+    });
+    expect(auditoriaAtribuicao).toHaveLength(1);
+    expect(auditoriaAtribuicao[0]).toMatchObject({
+      atorUsuarioId: admin.user.id,
+      antes: {
+        tecnicoUsuarioId: null,
+        tecnicoAtribuidoPor: null,
+        tecnicoAtribuidoEm: null,
+      },
+      depois: {
+        tecnicoUsuarioId: tecnico.user.id,
+        tecnicoAtribuidoPor: admin.user.id,
+      },
+    });
+
+    const iniciarNaoAtribuido = await post(
+      naoAtribuido.headers,
+      `${target}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(iniciarNaoAtribuido.statusCode).toBe(403);
+    const iniciarAtribuido = await post(
+      tecnico.headers,
+      `${target}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(iniciarAtribuido.statusCode, iniciarAtribuido.body).toBe(201);
+    expect(iniciarAtribuido.json()).toMatchObject({
+      ordemServicoId: osId,
+      situacao: 'EM_DIAGNOSTICO',
+    });
+  });
+
+  it('terceirização exige proposta autorizada e registra saída/retorno com auditoria atômica', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const tecnico = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    await post(admin.headers, `${target}/${osId}/tecnico`, {
+      usuarioId: tecnico.user.id,
+    }).then((response) =>
+      expect(response.statusCode, response.body).toBe(201),
+    );
+
+    const semAutorizacao = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/saida-terceiro`,
+      { observacao: 'Oficina externa Alfa' },
+    );
+    expect(semAutorizacao.statusCode).toBe(409);
+
+    const iniciarDiagnostico = await post(
+      tecnico.headers,
+      `${target}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(iniciarDiagnostico.statusCode, iniciarDiagnostico.body).toBe(201);
+    const diagnostico = await post(
+      tecnico.headers,
+      `${target}/${osId}/propostas`,
+      orcamento(),
+    );
+    expect(diagnostico.statusCode, diagnostico.body).toBe(201);
+    const proposta = await post(
+      admin.headers,
+      `${target}/${osId}/decisoes/presencial`,
+      {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'João da Silva',
+        referenciaManifestacao: 'Autorização presencial da proposta 1.',
+      },
+    );
+    expect(proposta.statusCode, proposta.body).toBe(201);
+
+    const execucao = await post(
+      tecnico.headers,
+      `${target}/${osId}/execucao/iniciar`,
+      {},
+    );
+    expect(execucao.statusCode, execucao.body).toBe(201);
+
+    const nomePrestador = 'Oficina externa Alfa';
+    const saida = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/saida-terceiro`,
+      { observacao: nomePrestador },
+    );
+    expect(saida.statusCode, saida.body).toBe(201);
+    expect(saida.json().ordemServicoSituacao).toBe('EM_TERCEIRO');
+    const saidaRepetida = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/saida-terceiro`,
+      { observacao: nomePrestador },
+    );
+    expect(saidaRepetida.statusCode).toBe(409);
+    const filaExterna = await app.inject({
+      method: 'GET',
+      url: `${target}?situacao=EM_TERCEIRO`,
+      headers: tecnico.headers,
+    });
+    expect(filaExterna.statusCode, filaExterna.body).toBe(200);
+    expect(
+      filaExterna.json().itens.map((ordem: { id: string }) => ordem.id),
+    ).toContain(osId);
+
+    const retorno = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/retorno-filial`,
+      {},
+    );
+    expect(retorno.statusCode, retorno.body).toBe(201);
+    expect(retorno.json().ordemServicoSituacao).toBe('EM_EXECUCAO');
+    const retornoRepetido = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/retorno-filial`,
+      {},
+    );
+    expect(retornoRepetido.statusCode).toBe(409);
+    const filaDepoisDoRetorno = await app.inject({
+      method: 'GET',
+      url: `${target}?situacao=EM_TERCEIRO`,
+      headers: tecnico.headers,
+    });
+    expect(filaDepoisDoRetorno.statusCode, filaDepoisDoRetorno.body).toBe(200);
+    expect(
+      filaDepoisDoRetorno.json().itens.map((ordem: { id: string }) => ordem.id),
+    ).not.toContain(osId);
+    expect(
+      await database.ordemServicoCustodiaTerceiroEvento.count({
+        where: { osId },
+      }),
+    ).toBe(2);
+    const eventos = await database.eventoAuditoria.findMany({
+      where: {
+        entidade: 'ORDEM_SERVICO_CUSTODIA',
+        acao: {
+          in: [
+            'REGISTRAR_SAIDA_TERCEIRO_OS',
+            'REGISTRAR_RETORNO_TERCEIRO_OS',
+          ],
+        },
+      },
+    });
+    expect(eventos).toHaveLength(2);
+    expect(JSON.stringify(eventos)).not.toContain(nomePrestador);
+    const detalhe = await app.inject({
+      method: 'GET',
+      url: `${target}/${osId}`,
+      headers: tecnico.headers,
+    });
+    expect(detalhe.statusCode, detalhe.body).toBe(200);
+    expect(detalhe.json().custodia.map((evento: { tipo: string }) => evento.tipo))
+      .toEqual(['RECEBIMENTO_FILIAL', 'SAIDA_TERCEIRO', 'RETORNO_FILIAL']);
+    expect(detalhe.json().custodia[1].observacao).toBe(nomePrestador);
+  });
+
   it('RLS impede INSERT de proposta por operacional com credencial runtime', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
@@ -1310,7 +1551,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
             [osId],
           ),
       ),
-    ).rejects.toThrow(/transição exige comando autorizado e auditado/);
+    ).rejects.toMatchObject({ code: '23514' });
     expect(
       (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
         .situacao,
@@ -1377,7 +1618,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
             [osId],
           ),
       ),
-    ).rejects.toThrow(/transição exige comando autorizado e auditado/);
+    ).rejects.toMatchObject({ code: '23514' });
     expect(
       (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
         .situacao,
@@ -1424,7 +1665,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
             [osId],
           ),
       ),
-    ).rejects.toThrow(/transição exige comando autorizado e auditado/);
+    ).rejects.toMatchObject({ code: '23514' });
     expect(
       (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
         .situacao,
