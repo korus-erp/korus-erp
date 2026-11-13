@@ -261,6 +261,7 @@ export type UsuarioWhereInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaListRelationFilter;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoListRelationFilter;
   movimentosEstoque?: Prisma.MovimentoEstoqueListRelationFilter;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
 };
 
 export type UsuarioOrderByWithRelationInput = {
@@ -294,6 +295,7 @@ export type UsuarioOrderByWithRelationInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaOrderByRelationAggregateInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoOrderByRelationAggregateInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueOrderByRelationAggregateInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaOrderByRelationAggregateInput;
 };
 
 export type UsuarioWhereUniqueInput = Prisma.AtLeast<
@@ -346,6 +348,7 @@ export type UsuarioWhereUniqueInput = Prisma.AtLeast<
     eventosAuditoria?: Prisma.EventoAuditoriaListRelationFilter;
     historicoVinculos?: Prisma.UsuarioFilialHistoricoListRelationFilter;
     movimentosEstoque?: Prisma.MovimentoEstoqueListRelationFilter;
+    pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
   },
   'id' | 'email'
 >;
@@ -420,6 +423,7 @@ export type UsuarioCreateInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateInput = {
@@ -451,6 +455,7 @@ export type UsuarioUncheckedCreateInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUpdateInput = {
@@ -484,6 +489,7 @@ export type UsuarioUpdateInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateInput = {
@@ -517,6 +523,7 @@ export type UsuarioUncheckedUpdateInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateManyInput = {
@@ -1251,6 +1258,32 @@ export type UsuarioUpdateOneRequiredWithoutPropostasPublicadasNestedInput = {
   >;
 };
 
+export type UsuarioCreateNestedOneWithoutPecasUtilizadasInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutPecasUtilizadasInput,
+    Prisma.UsuarioUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutPecasUtilizadasInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+};
+
+export type UsuarioUpdateOneRequiredWithoutPecasUtilizadasNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutPecasUtilizadasInput,
+    Prisma.UsuarioUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutPecasUtilizadasInput;
+  upsert?: Prisma.UsuarioUpsertWithoutPecasUtilizadasInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UsuarioUpdateToOneWithWhereWithoutPecasUtilizadasInput,
+      Prisma.UsuarioUpdateWithoutPecasUtilizadasInput
+    >,
+    Prisma.UsuarioUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+};
+
 export type UsuarioCreateNestedOneWithoutRecibosGeradosInput = {
   create?: Prisma.XOR<
     Prisma.UsuarioCreateWithoutRecibosGeradosInput,
@@ -1307,6 +1340,7 @@ export type UsuarioCreateWithoutEmpresaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutEmpresaInput = {
@@ -1337,6 +1371,7 @@ export type UsuarioUncheckedCreateWithoutEmpresaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutEmpresaInput = {
@@ -1426,6 +1461,7 @@ export type UsuarioCreateWithoutFilialInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutFilialInput = {
@@ -1455,6 +1491,7 @@ export type UsuarioUncheckedCreateWithoutFilialInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutFilialInput = {
@@ -1527,6 +1564,7 @@ export type UsuarioCreateWithoutConviteAdministradorInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutConviteAdministradorInput = {
@@ -1557,6 +1595,7 @@ export type UsuarioUncheckedCreateWithoutConviteAdministradorInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutConviteAdministradorInput = {
@@ -1617,6 +1656,7 @@ export type UsuarioUpdateWithoutConviteAdministradorInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutConviteAdministradorInput = {
@@ -1649,6 +1689,7 @@ export type UsuarioUncheckedUpdateWithoutConviteAdministradorInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutRecuperacaoSenhaInput = {
@@ -1679,6 +1720,7 @@ export type UsuarioCreateWithoutRecuperacaoSenhaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutRecuperacaoSenhaInput = {
@@ -1709,6 +1751,7 @@ export type UsuarioUncheckedCreateWithoutRecuperacaoSenhaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutRecuperacaoSenhaInput = {
@@ -1769,6 +1812,7 @@ export type UsuarioUpdateWithoutRecuperacaoSenhaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutRecuperacaoSenhaInput = {
@@ -1801,6 +1845,7 @@ export type UsuarioUncheckedUpdateWithoutRecuperacaoSenhaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutCredencialInput = {
@@ -1831,6 +1876,7 @@ export type UsuarioCreateWithoutCredencialInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutCredencialInput = {
@@ -1861,6 +1907,7 @@ export type UsuarioUncheckedCreateWithoutCredencialInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutCredencialInput = {
@@ -1921,6 +1968,7 @@ export type UsuarioUpdateWithoutCredencialInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutCredencialInput = {
@@ -1953,6 +2001,7 @@ export type UsuarioUncheckedUpdateWithoutCredencialInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutSessoesInput = {
@@ -1983,6 +2032,7 @@ export type UsuarioCreateWithoutSessoesInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutSessoesInput = {
@@ -2013,6 +2063,7 @@ export type UsuarioUncheckedCreateWithoutSessoesInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutSessoesInput = {
@@ -2073,6 +2124,7 @@ export type UsuarioUpdateWithoutSessoesInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutSessoesInput = {
@@ -2105,6 +2157,7 @@ export type UsuarioUncheckedUpdateWithoutSessoesInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutEventosAutenticacaoInput = {
@@ -2135,6 +2188,7 @@ export type UsuarioCreateWithoutEventosAutenticacaoInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutEventosAutenticacaoInput = {
@@ -2165,6 +2219,7 @@ export type UsuarioUncheckedCreateWithoutEventosAutenticacaoInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutEventosAutenticacaoInput = {
@@ -2225,6 +2280,7 @@ export type UsuarioUpdateWithoutEventosAutenticacaoInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutEventosAutenticacaoInput = {
@@ -2257,6 +2313,7 @@ export type UsuarioUncheckedUpdateWithoutEventosAutenticacaoInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutEventosAuditoriaInput = {
@@ -2287,6 +2344,7 @@ export type UsuarioCreateWithoutEventosAuditoriaInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutEventosAuditoriaInput = {
@@ -2317,6 +2375,7 @@ export type UsuarioUncheckedCreateWithoutEventosAuditoriaInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutEventosAuditoriaInput = {
@@ -2377,6 +2436,7 @@ export type UsuarioUpdateWithoutEventosAuditoriaInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutEventosAuditoriaInput = {
@@ -2409,6 +2469,7 @@ export type UsuarioUncheckedUpdateWithoutEventosAuditoriaInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutHistoricoVinculosInput = {
@@ -2439,6 +2500,7 @@ export type UsuarioCreateWithoutHistoricoVinculosInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutHistoricoVinculosInput = {
@@ -2469,6 +2531,7 @@ export type UsuarioUncheckedCreateWithoutHistoricoVinculosInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutHistoricoVinculosInput = {
@@ -2529,6 +2592,7 @@ export type UsuarioUpdateWithoutHistoricoVinculosInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutHistoricoVinculosInput = {
@@ -2561,6 +2625,7 @@ export type UsuarioUncheckedUpdateWithoutHistoricoVinculosInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutMovimentosEstoqueInput = {
@@ -2591,6 +2656,7 @@ export type UsuarioCreateWithoutMovimentosEstoqueInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutMovimentosEstoqueInput = {
@@ -2621,6 +2687,7 @@ export type UsuarioUncheckedCreateWithoutMovimentosEstoqueInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutMovimentosEstoqueInput = {
@@ -2681,6 +2748,7 @@ export type UsuarioUpdateWithoutMovimentosEstoqueInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutMovimentosEstoqueInput = {
@@ -2713,6 +2781,7 @@ export type UsuarioUncheckedUpdateWithoutMovimentosEstoqueInput = {
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutMovimentosLocaisInput = {
@@ -2743,6 +2812,7 @@ export type UsuarioCreateWithoutMovimentosLocaisInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutMovimentosLocaisInput = {
@@ -2773,6 +2843,7 @@ export type UsuarioUncheckedCreateWithoutMovimentosLocaisInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutMovimentosLocaisInput = {
@@ -2833,6 +2904,7 @@ export type UsuarioUpdateWithoutMovimentosLocaisInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutMovimentosLocaisInput = {
@@ -2865,6 +2937,7 @@ export type UsuarioUncheckedUpdateWithoutMovimentosLocaisInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutReconciliacoesInput = {
@@ -2895,6 +2968,7 @@ export type UsuarioCreateWithoutReconciliacoesInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutReconciliacoesInput = {
@@ -2925,6 +2999,7 @@ export type UsuarioUncheckedCreateWithoutReconciliacoesInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutReconciliacoesInput = {
@@ -2985,6 +3060,7 @@ export type UsuarioUpdateWithoutReconciliacoesInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutReconciliacoesInput = {
@@ -3017,6 +3093,7 @@ export type UsuarioUncheckedUpdateWithoutReconciliacoesInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutOrdensServicoAbertasInput = {
@@ -3047,6 +3124,7 @@ export type UsuarioCreateWithoutOrdensServicoAbertasInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutOrdensServicoAbertasInput = {
@@ -3077,6 +3155,7 @@ export type UsuarioUncheckedCreateWithoutOrdensServicoAbertasInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutOrdensServicoAbertasInput = {
@@ -3137,6 +3216,7 @@ export type UsuarioUpdateWithoutOrdensServicoAbertasInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutOrdensServicoAbertasInput = {
@@ -3169,6 +3249,7 @@ export type UsuarioUncheckedUpdateWithoutOrdensServicoAbertasInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutCaixasAbertosInput = {
@@ -3199,6 +3280,7 @@ export type UsuarioCreateWithoutCaixasAbertosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutCaixasAbertosInput = {
@@ -3229,6 +3311,7 @@ export type UsuarioUncheckedCreateWithoutCaixasAbertosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutCaixasAbertosInput = {
@@ -3289,6 +3372,7 @@ export type UsuarioUpdateWithoutCaixasAbertosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutCaixasAbertosInput = {
@@ -3321,6 +3405,7 @@ export type UsuarioUncheckedUpdateWithoutCaixasAbertosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutChavesCaixaInput = {
@@ -3351,6 +3436,7 @@ export type UsuarioCreateWithoutChavesCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutChavesCaixaInput = {
@@ -3381,6 +3467,7 @@ export type UsuarioUncheckedCreateWithoutChavesCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutChavesCaixaInput = {
@@ -3441,6 +3528,7 @@ export type UsuarioUpdateWithoutChavesCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutChavesCaixaInput = {
@@ -3473,6 +3561,7 @@ export type UsuarioUncheckedUpdateWithoutChavesCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutMovimentosCaixaInput = {
@@ -3503,6 +3592,7 @@ export type UsuarioCreateWithoutMovimentosCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutMovimentosCaixaInput = {
@@ -3533,6 +3623,7 @@ export type UsuarioUncheckedCreateWithoutMovimentosCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutMovimentosCaixaInput = {
@@ -3593,6 +3684,7 @@ export type UsuarioUpdateWithoutMovimentosCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutMovimentosCaixaInput = {
@@ -3625,6 +3717,7 @@ export type UsuarioUncheckedUpdateWithoutMovimentosCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutFechamentosCaixaInput = {
@@ -3655,6 +3748,7 @@ export type UsuarioCreateWithoutFechamentosCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutFechamentosCaixaInput = {
@@ -3685,6 +3779,7 @@ export type UsuarioUncheckedCreateWithoutFechamentosCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutFechamentosCaixaInput = {
@@ -3745,6 +3840,7 @@ export type UsuarioUpdateWithoutFechamentosCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutFechamentosCaixaInput = {
@@ -3777,6 +3873,7 @@ export type UsuarioUncheckedUpdateWithoutFechamentosCaixaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutCustodiaEventosInput = {
@@ -3807,6 +3904,7 @@ export type UsuarioCreateWithoutCustodiaEventosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutCustodiaEventosInput = {
@@ -3837,6 +3935,7 @@ export type UsuarioUncheckedCreateWithoutCustodiaEventosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutCustodiaEventosInput = {
@@ -3897,6 +3996,7 @@ export type UsuarioUpdateWithoutCustodiaEventosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutCustodiaEventosInput = {
@@ -3929,6 +4029,7 @@ export type UsuarioUncheckedUpdateWithoutCustodiaEventosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateWithoutPropostasPublicadasInput = {
@@ -3959,6 +4060,7 @@ export type UsuarioCreateWithoutPropostasPublicadasInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutPropostasPublicadasInput = {
@@ -3989,6 +4091,7 @@ export type UsuarioUncheckedCreateWithoutPropostasPublicadasInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutPropostasPublicadasInput = {
@@ -4049,6 +4152,7 @@ export type UsuarioUpdateWithoutPropostasPublicadasInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutPropostasPublicadasInput = {
@@ -4072,6 +4176,163 @@ export type UsuarioUncheckedUpdateWithoutPropostasPublicadasInput = {
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioCreateWithoutPecasUtilizadasInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
+  empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
+  filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioUncheckedCreateWithoutPecasUtilizadasInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  empresaId?: string | null;
+  filialId?: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaUncheckedCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioCreateOrConnectWithoutPecasUtilizadasInput = {
+  where: Prisma.UsuarioWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutPecasUtilizadasInput,
+    Prisma.UsuarioUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type UsuarioUpsertWithoutPecasUtilizadasInput = {
+  update: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutPecasUtilizadasInput,
+    Prisma.UsuarioUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutPecasUtilizadasInput,
+    Prisma.UsuarioUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+export type UsuarioUpdateToOneWithWhereWithoutPecasUtilizadasInput = {
+  where?: Prisma.UsuarioWhereInput;
+  data: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutPecasUtilizadasInput,
+    Prisma.UsuarioUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type UsuarioUpdateWithoutPecasUtilizadasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
+  filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioUncheckedUpdateWithoutPecasUtilizadasInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUncheckedUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -4111,6 +4372,7 @@ export type UsuarioCreateWithoutRecibosGeradosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioUncheckedCreateWithoutRecibosGeradosInput = {
@@ -4141,6 +4403,7 @@ export type UsuarioUncheckedCreateWithoutRecibosGeradosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
 };
 
 export type UsuarioCreateOrConnectWithoutRecibosGeradosInput = {
@@ -4201,6 +4464,7 @@ export type UsuarioUpdateWithoutRecibosGeradosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutRecibosGeradosInput = {
@@ -4233,6 +4497,7 @@ export type UsuarioUncheckedUpdateWithoutRecibosGeradosInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioCreateManyEmpresaInput = {
@@ -4277,6 +4542,7 @@ export type UsuarioUpdateWithoutEmpresaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutEmpresaInput = {
@@ -4309,6 +4575,7 @@ export type UsuarioUncheckedUpdateWithoutEmpresaInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateManyWithoutEmpresaInput = {
@@ -4366,6 +4633,7 @@ export type UsuarioUpdateWithoutFilialInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateWithoutFilialInput = {
@@ -4397,6 +4665,7 @@ export type UsuarioUncheckedUpdateWithoutFilialInput = {
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
   historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
 };
 
 export type UsuarioUncheckedUpdateManyWithoutFilialInput = {
@@ -4432,6 +4701,7 @@ export type UsuarioCountOutputType = {
   eventosAuditoria: number;
   historicoVinculos: number;
   movimentosEstoque: number;
+  pecasUtilizadas: number;
 };
 
 export type UsuarioCountOutputTypeSelect<
@@ -4458,6 +4728,7 @@ export type UsuarioCountOutputTypeSelect<
     boolean | UsuarioCountOutputTypeCountHistoricoVinculosArgs;
   movimentosEstoque?:
     boolean | UsuarioCountOutputTypeCountMovimentosEstoqueArgs;
+  pecasUtilizadas?: boolean | UsuarioCountOutputTypeCountPecasUtilizadasArgs;
 };
 
 /**
@@ -4623,6 +4894,16 @@ export type UsuarioCountOutputTypeCountMovimentosEstoqueArgs<
   where?: Prisma.MovimentoEstoqueWhereInput;
 };
 
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountPecasUtilizadasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoPecaUtilizadaWhereInput;
+};
+
 export type UsuarioSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -4662,6 +4943,7 @@ export type UsuarioSelect<
     eventosAuditoria?: boolean | Prisma.Usuario$eventosAuditoriaArgs<ExtArgs>;
     historicoVinculos?: boolean | Prisma.Usuario$historicoVinculosArgs<ExtArgs>;
     movimentosEstoque?: boolean | Prisma.Usuario$movimentosEstoqueArgs<ExtArgs>;
+    pecasUtilizadas?: boolean | Prisma.Usuario$pecasUtilizadasArgs<ExtArgs>;
     _count?: boolean | Prisma.UsuarioCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['usuario']
@@ -4766,6 +5048,7 @@ export type UsuarioInclude<
   eventosAuditoria?: boolean | Prisma.Usuario$eventosAuditoriaArgs<ExtArgs>;
   historicoVinculos?: boolean | Prisma.Usuario$historicoVinculosArgs<ExtArgs>;
   movimentosEstoque?: boolean | Prisma.Usuario$movimentosEstoqueArgs<ExtArgs>;
+  pecasUtilizadas?: boolean | Prisma.Usuario$pecasUtilizadasArgs<ExtArgs>;
   _count?: boolean | Prisma.UsuarioCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type UsuarioIncludeCreateManyAndReturn<
@@ -4809,6 +5092,7 @@ export type $UsuarioPayload<
     eventosAuditoria: Prisma.$EventoAuditoriaPayload<ExtArgs>[];
     historicoVinculos: Prisma.$UsuarioFilialHistoricoPayload<ExtArgs>[];
     movimentosEstoque: Prisma.$MovimentoEstoquePayload<ExtArgs>[];
+    pecasUtilizadas: Prisma.$OrdemServicoPecaUtilizadaPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -5608,6 +5892,17 @@ export interface Prisma__UsuarioClient<
   ): Prisma.PrismaPromise<
     | runtime.Types.Result.GetResult<
         Prisma.$MovimentoEstoquePayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  pecasUtilizadas<T extends Prisma.Usuario$pecasUtilizadasArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Usuario$pecasUtilizadasArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoPecaUtilizadaPayload<ExtArgs>,
         T,
         'findMany',
         GlobalOmitOptions
@@ -6692,6 +6987,37 @@ export type Usuario$movimentosEstoqueArgs<
   distinct?:
     | Prisma.MovimentoEstoqueScalarFieldEnum
     | Prisma.MovimentoEstoqueScalarFieldEnum[];
+};
+
+/**
+ * Usuario.pecasUtilizadas
+ */
+export type Usuario$pecasUtilizadasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoPecaUtilizada
+   */
+  select?: Prisma.OrdemServicoPecaUtilizadaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoPecaUtilizada
+   */
+  omit?: Prisma.OrdemServicoPecaUtilizadaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoPecaUtilizadaInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoPecaUtilizadaWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoPecaUtilizadaOrderByWithRelationInput
+    | Prisma.OrdemServicoPecaUtilizadaOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoPecaUtilizadaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoPecaUtilizadaScalarFieldEnum
+    | Prisma.OrdemServicoPecaUtilizadaScalarFieldEnum[];
 };
 
 /**

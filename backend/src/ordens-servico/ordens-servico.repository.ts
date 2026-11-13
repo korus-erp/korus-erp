@@ -1,11 +1,13 @@
 import type { CaixaPagamentoOsParticipant, CaixaMovimentoPersistido } from '../caixa/caixa.repository.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
+import type { EstoqueTransaction } from '../estoque/estoque.repository.js';
 import type {
   OrdemServicoSituacao,
   OsCustodiaEventoTipo,
   PropostaSituacao,
 } from './estados.js';
+import type { ComandoUsoPeca } from './peca.js';
 import type { ComandoProposta, PropostaTipo } from './proposta.js';
 import type { ComandoRecepcao, OsIdentificadorTipo } from './recepcao.js';
 
@@ -109,6 +111,27 @@ export type OrdemServicoDetalhePublico = OrdemServicoPublica & {
   recibos: NonNullable<OrdemServicoPublica['recibo']>[];
 };
 
+export type UsoPecaPublico = {
+  id: string;
+  osId: string;
+  propostaId: string;
+  numeroVersao: number;
+  produtoId: string;
+  localId: string;
+  quantidade: number;
+  unidadesIds: string[];
+  movimentoEstoqueId: string;
+  atorUsuarioId: string;
+  ocorridoEm: Date;
+};
+
+export type UsoPecaPersistido = UsoPecaPublico & {
+  empresaId: string;
+  filialId: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+};
+
 export type FiltrosOrdensServico = {
   pagina: number;
   limite: number;
@@ -189,10 +212,19 @@ export type DadosCriacaoProposta = ComandoProposta & {
   hashConteudo: string;
 };
 
+export type DadosUsoPeca = ComandoUsoPeca & {
+  osId: string;
+  propostaId: string;
+  movimentoEstoqueId: string;
+  ocorridoEm: Date;
+  hashConteudo: string;
+};
+
 /** Participante vinculado à transação autorizada; não abre conexão própria. */
 export type OrdemServicoTransaction = {
   auditoria: AuditRepository;
   caixa: CaixaPagamentoOsParticipant;
+  estoque: EstoqueTransaction;
   totalPago(osId: string): Promise<string>;
   listarPagamentos(osId: string): Promise<CaixaMovimentoPersistido[]>;
   bloquearChaveIdempotencia(chave: string): Promise<void>;
@@ -239,6 +271,8 @@ export type OrdemServicoTransaction = {
     linkId: string;
     chaveIdempotencia: string;
   }): Promise<{ linkId: string; repetido: boolean }>;
+  buscarUsoPecaPorChave(chave: string): Promise<UsoPecaPersistido | null>;
+  registrarUsoPeca(dados: DadosUsoPeca): Promise<UsoPecaPersistido>;
 };
 
 export type ResultadoDecisao = {

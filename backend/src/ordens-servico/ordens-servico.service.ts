@@ -13,8 +13,10 @@ import {
 } from './estados.js';
 import { normalizarPagamento, hashPagamento } from './pagamento.js';
 import { valorMonetario, formatarCentavos } from '../caixa/caixa.js';
+import { EstoqueService } from '../estoque/estoque.service.js';
 import { Cpf } from './cpf.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
+import { hashDoComando as hashUsoPeca, normalizarUsoPeca } from './peca.js';
 import {
   OrdensServicoRepository,
   type OrdemServicoPersistida,
@@ -25,6 +27,8 @@ import {
   type PropostaPublica,
   type ResultadoPublicacaoProposta,
   type ResultadoRecepcao,
+  type UsoPecaPersistido,
+  type UsoPecaPublico,
 } from './ordens-servico.repository.js';
 import {
   normalizarProposta,
@@ -100,6 +104,17 @@ export function propostaPublica(proposta: PropostaPersistida): PropostaPublica {
   return publica;
 }
 
+export function usoPecaPublico(uso: UsoPecaPersistido): UsoPecaPublico {
+  const {
+    empresaId: _empresa,
+    filialId: _filial,
+    chaveIdempotencia: _chave,
+    hashConteudo: _hash,
+    ...publico
+  } = uso;
+  return publico;
+}
+
 /**
  * Conteúdo do recibo lógico evolutivo não fiscal. Cada mutação relevante da
  * OS gera uma nova versão do recibo na mesma transação; o histórico das
@@ -141,7 +156,10 @@ export function conteudoDoRecibo(dados: {
 
 @Injectable()
 export class OrdensServicoService {
-  constructor(private readonly ordens: OrdensServicoRepository) {}
+  constructor(
+    private readonly ordens: OrdensServicoRepository,
+    private readonly estoque: EstoqueService,
+  ) {}
 
   listar(context: TenantAuthorizationContext, input: unknown) {
     const query = this.query(input, context.scope === 'CONSOLIDATED');
@@ -569,6 +587,104 @@ export class OrdensServicoService {
     });
   }
 
+  consumirPeca(
+    context: TenantAuthorizationContext,
+    osId: string,
+    input: unknown,
+  ) {
+    escrita(context);
+    this.exigirAdministradorParaPeca(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    const comando = normalizarUsoPeca(input);
+    const hashConteudo = hashUsoPeca(context.filialId, osId, comando);
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const existente = await tx.buscarUsoPecaPorChave(
+        comando.chaveIdempotencia,
+      );
+      if (existente) {
+        if (
+          existente.osId !== osId ||
+          existente.filialId !== context.filialId ||
+          existente.hashConteudo !== hashConteudo ||
+          existente.atorUsuarioId !== context.usuarioId
+        )
+          throw new ApplicationError(
+            'CONFLICT',
+            'Chave de idempotência reutilizada com conteúdo incompatível.',
+          );
+        return { uso: usoPecaPublico(existente), repetido: true };
+      }
+
+      await this.exigirVersaoVigenteAutorizada(tx, osId, comando.numeroVersao);
+      const os = await tx.bloquearOrdemServico(osId);
+      if (os.situacao !== 'EM_EXECUCAO')
+        throw new ApplicationError(
+          'CONFLICT',
+          'A peça só pode ser usada com a OS em execução.',
+        );
+      const proposta = await tx.buscarPropostaVigente(osId);
+      if (!proposta)
+        throw new ApplicationError('CONFLICT', 'Proposta indisponível.');
+
+      const resultadoEstoque = await this.estoque.registrarNaTransacao(
+        tx.estoque,
+        context,
+        {
+          tipo: 'SAIDA',
+          produtoId: comando.produtoId,
+          localId: comando.localId,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: comando.quantidade,
+          ...(comando.unidadesIds
+            ? { unidadesIds: comando.unidadesIds }
+            : {}),
+          destino: 'Consumo em OS',
+          operacaoVinculadaId: osId,
+          chaveIdempotencia: comando.chaveIdempotencia,
+        },
+      );
+      if (resultadoEstoque.repetido)
+        throw new ApplicationError(
+          'CONFLICT',
+          'Chave de idempotência já utilizada.',
+        );
+
+      const uso = await tx.registrarUsoPeca({
+        ...comando,
+        osId,
+        propostaId: proposta.id,
+        movimentoEstoqueId: resultadoEstoque.movimento.id,
+        ocorridoEm: resultadoEstoque.movimento.ocorridoEm,
+        hashConteudo,
+      });
+
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'CONSUMIR_PECA_OS',
+        entidade: 'ORDEM_SERVICO_PECA',
+        entidadeId: uso.id,
+        resultado: 'SUCESSO',
+        escopo: 'OPERACIONAL',
+        empresaId: context.empresaId,
+        filialId: context.filialId,
+        antes: {},
+        depois: {
+          osId,
+          propostaId: proposta.id,
+          numeroVersao: comando.numeroVersao,
+          produtoId: comando.produtoId,
+          localId: comando.localId,
+          quantidade: comando.quantidade,
+          unidadesIds: uso.unidadesIds,
+          movimentoEstoqueId: uso.movimentoEstoqueId,
+        },
+      });
+
+      return { uso: usoPecaPublico(uso), repetido: false };
+    });
+  }
+
   decidirPresencial(context: TenantAuthorizationContext, osId: string, input: unknown) {
     escrita(context);
     idValido(osId, 'Ordem de serviço');
@@ -638,6 +754,18 @@ export class OrdensServicoService {
       throw new ApplicationError(
         'AUTHORIZATION',
         'O diagnóstico exige Administrador ou técnico atribuído.',
+      );
+  }
+
+  private exigirAdministradorParaPeca(
+    context: FilialAuthorizationContext,
+  ): void {
+    // A S04-10 ainda não integra a atribuição técnica. Até lá, o consumo de
+    // peça fica restrito ao Administrador, sem simular técnico atribuído.
+    if (context.perfil !== 'ADMINISTRADOR')
+      throw new ApplicationError(
+        'AUTHORIZATION',
+        'O uso de peças exige Administrador enquanto a atribuição técnica não estiver integrada.',
       );
   }
 }

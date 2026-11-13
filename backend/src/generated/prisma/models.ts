@@ -41,6 +41,7 @@ export type * from './models/OrdemServicoIdentificador.js';
 export type * from './models/OrdemServicoChecklistItem.js';
 export type * from './models/OrdemServicoCustodiaEvento.js';
 export type * from './models/OrdemServicoProposta.js';
+export type * from './models/OrdemServicoPecaUtilizada.js';
 export type * from './models/OrdemServicoPropostaItem.js';
 export type * from './models/OrdemServicoReciboEvento.js';
 export type * from './models/OrdemServicoDecisao.js';

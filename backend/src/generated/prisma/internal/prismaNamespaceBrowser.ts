@@ -88,6 +88,7 @@ export const ModelName = {
   OrdemServicoChecklistItem: 'OrdemServicoChecklistItem',
   OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
   OrdemServicoProposta: 'OrdemServicoProposta',
+  OrdemServicoPecaUtilizada: 'OrdemServicoPecaUtilizada',
   OrdemServicoPropostaItem: 'OrdemServicoPropostaItem',
   OrdemServicoReciboEvento: 'OrdemServicoReciboEvento',
   OrdemServicoDecisao: 'OrdemServicoDecisao',
@@ -618,6 +619,27 @@ export const OrdemServicoPropostaScalarFieldEnum = {
 
 export type OrdemServicoPropostaScalarFieldEnum =
   (typeof OrdemServicoPropostaScalarFieldEnum)[keyof typeof OrdemServicoPropostaScalarFieldEnum];
+
+export const OrdemServicoPecaUtilizadaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  propostaId: 'propostaId',
+  numeroVersao: 'numeroVersao',
+  produtoId: 'produtoId',
+  localId: 'localId',
+  quantidade: 'quantidade',
+  unidadesIds: 'unidadesIds',
+  movimentoEstoqueId: 'movimentoEstoqueId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  hashConteudo: 'hashConteudo',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type OrdemServicoPecaUtilizadaScalarFieldEnum =
+  (typeof OrdemServicoPecaUtilizadaScalarFieldEnum)[keyof typeof OrdemServicoPecaUtilizadaScalarFieldEnum];
 
 export const OrdemServicoPropostaItemScalarFieldEnum = {
   id: 'id',

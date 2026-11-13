@@ -69,7 +69,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
       public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
@@ -415,6 +415,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       'ordens_servico_propostas',
       'ordens_servico_proposta_itens',
       'ordens_servico_recibo_eventos',
+      'ordens_servico_pecas_utilizadas',
       'chaves_os',
       'eventos_auditoria',
     ];
@@ -490,6 +491,82 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       rolbypassrls: false,
       rolcreaterole: false,
     });
+  });
+
+  it('SQL adversarial: uso de peça e auditoria exigem movimento e registro na mesma transação', async () => {
+    const f = await prepararPeca(5);
+    const entrada = await database.movimentoEstoque.findFirstOrThrow({
+      where: { produtoId: f.produto.id, tipo: 'ENTRADA' },
+    });
+    const usoId = randomUUID();
+    const chave = randomUUID();
+    await expect(
+      withRuntimeContext(
+        f.dados.empresa.id,
+        f.dados.filiais[0].id,
+        f.admin.user.id,
+        (client) =>
+          client.query(
+            `INSERT INTO public.ordens_servico_pecas_utilizadas
+             (id, empresa_id, filial_id, os_id, proposta_id, numero_versao,
+              produto_id, local_id, quantidade, unidades_ids,
+              movimento_estoque_id, chave_idempotencia, hash_conteudo,
+              ator_usuario_id, ocorrido_em)
+             VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 1,
+               $6::uuid, $7::uuid, 1, '{}', $8::uuid, $9::uuid,
+               repeat('d', 64), $10::uuid, $11)`,
+            [
+              usoId,
+              f.dados.empresa.id,
+              f.dados.filiais[0].id,
+              f.osId,
+              f.propostaId,
+              f.produto.id,
+              f.local.id,
+              entrada.id,
+              chave,
+              f.admin.user.id,
+              entrada.ocorridoEm,
+            ],
+          ),
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+
+    await expect(
+      withRuntimeContext(
+        f.dados.empresa.id,
+        f.dados.filiais[0].id,
+        f.admin.user.id,
+        (client) =>
+          client.query(
+            `INSERT INTO public.eventos_auditoria
+             (id, ator_tipo, ator_usuario_id, acao, entidade, entidade_id,
+              resultado, escopo, empresa_id, filial_id, antes, depois)
+             VALUES ($1::uuid, 'USUARIO', $2::uuid, 'CONSUMIR_PECA_OS',
+               'ORDEM_SERVICO_PECA', $3::uuid, 'SUCESSO', 'OPERACIONAL',
+               $4::uuid, $5::uuid, '{}'::jsonb, '{}'::jsonb)`,
+            [
+              randomUUID(),
+              f.admin.user.id,
+              randomUUID(),
+              f.dados.empresa.id,
+              f.dados.filiais[0].id,
+            ],
+          ),
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: 'ORDEM_SERVICO_PECA' },
+      }),
+    ).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(0);
   });
 
   it('SQL adversarial: publicações concorrentes runtime confirmam apenas um agregado', async () => {
@@ -3809,5 +3886,954 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(
       await database.caixaMovimento.count({ where: { osId: f.osId } }),
     ).toBe(2);
+  });
+
+  async function abrirOsAutorizada(
+    dados: Awaited<ReturnType<typeof tenant>>,
+    admin: Awaited<ReturnType<typeof session>>,
+  ) {
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const comandoRecepcao = recepcao();
+    const recebida = await post(admin.headers, base, comandoRecepcao);
+    expect(recebida.statusCode, recebida.body).toBe(201);
+    const osId = recebida.json().ordemServico.id as string;
+    const comandoProposta = orcamento();
+    const publicada = await post(
+      admin.headers,
+      `${base}/${osId}/propostas`,
+      comandoProposta,
+    );
+    expect(publicada.statusCode, publicada.body).toBe(201);
+    const decisao = await post(
+      admin.headers,
+      `${base}/${osId}/decisoes/presencial`,
+      {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'Cliente presente',
+        referenciaManifestacao: 'Confirmado presencialmente',
+      },
+    );
+    expect(decisao.statusCode, decisao.body).toBe(201);
+    return {
+      base,
+      osId,
+      propostaId: publicada.json().proposta.id as string,
+      chaves: {
+        recepcao: comandoRecepcao.chaveIdempotencia,
+        proposta: comandoProposta.chaveIdempotencia,
+      },
+    };
+  }
+
+  async function prepararPeca(saldo = 5) {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Tela original',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '299.90',
+      },
+    });
+    const entrada = await post(
+      admin.headers,
+      `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}/estoque/movimentos`,
+      {
+        tipo: 'ENTRADA',
+        produtoId: produto.id,
+        localId: local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: saldo,
+        custoUnitario: '100.00',
+        origem: 'Compra teste',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(entrada.statusCode, entrada.body).toBe(201);
+    const os = await abrirOsAutorizada(dados, admin);
+    await database.ordemServico.update({
+      where: { id: os.osId },
+      data: { situacao: 'EM_EXECUCAO' },
+    });
+    return { dados, admin, local, produto, ...os };
+  }
+
+  function comandoUsoPeca(
+    f: Awaited<ReturnType<typeof prepararPeca>>,
+    extra: Record<string, unknown> = {},
+  ) {
+    return {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: f.produto.id,
+      localId: f.local.id,
+      quantidade: 1,
+      ...extra,
+    };
+  }
+
+  it('S04-13 baixa a peça uma única vez, vincula o movimento e audita sem dados pessoais', async () => {
+    const f = await prepararPeca(5);
+    const comando = comandoUsoPeca(f);
+    const resposta = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comando,
+    );
+    expect(resposta.statusCode, resposta.body).toBe(201);
+    const body = resposta.json();
+    expect(body.repetido).toBe(false);
+    expect(body.uso).toMatchObject({
+      osId: f.osId,
+      propostaId: f.propostaId,
+      numeroVersao: 1,
+      produtoId: f.produto.id,
+      localId: f.local.id,
+      quantidade: 1,
+      unidadesIds: [],
+      atorUsuarioId: f.admin.user.id,
+    });
+    expect(body.uso).not.toHaveProperty('empresaId');
+    expect(body.uso).not.toHaveProperty('filialId');
+    expect(body.uso).not.toHaveProperty('chaveIdempotencia');
+    expect(body.uso).not.toHaveProperty('hashConteudo');
+
+    const movimento = await database.movimentoEstoque.findUniqueOrThrow({
+      where: { id: body.uso.movimentoEstoqueId },
+    });
+    expect(movimento).toMatchObject({
+      tipo: 'SAIDA',
+      sentido: 'REDUCAO',
+      classificacao: 'PROPRIO_LOJA',
+      produtoId: f.produto.id,
+      localId: f.local.id,
+      quantidade: 1,
+      operacaoVinculadaId: f.osId,
+      atorUsuarioId: f.admin.user.id,
+    });
+    expect(movimento.unidadesIds).toEqual([]);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(4);
+    expect(
+      (
+        await database.saldoLocal.findFirstOrThrow({
+          where: { produtoId: f.produto.id, localId: f.local.id },
+        })
+      ).quantidade,
+    ).toBe(4);
+
+    const auditoria = await database.eventoAuditoria.findFirstOrThrow({
+      where: {
+        entidade: 'ORDEM_SERVICO_PECA',
+        entidadeId: body.uso.id,
+        acao: 'CONSUMIR_PECA_OS',
+      },
+    });
+    expect(auditoria).toMatchObject({
+      resultado: 'SUCESSO',
+      escopo: 'OPERACIONAL',
+      empresaId: f.dados.empresa.id,
+      filialId: f.dados.filiais[0].id,
+      antes: {},
+      depois: {
+        osId: f.osId,
+        propostaId: f.propostaId,
+        numeroVersao: 1,
+        produtoId: f.produto.id,
+        localId: f.local.id,
+        quantidade: 1,
+        unidadesIds: [],
+        movimentoEstoqueId: body.uso.movimentoEstoqueId,
+      },
+    });
+    expect(JSON.stringify(auditoria)).not.toContain('52998224725');
+    expect(JSON.stringify(auditoria)).not.toContain('João da Silva');
+    expect(
+      await database.ordemServicoReciboEvento.count({
+        where: { osId: f.osId },
+      }),
+    ).toBe(3);
+    expect(
+      (
+        await database.ordemServicoReciboEvento.findFirstOrThrow({
+          where: { osId: f.osId },
+          orderBy: { versao: 'desc' },
+        })
+      ).versao,
+    ).toBe(3);
+
+    const replay = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comando,
+    );
+    expect(replay.statusCode, replay.body).toBe(201);
+    expect(replay.json()).toEqual({ ...body, repetido: true });
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id },
+      }),
+    ).toBe(2);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: 'ORDEM_SERVICO_PECA' },
+      }),
+    ).toBe(1);
+
+    const divergente = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      { ...comando, quantidade: 2 },
+    );
+    expect(divergente.statusCode).toBe(409);
+
+    const chaveDeOutroComando = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      { ...comando, chaveIdempotencia: f.chaves.recepcao },
+    );
+    expect(chaveDeOutroComando.statusCode).toBe(409);
+    expect(
+      await database.ordemServicoPecaUtilizada.count({ where: { osId: f.osId } }),
+    ).toBe(1);
+
+    const segundoAdmin = await session('ADMINISTRADOR', f.dados.empresa.id);
+    const replayOutroAtor = await post(
+      segundoAdmin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comando,
+    );
+    expect(replayOutroAtor.statusCode).toBe(409);
+
+    const outro = await tenant();
+    const outroAdmin = await session('ADMINISTRADOR', outro.empresa.id);
+    const leituraCruzada = await withRuntimeContext(
+      outro.empresa.id,
+      outro.filiais[0].id,
+      outroAdmin.user.id,
+      (client) =>
+        client.query<{ total: number }>(
+          'SELECT count(*)::int AS total FROM public.ordens_servico_pecas_utilizadas',
+        ),
+    );
+    expect(leituraCruzada.rows[0].total).toBe(0);
+  });
+
+  it('S04-13 individualiza unidades e recusa unidade de outro produto', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Tela individualizada',
+        controleEstoque: 'UNIDADES',
+        precoVenda: '299.90',
+      },
+    });
+    const unidade = await database.unidadeFisica.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        produtoId: produto.id,
+        conferida: true,
+        classificacaoAtual: 'PROPRIO_LOJA',
+        localAtualId: local.id,
+      },
+    });
+    await database.saldoEstoque.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        produtoId: produto.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidadeDisponivel: 1,
+      },
+    });
+    await database.saldoLocal.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        produtoId: produto.id,
+        localId: local.id,
+        quantidade: 1,
+      },
+    });
+    await database.reconciliacaoEstoque.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        produtoId: produto.id,
+        chaveIdempotencia: randomUUID(),
+        hashConteudo: 'c'.repeat(64),
+        atorUsuarioId: admin.user.id,
+        resultado: {},
+      },
+    });
+    const os = await abrirOsAutorizada(dados, admin);
+    await database.ordemServico.update({
+      where: { id: os.osId },
+      data: { situacao: 'EM_EXECUCAO' },
+    });
+    const outroProduto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Outra tela individualizada',
+        controleEstoque: 'UNIDADES',
+        precoVenda: '199.90',
+      },
+    });
+    const unidadeOutroProduto = await database.unidadeFisica.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        produtoId: outroProduto.id,
+        conferida: true,
+        classificacaoAtual: 'PROPRIO_LOJA',
+        localAtualId: local.id,
+      },
+    });
+    const comando = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: produto.id,
+      localId: local.id,
+      quantidade: 1,
+      unidadesIds: [unidade.id],
+    };
+    const resposta = await post(
+      admin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      comando,
+    );
+    expect(resposta.statusCode, resposta.body).toBe(201);
+    expect(resposta.json().uso.unidadesIds).toEqual([unidade.id]);
+    expect(
+      await database.unidadeFisica.findUniqueOrThrow({
+        where: { id: unidade.id },
+      }),
+    ).toMatchObject({ classificacaoAtual: null, localAtualId: null });
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+    const unidadeAlheia = await post(
+      admin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      {
+        ...comando,
+        chaveIdempotencia: randomUUID(),
+        unidadesIds: [unidadeOutroProduto.id],
+      },
+    );
+    expect(unidadeAlheia.statusCode).toBe(409);
+  });
+
+  it('S04-13 não consome antes da autorização nem versão substituída', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Peça antes da autorização',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+      },
+    });
+    await post(
+      admin.headers,
+      `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}/estoque/movimentos`,
+      {
+        tipo: 'ENTRADA',
+        produtoId: produto.id,
+        localId: local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: 5,
+        custoUnitario: '10.00',
+        origem: 'Compra teste',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    const recebida = await post(admin.headers, base, recepcao());
+    expect(recebida.statusCode, recebida.body).toBe(201);
+    const osSemDecisao = recebida.json().ordemServico.id as string;
+    const publicada = await post(
+      admin.headers,
+      `${base}/${osSemDecisao}/propostas`,
+      orcamento(),
+    );
+    expect(publicada.statusCode, publicada.body).toBe(201);
+    const comando = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: produto.id,
+      localId: local.id,
+      quantidade: 1,
+    };
+    const semAutorizacao = await post(
+      admin.headers,
+      `${base}/${osSemDecisao}/pecas`,
+      comando,
+    );
+    expect(semAutorizacao.statusCode).toBe(409);
+
+    const v2 = await post(
+      admin.headers,
+      `${base}/${osSemDecisao}/propostas`,
+      orcamento({
+        itens: [
+          {
+            descricao: 'Outra peça',
+            quantidade: 1,
+            valorUnitario: '399.90',
+          },
+        ],
+      }),
+    );
+    expect(v2.statusCode, v2.body).toBe(201);
+    const versaoSubstituida = await post(
+      admin.headers,
+      `${base}/${osSemDecisao}/pecas`,
+      { ...comando, chaveIdempotencia: randomUUID() },
+    );
+    expect(versaoSubstituida.statusCode).toBe(409);
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(0);
+  });
+
+  it('S04-13 exige OS em execução, versão autorizada e perfil permitido', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Peça para estado',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+      },
+    });
+    await database.saldoEstoque.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        produtoId: produto.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidadeDisponivel: 5,
+      },
+    });
+    await database.saldoLocal.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        produtoId: produto.id,
+        localId: local.id,
+        quantidade: 5,
+      },
+    });
+    const os = await abrirOsAutorizada(dados, admin);
+    const comando = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: produto.id,
+      localId: local.id,
+      quantidade: 1,
+    };
+
+    const semExecucao = await post(
+      admin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      comando,
+    );
+    expect(semExecucao.statusCode).toBe(409);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+
+    await database.ordemServico.update({
+      where: { id: os.osId },
+      data: { situacao: 'EM_EXECUCAO' },
+    });
+    const versaoErrada = await post(
+      admin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      { ...comando, chaveIdempotencia: randomUUID(), numeroVersao: 2 },
+    );
+    expect(versaoErrada.statusCode).toBe(409);
+
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const negadoOperacional = await post(
+      operacional.headers,
+      `${os.base}/${os.osId}/pecas`,
+      { ...comando, chaveIdempotencia: randomUUID() },
+    );
+    expect(negadoOperacional.statusCode).toBe(403);
+
+    const superAdmin = await session('SUPER_ADMIN', null);
+    const negadoSuperAdmin = await post(
+      superAdmin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      { ...comando, chaveIdempotencia: randomUUID() },
+    );
+    expect(negadoSuperAdmin.statusCode).toBe(403);
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(5);
+  });
+
+  it('S04-13 recusa saldo insuficiente, produto de outro tenant e local inativo', async () => {
+    const f = await prepararPeca(1);
+    const primeira = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f),
+    );
+    expect(primeira.statusCode, primeira.body).toBe(201);
+
+    const semSaldo = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f),
+    );
+    expect(semSaldo.statusCode).toBe(409);
+    expect(semSaldo.json().code).toBe('CONFLICT');
+
+    const outro = await tenant();
+    const produtoOutroTenant = await database.produto.create({
+      data: {
+        empresaId: outro.empresa.id,
+        filialId: outro.filiais[0].id,
+        categoriaId: outro.categoria.id,
+        nome: 'Peça de outro tenant',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+      },
+    });
+    const cruzado = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { produtoId: produtoOutroTenant.id }),
+    );
+    expect(cruzado.statusCode).toBe(404);
+    expect(cruzado.json().code).toBe('NOT_FOUND');
+
+    const localInativo = await database.localEstoque.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[0].id,
+        codigo: 'INATIVO',
+        descricao: 'Local inativo',
+        ativo: false,
+      },
+    });
+    const inativo = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { localId: localInativo.id }),
+    );
+    expect(inativo.statusCode).toBe(409);
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+  });
+
+  it('S04-13 recusa peça inexistente, excluída, de outra filial e UNIDADES sem reconciliação', async () => {
+    const f = await prepararPeca(5);
+    const inexistente = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { produtoId: randomUUID() }),
+    );
+    expect(inexistente.statusCode).toBe(404);
+    expect(inexistente.json().code).toBe('NOT_FOUND');
+
+    const produtoExcluido = await database.produto.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[0].id,
+        categoriaId: f.dados.categoria.id,
+        nome: 'Peça excluída',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+        excluidoEm: new Date(),
+      },
+    });
+    const excluido = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { produtoId: produtoExcluido.id }),
+    );
+    expect(excluido.statusCode).toBe(404);
+
+    const produtoOutraFilial = await database.produto.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[1].id,
+        categoriaId: f.dados.categoria.id,
+        nome: 'Peça de outra filial',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+      },
+    });
+    const outraFilial = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { produtoId: produtoOutraFilial.id }),
+    );
+    expect(outraFilial.statusCode).toBe(404);
+
+    const produtoUnidades = await database.produto.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[0].id,
+        categoriaId: f.dados.categoria.id,
+        nome: 'Peça individualizada sem reconciliação',
+        controleEstoque: 'UNIDADES',
+        precoVenda: '10.00',
+      },
+    });
+    const semReconciliacao = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, {
+        produtoId: produtoUnidades.id,
+        unidadesIds: [randomUUID()],
+      }),
+    );
+    expect(semReconciliacao.statusCode).toBe(409);
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(0);
+  });
+
+  it('S04-13 serializa concorrência e repetição sem saldo negativo ou dupla baixa', async () => {
+    const f = await prepararPeca(1);
+    const [a, b] = await Promise.all([
+      post(
+        f.admin.headers,
+        `${f.base}/${f.osId}/pecas`,
+        comandoUsoPeca(f),
+      ),
+      post(
+        f.admin.headers,
+        `${f.base}/${f.osId}/pecas`,
+        comandoUsoPeca(f),
+      ),
+    ]);
+    expect([a.statusCode, b.statusCode].sort((x, y) => x - y)).toEqual([
+      201, 409,
+    ]);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+
+    const g = await prepararPeca(1);
+    const comando = comandoUsoPeca(g);
+    const [mesmaA, mesmaB] = await Promise.all([
+      post(g.admin.headers, `${g.base}/${g.osId}/pecas`, comando),
+      post(g.admin.headers, `${g.base}/${g.osId}/pecas`, comando),
+    ]);
+    expect(mesmaA.statusCode).toBe(201);
+    expect(mesmaB.statusCode).toBe(201);
+    const resultados = [mesmaA.json(), mesmaB.json()];
+    expect(resultados.filter((resultado) => resultado.repetido === false)).toHaveLength(1);
+    expect(resultados.filter((resultado) => resultado.repetido === true)).toHaveLength(1);
+    expect(
+      await database.ordemServicoPecaUtilizada.count({
+        where: { osId: g.osId },
+      }),
+    ).toBe(1);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: g.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(1);
+  });
+
+  it('S04-13 concorrência entre OSs distintas não deixa saldo negativo', async () => {
+    const f = await prepararPeca(1);
+    const outra = await abrirOsAutorizada(f.dados, f.admin);
+    await database.ordemServico.update({
+      where: { id: outra.osId },
+      data: { situacao: 'EM_EXECUCAO' },
+    });
+    const comando = () => ({
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: f.produto.id,
+      localId: f.local.id,
+      quantidade: 1,
+    });
+    const [a, b] = await Promise.all([
+      post(f.admin.headers, `${f.base}/${f.osId}/pecas`, comando()),
+      post(f.admin.headers, `${outra.base}/${outra.osId}/pecas`, comando()),
+    ]);
+    expect([a.statusCode, b.statusCode].sort((x, y) => x - y)).toEqual([
+      201, 409,
+    ]);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(1);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: {
+          entidade: 'ORDEM_SERVICO_PECA',
+          acao: 'CONSUMIR_PECA_OS',
+        },
+      }),
+    ).toBe(1);
+  });
+
+  it('S04-13 concorrência com saída geral de estoque não deixa saldo negativo', async () => {
+    const f = await prepararPeca(1);
+    const [peca, saida] = await Promise.all([
+      post(
+        f.admin.headers,
+        `${f.base}/${f.osId}/pecas`,
+        comandoUsoPeca(f),
+      ),
+      post(
+        f.admin.headers,
+        `/empresas/${f.dados.empresa.id}/filiais/${f.dados.filiais[0].id}/estoque/movimentos`,
+        {
+          tipo: 'SAIDA',
+          produtoId: f.produto.id,
+          localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          destino: 'Saída geral concorrente',
+          chaveIdempotencia: randomUUID(),
+        },
+      ),
+    ]);
+    expect([peca.statusCode, saida.statusCode].sort((x, y) => x - y)).toEqual([
+      201, 409,
+    ]);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+    expect(
+      (
+        await database.saldoLocal.findFirstOrThrow({
+          where: { produtoId: f.produto.id, localId: f.local.id },
+        })
+      ).quantidade,
+    ).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(1);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(
+      peca.statusCode === 201 ? 1 : 0,
+    );
+  });
+
+  it('S04-13 falha de auditoria reverte estoque, uso, movimento e chave', async () => {
+    const f = await prepararPeca(5);
+    const comando = comandoUsoPeca(f);
+    await database.$executeRawUnsafe(
+      `CREATE FUNCTION public.teste_falha_peca() RETURNS trigger LANGUAGE plpgsql AS $$
+       BEGIN IF NEW.acao = 'CONSUMIR_PECA_OS' THEN
+         RAISE EXCEPTION 'falha de auditoria de peça';
+       END IF; RETURN NEW; END $$`,
+    );
+    await database.$executeRawUnsafe(
+      `CREATE TRIGGER teste_falha_peca BEFORE INSERT ON public.eventos_auditoria
+       FOR EACH ROW EXECUTE FUNCTION public.teste_falha_peca()`,
+    );
+    try {
+      const resposta = await post(
+        f.admin.headers,
+        `${f.base}/${f.osId}/pecas`,
+        comando,
+      );
+      expect(resposta.statusCode).toBe(500);
+    } finally {
+      await database.$executeRawUnsafe(
+        'DROP TRIGGER IF EXISTS teste_falha_peca ON public.eventos_auditoria',
+      );
+      await database.$executeRawUnsafe(
+        'DROP FUNCTION IF EXISTS public.teste_falha_peca()',
+      );
+    }
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(0);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(5);
+    expect(
+      await database.chaveOs.count({
+        where: { chave: comando.chaveIdempotencia },
+      }),
+    ).toBe(0);
+    expect(
+      await database.chaveEstoque.count({
+        where: { chave: comando.chaveIdempotencia },
+      }),
+    ).toBe(0);
+    expect(
+      (
+        await database.saldoLocal.findFirstOrThrow({
+          where: { produtoId: f.produto.id, localId: f.local.id },
+        })
+      ).quantidade,
+    ).toBe(5);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id },
+      }),
+    ).toBe(1);
+    expect(
+      await database.ordemServicoReciboEvento.count({
+        where: { osId: f.osId },
+      }),
+    ).toBe(3);
+
+    const retry = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comando,
+    );
+    expect(retry.statusCode, retry.body).toBe(201);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(4);
+    expect(
+      await database.chaveEstoque.count({
+        where: { chave: comando.chaveIdempotencia },
+      }),
+    ).toBe(1);
   });
 });

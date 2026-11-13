@@ -502,3 +502,76 @@ completa dessas migrations; não há fallback ou pagamento simulado.
 Validação local: npm run test:persistence:isolated --
 --test-file=./test/ordens-servico.persistence.e2e-spec.ts --test-name=S04-12
 (em backend/). A suíte usa PostgreSQL descartável, sem resetar banco existente.
+
+## Consumo de peças da OS - S04-13 / #95 (entrega parcial segura)
+
+Base: /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId.
+
+- POST /pecas: body { chaveIdempotencia: UUID, numeroVersao: inteiro positivo,
+  produtoId: UUID, localId: UUID, quantidade: inteiro positivo,
+  unidadesIds?: UUID[] }. Campos desconhecidos são recusados.
+- Resposta 201: { uso: { id, osId, propostaId, numeroVersao, produtoId, localId,
+  quantidade, unidadesIds, movimentoEstoqueId, atorUsuarioId, ocorridoEm },
+  repetido }. Replay idêntico com a mesma chave, conteúdo e ator retorna o uso
+  original sem nova baixa, movimento ou auditoria; conteúdo ou ator divergente
+  retorna 409.
+- A OS precisa estar em EM_EXECUCAO e a versão vigente exata precisa estar
+  AUTORIZADA. A versão substituída, a OS fora de execução e a ausência de
+  autorização retornam 409, sem baixa.
+- A peça precisa ser produto PROPRIO_LOJA da mesma empresa/filial, não excluído,
+  com saldo disponível no local ativo informado. A disponibilidade é demonstrada
+  pelo saldo positivo no local; não há verificação separada de um movimento de
+  ENTRADA específico nesta entrega. Produto de outro tenant, inexistente ou de
+  outra filial retorna 404; saldo insuficiente, local inativo, produto não
+  reconciliado e unidade de outro produto retornam 409.
+- A consulta de peças disponíveis reutiliza as rotas existentes de saldos por
+  produto/local (`GET /estoque/saldos` e `GET /locais/saldos`); não foi criada
+  uma consulta específica de peças da OS.
+- Produto QUANTIDADE usa apenas quantidade. Produto UNIDADES exige unidadesIds
+  explícitos, com quantidade igual à seleção; a unidade precisa estar no produto,
+  no local e na classificação PROPRIO_LOJA.
+- A baixa é uma SAIDA do motor de estoque, na mesma transação da OS e da
+  auditoria, com localId, classificação PROPRIO_LOJA, quantidade/unidades,
+  operacaoVinculadaId = osId e a mesma chave idempotente do uso. O movimento é
+  imutável e não há atualização direta de saldo. A chave é compartilhada entre
+  uso e movimento e reservada em chaves_os/chaves_estoque; ela não é um registro
+  global único entre todos os módulos (o caixa mantém seu próprio registro).
+- A conferência de commit valida movimento, OS, proposta vigente, autoria e
+  auditoria; a atualização de saldo é responsabilidade do motor de estoque.
+  A verificação de mesma transação usa xmin e exige a transação externa sem
+  subtransações/savepoints, conforme o contrato geral da OS. O runtime é
+  credencial confiável do backend, não uma barreira contra SQL arbitrário
+  executado com essa mesma credencial.
+- O uso fica em ordens_servico_pecas_utilizadas, vinculado ao movimento por FK
+  composta. Trigger diferido confere movimento, OS, proposta vigente, autoria e
+  auditoria na mesma transação; falha reverte todos os participantes.
+- Auditoria usa entidade ORDEM_SERVICO_PECA e ação CONSUMIR_PECA_OS, sem nome,
+  CPF, telefone, IMEI, serial ou texto livre do cliente. O consumo não cria nova
+  versão do recibo; o recibo final com as peças efetivamente usadas pertence à
+  conclusão da S04-14.
+- Nesta entrega, somente ADMINISTRADOR consome peça. A restrição a Administrador
+  é temporária e segura até a S04-10 integrar a atribuição do técnico; não se
+  simula técnico nem se cria segundo motor de estados. Super Admin e contexto
+  consolidado são recusados.
+- A migration 20261114010000_os_pecas_utilizadas cria a tabela, FKs, RLS forçada,
+  grants mínimos, reserva de chave, unique composto em movimentos_estoque
+  (id, empresa_id, filial_id) para a FK do movimento e as conferências de commit.
+  Vendas e transferências entre filiais ainda não existem; a concorrência
+  relevante hoje é com os movimentos gerais e com as transferências entre
+  locais, serializada pelo lock do produto/saldo.
+
+Pendências desta entrega, sem decisão inventada:
+
+- Estorno/cancelamento da aplicação da peça: a norma exige estorno auditado e
+  idempotente, com devolução condicionada à conferência física, condição adequada
+  e permissões do estoque, mas não define rota, corpo ou campos. Nada foi
+  implementado; não há reposição automática.
+- Recibo por consumo e leitura das peças usadas: não há contrato aprovado. O
+  recibo final e a exposição para a S04-15 permanecem pendentes.
+- Fluxo E2E completo: depende da S04-10 (#93) para iniciar EM_EXECUCAO e atribuir
+  técnico. Os testes desta entrega usam estado de execução montado no banco
+  descartável e não substituem o aceite E2E real.
+
+Validação local: npm run test:persistence:isolated --
+--test-file=./test/ordens-servico.persistence.e2e-spec.ts --test-name=S04-13
+(em backend/). A suíte usa PostgreSQL descartável, sem resetar banco existente.

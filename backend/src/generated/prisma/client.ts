@@ -217,6 +217,11 @@ export type OrdemServicoCustodiaEvento = Prisma.OrdemServicoCustodiaEventoModel;
  */
 export type OrdemServicoProposta = Prisma.OrdemServicoPropostaModel;
 /**
+ * Model OrdemServicoPecaUtilizada
+ *
+ */
+export type OrdemServicoPecaUtilizada = Prisma.OrdemServicoPecaUtilizadaModel;
+/**
  * Model OrdemServicoPropostaItem
  *
  */
