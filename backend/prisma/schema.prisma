@@ -179,6 +179,7 @@ model Empresa {
   saldosEstoque     SaldoEstoque[]
   movimentosEstoque MovimentoEstoque[]
   unidadesFisicas   UnidadeFisica[]
+  pecasUtilizadas   OrdemServicoPecaUtilizada[]
   usuarios          Usuario[]
   eventosAuditoria  EventoAuditoria[]
   createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -210,6 +211,7 @@ model Filial {
   saldosEstoque     SaldoEstoque[]
   movimentosEstoque MovimentoEstoque[]
   unidadesFisicas   UnidadeFisica[]
+  pecasUtilizadas   OrdemServicoPecaUtilizada[]
   historicoVinculos UsuarioFilialHistorico[]
   eventosAuditoria  EventoAuditoria[]
 
@@ -272,6 +274,7 @@ model Produto {
   saldosEstoque     SaldoEstoque[]
   movimentosEstoque MovimentoEstoque[]
   unidadesFisicas   UnidadeFisica[]
+  pecasUtilizadas   OrdemServicoPecaUtilizada[]
 
   @@unique([id, empresaId, filialId])
   @@index([empresaId, filialId, excluidoEm, nome, id])
@@ -348,6 +351,9 @@ model Usuario {
   eventosAuditoria     EventoAuditoria[]
   historicoVinculos    UsuarioFilialHistorico[]
   movimentosEstoque    MovimentoEstoque[]
+  pecasUtilizadas      OrdemServicoPecaUtilizada[]
+  estornosPeca         OrdemServicoPecaEstorno[]
+  conferenciasPeca     OrdemServicoPecaConferencia[]
   createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -518,8 +524,12 @@ model MovimentoEstoque {
   filial              Filial                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
   produto             Produto                 @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
   atorUsuario         Usuario                 @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  pecaUtilizada       OrdemServicoPecaUtilizada?
+  estornosPecaSaida   OrdemServicoPecaEstorno[] @relation("EstornoMovimentoSaida")
+  conferenciasPecaEntrada OrdemServicoPecaConferencia[] @relation("ConferenciaMovimentoEntrada")
 
   @@unique([empresaId, chaveIdempotencia])
+  @@unique([id, empresaId, filialId], map: "movimentos_estoque_id_empresa_filial_key")
   @@index([empresaId, filialId, ocorridoEm, id])
   @@index([empresaId, filialId, produtoId, ocorridoEm, id])
   @@index([empresaId, filialId, localId, ocorridoEm, id], map: "movimentos_estoque_local_idx")
@@ -543,6 +553,8 @@ model LocalEstoque {
   movimentosOrigem  MovimentoLocal[]   @relation("OrigemLocal")
   movimentosDestino MovimentoLocal[]   @relation("DestinoLocal")
   movimentosEstoque MovimentoEstoque[]
+  pecasUtilizadas   OrdemServicoPecaUtilizada[]
+  conferenciasPeca  OrdemServicoPecaConferencia[]
 
   @@unique([id, empresaId, filialId])
   @@unique([empresaId, filialId, codigo])
@@ -665,6 +677,9 @@ model OrdemServico {
   propostas          OrdemServicoProposta[]
   recibos            OrdemServicoReciboEvento[]
   movimentosCaixa    CaixaMovimento[]
+  pecasUtilizadas    OrdemServicoPecaUtilizada[]
+  estornosPeca       OrdemServicoPecaEstorno[]
+  conferenciasPeca   OrdemServicoPecaConferencia[]
 
   @@unique([empresaId, chaveIdempotencia])
   @@unique([id, empresaId, filialId])
@@ -867,6 +882,7 @@ model OrdemServicoProposta {
   os                                  OrdemServico              @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_propostas_os_fkey")
   publicadaPorUsuario                 Usuario                   @relation(fields: [publicadaPor], references: [id], onDelete: Restrict, onUpdate: Restrict)
   itens                               OrdemServicoPropostaItem[]
+  pecasUtilizadas                     OrdemServicoPecaUtilizada[]
 
   @@unique([empresaId, chaveIdempotencia])
   @@unique([osId, numeroVersao])
@@ -874,6 +890,100 @@ model OrdemServicoProposta {
   @@unique([id, empresaId, filialId, osId, numeroVersao], map: "os_proposta_id_escopo_versao_key")
   @@index([empresaId, filialId, osId, numeroVersao])
   @@map("ordens_servico_propostas")
+}
+
+// Vínculo imutável entre o uso real de uma peça na OS e o movimento de saída
+// do motor de estoque. A migration 20261114010000 acrescenta FKs compostas,
+// RLS, grants e as conferências de mesma transação.
+model OrdemServicoPecaUtilizada {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  empresaId           String                  @map("empresa_id") @db.Uuid
+  filialId            String                  @map("filial_id") @db.Uuid
+  osId                String                  @map("os_id") @db.Uuid
+  propostaId          String                  @map("proposta_id") @db.Uuid
+  numeroVersao        Int                     @map("numero_versao")
+  produtoId           String                  @map("produto_id") @db.Uuid
+  localId             String                  @map("local_id") @db.Uuid
+  quantidade          Int
+  unidadesIds         String[]                @default([]) @map("unidades_ids") @db.Uuid
+  movimentoEstoqueId  String                  @map("movimento_estoque_id") @db.Uuid
+  chaveIdempotencia   String                  @map("chave_idempotencia") @db.Uuid
+  hashConteudo        String                  @map("hash_conteudo") @db.Char(64)
+  atorUsuarioId       String                  @map("ator_usuario_id") @db.Uuid
+  ocorridoEm          DateTime                @map("ocorrido_em") @db.Timestamptz(3)
+  empresa             Empresa                 @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "os_pecas_empresa_fkey")
+  filial              Filial                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict, map: "os_pecas_filial_fkey")
+  os                  OrdemServico             @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "os_pecas_os_fkey")
+  proposta            OrdemServicoProposta     @relation(fields: [propostaId, empresaId, filialId, osId, numeroVersao], references: [id, empresaId, filialId, osId, numeroVersao], onDelete: Restrict, onUpdate: Restrict, map: "os_pecas_proposta_fkey")
+  produto             Produto                 @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "os_pecas_produto_fkey")
+  local               LocalEstoque            @relation(fields: [localId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "os_pecas_local_fkey")
+  movimentoEstoque    MovimentoEstoque        @relation(fields: [movimentoEstoqueId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "os_pecas_movimento_fkey")
+  atorUsuario         Usuario                 @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "os_pecas_ator_fkey")
+  estornos            OrdemServicoPecaEstorno[]
+
+  @@unique([empresaId, chaveIdempotencia], map: "os_pecas_empresa_chave_key")
+  @@unique([movimentoEstoqueId, empresaId, filialId], map: "os_pecas_movimento_empresa_filial_key")
+  @@unique([id, empresaId, filialId], map: "os_pecas_id_empresa_filial_key")
+  @@index([empresaId, filialId, osId, ocorridoEm, id], map: "os_pecas_os_idx")
+  @@index([empresaId, filialId, produtoId, ocorridoEm, id], map: "os_pecas_produto_idx")
+  @@map("ordens_servico_pecas_utilizadas")
+}
+
+model OrdemServicoPecaEstorno {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  empresaId          String                     @map("empresa_id") @db.Uuid
+  filialId           String                     @map("filial_id") @db.Uuid
+  osId               String                     @map("os_id") @db.Uuid
+  usoId              String                     @map("uso_id") @db.Uuid
+  movimentoSaidaId   String                     @map("movimento_saida_id") @db.Uuid
+  quantidade         Int
+  unidadesIds        String[]                   @default([]) @map("unidades_ids") @db.Uuid
+  motivo             String
+  chaveIdempotencia  String                     @map("chave_idempotencia") @db.Uuid
+  hashConteudo       String                     @map("hash_conteudo") @db.Char(64)
+  atorUsuarioId      String                     @map("ator_usuario_id") @db.Uuid
+  ocorridoEm         DateTime                   @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  os                 OrdemServico               @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, map: "os_pecas_estornos_os_fkey")
+  uso                OrdemServicoPecaUtilizada  @relation(fields: [usoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, map: "os_pecas_estornos_uso_fkey")
+  movimentoSaida     MovimentoEstoque           @relation("EstornoMovimentoSaida", fields: [movimentoSaidaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, map: "os_pecas_estornos_movimento_fkey")
+  atorUsuario        Usuario                    @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict)
+  conferencias       OrdemServicoPecaConferencia[]
+
+  @@unique([empresaId, chaveIdempotencia], map: "os_pecas_estornos_chave_key")
+  @@unique([id, empresaId, filialId], map: "os_pecas_estornos_id_escopo_key")
+  @@unique([id, empresaId, filialId, usoId], map: "os_pecas_estornos_id_escopo_uso_key")
+  @@index([empresaId, filialId, usoId, ocorridoEm, id], map: "os_pecas_estornos_uso_idx")
+  @@map("ordens_servico_pecas_estornos")
+}
+
+model OrdemServicoPecaConferencia {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  empresaId          String                    @map("empresa_id") @db.Uuid
+  filialId           String                    @map("filial_id") @db.Uuid
+  osId               String                    @map("os_id") @db.Uuid
+  usoId              String                    @map("uso_id") @db.Uuid
+  estornoId          String                    @map("estorno_id") @db.Uuid
+  condicao           String
+  quantidade         Int
+  unidadesIds        String[]                  @default([]) @map("unidades_ids") @db.Uuid
+  localId            String?                   @map("local_id") @db.Uuid
+  movimentoEntradaId String?                   @unique(map: "os_pecas_conferencias_movimento_key") @map("movimento_entrada_id") @db.Uuid
+  observacao         String?
+  chaveIdempotencia  String                    @map("chave_idempotencia") @db.Uuid
+  hashConteudo       String                    @map("hash_conteudo") @db.Char(64)
+  atorUsuarioId      String                    @map("ator_usuario_id") @db.Uuid
+  ocorridoEm         DateTime                  @default(now()) @map("ocorrido_em") @db.Timestamptz(3)
+  os                 OrdemServico              @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, map: "os_pecas_conferencias_os_fkey")
+  estorno            OrdemServicoPecaEstorno   @relation(fields: [estornoId, empresaId, filialId, usoId], references: [id, empresaId, filialId, usoId], onDelete: Restrict, map: "os_pecas_conferencias_estorno_fkey")
+  local              LocalEstoque?             @relation(fields: [localId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, map: "os_pecas_conferencias_local_fkey")
+  movimentoEntrada   MovimentoEstoque?         @relation("ConferenciaMovimentoEntrada", fields: [movimentoEntradaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, map: "os_pecas_conferencias_movimento_fkey")
+  atorUsuario        Usuario                   @relation(fields: [atorUsuarioId], references: [id], onDelete: Restrict)
+
+  @@unique([empresaId, chaveIdempotencia], map: "os_pecas_conferencias_chave_key")
+  @@unique([id, empresaId, filialId], map: "os_pecas_conferencias_id_escopo_key")
+  @@index([empresaId, filialId, estornoId, ocorridoEm, id], map: "os_pecas_conferencias_estorno_idx")
+  @@index([empresaId, filialId, usoId, ocorridoEm, id], map: "os_pecas_conferencias_uso_idx")
+  @@map("ordens_servico_pecas_conferencias")
 }
 
 model OrdemServicoPropostaItem {

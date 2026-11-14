@@ -13,8 +13,13 @@ import {
 } from './estados.js';
 import { normalizarPagamento, hashPagamento } from './pagamento.js';
 import { valorMonetario, formatarCentavos } from '../caixa/caixa.js';
+import { EstoqueService } from '../estoque/estoque.service.js';
 import { Cpf } from './cpf.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
+import { hashDoComando as hashUsoPeca, normalizarUsoPeca } from './peca.js';
+import {
+  hashCorrecaoPeca, normalizarConferenciaPeca, normalizarEstornoPeca,
+} from './peca-correcao.js';
 import {
   OrdensServicoRepository,
   type OrdemServicoPersistida,
@@ -25,6 +30,10 @@ import {
   type PropostaPublica,
   type ResultadoPublicacaoProposta,
   type ResultadoRecepcao,
+  type UsoPecaPersistido,
+  type UsoPecaPublico,
+  type EstornoPecaPersistido,
+  type ConferenciaPecaPersistida,
 } from './ordens-servico.repository.js';
 import {
   normalizarProposta,
@@ -141,6 +150,41 @@ export function propostaPublica(proposta: PropostaPersistida): PropostaPublica {
   return publica;
 }
 
+export function usoPecaPublico(uso: UsoPecaPersistido): UsoPecaPublico {
+  const {
+    empresaId: _empresa,
+    filialId: _filial,
+    chaveIdempotencia: _chave,
+    hashConteudo: _hash,
+    ...publico
+  } = uso;
+  return publico;
+}
+
+function estornoPublico(estorno: EstornoPecaPersistido) {
+  const { chaveIdempotencia: _chave, hashConteudo: _hash, ...publico } = estorno;
+  return publico;
+}
+
+function conferenciaPublica(conferencia: ConferenciaPecaPersistida) {
+  const { chaveIdempotencia: _chave, hashConteudo: _hash, ...publico } = conferencia;
+  return publico;
+}
+
+function validarUnidadesCorrecao(
+  selecionadas: string[] | undefined,
+  disponiveis: string[],
+  utilizadas: string[],
+) {
+  if (disponiveis.length === 0) {
+    if (selecionadas)
+      throw new ApplicationError('VALIDATION', 'Produto não aceita seleção de unidades.');
+    return;
+  }
+  if (!selecionadas || selecionadas.some((id) => !disponiveis.includes(id) || utilizadas.includes(id)))
+    throw new ApplicationError('CONFLICT', 'Unidades indisponíveis para correção.');
+}
+
 /**
  * Conteúdo do recibo lógico evolutivo não fiscal. Cada mutação relevante da
  * OS gera uma nova versão do recibo na mesma transação; o histórico das
@@ -183,7 +227,10 @@ export function conteudoDoRecibo(dados: {
 
 @Injectable()
 export class OrdensServicoService {
-  constructor(private readonly ordens: OrdensServicoRepository) {}
+  constructor(
+    private readonly ordens: OrdensServicoRepository,
+    private readonly estoque: EstoqueService,
+  ) {}
 
   listar(context: TenantAuthorizationContext, input: unknown) {
     const query = this.query(input, context.scope === 'CONSOLIDATED');
@@ -604,6 +651,257 @@ export class OrdensServicoService {
     });
   }
 
+  consumirPeca(
+    context: TenantAuthorizationContext,
+    osId: string,
+    input: unknown,
+  ) {
+    escrita(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    const comando = normalizarUsoPeca(input);
+    const hashConteudo = hashUsoPeca(context.filialId, osId, comando);
+    return this.ordens.transaction(context, async (tx) => {
+      const os = await this.exigirAutorParaPeca(tx, context, osId);
+      await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const existente = await tx.buscarUsoPecaPorChave(
+        comando.chaveIdempotencia,
+      );
+      if (existente) {
+        if (
+          existente.osId !== osId ||
+          existente.filialId !== context.filialId ||
+          existente.hashConteudo !== hashConteudo ||
+          existente.atorUsuarioId !== context.usuarioId
+        )
+          throw new ApplicationError(
+            'CONFLICT',
+            'Chave de idempotência reutilizada com conteúdo incompatível.',
+          );
+        return { uso: usoPecaPublico(existente), repetido: true };
+      }
+
+      await this.exigirVersaoVigenteAutorizada(tx, osId, comando.numeroVersao);
+      if (os.situacao !== 'EM_EXECUCAO')
+        throw new ApplicationError(
+          'CONFLICT',
+          'A peça só pode ser usada com a OS em execução.',
+        );
+      const proposta = await tx.buscarPropostaVigente(osId);
+      if (!proposta)
+        throw new ApplicationError('CONFLICT', 'Proposta indisponível.');
+
+      const resultadoEstoque = await this.estoque.registrarConsumoOsNaTransacao(
+        tx.estoque,
+        context,
+        {
+          tipo: 'SAIDA',
+          produtoId: comando.produtoId,
+          localId: comando.localId,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: comando.quantidade,
+          ...(comando.unidadesIds
+            ? { unidadesIds: comando.unidadesIds }
+            : {}),
+          destino: 'Consumo em OS',
+          operacaoVinculadaId: osId,
+          chaveIdempotencia: comando.chaveIdempotencia,
+        },
+        true,
+      );
+      if (resultadoEstoque.repetido)
+        throw new ApplicationError(
+          'CONFLICT',
+          'Chave de idempotência já utilizada.',
+        );
+
+      const uso = await tx.registrarUsoPeca({
+        ...comando,
+        osId,
+        propostaId: proposta.id,
+        movimentoEstoqueId: resultadoEstoque.movimento.id,
+        ocorridoEm: resultadoEstoque.movimento.ocorridoEm,
+        hashConteudo,
+      });
+
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'CONSUMIR_PECA_OS',
+        entidade: 'ORDEM_SERVICO_PECA',
+        entidadeId: uso.id,
+        resultado: 'SUCESSO',
+        escopo: 'OPERACIONAL',
+        empresaId: context.empresaId,
+        filialId: context.filialId,
+        antes: {},
+        depois: {
+          osId,
+          propostaId: proposta.id,
+          numeroVersao: comando.numeroVersao,
+          produtoId: comando.produtoId,
+          localId: comando.localId,
+          quantidade: comando.quantidade,
+          unidadesIds: uso.unidadesIds,
+          movimentoEstoqueId: uso.movimentoEstoqueId,
+        },
+      });
+
+      return { uso: usoPecaPublico(uso), repetido: false };
+    });
+  }
+
+  listarPecas(context: TenantAuthorizationContext, osId: string, input: unknown) {
+    if (context.scope !== 'FILIAL')
+      throw new ApplicationError('AUTHORIZATION', 'Filial obrigatória.');
+    osId = uuid(osId, 'Ordem de serviço');
+    if (
+      !input ||
+      typeof input !== 'object' ||
+      Array.isArray(input) ||
+      Object.keys(input).some(
+        (campo) => !['pagina', 'limite', 'limiteHistorico'].includes(campo),
+      )
+    )
+      throw new ApplicationError('VALIDATION', 'Paginação inválida.');
+    const query = input as Record<string, unknown>;
+    return this.ordens.listarPecas(
+      context,
+      osId,
+      this.inteiro(query.pagina, 1, 100000),
+      this.inteiro(query.limite, 20, 100),
+      this.inteiro(query.limiteHistorico, 20, 100),
+    );
+  }
+
+  estornarPeca(context: TenantAuthorizationContext, osId: string, usoId: string, input: unknown) {
+    escrita(context);
+    this.exigirAdministradorParaCorrecao(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    usoId = uuid(usoId, 'Uso da peça');
+    const comando = normalizarEstornoPeca(input);
+    const hashConteudo = hashCorrecaoPeca('ESTORNO_PECA_OS', context.filialId, osId, usoId, comando);
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const existente = await tx.buscarEstornoPorChave(comando.chaveIdempotencia);
+      if (existente) {
+        if (existente.osId !== osId || existente.usoId !== usoId
+          || existente.hashConteudo !== hashConteudo
+          || existente.atorUsuarioId !== context.usuarioId)
+          throw new ApplicationError('CONFLICT', 'Chave de idempotência reutilizada com conteúdo incompatível.');
+        const conferencias = await tx.listarConferenciasDoEstorno(existente.id);
+        return { estorno: estornoPublico(existente), conferencia: this.resumoConferencia(existente, conferencias), repetido: true };
+      }
+      const os = await tx.bloquearOrdemServico(osId);
+      if (['PRONTA_PARA_RETIRADA', 'ENCERRADA'].includes(os.situacao))
+        throw new ApplicationError('CONFLICT', 'OS concluída não permite estorno de peça.');
+      await tx.bloquearCorrecao('uso', usoId);
+      const uso = await tx.buscarUsoPecaPorId(usoId);
+      if (!uso || uso.osId !== osId)
+        throw new ApplicationError('NOT_FOUND', 'Uso de peça não encontrado.');
+      const anteriores = await tx.listarEstornosDoUso(usoId);
+      const total = anteriores.reduce((sum, item) => sum + item.quantidade, 0);
+      if (total + comando.quantidade > uso.quantidade)
+        throw new ApplicationError('CONFLICT', 'Quantidade excede o uso ainda não estornado.');
+      validarUnidadesCorrecao(
+        comando.unidadesIds, uso.unidadesIds,
+        anteriores.flatMap((item) => item.unidadesIds),
+      );
+      const estorno = await tx.registrarEstornoPeca({
+        ...comando, osId, usoId, movimentoSaidaId: uso.movimentoEstoqueId, hashConteudo,
+      });
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'ESTORNAR_PECA_OS', entidade: 'ORDEM_SERVICO_PECA_ESTORNO',
+        entidadeId: estorno.id, resultado: 'SUCESSO', escopo: 'OPERACIONAL',
+        empresaId: context.empresaId, filialId: context.filialId,
+        antes: {}, depois: {
+          osId, usoId, movimentoSaidaId: uso.movimentoEstoqueId,
+          quantidade: comando.quantidade, unidadesIds: estorno.unidadesIds,
+        },
+      });
+      return { estorno: estornoPublico(estorno), conferencia: this.resumoConferencia(estorno, []), repetido: false };
+    });
+  }
+
+  conferirPeca(context: TenantAuthorizationContext, osId: string, estornoId: string, input: unknown) {
+    escrita(context);
+    this.exigirAdministradorParaCorrecao(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    estornoId = uuid(estornoId, 'Estorno');
+    const comando = normalizarConferenciaPeca(input);
+    const hashConteudo = hashCorrecaoPeca('CONFERENCIA_PECA_OS', context.filialId, osId, estornoId, comando);
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const existente = await tx.buscarConferenciaPorChave(comando.chaveIdempotencia);
+      if (existente) {
+        if (existente.osId !== osId || existente.estornoId !== estornoId
+          || existente.hashConteudo !== hashConteudo
+          || existente.atorUsuarioId !== context.usuarioId)
+          throw new ApplicationError('CONFLICT', 'Chave de idempotência reutilizada com conteúdo incompatível.');
+        return { conferencia: conferenciaPublica(existente), repetido: true };
+      }
+      await tx.bloquearOrdemServico(osId);
+      await tx.bloquearCorrecao('estorno', estornoId);
+      const estorno = await tx.buscarEstornoPorId(estornoId);
+      if (!estorno || estorno.osId !== osId)
+        throw new ApplicationError('NOT_FOUND', 'Estorno não encontrado.');
+      const anteriores = await tx.listarConferenciasDoEstorno(estornoId);
+      const total = anteriores.reduce((sum, item) => sum + item.quantidade, 0);
+      if (total + comando.quantidade > estorno.quantidade)
+        throw new ApplicationError('CONFLICT', 'Quantidade excede o estorno pendente.');
+      validarUnidadesCorrecao(
+        comando.unidadesIds, estorno.unidadesIds,
+        anteriores.flatMap((item) => item.unidadesIds),
+      );
+      const uso = await tx.buscarUsoPecaPorId(estorno.usoId);
+      if (!uso || uso.osId !== osId)
+        throw new ApplicationError('CONFLICT', 'Uso original indisponível.');
+      const movimento = comando.condicao === 'APTA'
+        ? await this.estoque.registrarDevolucaoOsNaTransacao(tx.estoque, context, {
+            tipo: 'ENTRADA', produtoId: uso.produtoId,
+            localId: comando.localId,
+            classificacao: 'PROPRIO_LOJA', quantidade: comando.quantidade,
+            ...(comando.unidadesIds ? { unidadesIds: comando.unidadesIds } : {}),
+            origem: 'Devolução de peça de OS', operacaoVinculadaId: estornoId,
+            chaveIdempotencia: comando.chaveIdempotencia,
+          })
+        : null;
+      if (movimento?.repetido)
+        throw new ApplicationError('CONFLICT', 'Chave de idempotência já utilizada.');
+      const conferencia = await tx.registrarConferenciaPeca({
+        ...comando, osId, usoId: estorno.usoId, estornoId,
+        movimentoEntradaId: movimento?.movimento.id ?? null,
+        ...(movimento ? { ocorridoEm: movimento.movimento.ocorridoEm } : {}),
+        hashConteudo,
+      });
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'CONFERIR_PECA_OS', entidade: 'ORDEM_SERVICO_PECA_CONFERENCIA',
+        entidadeId: conferencia.id, resultado: 'SUCESSO', escopo: 'OPERACIONAL',
+        empresaId: context.empresaId, filialId: context.filialId,
+        antes: {}, depois: {
+          osId, usoId: estorno.usoId, estornoId,
+          condicao: conferencia.condicao, quantidade: conferencia.quantidade,
+          unidadesIds: conferencia.unidadesIds, localId: conferencia.localId,
+          movimentoEntradaId: conferencia.movimentoEntradaId,
+        },
+      });
+      return { conferencia: conferenciaPublica(conferencia), repetido: false };
+    });
+  }
+
+  private resumoConferencia(estorno: EstornoPecaPersistido, conferencias: ConferenciaPecaPersistida[]) {
+    const apta = conferencias.filter((item) => item.condicao === 'APTA')
+      .reduce((sum, item) => sum + item.quantidade, 0);
+    const inapta = conferencias.filter((item) => item.condicao === 'INAPTA')
+      .reduce((sum, item) => sum + item.quantidade, 0);
+    return { apta, inapta, pendente: estorno.quantidade - apta - inapta };
+  }
+
+  private exigirAdministradorParaCorrecao(context: FilialAuthorizationContext) {
+    if (context.perfil !== 'ADMINISTRADOR')
+      throw new ApplicationError('AUTHORIZATION', 'Correção de peça exige Administrador da filial.');
+  }
+
   decidirPresencial(context: TenantAuthorizationContext, osId: string, input: unknown) {
     escrita(context);
     idValido(osId, 'Ordem de serviço');
@@ -920,28 +1218,49 @@ export class OrdensServicoService {
       throw new ApplicationError('CONFLICT', 'A versão vigente não está autorizada.');
   }
 
-  private async exigirAutorTecnico(
+  private exigirAutorTecnico(
     tx: OrdemServicoTransaction,
     context: FilialAuthorizationContext,
     osId: string,
+  ): Promise<OrdemServicoPersistida> {
+    return this.exigirTecnicoOuAdminNaOs(
+      tx,
+      context,
+      osId,
+      'O diagnóstico exige Administrador ou técnico atribuído.',
+    );
+  }
+
+  private exigirAutorParaPeca(
+    tx: OrdemServicoTransaction,
+    context: FilialAuthorizationContext,
+    osId: string,
+  ): Promise<OrdemServicoPersistida> {
+    return this.exigirTecnicoOuAdminNaOs(
+      tx,
+      context,
+      osId,
+      'O uso de peças exige Administrador ou técnico atribuído.',
+    );
+  }
+
+  private async exigirTecnicoOuAdminNaOs(
+    tx: OrdemServicoTransaction,
+    context: FilialAuthorizationContext,
+    osId: string,
+    mensagem: string,
   ): Promise<OrdemServicoPersistida> {
     if (
       context.perfil !== 'ADMINISTRADOR' &&
       !(await tx.tecnicoEstaAtribuido(osId, context.usuarioId))
     )
-      throw new ApplicationError(
-        'AUTHORIZATION',
-        'O diagnóstico exige Administrador ou técnico atribuído.',
-      );
+      throw new ApplicationError('AUTHORIZATION', mensagem);
     const os = await tx.bloquearOrdemServico(osId);
     if (
       context.perfil !== 'ADMINISTRADOR' &&
       os.tecnicoUsuarioId !== context.usuarioId
     )
-      throw new ApplicationError(
-        'AUTHORIZATION',
-        'O diagnóstico exige Administrador ou técnico atribuído.',
-      );
+      throw new ApplicationError('AUTHORIZATION', mensagem);
     return os;
   }
 }

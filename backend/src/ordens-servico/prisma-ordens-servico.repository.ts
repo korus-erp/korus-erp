@@ -1,5 +1,6 @@
 import type { TerceirizacaoProposta } from './proposta.js';
 import { PrismaCaixaTransaction } from '../caixa/prisma-caixa.repository.js';
+import { PrismaEstoqueTransaction } from '../estoque/prisma-estoque.repository.js';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
@@ -13,6 +14,11 @@ import {
   OrdensServicoRepository,
   type DadosCriacaoOrdemServico,
   type DadosCriacaoProposta,
+  type DadosUsoPeca,
+  type DadosEstornoPeca,
+  type DadosConferenciaPeca,
+  type EstornoPecaPersistido,
+  type ConferenciaPecaPersistida,
   type FiltrosOrdensServico,
   type OrdemServicoDetalhePublico,
   type OrdemServicoPersistida,
@@ -22,6 +28,7 @@ import {
   type ConsultaLink,
   type ResultadoDecisao,
   type ResultadoLinkEmitido,
+  type UsoPecaPersistido,
 } from './ordens-servico.repository.js';
 
 const RESUMO_SELECT = {
@@ -349,6 +356,67 @@ function mapearProposta(proposta: PropostaRow): PropostaPersistida {
   };
 }
 
+type UsoPecaRow = {
+  id: string;
+  empresaId: string;
+  filialId: string;
+  osId: string;
+  propostaId: string;
+  numeroVersao: number;
+  produtoId: string;
+  localId: string;
+  quantidade: number;
+  unidadesIds: string[];
+  movimentoEstoqueId: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  atorUsuarioId: string;
+  ocorridoEm: Date;
+};
+
+function mapearUsoPeca(uso: UsoPecaRow): UsoPecaPersistido {
+  return {
+    id: uso.id,
+    empresaId: uso.empresaId,
+    filialId: uso.filialId,
+    osId: uso.osId,
+    propostaId: uso.propostaId,
+    numeroVersao: uso.numeroVersao,
+    produtoId: uso.produtoId,
+    localId: uso.localId,
+    quantidade: uso.quantidade,
+    unidadesIds: uso.unidadesIds,
+    movimentoEstoqueId: uso.movimentoEstoqueId,
+    chaveIdempotencia: uso.chaveIdempotencia,
+    hashConteudo: uso.hashConteudo,
+    atorUsuarioId: uso.atorUsuarioId,
+    ocorridoEm: uso.ocorridoEm,
+  };
+}
+
+type EstornoRow = {
+  id: string; osId: string; usoId: string; movimentoSaidaId: string;
+  quantidade: number; unidadesIds: string[]; motivo: string;
+  chaveIdempotencia: string; hashConteudo: string; atorUsuarioId: string;
+  ocorridoEm: Date;
+};
+
+function mapearEstorno(row: EstornoRow): EstornoPecaPersistido {
+  return { ...row };
+}
+
+type ConferenciaRow = {
+  id: string; osId: string; usoId: string; estornoId: string;
+  condicao: string; quantidade: number; unidadesIds: string[];
+  localId: string | null; movimentoEntradaId: string | null;
+  observacao: string | null; chaveIdempotencia: string; hashConteudo: string;
+  atorUsuarioId: string; ocorridoEm: Date;
+};
+
+function mapearConferencia(row: ConferenciaRow): ConferenciaPecaPersistida {
+  return { ...row, condicao: row.condicao === 'APTA' ? 'APTA' : 'INAPTA' };
+}
+
 function chaveIdempotenciaDuplicada(error: unknown): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
   if (error.code === 'P2002') return true;
@@ -356,6 +424,7 @@ function chaveIdempotenciaDuplicada(error: unknown): boolean {
     | {
         cause?: {
           originalCode?: string;
+          kind?: string;
           constraint?: { index?: string };
         };
       }
@@ -363,7 +432,15 @@ function chaveIdempotenciaDuplicada(error: unknown): boolean {
   return (
     error.code === 'P2010' &&
     driver?.cause?.originalCode === '23505' &&
-    driver.cause.constraint?.index === 'chaves_os_pkey'
+    (driver.cause.kind === 'UniqueConstraintViolation' ||
+      driver.cause.constraint?.index === 'chaves_os_pkey' ||
+      driver.cause.constraint?.index?.startsWith('os_pecas_') === true ||
+      driver.cause.constraint?.index?.startsWith(
+        'ordens_servico_empresa_id_chave_idempotencia_key',
+      ) === true ||
+      driver.cause.constraint?.index?.startsWith(
+        'ordens_servico_propostas_empresa_id_chave_idempotencia_key',
+      ) === true)
   );
 }
 
@@ -371,6 +448,7 @@ function chaveIdempotenciaDuplicada(error: unknown): boolean {
 export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
   readonly auditoria;
   readonly caixa;
+  readonly estoque;
 
   constructor(
     private readonly tx: Prisma.TransactionClient,
@@ -381,6 +459,13 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
   ) {
     this.auditoria = audit.forTransaction(tx);
     this.caixa = new PrismaCaixaTransaction(tx, empresaId, filialId, usuarioId, audit);
+    this.estoque = new PrismaEstoqueTransaction(
+      tx,
+      empresaId,
+      filialId,
+      usuarioId,
+      audit,
+    );
   }
 
   async bloquearChaveIdempotencia(chave: string) {
@@ -798,6 +883,139 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
         ${dados.linkId}::UUID, ${dados.chaveIdempotencia}::UUID) AS resultado`;
     return resultadoSql<{ linkId: string; repetido: boolean }>(rows[0]?.resultado);
   }
+
+  async buscarUsoPecaPorChave(chave: string) {
+    const uso = await this.tx.ordemServicoPecaUtilizada.findUnique({
+      where: {
+        empresaId_chaveIdempotencia: {
+          empresaId: this.empresaId,
+          chaveIdempotencia: chave,
+        },
+      },
+    });
+    return uso ? mapearUsoPeca(uso) : null;
+  }
+
+  async registrarUsoPeca(dados: DadosUsoPeca) {
+    try {
+      const uso = await this.tx.ordemServicoPecaUtilizada.create({
+        data: {
+          empresaId: this.empresaId,
+          filialId: this.filialId,
+          osId: dados.osId,
+          propostaId: dados.propostaId,
+          numeroVersao: dados.numeroVersao,
+          produtoId: dados.produtoId,
+          localId: dados.localId,
+          quantidade: dados.quantidade,
+          unidadesIds: dados.unidadesIds ?? [],
+          movimentoEstoqueId: dados.movimentoEstoqueId,
+          chaveIdempotencia: dados.chaveIdempotencia,
+          hashConteudo: dados.hashConteudo,
+          atorUsuarioId: this.usuarioId,
+          ocorridoEm: dados.ocorridoEm,
+        },
+      });
+      return mapearUsoPeca(uso);
+    } catch (error) {
+      if (chaveIdempotenciaDuplicada(error))
+        throw new ApplicationError(
+          'CONFLICT',
+          'Chave de idempotência já utilizada.',
+        );
+      throw error;
+    }
+  }
+
+  async buscarUsoPecaPorId(id: string) {
+    const row = await this.tx.ordemServicoPecaUtilizada.findFirst({
+      where: { id, empresaId: this.empresaId, filialId: this.filialId },
+    });
+    return row ? mapearUsoPeca(row) : null;
+  }
+
+  async bloquearCorrecao(tipo: 'uso' | 'estorno', id: string) {
+    await this.tx.$queryRaw`
+      SELECT 1 FROM (SELECT pg_advisory_xact_lock(
+        hashtext(${this.empresaId}), hashtext(${tipo + ':' + id})
+      )) AS lock`;
+  }
+
+  async buscarEstornoPorChave(chave: string) {
+    const row = await this.tx.ordemServicoPecaEstorno.findUnique({
+      where: { empresaId_chaveIdempotencia: { empresaId: this.empresaId, chaveIdempotencia: chave } },
+    });
+    return row ? mapearEstorno(row) : null;
+  }
+
+  async buscarConferenciaPorChave(chave: string) {
+    const row = await this.tx.ordemServicoPecaConferencia.findUnique({
+      where: { empresaId_chaveIdempotencia: { empresaId: this.empresaId, chaveIdempotencia: chave } },
+    });
+    return row ? mapearConferencia(row) : null;
+  }
+
+  async buscarEstornoPorId(id: string) {
+    const row = await this.tx.ordemServicoPecaEstorno.findFirst({
+      where: { id, empresaId: this.empresaId, filialId: this.filialId },
+    });
+    return row ? mapearEstorno(row) : null;
+  }
+
+  async listarEstornosDoUso(usoId: string) {
+    const rows = await this.tx.ordemServicoPecaEstorno.findMany({
+      where: { usoId, empresaId: this.empresaId, filialId: this.filialId },
+      orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map(mapearEstorno);
+  }
+
+  async listarConferenciasDoEstorno(estornoId: string) {
+    const rows = await this.tx.ordemServicoPecaConferencia.findMany({
+      where: { estornoId, empresaId: this.empresaId, filialId: this.filialId },
+      orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map(mapearConferencia);
+  }
+
+  async registrarEstornoPeca(dados: DadosEstornoPeca) {
+    try {
+      const row = await this.tx.ordemServicoPecaEstorno.create({ data: {
+        empresaId: this.empresaId, filialId: this.filialId,
+        osId: dados.osId, usoId: dados.usoId,
+        movimentoSaidaId: dados.movimentoSaidaId,
+        quantidade: dados.quantidade, unidadesIds: dados.unidadesIds ?? [],
+        motivo: dados.motivo, chaveIdempotencia: dados.chaveIdempotencia,
+        hashConteudo: dados.hashConteudo, atorUsuarioId: this.usuarioId,
+      } });
+      return mapearEstorno(row);
+    } catch (error) {
+      if (chaveIdempotenciaDuplicada(error))
+        throw new ApplicationError('CONFLICT', 'Chave de idempotência já utilizada.');
+      throw error;
+    }
+  }
+
+  async registrarConferenciaPeca(dados: DadosConferenciaPeca) {
+    try {
+      const row = await this.tx.ordemServicoPecaConferencia.create({ data: {
+        empresaId: this.empresaId, filialId: this.filialId,
+        osId: dados.osId, usoId: dados.usoId, estornoId: dados.estornoId,
+        condicao: dados.condicao, quantidade: dados.quantidade,
+        unidadesIds: dados.unidadesIds ?? [], localId: dados.localId ?? null,
+        movimentoEntradaId: dados.movimentoEntradaId,
+        observacao: dados.observacao ?? null,
+        chaveIdempotencia: dados.chaveIdempotencia,
+        hashConteudo: dados.hashConteudo, atorUsuarioId: this.usuarioId,
+        ...(dados.ocorridoEm ? { ocorridoEm: dados.ocorridoEm } : {}),
+      } });
+      return mapearConferencia(row);
+    } catch (error) {
+      if (chaveIdempotenciaDuplicada(error))
+        throw new ApplicationError('CONFLICT', 'Chave de idempotência já utilizada.');
+      throw error;
+    }
+  }
 }
 
 @Injectable()
@@ -808,6 +1026,234 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
     private readonly audit: PrismaAuditRepositoryFactory,
   ) {
     super();
+  }
+
+  listarPecas(
+    context: TenantAuthorizationContext,
+    osId: string,
+    pagina: number,
+    limite: number,
+    limiteHistorico = 20,
+  ) {
+    if (context.scope !== 'FILIAL')
+      throw new ApplicationError('AUTHORIZATION', 'Filial obrigatória.');
+    return this.transactions.read(
+      context,
+      prismaTransactionOperation(async (tx) => {
+        const where = {
+          empresaId: context.empresaId,
+          filialId: context.filialId,
+          osId,
+        };
+        const os = await tx.ordemServico.findFirst({
+          where: {
+            id: osId,
+            empresaId: context.empresaId,
+            filialId: context.filialId,
+          },
+          select: { id: true },
+        });
+        if (!os)
+          throw new ApplicationError(
+            'NOT_FOUND',
+            'Ordem de serviço não encontrada.',
+          );
+        const [agregadoUsos, agregadoEstornosOs, conferenciasOs, usos] =
+          await Promise.all([
+            tx.ordemServicoPecaUtilizada.aggregate({
+              where,
+              _count: { _all: true },
+              _sum: { quantidade: true },
+            }),
+            tx.ordemServicoPecaEstorno.aggregate({
+              where,
+              _sum: { quantidade: true },
+            }),
+            tx.ordemServicoPecaConferencia.groupBy({
+              by: ['condicao'],
+              where,
+              _sum: { quantidade: true },
+            }),
+            tx.ordemServicoPecaUtilizada.findMany({
+              where,
+              orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+              skip: (pagina - 1) * limite,
+              take: limite,
+              include: {
+                produto: { select: { id: true, nome: true } },
+                local: {
+                  select: { id: true, codigo: true, descricao: true },
+                },
+                estornos: {
+                  orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+                  take: limiteHistorico,
+                  include: {
+                    conferencias: {
+                      orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+                      take: limiteHistorico,
+                    },
+                  },
+                },
+              },
+            }),
+          ]);
+        const usoIds = usos.map((u) => u.id);
+        const estornoIds = usos.flatMap((u) => u.estornos.map((e) => e.id));
+        const [estornosPorUso, conferenciasPorUso, conferenciasPorEstorno] =
+          usoIds.length === 0
+            ? [[], [], []]
+            : await Promise.all([
+                tx.ordemServicoPecaEstorno.groupBy({
+                  by: ['usoId'],
+                  where: { ...where, usoId: { in: usoIds } },
+                  _count: { _all: true },
+                  _sum: { quantidade: true },
+                }),
+                tx.ordemServicoPecaConferencia.groupBy({
+                  by: ['usoId', 'condicao'],
+                  where: { ...where, usoId: { in: usoIds } },
+                  _sum: { quantidade: true },
+                }),
+                estornoIds.length === 0
+                  ? Promise.resolve([])
+                  : tx.ordemServicoPecaConferencia.groupBy({
+                      by: ['estornoId', 'condicao'],
+                      where: { ...where, estornoId: { in: estornoIds } },
+                      _count: { _all: true },
+                      _sum: { quantidade: true },
+                    }),
+              ]);
+        const mapaEstornosUso = new Map(
+          estornosPorUso.map((item) => [
+            item.usoId,
+            {
+              total: item._count._all,
+              quantidade: item._sum.quantidade ?? 0,
+            },
+          ]),
+        );
+        const mapaConfUso = new Map<
+          string,
+          { apta: number; inapta: number }
+        >();
+        for (const item of conferenciasPorUso) {
+          const atual = mapaConfUso.get(item.usoId) ?? { apta: 0, inapta: 0 };
+          const qtd = item._sum.quantidade ?? 0;
+          if (item.condicao === 'APTA') atual.apta += qtd;
+          else atual.inapta += qtd;
+          mapaConfUso.set(item.usoId, atual);
+        }
+        const mapaConfEstorno = new Map<
+          string,
+          { total: number; apta: number; inapta: number }
+        >();
+        for (const item of conferenciasPorEstorno) {
+          const atual = mapaConfEstorno.get(item.estornoId) ?? {
+            total: 0,
+            apta: 0,
+            inapta: 0,
+          };
+          const qtd = item._sum.quantidade ?? 0;
+          atual.total += item._count._all;
+          if (item.condicao === 'APTA') atual.apta += qtd;
+          else atual.inapta += qtd;
+          mapaConfEstorno.set(item.estornoId, atual);
+        }
+        const quantidadeUtilizada = agregadoUsos._sum.quantidade ?? 0;
+        const quantidadeEstornada = agregadoEstornosOs._sum.quantidade ?? 0;
+        const quantidadeDevolvida = conferenciasOs
+          .filter((item) => item.condicao === 'APTA')
+          .reduce((sum, item) => sum + (item._sum.quantidade ?? 0), 0);
+        const quantidadeInapta = conferenciasOs
+          .filter((item) => item.condicao === 'INAPTA')
+          .reduce((sum, item) => sum + (item._sum.quantidade ?? 0), 0);
+        return {
+          total: agregadoUsos._count._all,
+          pagina,
+          limite,
+          limiteHistorico,
+          resumo: {
+            quantidadeUtilizada,
+            quantidadeEstornada,
+            quantidadeAplicada: quantidadeUtilizada - quantidadeEstornada,
+            quantidadeDevolvida,
+            quantidadeInapta,
+            quantidadePendente:
+              quantidadeEstornada - quantidadeDevolvida - quantidadeInapta,
+          },
+          itens: usos.map((uso) => {
+            const estornos = uso.estornos.map((row) => {
+              const conferencias = row.conferencias.map((c) => {
+                const {
+                  chaveIdempotencia: _chave,
+                  hashConteudo: _hash,
+                  ...publica
+                } = mapearConferencia(c);
+                return publica;
+              });
+              const consolidadoEstorno = mapaConfEstorno.get(row.id) ?? {
+                total: 0,
+                apta: 0,
+                inapta: 0,
+              };
+              const {
+                chaveIdempotencia: _chave,
+                hashConteudo: _hash,
+                ...publico
+              } = mapearEstorno(row);
+              return {
+                ...publico,
+                conferencias,
+                totalConferencias: consolidadoEstorno.total,
+                quantidadeDevolvida: consolidadoEstorno.apta,
+                quantidadeInapta: consolidadoEstorno.inapta,
+                quantidadePendente:
+                  row.quantidade -
+                  consolidadoEstorno.apta -
+                  consolidadoEstorno.inapta,
+              };
+            });
+            const consolidadoUsoEstorno = mapaEstornosUso.get(uso.id) ?? {
+              total: 0,
+              quantidade: 0,
+            };
+            const consolidadoUsoConf = mapaConfUso.get(uso.id) ?? {
+              apta: 0,
+              inapta: 0,
+            };
+            return {
+              uso: {
+                id: uso.id,
+                osId: uso.osId,
+                propostaId: uso.propostaId,
+                numeroVersao: uso.numeroVersao,
+                produtoId: uso.produtoId,
+                localId: uso.localId,
+                quantidade: uso.quantidade,
+                unidadesIds: uso.unidadesIds,
+                movimentoEstoqueId: uso.movimentoEstoqueId,
+                atorUsuarioId: uso.atorUsuarioId,
+                ocorridoEm: uso.ocorridoEm,
+              },
+              produto: uso.produto,
+              local: uso.local,
+              totalEstornos: consolidadoUsoEstorno.total,
+              quantidadeEstornada: consolidadoUsoEstorno.quantidade,
+              quantidadeAplicada:
+                uso.quantidade - consolidadoUsoEstorno.quantidade,
+              quantidadeDevolvida: consolidadoUsoConf.apta,
+              quantidadeInapta: consolidadoUsoConf.inapta,
+              quantidadePendente:
+                consolidadoUsoEstorno.quantidade -
+                consolidadoUsoConf.apta -
+                consolidadoUsoConf.inapta,
+              estornos,
+            };
+          }),
+        };
+      }),
+      { sqlReadOnly: true, consistentSnapshot: true },
+    );
   }
 
   listar(context: TenantAuthorizationContext, filtros: FiltrosOrdensServico) {

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthorizationModule } from '../authorization/authorization.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { DatabaseModule } from '../database/database.module.js';
+import { EstoqueModule } from '../estoque/estoque.module.js';
 import {
   OrdensServicoController,
   OrdensServicoConsolidadoController,
@@ -12,7 +13,7 @@ import { OrdensServicoService } from './ordens-servico.service.js';
 import { PrismaOrdensServicoRepository } from './prisma-ordens-servico.repository.js';
 
 @Module({
-  imports: [AuthorizationModule, AuditModule, DatabaseModule],
+  imports: [AuthorizationModule, AuditModule, DatabaseModule, EstoqueModule],
   controllers: [
     OrdensServicoController,
     OrdensServicoConsolidadoController,

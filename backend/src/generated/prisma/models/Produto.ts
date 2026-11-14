@@ -368,6 +368,7 @@ export type ProdutoWhereInput = {
   saldosEstoque?: Prisma.SaldoEstoqueListRelationFilter;
   movimentosEstoque?: Prisma.MovimentoEstoqueListRelationFilter;
   unidadesFisicas?: Prisma.UnidadeFisicaListRelationFilter;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
 };
 
 export type ProdutoOrderByWithRelationInput = {
@@ -399,6 +400,7 @@ export type ProdutoOrderByWithRelationInput = {
   saldosEstoque?: Prisma.SaldoEstoqueOrderByRelationAggregateInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueOrderByRelationAggregateInput;
   unidadesFisicas?: Prisma.UnidadeFisicaOrderByRelationAggregateInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaOrderByRelationAggregateInput;
 };
 
 export type ProdutoWhereUniqueInput = Prisma.AtLeast<
@@ -459,6 +461,7 @@ export type ProdutoWhereUniqueInput = Prisma.AtLeast<
     saldosEstoque?: Prisma.SaldoEstoqueListRelationFilter;
     movimentosEstoque?: Prisma.MovimentoEstoqueListRelationFilter;
     unidadesFisicas?: Prisma.UnidadeFisicaListRelationFilter;
+    pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
   },
   'id' | 'id_empresaId_filialId'
 >;
@@ -567,6 +570,7 @@ export type ProdutoCreateInput = {
   saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateInput = {
@@ -595,6 +599,7 @@ export type ProdutoUncheckedCreateInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUpdateInput = {
@@ -640,6 +645,7 @@ export type ProdutoUpdateInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateInput = {
@@ -685,6 +691,7 @@ export type ProdutoUncheckedUpdateInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoCreateManyInput = {
@@ -1335,6 +1342,32 @@ export type ProdutoUpdateOneRequiredWithoutReconciliacoesNestedInput = {
   >;
 };
 
+export type ProdutoCreateNestedOneWithoutPecasUtilizadasInput = {
+  create?: Prisma.XOR<
+    Prisma.ProdutoCreateWithoutPecasUtilizadasInput,
+    Prisma.ProdutoUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  connectOrCreate?: Prisma.ProdutoCreateOrConnectWithoutPecasUtilizadasInput;
+  connect?: Prisma.ProdutoWhereUniqueInput;
+};
+
+export type ProdutoUpdateOneRequiredWithoutPecasUtilizadasNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.ProdutoCreateWithoutPecasUtilizadasInput,
+    Prisma.ProdutoUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  connectOrCreate?: Prisma.ProdutoCreateOrConnectWithoutPecasUtilizadasInput;
+  upsert?: Prisma.ProdutoUpsertWithoutPecasUtilizadasInput;
+  connect?: Prisma.ProdutoWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.ProdutoUpdateToOneWithWhereWithoutPecasUtilizadasInput,
+      Prisma.ProdutoUpdateWithoutPecasUtilizadasInput
+    >,
+    Prisma.ProdutoUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+};
+
 export type ProdutoCreateWithoutEmpresaInput = {
   controleEstoque: string;
   id?: string;
@@ -1360,6 +1393,7 @@ export type ProdutoCreateWithoutEmpresaInput = {
   saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateWithoutEmpresaInput = {
@@ -1387,6 +1421,7 @@ export type ProdutoUncheckedCreateWithoutEmpresaInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoCreateOrConnectWithoutEmpresaInput = {
@@ -1496,6 +1531,7 @@ export type ProdutoCreateWithoutFilialInput = {
   saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateWithoutFilialInput = {
@@ -1522,6 +1558,7 @@ export type ProdutoUncheckedCreateWithoutFilialInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoCreateOrConnectWithoutFilialInput = {
@@ -1591,6 +1628,7 @@ export type ProdutoCreateWithoutCategoriaInput = {
   saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateWithoutCategoriaInput = {
@@ -1617,6 +1655,7 @@ export type ProdutoUncheckedCreateWithoutCategoriaInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoCreateOrConnectWithoutCategoriaInput = {
@@ -1687,6 +1726,7 @@ export type ProdutoCreateWithoutUnidadesFisicasInput = {
   categoria: Prisma.CategoriaCreateNestedOneWithoutProdutosInput;
   saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateWithoutUnidadesFisicasInput = {
@@ -1714,6 +1754,7 @@ export type ProdutoUncheckedCreateWithoutUnidadesFisicasInput = {
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoCreateOrConnectWithoutUnidadesFisicasInput = {
@@ -1786,6 +1827,7 @@ export type ProdutoUpdateWithoutUnidadesFisicasInput = {
   categoria?: Prisma.CategoriaUpdateOneRequiredWithoutProdutosNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateWithoutUnidadesFisicasInput = {
@@ -1830,6 +1872,7 @@ export type ProdutoUncheckedUpdateWithoutUnidadesFisicasInput = {
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoCreateWithoutSaldosEstoqueInput = {
@@ -1857,6 +1900,7 @@ export type ProdutoCreateWithoutSaldosEstoqueInput = {
   categoria: Prisma.CategoriaCreateNestedOneWithoutProdutosInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateWithoutSaldosEstoqueInput = {
@@ -1884,6 +1928,7 @@ export type ProdutoUncheckedCreateWithoutSaldosEstoqueInput = {
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoCreateOrConnectWithoutSaldosEstoqueInput = {
@@ -1956,6 +2001,7 @@ export type ProdutoUpdateWithoutSaldosEstoqueInput = {
   categoria?: Prisma.CategoriaUpdateOneRequiredWithoutProdutosNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateWithoutSaldosEstoqueInput = {
@@ -2000,6 +2046,7 @@ export type ProdutoUncheckedUpdateWithoutSaldosEstoqueInput = {
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoCreateWithoutMovimentosEstoqueInput = {
@@ -2027,6 +2074,7 @@ export type ProdutoCreateWithoutMovimentosEstoqueInput = {
   categoria: Prisma.CategoriaCreateNestedOneWithoutProdutosInput;
   saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateWithoutMovimentosEstoqueInput = {
@@ -2054,6 +2102,7 @@ export type ProdutoUncheckedCreateWithoutMovimentosEstoqueInput = {
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoCreateOrConnectWithoutMovimentosEstoqueInput = {
@@ -2126,6 +2175,7 @@ export type ProdutoUpdateWithoutMovimentosEstoqueInput = {
   categoria?: Prisma.CategoriaUpdateOneRequiredWithoutProdutosNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateWithoutMovimentosEstoqueInput = {
@@ -2170,6 +2220,7 @@ export type ProdutoUncheckedUpdateWithoutMovimentosEstoqueInput = {
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoCreateWithoutSaldosLocaisInput = {
@@ -2197,6 +2248,7 @@ export type ProdutoCreateWithoutSaldosLocaisInput = {
   saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateWithoutSaldosLocaisInput = {
@@ -2224,6 +2276,7 @@ export type ProdutoUncheckedCreateWithoutSaldosLocaisInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoCreateOrConnectWithoutSaldosLocaisInput = {
@@ -2296,6 +2349,7 @@ export type ProdutoUpdateWithoutSaldosLocaisInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateWithoutSaldosLocaisInput = {
@@ -2340,6 +2394,7 @@ export type ProdutoUncheckedUpdateWithoutSaldosLocaisInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoCreateWithoutMovimentosLocaisInput = {
@@ -2367,6 +2422,7 @@ export type ProdutoCreateWithoutMovimentosLocaisInput = {
   saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateWithoutMovimentosLocaisInput = {
@@ -2394,6 +2450,7 @@ export type ProdutoUncheckedCreateWithoutMovimentosLocaisInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoCreateOrConnectWithoutMovimentosLocaisInput = {
@@ -2466,6 +2523,7 @@ export type ProdutoUpdateWithoutMovimentosLocaisInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateWithoutMovimentosLocaisInput = {
@@ -2510,6 +2568,7 @@ export type ProdutoUncheckedUpdateWithoutMovimentosLocaisInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoCreateWithoutReconciliacoesInput = {
@@ -2537,6 +2596,7 @@ export type ProdutoCreateWithoutReconciliacoesInput = {
   saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoUncheckedCreateWithoutReconciliacoesInput = {
@@ -2564,6 +2624,7 @@ export type ProdutoUncheckedCreateWithoutReconciliacoesInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
 };
 
 export type ProdutoCreateOrConnectWithoutReconciliacoesInput = {
@@ -2636,6 +2697,7 @@ export type ProdutoUpdateWithoutReconciliacoesInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateWithoutReconciliacoesInput = {
@@ -2675,6 +2737,181 @@ export type ProdutoUncheckedUpdateWithoutReconciliacoesInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
+};
+
+export type ProdutoCreateWithoutPecasUtilizadasInput = {
+  controleEstoque: string;
+  id?: string;
+  nome: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  armazenamento?: string | null;
+  condicao?: $Enums.ProdutoCondicao | null;
+  bateria?: string | null;
+  garantia?: string | null;
+  codigoBarras?: string | null;
+  precoCusto?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  precoVenda: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  excluidoEm?: Date | string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
+  saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
+  movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutProdutosInput;
+  filial: Prisma.FilialCreateNestedOneWithoutProdutosInput;
+  categoria: Prisma.CategoriaCreateNestedOneWithoutProdutosInput;
+  saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
+};
+
+export type ProdutoUncheckedCreateWithoutPecasUtilizadasInput = {
+  controleEstoque: string;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  categoriaId: string;
+  nome: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  armazenamento?: string | null;
+  condicao?: $Enums.ProdutoCondicao | null;
+  bateria?: string | null;
+  garantia?: string | null;
+  codigoBarras?: string | null;
+  precoCusto?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  precoVenda: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  excluidoEm?: Date | string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
+  saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
+};
+
+export type ProdutoCreateOrConnectWithoutPecasUtilizadasInput = {
+  where: Prisma.ProdutoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.ProdutoCreateWithoutPecasUtilizadasInput,
+    Prisma.ProdutoUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type ProdutoUpsertWithoutPecasUtilizadasInput = {
+  update: Prisma.XOR<
+    Prisma.ProdutoUpdateWithoutPecasUtilizadasInput,
+    Prisma.ProdutoUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+  create: Prisma.XOR<
+    Prisma.ProdutoCreateWithoutPecasUtilizadasInput,
+    Prisma.ProdutoUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  where?: Prisma.ProdutoWhereInput;
+};
+
+export type ProdutoUpdateToOneWithWhereWithoutPecasUtilizadasInput = {
+  where?: Prisma.ProdutoWhereInput;
+  data: Prisma.XOR<
+    Prisma.ProdutoUpdateWithoutPecasUtilizadasInput,
+    Prisma.ProdutoUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type ProdutoUpdateWithoutPecasUtilizadasInput = {
+  controleEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  armazenamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicao?:
+    | Prisma.NullableEnumProdutoCondicaoFieldUpdateOperationsInput
+    | $Enums.ProdutoCondicao
+    | null;
+  bateria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  codigoBarras?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  precoCusto?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  precoVenda?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  excluidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
+  saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutProdutosNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutProdutosNestedInput;
+  categoria?: Prisma.CategoriaUpdateOneRequiredWithoutProdutosNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+};
+
+export type ProdutoUncheckedUpdateWithoutPecasUtilizadasInput = {
+  controleEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  categoriaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  armazenamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicao?:
+    | Prisma.NullableEnumProdutoCondicaoFieldUpdateOperationsInput
+    | $Enums.ProdutoCondicao
+    | null;
+  bateria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  codigoBarras?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  precoCusto?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  precoVenda?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  excluidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -2745,6 +2982,7 @@ export type ProdutoUpdateWithoutEmpresaInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateWithoutEmpresaInput = {
@@ -2789,6 +3027,7 @@ export type ProdutoUncheckedUpdateWithoutEmpresaInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateManyWithoutEmpresaInput = {
@@ -2891,6 +3130,7 @@ export type ProdutoUpdateWithoutFilialInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateWithoutFilialInput = {
@@ -2934,6 +3174,7 @@ export type ProdutoUncheckedUpdateWithoutFilialInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateManyWithoutFilialInput = {
@@ -3035,6 +3276,7 @@ export type ProdutoUpdateWithoutCategoriaInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateWithoutCategoriaInput = {
@@ -3078,6 +3320,7 @@ export type ProdutoUncheckedUpdateWithoutCategoriaInput = {
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoUncheckedUpdateManyWithoutCategoriaInput = {
@@ -3128,6 +3371,7 @@ export type ProdutoCountOutputType = {
   saldosEstoque: number;
   movimentosEstoque: number;
   unidadesFisicas: number;
+  pecasUtilizadas: number;
 };
 
 export type ProdutoCountOutputTypeSelect<
@@ -3141,6 +3385,7 @@ export type ProdutoCountOutputTypeSelect<
   movimentosEstoque?:
     boolean | ProdutoCountOutputTypeCountMovimentosEstoqueArgs;
   unidadesFisicas?: boolean | ProdutoCountOutputTypeCountUnidadesFisicasArgs;
+  pecasUtilizadas?: boolean | ProdutoCountOutputTypeCountPecasUtilizadasArgs;
 };
 
 /**
@@ -3216,6 +3461,16 @@ export type ProdutoCountOutputTypeCountUnidadesFisicasArgs<
   where?: Prisma.UnidadeFisicaWhereInput;
 };
 
+/**
+ * ProdutoCountOutputType without action
+ */
+export type ProdutoCountOutputTypeCountPecasUtilizadasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoPecaUtilizadaWhereInput;
+};
+
 export type ProdutoSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -3249,6 +3504,7 @@ export type ProdutoSelect<
     saldosEstoque?: boolean | Prisma.Produto$saldosEstoqueArgs<ExtArgs>;
     movimentosEstoque?: boolean | Prisma.Produto$movimentosEstoqueArgs<ExtArgs>;
     unidadesFisicas?: boolean | Prisma.Produto$unidadesFisicasArgs<ExtArgs>;
+    pecasUtilizadas?: boolean | Prisma.Produto$pecasUtilizadasArgs<ExtArgs>;
     _count?: boolean | Prisma.ProdutoCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['produto']
@@ -3376,6 +3632,7 @@ export type ProdutoInclude<
   saldosEstoque?: boolean | Prisma.Produto$saldosEstoqueArgs<ExtArgs>;
   movimentosEstoque?: boolean | Prisma.Produto$movimentosEstoqueArgs<ExtArgs>;
   unidadesFisicas?: boolean | Prisma.Produto$unidadesFisicasArgs<ExtArgs>;
+  pecasUtilizadas?: boolean | Prisma.Produto$pecasUtilizadasArgs<ExtArgs>;
   _count?: boolean | Prisma.ProdutoCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type ProdutoIncludeCreateManyAndReturn<
@@ -3410,6 +3667,7 @@ export type $ProdutoPayload<
     saldosEstoque: Prisma.$SaldoEstoquePayload<ExtArgs>[];
     movimentosEstoque: Prisma.$MovimentoEstoquePayload<ExtArgs>[];
     unidadesFisicas: Prisma.$UnidadeFisicaPayload<ExtArgs>[];
+    pecasUtilizadas: Prisma.$OrdemServicoPecaUtilizadaPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -4086,6 +4344,17 @@ export interface Prisma__ProdutoClient<
   ): Prisma.PrismaPromise<
     | runtime.Types.Result.GetResult<
         Prisma.$UnidadeFisicaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  pecasUtilizadas<T extends Prisma.Produto$pecasUtilizadasArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Produto$pecasUtilizadasArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoPecaUtilizadaPayload<ExtArgs>,
         T,
         'findMany',
         GlobalOmitOptions
@@ -4793,6 +5062,37 @@ export type Produto$unidadesFisicasArgs<
   skip?: number;
   distinct?:
     Prisma.UnidadeFisicaScalarFieldEnum | Prisma.UnidadeFisicaScalarFieldEnum[];
+};
+
+/**
+ * Produto.pecasUtilizadas
+ */
+export type Produto$pecasUtilizadasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoPecaUtilizada
+   */
+  select?: Prisma.OrdemServicoPecaUtilizadaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoPecaUtilizada
+   */
+  omit?: Prisma.OrdemServicoPecaUtilizadaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoPecaUtilizadaInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoPecaUtilizadaWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoPecaUtilizadaOrderByWithRelationInput
+    | Prisma.OrdemServicoPecaUtilizadaOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoPecaUtilizadaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoPecaUtilizadaScalarFieldEnum
+    | Prisma.OrdemServicoPecaUtilizadaScalarFieldEnum[];
 };
 
 /**

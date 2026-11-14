@@ -1,4 +1,4 @@
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import type {
   ComposicaoUnidadesTransaction,
@@ -53,6 +53,27 @@ export class PrismaComposicaoUnidades implements ComposicaoUnidadesTransaction {
       unidades:
         produto.controle === 'UNIDADES' ? await this.consultar(produtoId) : [],
     };
+  }
+  async possuiConsumoOsPendente(produtoId: string, ids: string[]) {
+    if (!ids.length) return false;
+    const [row] = await this.tx.$queryRaw<{ pendente: boolean }[]>`
+      SELECT EXISTS (
+        SELECT 1 FROM unnest(ARRAY[${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))}]::uuid[]) AS selecionada(id)
+        JOIN public.ordens_servico_pecas_utilizadas uso
+          ON selecionada.id = ANY(uso.unidades_ids)
+        WHERE uso.empresa_id = ${this.empresaId}::uuid
+          AND uso.filial_id = ${this.filialId}::uuid
+          AND uso.produto_id = ${produtoId}::uuid
+          AND NOT EXISTS (
+            SELECT 1 FROM public.ordens_servico_pecas_conferencias conferencia
+            WHERE conferencia.uso_id = uso.id
+              AND conferencia.empresa_id = uso.empresa_id
+              AND conferencia.filial_id = uso.filial_id
+              AND conferencia.condicao = 'APTA'
+              AND selecionada.id = ANY(conferencia.unidades_ids)
+          )
+      ) AS pendente`;
+    return row.pendente;
   }
   async posicionar(
     produtoId: string,

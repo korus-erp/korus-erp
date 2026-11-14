@@ -684,3 +684,160 @@ completa dessas migrations; não há fallback ou pagamento simulado.
 Validação local: npm run test:persistence:isolated --
 --test-file=./test/ordens-servico.persistence.e2e-spec.ts --test-name=S04-12
 (em backend/). A suíte usa PostgreSQL descartável, sem resetar banco existente.
+
+## Peças da OS - S04-13 / #95
+
+Base: /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId.
+
+- POST /pecas: body { chaveIdempotencia: UUID, numeroVersao: inteiro positivo,
+  produtoId: UUID, localId: UUID, quantidade: inteiro positivo,
+  unidadesIds?: UUID[] }. Campos desconhecidos são recusados.
+- Resposta 201: { uso: { id, osId, propostaId, numeroVersao, produtoId, localId,
+  quantidade, unidadesIds, movimentoEstoqueId, atorUsuarioId, ocorridoEm },
+  repetido }. Replay idêntico com a mesma chave, conteúdo e ator retorna o uso
+  original sem nova baixa, movimento ou auditoria; conteúdo ou ator divergente
+  retorna 409.
+- A OS precisa estar em EM_EXECUCAO e a versão vigente exata precisa estar
+  AUTORIZADA. A versão substituída, a OS fora de execução e a ausência de
+  autorização retornam 409, sem baixa.
+- A peça precisa ser produto PROPRIO_LOJA da mesma empresa/filial, não excluído,
+  com saldo disponível no local ativo informado. A disponibilidade é demonstrada
+  pelo saldo positivo no local; não há verificação separada de um movimento de
+  ENTRADA específico nesta entrega. Produto de outro tenant, inexistente ou de
+  outra filial retorna 404; saldo insuficiente, local inativo, produto não
+  reconciliado e unidade de outro produto retornam 409.
+- A consulta de peças disponíveis reutiliza as rotas existentes de saldos por
+  produto/local (`GET /estoque/saldos` e `GET /locais/saldos`). O histórico das
+  peças já usadas na OS é consultado por `GET /pecas`.
+- Produto QUANTIDADE usa apenas quantidade. Produto UNIDADES exige unidadesIds
+  explícitos, com quantidade igual à seleção; a unidade precisa estar no produto,
+  no local e na classificação PROPRIO_LOJA.
+- A baixa é uma SAIDA do motor de estoque, na mesma transação da OS e da
+  auditoria, com localId, classificação PROPRIO_LOJA, quantidade/unidades,
+  operacaoVinculadaId = osId e a mesma chave idempotente do uso. O movimento é
+  imutável e não há atualização direta de saldo. A chave é compartilhada entre
+  uso e movimento e reservada em chaves_os/chaves_estoque; ela não é um registro
+  global único entre todos os módulos (o caixa mantém seu próprio registro).
+- A conferência de commit valida movimento, OS, proposta vigente, autoria e
+  auditoria; a atualização de saldo é responsabilidade do motor de estoque.
+  A verificação de mesma transação usa xmin e exige a transação externa sem
+  subtransações/savepoints, conforme o contrato geral da OS. O runtime é
+  credencial confiável do backend, não uma barreira contra SQL arbitrário
+  executado com essa mesma credencial.
+- O uso fica em ordens_servico_pecas_utilizadas, vinculado ao movimento por FK
+  composta. Trigger diferido confere movimento, OS, proposta vigente, autoria e
+  auditoria na mesma transação; falha reverte todos os participantes.
+- Auditoria usa entidade ORDEM_SERVICO_PECA e ação CONSUMIR_PECA_OS, sem nome,
+  CPF, telefone, IMEI, serial ou texto livre do cliente. O consumo não cria nova
+  versão do recibo; o recibo final com as peças efetivamente usadas pertence à
+  conclusão da S04-14.
+- Nesta entrega, somente ADMINISTRADOR consome peça. A restrição a Administrador
+  é temporária e segura até a S04-10 integrar a atribuição do técnico; não se
+  simula técnico nem se cria segundo motor de estados. Super Admin e contexto
+  consolidado são recusados.
+- A migration 20261114010000_os_pecas_utilizadas cria a tabela, FKs, RLS forçada,
+  grants mínimos, reserva de chave, unique composto em movimentos_estoque
+  (id, empresa_id, filial_id) para a FK do movimento e as conferências de commit.
+  Vendas e transferências entre filiais ainda não existem; a concorrência
+  relevante hoje é com os movimentos gerais e com as transferências entre
+  locais, serializada pelo lock do produto/saldo.
+
+Complemento D13-01–D13-06, aprovado em 13/11/2026:
+
+- `POST /pecas/:usoId/estornos`: `{ chaveIdempotencia: UUID, quantidade: inteiro
+  positivo, motivo: string de 1 a 500 caracteres, unidadesIds?: UUID[] }`.
+  Unidades são obrigatórias para produto individualizado e devem corresponder à
+  quantidade; produto por quantidade não as aceita. Resposta 201:
+  `{ estorno: { id, osId, usoId, movimentoSaidaId, quantidade, unidadesIds,
+  motivo, atorUsuarioId, ocorridoEm }, conferencia: { apta, inapta, pendente },
+  repetido }`. O estorno não altera o consumo ou a saída e não gera entrada.
+  Quantidade total estornada e unidades não podem exceder ou repetir as do uso.
+  O Administrador da filial ativa pode estornar mesmo um uso de versão histórica
+  enquanto a OS está aberta; `PRONTA_PARA_RETIRADA` e `ENCERRADA` bloqueiam novo
+  estorno. Não há nova autorização do cliente para essa correção.
+- `POST /pecas/estornos/:estornoId/conferencias`: `{ chaveIdempotencia: UUID,
+  condicao: APTA | INAPTA, quantidade: inteiro positivo, unidadesIds?: UUID[],
+  localId?: UUID, observacao?: string }`. Em `APTA`, `localId` é obrigatório e
+  aponta para local ativo da mesma filial; `observacao` é opcional. Em `INAPTA`,
+  `observacao` justifica a destinação e é obrigatória; `localId` não é aceito.
+  Resposta 201: `{ conferencia: { id, osId, usoId, estornoId, condicao,
+  quantidade, unidadesIds, localId, movimentoEntradaId, observacao,
+  atorUsuarioId, ocorridoEm }, repetido }`. Apenas `APTA` cria uma nova ENTRADA
+  pelo motor de estoque, com `operacaoVinculadaId = estornoId`. O movimento,
+  conferência e auditorias são atômicos. `INAPTA` não altera o saldo. Conferências
+  parciais são aceitas; a parcela sem destinação permanece pendente. Unidades
+  individualizadas não podem ter dupla destinação.
+- `GET /pecas?pagina=1&limite=20&limiteHistorico=20`: resposta 200 com
+  `{ pagina, limite, limiteHistorico, total, resumo, itens }`. `pagina` (1..100000,
+  padrão 1) e `limite` (1..100, padrão 20) paginam os usos da OS; `limiteHistorico`
+  (1..100, padrão 20) limita a quantidade de `estornos` carregados por uso e de
+  `conferencias` carregadas por estorno, todos ordenados deterministicamente por
+  `ocorridoEm ASC, id ASC`. `resumo` traz os totais consolidados da OS inteira
+  (`quantidadeUtilizada`, `quantidadeEstornada`, `quantidadeAplicada`,
+  `quantidadeDevolvida`, `quantidadeInapta`, `quantidadePendente`), e cada item
+  (e cada estorno retornado) traz seus totais consolidados completos
+  (`totalEstornos`, `totalConferencias`, `quantidadeEstornada`,
+  `quantidadeAplicada`, `quantidadeDevolvida`, `quantidadeInapta`,
+  `quantidadePendente`) calculados via agregação SQL no mesmo snapshot
+  transacional `READ ONLY`, preservando exatidão mesmo quando o histórico
+  aninhado ou a página de usos é truncada. Cada item inclui `uso`, `produto`
+  (`{ id, nome }`) e `local` (`{ id, codigo, descricao }`), sem expor chaves de
+  idempotência, hashes internos ou dados pessoais do cliente. A leitura é
+  restrita a Administrador ou Operacional autorizado para a OS na filial; Super
+  Admin e contexto consolidado não acessam. Não modifica dados.
+- Semântica de códigos HTTP nas rotas de peças da OS:
+  - `400`: formato ou validação sintática de entrada inválida.
+  - `403`: contexto da rota não autorizado (Super Admin, contexto consolidado,
+    empresa/filial fora do escopo autorizado do ator ou perfil sem permissão no
+    comando).
+  - `404`: identificador (`osId`, `usoId`, `estornoId`, `produtoId` ou `localId`)
+    inexistente ou invisível no contexto da filial já autorizado.
+  - `409`: estado da OS ou versão da proposta, quantidade, saldo, unidade física,
+    local inativo, reconciliação pendente, chave de idempotência ou concorrência
+    incompatíveis.
+- Replays idênticos dos comandos retornam 201 e `repetido=true`, sem novo
+  registro, movimento ou auditoria. Chave reutilizada por outro ator, conteúdo ou
+  alvo retorna 409. Erros seguem o envelope seguro existente.
+- As tabelas `ordens_servico_pecas_estornos` e
+  `ordens_servico_pecas_conferencias` preservam FKs de empresa e filial, RLS
+  forçada, grants apenas de SELECT/INSERT para runtime, validação concorrente de
+  quantidade/unidades e auditoria obrigatória na mesma transação. O motor de
+  estoque é o único responsável pela reposição de saldo. A migration incremental
+  é `20261114020000_os_pecas_correcoes`.
+- Guarda de devolução e integridade com o estoque geral
+  (`20261114030000_os_pecas_guarda_devolucao`):
+  - Unidades físicas (`UNIDADES`) consumidas em OS e ainda não regularizadas por
+    conferência `APTA` não podem retornar ao saldo pela API geral de estoque
+    (`ENTRADA`, `AJUSTE` positivo ou `POST /estoque/reconciliacao/:produtoId`),
+    nem por `OPERACIONAL` nem por `ADMINISTRADOR` (retorna 409).
+  - A API geral de estoque rejeita `operacaoVinculadaId` apontando para qualquer
+    registro de OS, proposta, uso, estorno ou conferência (inclusive de outra
+    filial ou tenant), impedindo falsificação de consumo ou devolução de OS em
+    produtos por `UNIDADES` ou `QUANTIDADE`.
+  - Triggers diferidos no `COMMIT` (`korus_os_peca_guardar_entrada_runtime` e
+    `korus_os_peca_guardar_unidade_runtime`) reforçam no PostgreSQL que toda
+    reposição vinculada a estorno exige conferência `APTA` correspondente na
+    mesma transação e que nenhuma unidade física com consumo pendente em OS pode
+    encerrar a transação posicionada em estoque sem a respectiva conferência
+    `APTA`, respeitando a ordem legítima em que o movimento de `ENTRADA` precede
+    o `INSERT` da conferência na mesma transação.
+- Auditorias: `ORDEM_SERVICO_PECA_ESTORNO`/`ESTORNAR_PECA_OS` e
+  `ORDEM_SERVICO_PECA_CONFERENCIA`/`CONFERIR_PECA_OS`; a devolução apta também
+  gera a auditoria de ENTRADA do motor de estoque. Eventos incluem vínculos,
+  quantidades, unidades e movimento, sem dados pessoais do cliente ou segredos.
+- O recibo evolutivo da S04-14 e a interface da S04-15 não integram esta issue.
+  O fluxo E2E completo ainda depende da #93 (`S04-10`) para atribuir técnico e
+  transitar `AUTORIZADA → EM_EXECUCAO` por comando HTTP próprio:
+  1. Integrar a branch da S04-10 com atribuição técnica verificável e comando de
+     início de execução.
+  2. Atualizar `exigirAdministradorParaPeca` e as policies de INSERT para
+     aceitar o técnico atribuído à OS na filial ativa (mantendo bloqueio a
+     operadores não atribuídos).
+  3. Substituir, nos testes E2E integrados, o preparo direto de `EM_EXECUCAO`
+     pelo comando HTTP de início de execução da S04-10.
+
+Validação local: npm run test:persistence:isolated --
+--test-file=./test/ordens-servico.persistence.e2e-spec.ts --test-name=S04-13
+(em backend/) para o consumo; repetir com `--test-name=D13` para estorno,
+conferência e consulta. A suíte usa PostgreSQL descartável, sem resetar banco
+existente. `npm run test:persistence:isolated` executa a regressão completa.

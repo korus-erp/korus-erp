@@ -193,6 +193,22 @@ export type OrdemServicoCustodiaTerceiroEvento =
  */
 export type OrdemServicoProposta = Prisma.OrdemServicoPropostaModel;
 /**
+ * Model OrdemServicoPecaUtilizada
+ *
+ */
+export type OrdemServicoPecaUtilizada = Prisma.OrdemServicoPecaUtilizadaModel;
+/**
+ * Model OrdemServicoPecaEstorno
+ *
+ */
+export type OrdemServicoPecaEstorno = Prisma.OrdemServicoPecaEstornoModel;
+/**
+ * Model OrdemServicoPecaConferencia
+ *
+ */
+export type OrdemServicoPecaConferencia =
+  Prisma.OrdemServicoPecaConferenciaModel;
+/**
  * Model OrdemServicoPropostaItem
  *
  */

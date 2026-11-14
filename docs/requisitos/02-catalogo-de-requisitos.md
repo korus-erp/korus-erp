@@ -2,6 +2,7 @@
 
 **Versão:** 1.4 — ajuste de permissões da Issue #93 sobre a versão 1.3
 **Revisão 1.4:** recorte de envio e retorno de prestador externo aprovado pelo responsável em 13/11/2026 para a Issue #93; preserva os demais requisitos e decisões funcionais.
+**Adendo S04-13:** decisões D13-01 a D13-06 aprovadas pelo responsável funcional em 13/11/2026 para a Issue #95; complementam OS-D09 sem alterar os demais domínios.
 **Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026; preserva os demais requisitos e pendências.
 **Data:** 18/09/2026  
 **Adendo de decisão:** complementação da DC-01 e resolução da P-08 aprovadas pela equipe em 23/10/2026
@@ -949,6 +950,15 @@ Matheus Pereira da Silva aprovou expressamente os cinco parâmetros residuais ab
 | 3. Peças | Sem reserva antecipada no MVP; baixa só no uso efetivo após autorização válida; estorno auditado e idempotente; retorno ao saldo disponível condicionado à conferência física, condição adequada e permissões de estoque. | OS-D03/OS-D09; CA-79 |
 | 4. Garantia | Início na entrega efetiva, respeitados direitos legais; OS encerrada terminal; retorno em garantia abre nova OS vinculada; nenhum cancelamento administrativo sem tratamento da custódia física. | OS-D01/OS-D08; CA-81/CA-84 |
 | 5. Evidência presencial e caixa | Registro estruturado por usuário autenticado, identificação do cliente/recebedor e comprovante evolutivo; assinatura, fotos e anexos opcionais. Bloqueio financeiro na retirada após integração com caixa fica para a issue específica; até lá, sem pagamento fictício nem bloqueio apenas pela ausência do módulo. | OS-D05/OS-D10; CA-80/CA-83–85 |
+
+##### 4. Complemento aprovado para peças da OS — D13-01 a D13-06 (13/11/2026)
+
+- **D13-01 — Peça recebida:** saldo próprio disponível na filial e no local físico, sustentado por entrada ou ajuste positivo válido e auditado, comprova o recebimento para consumo. Produtos controlados por quantidade não exigem identificação de uma entrada específica por unidade. Produtos individualizados continuam sujeitos à identidade física, ao produto e à localização corretos.
+- **D13-02 — Estorno:** o Administrador pode estornar parcial ou integralmente uma aplicação, com quantidade positiva, justificativa e chave idempotente. Cada estorno é um novo registro ligado ao uso e à saída originais; o consumo e o movimento de saída permanecem imutáveis. A soma estornada não excede a consumida, nem uma unidade individualizada pode ser estornada duas vezes. Repetição idêntica não causa novo efeito; chave com conteúdo ou ator divergente é rejeitada. Concorrência, histórico e auditoria devem preservar essas invariantes.
+- **D13-03 — Conferência e devolução:** estorno deixa a quantidade pendente de conferência e não repõe estoque. Conferência `APTA` de peça fisicamente recuperada exige local ativo da mesma filial e cria nova entrada pelo motor de estoque, na mesma transação da conferência e auditoria. Conferência `INAPTA` registra a destinação e não gera saldo. A quantidade estornada pode ser dividida entre conferências aptas, inaptas e pendentes, sem dupla destinação de quantidade ou unidade física.
+- **D13-04 — Permissões:** somente `ADMINISTRADOR` em filial ativa da própria empresa estorna, confere e devolve. Super Admin, usuário operacional comum e contexto consolidado não executam correções. O consumo segue OS-D02; até a integração real da #93, permanece restrito ao Administrador, sem atribuição técnica paralela.
+- **D13-05 — Estados e versões:** estorno é permitido enquanto a OS estiver aberta e sem conclusão técnica definitiva, inclusive para uso de versão histórica durante nova proposta aguardando autorização. É bloqueado em `PRONTA_PARA_RETIRADA` e `ENCERRADA`. O estorno não altera proposta histórica nem exige nova autorização do cliente; nova aplicação com mudança material segue OS-D03 e exige autorização da nova versão.
+- **D13-06 — Consulta:** leitura paginada das peças de uma OS apresenta uso, produto, local, versão autorizada, quantidades original, estornada, aplicada, devolvida, inapta e pendente, unidades físicas, saídas, devoluções, estornos, motivos, conferências, atores e horários. Administradores e operacionais com acesso à OS podem consultar apenas sua filial e empresa; Super Admin não acessa. A consulta não altera estoque ou estado e não expõe dados pessoais desnecessários nem segredos.
 
 ### Domínio 10 — Auditoria e histórico
 
