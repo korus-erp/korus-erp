@@ -28,10 +28,12 @@ export type AggregateOrdemServico = {
 
 export type OrdemServicoAvgAggregateOutputType = {
   checklistEstruturaVersao: number | null;
+  conclusaoNumeroVersao: number | null;
 };
 
 export type OrdemServicoSumAggregateOutputType = {
   checklistEstruturaVersao: number | null;
+  conclusaoNumeroVersao: number | null;
 };
 
 export type OrdemServicoMinAggregateOutputType = {
@@ -41,6 +43,18 @@ export type OrdemServicoMinAggregateOutputType = {
   filialId: string | null;
   situacao: $Enums.OrdemServicoSituacao | null;
   motivoEncerramento: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave: string | null;
+  conclusaoNumeroVersao: number | null;
+  conclusaoEm: Date | null;
+  conclusaoPor: string | null;
+  resultadoTecnico: string | null;
+  condicaoFinal: string | null;
+  garantiaPropostaId: string | null;
+  garantiaTermos: string | null;
+  retiradaChave: string | null;
+  retiradaEm: Date | null;
+  retiradaPor: string | null;
+  recebedorIdentificacao: string | null;
   cpf: string | null;
   nome: string | null;
   telefone: string | null;
@@ -65,6 +79,18 @@ export type OrdemServicoMaxAggregateOutputType = {
   filialId: string | null;
   situacao: $Enums.OrdemServicoSituacao | null;
   motivoEncerramento: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave: string | null;
+  conclusaoNumeroVersao: number | null;
+  conclusaoEm: Date | null;
+  conclusaoPor: string | null;
+  resultadoTecnico: string | null;
+  condicaoFinal: string | null;
+  garantiaPropostaId: string | null;
+  garantiaTermos: string | null;
+  retiradaChave: string | null;
+  retiradaEm: Date | null;
+  retiradaPor: string | null;
+  recebedorIdentificacao: string | null;
   cpf: string | null;
   nome: string | null;
   telefone: string | null;
@@ -89,6 +115,18 @@ export type OrdemServicoCountAggregateOutputType = {
   filialId: number;
   situacao: number;
   motivoEncerramento: number;
+  conclusaoChave: number;
+  conclusaoNumeroVersao: number;
+  conclusaoEm: number;
+  conclusaoPor: number;
+  resultadoTecnico: number;
+  condicaoFinal: number;
+  garantiaPropostaId: number;
+  garantiaTermos: number;
+  retiradaChave: number;
+  retiradaEm: number;
+  retiradaPor: number;
+  recebedorIdentificacao: number;
   cpf: number;
   nome: number;
   telefone: number;
@@ -109,10 +147,12 @@ export type OrdemServicoCountAggregateOutputType = {
 
 export type OrdemServicoAvgAggregateInputType = {
   checklistEstruturaVersao?: true;
+  conclusaoNumeroVersao?: true;
 };
 
 export type OrdemServicoSumAggregateInputType = {
   checklistEstruturaVersao?: true;
+  conclusaoNumeroVersao?: true;
 };
 
 export type OrdemServicoMinAggregateInputType = {
@@ -122,6 +162,18 @@ export type OrdemServicoMinAggregateInputType = {
   filialId?: true;
   situacao?: true;
   motivoEncerramento?: true;
+  conclusaoChave?: true;
+  conclusaoNumeroVersao?: true;
+  conclusaoEm?: true;
+  conclusaoPor?: true;
+  resultadoTecnico?: true;
+  condicaoFinal?: true;
+  garantiaPropostaId?: true;
+  garantiaTermos?: true;
+  retiradaChave?: true;
+  retiradaEm?: true;
+  retiradaPor?: true;
+  recebedorIdentificacao?: true;
   cpf?: true;
   nome?: true;
   telefone?: true;
@@ -146,6 +198,18 @@ export type OrdemServicoMaxAggregateInputType = {
   filialId?: true;
   situacao?: true;
   motivoEncerramento?: true;
+  conclusaoChave?: true;
+  conclusaoNumeroVersao?: true;
+  conclusaoEm?: true;
+  conclusaoPor?: true;
+  resultadoTecnico?: true;
+  condicaoFinal?: true;
+  garantiaPropostaId?: true;
+  garantiaTermos?: true;
+  retiradaChave?: true;
+  retiradaEm?: true;
+  retiradaPor?: true;
+  recebedorIdentificacao?: true;
   cpf?: true;
   nome?: true;
   telefone?: true;
@@ -170,6 +234,18 @@ export type OrdemServicoCountAggregateInputType = {
   filialId?: true;
   situacao?: true;
   motivoEncerramento?: true;
+  conclusaoChave?: true;
+  conclusaoNumeroVersao?: true;
+  conclusaoEm?: true;
+  conclusaoPor?: true;
+  resultadoTecnico?: true;
+  condicaoFinal?: true;
+  garantiaPropostaId?: true;
+  garantiaTermos?: true;
+  retiradaChave?: true;
+  retiradaEm?: true;
+  retiradaPor?: true;
+  recebedorIdentificacao?: true;
   cpf?: true;
   nome?: true;
   telefone?: true;
@@ -289,6 +365,18 @@ export type OrdemServicoGroupByOutputType = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave: string | null;
+  conclusaoNumeroVersao: number | null;
+  conclusaoEm: Date | null;
+  conclusaoPor: string | null;
+  resultadoTecnico: string | null;
+  condicaoFinal: string | null;
+  garantiaPropostaId: string | null;
+  garantiaTermos: string | null;
+  retiradaChave: string | null;
+  retiradaEm: Date | null;
+  retiradaPor: string | null;
+  recebedorIdentificacao: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -339,6 +427,24 @@ export type OrdemServicoWhereInput = {
     | Prisma.EnumOrdemServicoMotivoEncerramentoNullableFilter<'OrdemServico'>
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.IntNullableFilter<'OrdemServico'> | number | null;
+  conclusaoEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+  conclusaoPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  resultadoTecnico?:
+    Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  condicaoFinal?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  garantiaPropostaId?:
+    Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  garantiaTermos?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  retiradaChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  retiradaEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+  retiradaPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  recebedorIdentificacao?:
+    Prisma.StringNullableFilter<'OrdemServico'> | string | null;
   cpf?: Prisma.StringFilter<'OrdemServico'> | string;
   nome?: Prisma.StringFilter<'OrdemServico'> | string;
   telefone?: Prisma.StringFilter<'OrdemServico'> | string;
@@ -395,6 +501,18 @@ export type OrdemServicoOrderByWithRelationInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrderInput | Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrderInput | Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrderInput | Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -432,6 +550,8 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
     id?: string;
     empresaId_chaveIdempotencia?: Prisma.OrdemServicoEmpresaIdChaveIdempotenciaCompoundUniqueInput;
     id_empresaId_filialId?: Prisma.OrdemServicoIdEmpresaIdFilialIdCompoundUniqueInput;
+    empresaId_conclusaoChave?: Prisma.OrdemServicoEmpresaIdConclusaoChaveCompoundUniqueInput;
+    empresaId_retiradaChave?: Prisma.OrdemServicoEmpresaIdRetiradaChaveCompoundUniqueInput;
     AND?: Prisma.OrdemServicoWhereInput | Prisma.OrdemServicoWhereInput[];
     OR?: Prisma.OrdemServicoWhereInput[];
     NOT?: Prisma.OrdemServicoWhereInput | Prisma.OrdemServicoWhereInput[];
@@ -445,6 +565,25 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
       | Prisma.EnumOrdemServicoMotivoEncerramentoNullableFilter<'OrdemServico'>
       | $Enums.OrdemServicoMotivoEncerramento
       | null;
+    conclusaoChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    conclusaoNumeroVersao?:
+      Prisma.IntNullableFilter<'OrdemServico'> | number | null;
+    conclusaoEm?:
+      Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+    conclusaoPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    resultadoTecnico?:
+      Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+    condicaoFinal?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+    garantiaPropostaId?:
+      Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    garantiaTermos?:
+      Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+    retiradaChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    retiradaEm?:
+      Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+    retiradaPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    recebedorIdentificacao?:
+      Prisma.StringNullableFilter<'OrdemServico'> | string | null;
     cpf?: Prisma.StringFilter<'OrdemServico'> | string;
     nome?: Prisma.StringFilter<'OrdemServico'> | string;
     telefone?: Prisma.StringFilter<'OrdemServico'> | string;
@@ -494,7 +633,11 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
     estornosPeca?: Prisma.OrdemServicoPecaEstornoListRelationFilter;
     conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaListRelationFilter;
   },
-  'id' | 'empresaId_chaveIdempotencia' | 'id_empresaId_filialId'
+  | 'id'
+  | 'empresaId_chaveIdempotencia'
+  | 'id_empresaId_filialId'
+  | 'empresaId_conclusaoChave'
+  | 'empresaId_retiradaChave'
 >;
 
 export type OrdemServicoOrderByWithAggregationInput = {
@@ -504,6 +647,18 @@ export type OrdemServicoOrderByWithAggregationInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrderInput | Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrderInput | Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrderInput | Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -546,6 +701,36 @@ export type OrdemServicoScalarWhereWithAggregatesInput = {
     | Prisma.EnumOrdemServicoMotivoEncerramentoNullableWithAggregatesFilter<'OrdemServico'>
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.IntNullableWithAggregatesFilter<'OrdemServico'> | number | null;
+  conclusaoEm?:
+    | Prisma.DateTimeNullableWithAggregatesFilter<'OrdemServico'>
+    | Date
+    | string
+    | null;
+  conclusaoPor?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  resultadoTecnico?:
+    Prisma.StringNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  condicaoFinal?:
+    Prisma.StringNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  garantiaPropostaId?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  garantiaTermos?:
+    Prisma.StringNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  retiradaChave?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  retiradaEm?:
+    | Prisma.DateTimeNullableWithAggregatesFilter<'OrdemServico'>
+    | Date
+    | string
+    | null;
+  retiradaPor?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  recebedorIdentificacao?:
+    Prisma.StringNullableWithAggregatesFilter<'OrdemServico'> | string | null;
   cpf?: Prisma.StringWithAggregatesFilter<'OrdemServico'> | string;
   nome?: Prisma.StringWithAggregatesFilter<'OrdemServico'> | string;
   telefone?: Prisma.StringWithAggregatesFilter<'OrdemServico'> | string;
@@ -579,6 +764,18 @@ export type OrdemServicoCreateInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -615,6 +812,18 @@ export type OrdemServicoUncheckedCreateInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -652,6 +861,29 @@ export type OrdemServicoUpdateInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -694,6 +926,29 @@ export type OrdemServicoUncheckedUpdateInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -731,6 +986,18 @@ export type OrdemServicoCreateManyInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -758,6 +1025,29 @@ export type OrdemServicoUpdateManyMutationInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -785,6 +1075,29 @@ export type OrdemServicoUncheckedUpdateManyInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -826,6 +1139,16 @@ export type OrdemServicoIdEmpresaIdFilialIdCompoundUniqueInput = {
   filialId: string;
 };
 
+export type OrdemServicoEmpresaIdConclusaoChaveCompoundUniqueInput = {
+  empresaId: string;
+  conclusaoChave: string;
+};
+
+export type OrdemServicoEmpresaIdRetiradaChaveCompoundUniqueInput = {
+  empresaId: string;
+  retiradaChave: string;
+};
+
 export type OrdemServicoCountOrderByAggregateInput = {
   checklistEstruturaVersao?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
@@ -833,6 +1156,18 @@ export type OrdemServicoCountOrderByAggregateInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -852,6 +1187,7 @@ export type OrdemServicoCountOrderByAggregateInput = {
 
 export type OrdemServicoAvgOrderByAggregateInput = {
   checklistEstruturaVersao?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
 };
 
 export type OrdemServicoMaxOrderByAggregateInput = {
@@ -861,6 +1197,18 @@ export type OrdemServicoMaxOrderByAggregateInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -885,6 +1233,18 @@ export type OrdemServicoMinOrderByAggregateInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -904,6 +1264,7 @@ export type OrdemServicoMinOrderByAggregateInput = {
 
 export type OrdemServicoSumOrderByAggregateInput = {
   checklistEstruturaVersao?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
 };
 
 export type OrdemServicoNullableScalarRelationFilter = {
@@ -1439,6 +1800,14 @@ export type NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     set?: $Enums.OrdemServicoMotivoEncerramento | null;
   };
 
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null;
+  increment?: number;
+  decrement?: number;
+  multiply?: number;
+  divide?: number;
+};
+
 export type OrdemServicoCreateNestedOneWithoutMovimentosCaixaInput = {
   create?: Prisma.XOR<
     Prisma.OrdemServicoCreateWithoutMovimentosCaixaInput,
@@ -1707,6 +2076,18 @@ export type OrdemServicoCreateWithoutEmpresaInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1741,6 +2122,18 @@ export type OrdemServicoUncheckedCreateWithoutEmpresaInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1828,6 +2221,24 @@ export type OrdemServicoScalarWhereInput = {
     | Prisma.EnumOrdemServicoMotivoEncerramentoNullableFilter<'OrdemServico'>
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.IntNullableFilter<'OrdemServico'> | number | null;
+  conclusaoEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+  conclusaoPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  resultadoTecnico?:
+    Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  condicaoFinal?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  garantiaPropostaId?:
+    Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  garantiaTermos?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  retiradaChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  retiradaEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+  retiradaPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  recebedorIdentificacao?:
+    Prisma.StringNullableFilter<'OrdemServico'> | string | null;
   cpf?: Prisma.StringFilter<'OrdemServico'> | string;
   nome?: Prisma.StringFilter<'OrdemServico'> | string;
   telefone?: Prisma.StringFilter<'OrdemServico'> | string;
@@ -1852,6 +2263,18 @@ export type OrdemServicoCreateWithoutFilialInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1885,6 +2308,18 @@ export type OrdemServicoUncheckedCreateWithoutFilialInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1960,6 +2395,18 @@ export type OrdemServicoCreateWithoutAbertaPorUsuarioInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1995,6 +2442,18 @@ export type OrdemServicoUncheckedCreateWithoutAbertaPorUsuarioInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2041,6 +2500,18 @@ export type OrdemServicoCreateWithoutTecnicoUsuarioInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2076,6 +2547,18 @@ export type OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2122,6 +2605,18 @@ export type OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2158,6 +2653,18 @@ export type OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput =
     filialId: string;
     situacao: $Enums.OrdemServicoSituacao;
     motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+    conclusaoChave?: string | null;
+    conclusaoNumeroVersao?: number | null;
+    conclusaoEm?: Date | string | null;
+    conclusaoPor?: string | null;
+    resultadoTecnico?: string | null;
+    condicaoFinal?: string | null;
+    garantiaPropostaId?: string | null;
+    garantiaTermos?: string | null;
+    retiradaChave?: string | null;
+    retiradaEm?: Date | string | null;
+    retiradaPor?: string | null;
+    recebedorIdentificacao?: string | null;
     cpf: string;
     nome: string;
     telefone: string;
@@ -2292,6 +2799,18 @@ export type OrdemServicoCreateWithoutMovimentosCaixaInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2327,6 +2846,18 @@ export type OrdemServicoUncheckedCreateWithoutMovimentosCaixaInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2391,6 +2922,29 @@ export type OrdemServicoUpdateWithoutMovimentosCaixaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2432,6 +2986,29 @@ export type OrdemServicoUncheckedUpdateWithoutMovimentosCaixaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2466,6 +3043,18 @@ export type OrdemServicoCreateWithoutIdentificadoresInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2501,6 +3090,18 @@ export type OrdemServicoUncheckedCreateWithoutIdentificadoresInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2565,6 +3166,29 @@ export type OrdemServicoUpdateWithoutIdentificadoresInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2606,6 +3230,29 @@ export type OrdemServicoUncheckedUpdateWithoutIdentificadoresInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2640,6 +3287,18 @@ export type OrdemServicoCreateWithoutChecklistItensInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2675,6 +3334,18 @@ export type OrdemServicoUncheckedCreateWithoutChecklistItensInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2739,6 +3410,29 @@ export type OrdemServicoUpdateWithoutChecklistItensInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2780,6 +3474,29 @@ export type OrdemServicoUncheckedUpdateWithoutChecklistItensInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2814,6 +3531,18 @@ export type OrdemServicoCreateWithoutCustodiaEventosInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2849,6 +3578,18 @@ export type OrdemServicoUncheckedCreateWithoutCustodiaEventosInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2913,6 +3654,29 @@ export type OrdemServicoUpdateWithoutCustodiaEventosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2954,6 +3718,29 @@ export type OrdemServicoUncheckedUpdateWithoutCustodiaEventosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2988,6 +3775,18 @@ export type OrdemServicoCreateWithoutCustodiaTerceiroEventosInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3023,6 +3822,18 @@ export type OrdemServicoUncheckedCreateWithoutCustodiaTerceiroEventosInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3088,6 +3899,29 @@ export type OrdemServicoUpdateWithoutCustodiaTerceiroEventosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3129,6 +3963,29 @@ export type OrdemServicoUncheckedUpdateWithoutCustodiaTerceiroEventosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3163,6 +4020,18 @@ export type OrdemServicoCreateWithoutPropostasInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3198,6 +4067,18 @@ export type OrdemServicoUncheckedCreateWithoutPropostasInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3262,6 +4143,29 @@ export type OrdemServicoUpdateWithoutPropostasInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3303,6 +4207,29 @@ export type OrdemServicoUncheckedUpdateWithoutPropostasInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3337,6 +4264,18 @@ export type OrdemServicoCreateWithoutPecasUtilizadasInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3372,6 +4311,18 @@ export type OrdemServicoUncheckedCreateWithoutPecasUtilizadasInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3436,6 +4387,29 @@ export type OrdemServicoUpdateWithoutPecasUtilizadasInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3477,6 +4451,29 @@ export type OrdemServicoUncheckedUpdateWithoutPecasUtilizadasInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3511,6 +4508,18 @@ export type OrdemServicoCreateWithoutEstornosPecaInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3546,6 +4555,18 @@ export type OrdemServicoUncheckedCreateWithoutEstornosPecaInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3610,6 +4631,29 @@ export type OrdemServicoUpdateWithoutEstornosPecaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3651,6 +4695,29 @@ export type OrdemServicoUncheckedUpdateWithoutEstornosPecaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3685,6 +4752,18 @@ export type OrdemServicoCreateWithoutConferenciasPecaInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3720,6 +4799,18 @@ export type OrdemServicoUncheckedCreateWithoutConferenciasPecaInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3784,6 +4875,29 @@ export type OrdemServicoUpdateWithoutConferenciasPecaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3825,6 +4939,29 @@ export type OrdemServicoUncheckedUpdateWithoutConferenciasPecaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3859,6 +4996,18 @@ export type OrdemServicoCreateWithoutRecibosInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3894,6 +5043,18 @@ export type OrdemServicoUncheckedCreateWithoutRecibosInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -3958,6 +5119,29 @@ export type OrdemServicoUpdateWithoutRecibosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -3999,6 +5183,29 @@ export type OrdemServicoUncheckedUpdateWithoutRecibosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4034,6 +5241,18 @@ export type OrdemServicoCreateManyEmpresaInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -4061,6 +5280,29 @@ export type OrdemServicoUpdateWithoutEmpresaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4101,6 +5343,29 @@ export type OrdemServicoUncheckedUpdateWithoutEmpresaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4142,6 +5407,29 @@ export type OrdemServicoUncheckedUpdateManyWithoutEmpresaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4167,6 +5455,18 @@ export type OrdemServicoCreateManyFilialInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -4194,6 +5494,29 @@ export type OrdemServicoUpdateWithoutFilialInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4233,6 +5556,29 @@ export type OrdemServicoUncheckedUpdateWithoutFilialInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4273,6 +5619,29 @@ export type OrdemServicoUncheckedUpdateManyWithoutFilialInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4300,6 +5669,18 @@ export type OrdemServicoCreateManyAbertaPorUsuarioInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -4323,6 +5704,18 @@ export type OrdemServicoCreateManyTecnicoUsuarioInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -4346,6 +5739,18 @@ export type OrdemServicoCreateManyTecnicoAtribuidoPorUsuarioInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -4372,6 +5777,29 @@ export type OrdemServicoUpdateWithoutAbertaPorUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4413,6 +5841,29 @@ export type OrdemServicoUncheckedUpdateWithoutAbertaPorUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4454,6 +5905,29 @@ export type OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4483,6 +5957,29 @@ export type OrdemServicoUpdateWithoutTecnicoUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4524,6 +6021,29 @@ export type OrdemServicoUncheckedUpdateWithoutTecnicoUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4564,6 +6084,29 @@ export type OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4592,6 +6135,29 @@ export type OrdemServicoUpdateWithoutTecnicoAtribuidoPorUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4634,6 +6200,30 @@ export type OrdemServicoUncheckedUpdateWithoutTecnicoAtribuidoPorUsuarioInput =
       | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
       | $Enums.OrdemServicoMotivoEncerramento
       | null;
+    conclusaoChave?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    conclusaoNumeroVersao?:
+      Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+    conclusaoEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    conclusaoPor?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    resultadoTecnico?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    condicaoFinal?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    garantiaPropostaId?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    garantiaTermos?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    retiradaChave?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    retiradaEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    retiradaPor?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    recebedorIdentificacao?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     cpf?: Prisma.StringFieldUpdateOperationsInput | string;
     nome?: Prisma.StringFieldUpdateOperationsInput | string;
     telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4675,6 +6265,30 @@ export type OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioInpu
       | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
       | $Enums.OrdemServicoMotivoEncerramento
       | null;
+    conclusaoChave?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    conclusaoNumeroVersao?:
+      Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+    conclusaoEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    conclusaoPor?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    resultadoTecnico?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    condicaoFinal?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    garantiaPropostaId?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    garantiaTermos?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    retiradaChave?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    retiradaEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    retiradaPor?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    recebedorIdentificacao?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     cpf?: Prisma.StringFieldUpdateOperationsInput | string;
     nome?: Prisma.StringFieldUpdateOperationsInput | string;
     telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -4856,6 +6470,18 @@ export type OrdemServicoSelect<
     filialId?: boolean;
     situacao?: boolean;
     motivoEncerramento?: boolean;
+    conclusaoChave?: boolean;
+    conclusaoNumeroVersao?: boolean;
+    conclusaoEm?: boolean;
+    conclusaoPor?: boolean;
+    resultadoTecnico?: boolean;
+    condicaoFinal?: boolean;
+    garantiaPropostaId?: boolean;
+    garantiaTermos?: boolean;
+    retiradaChave?: boolean;
+    retiradaEm?: boolean;
+    retiradaPor?: boolean;
+    recebedorIdentificacao?: boolean;
     cpf?: boolean;
     nome?: boolean;
     telefone?: boolean;
@@ -4909,6 +6535,18 @@ export type OrdemServicoSelectCreateManyAndReturn<
     filialId?: boolean;
     situacao?: boolean;
     motivoEncerramento?: boolean;
+    conclusaoChave?: boolean;
+    conclusaoNumeroVersao?: boolean;
+    conclusaoEm?: boolean;
+    conclusaoPor?: boolean;
+    resultadoTecnico?: boolean;
+    condicaoFinal?: boolean;
+    garantiaPropostaId?: boolean;
+    garantiaTermos?: boolean;
+    retiradaChave?: boolean;
+    retiradaEm?: boolean;
+    retiradaPor?: boolean;
+    recebedorIdentificacao?: boolean;
     cpf?: boolean;
     nome?: boolean;
     telefone?: boolean;
@@ -4945,6 +6583,18 @@ export type OrdemServicoSelectUpdateManyAndReturn<
     filialId?: boolean;
     situacao?: boolean;
     motivoEncerramento?: boolean;
+    conclusaoChave?: boolean;
+    conclusaoNumeroVersao?: boolean;
+    conclusaoEm?: boolean;
+    conclusaoPor?: boolean;
+    resultadoTecnico?: boolean;
+    condicaoFinal?: boolean;
+    garantiaPropostaId?: boolean;
+    garantiaTermos?: boolean;
+    retiradaChave?: boolean;
+    retiradaEm?: boolean;
+    retiradaPor?: boolean;
+    recebedorIdentificacao?: boolean;
     cpf?: boolean;
     nome?: boolean;
     telefone?: boolean;
@@ -4977,6 +6627,18 @@ export type OrdemServicoSelectScalar = {
   filialId?: boolean;
   situacao?: boolean;
   motivoEncerramento?: boolean;
+  conclusaoChave?: boolean;
+  conclusaoNumeroVersao?: boolean;
+  conclusaoEm?: boolean;
+  conclusaoPor?: boolean;
+  resultadoTecnico?: boolean;
+  condicaoFinal?: boolean;
+  garantiaPropostaId?: boolean;
+  garantiaTermos?: boolean;
+  retiradaChave?: boolean;
+  retiradaEm?: boolean;
+  retiradaPor?: boolean;
+  recebedorIdentificacao?: boolean;
   cpf?: boolean;
   nome?: boolean;
   telefone?: boolean;
@@ -5004,6 +6666,18 @@ export type OrdemServicoOmit<
   | 'filialId'
   | 'situacao'
   | 'motivoEncerramento'
+  | 'conclusaoChave'
+  | 'conclusaoNumeroVersao'
+  | 'conclusaoEm'
+  | 'conclusaoPor'
+  | 'resultadoTecnico'
+  | 'condicaoFinal'
+  | 'garantiaPropostaId'
+  | 'garantiaTermos'
+  | 'retiradaChave'
+  | 'retiradaEm'
+  | 'retiradaPor'
+  | 'recebedorIdentificacao'
   | 'cpf'
   | 'nome'
   | 'telefone'
@@ -5098,6 +6772,18 @@ export type $OrdemServicoPayload<
       filialId: string;
       situacao: $Enums.OrdemServicoSituacao;
       motivoEncerramento: $Enums.OrdemServicoMotivoEncerramento | null;
+      conclusaoChave: string | null;
+      conclusaoNumeroVersao: number | null;
+      conclusaoEm: Date | null;
+      conclusaoPor: string | null;
+      resultadoTecnico: string | null;
+      condicaoFinal: string | null;
+      garantiaPropostaId: string | null;
+      garantiaTermos: string | null;
+      retiradaChave: string | null;
+      retiradaEm: Date | null;
+      retiradaPor: string | null;
+      recebedorIdentificacao: string | null;
       cpf: string;
       nome: string;
       telefone: string;
@@ -5916,6 +7602,18 @@ export interface OrdemServicoFieldRefs {
     'OrdemServico',
     'OrdemServicoMotivoEncerramento'
   >;
+  readonly conclusaoChave: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly conclusaoNumeroVersao: Prisma.FieldRef<'OrdemServico', 'Int'>;
+  readonly conclusaoEm: Prisma.FieldRef<'OrdemServico', 'DateTime'>;
+  readonly conclusaoPor: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly resultadoTecnico: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly condicaoFinal: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly garantiaPropostaId: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly garantiaTermos: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly retiradaChave: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly retiradaEm: Prisma.FieldRef<'OrdemServico', 'DateTime'>;
+  readonly retiradaPor: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly recebedorIdentificacao: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly cpf: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly nome: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly telefone: Prisma.FieldRef<'OrdemServico', 'String'>;
