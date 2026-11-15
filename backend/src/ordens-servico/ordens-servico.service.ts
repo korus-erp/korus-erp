@@ -15,6 +15,7 @@ import { normalizarPagamento, hashPagamento } from './pagamento.js';
 import { valorMonetario, formatarCentavos } from '../caixa/caixa.js';
 import { EstoqueService } from '../estoque/estoque.service.js';
 import { Cpf } from './cpf.js';
+import { normalizarConclusao, normalizarRetirada } from './encerramento.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
 import { hashDoComando as hashUsoPeca, normalizarUsoPeca } from './peca.js';
 import {
@@ -134,6 +135,8 @@ export function ordemServicoPublica(
     chaveIdempotencia: _chave,
     hashConteudo: _hash,
     atorUsuarioId: _ator,
+    conclusaoChave: _conclusaoChave,
+    retiradaChave: _retiradaChave,
     ...publica
   } = os;
   return publica;
@@ -1097,6 +1100,206 @@ export class OrdensServicoService {
       'RETORNO_FILIAL',
       input,
     );
+  }
+
+  concluirServico(
+    context: TenantAuthorizationContext,
+    osId: string,
+    input: unknown,
+  ) {
+    escrita(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    const comando = normalizarConclusao(input);
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const os = await this.exigirTecnicoOuAdminNaOs(
+        tx,
+        context,
+        osId,
+        'A conclusão exige Administrador ou técnico atribuído.',
+      );
+      if (os.conclusaoChave) {
+        if (
+          os.conclusaoChave === comando.chaveIdempotencia &&
+          os.conclusao?.numeroVersao === comando.numeroVersao &&
+          os.conclusao.resultadoTecnico === comando.resultadoTecnico &&
+          os.conclusao.condicaoFinal === comando.condicaoFinal &&
+          os.conclusao.concluidaPor === context.usuarioId
+        )
+          return {
+            ordemServicoSituacao: os.situacao,
+            garantia: os.garantia,
+            repetido: true,
+          };
+        throw new ApplicationError(
+          'CONFLICT',
+          'Conclusão já registrada para esta OS.',
+        );
+      }
+      validarTransicao(os.situacao, 'PRONTA_PARA_RETIRADA');
+      if (
+        os.custodia.at(-1)?.tipo !== 'RECEBIMENTO_FILIAL' &&
+        os.custodia.at(-1)?.tipo !== 'RETORNO_FILIAL'
+      )
+        throw new ApplicationError(
+          'CONFLICT',
+          'O aparelho precisa estar na filial.',
+        );
+      await this.exigirVersaoVigenteAutorizada(tx, osId, comando.numeroVersao);
+      const proposta = await tx.buscarPropostaVigente(osId);
+      if (!proposta)
+        throw new ApplicationError('CONFLICT', 'Proposta indisponível.');
+      const pecasAplicadas = await tx.listarPecasAplicadas(osId);
+      const concluidaEm = new Date();
+      await tx.concluir({
+        osId,
+        ...comando,
+        propostaId: proposta.id,
+        termosGarantia: proposta.condicoesGarantia,
+        concluidaEm,
+      });
+      const recibo = await tx.consultarReciboAtual(osId);
+      const versao = (recibo?.versao ?? 0) + 1;
+      const conteudoAnterior = os.recibo?.conteudo as Record<string, unknown>;
+      await tx.registrarRecibo(osId, versao, {
+        ...conteudoAnterior,
+        situacao: 'PRONTA_PARA_RETIRADA',
+        conclusao: {
+          numeroVersao: comando.numeroVersao,
+          resultadoTecnico: comando.resultadoTecnico,
+          condicaoFinal: comando.condicaoFinal,
+          concluidaEm: concluidaEm.toISOString(),
+          pecasAplicadas,
+        },
+        garantia: {
+          propostaId: proposta.id,
+          termos: proposta.condicoesGarantia,
+          inicioEm: null,
+        },
+      });
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'CONCLUIR_SERVICO_OS',
+        entidade: 'ORDEM_SERVICO',
+        entidadeId: osId,
+        resultado: 'SUCESSO',
+        escopo: 'OPERACIONAL',
+        empresaId: context.empresaId,
+        filialId: context.filialId,
+        antes: { situacao: os.situacao },
+        depois: {
+          situacao: 'PRONTA_PARA_RETIRADA',
+          recibo: { versao },
+          proposta: { id: proposta.id, numeroVersao: proposta.numeroVersao },
+        },
+      });
+      return {
+        ordemServicoSituacao: 'PRONTA_PARA_RETIRADA' as const,
+        garantia: {
+          propostaId: proposta.id,
+          termos: proposta.condicoesGarantia,
+          inicioEm: null,
+        },
+        repetido: false,
+      };
+    });
+  }
+
+  registrarRetirada(
+    context: TenantAuthorizationContext,
+    osId: string,
+    input: unknown,
+  ) {
+    escrita(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    const comando = normalizarRetirada(input);
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const os = await tx.bloquearOrdemServico(osId);
+      if (os.retiradaChave) {
+        if (
+          os.retiradaChave === comando.chaveIdempotencia &&
+          os.retirada?.recebedorIdentificacao ===
+            comando.recebedorIdentificacao &&
+          os.retirada.entreguePor === context.usuarioId
+        )
+          return {
+            ordemServicoSituacao: 'ENCERRADA' as const,
+            motivoEncerramento: os.motivoEncerramento,
+            entregueEm: os.retirada.entregueEm,
+            repetido: true,
+          };
+        throw new ApplicationError(
+          'CONFLICT',
+          'Retirada já registrada para esta OS.',
+        );
+      }
+      validarTransicao(os.situacao, 'ENCERRADA');
+      if (
+        os.custodia.at(-1)?.tipo !== 'RECEBIMENTO_FILIAL' &&
+        os.custodia.at(-1)?.tipo !== 'RETORNO_FILIAL'
+      )
+        throw new ApplicationError(
+          'CONFLICT',
+          'O aparelho precisa estar na filial.',
+        );
+      const reparada = os.situacao === 'PRONTA_PARA_RETIRADA';
+      if (reparada && (!os.conclusao || !os.garantia))
+        throw new ApplicationError(
+          'CONFLICT',
+          'Conclusão e garantia indisponíveis.',
+        );
+      const motivo = reparada ? 'REPARO_REALIZADO' : 'ORCAMENTO_RECUSADO';
+      const entregueEm = new Date();
+      const evento = await tx.retirar({
+        osId,
+        situacaoAtual: os.situacao as
+          'PRONTA_PARA_RETIRADA' | 'RECUSADA_AGUARDANDO_RETIRADA',
+        ...comando,
+        motivo,
+        entregueEm,
+      });
+      const recibo = await tx.consultarReciboAtual(osId);
+      const versao = (recibo?.versao ?? 0) + 1;
+      const conteudoAnterior = os.recibo?.conteudo as Record<string, unknown>;
+      await tx.registrarRecibo(osId, versao, {
+        ...conteudoAnterior,
+        situacao: 'ENCERRADA',
+        motivoEncerramento: motivo,
+        retirada: {
+          recebedorIdentificacao: comando.recebedorIdentificacao,
+          entregueEm: entregueEm.toISOString(),
+          entreguePor: context.usuarioId,
+          custodiaEventoId: evento.id,
+        },
+        ...(reparada
+          ? { garantia: { ...os.garantia, inicioEm: entregueEm.toISOString() } }
+          : {}),
+      });
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'REGISTRAR_RETIRADA_OS',
+        entidade: 'ORDEM_SERVICO',
+        entidadeId: osId,
+        resultado: 'SUCESSO',
+        escopo: 'OPERACIONAL',
+        empresaId: context.empresaId,
+        filialId: context.filialId,
+        antes: { situacao: os.situacao },
+        depois: {
+          situacao: 'ENCERRADA',
+          motivoEncerramento: motivo,
+          recibo: { versao },
+          custodiaEventoId: evento.id,
+        },
+      });
+      return {
+        ordemServicoSituacao: 'ENCERRADA' as const,
+        motivoEncerramento: motivo,
+        entregueEm,
+        repetido: false,
+      };
+    });
   }
 
   private registrarMovimentoTerceirizado(

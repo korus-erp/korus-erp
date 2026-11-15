@@ -81,6 +81,34 @@ export class OrdensServicoController {
   }
 
   @Header('Cache-Control', 'no-store')
+  @Post(':osId/execucao/concluir')
+  concluirServico(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.concluirServico(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/retirada')
+  registrarRetirada(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.registrarRetirada(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
   @Post(':osId/tecnico')
   atribuirTecnico(
     @Req() req: AuthorizationRequest,
