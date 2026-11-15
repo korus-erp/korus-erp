@@ -29,6 +29,23 @@ export type OrdemServicoPublica = {
   filialId: string;
   situacao: OrdemServicoSituacao;
   motivoEncerramento: string | null;
+  conclusao: {
+    numeroVersao: number;
+    resultadoTecnico: string;
+    condicaoFinal: string;
+    concluidaEm: Date;
+    concluidaPor: string;
+  } | null;
+  garantia: {
+    propostaId: string;
+    termos: string | null;
+    inicioEm: Date | null;
+  } | null;
+  retirada: {
+    recebedorIdentificacao: string;
+    entregueEm: Date;
+    entreguePor: string;
+  } | null;
   tecnicoUsuarioId: string | null;
   tecnicoAtribuidoPor: string | null;
   tecnicoAtribuidoEm: Date | null;
@@ -233,6 +250,11 @@ export type OrdemServicoPersistida = {
   filialId: string;
   situacao: OrdemServicoSituacao;
   motivoEncerramento: string | null;
+  conclusao: OrdemServicoPublica['conclusao'];
+  conclusaoChave: string | null;
+  garantia: OrdemServicoPublica['garantia'];
+  retirada: OrdemServicoPublica['retirada'];
+  retiradaChave: string | null;
   tecnicoUsuarioId: string | null;
   tecnicoAtribuidoPor: string | null;
   tecnicoAtribuidoEm: Date | null;
@@ -365,6 +387,30 @@ export type OrdemServicoTransaction = {
     situacaoAtual: OrdemServicoSituacao,
     situacaoNova: OrdemServicoSituacao,
   ): Promise<void>;
+  concluir(dados: {
+    osId: string;
+    chaveIdempotencia: string;
+    numeroVersao: number;
+    resultadoTecnico: string;
+    condicaoFinal: string;
+    propostaId: string;
+    termosGarantia: string | null;
+    concluidaEm: Date;
+  }): Promise<void>;
+  listarPecasAplicadas(osId: string): Promise<Array<{
+    usoId: string;
+    produtoId: string;
+    numeroVersao: number;
+    quantidadeAplicada: number;
+  }>>;
+  retirar(dados: {
+    osId: string;
+    situacaoAtual: 'PRONTA_PARA_RETIRADA' | 'RECUSADA_AGUARDANDO_RETIRADA';
+    chaveIdempotencia: string;
+    recebedorIdentificacao: string;
+    motivo: 'REPARO_REALIZADO' | 'ORCAMENTO_RECUSADO';
+    entregueEm: Date;
+  }): Promise<{ id: string }>;
   consultarReciboAtual(osId: string): Promise<{ versao: number } | null>;
   registrarRecibo(
     osId: string,

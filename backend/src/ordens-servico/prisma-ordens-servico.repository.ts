@@ -61,6 +61,18 @@ const DETALHE_SELECT = {
   situacao: true,
   motivoEncerramento: true,
   tecnicoUsuarioId: true,
+  conclusaoChave: true,
+  conclusaoNumeroVersao: true,
+  conclusaoEm: true,
+  conclusaoPor: true,
+  resultadoTecnico: true,
+  condicaoFinal: true,
+  garantiaPropostaId: true,
+  garantiaTermos: true,
+  retiradaChave: true,
+  retiradaEm: true,
+  retiradaPor: true,
+  recebedorIdentificacao: true,
   tecnicoAtribuidoPor: true,
   tecnicoAtribuidoEm: true,
   cpf: true,
@@ -186,6 +198,35 @@ function mapearDetalhe(os: DetalheRow): OrdemServicoDetalhePublico {
     situacao: os.situacao,
     motivoEncerramento: os.motivoEncerramento,
     tecnicoUsuarioId: os.tecnicoUsuarioId,
+    conclusao:
+      os.conclusaoEm &&
+      os.conclusaoNumeroVersao &&
+      os.resultadoTecnico &&
+      os.condicaoFinal &&
+      os.conclusaoPor
+        ? {
+            numeroVersao: os.conclusaoNumeroVersao,
+            resultadoTecnico: os.resultadoTecnico,
+            condicaoFinal: os.condicaoFinal,
+            concluidaEm: os.conclusaoEm,
+            concluidaPor: os.conclusaoPor,
+          }
+        : null,
+    garantia: os.garantiaPropostaId
+      ? {
+          propostaId: os.garantiaPropostaId,
+          termos: os.garantiaTermos,
+          inicioEm: os.retiradaEm,
+        }
+      : null,
+    retirada:
+      os.retiradaEm && os.retiradaPor && os.recebedorIdentificacao
+        ? {
+            recebedorIdentificacao: os.recebedorIdentificacao,
+            entregueEm: os.retiradaEm,
+            entreguePor: os.retiradaPor,
+          }
+        : null,
     tecnicoAtribuidoPor: os.tecnicoAtribuidoPor,
     tecnicoAtribuidoEm: os.tecnicoAtribuidoEm,
     cliente: { cpf: os.cpf, nome: os.nome, telefone: os.telefone },
@@ -279,6 +320,37 @@ function mapearOrdemServico(os: OrdemServicoRow): OrdemServicoPersistida {
     filialId: os.filialId,
     situacao: os.situacao,
     motivoEncerramento: os.motivoEncerramento,
+    conclusao:
+      os.conclusaoEm &&
+      os.conclusaoNumeroVersao &&
+      os.resultadoTecnico &&
+      os.condicaoFinal &&
+      os.conclusaoPor
+        ? {
+            numeroVersao: os.conclusaoNumeroVersao,
+            resultadoTecnico: os.resultadoTecnico,
+            condicaoFinal: os.condicaoFinal,
+            concluidaEm: os.conclusaoEm,
+            concluidaPor: os.conclusaoPor,
+          }
+        : null,
+    conclusaoChave: os.conclusaoChave,
+    garantia: os.garantiaPropostaId
+      ? {
+          propostaId: os.garantiaPropostaId,
+          termos: os.garantiaTermos,
+          inicioEm: os.retiradaEm,
+        }
+      : null,
+    retirada:
+      os.retiradaEm && os.retiradaPor && os.recebedorIdentificacao
+        ? {
+            recebedorIdentificacao: os.recebedorIdentificacao,
+            entregueEm: os.retiradaEm,
+            entreguePor: os.retiradaPor,
+          }
+        : null,
+    retiradaChave: os.retiradaChave,
     tecnicoUsuarioId: os.tecnicoUsuarioId,
     tecnicoAtribuidoPor: os.tecnicoAtribuidoPor,
     tecnicoAtribuidoEm: os.tecnicoAtribuidoEm,
@@ -826,6 +898,127 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
         'CONFLICT',
         'A situação da OS não permite a publicação da proposta.',
       );
+  }
+
+  async concluir(dados: {
+    osId: string;
+    chaveIdempotencia: string;
+    numeroVersao: number;
+    resultadoTecnico: string;
+    condicaoFinal: string;
+    propostaId: string;
+    termosGarantia: string | null;
+    concluidaEm: Date;
+  }) {
+    let linhas;
+    try {
+      linhas = await this.tx.ordemServico.updateMany({
+        where: {
+          id: dados.osId,
+          empresaId: this.empresaId,
+          filialId: this.filialId,
+          situacao: 'EM_EXECUCAO',
+          conclusaoChave: null,
+        },
+        data: {
+          situacao: 'PRONTA_PARA_RETIRADA',
+          conclusaoChave: dados.chaveIdempotencia,
+          conclusaoNumeroVersao: dados.numeroVersao,
+          conclusaoEm: dados.concluidaEm,
+          conclusaoPor: this.usuarioId,
+          resultadoTecnico: dados.resultadoTecnico,
+          condicaoFinal: dados.condicaoFinal,
+          garantiaPropostaId: dados.propostaId,
+          garantiaTermos: dados.termosGarantia,
+        },
+      });
+    } catch (error) {
+      if (chaveIdempotenciaDuplicada(error))
+        throw new ApplicationError(
+          'CONFLICT',
+          'Chave de idempotência já utilizada.',
+        );
+      throw error;
+    }
+    if (linhas.count !== 1)
+      throw new ApplicationError(
+        'CONFLICT',
+        'A OS não permite conclusão técnica.',
+      );
+  }
+
+  async listarPecasAplicadas(osId: string) {
+    const usos = await this.tx.ordemServicoPecaUtilizada.findMany({
+      where: { osId, empresaId: this.empresaId, filialId: this.filialId },
+      orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        produtoId: true,
+        numeroVersao: true,
+        quantidade: true,
+        estornos: { select: { quantidade: true } },
+      },
+    });
+    return usos.flatMap((uso) => {
+      const quantidadeAplicada = uso.quantidade - uso.estornos.reduce(
+        (total, estorno) => total + estorno.quantidade,
+        0,
+      );
+      return quantidadeAplicada > 0
+        ? [{ usoId: uso.id, produtoId: uso.produtoId,
+            numeroVersao: uso.numeroVersao, quantidadeAplicada }]
+        : [];
+    });
+  }
+
+  async retirar(dados: {
+    osId: string;
+    situacaoAtual: 'PRONTA_PARA_RETIRADA' | 'RECUSADA_AGUARDANDO_RETIRADA';
+    chaveIdempotencia: string;
+    recebedorIdentificacao: string;
+    motivo: 'REPARO_REALIZADO' | 'ORCAMENTO_RECUSADO';
+    entregueEm: Date;
+  }) {
+    const evento = await this.tx.ordemServicoCustodiaEvento.create({
+      data: {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        osId: dados.osId,
+        tipo: 'ENTREGA_CLIENTE',
+        responsavelUsuarioId: this.usuarioId,
+        ocorridoEm: dados.entregueEm,
+      },
+    });
+    let linhas;
+    try {
+      linhas = await this.tx.ordemServico.updateMany({
+        where: {
+          id: dados.osId,
+          empresaId: this.empresaId,
+          filialId: this.filialId,
+          situacao: dados.situacaoAtual,
+          retiradaChave: null,
+        },
+        data: {
+          situacao: 'ENCERRADA',
+          motivoEncerramento: dados.motivo,
+          retiradaChave: dados.chaveIdempotencia,
+          retiradaEm: dados.entregueEm,
+          retiradaPor: this.usuarioId,
+          recebedorIdentificacao: dados.recebedorIdentificacao,
+        },
+      });
+    } catch (error) {
+      if (chaveIdempotenciaDuplicada(error))
+        throw new ApplicationError(
+          'CONFLICT',
+          'Chave de idempotência já utilizada.',
+        );
+      throw error;
+    }
+    if (linhas.count !== 1)
+      throw new ApplicationError('CONFLICT', 'A OS não permite retirada.');
+    return { id: evento.id };
   }
 
   async consultarReciboAtual(osId: string) {

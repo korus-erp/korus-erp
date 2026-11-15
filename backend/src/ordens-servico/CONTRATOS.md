@@ -1,5 +1,47 @@
 # Núcleo transacional de OS, recepção, propostas e decisões — Issues #88 e #91
 
+## S04-14 — conclusão técnica, garantia e retirada
+
+Na rota de filial ativa, `POST /:osId/execucao/concluir` recebe
+`{ chaveIdempotencia: UUID, numeroVersao: inteiro, resultadoTecnico: texto,
+condicaoFinal: texto }`. O ator deve ser Administrador ou técnico operacional
+atribuído. A OS precisa estar `EM_EXECUCAO`, com a versão vigente autorizada e
+o aparelho sob custódia da filial. O comando registra resultado, condição,
+versão e termos de garantia de `condicoesGarantia` da proposta, sem criar prazo
+ou cobertura padrão. `conclusao.pecasAplicadas` no recibo registra cada uso
+com quantidade líquida positiva após os estornos efetivados, sem nova baixa.
+Estornos aguardando conferência já reduzem a quantidade aplicada; sua
+conferência posterior não altera esse retrato histórico. A vigência fica nula
+até a entrega. Retorna situação, garantia e `repetido`. Uma chave repetida com
+mesmo conteúdo e ator não grava outro efeito; se a retirada já ocorreu, o
+replay informa o estado e o início da garantia atuais. Conteúdo diferente
+recebe 409.
+
+`POST /:osId/retirada` recebe `{ chaveIdempotencia: UUID,
+recebedorIdentificacao: texto }`. Administrador ou operacional da filial ativa
+pode entregar a OS `PRONTA_PARA_RETIRADA` ou
+`RECUSADA_AGUARDANDO_RETIRADA`. O servidor registra o instante efetivo, ator,
+recebedor, evento único `ENTREGA_CLIENTE`, motivo `REPARO_REALIZADO` ou
+`ORCAMENTO_RECUSADO`, recibo seguinte e auditoria na mesma transação.
+Reparo inicia a vigência individual da garantia no instante da retirada;
+recusa não cria garantia. A resposta contém situação, motivo, instante e
+`repetido`. Outra chave depois da retirada recebe 409.
+Ambos os comandos reservam a chave em `chaves_os`, compartilhada entre os
+comandos de OS da empresa; reutilização cruzada recebe 409.
+`numeroVersao` aceita inteiros positivos até `2147483647`; resultado técnico
+e condição final aceitam até 2000 caracteres cada, e a identificação do
+recebedor até 200, após remoção de espaços nas pontas. Os checks SQL aplicam
+os mesmos limites.
+
+O detalhe da OS expõe `conclusao`, `garantia` e `retirada` sob autorização e RLS;
+as chaves de idempotência não aparecem. Recibos anteriores são imutáveis. O
+recibo novo conserva os dados anteriores e acrescenta a conclusão ou retirada.
+Não há lançamento de caixa nem bloqueio por saldo na retirada. A representação
+imprimível e o documento de garantia para entrega ao cliente pertencem à #99;
+os dados persistidos nesta issue não equivalem a documento visual disponível.
+O vínculo de uma nova OS para retorno em garantia ainda depende de contrato de
+abertura e validação específico; a OS encerrada não é reaberta.
+
 ## Leitura de OS — Issue #90
 
 Os quatro GETs abaixo retornam `Cache-Control: no-store`, inclusive nos erros

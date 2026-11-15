@@ -4482,13 +4482,14 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   async function abrirOsAutorizada(
     dados: Awaited<ReturnType<typeof tenant>>,
     admin: Awaited<ReturnType<typeof session>>,
+    condicoesGarantia?: string,
   ) {
     const base = url(dados.empresa.id, dados.filiais[0].id);
     const comandoRecepcao = recepcao();
     const recebida = await post(admin.headers, base, comandoRecepcao);
     expect(recebida.statusCode, recebida.body).toBe(201);
     const osId = recebida.json().ordemServico.id as string;
-    const comandoProposta = orcamento();
+    const comandoProposta = orcamento(condicoesGarantia ? { condicoesGarantia } : {});
     const publicada = await post(
       admin.headers,
       `${base}/${osId}/propostas`,
@@ -4517,6 +4518,467 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       },
     };
   }
+
+  it('S04-14 conclui com garantia individual e inicia vigência somente na entrega', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const { base, osId } = await abrirOsAutorizada(
+      dados,
+      admin,
+      'Cobertura descrita nesta proposta; início na entrega.',
+    );
+    const inicio = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/iniciar`,
+      {},
+    );
+    expect(inicio.statusCode, inicio.body).toBe(201);
+    const comando = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      resultadoTecnico: 'Tela substituída e testes concluídos',
+      condicaoFinal: 'Aparelho funcionando',
+    };
+    const concluir = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/concluir`,
+      comando,
+    );
+    expect(concluir.statusCode, concluir.body).toBe(201);
+    expect(concluir.json()).toMatchObject({
+      ordemServicoSituacao: 'PRONTA_PARA_RETIRADA',
+      garantia: {
+        termos: 'Cobertura descrita nesta proposta; início na entrega.',
+        inicioEm: null,
+      },
+      repetido: false,
+    });
+    const replay = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/concluir`,
+      comando,
+    );
+    expect(replay.statusCode, replay.body).toBe(201);
+    expect(replay.json().repetido).toBe(true);
+    const antes = await database.ordemServico.findUniqueOrThrow({
+      where: { id: osId },
+    });
+    expect(antes.retiradaEm).toBeNull();
+    expect(antes.garantiaTermos).toBe(
+      'Cobertura descrita nesta proposta; início na entrega.',
+    );
+    expect(
+      await database.ordemServicoCustodiaEvento.count({ where: { osId } }),
+    ).toBe(1);
+
+    const retirada = {
+      chaveIdempotencia: randomUUID(),
+      recebedorIdentificacao: 'João da Silva',
+    };
+    const entregas = await Promise.all([
+      post(admin.headers, `${base}/${osId}/retirada`, retirada),
+      post(admin.headers, `${base}/${osId}/retirada`, retirada),
+    ]);
+    expect(entregas.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(entregas.map((r) => r.json().repetido).sort((a: boolean, b: boolean) => Number(a) - Number(b))).toEqual([
+      false,
+      true,
+    ]);
+    const atual = await database.ordemServico.findUniqueOrThrow({
+      where: { id: osId },
+    });
+    expect(atual).toMatchObject({
+      situacao: 'ENCERRADA',
+      motivoEncerramento: 'REPARO_REALIZADO',
+      retiradaPor: admin.user.id,
+    });
+    expect(atual.retiradaEm).not.toBeNull();
+    expect(
+      await database.ordemServicoCustodiaEvento.count({
+        where: { osId, tipo: 'ENTREGA_CLIENTE' },
+      }),
+    ).toBe(1);
+    expect(
+      await database.ordemServicoReciboEvento.count({ where: { osId } }),
+    ).toBe(5);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidadeId: osId, acao: 'REGISTRAR_RETIRADA_OS' },
+      }),
+    ).toBe(1);
+    expect(await database.caixaMovimento.count({ where: { osId } })).toBe(0);
+    const detalhe = await app.inject({
+      method: 'GET',
+      url: `${base}/${osId}`,
+      headers: admin.headers,
+    });
+    expect(detalhe.statusCode).toBe(200);
+    expect(detalhe.json().garantia.inicioEm).toBe(
+      atual.retiradaEm?.toISOString(),
+    );
+    expect(detalhe.json().recibo.conteudo.garantia.inicioEm).toBe(
+      atual.retiradaEm?.toISOString(),
+    );
+    const replayDepoisDaRetirada = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/concluir`,
+      comando,
+    );
+    expect(replayDepoisDaRetirada.statusCode).toBe(201);
+    expect(replayDepoisDaRetirada.json()).toMatchObject({
+      ordemServicoSituacao: 'ENCERRADA',
+      garantia: { inicioEm: atual.retiradaEm?.toISOString() },
+      repetido: true,
+    });
+    const segundaChave = await post(admin.headers, `${base}/${osId}/retirada`, {
+      ...retirada,
+      chaveIdempotencia: randomUUID(),
+    });
+    expect(segundaChave.statusCode).toBe(409);
+    expect(
+      (await post(admin.headers, `${base}/${osId}/execucao/iniciar`, {}))
+        .statusCode,
+    ).toBe(409);
+  });
+
+  it('S04-14 reserva chaves globalmente e mantém replay concorrente da conclusão', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const { base, osId, chaves } = await abrirOsAutorizada(dados, admin);
+    expect((await post(admin.headers, `${base}/${osId}/execucao/iniciar`, {})).statusCode).toBe(201);
+    const comando = { chaveIdempotencia: randomUUID(), numeroVersao: 1,
+      resultadoTecnico: 'Serviço concluído', condicaoFinal: 'Funcionando' };
+    expect((await post(admin.headers, `${base}/${osId}/execucao/concluir`,
+      { ...comando, chaveIdempotencia: chaves.recepcao })).statusCode).toBe(409);
+    const respostas = await Promise.all([
+      post(admin.headers, `${base}/${osId}/execucao/concluir`, comando),
+      post(admin.headers, `${base}/${osId}/execucao/concluir`, comando),
+    ]);
+    expect(respostas.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(respostas.map((r) => r.json().repetido)
+      .sort((a: boolean, b: boolean) => Number(a) - Number(b))).toEqual([false, true]);
+    expect((await post(admin.headers, `${base}/${osId}/retirada`, {
+      chaveIdempotencia: comando.chaveIdempotencia,
+      recebedorIdentificacao: 'Cliente',
+    })).statusCode).toBe(409);
+    expect(await database.ordemServicoCustodiaEvento.count({
+      where: { osId, tipo: 'ENTREGA_CLIENTE' },
+    })).toBe(0);
+    const retirada = { chaveIdempotencia: randomUUID(), recebedorIdentificacao: 'Cliente' };
+    expect((await post(admin.headers, `${base}/${osId}/retirada`, retirada)).statusCode).toBe(201);
+    const outra = await abrirOsAutorizada(dados, admin);
+    expect((await post(admin.headers, `${outra.base}/${outra.osId}/execucao/iniciar`, {})).statusCode).toBe(201);
+    expect((await post(admin.headers, `${outra.base}/${outra.osId}/execucao/concluir`, {
+      ...comando, chaveIdempotencia: retirada.chaveIdempotencia,
+    })).statusCode).toBe(409);
+    expect(await database.ordemServicoReciboEvento.count({ where: { osId } })).toBe(5);
+    expect(await database.eventoAuditoria.count({
+      where: { entidadeId: osId, acao: 'CONCLUIR_SERVICO_OS' },
+    })).toBe(1);
+  });
+
+  it('S04-14 fotografa peças aplicadas no recibo sem movimentar estoque ou bloquear conferência pendente', async () => {
+    const f = await prepararPeca(5);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const primeiro = await post(f.admin.headers, raiz,
+      comandoUsoPeca(f, { quantidade: 3 }));
+    const segundo = await post(f.admin.headers, raiz,
+      comandoUsoPeca(f, { quantidade: 1 }));
+    expect(primeiro.statusCode, primeiro.body).toBe(201);
+    expect(segundo.statusCode, segundo.body).toBe(201);
+    for (const [usoId, quantidade] of [
+      [primeiro.json().uso.id as string, 1],
+      [segundo.json().uso.id as string, 1],
+    ] as const) {
+      const estorno = await post(f.admin.headers, `${raiz}/${usoId}/estornos`, {
+        chaveIdempotencia: randomUUID(), quantidade, motivo: 'Peça não aplicada',
+      });
+      expect(estorno.statusCode, estorno.body).toBe(201);
+    }
+    const reciboAnterior = await database.ordemServicoReciboEvento.findFirstOrThrow({
+      where: { osId: f.osId }, orderBy: { versao: 'desc' },
+    });
+    const movimentosAntes = await database.movimentoEstoque.count({
+      where: { operacaoVinculadaId: f.osId },
+    });
+    const concluida = await post(f.admin.headers, `${f.base}/${f.osId}/execucao/concluir`, {
+      chaveIdempotencia: randomUUID(), numeroVersao: 1,
+      resultadoTecnico: 'Serviço concluído', condicaoFinal: 'Funcionando',
+    });
+    expect(concluida.statusCode, concluida.body).toBe(201);
+    const recibo = await database.ordemServicoReciboEvento.findFirstOrThrow({
+      where: { osId: f.osId }, orderBy: { versao: 'desc' },
+    });
+    expect((recibo.conteudo as { conclusao: { pecasAplicadas: unknown } })
+      .conclusao.pecasAplicadas).toEqual([{
+      usoId: primeiro.json().uso.id,
+      produtoId: f.produto.id,
+      numeroVersao: 1,
+      quantidadeAplicada: 2,
+    }]);
+    expect((await database.ordemServicoReciboEvento.findUniqueOrThrow({
+      where: { id: reciboAnterior.id },
+    })).conteudo).toEqual(reciboAnterior.conteudo);
+    expect(await database.movimentoEstoque.count({
+      where: { operacaoVinculadaId: f.osId },
+    })).toBe(movimentosAntes);
+    expect(await database.ordemServicoPecaConferencia.count({
+      where: { osId: f.osId },
+    })).toBe(0);
+  });
+
+  it('S04-14 impede conclusão durante custódia externa e reverte retirada se auditoria falhar', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const recebida = await post(admin.headers, base, recepcao());
+    expect(recebida.statusCode).toBe(201);
+    const osId = recebida.json().ordemServico.id as string;
+    const terceirizacaoId = randomUUID();
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${osId}/propostas`,
+          orcamento({
+            terceirizacoes: [
+              {
+                id: terceirizacaoId,
+                escopo: 'Troca de tela',
+                prestadorAcordado: 'Oficina Alfa',
+              },
+            ],
+          }),
+        )
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(admin.headers, `${base}/${osId}/decisoes/presencial`, {
+          chaveIdempotencia: randomUUID(),
+          numeroVersao: 1,
+          tipo: 'AUTORIZADA',
+          clienteIdentificacao: 'João',
+          referenciaManifestacao: 'Autorizado',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(admin.headers, `${base}/${osId}/custodia/saida-terceiro`, {
+          numeroVersao: 1,
+          terceirizacaoId,
+          observacao: 'Oficina Alfa',
+        })
+      ).statusCode,
+    ).toBe(201);
+    const conclusao = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      resultadoTecnico: 'Tela substituída',
+      condicaoFinal: 'Funcionando',
+    };
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${osId}/execucao/concluir`,
+          conclusao,
+        )
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await post(admin.headers, `${base}/${osId}/custodia/retorno-filial`, {
+          observacao: 'Aparelho conferido na filial',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${osId}/execucao/concluir`,
+          conclusao,
+        )
+      ).statusCode,
+    ).toBe(201);
+
+    await pool.query(`CREATE FUNCTION public.test_os97_audit_failure() RETURNS TRIGGER
+      LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'REGISTRAR_RETIRADA_OS' THEN
+        RAISE EXCEPTION 'falha controlada'; END IF; RETURN NEW; END $$`);
+    await pool.query(`CREATE CONSTRAINT TRIGGER test_os97_audit_failure
+      AFTER INSERT ON public.eventos_auditoria DEFERRABLE INITIALLY DEFERRED
+      FOR EACH ROW EXECUTE FUNCTION public.test_os97_audit_failure()`);
+    const retirada = {
+      chaveIdempotencia: randomUUID(),
+      recebedorIdentificacao: 'João',
+    };
+    try {
+      const falha = await post(
+        admin.headers,
+        `${base}/${osId}/retirada`,
+        retirada,
+      );
+      expect(falha.statusCode).toBe(500);
+      expect(falha.body).not.toContain('falha controlada');
+      const os = await database.ordemServico.findUniqueOrThrow({
+        where: { id: osId },
+      });
+      expect(os).toMatchObject({
+        situacao: 'PRONTA_PARA_RETIRADA',
+        retiradaChave: null,
+        retiradaEm: null,
+      });
+      expect(
+        await database.ordemServicoCustodiaEvento.count({
+          where: { osId, tipo: 'ENTREGA_CLIENTE' },
+        }),
+      ).toBe(0);
+      expect(
+        await database.ordemServicoReciboEvento.count({ where: { osId } }),
+      ).toBe(4);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER test_os97_audit_failure ON public.eventos_auditoria',
+      );
+      await pool.query('DROP FUNCTION public.test_os97_audit_failure()');
+    }
+    expect(
+      (await post(admin.headers, `${base}/${osId}/retirada`, retirada))
+        .statusCode,
+    ).toBe(201);
+  });
+
+  it('S04-14 exige autorização da versão material vigente antes de concluir', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const { base, osId } = await abrirOsAutorizada(dados, admin, 'Termos v1');
+    expect((await post(admin.headers, `${base}/${osId}/execucao/iniciar`, {})).statusCode).toBe(201);
+    const nova = await post(admin.headers, `${base}/${osId}/propostas`,
+      orcamento({ condicoesGarantia: 'Termos v2', condicoes: 'Novo escopo' }));
+    expect(nova.statusCode, nova.body).toBe(201);
+    const conclusao = { chaveIdempotencia: randomUUID(), numeroVersao: 1,
+      resultadoTecnico: 'Reparo efetuado', condicaoFinal: 'Funcionando' };
+    expect((await post(admin.headers, `${base}/${osId}/execucao/concluir`, conclusao)).statusCode).toBe(409);
+    expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).garantiaPropostaId).toBeNull();
+    expect((await post(admin.headers, `${base}/${osId}/decisoes/presencial`, {
+      chaveIdempotencia: randomUUID(), numeroVersao: 2, tipo: 'AUTORIZADA',
+      clienteIdentificacao: 'João', referenciaManifestacao: 'Termos v2 autorizados',
+    })).statusCode).toBe(201);
+    expect((await post(admin.headers, `${base}/${osId}/execucao/iniciar`, {})).statusCode).toBe(201);
+    const final = await post(admin.headers, `${base}/${osId}/execucao/concluir`,
+      { ...conclusao, numeroVersao: 2 });
+    expect(final.statusCode, final.body).toBe(201);
+    expect(final.json().garantia.termos).toBe('Termos v2');
+  });
+
+  it('S04-14 recusa reparo e entrega sem garantia; nega ator, filial e tenant indevidos', async () => {
+    const dados = await tenant();
+    const outroTenant = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const outraFilial = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[1].id,
+    );
+    const adminAlheio = await session('ADMINISTRADOR', outroTenant.empresa.id);
+    const superAdmin = await session('SUPER_ADMIN', null);
+    const { base, osId } = await abrirOsAutorizada(dados, admin);
+    const inicio = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/iniciar`,
+      {},
+    );
+    expect(inicio.statusCode).toBe(201);
+    const conclusao = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      resultadoTecnico: 'Testado',
+      condicaoFinal: 'Pronto',
+    };
+    for (const headers of [
+      operacional.headers,
+      outraFilial.headers,
+      adminAlheio.headers,
+      superAdmin.headers,
+    ]) {
+      const resposta = await post(
+        headers,
+        `${base}/${osId}/execucao/concluir`,
+        conclusao,
+      );
+      expect(resposta.statusCode).toBe(403);
+    }
+    expect(
+      (
+        await post(admin.headers, `${base}/${osId}/execucao/concluir`, {
+          ...conclusao,
+          numeroVersao: 2,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('EM_EXECUCAO');
+
+    const recusada = await post(admin.headers, base, recepcao());
+    expect(recusada.statusCode).toBe(201);
+    const recusadaId = recusada.json().ordemServico.id as string;
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${recusadaId}/propostas`,
+          orcamento(),
+        )
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(admin.headers, `${base}/${recusadaId}/decisoes/presencial`, {
+          chaveIdempotencia: randomUUID(),
+          numeroVersao: 1,
+          tipo: 'RECUSADA',
+          clienteIdentificacao: 'João da Silva',
+          referenciaManifestacao: 'Orçamento recusado',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${recusadaId}/execucao/concluir`,
+          conclusao,
+        )
+      ).statusCode,
+    ).toBe(409);
+    const entregue = await post(
+      operacional.headers,
+      `${base}/${recusadaId}/retirada`,
+      {
+        chaveIdempotencia: randomUUID(),
+        recebedorIdentificacao: 'João da Silva',
+      },
+    );
+    expect(entregue.statusCode, entregue.body).toBe(201);
+    const final = await database.ordemServico.findUniqueOrThrow({
+      where: { id: recusadaId },
+    });
+    expect(final).toMatchObject({
+      situacao: 'ENCERRADA',
+      motivoEncerramento: 'ORCAMENTO_RECUSADO',
+      garantiaPropostaId: null,
+      garantiaTermos: null,
+    });
+  });
 
   async function prepararPeca(saldo = 5) {
     const dados = await tenant();

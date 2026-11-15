@@ -650,6 +650,18 @@ model OrdemServico {
   filialId           String                        @map("filial_id") @db.Uuid
   situacao           OrdemServicoSituacao
   motivoEncerramento OrdemServicoMotivoEncerramento? @map("motivo_encerramento")
+  conclusaoChave      String? @map("conclusao_chave") @db.Uuid
+  conclusaoNumeroVersao Int? @map("conclusao_numero_versao")
+  conclusaoEm         DateTime? @map("conclusao_em") @db.Timestamptz(3)
+  conclusaoPor        String? @map("conclusao_por") @db.Uuid
+  resultadoTecnico    String? @map("resultado_tecnico")
+  condicaoFinal       String? @map("condicao_final")
+  garantiaPropostaId  String? @map("garantia_proposta_id") @db.Uuid
+  garantiaTermos      String? @map("garantia_termos")
+  retiradaChave       String? @map("retirada_chave") @db.Uuid
+  retiradaEm          DateTime? @map("retirada_em") @db.Timestamptz(3)
+  retiradaPor         String? @map("retirada_por") @db.Uuid
+  recebedorIdentificacao String? @map("recebedor_identificacao")
   cpf                String                        @db.Char(11)
   nome               String
   telefone           String                        @db.VarChar(11)
@@ -683,6 +695,8 @@ model OrdemServico {
 
   @@unique([empresaId, chaveIdempotencia])
   @@unique([id, empresaId, filialId])
+  @@unique([empresaId, conclusaoChave], map: "os_conclusao_chave_unica_idx")
+  @@unique([empresaId, retiradaChave], map: "os_retirada_chave_unica_idx")
   @@index([empresaId, filialId, criadaEm, id])
   @@map("ordens_servico")
 }
