@@ -24,6 +24,8 @@ export default defineConfig({
       "src/features/empresa/estoque/**/*.test.ts",
       "src/features/empresa/ordens-servico/**/*.test.ts",
       "src/features/empresa/ordens-servico/**/*.interaction.test.tsx",
+      "src/features/publico/proposta/**/*.test.ts",
+      "src/features/publico/proposta/**/*.interaction.test.tsx",
       "src/lib/moeda.test.ts",
       "src/features/landing/**/*.interaction.test.tsx",
       "src/features/session/components/*.interaction.test.tsx",

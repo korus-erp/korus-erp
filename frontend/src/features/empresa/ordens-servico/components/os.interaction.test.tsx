@@ -110,6 +110,18 @@ test("administrador publica preço acordado e atualiza detalhe real", async () =
   expect(screen.queryByText("RECEBIMENTO_FILIAL")).toBeNull();
   expect(screen.getAllByText("R$ 1.250,50").length).toBeGreaterThan(0);
 });
+test("detalhe interno reflete decisão persistida após nova consulta", async () => {
+  const created = "2026-11-12T12:00:00Z";
+  const proposal = { id: osId, osId, numeroVersao: 3, tipo: "ORCAMENTO", situacao: "AGUARDANDO_DECISAO", criadaEm: created, diagnostico: "Tela", itens: [{ descricao: "Tela", quantidade: 1, valorUnitario: "299.90" }], valorTotal: "299.90", condicoes: null, condicoesGarantia: null };
+  const base = { id: osId, cliente: { nome: "Ana", cpf: "52998224725", telefone: "11988887777" }, aparelho: { marca: "Samsung", modelo: "A15", cor: null, identificadores: [] }, situacao: "AGUARDANDO_DECISAO", criadaEm: created, atualizadaEm: created, defeitoRelatado: "Tela", checklist: [], custodia: [], propostas: [proposal], propostaVigente: proposal, recibos: [] };
+  mocks.consultarOs.mockResolvedValueOnce(base).mockResolvedValueOnce({ ...base, situacao: "AUTORIZADA", propostaVigente: { ...proposal, situacao: "AUTORIZADA" }, propostas: [{ ...proposal, situacao: "AUTORIZADA" }] });
+  render(<OsDetailScreen osId={osId} filialId={filial} administrador={false} />);
+  await waitFor(() => expect(screen.getByText(/Versão 3 · Aguardando decisão/)).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "Atualizar detalhe" }));
+  await waitFor(() => expect(screen.getByText("Decisão da versão 3: Autorizada")).toBeTruthy());
+  expect(screen.getByText("Situação da OS").parentElement?.textContent).toContain("Autorizada");
+  expect(mocks.consultarOs).toHaveBeenCalledTimes(2);
+});
 test("diálogo fecha com Escape, bloqueia envio duplo e repete proposta idempotente após falha desconhecida", async () => {
   const created = "2026-11-12T12:00:00Z";
   const base = { id: osId, cliente: { nome: "Ana", cpf: "52998224725", telefone: "11988887777" }, aparelho: { marca: "Samsung", modelo: "A15", cor: null, identificadores: [] }, situacao: "RECEBIDA", criadaEm: created, atualizadaEm: created, defeitoRelatado: "Tela", checklist: [{ item: "Tela", condicao: "Trincada", observacao: null }], custodia: [], propostas: [], recibos: [] };

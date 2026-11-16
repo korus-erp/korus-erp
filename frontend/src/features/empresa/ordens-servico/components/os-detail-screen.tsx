@@ -145,10 +145,11 @@ export function OsDetailScreen({ osId, filialId, administrador, backQuery = "" }
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const reload = async () => { const value = await consultarOs(filialId, osId); setData(value); setError(null); setNotice("Proposta publicada. Detalhe atualizado."); };
   useEffect(() => {
     const controller = new AbortController();
-    consultarOs(filialId, osId, fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setData(value); setError(null); } }, reason => { if (!controller.signal.aborted) setError(mensagemOs(reason)); });
+    consultarOs(filialId, osId, fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setData(value); setError(null); setRefreshing(false); if (retry > 0) setNotice("Detalhe atualizado com a resposta atual da API."); } }, reason => { if (!controller.signal.aborted) { setError(mensagemOs(reason)); setRefreshing(false); } });
     return () => controller.abort();
   }, [filialId, osId, retry]);
   const backParams = new URLSearchParams(backQuery);
@@ -161,13 +162,14 @@ export function OsDetailScreen({ osId, filialId, administrador, backQuery = "" }
   return <main className="space-y-4 p-4 md:p-8">
     <BackLink href={back} label="Voltar às ordens de serviço" />
     <div><h1 className="text-2xl font-semibold">Ordem de serviço</h1><p className="break-all text-xs text-muted">{osId}</p></div>
+    <Button variant="secondary" disabled={refreshing} onClick={() => { setRefreshing(true); setRetry(value => value + 1); }}>Atualizar detalhe</Button>
     {notice && <p role="status" className="text-sm text-success">{notice}</p>}
     {error ? <ErrorState title={error === mensagemOs(new OsRequestError("forbidden")) ? "Acesso negado" : "Falha ao consultar OS"} description={error} onRetry={() => { setError(null); setData(null); setRetry(x => x + 1); }} /> : !data ? <LoadingState message="Carregando detalhe da OS" /> : <>
       {inconsistente && <p role="alert" className="rounded-control border border-danger p-3 text-sm text-danger">A situação retornada para a OS não corresponde à proposta aguardando decisão. Atualize a consulta e informe o suporte se persistir.</p>}
       <Card className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
         <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Situação da OS</p><Badge className="mt-1">{situacaoTexto[data.situacao]}</Badge>{data.motivoEncerramento && <p className="mt-1 text-xs">{rotuloMotivoEncerramento(data.motivoEncerramento)}</p>}<p className="mt-2 text-xs text-muted">Aberta em {formatarData(data.criadaEm)}</p></div>
         <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Custódia</p><p className="mt-1 font-medium">{custodiaAtual ? rotuloCustodia(custodiaAtual.tipo) : "Sem evento registrado"}</p>{custodiaAtual && <p className="text-xs text-muted">{formatarData(custodiaAtual.ocorridoEm)}</p>}</div>
-        <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Proposta vigente</p><p className="mt-1 text-lg font-semibold">{proposta ? formatarMoedaBRL(proposta.valorTotal) : "Não publicada"}</p>{proposta && <p className="text-xs text-muted">Versão {proposta.numeroVersao} · {rotuloProposta(proposta.situacao)}</p>}</div>
+        <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Proposta vigente</p><p className="mt-1 text-lg font-semibold">{proposta ? formatarMoedaBRL(proposta.valorTotal) : "Não publicada"}</p>{proposta && <><p className="text-xs text-muted">Versão {proposta.numeroVersao} · {rotuloProposta(proposta.situacao)}</p>{(proposta.situacao === "AUTORIZADA" || proposta.situacao === "RECUSADA") && <p className="mt-1 text-sm font-medium">Decisão da versão {proposta.numeroVersao}: {rotuloProposta(proposta.situacao)}</p>}</>}</div>
         <div className="border-t border-line pt-3 sm:col-span-2 lg:col-span-3 lg:grid lg:grid-cols-2 lg:gap-4"><p><strong>Cliente:</strong> {data.cliente.nome} · CPF {formatMask(data.cliente.cpf, "cpf")} · {formatMask(data.cliente.telefone, "phone")}</p><p><strong>Aparelho:</strong> {[data.aparelho.marca, data.aparelho.modelo, data.aparelho.cor].filter(Boolean).join(" · ") || "Identificador registrado"}</p></div>
       </Card>
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
