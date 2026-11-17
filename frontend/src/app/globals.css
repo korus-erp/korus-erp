@@ -461,6 +461,84 @@ a.sidebar-item.sidebar-item-active:hover {
   }
 }
 
+.documento-tabela th,
+.documento-tabela td {
+  border: 1px solid var(--line);
+  padding: 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.documento-tabela thead th {
+  background: var(--subtle);
+  font-weight: 600;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  html:has([data-shell-content]),
+  body:has([data-shell-content]) {
+    height: auto;
+    overflow: visible;
+  }
+
+  .documento-controles,
+  .documento-impresso button {
+    display: none !important;
+  }
+
+  .documento-impresso {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .documento-bloco {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  .documento-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+
+  .documento-tabela th,
+  .documento-tabela td {
+    border: 1px solid #999;
+    padding: 4px;
+  }
+
+  .documento-tabela thead th {
+    background: #f2f2f2 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  a[href]::after {
+    content: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

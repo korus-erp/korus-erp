@@ -81,8 +81,9 @@ test("operacional vê detalhe real e não recebe publicação de proposta", asyn
   render(<OsDetailScreen osId={osId} filialId={filial} administrador={false} />);
   await waitFor(() => expect(screen.getByText(/Ana · CPF/)).toBeTruthy());
   expect(screen.queryByRole("button", { name: "Publicar proposta" })).toBeNull();
-  fireEvent.click(screen.getByText(/Versão 1/));
-  expect(screen.getByText(/"situacao": "Recebida"/)).toBeTruthy();
+  expect(screen.getByText(/Versão 1/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Abrir comprovante de evolução" })).toBeTruthy();
+  expect(screen.queryByText(/"situacao"/)).toBeNull();
 });
 test("administrador publica preço acordado e atualiza detalhe real", async () => {
   const base = { id: osId, cliente: { nome: "Ana", cpf: "52998224725", telefone: "11988887777" }, aparelho: { marca: "Samsung", modelo: "A15", cor: "Azul", identificadores: [] }, situacao: "RECEBIDA", criadaEm: "2026-11-12T12:00:00Z", atualizadaEm: "2026-11-12T12:00:00Z", defeitoRelatado: "Tela", checklist: [{ item: "Tela", condicao: "Trincada", observacao: null }], custodia: [], propostas: [], recibos: [] };
@@ -110,6 +111,28 @@ test("administrador publica preço acordado e atualiza detalhe real", async () =
   expect(screen.queryByText("RECEBIMENTO_FILIAL")).toBeNull();
   expect(screen.getAllByText("R$ 1.250,50").length).toBeGreaterThan(0);
 });
+test("detalhe exibe links de documentos e só libera garantia após a retirada", async () => {
+  const created = "2026-11-12T12:00:00Z";
+  const cliente = { nome: "Ana", cpf: "52998224725", telefone: "11988887777" };
+  const aparelho = { marca: "Samsung", modelo: "A15", cor: "Azul", identificadores: [] };
+  const completo = { id: osId, empresaId: osId, filialId: filial, cliente, aparelho, situacao: "ENCERRADA", motivoEncerramento: "REPARO_REALIZADO", criadaEm: created, atualizadaEm: created, defeitoRelatado: "Tela", checklistEstruturaVersao: 1, checklist: [], custodia: [], conclusao: { numeroVersao: 1, resultadoTecnico: "Trocada", condicaoFinal: "Boa", concluidaEm: created, concluidaPor: osId }, garantia: { propostaId: osId, termos: "90 dias", inicioEm: created }, retirada: { recebedorIdentificacao: "Ana", entregueEm: created, entreguePor: osId }, recibo: { versao: 2, conteudo: {}, geradoEm: created }, propostas: [], propostaVigente: null, recibos: [{ versao: 1, conteudo: {}, geradoEm: created }, { versao: 2, conteudo: { conclusao: {}, retirada: {}, garantia: { termos: "90 dias", inicioEm: created } }, geradoEm: created }] };
+  mocks.consultarOs.mockResolvedValueOnce(completo);
+  const view = render(<OsDetailScreen osId={osId} filialId={filial} administrador={false} />);
+  await waitFor(() => expect(screen.getByRole("link", { name: "Comprovante de recebimento" })).toBeTruthy());
+  const recebimento = screen.getByRole("link", { name: "Comprovante de recebimento" });
+  expect(recebimento.getAttribute("href")).toBe(`/documentos/ordens-servico/${osId}/recebimento`);
+  expect(screen.getByRole("link", { name: "Comprovante de evolução" }).getAttribute("href")).toBe(`/documentos/ordens-servico/${osId}/evolucao`);
+  const garantia = screen.getByRole("link", { name: "Recibo de garantia" });
+  expect(garantia.getAttribute("href")).toBe(`/documentos/ordens-servico/${osId}/garantia`);
+  expect(garantia.getAttribute("rel")).toBe("noreferrer");
+  expect(garantia.getAttribute("referrerpolicy")).toBe("no-referrer");
+  view.unmount();
+  mocks.consultarOs.mockResolvedValueOnce({ ...completo, situacao: "PRONTA_PARA_RETIRADA", motivoEncerramento: null, retirada: null, garantia: { propostaId: osId, termos: null, inicioEm: null } });
+  render(<OsDetailScreen osId={osId} filialId={filial} administrador={false} />);
+  await waitFor(() => expect(screen.getByText(/O recibo de garantia fica disponível após a retirada/)).toBeTruthy());
+  expect(screen.queryByRole("link", { name: "Recibo de garantia" })).toBeNull();
+});
+
 test("detalhe interno reflete decisão persistida após nova consulta", async () => {
   const created = "2026-11-12T12:00:00Z";
   const proposal = { id: osId, osId, numeroVersao: 3, tipo: "ORCAMENTO", situacao: "AGUARDANDO_DECISAO", criadaEm: created, diagnostico: "Tela", itens: [{ descricao: "Tela", quantidade: 1, valorUnitario: "299.90" }], valorTotal: "299.90", condicoes: null, condicoesGarantia: null };

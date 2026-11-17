@@ -1,4 +1,5 @@
 import { isDetalhe, isPagina, isProposta, validarProposta, validarRecepcao, type Detalhe, type Pagina, type PropostaInput, type Recepcao } from "../model/os";
+import { isPagamentos, isPaginaPecas, type Pagamentos, type PaginaPecas, type PecasDocumento, type ResumoPecas } from "../model/documentos";
 export class OsRequestError extends Error {
   constructor(readonly kind: "invalid" | "unauthenticated" | "forbidden" | "not-found" | "conflict" | "unavailable" | "unexpected") { super(kind); }
 }
@@ -12,7 +13,9 @@ async function json(path: string, body: unknown, request: typeof fetch, signal?:
   }
   try { return await response.json(); } catch { throw new OsRequestError("unexpected"); }
 }
-const path = (filialId: string | null, osId?: string, proposta = false) => `/api/empresa/ordens-servico${osId ? `/${encodeURIComponent(osId)}` : ""}${proposta ? "/propostas" : ""}${filialId ? `?filialId=${encodeURIComponent(filialId)}` : ""}`;
+type Subrecurso = "propostas" | "pecas" | "pagamentos";
+const path = (filialId: string | null, osId?: string, sub?: Subrecurso) => `/api/empresa/ordens-servico${osId ? `/${encodeURIComponent(osId)}` : ""}${sub ? `/${sub}` : ""}${filialId ? `?filialId=${encodeURIComponent(filialId)}` : ""}`;
+const resumoVazio: ResumoPecas = { quantidadeUtilizada: 0, quantidadeEstornada: 0, quantidadeAplicada: 0, quantidadeDevolvida: 0, quantidadeInapta: 0, quantidadePendente: 0 };
 export async function listarOs(filialId: string | null, query: URLSearchParams, request: typeof fetch = fetch, signal?: AbortSignal): Promise<Pagina> {
   const url = path(filialId) + (query.toString() ? `${filialId ? "&" : "?"}${query}` : "");
   const value = await json(url, undefined, request, signal);
@@ -32,8 +35,40 @@ export async function abrirOs(filialId: string, input: Recepcao, request: typeof
 }
 export async function publicarProposta(filialId: string, osId: string, input: PropostaInput, request: typeof fetch = fetch): Promise<void> {
   if (validarProposta(input)) throw new OsRequestError("invalid");
-  const value = await json(path(filialId, osId, true), input, request);
+  const value = await json(path(filialId, osId, "propostas"), input, request);
   if (!value || typeof value !== "object" || !("proposta" in value) || !isProposta(value.proposta) || !("repetido" in value) || typeof value.repetido !== "boolean" || !("ordemServicoSituacao" in value) || value.ordemServicoSituacao !== "AGUARDANDO_DECISAO") throw new OsRequestError("unexpected");
+}
+export async function listarPecas(filialId: string, osId: string, query: URLSearchParams, request: typeof fetch = fetch, signal?: AbortSignal): Promise<PaginaPecas> {
+  const url = path(filialId, osId, "pecas") + (query.toString() ? `&${query.toString()}` : "");
+  const value = await json(url, undefined, request, signal);
+  if (!isPaginaPecas(value)) throw new OsRequestError("unexpected");
+  return value;
+}
+export async function consultarPagamentos(filialId: string, osId: string, request: typeof fetch = fetch, signal?: AbortSignal): Promise<Pagamentos> {
+  const value = await json(path(filialId, osId, "pagamentos"), undefined, request, signal);
+  if (!isPagamentos(value)) throw new OsRequestError("unexpected");
+  return value;
+}
+export async function listarPecasDocumento(filialId: string, osId: string, request: typeof fetch = fetch, signal?: AbortSignal): Promise<PecasDocumento> {
+  const itens: PaginaPecas["itens"] = [];
+  let resumo = resumoVazio;
+  let total = 0;
+  let pagina = 1;
+  do {
+    const atual = await listarPecas(filialId, osId, new URLSearchParams({ pagina: String(pagina), limite: "100", limiteHistorico: "100" }), request, signal);
+    itens.push(...atual.itens);
+    resumo = atual.resumo;
+    total = atual.total;
+    if (!atual.itens.length) break;
+    pagina += 1;
+  } while (itens.length < total && pagina <= 10);
+  return { itens, resumo, total, pagina: 1, limite: 100, limiteHistorico: 100, parcial: itens.length < total };
+}
+export function mensagemDocumento(error: unknown): string {
+  if (!(error instanceof OsRequestError)) return "Documento indisponível. Tente novamente.";
+  if (error.kind === "unauthenticated") return "Sua sessão expirou. Entre novamente.";
+  if (error.kind === "unavailable") return "Documento indisponível no momento. Tente novamente.";
+  return "Documento indisponível.";
 }
 export function mensagemOs(error: unknown): string {
   if (!(error instanceof OsRequestError)) return "Não foi possível confirmar o resultado. Tente novamente.";

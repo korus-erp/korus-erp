@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,8 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { Textarea } from "@/components/ui/textarea";
 import { formatarMoedaBRL, moedaParaDecimal } from "@/lib/moeda";
 import { consultarOs, mensagemOs, OsRequestError, publicarProposta } from "../services/os-http";
-import { custodiaTexto, formatarData, propostaSituacaoTexto, rotuloCustodia, rotuloMotivoEncerramento, rotuloProposta, situacaoTexto, validarProposta, type Detalhe, type PropostaInput } from "../model/os";
+import { formatarData, rotuloCustodia, rotuloMotivoEncerramento, rotuloProposta, situacaoTexto, validarProposta, type Detalhe, type PropostaInput } from "../model/os";
+import { documentoPath, documentoTexto, podeEmitirGarantia } from "../model/documentos";
 
 type Draft = {
   tipo: "ORCAMENTO" | "PRECO_ACORDADO";
@@ -125,21 +127,6 @@ function PropostaForm({ osId, filialId, onPublished }: { osId: string; filialId:
   </Card>;
 }
 
-function reciboApresentado(conteudo: unknown): string {
-  return JSON.stringify(conteudo, (key, value: unknown) => {
-    if (key === "situacao" && typeof value === "string" && value in situacaoTexto) return situacaoTexto[value as keyof typeof situacaoTexto];
-    if (key === "situacao" && typeof value === "string" && value in propostaSituacaoTexto) return propostaSituacaoTexto[value as keyof typeof propostaSituacaoTexto];
-    if (key === "motivoEncerramento" && typeof value === "string") return rotuloMotivoEncerramento(value);
-    if (key === "tipo" && typeof value === "string" && value in custodiaTexto) return rotuloCustodia(value);
-    if (key === "tipo" && value === "ORCAMENTO") return "Orçamento";
-    if (key === "tipo" && value === "PRECO_ACORDADO") return "Preço acordado";
-    if ((key === "valorTotal" || key === "valorUnitario") && typeof value === "string" && /^(?:0|[1-9]\d{0,8})(?:\.\d{1,2})?$/.test(value)) return formatarMoedaBRL(value);
-    if (key === "cpf" && typeof value === "string") return formatMask(value, "cpf");
-    if (key === "telefone" && typeof value === "string") return formatMask(value, "phone");
-    return value;
-  }, 2);
-}
-
 export function OsDetailScreen({ osId, filialId, administrador, backQuery = "" }: { osId: string; filialId: string | null; administrador: boolean; backQuery?: string }) {
   const [data, setData] = useState<Detalhe | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -172,6 +159,13 @@ export function OsDetailScreen({ osId, filialId, administrador, backQuery = "" }
         <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Proposta vigente</p><p className="mt-1 text-lg font-semibold">{proposta ? formatarMoedaBRL(proposta.valorTotal) : "Não publicada"}</p>{proposta && <><p className="text-xs text-muted">Versão {proposta.numeroVersao} · {rotuloProposta(proposta.situacao)}</p>{(proposta.situacao === "AUTORIZADA" || proposta.situacao === "RECUSADA") && <p className="mt-1 text-sm font-medium">Decisão da versão {proposta.numeroVersao}: {rotuloProposta(proposta.situacao)}</p>}</>}</div>
         <div className="border-t border-line pt-3 sm:col-span-2 lg:col-span-3 lg:grid lg:grid-cols-2 lg:gap-4"><p><strong>Cliente:</strong> {data.cliente.nome} · CPF {formatMask(data.cliente.cpf, "cpf")} · {formatMask(data.cliente.telefone, "phone")}</p><p><strong>Aparelho:</strong> {[data.aparelho.marca, data.aparelho.modelo, data.aparelho.cor].filter(Boolean).join(" · ") || "Identificador registrado"}</p></div>
       </Card>
+      <Card className="space-y-3 p-4">
+        <div><h2 className="text-lg font-semibold">Documentos</h2><p className="text-sm text-muted">Comprovantes não fiscais para consulta e impressão.</p></div>
+        <div className="flex flex-wrap items-center gap-3">
+          {(["recebimento", "evolucao"] as const).map((tipo) => <Link key={tipo} prefetch={false} rel="noreferrer" referrerPolicy="no-referrer" href={documentoPath(osId, tipo)} className="inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">{documentoTexto[tipo]}</Link>)}
+          {podeEmitirGarantia(data) ? <Link prefetch={false} rel="noreferrer" referrerPolicy="no-referrer" href={documentoPath(osId, "garantia")} className="inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">{documentoTexto.garantia}</Link> : <p className="text-sm text-muted">O recibo de garantia fica disponível após a retirada com reparo realizado.</p>}
+        </div>
+      </Card>
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">
           <Card className="space-y-3 p-4"><h2 className="text-lg font-semibold">Diagnóstico e proposta</h2>{proposta ? <><p>{proposta.diagnostico}</p>{proposta.itens.length > 0 && <ul className="divide-y divide-line">{proposta.itens.map((i, n) => <li key={n} className="flex flex-wrap justify-between gap-2 py-2 text-sm"><span>{i.descricao} · {i.quantidade} × {formatarMoedaBRL(i.valorUnitario)}</span></li>)}</ul>}<p className="font-semibold">Total: {formatarMoedaBRL(proposta.valorTotal)}</p>{proposta.condicoes && <p className="text-sm">Condições: {proposta.condicoes}</p>}{proposta.condicoesGarantia && <p className="text-sm">Garantia: {proposta.condicoesGarantia}</p>}</> : <p className="text-sm text-muted">Nenhuma proposta registrada.</p>}</Card>
@@ -182,7 +176,7 @@ export function OsDetailScreen({ osId, filialId, administrador, backQuery = "" }
           <Card className="p-4"><h2 className="text-lg font-semibold">Histórico de propostas</h2>{data.propostas.length ? <ol className="mt-2 divide-y divide-line">{data.propostas.map(p => <li key={p.id} className="py-2 text-sm"><strong>Versão {p.numeroVersao} · {p.tipo === "ORCAMENTO" ? "Orçamento" : "Preço acordado"}</strong><span className="block text-muted">{rotuloProposta(p.situacao)} · {formatarMoedaBRL(p.valorTotal)} · {formatarData(p.criadaEm)}</span></li>)}</ol> : <p className="mt-2 text-sm text-muted">Nenhuma proposta registrada.</p>}</Card>
         </div>
       </div>
-      <Card className="p-4"><h2 className="text-lg font-semibold">Recibo lógico evolutivo</h2><p className="text-sm text-muted">Registro não fiscal. As versões persistidas permanecem acessíveis.</p>{data.recibos.map(r => <details key={r.versao} className="mt-2 rounded-control border border-line p-3"><summary className="cursor-pointer font-medium focus-visible:ring-2">Versão {r.versao} · {formatarData(r.geradoEm)}</summary><pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words text-xs">{reciboApresentado(r.conteudo)}</pre></details>)}</Card>
+      <Card className="space-y-3 p-4"><div><h2 className="text-lg font-semibold">Recibo lógico evolutivo</h2><p className="text-sm text-muted">Registro não fiscal. O histórico completo fica no comprovante de evolução.</p></div><Link prefetch={false} rel="noreferrer" referrerPolicy="no-referrer" href={documentoPath(osId, "evolucao")} className="inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">Abrir comprovante de evolução</Link>{data.recibos.length ? <ol className="divide-y divide-line rounded-control border border-line">{data.recibos.map(r => <li key={r.versao} className="px-3 py-2 text-sm"><strong>Versão {r.versao}</strong><span className="block text-xs text-muted">{formatarData(r.geradoEm)}</span></li>)}</ol> : <p className="text-sm text-muted">Nenhuma versão registrada.</p>}</Card>
       {administrador && filialId && data.propostas.length === 0 && (data.situacao === "RECEBIDA" || data.situacao === "EM_DIAGNOSTICO") && <PropostaForm osId={osId} filialId={filialId} onPublished={reload} />}
       {!administrador && data.propostas.length === 0 && <p className="text-sm text-muted">A publicação de proposta está indisponível para seu perfil nesta implementação.</p>}
     </>}
