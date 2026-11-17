@@ -20,7 +20,11 @@ export function rotuloCustodia(tipo: string): string { return tipo in custodiaTe
 export function rotuloProposta(situacao: string): string { return situacao in propostaSituacaoTexto ? propostaSituacaoTexto[situacao as keyof typeof propostaSituacaoTexto] : "Situação da proposta não reconhecida"; }
 export type Resumo = { id: string; empresaId: string; filialId: string; situacao: Situacao; motivoEncerramento: string | null; criadaEm: string; atualizadaEm: string; cliente: { nome: string }; aparelho: { marca: string | null; modelo: string | null }; propostaVigente: { id: string; numeroVersao: number; situacao: string; valorTotal: string } | null };
 export type Proposta = { id: string; osId: string; numeroVersao: number; situacao: string; tipo: "ORCAMENTO" | "PRECO_ACORDADO"; diagnostico: string; itens: { descricao: string; quantidade: number; valorUnitario: string }[]; valorTotal: string; condicoes: string | null; condicoesGarantia: string | null; criadaEm: string };
-export type Detalhe = Omit<Resumo, "cliente" | "aparelho"> & { cliente: { cpf: string; nome: string; telefone: string }; aparelho: { marca: string | null; modelo: string | null; cor: string | null; identificadores: { tipo: "IMEI" | "SERIAL"; valor: string }[] }; defeitoRelatado: string; checklistEstruturaVersao: number; checklist: { item: string; condicao: string; observacao: string | null }[]; custodia: { tipo: string; observacao: string | null; ocorridoEm: string }[]; propostas: Proposta[]; propostaVigente: Proposta | null; recibos: { versao: number; conteudo: unknown; geradoEm: string }[] };
+export type Recibo = { versao: number; conteudo: unknown; geradoEm: string };
+export type Conclusao = { numeroVersao: number; resultadoTecnico: string; condicaoFinal: string; concluidaEm: string; concluidaPor: string };
+export type Garantia = { propostaId: string; termos: string | null; inicioEm: string | null };
+export type Retirada = { recebedorIdentificacao: string; entregueEm: string; entreguePor: string };
+export type Detalhe = Omit<Resumo, "cliente" | "aparelho"> & { cliente: { cpf: string; nome: string; telefone: string }; aparelho: { marca: string | null; modelo: string | null; cor: string | null; identificadores: { tipo: "IMEI" | "SERIAL"; valor: string }[] }; defeitoRelatado: string; checklistEstruturaVersao: number; checklist: { item: string; condicao: string; observacao: string | null }[]; custodia: { tipo: string; observacao: string | null; ocorridoEm: string }[]; conclusao: Conclusao | null; garantia: Garantia | null; retirada: Retirada | null; recibo: Recibo | null; propostas: Proposta[]; propostaVigente: Proposta | null; recibos: Recibo[] };
 export type Pagina = { itens: Resumo[]; total: number; pagina: number; limite: number };
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown): v is string => typeof v === "string";
@@ -38,10 +42,22 @@ export function isPagina(v: unknown): v is Pagina {
 export function isProposta(v: unknown): v is Proposta {
   return obj(v) && uuid(v.id) && uuid(v.osId) && Number.isSafeInteger(v.numeroVersao) && str(v.situacao) && (v.tipo === "ORCAMENTO" || v.tipo === "PRECO_ACORDADO") && str(v.diagnostico) && Array.isArray(v.itens) && v.itens.every((i: unknown) => obj(i) && str(i.descricao) && Number.isSafeInteger(i.quantidade) && str(i.valorUnitario) && dinheiroValido(i.valorUnitario)) && str(v.valorTotal) && dinheiroValido(v.valorTotal) && nullable(v.condicoes) && nullable(v.condicoesGarantia) && date(v.criadaEm);
 }
+export function isRecibo(v: unknown): v is Recibo {
+  return obj(v) && Number.isSafeInteger(v.versao) && (v.versao as number) >= 1 && date(v.geradoEm) && v.conteudo !== undefined;
+}
+export function isConclusao(v: unknown): v is Conclusao {
+  return obj(v) && Number.isSafeInteger(v.numeroVersao) && str(v.resultadoTecnico) && str(v.condicaoFinal) && date(v.concluidaEm) && uuid(v.concluidaPor);
+}
+export function isGarantia(v: unknown): v is Garantia {
+  return obj(v) && uuid(v.propostaId) && nullable(v.termos) && (v.inicioEm === null || date(v.inicioEm));
+}
+export function isRetirada(v: unknown): v is Retirada {
+  return obj(v) && str(v.recebedorIdentificacao) && date(v.entregueEm) && uuid(v.entreguePor);
+}
 export function isDetalhe(v: unknown): v is Detalhe {
   if (!obj(v) || !isResumo({ ...v, cliente: obj(v.cliente) ? { nome: v.cliente.nome } : null, aparelho: obj(v.aparelho) ? { marca: v.aparelho.marca, modelo: v.aparelho.modelo } : null, propostaVigente: v.propostaVigente === null || !obj(v.propostaVigente) ? v.propostaVigente : { id: v.propostaVigente.id, numeroVersao: v.propostaVigente.numeroVersao, situacao: v.propostaVigente.situacao, valorTotal: v.propostaVigente.valorTotal } })) return false;
   const c = v.cliente as Record<string, unknown>, a = v.aparelho as Record<string, unknown>;
-  return str(c.cpf) && str(c.telefone) && nullable(a.cor) && Array.isArray(a.identificadores) && a.identificadores.every((i: unknown) => obj(i) && (i.tipo === "IMEI" || i.tipo === "SERIAL") && str(i.valor)) && str(v.defeitoRelatado) && Number.isInteger(v.checklistEstruturaVersao) && Array.isArray(v.checklist) && v.checklist.every((i: unknown) => obj(i) && str(i.item) && str(i.condicao) && nullable(i.observacao)) && Array.isArray(v.custodia) && v.custodia.every((i: unknown) => obj(i) && str(i.tipo) && nullable(i.observacao) && date(i.ocorridoEm)) && Array.isArray(v.propostas) && v.propostas.every(isProposta) && (v.propostaVigente === null || isProposta(v.propostaVigente)) && Array.isArray(v.recibos) && v.recibos.every((r: unknown) => obj(r) && Number.isInteger(r.versao) && date(r.geradoEm) && r.conteudo !== undefined);
+  return str(c.cpf) && str(c.telefone) && nullable(a.cor) && Array.isArray(a.identificadores) && a.identificadores.every((i: unknown) => obj(i) && (i.tipo === "IMEI" || i.tipo === "SERIAL") && str(i.valor)) && str(v.defeitoRelatado) && Number.isInteger(v.checklistEstruturaVersao) && Array.isArray(v.checklist) && v.checklist.every((i: unknown) => obj(i) && str(i.item) && str(i.condicao) && nullable(i.observacao)) && Array.isArray(v.custodia) && v.custodia.every((i: unknown) => obj(i) && str(i.tipo) && nullable(i.observacao) && date(i.ocorridoEm)) && (v.conclusao === null || isConclusao(v.conclusao)) && (v.garantia === null || isGarantia(v.garantia)) && (v.retirada === null || isRetirada(v.retirada)) && (v.recibo === null || isRecibo(v.recibo)) && Array.isArray(v.propostas) && v.propostas.every(isProposta) && (v.propostaVigente === null || isProposta(v.propostaVigente)) && Array.isArray(v.recibos) && v.recibos.every(isRecibo);
 }
 export type Recepcao = { chaveIdempotencia: string; cliente: { cpf: string; nome: string; telefone: string }; aparelho: { marca: string | null; modelo: string | null; cor: string | null; identificadores: { tipo: "IMEI" | "SERIAL"; valor: string }[] }; defeitoRelatado: string; checklist: { item: string; condicao: string; observacao: string | null }[] };
 export type PropostaInput = { chaveIdempotencia: string; tipo: "ORCAMENTO" | "PRECO_ACORDADO"; diagnostico: string; condicoes?: string; condicoesGarantia?: string; itens?: { descricao: string; quantidade: number; valorUnitario: string }[]; valorTotal?: string };
@@ -80,3 +96,16 @@ export function validarProposta(v: PropostaInput): string | null {
   return null;
 }
 export const formatarData = (v: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(v));
+const formatoDocumento = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+export function formatarDataDocumento(v: string | Date): string {
+  const data = typeof v === "string" ? new Date(v) : v;
+  return Number.isNaN(data.getTime()) ? "Data indisponível" : formatoDocumento.format(data).replace(",", "");
+}
