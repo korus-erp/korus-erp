@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { documentoPath, isDocumentoTipo, isPagamentos, isPaginaPecas, nomePeca, pecasAplicadasDoRecibo, podeEmitirGarantia, reciboConclusao, reciboGarantia, reciboV1, type PaginaPecas } from "./documentos";
-import type { Detalhe } from "./os";
+import { documentoPath, identificacaoHistoricaGarantia, isDocumentoTipo, isPagamentos, isPaginaPecas, nomePeca, pecasAplicadasDoRecibo, podeEmitirGarantia, reciboConclusao, reciboGarantia, reciboV1, type ConteudoRecibo, type PaginaPecas } from "./documentos";
+import type { Detalhe, Recibo } from "./os";
 
 const now = "2026-11-16T12:00:00.000Z";
 const empresaId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -96,4 +96,42 @@ test("resolve nome e local atuais somente para peças do recibo", () => {
   expect(nomePeca(paginaPecas, usoId)).toEqual({ nome: "Tela", local: "Prateleira", ocorridoEm: now });
   expect(nomePeca(paginaPecas, osId).nome).toMatch(/não preservado/);
   expect(nomePeca(null, usoId).nome).toMatch(/não preservado/);
+});
+
+test("recupera cliente e aparelho ausentes do snapshot inicial sem misturar campos de pessoas ou aparelhos", () => {
+  const clienteEntrada = { cpf: "52998224725", nome: "Cliente na entrada", telefone: "11988887777" };
+  const aparelhoEntrada = { marca: "Samsung", modelo: "A15", cor: "Azul", identificadores: [{ tipo: "IMEI", valor: "356789012345678" }] };
+  const identificar = (final: ConteudoRecibo, inicial: ConteudoRecibo = { cliente: clienteEntrada, aparelho: aparelhoEntrada }) => {
+    const reciboFinal: Recibo = { versao: 2, conteudo: final, geradoEm: now };
+    return identificacaoHistoricaGarantia(detalhe({
+      cliente: { cpf: "11144477735", nome: "Cadastro atual", telefone: "11999990000" },
+      aparelho: { marca: "Atual", modelo: "Atual", cor: null, identificadores: [] },
+      recibos: [{ versao: 1, conteudo: inicial, geradoEm: now }, reciboFinal],
+    }), reciboFinal);
+  };
+
+  const completo = identificar({ cliente: { cpf: "123", nome: "Cliente final", telefone: "456" }, aparelho: { marca: "Motorola", modelo: "G84", cor: null, identificadores: [] } });
+  expect(completo.cliente?.nome).toBe("Cliente final");
+  expect(completo.aparelho).toEqual({ marca: "Motorola", modelo: "G84", cor: null, identificadores: [] });
+  expect(completo.dadosDaEntrada).toEqual([]);
+
+  const semAparelho = identificar({ cliente: { cpf: "123", nome: "Cliente final", telefone: "456" } });
+  expect(semAparelho.cliente?.nome).toBe("Cliente final");
+  expect(semAparelho.aparelho).toEqual(aparelhoEntrada);
+  expect(semAparelho.dadosDaEntrada).toEqual(["aparelho"]);
+
+  const semCliente = identificar({ aparelho: { marca: "Motorola", modelo: "G84" } });
+  expect(semCliente.cliente).toEqual(clienteEntrada);
+  expect(semCliente.aparelho?.marca).toBe("Motorola");
+  expect(semCliente.dadosDaEntrada).toEqual(["cliente"]);
+
+  const parcial = identificar({ cliente: { nome: "Cliente final" }, aparelho: { modelo: "G84", cor: null } });
+  expect(parcial.cliente).toEqual({ nome: "Cliente final" });
+  expect(parcial.aparelho).toEqual({ modelo: "G84", cor: null });
+  expect(parcial.dadosDaEntrada).toEqual([]);
+
+  const ausente = identificar({}, {});
+  expect(ausente.cliente).toBeUndefined();
+  expect(ausente.aparelho).toBeUndefined();
+  expect(ausente.dadosDaEntrada).toEqual([]);
 });

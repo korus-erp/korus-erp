@@ -207,6 +207,19 @@ export function reciboV1(detalhe: Detalhe): Recibo | null {
   return detalhe.recibos.find((recibo) => recibo.versao === 1) ?? null;
 }
 
+export function identificacaoHistoricaGarantia(detalhe: Detalhe, reciboFinal: Recibo) {
+  const final = conteudoRecibo(reciboFinal);
+  const entrada = conteudoRecibo(reciboV1(detalhe));
+  const dadosDaEntrada: string[] = [];
+  if (!final.cliente && entrada.cliente) dadosDaEntrada.push("cliente");
+  if (!final.aparelho && entrada.aparelho) dadosDaEntrada.push("aparelho");
+  return {
+    cliente: final.cliente ?? entrada.cliente,
+    aparelho: final.aparelho ?? entrada.aparelho,
+    dadosDaEntrada,
+  };
+}
+
 export function reciboConclusao(detalhe: Detalhe): Recibo | null {
   const recibos = [...detalhe.recibos].sort((a, b) => a.versao - b.versao);
   for (let index = recibos.length - 1; index >= 0; index -= 1) {

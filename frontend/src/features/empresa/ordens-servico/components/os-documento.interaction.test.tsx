@@ -51,6 +51,13 @@ function renderDocumento(documento: "recebimento" | "evolucao" | "garantia", val
   return render(<OsDocumentoScreen osId={osId} documento={documento} filialIdSessao={filialId} empresaNomeFantasia="Loja Exemplo" filiaisAtivas={[{ id: filialId, nome: "Matriz" }]} />);
 }
 
+test.each(["recebimento", "evolucao", "garantia"] as const)("%s identifica empresa e filial como dados cadastrais atuais", async (documento) => {
+  renderDocumento(documento);
+  await waitFor(() => expect(screen.getByText("Dados cadastrais atuais: Loja Exemplo · Matriz")).toBeTruthy());
+  expect(screen.getByText("Documento não fiscal")).toBeTruthy();
+  expect(screen.getByText("Korus")).toBeTruthy();
+});
+
 test("recebimento usa o snapshot v1 e não busca dados atuais de peças ou pagamentos", async () => {
   renderDocumento("recebimento");
   await waitFor(() => expect(screen.getByText("Comprovante de recebimento")).toBeTruthy());
@@ -92,13 +99,35 @@ test("garantia mostra termos nulos e imprime após carregar", async () => {
   semTermos.recibos[1].conteudo = { ...(semTermos.recibos[1].conteudo as object), garantia: { termos: null, inicioEm: now } };
   semTermos.recibo = semTermos.recibos[1];
   renderDocumento("garantia", semTermos);
-  await waitFor(() => expect(screen.getByText(/Termos de garantia não registrados/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/Condições específicas de garantia não informadas/)).toBeTruthy());
+  expect(screen.getByText(/Permanecem preservados os direitos de garantia legal previstos na legislação aplicável/)).toBeTruthy();
+  expect(screen.getByText(/Não há prazo ou cobertura contratual adicional registrados nesta Ordem de Serviço/)).toBeTruthy();
   expect(screen.queryByText("Termos atuais")).toBeNull();
+  expect(screen.getByText(/529\.982\.247-25/)).toBeTruthy();
+  expect(screen.getByText(/356789012345678/)).toBeTruthy();
   await waitFor(() => expect((screen.getByRole("button", { name: "Imprimir" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Imprimir" }));
   expect(print).toHaveBeenCalledTimes(1);
   expect(screen.queryByText("Pagamentos")).toBeNull();
   expect(screen.queryByText(usuarioId)).toBeNull();
+});
+
+test("garantia usa o aparelho do recibo de entrada quando falta no recibo final", async () => {
+  const parcial = detalhe();
+  const final = parcial.recibos[1].conteudo as Record<string, unknown>;
+  delete final.aparelho;
+  parcial.recibo = parcial.recibos[1];
+  renderDocumento("garantia", parcial);
+  await waitFor(() => expect(screen.getByText(/Dados ausentes nesta versão recuperados do recibo de entrada/)).toBeTruthy());
+  expect(screen.getByText(/Samsung · A15/)).toBeTruthy();
+  expect(screen.queryByText(/Motorola · G84/)).toBeNull();
+});
+
+test("garantia com termos informados não mostra aviso de ausência", async () => {
+  renderDocumento("garantia");
+  await waitFor(() => expect(screen.getByText(/Condições específicas:/)).toBeTruthy());
+  expect(screen.getByText("90 dias")).toBeTruthy();
+  expect(screen.queryByText(/Condições específicas de garantia não informadas/)).toBeNull();
 });
 
 test("garantia falha fechado quando o recibo final não existe", async () => {

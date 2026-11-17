@@ -11,6 +11,7 @@ import { formatarMoedaBRL } from "@/lib/moeda";
 import {
   conteudoRecibo,
   documentoTexto,
+  identificacaoHistoricaGarantia,
   meioPagamentoTexto,
   nomePeca,
   pecasAplicadasDoRecibo,
@@ -57,7 +58,7 @@ function DocumentoHeader({ documento, empresa, filial, osId, geradoEm }: { docum
   return <header className="space-y-3 border-b border-line pb-4">
     <p className="text-sm font-bold uppercase tracking-[0.2em] text-muted">{korusBrand.name}</p>
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold text-ink">{documentoTexto[documento]}</h1><p className="mt-1 text-sm text-muted">{empresa} · {filial}</p></div>
+      <div><h1 className="text-2xl font-semibold text-ink">{documentoTexto[documento]}</h1><p className="mt-1 text-sm text-muted">Dados cadastrais atuais: {empresa} · {filial}</p></div>
       <p className="rounded-control border border-danger px-3 py-2 text-center text-sm font-bold uppercase tracking-wide text-danger">Documento não fiscal</p>
     </div>
     <dl className="grid gap-1 text-sm sm:grid-cols-2">
@@ -170,14 +171,14 @@ function Garantia({ detalhe, pecas, pecasError, pecasLoading, onRetry }: { detal
   const recibo = reciboGarantia(detalhe);
   if (!recibo) return <Card className="p-4"><h2 className="text-lg font-semibold">Recibo de garantia indisponível</h2><p className="mt-2 text-sm text-muted">O recibo final com conclusão, retirada e garantia não foi localizado. O documento não será reconstruído com dados atuais.</p></Card>;
   const conteudo = conteudoRecibo(recibo);
-  const base = conteudo.cliente || conteudo.aparelho ? conteudo : conteudoRecibo(reciboV1(detalhe));
+  const identificacao = identificacaoHistoricaGarantia(detalhe, recibo);
   const conclusao = conteudo.conclusao;
   const retirada: Retirada | null = conteudo.retirada ? { recebedorIdentificacao: conteudo.retirada.recebedorIdentificacao ?? "", entregueEm: conteudo.retirada.entregueEm ?? "", entreguePor: "" } : null;
   const garantia = conteudo.garantia;
   const aplicadas = pecasAplicadasDoRecibo(recibo);
   const termos = garantia?.termos?.trim();
   return <div className="space-y-6">
-    <Secao titulo="Cliente e aparelho" descricao={`Versão ${recibo.versao} gerada em ${dataOu(recibo.geradoEm)}.`}><DadosClienteAparelho cliente={base.cliente} aparelho={base.aparelho} /></Secao>
+    <Secao titulo="Cliente e aparelho" descricao={`Versão ${recibo.versao} gerada em ${dataOu(recibo.geradoEm)}.${identificacao.dadosDaEntrada.length ? ` Dados ausentes nesta versão recuperados do recibo de entrada (versão 1): ${identificacao.dadosDaEntrada.join(", ")}.` : ""}`}><DadosClienteAparelho cliente={identificacao.cliente} aparelho={identificacao.aparelho} /></Secao>
     <Secao titulo="Conclusão do reparo">
       <p className="text-sm"><strong>Resultado técnico:</strong> {textoOu(conclusao?.resultadoTecnico)}</p>
       <p className="text-sm"><strong>Condição final:</strong> {textoOu(conclusao?.condicaoFinal)}</p>
@@ -192,8 +193,7 @@ function Garantia({ detalhe, pecas, pecasError, pecasLoading, onRetry }: { detal
     {retirada ? <RetiradaSecao retirada={retirada} motivo={detalhe.motivoEncerramento} /> : <Secao titulo="Retirada"><p className="text-sm text-muted">Retirada não registrada no recibo.</p></Secao>}
     <Secao titulo="Garantia">
       <p className="text-sm"><strong>Início:</strong> {dataOu(garantia?.inicioEm)}</p>
-      <p className="text-sm"><strong>Termos:</strong> <span className="whitespace-pre-wrap">{termos || "Termos de garantia não registrados."}</span></p>
-      {!termos && <p role="alert" className="rounded-control border border-warning bg-warning-soft p-3 text-sm text-warning">Este recibo registra a garantia individual da OS, mas os termos não foram preenchidos. Não há prazo ou cobertura presumidos.</p>}
+      {termos ? <p className="text-sm"><strong>Condições específicas:</strong> <span className="whitespace-pre-wrap">{termos}</span></p> : <p role="alert" className="rounded-control border border-warning bg-warning-soft p-3 text-sm text-warning print:border-black print:bg-white print:text-black">Condições específicas de garantia não informadas. Não há prazo ou cobertura contratual adicional registrados nesta Ordem de Serviço. Permanecem preservados os direitos de garantia legal previstos na legislação aplicável.</p>}
     </Secao>
   </div>;
 }
