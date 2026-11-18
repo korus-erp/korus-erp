@@ -56,7 +56,7 @@ export function OsOperations({ data, filialId, administrador, usuarioId, onRefre
       setPrepared(null); lock.current = false; setBusy(false); return;
     }
     operation.onConfirmed?.();
-    setPrepared(null); setPending(null); setNotice(`${operation.titulo}: operação confirmada pela API.`);
+    setPrepared(null); setPending(null); setNotice(`${operation.titulo}: operação registrada com sucesso.`);
     try { await onRefresh(); setRevision(n => n + 1); setBlocked(false); }
     catch { setBlocked(true); setError("Operação confirmada. Não reenvie. Atualize o acompanhamento para consultar o estado atual."); }
     finally { lock.current = false; setBusy(false); }
@@ -89,7 +89,7 @@ export function OsOperations({ data, filialId, administrador, usuarioId, onRefre
       {data.conclusao && <><p>Resultado técnico: {data.conclusao.resultadoTecnico}</p><p>Condição final: {data.conclusao.condicaoFinal}</p><p>Concluído em {formatarData(data.conclusao.concluidaEm)}</p></>}
       {data.garantia && <><p>Garantia individual: {data.garantia.termos ?? "Sem termos informados na proposta"}</p><p>{data.garantia.inicioEm ? `Início da garantia: ${formatarData(data.garantia.inicioEm)}` : "A garantia começa na entrega efetiva ao cliente."}</p></>}
       {["PRONTA_PARA_RETIRADA", "RECUSADA_AGUARDANDO_RETIRADA"].includes(data.situacao) && <OperationForm disabled={disabled} action="Registrar retirada" onReview={() => preparar({ tipo: "retirada", input: { chaveIdempotencia: gerarUuid(), recebedorIdentificacao: recebedor } }, "Registrar retirada", data.situacao === "PRONTA_PARA_RETIRADA" ? "Confirmar a entrega efetiva ao recebedor, encerrar a custódia e iniciar a garantia individual. A OS encerrada é terminal." : "Confirmar a entrega após recusa, encerrar a custódia e a OS, sem garantia de reparo.", `Recebedor: ${recebedor}`)}>
-        <p className="text-sm">Confira os recebimentos antes da entrega. A API atual não bloqueia retirada por saldo financeiro.</p>
+        <p className="text-sm">Confira os recebimentos antes da entrega. A retirada pode ser registrada mesmo com saldo pendente.</p>
         <label className="block text-sm font-medium">Identificação do recebedor<Input required maxLength={200} value={recebedor} onChange={e => setRecebedor(e.target.value)} /></label>
       </OperationForm>}
       {data.retirada && <p>Entregue a {data.retirada.recebedorIdentificacao} em {formatarData(data.retirada.entregueEm)}.</p>}

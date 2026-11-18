@@ -1,9 +1,12 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { OsDocumentoScreen } from "./os-documento-screen";
+import { OsDetailScreen } from "./os-detail-screen";
 import { OsRequestError } from "../services/os-http";
 import type { Detalhe } from "../model/os";
 
+vi.mock("./os-operations", () => ({ OsOperations: () => null }));
 const mocks = vi.hoisted(() => ({ consultarOs: vi.fn(), consultarPagamentos: vi.fn(), listarPecasDocumento: vi.fn() }));
 vi.mock("../services/os-http", async importOriginal => ({ ...await importOriginal<typeof import("../services/os-http")>(), ...mocks }));
 
@@ -48,14 +51,28 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 function renderDocumento(documento: "recebimento" | "evolucao" | "garantia", value: Detalhe = detalhe()) {
   mocks.consultarOs.mockResolvedValueOnce(value);
-  return render(<OsDocumentoScreen osId={osId} documento={documento} filialIdSessao={filialId} empresaNomeFantasia="Loja Exemplo" filiaisAtivas={[{ id: filialId, nome: "Matriz" }]} />);
+  const view = render(<OsDocumentoScreen osId={osId} documento={documento} filialIdSessao={filialId} empresaNomeFantasia="Loja Exemplo" filiaisAtivas={[{ id: filialId, nome: "Matriz" }]} />);
+  fireEvent.load(screen.getByRole("img", { name: "Korus" }));
+  return view;
 }
 
 test.each(["recebimento", "evolucao", "garantia"] as const)("%s identifica empresa e filial como dados cadastrais atuais", async (documento) => {
   renderDocumento(documento);
   await waitFor(() => expect(screen.getByText("Dados cadastrais atuais: Loja Exemplo · Matriz")).toBeTruthy());
   expect(screen.getByText("Documento não fiscal")).toBeTruthy();
-  expect(screen.getByText("Korus")).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Korus" }).getAttribute("src")).toMatch(/\/assets\/brand\/korus-extenso-preto\.svg$/);
+  expect(screen.getByRole("img", { name: "Korus" }).closest(".documento-impresso")).toBeTruthy();
+});
+
+test("impressão espera o carregamento do logotipo no documento direto", async () => {
+  render(<OsDocumentoScreen osId={osId} documento="recebimento" filialIdSessao={filialId} empresaNomeFantasia="Loja Exemplo" filiaisAtivas={[]} />);
+  await screen.findByText(/O aparelho ficou sob responsabilidade/);
+  const imprimir = screen.getByRole<HTMLButtonElement>("button", { name: "Imprimir" });
+  expect(imprimir.disabled).toBe(true);
+  fireEvent.load(screen.getByRole("img", { name: "Korus" }));
+  await waitFor(() => expect(imprimir.disabled).toBe(false));
+  fireEvent.click(imprimir);
+  expect(print).toHaveBeenCalledTimes(1);
 });
 
 test("recebimento usa o snapshot v1 e não busca dados atuais de peças ou pagamentos", async () => {
@@ -207,4 +224,69 @@ test("erro de autorização usa mensagem genérica sem revelar a OS", async () =
   await waitFor(() => expect(screen.getByText("Documento indisponível")).toBeTruthy());
   expect(screen.queryByText("Acesso negado")).toBeNull();
   expect(screen.queryByText("Ordem de serviço não encontrada")).toBeNull();
+});
+
+function renderDetalhe() {
+  return render(<OsDetailScreen osId={osId} filialId={filialId} administrador={false} empresaNomeFantasia="Loja Exemplo" filiaisAtivas={[{ id: filialId, nome: "Matriz" }]} />);
+}
+
+test.each(["recebimento", "evolucao", "garantia"] as const)("%s abre no modal sem perder contexto e devolve foco", async documento => {
+  const nomes = { recebimento: "Comprovante de recebimento", evolucao: "Comprovante de evolução", garantia: "Recibo de garantia" };
+  const user = userEvent.setup();
+  renderDetalhe();
+  const acionador = await screen.findByRole("button", { name: nomes[documento] });
+  const detalheAntes = screen.getByRole("heading", { name: "Ordem de serviço" });
+  const destinoAntes = window.location.href;
+  await user.click(acionador);
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText(`Ordem de serviço ${osId} · Documento não fiscal`)).toBeTruthy();
+  expect(within(dialog).getByRole("img", { name: "Korus" }).getAttribute("src")).toMatch(/\/assets\/brand\/korus-extenso-preto\.svg$/);
+  expect(mocks.consultarOs).toHaveBeenCalledTimes(2);
+  expect(window.location.href).toBe(destinoAntes);
+  expect(detalheAntes.isConnected).toBe(true);
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.activeElement).toBe(acionador);
+});
+
+test("atalho do recibo evolutivo abre o mesmo visualizador e o botão Fechar retorna o foco", async () => {
+  const user = userEvent.setup();
+  renderDetalhe();
+  const acionador = await screen.findByRole("button", { name: "Abrir comprovante de evolução" });
+  await user.click(acionador);
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  await user.click(within(screen.getByRole("dialog")).getAllByRole("button", { name: "Fechar" })[0]);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.activeElement).toBe(acionador);
+});
+
+test("modal não imprime antes do carregamento da logo e imprime somente a área documental", async () => {
+  const user = userEvent.setup();
+  renderDetalhe();
+  await user.click(await screen.findByRole("button", { name: "Comprovante de recebimento" }));
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByText(/O aparelho ficou sob responsabilidade/);
+  const imprimir = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Imprimir" });
+  expect(imprimir.disabled).toBe(true);
+  expect(dialog.classList.contains("documento-modal-dialog")).toBe(true);
+  expect(dialog.parentElement).toBe(document.body);
+  expect(within(dialog).getByRole("img", { name: "Korus" }).closest(".documento-modal-print")).toBeTruthy();
+  fireEvent.load(within(dialog).getByRole("img", { name: "Korus" }));
+  await waitFor(() => expect(imprimir.disabled).toBe(false));
+  await user.click(imprimir);
+  expect(print).toHaveBeenCalledTimes(1);
+});
+
+test("documento sem autorização mostra erro, impede impressão e permite nova consulta", async () => {
+  mocks.consultarOs.mockResolvedValueOnce(detalhe()).mockRejectedValueOnce(new OsRequestError("forbidden")).mockResolvedValueOnce(detalhe());
+  const user = userEvent.setup();
+  renderDetalhe();
+  await user.click(await screen.findByRole("button", { name: "Comprovante de recebimento" }));
+  const dialog = await screen.findByRole("dialog");
+  await within(dialog).findByText("Documento indisponível");
+  expect(within(dialog).queryByText("Cliente Atual")).toBeNull();
+  expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Imprimir" }).disabled).toBe(true);
+  await user.click(within(dialog).getByRole("button", { name: "Tentar novamente" }));
+  await within(dialog).findByText(/O aparelho ficou sob responsabilidade/);
+  expect(mocks.consultarOs).toHaveBeenCalledTimes(3);
 });

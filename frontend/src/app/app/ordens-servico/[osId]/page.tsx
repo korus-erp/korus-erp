@@ -8,5 +8,5 @@ export default async function OsDetailPage({ params, searchParams }: { params: P
   const filialId = identity?.perfil === "OPERACIONAL" ? identity.filialId : typeof raw.filialId === "string" ? raw.filialId : null;
   const backQuery = new URLSearchParams();
   for (const key of ["filialId", "pagina", "limite", "situacao", "cpf", "busca"]) if (typeof raw[key] === "string") backQuery.set(key, raw[key]);
-  return <RouteAccess ambiente="empresa">{identity?.empresaId && identity.perfil !== "SUPER_ADMIN" && <OsDetailScreen key={`${route.osId}:${filialId}`} osId={route.osId} filialId={filialId} usuarioId={identity.usuarioId} administrador={identity.perfil === "ADMINISTRADOR"} backQuery={backQuery.toString()} />}</RouteAccess>;
+  return <RouteAccess ambiente="empresa">{identity?.empresaId && identity.perfil !== "SUPER_ADMIN" && <OsDetailScreen key={`${route.osId}:${filialId}`} osId={route.osId} filialId={filialId} usuarioId={identity.usuarioId} administrador={identity.perfil === "ADMINISTRADOR"} empresaNomeFantasia={identity.empresaNomeFantasia ?? null} filiaisAtivas={identity.filiaisAtivas ?? []} backQuery={backQuery.toString()} />}</RouteAccess>;
 }

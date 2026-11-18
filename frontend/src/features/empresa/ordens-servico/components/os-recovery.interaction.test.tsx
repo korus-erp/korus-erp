@@ -102,7 +102,8 @@ test.each([
   expect(screen.getByLabelText<HTMLInputElement>(campo).value).toContain(esperado);
   expect(screen.getByLabelText(campo).matches(":disabled")).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
-  await waitFor(() => expect(screen.getByText("Detalhe atualizado com a resposta atual da API.")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("Ordem de serviço atualizada com sucesso.")).toBeTruthy());
+  expect(screen.queryByText(/API|endpoint|payload|response/i)).toBeNull();
   expect(screen.getByLabelText<HTMLInputElement>(campo).value).toContain(esperado);
 });
 

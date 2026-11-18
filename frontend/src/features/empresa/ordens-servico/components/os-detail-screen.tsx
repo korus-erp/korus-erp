@@ -1,7 +1,6 @@
 "use client";
 import { gerarUuid } from "@/lib/uuid";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +17,8 @@ import { formatarMoedaBRL, moedaParaDecimal } from "@/lib/moeda";
 import { consultarOs, mensagemOs, OsRequestError, publicarProposta } from "../services/os-http";
 import { formatarData, rotuloCustodia, rotuloMotivoEncerramento, rotuloProposta, situacaoTexto, validarProposta, type Detalhe, type PropostaInput } from "../model/os";
 import { OsOperations } from "./os-operations";
-import { documentoPath, documentoTexto, podeEmitirGarantia } from "../model/documentos";
+import { OsDocumentoModal } from "./os-documento-modal";
+import { documentoTexto, podeEmitirGarantia, type DocumentoTipo } from "../model/documentos";
 
 type Draft = {
   tipo: "ORCAMENTO" | "PRECO_ACORDADO";
@@ -43,13 +43,14 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
   const [draft, setDraft] = useState<Draft>(initial);
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
+  const [refreshRequired, setRefreshRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [prepared, setPrepared] = useState<PropostaInput | null>(null);
   const pending = useRef<PropostaInput | null>(null);
   const lock = useRef(false);
 
-  useEffect(() => { onLockChange(busy || uncertain || confirmOpen); return () => onLockChange(false); }, [busy, uncertain, confirmOpen, onLockChange]);
+  useEffect(() => { onLockChange(busy || uncertain || confirmOpen || refreshRequired); return () => onLockChange(false); }, [busy, uncertain, confirmOpen, refreshRequired, onLockChange]);
 
   const payload = (): PropostaInput => ({
     chaveIdempotencia: gerarUuid(), tipo: draft.tipo, diagnostico: draft.diagnostico,
@@ -63,7 +64,7 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
 
   const review = (event: FormEvent) => {
     event.preventDefault();
-    if (lock.current) return;
+    if (lock.current || refreshRequired) return;
     const command = pending.current ?? payload();
     const validation = validarProposta(command);
     if (validation) { setError(validation); return; }
@@ -81,8 +82,16 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
     setError(null);
     try {
       await publicarProposta(filialId, osId, command);
-      await onPublished();
+      pending.current = null;
+      setUncertain(false);
+      setRefreshRequired(true);
       setConfirmOpen(false);
+      try {
+        await onPublished();
+        setRefreshRequired(false);
+      } catch {
+        setError("Proposta publicada, mas não foi possível atualizar a ordem de serviço. Atualize os dados antes de continuar.");
+      }
     } catch (reason) {
       setError(mensagemOs(reason));
       const retry = reason instanceof OsRequestError && (reason.kind === "unavailable" || reason.kind === "unexpected");
@@ -92,7 +101,20 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
     } finally { lock.current = false; setBusy(false); }
   };
 
-  const disabled = busy || uncertain || externalDisabled;
+  const refreshPublished = async () => {
+    if (lock.current || !refreshRequired) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await onPublished();
+      setRefreshRequired(false);
+      setError(null);
+    } catch {
+      setError("Proposta publicada, mas ainda não foi possível atualizar a ordem de serviço. Tente novamente sem reenviar a proposta.");
+    } finally { lock.current = false; setBusy(false); }
+  };
+
+  const disabled = busy || uncertain || refreshRequired || externalDisabled;
   const previewValue = prepared?.tipo === "PRECO_ACORDADO" && prepared.valorTotal
     ? formatarMoedaBRL(prepared.valorTotal)
     : null;
@@ -115,7 +137,7 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
           <Button variant="secondary" className="self-end" disabled={disabled || draft.itens.length === 1} onClick={() => setDraft(d => ({ ...d, itens: d.itens.filter((_, n) => n !== index) }))}>Remover</Button>
         </div>)}
         <Button variant="secondary" disabled={disabled || draft.itens.length >= 100} onClick={() => setDraft(d => ({ ...d, itens: [...d.itens, { descricao: "", quantidade: "1", valorUnitario: "" }] }))}>Adicionar item</Button>
-        <p className="text-sm text-muted">O total será calculado pelo servidor.</p>
+        <p className="text-sm text-muted">O total será calculado automaticamente.</p>
       </div> : <label className="block text-sm font-medium">Valor total acordado<MoneyInput placeholder="R$ 0,00" value={draft.valorTotal} disabled={disabled} onChange={value => setDraft(d => ({ ...d, valorTotal: value }))} /></label>}
       <div className="grid gap-4 md:grid-cols-2">
         <label className="text-sm font-medium">Condições (opcional)<Textarea value={draft.condicoes} maxLength={2000} disabled={disabled} onChange={e => setDraft(d => ({ ...d, condicoes: e.target.value }))} /></label>
@@ -131,19 +153,19 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {uncertain && <p role="status" className="text-sm text-warning">Resultado não confirmado. Reenvie a mesma proposta para verificar antes de iniciar outra tentativa.</p>}
-      <div className="flex flex-wrap gap-3"><Button type="submit" loading={busy} disabled={externalDisabled}>{uncertain ? "Revisar a mesma proposta" : "Revisar publicação"}</Button></div>
+      {refreshRequired ? <Button type="button" loading={busy} onClick={() => void refreshPublished()}>Atualizar ordem de serviço</Button> : <Button type="submit" loading={busy} disabled={externalDisabled}>{uncertain ? "Revisar a mesma proposta" : "Revisar publicação"}</Button>}
     </form>
     <Dialog open={confirmOpen} onOpenChange={open => { if (!busy) { setConfirmOpen(open); if (!open) setPrepared(null); } }}>
       <DialogContent onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
         <DialogHeader><DialogTitle>Confirmar publicação da proposta</DialogTitle><DialogDescription>A proposta será registrada para esta OS e aguardará a decisão do cliente.</DialogDescription></DialogHeader>
-        <DialogBody className="space-y-2 break-words text-sm">{prepared?.terceirizacoes?.map(t => <p key={t.id}>Escopo externo: {t.escopo} · Prestador acordado: {t.prestadorAcordado ?? "Não definido"}</p>)}<p><strong>Tipo:</strong> {prepared?.tipo === "ORCAMENTO" ? "Orçamento discriminado" : "Preço acordado"}</p><p><strong>Valor:</strong> {previewValue ?? "Total calculado pelo servidor a partir dos itens"}</p></DialogBody>
+        <DialogBody className="space-y-2 break-words text-sm">{prepared?.terceirizacoes?.map(t => <p key={t.id}>Escopo externo: {t.escopo} · Prestador acordado: {t.prestadorAcordado ?? "Não definido"}</p>)}<p><strong>Tipo:</strong> {prepared?.tipo === "ORCAMENTO" ? "Orçamento discriminado" : "Preço acordado"}</p><p><strong>Valor:</strong> {previewValue ?? "Total calculado automaticamente a partir dos itens"}</p></DialogBody>
         <DialogFooter><Button variant="secondary" disabled={busy} onClick={() => setConfirmOpen(false)}>Cancelar</Button><Button loading={busy} onClick={publish}>Confirmar publicação</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </Card>;
 }
 
-export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", backQuery = "" }: { osId: string; filialId: string | null; administrador: boolean; usuarioId?: string; backQuery?: string }) {
+export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", backQuery = "", empresaNomeFantasia = null, filiaisAtivas = [] }: { osId: string; filialId: string | null; administrador: boolean; usuarioId?: string; backQuery?: string; empresaNomeFantasia?: string | null; filiaisAtivas?: readonly { id: string; nome: string }[] }) {
   const [data, setData] = useState<Detalhe | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -152,10 +174,24 @@ export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", 
   const [proposalLocked, setProposalLocked] = useState(false);
   const [newProposal, setNewProposal] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const reload = async () => { const value = await consultarOs(filialId, osId); setData(value); setError(null); setNotice("Proposta publicada. Detalhe atualizado."); setNewProposal(false); };
+  const [documentoAberto, setDocumentoAberto] = useState<DocumentoTipo | null>(null);
+  const reload = async () => {
+    try {
+      const value = await consultarOs(filialId, osId);
+      setData(value); setError(null); setNotice("Proposta publicada. Ordem de serviço atualizada com sucesso."); setNewProposal(false);
+    } catch (reason) {
+      if (reason instanceof OsRequestError && ["unauthenticated", "forbidden", "not-found"].includes(reason.kind)) {
+        setData(null);
+        setError(mensagemOs(reason));
+        setNotice("Proposta publicada. Atualize a ordem de serviço antes de continuar.");
+        setNewProposal(false);
+      }
+      throw reason;
+    }
+  };
   useEffect(() => {
     const controller = new AbortController();
-    consultarOs(filialId, osId, fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setData(value); setError(null); setRefreshing(false); if (retry > 0) setNotice("Detalhe atualizado com a resposta atual da API."); } }, reason => {
+    consultarOs(filialId, osId, fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setData(value); setError(null); setRefreshing(false); if (retry > 0) setNotice("Ordem de serviço atualizada com sucesso."); } }, reason => {
       if (!controller.signal.aborted) {
         if (reason instanceof OsRequestError && ["unauthenticated", "forbidden", "not-found"].includes(reason.kind)) setData(null);
         setError(mensagemOs(reason)); setRefreshing(false);
@@ -163,6 +199,11 @@ export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", 
     });
     return () => controller.abort();
   }, [filialId, osId, retry]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const backParams = new URLSearchParams(backQuery);
   if (filialId) backParams.set("filialId", filialId); else backParams.delete("filialId");
   const back = `/app/ordens-servico${backParams.toString() ? `?${backParams}` : ""}`;
@@ -181,7 +222,7 @@ export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", 
     {notice && <p role="status" className="text-sm text-success">{notice}</p>}
     {error && <ErrorState title={error === mensagemOs(new OsRequestError("forbidden")) ? "Acesso negado" : "Falha ao consultar OS"} description={error} onRetry={refreshDetail} />}
     {!data ? (!error && <LoadingState message="Carregando detalhe da OS" />) : <>
-      {inconsistente && <p role="alert" className="rounded-control border border-danger p-3 text-sm text-danger">A situação retornada para a OS não corresponde à proposta aguardando decisão. Atualize a consulta e informe o suporte se persistir.</p>}
+      {inconsistente && <p role="alert" className="rounded-control border border-danger p-3 text-sm text-danger">Os dados da ordem de serviço parecem desatualizados. Atualize a consulta e informe o suporte se persistir.</p>}
       <Card className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
         <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Situação da OS</p><Badge className="mt-1">{situacaoTexto[data.situacao]}</Badge>{data.motivoEncerramento && <p className="mt-1 text-xs">{rotuloMotivoEncerramento(data.motivoEncerramento)}</p>}<p className="mt-2 text-xs text-muted">Aberta em {formatarData(data.criadaEm)}</p></div>
         <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Custódia</p><p className="mt-1 font-medium">{custodiaAtual ? rotuloCustodia(custodiaAtual.tipo) : "Sem evento registrado"}</p>{custodiaAtual && <p className="text-xs text-muted">{formatarData(custodiaAtual.ocorridoEm)}</p>}</div>
@@ -191,8 +232,8 @@ export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", 
       <Card className="space-y-3 p-4">
         <div><h2 className="text-lg font-semibold">Documentos</h2><p className="text-sm text-muted">Comprovantes não fiscais para consulta e impressão.</p></div>
         <div className="flex flex-wrap items-center gap-3">
-          {(["recebimento", "evolucao"] as const).map((tipo) => <Link key={tipo} prefetch={false} rel="noreferrer" referrerPolicy="no-referrer" href={documentoPath(osId, tipo)} className="inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">{documentoTexto[tipo]}</Link>)}
-          {podeEmitirGarantia(data) ? <Link prefetch={false} rel="noreferrer" referrerPolicy="no-referrer" href={documentoPath(osId, "garantia")} className="inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">{documentoTexto.garantia}</Link> : <p className="text-sm text-muted">O recibo de garantia fica disponível após a retirada com reparo realizado.</p>}
+          {(["recebimento", "evolucao"] as const).map((tipo) => <Button key={tipo} variant="secondary" onClick={() => setDocumentoAberto(tipo)}>{documentoTexto[tipo]}</Button>)}
+          {podeEmitirGarantia(data) ? <Button variant="secondary" onClick={() => setDocumentoAberto("garantia")}>{documentoTexto.garantia}</Button> : <p className="text-sm text-muted">O recibo de garantia fica disponível após a retirada com reparo realizado.</p>}
         </div>
       </Card>
       <div className="grid gap-4 xl:grid-cols-[1.5fr_1fr]">
@@ -201,14 +242,15 @@ export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", 
           <Card className="space-y-3 p-4"><h2 className="text-lg font-semibold">Entrada do aparelho</h2><p><strong>Defeito relatado:</strong> {data.defeitoRelatado}</p>{data.aparelho.identificadores.map((i, n) => <p key={n} className="text-sm">{i.tipo}: {i.valor}</p>)}<h3 className="font-semibold">Checklist registrado</h3><ul className="divide-y divide-line">{data.checklist.map((i, n) => <li key={n} className="xl:py-2 text-sm"><ResponsiveRecordContent title={i.item} fields={[{ label: "Condição", value: i.condicao }, ...(i.observacao ? [{ label: "Observação", value: i.observacao, fullWidth: true }] : [])]} desktop={<><strong>{i.item}</strong>: {i.condicao}{i.observacao && <span> · {i.observacao}</span>}</>} /></li>)}</ul></Card>
         </div>
         <div className="space-y-4">
-          <Card className="p-4"><h2 className="text-lg font-semibold">Custódia</h2>{data.custodia.length ? <ol className="mt-2 divide-y divide-line">{data.custodia.map((c, n) => <li key={n} className="xl:py-2 text-sm"><ResponsiveRecordContent title={rotuloCustodia(c.tipo)} fields={[{ label: "Data e hora", value: formatarData(c.ocorridoEm) }, ...(c.observacao ? [{ label: "Observação", value: c.observacao, fullWidth: true }] : [])]} desktop={<><strong>{rotuloCustodia(c.tipo)}</strong><span className="block text-xs text-muted">{formatarData(c.ocorridoEm)}</span>{c.observacao && <span>{c.observacao}</span>}</>} /></li>)}</ol> : <EmptyState title="Sem eventos de custódia" description="A API não retornou eventos." />}</Card>
+          <Card className="p-4"><h2 className="text-lg font-semibold">Custódia</h2>{data.custodia.length ? <ol className="mt-2 divide-y divide-line">{data.custodia.map((c, n) => <li key={n} className="xl:py-2 text-sm"><ResponsiveRecordContent title={rotuloCustodia(c.tipo)} fields={[{ label: "Data e hora", value: formatarData(c.ocorridoEm) }, ...(c.observacao ? [{ label: "Observação", value: c.observacao, fullWidth: true }] : [])]} desktop={<><strong>{rotuloCustodia(c.tipo)}</strong><span className="block text-xs text-muted">{formatarData(c.ocorridoEm)}</span>{c.observacao && <span>{c.observacao}</span>}</>} /></li>)}</ol> : <EmptyState title="Sem eventos de custódia" description="Nenhum evento registrado." />}</Card>
           <Card className="p-4"><h2 className="text-lg font-semibold">Histórico de propostas</h2>{data.propostas.length ? <ol className="mt-2 divide-y divide-line">{data.propostas.map(p => <li key={p.id} className="xl:py-2 text-sm"><ResponsiveRecordContent title={<>Versão {p.numeroVersao} · {p.tipo === "ORCAMENTO" ? "Orçamento" : "Preço acordado"}</>} fields={[{ label: "Situação", value: rotuloProposta(p.situacao) }, { label: "Total", value: formatarMoedaBRL(p.valorTotal) }, { label: "Data e hora", value: formatarData(p.criadaEm) }]} desktop={<><strong>Versão {p.numeroVersao} · {p.tipo === "ORCAMENTO" ? "Orçamento" : "Preço acordado"}</strong><span className="block text-muted">{rotuloProposta(p.situacao)} · {formatarMoedaBRL(p.valorTotal)} · {formatarData(p.criadaEm)}</span></>} /></li>)}</ol> : <p className="mt-2 text-sm text-muted">Nenhuma proposta registrada.</p>}</Card>
         </div>
       </div>
-      <Card className="space-y-3 p-4"><div><h2 className="text-lg font-semibold">Recibo lógico evolutivo</h2><p className="text-sm text-muted">Registro não fiscal. O histórico completo fica no comprovante de evolução.</p></div><Link prefetch={false} rel="noreferrer" referrerPolicy="no-referrer" href={documentoPath(osId, "evolucao")} className="inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">Abrir comprovante de evolução</Link>{data.recibos.length ? <ol className="divide-y divide-line rounded-control border border-line">{data.recibos.map(r => <li key={r.versao} className="px-3 xl:py-2 text-sm"><ResponsiveRecordContent title={<>Versão {r.versao}</>} fields={[{ label: "Data e hora", value: formatarData(r.geradoEm) }]} desktop={<><strong>Versão {r.versao}</strong><span className="block text-xs text-muted">{formatarData(r.geradoEm)}</span></>} /></li>)}</ol> : <p className="text-sm text-muted">Nenhuma versão registrada.</p>}</Card>
+      <Card className="space-y-3 p-4"><div><h2 className="text-lg font-semibold">Recibo lógico evolutivo</h2><p className="text-sm text-muted">Registro não fiscal. O histórico completo fica no comprovante de evolução.</p></div><Button variant="secondary" onClick={() => setDocumentoAberto("evolucao")}>Abrir comprovante de evolução</Button>{data.recibos.length ? <ol className="divide-y divide-line rounded-control border border-line">{data.recibos.map(r => <li key={r.versao} className="px-3 xl:py-2 text-sm"><ResponsiveRecordContent title={<>Versão {r.versao}</>} fields={[{ label: "Data e hora", value: formatarData(r.geradoEm) }]} desktop={<><strong>Versão {r.versao}</strong><span className="block text-xs text-muted">{formatarData(r.geradoEm)}</span></>} /></li>)}</ol> : <p className="text-sm text-muted">Nenhuma versão registrada.</p>}</Card>
       {filialId ? <OsOperations data={data} filialId={filialId} administrador={administrador} usuarioId={usuarioId} externalDisabled={proposalLocked || refreshing || !!error} onLockChange={setOperationsLocked} onRefresh={async () => { const value = await consultarOs(filialId, osId); setData(value); }} /> : <p>Consolidado somente para leitura. Selecione a filial da OS para operar.</p>}
       {filialId && ["AGUARDANDO_DECISAO", "AUTORIZADA", "EM_EXECUCAO"].includes(data.situacao) && !newProposal && <Button variant="secondary" disabled={operationsLocked || proposalLocked || refreshing || !!error} onClick={() => setNewProposal(true)}>Preparar nova versão da proposta</Button>}
       {filialId && ((data.propostas.length === 0 && ["RECEBIDA", "EM_DIAGNOSTICO"].includes(data.situacao)) || newProposal) && <PropostaForm osId={osId} filialId={filialId} onPublished={reload} onLockChange={setProposalLocked} externalDisabled={operationsLocked || refreshing || !!error} />}
     </>}
+    <OsDocumentoModal osId={osId} documento={documentoAberto} onClose={() => setDocumentoAberto(null)} filialIdSessao={administrador ? null : filialId} empresaNomeFantasia={empresaNomeFantasia} filiaisAtivas={filiaisAtivas} />
   </main>;
 }

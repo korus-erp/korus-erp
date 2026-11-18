@@ -72,5 +72,5 @@ export function mensagemDocumento(error: unknown): string {
 }
 export function mensagemOs(error: unknown): string {
   if (!(error instanceof OsRequestError)) return "Não foi possível confirmar o resultado. Tente novamente.";
-  return ({ invalid: "Confira os dados informados.", unauthenticated: "Sua sessão expirou. Entre novamente.", forbidden: "Acesso negado para esta filial ou operação.", "not-found": "Ordem de serviço não encontrada.", conflict: "A operação conflita com o estado atual. Atualize a OS antes de prosseguir.", unavailable: "Não foi possível confirmar o resultado. Tente novamente com os mesmos dados.", unexpected: "A API retornou dados inesperados. A operação não pôde ser confirmada." })[error.kind];
+  return ({ invalid: "Confira os dados informados.", unauthenticated: "Sua sessão expirou. Entre novamente.", forbidden: "Acesso negado para esta filial ou operação.", "not-found": "Ordem de serviço não encontrada.", conflict: "A operação conflita com o estado atual. Atualize a OS antes de prosseguir.", unavailable: "Não foi possível confirmar o resultado. Tente novamente com os mesmos dados.", unexpected: "Não foi possível confirmar o resultado. Atualize os dados antes de prosseguir." })[error.kind];
 }
