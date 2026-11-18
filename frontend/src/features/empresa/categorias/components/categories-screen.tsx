@@ -355,7 +355,7 @@ export function CategoriesScreen({
               <TableRow>
                 <TableHead>Nome</TableHead>
                 <TableHead>Atualizada em</TableHead>
-                {canManage && <TableHead className="text-right">Ações</TableHead>}
+                {canManage && <TableHead className="text-right" mobileRole="actions">Ações</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>

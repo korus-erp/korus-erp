@@ -82,6 +82,23 @@ afterEach(() => {
   router.replace.mockReset();
 });
 
+test("locais mobile usa seletor e mantém ações do histórico nos cards", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  mockBackend();
+  const user = userEvent.setup();
+  render(<LocaisScreen administrador filialVinculada={filial} />);
+  const records = await screen.findByRole("list", { name: "Locais da filial" });
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(await within(records).findByText("Depósito")).toBeTruthy();
+  expect(within(records).queryByRole("button", { name: "Editar NAO_ALOCADO" })).toBeNull();
+  await user.selectOptions(screen.getByRole("combobox", { name: "Seções de locais de estoque" }), "historico");
+  const details = await screen.findByRole("button", { name: "Detalhes" });
+  await user.click(details);
+  expect(screen.getByRole("dialog", { name: "Detalhes da movimentação entre locais" })).toBeTruthy();
+  await user.keyboard("{Escape}");
+  expect(document.activeElement).toBe(details);
+});
+
 test("cadastro em modal usa a filial da navbar, normaliza código e protege Não alocado", async () => {
   const mutation = vi.fn(async () => Response.json({}));
   const backend = mockBackend(mutation);

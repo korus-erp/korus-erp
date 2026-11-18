@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const mocks = vi.hoisted(() => ({ abrirOs: vi.fn(), listarOs: vi.fn(), consultarOs: vi.fn(), publicarProposta: vi.fn() }));
 vi.mock("../services/os-http", async importOriginal => ({ ...await importOriginal<typeof import("../services/os-http")>(), ...mocks }));
 const filial = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", osId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 function fillOpen() { fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "529.982.247-25" } }); fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana" } }); fireEvent.change(screen.getByLabelText("Telefone com DDD"), { target: { value: "11988887777" } }); fireEvent.change(screen.getByLabelText("Marca"), { target: { value: "Samsung" } }); fireEvent.change(screen.getByLabelText("Defeito relatado"), { target: { value: "Tela trincada" } }); fireEvent.change(screen.getByLabelText("Item 1"), { target: { value: "Tela" } }); fireEvent.change(screen.getByLabelText("Condição"), { target: { value: "Trincada" } }); }
 test("abertura inválida preserva campos; falha recuperável reusa a mesma chave e bloqueia envio duplo", async () => {
   mocks.abrirOs.mockRejectedValueOnce(new OsRequestError("unavailable")).mockResolvedValueOnce({ ordemServico: { id: osId }, repetido: true });
@@ -67,6 +67,19 @@ test("lista mostra loading, vazio e falha sem inventar dados", async () => {
   render(<OsListScreen empresaId={osId} filialId={filial} administrador={false} query="pagina=2" />);
   await waitFor(() => expect(screen.getByText("Acesso negado")).toBeTruthy());
 });
+
+test("OS mobile mantém filtros, cards e paginação na mesma borda e preserva o destino dos detalhes", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  mocks.listarOs.mockResolvedValueOnce({ itens: [{ id: osId, cliente: { nome: "Ana" }, aparelho: { marca: "Samsung", modelo: "A15" }, situacao: "RECEBIDA", criadaEm: "2026-11-12T12:00:00Z" }], total: 21, pagina: 1, limite: 20 });
+  render(<OsListScreen empresaId={osId} filialId={filial} administrador={false} query="busca=Ana" />);
+  const records = await screen.findByRole("list", { name: "Ordens de serviço" });
+  expect(screen.queryByRole("table")).toBeNull();
+  const border = records.closest(".border");
+  expect(border).toBeTruthy();
+  expect(border?.contains(screen.getByLabelText("Busca"))).toBe(true);
+  expect(border?.contains(screen.getByRole("navigation", { name: "Paginação" }))).toBe(true);
+  expect(screen.getByRole("link", { name: "Ver detalhe" }).getAttribute("href")).toBe(`/app/ordens-servico/${osId}?busca=Ana&filialId=${filial}`);
+});
 test("filtro de CPF usa máscara visual e preserva dígitos na navegação", async () => {
   mocks.listarOs.mockResolvedValueOnce({ itens: [], total: 0, pagina: 1, limite: 20 });
   render(<OsListScreen empresaId={osId} filialId={filial} administrador={false} query="" />);
@@ -76,11 +89,13 @@ test("filtro de CPF usa máscara visual e preserva dígitos na navegação", asy
   fireEvent.click(screen.getByRole("button", { name: "Filtrar" }));
   expect(push).toHaveBeenCalledWith("/app/ordens-servico?cpf=52998224725");
 });
-test("operacional vê detalhe real e não recebe publicação de proposta", async () => {
+test.each([false, true])("operacional consulta recibo sem duplicação e sem publicar proposta (mobile=%s)", async (mobile) => {
+  vi.stubGlobal("matchMedia", () => ({ matches: mobile, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   mocks.consultarOs.mockResolvedValueOnce({ id: osId, cliente: { nome: "Ana", cpf: "52998224725", telefone: "11988887777" }, aparelho: { marca: "Samsung", modelo: "A15", cor: "Azul", identificadores: [] }, situacao: "RECEBIDA", criadaEm: "2026-11-12T12:00:00Z", atualizadaEm: "2026-11-12T12:00:00Z", defeitoRelatado: "Tela", checklist: [{ item: "Tela", condicao: "Trincada", observacao: null }], custodia: [], propostas: [], recibos: [{ versao: 1, geradoEm: "2026-11-12T12:00:00Z", conteudo: { situacao: "RECEBIDA" } }] });
   render(<OsDetailScreen osId={osId} filialId={filial} administrador={false} />);
   await waitFor(() => expect(screen.getByText(/Ana · CPF/)).toBeTruthy());
   expect(screen.queryByRole("button", { name: "Publicar proposta" })).toBeNull();
+  if (mobile) expect(screen.getByRole("heading", { name: "Versão 1" })).toBeTruthy();
   expect(screen.getByText(/Versão 1/)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Abrir comprovante de evolução" })).toBeTruthy();
   expect(screen.queryByText(/"situacao"/)).toBeNull();

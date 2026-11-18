@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { useMediaQuery } from "./use-media-query";
 
 export function SectionTabs({
   id,
@@ -15,8 +16,18 @@ export function SectionTabs({
   onChange: (id: string) => void;
   label: string;
 }) {
+  const mobile = useMediaQuery("(max-width: 1023px)");
+  if (mobile) return <div data-section-navigation className="space-y-3 border-b border-line pb-4">
+    <label htmlFor={`${id}-section`} className="block text-sm font-medium text-ink">{label}</label>
+    <select id={`${id}-section`} className="select-control w-full" value={active}
+      aria-controls={`${id}-${active}-panel`} onChange={event => onChange(event.target.value)}>
+      {tabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+    </select>
+    <h2 id={`${id}-${active}-title`} className="text-lg font-semibold text-ink">{tabs.find(tab => tab.id === active)?.label}</h2>
+  </div>;
   return (
     <div
+      data-section-navigation
       role="tablist"
       aria-label={label}
       className="flex gap-6 overflow-x-auto border-b border-line"
@@ -55,4 +66,14 @@ export function SectionTabs({
       ))}
     </div>
   );
+}
+
+export function SectionPanel({ id, section, active, ...props }: Omit<ComponentPropsWithoutRef<"section">, "id" | "role" | "hidden"> & {
+  id: string;
+  section: string;
+  active: string;
+}) {
+  const mobile = useMediaQuery("(max-width: 1023px)");
+  return <section {...props} id={`${id}-${section}-panel`} role={mobile ? "region" : "tabpanel"}
+    tabIndex={0} hidden={section !== active} aria-labelledby={`${id}-${section}-${mobile ? "title" : "tab"}`} />;
 }

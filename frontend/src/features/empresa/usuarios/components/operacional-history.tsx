@@ -107,7 +107,7 @@ export function OperacionalHistory({
             <TableHeader>
               <TableRow>
                 <TableHead>Ação</TableHead>
-                <TableHead>Motivo</TableHead>
+                <TableHead mobileFullWidth>Motivo</TableHead>
                 <TableHead>Responsável</TableHead>
                 <TableHead>Data e hora</TableHead>
               </TableRow>

@@ -2,6 +2,7 @@ import type { TrustedEmpresaId } from '../database/transaction-executors.js';
 
 export type IdentidadeAutenticada = {
   usuarioId: string;
+  nome?: string;
   perfil: 'SUPER_ADMIN' | 'ADMINISTRADOR' | 'OPERACIONAL';
   empresaId: TrustedEmpresaId | null;
   filialId: string | null;

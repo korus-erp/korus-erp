@@ -2,6 +2,7 @@ export type Perfil = "SUPER_ADMIN" | "ADMINISTRADOR" | "OPERACIONAL";
 
 export type IdentidadeAutenticada = {
   usuarioId: string;
+  nome?: string;
   perfil: Perfil;
   empresaId: string | null;
   filialId: string | null;
@@ -20,6 +21,7 @@ export type Ambiente = "super-admin" | "empresa";
 export function isIdentidadeAutenticada(value: unknown): value is IdentidadeAutenticada {
   if (typeof value !== "object" || value === null) return false;
   const identity = value as Record<string, unknown>;
+  if (identity.nome !== undefined && (typeof identity.nome !== "string" || !identity.nome.trim())) return false;
   if (identity.empresaNomeFantasia !== undefined && (typeof identity.empresaNomeFantasia !== "string" || !identity.empresaNomeFantasia.trim())) return false;
   if (identity.filiaisAtivas !== undefined) {
     if (!Array.isArray(identity.filiaisAtivas)) return false;

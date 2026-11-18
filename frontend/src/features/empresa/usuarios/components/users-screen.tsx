@@ -627,10 +627,10 @@ export function UsersScreen({
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nome</TableHead>
-                      <TableHead>E-mail</TableHead>
+                      <TableHead mobileFullWidth>E-mail</TableHead>
                       {!filialIdAtiva && <TableHead>Filial</TableHead>}
                       <TableHead>Situação</TableHead>
-                      <TableHead>Ações</TableHead>
+                      <TableHead mobileRole="actions">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

@@ -49,7 +49,7 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
     } finally { guard.current = false; setSaving(false); }
   }
   return <Dialog open onOpenChange={(open) => { if (!open && !guard.current) onClose(); }}>
-    <DialogContent className="flex flex-col overflow-hidden sm:max-w-2xl"
+    <DialogContent className="sm:max-w-2xl"
       onOpenAutoFocus={() => { if (document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement; }}
       onCloseAutoFocus={(event) => {
         if (!returnFocus.current?.isConnected) { event.preventDefault(); document.getElementById("products-title")?.focus(); }
@@ -59,7 +59,7 @@ export function ProductEditor({ empresaId, filialId, produto, categorias, onClos
         <DialogDescription>Dados e preços pertencem à filial selecionada. Atributos de aparelho são opcionais.</DialogDescription>
       </DialogHeader>
       <form onSubmit={submit} aria-busy={saving} className="flex min-h-0 flex-col">
-        <DialogBody className="korus-scrollbar min-h-0 overflow-y-auto space-y-4">
+        <DialogBody className="space-y-4">
           {error && <p id="product-form-error" role="alert" className="text-sm text-danger">{error}</p>}
           <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2" aria-describedby={error ? "product-form-error" : undefined}>
             <div className="space-y-2"><Label htmlFor="product-stock-control">Controle de estoque *</Label>

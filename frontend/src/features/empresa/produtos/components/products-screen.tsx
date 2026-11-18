@@ -446,7 +446,7 @@ export function ProductsScreen({
                     <TableHead>Condição</TableHead>
                     <TableHead>Preço de venda</TableHead>
                     <TableHead>Código de barras</TableHead>
-                    <TableHead>Ações</TableHead>
+                    <TableHead mobileRole="actions">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -472,7 +472,7 @@ export function ProductsScreen({
                         </Badge>
                       </TableCell>
                       <TableCell className="font-semibold">
-                        {formatarPreco(produto.precoVenda)}
+                        <span className="text-base font-semibold xl:text-sm">{formatarPreco(produto.precoVenda)}</span>
                       </TableCell>
                       <TableCell className="text-muted">
                         {produto.codigoBarras ?? "Não informado"}

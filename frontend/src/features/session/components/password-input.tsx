@@ -28,7 +28,7 @@ export function PasswordInput({
       <Button
         aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
         aria-pressed={visible}
-        className="absolute right-1 top-1 min-h-8 h-8 w-8 text-muted hover:text-ink"
+        className="absolute right-1 top-1/2 h-8 min-h-8 w-8 -translate-y-1/2 text-muted hover:text-ink"
         disabled={disabled}
         onClick={() => setVisible((current) => !current)}
         size="icon"
