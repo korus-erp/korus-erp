@@ -108,6 +108,45 @@ body {
   font-family: var(--brand-font-sans);
 }
 
+/* Action groups in record cards wrap instead of expanding the mobile viewport. */
+.record-card-value > .flex {
+  flex-wrap: wrap;
+}
+
+.record-card-actions,
+.record-card-actions > .flex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-start;
+}
+
+.record-card-actions :is(button, a) {
+  min-height: 2.75rem;
+  max-width: 100%;
+  white-space: normal;
+  border: 1px solid var(--line);
+  border-radius: var(--brand-radius-control);
+}
+
+/* Forms participate in the dialog's height budget; the body owns normal scrolling. */
+.dialog-viewport > form {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+}
+
+/* With a keyboard or high zoom, keep all sections reachable in one scroll area. */
+.dialog-viewport[data-compact] > *,
+.dialog-viewport[data-compact] > form > * {
+  flex-shrink: 0;
+}
+
+.dialog-viewport[data-compact] [data-dialog-body] {
+  overflow-y: visible;
+}
+
 /* O shell tem sua própria área de rolagem; evite a barra nativa do documento. */
 html:has([data-shell-content]),
 body:has([data-shell-content]) {
@@ -232,10 +271,9 @@ body:has([data-shell-content]) {
   }
 }
 
-/* Contenção e reserva de espaço são específicas das áreas principais. */
+/* Contenha a rolagem sem reservar uma faixa quando não há overflow. */
 .korus-scrollbar {
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
 }
 
 /* Padrão global do sistema; a landing controla sua própria scrollbar. */
@@ -344,6 +382,8 @@ a.sidebar-item.sidebar-item-active:hover {
 }
 
 .select-control {
+  min-width: 0;
+  max-width: 100%;
   min-height: 2.5rem;
   cursor: pointer;
   border: 1px solid var(--line);
@@ -353,6 +393,13 @@ a.sidebar-item.sidebar-item-active:hover {
   color: var(--ink);
   font-size: 0.8125rem;
   font-weight: 600;
+}
+
+/* A 16px mobile field avoids automatic focus zoom in iOS without limiting user zoom. */
+@media (max-width: 639px) {
+  :root body :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+    font-size: 1rem;
+  }
 }
 
 /* Mantém os selects e seus contratos nativos. Sem suporte, vale a lista do navegador. */

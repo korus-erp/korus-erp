@@ -15,6 +15,12 @@ const identity: IdentidadeAutenticada = {
   filialId: null,
 };
 
+test("aceita nome da sessão e rejeita apresentação inválida", () => {
+  assert.equal(isIdentidadeAutenticada({ ...identity, nome: "Ana Oliveira" }), true);
+  assert.equal(isIdentidadeAutenticada({ ...identity, nome: " " }), false);
+  assert.equal(isIdentidadeAutenticada({ ...identity, nome: 123 }), false);
+});
+
 test("resolve destinos e ambientes sem misturar os três perfis", () => {
   assert.equal(destinoDoPerfil("SUPER_ADMIN"), "/admin/dashboard");
   assert.equal(destinoDoPerfil("ADMINISTRADOR"), "/app/dashboard");
@@ -58,6 +64,12 @@ test("rejeita identidades incompletas e perfis desconhecidos", () => {
   assert.equal(isIdentidadeAutenticada({ ...identity, perfil: "OUTRO" }), false);
   assert.equal(isIdentidadeAutenticada({ ...identity, usuarioId: null }), false);
   assert.equal(isIdentidadeAutenticada({ ...identity, perfil: "OPERACIONAL", empresaId: "e" }), false);
+});
+
+test("aceita o nome da sessão e rejeita nomes inválidos", () => {
+  assert.equal(isIdentidadeAutenticada({ ...identity, nome: "Ana Oliveira" }), true);
+  assert.equal(isIdentidadeAutenticada({ ...identity, nome: " " }), false);
+  assert.equal(isIdentidadeAutenticada({ ...identity, nome: 123 }), false);
 });
 
 test("valida dados de apresentação da sessão sem aceitar nomes ou opções malformados", () => {

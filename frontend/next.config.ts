@@ -1,10 +1,12 @@
 import type { NextConfig } from "next";
 
 import { loadCentralEnv } from "./src/config/load-central-env";
+import { developmentHostnames } from "./src/config/development-origins";
 
 loadCentralEnv(new URL("../.env", import.meta.url), [
   "KORUS_BACKEND_URL",
   "KORUS_PUBLIC_BACKEND_URL",
+  "AUTH_TRUSTED_ORIGINS",
 ]);
 
 const nextConfig: NextConfig = {
@@ -30,6 +32,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  allowedDevOrigins: developmentHostnames(process.env.AUTH_TRUSTED_ORIGINS),
 };
 
 export default nextConfig;

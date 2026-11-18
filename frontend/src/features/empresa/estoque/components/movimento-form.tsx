@@ -244,10 +244,26 @@ export function MovimentoForm({
       );
       tentativas.current.delete(conteudo);
       setConfirmacao(null);
+      setProduto(null);
+      setLocal(null);
+      setTipo("ENTRADA");
+      setSentido("AUMENTO");
+      setClassificacao("PROPRIO_LOJA");
+      setQuantidade("1");
+      setOrigem("");
+      setDestino("");
+      setCusto("");
+      setJustificativa("");
+      setObservacao("");
       setSelecionadas({});
+      setUnidades(null);
+      setPagina(1);
+      setLoading(false);
+      setDisponivel(null);
+      setSaldoLoading(false);
+      setSaldoErro("");
       notify({ type: "success", title: "Operação concluída", message: "Movimentação confirmada. Saldos e histórico atualizados." });
       setDiagnostico(null);
-      setVersao((v) => v + 1);
       onSaved();
     } catch (error) {
       setErro(

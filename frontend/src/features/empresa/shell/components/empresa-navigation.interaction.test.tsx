@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 afterEach(() => {
   cleanup();
   route.pathname = "/app/locais";
+  vi.unstubAllGlobals();
 });
 function Shell({
   brand = korusBrand,
@@ -29,6 +30,7 @@ function Shell({
       profileAction={<button>Sair</button>}
       profileInitials="AD"
       profileLabel="Administrador"
+      profileName="Ana Oliveira"
       preservedNavigationSearchParams={["filialId"]}
     >
       <p>Conteúdo da filial</p>
@@ -136,15 +138,36 @@ test("menu mobile mantém submenu e fecha ao navegar", async () => {
   const navs = screen.getAllByRole("navigation", {
     name: "Navegação da empresa",
   });
-  expect(navs).toHaveLength(2);
-  const mobileSidebar = navs[1].closest("[data-shell-sidebar]");
+  expect(navs).toHaveLength(1);
+  const mobileSidebar = navs[0].closest("[data-shell-sidebar]");
   expect(mobileSidebar?.querySelector("[data-shell-logo] img")?.getAttribute("src")).toBe(
     "/assets/brand/korus-extenso-preto.svg",
   );
-  const mobileLink = within(navs[1]).getByRole("link", { name: "Locais" });
+  const mobileLink = within(navs[0]).getByRole("link", { name: "Locais" });
   mobileLink.addEventListener("click", (event) => event.preventDefault());
   await user.click(mobileLink);
   expect(
     screen.getAllByRole("navigation", { name: "Navegação da empresa" }),
   ).toHaveLength(1);
+});
+
+test.each(["Super Admin", "Administrador", "Operacional"])("rodapé mobile de %s mantém identidade antes de Sair e retorna o foco ao fechar", async (perfil) => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const user = userEvent.setup();
+  const view = render(<ApplicationShell brand={korusBrand} headerTitle="Korus" navigationLabel="Navegação"
+    navigationItems={empresaNavigationForPerfil("OPERACIONAL")} profileAction={<button>Sair</button>}
+    profileInitials="US" profileLabel={perfil} profileName="Ana Oliveira"><p>Conteúdo</p></ApplicationShell>);
+  expect(view.container.querySelector("[data-shell-header]")?.textContent).not.toContain("Sair");
+  const opener = screen.getByRole("button", { name: "Abrir menu principal" });
+  await user.click(opener);
+  const menu = screen.getByRole("dialog", { name: "Menu principal" });
+  const footer = menu.querySelector("[data-shell-profile]");
+  expect(footer?.textContent).toContain(perfil);
+  expect(footer?.textContent).toContain("Usuário: Ana Oliveira");
+  expect(footer?.textContent).not.toContain("usuario-real");
+  expect(footer?.lastElementChild).toBe(within(menu).getByRole("button", { name: "Sair" }));
+  expect(menu.contains(document.activeElement)).toBe(true);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(opener);
 });

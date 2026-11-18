@@ -226,6 +226,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
         perfil,
         empresaId: user.empresaId,
         filialId: user.filialId,
+        nome: 'Teste',
         empresaNomeFantasia: 'Empresa de Teste',
         filiaisAtivas: [
           { id: user.filialTesteId, nome: 'Centro' },
@@ -250,7 +251,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
     },
   );
 
-  it('sessão do Super Admin preserva o contrato sem nomes ou filiais empresariais', async () => {
+  it('sessão do Super Admin apresenta seu nome sem dados empresariais', async () => {
     const user = await criarUsuario('SUPER_ADMIN');
     const response = await validar(token(await login(user.email)));
     expect(response.statusCode).toBe(200);
@@ -259,7 +260,30 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       perfil: 'SUPER_ADMIN',
       empresaId: null,
       filialId: null,
+      nome: 'Teste',
     });
+  });
+
+  it('nome da sessão acompanha o cadastro e não aceita consulta por ID arbitrário', async () => {
+    const user = await criarUsuario('SUPER_ADMIN');
+    const cookie = token(await login(user.email));
+    await database.usuario.update({
+      where: { id: user.id },
+      data: { nome: 'Ana Oliveira' },
+    });
+    expect((await validar(cookie)).json().nome).toBe('Ana Oliveira');
+    const invalid = await runtime.query(
+      'SELECT * FROM public.korus_auth_validar_com_nome($1, false)',
+      [user.id],
+    );
+    expect(invalid.rows).toEqual([]);
+    const permissions = await runtime.query(
+      `SELECT COALESCE(bool_or(acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'), false) AS public_execute
+       FROM pg_proc AS function
+       CROSS JOIN LATERAL aclexplode(COALESCE(function.proacl, acldefault('f', function.proowner))) AS acl
+       WHERE function.oid = 'public.korus_auth_validar_com_nome(text,boolean)'::regprocedure`,
+    );
+    expect(permissions.rows[0].public_execute).toBe(false);
   });
 
   it('senha incorreta e e-mail inexistente retornam a mesma resposta sem criar sessão', async () => {

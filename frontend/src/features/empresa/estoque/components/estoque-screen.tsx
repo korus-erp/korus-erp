@@ -17,7 +17,7 @@ import {
   Building2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { SectionTabs } from "@/components/ui/section-tabs";
+import { SectionPanel, SectionTabs } from "@/components/ui/section-tabs";
 import { RecordDetails } from "@/components/ui/record-details";
 import { DistributionTable } from "@/features/empresa/locais/components/distribution-table";
 import styles from "./stock-workspace.module.css";
@@ -634,12 +634,7 @@ export function EstoqueScreen({
                 message="Carregando estoque e histórico…"
               />
             )}
-            <section
-              role="tabpanel"
-              tabIndex={0}
-              id="estoque-saldos-panel"
-              aria-labelledby="estoque-saldos-tab"
-              hidden={aba !== "saldos"}
+            <SectionPanel id="estoque" section="saldos" active={aba}
               className={styles.dataPanel}
             >
               {!loading && !erro && !saldos.total && (
@@ -659,7 +654,7 @@ export function EstoqueScreen({
                       "Reservado",
                       "Em trânsito",
                     ].map((t) => (
-                      <TableHead key={t}>{t}</TableHead>
+                      <TableHead key={t} mobileRole={t === "Ações" ? "actions" : t === "Produto" ? "title" : undefined}>{t}</TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
@@ -697,13 +692,8 @@ export function EstoqueScreen({
                 disabled={loading}
                 onChange={setPagina}
               />
-            </section>
-            <section
-              role="tabpanel"
-              tabIndex={0}
-              id="estoque-distribuicao-panel"
-              aria-labelledby="estoque-distribuicao-tab"
-              hidden={aba !== "distribuicao"}
+            </SectionPanel>
+            <SectionPanel id="estoque" section="distribuicao" active={aba}
               className={styles.dataPanel}
             >
               {!loading && !erro && !saldosLocais.total && (
@@ -726,13 +716,8 @@ export function EstoqueScreen({
                 disabled={loading}
                 onChange={setLocalPagina}
               />
-            </section>
-            <div
-              role="tabpanel"
-              tabIndex={0}
-              id="estoque-registro-panel"
-              aria-labelledby="estoque-registro-tab"
-              hidden={aba !== "registro"}
+            </SectionPanel>
+            <SectionPanel id="estoque" section="registro" active={aba}
             >
               <MovimentoForm
                 lookup={aba === "registro" ? filtrosConsulta : undefined}
@@ -742,13 +727,8 @@ export function EstoqueScreen({
                 locais={locais}
                 onSaved={() => setVersao((v) => v + 1)}
               />
-            </div>
-            <section
-              role="tabpanel"
-              tabIndex={0}
-              id="estoque-historico-panel"
-              aria-labelledby="estoque-historico-tab"
-              hidden={aba !== "historico"}
+            </SectionPanel>
+            <SectionPanel id="estoque" section="historico" active={aba}
               className={styles.dataPanel}
             >
               {!loading && !erro && !historico.total && (
@@ -769,7 +749,7 @@ export function EstoqueScreen({
                       "Responsável",
                       "Ações",
                     ].map((t) => (
-                      <TableHead key={t}>{t}</TableHead>
+                      <TableHead key={t} mobileRole={t === "Ações" ? "actions" : t === "Produto" ? "title" : undefined}>{t}</TableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
@@ -840,7 +820,7 @@ export function EstoqueScreen({
                 disabled={loading}
                 onChange={setHistoricoPagina}
               />
-            </section>
+            </SectionPanel>
           </div>
         </>
       )}

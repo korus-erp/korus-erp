@@ -34,7 +34,7 @@ export function DistributionTable({
           <TableHead>Local</TableHead>
           <TableHead className="text-right">Quantidade</TableHead>
           {(onMove || moveHref) && (
-            <TableHead className="text-right">Ações</TableHead>
+            <TableHead className="text-right" mobileRole="actions">Ações</TableHead>
           )}
         </TableRow>
       </TableHeader>

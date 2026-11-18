@@ -285,6 +285,51 @@ async function preencherEntrada(user: ReturnType<typeof userEvent.setup>) {
   );
   await user.type(form().getByLabelText("Origem da operação"), "Compra NF 10");
 }
+test("estoque mobile usa seletor e cards, preservando movimentação ao trocar de seção", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  backend();
+  const user = userEvent.setup();
+  render(<EstoqueScreen empresaId={empresa} administrador={false} filialVinculada={filial} />);
+  const sections = screen.getByRole("combobox", { name: "Seções de estoque" });
+  await user.selectOptions(sections, "registro");
+  await within(form().getByLabelText("Produto da movimentação")).findByRole("option", { name: "Cabo" });
+  await preencherEntrada(user);
+  await user.selectOptions(sections, "saldos");
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByRole("list", { name: "Saldos de estoque" })).toBeTruthy();
+  await user.selectOptions(sections, "registro");
+  expect(form().getByLabelText("Produto da movimentação")).toHaveProperty("value", produto.id);
+  expect(form().getByLabelText("Origem da operação")).toHaveProperty("value", "Compra NF 10");
+});
+
+test.each(["ENTRADA", "SAIDA", "AJUSTE"])("confirma %s e restaura todos os campos ao estado de entrada da tela", async (tipo) => {
+  backend();
+  const saved = vi.fn();
+  const user = userEvent.setup();
+  render(<MovimentoForm empresaId={empresa} filialId={filial} produtos={[produto]} locais={[local]} onSaved={saved} />);
+  const initialValues = Array.from(screen.getByRole("form", { name: "Registrar movimentação" }).querySelectorAll("input, select, textarea"), element => (element as HTMLInputElement).value);
+  await user.selectOptions(form().getByLabelText("Produto da movimentação"), produto.id);
+  await user.selectOptions(form().getByLabelText("Tipo de movimentação"), tipo);
+  await user.selectOptions(form().getByLabelText(/Local (de destino físico|de origem físico|afetado)/), local.id);
+  await user.clear(form().getByLabelText("Quantidade"));
+  await user.type(form().getByLabelText("Quantidade"), "3");
+  if (tipo !== "SAIDA") await user.type(form().getByLabelText("Origem da operação"), "Compra NF 20");
+  if (tipo !== "ENTRADA") await user.type(form().getByLabelText("Destino da operação"), "Destino informado");
+  if (tipo === "AJUSTE") {
+    await user.selectOptions(form().getByLabelText("Sentido do ajuste"), "REDUCAO");
+    await user.type(form().getByLabelText("Justificativa do ajuste"), "Conferência física");
+  }
+  if (tipo === "ENTRADA") await user.type(form().getByLabelText("Custo unitário (opcional)"), "12,50");
+  await user.type(form().getByLabelText("Observação (opcional)"), "Observação preenchida");
+  await user.click(form().getByRole("button", { name: "Revisar movimentação" }));
+  await user.click(screen.getByRole("button", { name: "Confirmar movimentação" }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  expect(screen.queryByRole("dialog")).toBeNull();
+  const finalValues = Array.from(screen.getByRole("form", { name: "Registrar movimentação" }).querySelectorAll("input, select, textarea"), element => (element as HTMLInputElement).value);
+  expect(finalValues).toEqual(initialValues);
+  expect(screen.getByText("Selecione um produto e um local para consultar a disponibilidade.")).toBeTruthy();
+});
+
 test("sem filial não consulta; operacional usa filial vinculada mesmo com URL manipulada", async () => {
   const request = backend();
   const view = render(

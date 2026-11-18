@@ -16,6 +16,7 @@ import {
 
 type IdentidadePersistida = {
   usuario_id: string;
+  usuario_nome?: string;
   perfil: IdentidadeAutenticada['perfil'];
   empresa_id: string | null;
   filial_id: string | null;
@@ -28,6 +29,7 @@ function identidade(
   return row
     ? {
         usuarioId: row.usuario_id,
+        ...(row.usuario_nome ? { nome: row.usuario_nome } : {}),
         perfil: row.perfil,
         empresaId: row.empresa_id as TrustedEmpresaId | null,
         filialId: row.filial_id,
@@ -130,7 +132,7 @@ export class PrismaAuthRepository extends AuthRepository {
     return this.transactions.execute(
       prismaTransactionOperation(async (tx) => {
         const rows = await tx.$queryRaw<IdentidadePersistida[]>`
-        SELECT * FROM public.korus_auth_validar(${tokenHash}, ${logout})
+        SELECT * FROM public.korus_auth_validar_com_nome(${tokenHash}, ${logout})
       `;
         // Commit even when invalid, so an observed expiration stays revoked.
         return identidade(rows[0]);

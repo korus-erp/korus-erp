@@ -1,11 +1,28 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { FlowDemo } from "./components/flow-demo";
 import { InterestDialog } from "./components/interest-dialog";
 import { LandingPage } from "./landing-page";
+import { LandingHeader } from "./components/landing-header";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+test("acesso Entrar permanece no cabeçalho fora do menu recolhido", async () => {
+  const user = userEvent.setup();
+  render(<LandingHeader />);
+  const header = within(screen.getByRole("banner"));
+  const login = header.getByRole("link", { name: "Entrar" });
+  expect(login.getAttribute("href")).toBe("/login");
+  expect(login.closest("nav")).toBeNull();
+  const toggle = header.getByRole("button", { name: "Menu de navegação" });
+  expect(toggle.closest("details")?.open).toBe(false);
+  await user.click(toggle);
+  expect(toggle.closest("details")?.open).toBe(true);
+  await user.click(within(screen.getByRole("navigation", { name: "Navegação mobile" })).getByRole("link", { name: "Recursos" }));
+  expect(toggle.closest("details")?.open).toBe(false);
+  expect(header.getByRole("link", { name: "Entrar" })).toBe(login);
+});
 
 test("fluxos alternam por teclado e mantêm o painel associado à aba ativa", async () => {
   const user = userEvent.setup();
@@ -119,4 +136,29 @@ test("contato exige nome e empresa válidos antes de abrir o WhatsApp", async ()
   expect(screen.getByRole("alert").textContent).toContain("Informe seu nome");
   expect(screen.getByRole("textbox", { name: "SEU NOME" }).getAttribute("aria-invalid")).toBe("true");
   expect(open).not.toHaveBeenCalled();
+});
+
+test("menu nativo fecha por Escape e devolve foco ao acionador", async () => {
+  const user = userEvent.setup();
+  render(<LandingHeader />);
+  const toggle = screen.getByRole("button", { name: "Menu de navegação" });
+  await user.click(toggle);
+  expect(toggle.closest("details")?.open).toBe(true);
+  expect(screen.getByRole("navigation", { name: "Navegação mobile" })).toBeTruthy();
+  await user.keyboard("{Escape}");
+  expect(toggle.closest("details")?.open).toBe(false);
+  expect(document.activeElement).toBe(toggle);
+});
+
+test("contato flutuante e contato no menu preservam o destino comercial", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<LandingHeader />);
+  const floating = container.querySelector(".floating-contact");
+  expect(floating?.textContent).toContain("Conhecer o Korus");
+  expect(floating?.getAttribute("href")).toContain("https://wa.me/5519920036598?text=");
+  expect(floating?.getAttribute("target")).toBe("_blank");
+  expect(floating?.getAttribute("rel")).toContain("noopener");
+  await user.click(screen.getByRole("button", { name: "Menu de navegação" }));
+  const contact = within(screen.getByRole("navigation", { name: "Navegação mobile" })).getByRole("link", { name: "Conhecer o Korus" });
+  expect(contact.getAttribute("href")).toBe(floating?.getAttribute("href"));
 });
