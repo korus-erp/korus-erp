@@ -1,3 +1,4 @@
+import { ContaModule } from './minha-conta/conta.module.js';
 import { Module } from '@nestjs/common';
 import { RecuperacaoModule } from './recuperacao-senha/recuperacao.module.js';
 import { OperacionaisModule } from './operacionais/operacionais.module.js';
@@ -23,6 +24,7 @@ import { CaixaModule } from './caixa/caixa.module.js';
 
 @Module({
   imports: [
+    ContaModule,
     RecuperacaoModule,
     OperacionaisModule,
     DatabaseModule,

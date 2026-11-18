@@ -1,11 +1,15 @@
+import type { CaixaPagamentoOsParticipant, CaixaMovimentoPersistido } from '../caixa/caixa.repository.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
+import type { EstoqueTransaction } from '../estoque/estoque.repository.js';
 import type {
   OrdemServicoSituacao,
   OsCustodiaEventoTipo,
   PropostaSituacao,
 } from './estados.js';
-import type { ComandoProposta, PropostaTipo } from './proposta.js';
+import type { ComandoUsoPeca } from './peca.js';
+import type { ComandoConferenciaPeca, ComandoEstornoPeca } from './peca-correcao.js';
+import type { ComandoProposta, PropostaTipo, TerceirizacaoProposta } from './proposta.js';
 import type { ComandoRecepcao, OsIdentificadorTipo } from './recepcao.js';
 
 export type IdentificadorPublico = {
@@ -25,6 +29,26 @@ export type OrdemServicoPublica = {
   filialId: string;
   situacao: OrdemServicoSituacao;
   motivoEncerramento: string | null;
+  conclusao: {
+    numeroVersao: number;
+    resultadoTecnico: string;
+    condicaoFinal: string;
+    concluidaEm: Date;
+    concluidaPor: string;
+  } | null;
+  garantia: {
+    propostaId: string;
+    termos: string | null;
+    inicioEm: Date | null;
+  } | null;
+  retirada: {
+    recebedorIdentificacao: string;
+    entregueEm: Date;
+    entreguePor: string;
+  } | null;
+  tecnicoUsuarioId: string | null;
+  tecnicoAtribuidoPor: string | null;
+  tecnicoAtribuidoEm: Date | null;
   cliente: {
     cpf: string;
     nome: string;
@@ -79,6 +103,7 @@ export type PropostaPublica = {
   valorTotal: string;
   condicoes: string | null;
   condicoesGarantia: string | null;
+  terceirizacoes: TerceirizacaoProposta[];
   criadaEm: Date;
 };
 
@@ -106,6 +131,95 @@ export type OrdemServicoDetalhePublico = OrdemServicoPublica & {
   propostas: PropostaPublica[];
   propostaVigente: PropostaPublica | null;
   recibos: NonNullable<OrdemServicoPublica['recibo']>[];
+};
+
+export type UsoPecaPublico = {
+  id: string;
+  osId: string;
+  propostaId: string;
+  numeroVersao: number;
+  produtoId: string;
+  localId: string;
+  quantidade: number;
+  unidadesIds: string[];
+  movimentoEstoqueId: string;
+  atorUsuarioId: string;
+  ocorridoEm: Date;
+};
+
+export type UsoPecaPersistido = UsoPecaPublico & {
+  empresaId: string;
+  filialId: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+};
+
+export type EstornoPecaPersistido = {
+  id: string;
+  osId: string;
+  usoId: string;
+  movimentoSaidaId: string;
+  quantidade: number;
+  unidadesIds: string[];
+  motivo: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  atorUsuarioId: string;
+  ocorridoEm: Date;
+};
+
+export type ConferenciaPecaPersistida = {
+  id: string;
+  osId: string;
+  usoId: string;
+  estornoId: string;
+  condicao: 'APTA' | 'INAPTA';
+  quantidade: number;
+  unidadesIds: string[];
+  localId: string | null;
+  movimentoEntradaId: string | null;
+  observacao: string | null;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  atorUsuarioId: string;
+  ocorridoEm: Date;
+};
+
+export type PaginaPecas = {
+  itens: Array<{
+    uso: UsoPecaPublico;
+    produto: { id: string; nome: string };
+    local: { id: string; codigo: string; descricao: string };
+    quantidadeEstornada: number;
+    quantidadeAplicada: number;
+    quantidadeDevolvida: number;
+    quantidadeInapta: number;
+    quantidadePendente: number;
+    totalEstornos: number;
+    estornos: Array<
+      Omit<EstornoPecaPersistido, 'chaveIdempotencia' | 'hashConteudo'> & {
+        quantidadeDevolvida: number;
+        quantidadeInapta: number;
+        quantidadePendente: number;
+        totalConferencias: number;
+        conferencias: Array<
+          Omit<ConferenciaPecaPersistida, 'chaveIdempotencia' | 'hashConteudo'>
+        >;
+      }
+    >;
+  }>;
+  resumo: {
+    quantidadeUtilizada: number;
+    quantidadeEstornada: number;
+    quantidadeAplicada: number;
+    quantidadeDevolvida: number;
+    quantidadeInapta: number;
+    quantidadePendente: number;
+  };
+  total: number;
+  pagina: number;
+  limite: number;
+  limiteHistorico: number;
 };
 
 export type FiltrosOrdensServico = {
@@ -136,6 +250,14 @@ export type OrdemServicoPersistida = {
   filialId: string;
   situacao: OrdemServicoSituacao;
   motivoEncerramento: string | null;
+  conclusao: OrdemServicoPublica['conclusao'];
+  conclusaoChave: string | null;
+  garantia: OrdemServicoPublica['garantia'];
+  retirada: OrdemServicoPublica['retirada'];
+  retiradaChave: string | null;
+  tecnicoUsuarioId: string | null;
+  tecnicoAtribuidoPor: string | null;
+  tecnicoAtribuidoEm: Date | null;
   cliente: {
     cpf: string;
     nome: string;
@@ -188,9 +310,37 @@ export type DadosCriacaoProposta = ComandoProposta & {
   hashConteudo: string;
 };
 
+export type DadosUsoPeca = ComandoUsoPeca & {
+  osId: string;
+  propostaId: string;
+  movimentoEstoqueId: string;
+  ocorridoEm: Date;
+  hashConteudo: string;
+};
+
+export type DadosEstornoPeca = ComandoEstornoPeca & {
+  osId: string;
+  usoId: string;
+  movimentoSaidaId: string;
+  hashConteudo: string;
+};
+
+export type DadosConferenciaPeca = ComandoConferenciaPeca & {
+  osId: string;
+  usoId: string;
+  estornoId: string;
+  movimentoEntradaId: string | null;
+  ocorridoEm?: Date;
+  hashConteudo: string;
+};
+
 /** Participante vinculado à transação autorizada; não abre conexão própria. */
 export type OrdemServicoTransaction = {
   auditoria: AuditRepository;
+  caixa: CaixaPagamentoOsParticipant;
+  estoque: EstoqueTransaction;
+  totalPago(osId: string): Promise<string>;
+  listarPagamentos(osId: string): Promise<CaixaMovimentoPersistido[]>;
   bloquearChaveIdempotencia(chave: string): Promise<void>;
   buscarOrdemServicoPorChave(
     chave: string,
@@ -199,7 +349,34 @@ export type OrdemServicoTransaction = {
     dados: DadosCriacaoOrdemServico,
   ): Promise<OrdemServicoPersistida>;
   buscarPropostaPorChave(chave: string): Promise<PropostaPersistida | null>;
+  tecnicoEstaAtribuido(osId: string, usuarioId: string): Promise<boolean>;
   bloquearOrdemServico(osId: string): Promise<OrdemServicoPersistida>;
+  consultarUsuarioParaTecnico(input: {
+    usuarioId: string;
+    empresaId: string;
+    filialId: string;
+  }): Promise<{
+    id: string;
+    perfil: 'ADMINISTRADOR' | 'OPERACIONAL';
+    empresaId: string | null;
+    filialId: string | null;
+    estado: 'ATIVA' | 'BLOQUEADA' | 'DESATIVADA' | 'PENDENTE_ATIVACAO';
+  } | null>;
+  atribuirTecnico(dados: {
+    osId: string;
+    tecnicoUsuarioId: string;
+    atribuidoPor: string;
+    atribuidoEm: Date;
+  }): Promise<OrdemServicoPersistida>;
+  registrarCustodiaEvento(dados: {
+    numeroVersao: number | null;
+    terceirizacaoId: string | null;
+    osId: string;
+    tipo: OsCustodiaEventoTipo;
+    responsavelUsuarioId: string;
+    observacao: string | null;
+    ocorridoEm: Date;
+  }): Promise<{ id: string; tipo: OsCustodiaEventoTipo; observacao: string | null; ocorridoEm: Date }>;
   contarPropostas(osId: string): Promise<number>;
   buscarPropostaVigente(osId: string): Promise<PropostaPersistida | null>;
   substituirProposta(propostaId: string): Promise<void>;
@@ -210,6 +387,30 @@ export type OrdemServicoTransaction = {
     situacaoAtual: OrdemServicoSituacao,
     situacaoNova: OrdemServicoSituacao,
   ): Promise<void>;
+  concluir(dados: {
+    osId: string;
+    chaveIdempotencia: string;
+    numeroVersao: number;
+    resultadoTecnico: string;
+    condicaoFinal: string;
+    propostaId: string;
+    termosGarantia: string | null;
+    concluidaEm: Date;
+  }): Promise<void>;
+  listarPecasAplicadas(osId: string): Promise<Array<{
+    usoId: string;
+    produtoId: string;
+    numeroVersao: number;
+    quantidadeAplicada: number;
+  }>>;
+  retirar(dados: {
+    osId: string;
+    situacaoAtual: 'PRONTA_PARA_RETIRADA' | 'RECUSADA_AGUARDANDO_RETIRADA';
+    chaveIdempotencia: string;
+    recebedorIdentificacao: string;
+    motivo: 'REPARO_REALIZADO' | 'ORCAMENTO_RECUSADO';
+    entregueEm: Date;
+  }): Promise<{ id: string }>;
   consultarReciboAtual(osId: string): Promise<{ versao: number } | null>;
   registrarRecibo(
     osId: string,
@@ -235,6 +436,17 @@ export type OrdemServicoTransaction = {
     linkId: string;
     chaveIdempotencia: string;
   }): Promise<{ linkId: string; repetido: boolean }>;
+  buscarUsoPecaPorChave(chave: string): Promise<UsoPecaPersistido | null>;
+  registrarUsoPeca(dados: DadosUsoPeca): Promise<UsoPecaPersistido>;
+  buscarUsoPecaPorId(id: string): Promise<UsoPecaPersistido | null>;
+  buscarEstornoPorChave(chave: string): Promise<EstornoPecaPersistido | null>;
+  buscarConferenciaPorChave(chave: string): Promise<ConferenciaPecaPersistida | null>;
+  buscarEstornoPorId(id: string): Promise<EstornoPecaPersistido | null>;
+  bloquearCorrecao(tipo: 'uso' | 'estorno', id: string): Promise<void>;
+  listarEstornosDoUso(usoId: string): Promise<EstornoPecaPersistido[]>;
+  listarConferenciasDoEstorno(estornoId: string): Promise<ConferenciaPecaPersistida[]>;
+  registrarEstornoPeca(dados: DadosEstornoPeca): Promise<EstornoPecaPersistido>;
+  registrarConferenciaPeca(dados: DadosConferenciaPeca): Promise<ConferenciaPecaPersistida>;
 };
 
 export type ResultadoDecisao = {
@@ -260,6 +472,7 @@ export type ConsultaLink = {
   valorTotal: string;
   condicoes: string | null;
   condicoesGarantia: string | null;
+  terceirizacoes: TerceirizacaoProposta[];
   expiraEm: string;
 };
 
@@ -272,6 +485,13 @@ export abstract class OrdensServicoRepository {
     context: TenantAuthorizationContext,
     osId: string,
   ): Promise<OrdemServicoDetalhePublico | null>;
+  abstract listarPecas(
+    context: TenantAuthorizationContext,
+    osId: string,
+    pagina: number,
+    limite: number,
+    limiteHistorico?: number,
+  ): Promise<PaginaPecas>;
   abstract transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: OrdemServicoTransaction) => Promise<T>,

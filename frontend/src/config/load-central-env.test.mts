@@ -6,6 +6,16 @@ import { pathToFileURL } from "node:url";
 import test from "node:test";
 
 import { loadCentralEnv } from "./load-central-env.ts";
+import { developmentHostnames } from "./development-origins.ts";
+
+test("origens de desenvolvimento usam hostname sem protocolo ou porta", () => {
+  assert.deepEqual(developmentHostnames("http://localhost:3000, http://192.168.1.111:3000,https://example.test:443,http://192.168.1.111:4000"), ["localhost", "192.168.1.111", "example.test"]);
+});
+
+test("configuração ausente ou inválida não libera origens genéricas", () => {
+  assert.deepEqual(developmentHostnames(undefined), []);
+  assert.deepEqual(developmentHostnames("*,invalid,ftp://example.test,http://user:password@example.test,http://example.test/path"), []);
+});
 
 test("carrega somente as chaves permitidas da configuração central", () => {
   const directory = mkdtempSync(join(tmpdir(), "korus-env-"));

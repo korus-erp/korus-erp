@@ -2,22 +2,27 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Building2,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Layers3,
   LayoutDashboard,
   Mail,
   Package,
+  Settings2,
   Tag,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
+import { useMediaQuery } from "@/components/ui/use-media-query";
 import type { BrandConfig } from "@/config/brand";
 import {
   isNavigationItemActive,
@@ -37,8 +42,9 @@ type ApplicationShellProps = {
   navigationLabel: string;
   navigationItems: readonly ApplicationNavigationItem[];
   profileAction: ReactNode;
-  profileInitials: string;
+  accountHref: string;
   profileLabel: string;
+  profileName?: string;
   preservedNavigationSearchParams?: readonly string[];
 };
 
@@ -180,6 +186,7 @@ function ApplicationSidebar({
   preservedSearchParams = [],
   onNavigate,
   onToggle,
+  footer,
 }: {
   activePathname?: string;
   brand: BrandConfig;
@@ -189,6 +196,7 @@ function ApplicationSidebar({
   preservedSearchParams?: readonly string[];
   onNavigate?: () => void;
   onToggle?: () => void;
+  footer?: ReactNode;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -259,7 +267,7 @@ function ApplicationSidebar({
 
       <nav
         aria-label={navigationLabel}
-        className={`flex-1 overflow-x-hidden overflow-y-auto py-6 ${collapsed ? "px-2" : "px-3"}`}
+        className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-6 ${collapsed ? "px-2" : "px-3"}`}
       >
         <ul className="space-y-1">
           {navigationItems.map((item) => (
@@ -293,6 +301,7 @@ function ApplicationSidebar({
           ))}
         </ul>
       </nav>
+      {footer}
     </aside>
   );
 }
@@ -302,25 +311,21 @@ function ApplicationHeader({
   contextStatus,
   headerTitle,
   onOpenMenu,
-  profileAction,
-  profileInitials,
-  profileLabel,
+  menuButtonId,
 }: Pick<
   ApplicationShellProps,
   | "contextControl"
   | "contextStatus"
   | "headerTitle"
-  | "profileAction"
-  | "profileInitials"
-  | "profileLabel"
-> & { onOpenMenu: () => void }) {
+> & { onOpenMenu: () => void; menuButtonId: string }) {
   return (
     <header
       data-shell-header
-      className="z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8"
+      className="z-20 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0 lg:px-8"
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <Button
+          id={menuButtonId}
           aria-label="Abrir menu principal"
           className="lg:hidden"
           onClick={onOpenMenu}
@@ -338,20 +343,7 @@ function ApplicationHeader({
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        {contextControl}
-        <div className="hidden text-right sm:block">
-          <p className="text-xs text-muted">Perfil</p>
-          <p className="text-sm font-semibold text-ink">{profileLabel}</p>
-        </div>
-        <span
-          aria-hidden="true"
-          className="grid h-9 w-9 place-items-center rounded-full border border-line bg-subtle text-[11px] font-bold text-ink"
-        >
-          {profileInitials}
-        </span>
-        {profileAction}
-      </div>
+      {contextControl && <div className="order-3 min-w-0 w-full sm:order-none sm:w-auto">{contextControl}</div>}
     </header>
   );
 }
@@ -368,12 +360,23 @@ export function ApplicationShell({
   navigationLabel,
   navigationItems,
   profileAction,
-  profileInitials,
+  accountHref,
   profileLabel,
+  profileName,
   preservedNavigationSearchParams = [],
 }: ApplicationShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const mobileLayout = useMediaQuery("(max-width: 1023px)");
+  const menuButtonId = useId();
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   const themeStyle = {
     "--brand-primary": brand.colors.primary,
@@ -387,6 +390,9 @@ export function ApplicationShell({
     "--brand-radius-control": brand.radius.control,
   } as CSSProperties;
 
+  const names = profileName?.trim().split(/\s+/) ?? [];
+  const initials = [names[0], ...(names.length > 1 ? [names.at(-1)] : [])].map(word => Array.from(word ?? "")[0]).join("").toLocaleUpperCase("pt-BR") || "?";
+
   const sidebar = (mobile = false) => (
     <ApplicationSidebar
       activePathname={activeNavigationHref}
@@ -396,6 +402,30 @@ export function ApplicationShell({
       navigationItems={navigationItems}
       preservedSearchParams={preservedNavigationSearchParams}
       onNavigate={mobile ? () => setMenuOpen(false) : undefined}
+      footer={(mobile || !mobileLayout) && <footer data-shell-profile className="shrink-0 border-t border-sidebar-line p-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className={`group h-auto min-h-12 w-full gap-2 rounded-control border border-transparent p-1.5 text-sidebar-ink hover:border-sidebar-line hover:bg-sidebar-hover data-[state=open]:border-sidebar-line data-[state=open]:bg-sidebar-hover ${mobile || !sidebarCollapsed ? "justify-start" : "justify-center"}`} aria-label={`Menu da conta: ${profileName || "Nome indisponível"}, ${profileLabel}`}>
+              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-sidebar-ink ring-1 ring-primary/20">{initials}</span>
+              {(mobile || !sidebarCollapsed) && <>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="block truncate text-sm font-semibold leading-5">{profileName?.trim() || "Nome indisponível"}</span>
+                  <span className="block truncate text-xs font-normal leading-4 text-sidebar-muted">{profileLabel}</span>
+                </span>
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-sidebar-muted transition-transform group-data-[state=open]:rotate-180" />
+              </>}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-56 rounded-card p-2 shadow-lg">
+            <div className="mb-1 border-b border-line px-2 pb-2 pt-1">
+              <p className="truncate text-sm font-semibold text-ink">{profileName?.trim() || "Nome indisponível"}</p>
+              <p className="truncate text-xs text-muted">{profileLabel}</p>
+            </div>
+            <DropdownMenuItem asChild className="min-h-10 px-3"><Link href={accountHref} onClick={() => setMenuOpen(false)}><Settings2 aria-hidden="true" className="size-4 text-muted" />Configurações</Link></DropdownMenuItem>
+            {profileAction}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </footer>}
       onToggle={
         mobile
           ? undefined
@@ -418,28 +448,25 @@ export function ApplicationShell({
         {sidebar()}
       </div>
 
-      {menuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button
-            aria-label="Fechar menu principal"
-            className="absolute inset-0 cursor-pointer bg-overlay"
-            onClick={() => setMenuOpen(false)}
-            type="button"
-          />
-          <div className="relative h-full w-60 border-r border-sidebar-line bg-sidebar shadow-xl">
+      <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay lg:hidden" />
+          <DialogPrimitive.Content aria-describedby={undefined} style={themeStyle}
+            onCloseAutoFocus={event => { event.preventDefault(); document.getElementById(menuButtonId)?.focus(); }}
+            className="fixed inset-y-0 left-0 z-50 w-60 max-w-[calc(100%-2rem)] border-r border-sidebar-line bg-sidebar text-sidebar-ink shadow-xl focus:outline-none lg:hidden">
+            <DialogPrimitive.Title className="sr-only">Menu principal</DialogPrimitive.Title>
             {sidebar(true)}
-            <Button
+            <DialogPrimitive.Close asChild><Button
               aria-label="Fechar menu principal"
               className="absolute right-3 top-3 h-8 w-8 border-sidebar-line bg-surface text-ink"
-              onClick={() => setMenuOpen(false)}
               size="icon"
               variant="secondary"
             >
               <Icon name="x" />
-            </Button>
-          </div>
-        </div>
-      )}
+            </Button></DialogPrimitive.Close>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
 
       <div
         className={`flex h-full min-w-0 flex-col transition-[padding] duration-200 ease-out ${
@@ -451,15 +478,13 @@ export function ApplicationShell({
           contextStatus={contextStatus}
           headerTitle={headerTitle}
           onOpenMenu={() => setMenuOpen(true)}
-          profileAction={profileAction}
-          profileInitials={profileInitials}
-          profileLabel={profileLabel}
+          menuButtonId={menuButtonId}
         />
         <main
           data-shell-content
           aria-label="Conteúdo principal"
           tabIndex={0}
-          className={`korus-scrollbar min-h-0 w-full flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-strong ${contentBackground === "app" ? "bg-app-bg" : "bg-surface"}`}
+          className={`korus-scrollbar min-h-0 min-w-0 w-full flex-1 overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-strong ${contentBackground === "app" ? "bg-app-bg" : "bg-surface"}`}
         >
           <div className="mx-auto w-full max-w-[96rem] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
             {children}

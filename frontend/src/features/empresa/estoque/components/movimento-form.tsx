@@ -1,4 +1,5 @@
 "use client";
+import { gerarUuid } from "@/lib/uuid";
 
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
 import { useToast } from "@/components/ui/toast";
@@ -19,6 +20,8 @@ import {
 } from "lucide-react";
 import { LoadingState } from "@/components/ui/states";
 import { Button } from "@/components/ui/button";
+import { MoneyInput } from "@/components/ui/money-input";
+import { formatarMoedaBRL } from "@/lib/moeda";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import {
@@ -203,8 +206,8 @@ export function MovimentoForm({
       );
       return;
     }
-    setConfirmacao(
-      comandoDoFormulario({
+    try {
+      setConfirmacao(comandoDoFormulario({
         tipo,
         produtoId: produto.id,
         classificacao,
@@ -217,8 +220,10 @@ export function MovimentoForm({
         custo,
         justificativa,
         observacao,
-      }),
-    );
+      }));
+    } catch {
+      setErro("Confira o custo unitário antes de continuar.");
+    }
   }
   async function confirmar() {
     if (!confirmacao || guard.current) return;
@@ -228,7 +233,7 @@ export function MovimentoForm({
     const conteudo = JSON.stringify({ filialId, ...confirmacao });
     let chave = tentativas.current.get(conteudo);
     if (!chave) {
-      chave = crypto.randomUUID();
+      chave = gerarUuid();
       tentativas.current.set(conteudo, chave);
     }
     try {
@@ -240,10 +245,26 @@ export function MovimentoForm({
       );
       tentativas.current.delete(conteudo);
       setConfirmacao(null);
+      setProduto(null);
+      setLocal(null);
+      setTipo("ENTRADA");
+      setSentido("AUMENTO");
+      setClassificacao("PROPRIO_LOJA");
+      setQuantidade("1");
+      setOrigem("");
+      setDestino("");
+      setCusto("");
+      setJustificativa("");
+      setObservacao("");
       setSelecionadas({});
+      setUnidades(null);
+      setPagina(1);
+      setLoading(false);
+      setDisponivel(null);
+      setSaldoLoading(false);
+      setSaldoErro("");
       notify({ type: "success", title: "Operação concluída", message: "Movimentação confirmada. Saldos e histórico atualizados." });
       setDiagnostico(null);
-      setVersao((v) => v + 1);
       onSaved();
     } catch (error) {
       setErro(
@@ -418,11 +439,9 @@ export function MovimentoForm({
             {!reducao && (
               <label>
                 Custo unitário (opcional)
-                <Input
-                  inputMode="decimal"
-                  pattern="(?:0|[1-9][0-9]{0,8})(?:[.,][0-9]{1,2})?"
+                <MoneyInput
                   value={custo}
-                  onChange={(e) => setCusto(e.target.value)}
+                  onChange={setCusto}
                 />
               </label>
             )}
@@ -690,7 +709,7 @@ export function MovimentoForm({
                       [
                         "Custo unitário",
                         confirmacao?.custoUnitario
-                          ? `R$ ${confirmacao.custoUnitario.replace(".", ",")}`
+                          ? formatarMoedaBRL(confirmacao.custoUnitario)
                           : undefined,
                       ],
                       ["Justificativa", confirmacao?.justificativa],

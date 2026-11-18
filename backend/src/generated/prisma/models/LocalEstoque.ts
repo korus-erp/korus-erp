@@ -220,6 +220,8 @@ export type LocalEstoqueWhereInput = {
   movimentosOrigem?: Prisma.MovimentoLocalListRelationFilter;
   movimentosDestino?: Prisma.MovimentoLocalListRelationFilter;
   movimentosEstoque?: Prisma.MovimentoEstoqueListRelationFilter;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaListRelationFilter;
 };
 
 export type LocalEstoqueOrderByWithRelationInput = {
@@ -237,6 +239,8 @@ export type LocalEstoqueOrderByWithRelationInput = {
   movimentosOrigem?: Prisma.MovimentoLocalOrderByRelationAggregateInput;
   movimentosDestino?: Prisma.MovimentoLocalOrderByRelationAggregateInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueOrderByRelationAggregateInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaOrderByRelationAggregateInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaOrderByRelationAggregateInput;
 };
 
 export type LocalEstoqueWhereUniqueInput = Prisma.AtLeast<
@@ -263,6 +267,8 @@ export type LocalEstoqueWhereUniqueInput = Prisma.AtLeast<
     movimentosOrigem?: Prisma.MovimentoLocalListRelationFilter;
     movimentosDestino?: Prisma.MovimentoLocalListRelationFilter;
     movimentosEstoque?: Prisma.MovimentoEstoqueListRelationFilter;
+    pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
+    conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaListRelationFilter;
   },
   'id' | 'id_empresaId_filialId' | 'empresaId_filialId_codigo'
 >;
@@ -312,6 +318,8 @@ export type LocalEstoqueCreateInput = {
   movimentosOrigem?: Prisma.MovimentoLocalCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueUncheckedCreateInput = {
@@ -328,6 +336,8 @@ export type LocalEstoqueUncheckedCreateInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueUpdateInput = {
@@ -343,6 +353,8 @@ export type LocalEstoqueUpdateInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueUncheckedUpdateInput = {
@@ -359,6 +371,8 @@ export type LocalEstoqueUncheckedUpdateInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueCreateManyInput = {
@@ -689,6 +703,60 @@ export type LocalEstoqueUpdateOneRequiredWithoutMovimentosDestinoNestedInput = {
   >;
 };
 
+export type LocalEstoqueCreateNestedOneWithoutPecasUtilizadasInput = {
+  create?: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutPecasUtilizadasInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  connectOrCreate?: Prisma.LocalEstoqueCreateOrConnectWithoutPecasUtilizadasInput;
+  connect?: Prisma.LocalEstoqueWhereUniqueInput;
+};
+
+export type LocalEstoqueUpdateOneRequiredWithoutPecasUtilizadasNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutPecasUtilizadasInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  connectOrCreate?: Prisma.LocalEstoqueCreateOrConnectWithoutPecasUtilizadasInput;
+  upsert?: Prisma.LocalEstoqueUpsertWithoutPecasUtilizadasInput;
+  connect?: Prisma.LocalEstoqueWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.LocalEstoqueUpdateToOneWithWhereWithoutPecasUtilizadasInput,
+      Prisma.LocalEstoqueUpdateWithoutPecasUtilizadasInput
+    >,
+    Prisma.LocalEstoqueUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type LocalEstoqueCreateNestedOneWithoutConferenciasPecaInput = {
+  create?: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutConferenciasPecaInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutConferenciasPecaInput
+  >;
+  connectOrCreate?: Prisma.LocalEstoqueCreateOrConnectWithoutConferenciasPecaInput;
+  connect?: Prisma.LocalEstoqueWhereUniqueInput;
+};
+
+export type LocalEstoqueUpdateOneWithoutConferenciasPecaNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutConferenciasPecaInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutConferenciasPecaInput
+  >;
+  connectOrCreate?: Prisma.LocalEstoqueCreateOrConnectWithoutConferenciasPecaInput;
+  upsert?: Prisma.LocalEstoqueUpsertWithoutConferenciasPecaInput;
+  disconnect?: Prisma.LocalEstoqueWhereInput | boolean;
+  delete?: Prisma.LocalEstoqueWhereInput | boolean;
+  connect?: Prisma.LocalEstoqueWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.LocalEstoqueUpdateToOneWithWhereWithoutConferenciasPecaInput,
+      Prisma.LocalEstoqueUpdateWithoutConferenciasPecaInput
+    >,
+    Prisma.LocalEstoqueUncheckedUpdateWithoutConferenciasPecaInput
+  >;
+};
+
 export type LocalEstoqueCreateWithoutFilialInput = {
   versao?: string;
   id?: string;
@@ -701,6 +769,8 @@ export type LocalEstoqueCreateWithoutFilialInput = {
   movimentosOrigem?: Prisma.MovimentoLocalCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueUncheckedCreateWithoutFilialInput = {
@@ -715,6 +785,8 @@ export type LocalEstoqueUncheckedCreateWithoutFilialInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueCreateOrConnectWithoutFilialInput = {
@@ -788,6 +860,8 @@ export type LocalEstoqueCreateWithoutUnidadesAtuaisInput = {
   movimentosOrigem?: Prisma.MovimentoLocalCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueUncheckedCreateWithoutUnidadesAtuaisInput = {
@@ -803,6 +877,8 @@ export type LocalEstoqueUncheckedCreateWithoutUnidadesAtuaisInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueCreateOrConnectWithoutUnidadesAtuaisInput = {
@@ -845,6 +921,8 @@ export type LocalEstoqueUpdateWithoutUnidadesAtuaisInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueUncheckedUpdateWithoutUnidadesAtuaisInput = {
@@ -860,6 +938,8 @@ export type LocalEstoqueUncheckedUpdateWithoutUnidadesAtuaisInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueCreateWithoutMovimentosEstoqueInput = {
@@ -874,6 +954,8 @@ export type LocalEstoqueCreateWithoutMovimentosEstoqueInput = {
   saldos?: Prisma.SaldoLocalCreateNestedManyWithoutLocalInput;
   movimentosOrigem?: Prisma.MovimentoLocalCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalCreateNestedManyWithoutDestinoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueUncheckedCreateWithoutMovimentosEstoqueInput = {
@@ -889,6 +971,8 @@ export type LocalEstoqueUncheckedCreateWithoutMovimentosEstoqueInput = {
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutDestinoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueCreateOrConnectWithoutMovimentosEstoqueInput = {
@@ -931,6 +1015,8 @@ export type LocalEstoqueUpdateWithoutMovimentosEstoqueInput = {
   saldos?: Prisma.SaldoLocalUpdateManyWithoutLocalNestedInput;
   movimentosOrigem?: Prisma.MovimentoLocalUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUpdateManyWithoutDestinoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueUncheckedUpdateWithoutMovimentosEstoqueInput = {
@@ -946,6 +1032,8 @@ export type LocalEstoqueUncheckedUpdateWithoutMovimentosEstoqueInput = {
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueCreateWithoutSaldosInput = {
@@ -960,6 +1048,8 @@ export type LocalEstoqueCreateWithoutSaldosInput = {
   movimentosOrigem?: Prisma.MovimentoLocalCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueUncheckedCreateWithoutSaldosInput = {
@@ -975,6 +1065,8 @@ export type LocalEstoqueUncheckedCreateWithoutSaldosInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueCreateOrConnectWithoutSaldosInput = {
@@ -1017,6 +1109,8 @@ export type LocalEstoqueUpdateWithoutSaldosInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueUncheckedUpdateWithoutSaldosInput = {
@@ -1032,6 +1126,8 @@ export type LocalEstoqueUncheckedUpdateWithoutSaldosInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueCreateWithoutMovimentosOrigemInput = {
@@ -1046,6 +1142,8 @@ export type LocalEstoqueCreateWithoutMovimentosOrigemInput = {
   saldos?: Prisma.SaldoLocalCreateNestedManyWithoutLocalInput;
   movimentosDestino?: Prisma.MovimentoLocalCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueUncheckedCreateWithoutMovimentosOrigemInput = {
@@ -1061,6 +1159,8 @@ export type LocalEstoqueUncheckedCreateWithoutMovimentosOrigemInput = {
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutDestinoInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueCreateOrConnectWithoutMovimentosOrigemInput = {
@@ -1083,6 +1183,8 @@ export type LocalEstoqueCreateWithoutMovimentosDestinoInput = {
   saldos?: Prisma.SaldoLocalCreateNestedManyWithoutLocalInput;
   movimentosOrigem?: Prisma.MovimentoLocalCreateNestedManyWithoutOrigemInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueUncheckedCreateWithoutMovimentosDestinoInput = {
@@ -1098,6 +1200,8 @@ export type LocalEstoqueUncheckedCreateWithoutMovimentosDestinoInput = {
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutLocalInput;
 };
 
 export type LocalEstoqueCreateOrConnectWithoutMovimentosDestinoInput = {
@@ -1140,6 +1244,8 @@ export type LocalEstoqueUpdateWithoutMovimentosOrigemInput = {
   saldos?: Prisma.SaldoLocalUpdateManyWithoutLocalNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueUncheckedUpdateWithoutMovimentosOrigemInput = {
@@ -1155,6 +1261,8 @@ export type LocalEstoqueUncheckedUpdateWithoutMovimentosOrigemInput = {
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueUpsertWithoutMovimentosDestinoInput = {
@@ -1189,6 +1297,8 @@ export type LocalEstoqueUpdateWithoutMovimentosDestinoInput = {
   saldos?: Prisma.SaldoLocalUpdateManyWithoutLocalNestedInput;
   movimentosOrigem?: Prisma.MovimentoLocalUpdateManyWithoutOrigemNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueUncheckedUpdateWithoutMovimentosDestinoInput = {
@@ -1204,6 +1314,196 @@ export type LocalEstoqueUncheckedUpdateWithoutMovimentosDestinoInput = {
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutLocalNestedInput;
+};
+
+export type LocalEstoqueCreateWithoutPecasUtilizadasInput = {
+  versao?: string;
+  id?: string;
+  codigo: string;
+  descricao: string;
+  ativo?: boolean;
+  protegido?: boolean;
+  unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
+  filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
+  saldos?: Prisma.SaldoLocalCreateNestedManyWithoutLocalInput;
+  movimentosOrigem?: Prisma.MovimentoLocalCreateNestedManyWithoutOrigemInput;
+  movimentosDestino?: Prisma.MovimentoLocalCreateNestedManyWithoutDestinoInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutLocalInput;
+};
+
+export type LocalEstoqueUncheckedCreateWithoutPecasUtilizadasInput = {
+  versao?: string;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  codigo: string;
+  descricao: string;
+  ativo?: boolean;
+  protegido?: boolean;
+  unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
+  saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
+  movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
+  movimentosDestino?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutDestinoInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutLocalInput;
+};
+
+export type LocalEstoqueCreateOrConnectWithoutPecasUtilizadasInput = {
+  where: Prisma.LocalEstoqueWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutPecasUtilizadasInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type LocalEstoqueUpsertWithoutPecasUtilizadasInput = {
+  update: Prisma.XOR<
+    Prisma.LocalEstoqueUpdateWithoutPecasUtilizadasInput,
+    Prisma.LocalEstoqueUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+  create: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutPecasUtilizadasInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  where?: Prisma.LocalEstoqueWhereInput;
+};
+
+export type LocalEstoqueUpdateToOneWithWhereWithoutPecasUtilizadasInput = {
+  where?: Prisma.LocalEstoqueWhereInput;
+  data: Prisma.XOR<
+    Prisma.LocalEstoqueUpdateWithoutPecasUtilizadasInput,
+    Prisma.LocalEstoqueUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type LocalEstoqueUpdateWithoutPecasUtilizadasInput = {
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  codigo?: Prisma.StringFieldUpdateOperationsInput | string;
+  descricao?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
+  saldos?: Prisma.SaldoLocalUpdateManyWithoutLocalNestedInput;
+  movimentosOrigem?: Prisma.MovimentoLocalUpdateManyWithoutOrigemNestedInput;
+  movimentosDestino?: Prisma.MovimentoLocalUpdateManyWithoutDestinoNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutLocalNestedInput;
+};
+
+export type LocalEstoqueUncheckedUpdateWithoutPecasUtilizadasInput = {
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  codigo?: Prisma.StringFieldUpdateOperationsInput | string;
+  descricao?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
+  saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
+  movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
+  movimentosDestino?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutLocalNestedInput;
+};
+
+export type LocalEstoqueCreateWithoutConferenciasPecaInput = {
+  versao?: string;
+  id?: string;
+  codigo: string;
+  descricao: string;
+  ativo?: boolean;
+  protegido?: boolean;
+  unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
+  filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
+  saldos?: Prisma.SaldoLocalCreateNestedManyWithoutLocalInput;
+  movimentosOrigem?: Prisma.MovimentoLocalCreateNestedManyWithoutOrigemInput;
+  movimentosDestino?: Prisma.MovimentoLocalCreateNestedManyWithoutDestinoInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutLocalInput;
+};
+
+export type LocalEstoqueUncheckedCreateWithoutConferenciasPecaInput = {
+  versao?: string;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  codigo: string;
+  descricao: string;
+  ativo?: boolean;
+  protegido?: boolean;
+  unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
+  saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
+  movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
+  movimentosDestino?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutDestinoInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutLocalInput;
+};
+
+export type LocalEstoqueCreateOrConnectWithoutConferenciasPecaInput = {
+  where: Prisma.LocalEstoqueWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutConferenciasPecaInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutConferenciasPecaInput
+  >;
+};
+
+export type LocalEstoqueUpsertWithoutConferenciasPecaInput = {
+  update: Prisma.XOR<
+    Prisma.LocalEstoqueUpdateWithoutConferenciasPecaInput,
+    Prisma.LocalEstoqueUncheckedUpdateWithoutConferenciasPecaInput
+  >;
+  create: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutConferenciasPecaInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutConferenciasPecaInput
+  >;
+  where?: Prisma.LocalEstoqueWhereInput;
+};
+
+export type LocalEstoqueUpdateToOneWithWhereWithoutConferenciasPecaInput = {
+  where?: Prisma.LocalEstoqueWhereInput;
+  data: Prisma.XOR<
+    Prisma.LocalEstoqueUpdateWithoutConferenciasPecaInput,
+    Prisma.LocalEstoqueUncheckedUpdateWithoutConferenciasPecaInput
+  >;
+};
+
+export type LocalEstoqueUpdateWithoutConferenciasPecaInput = {
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  codigo?: Prisma.StringFieldUpdateOperationsInput | string;
+  descricao?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
+  saldos?: Prisma.SaldoLocalUpdateManyWithoutLocalNestedInput;
+  movimentosOrigem?: Prisma.MovimentoLocalUpdateManyWithoutOrigemNestedInput;
+  movimentosDestino?: Prisma.MovimentoLocalUpdateManyWithoutDestinoNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutLocalNestedInput;
+};
+
+export type LocalEstoqueUncheckedUpdateWithoutConferenciasPecaInput = {
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  codigo?: Prisma.StringFieldUpdateOperationsInput | string;
+  descricao?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
+  saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
+  movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
+  movimentosDestino?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueCreateManyFilialInput = {
@@ -1227,6 +1527,8 @@ export type LocalEstoqueUpdateWithoutFilialInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueUncheckedUpdateWithoutFilialInput = {
@@ -1241,6 +1543,8 @@ export type LocalEstoqueUncheckedUpdateWithoutFilialInput = {
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
   movimentosDestino?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutLocalNestedInput;
 };
 
 export type LocalEstoqueUncheckedUpdateManyWithoutFilialInput = {
@@ -1262,6 +1566,8 @@ export type LocalEstoqueCountOutputType = {
   movimentosOrigem: number;
   movimentosDestino: number;
   movimentosEstoque: number;
+  pecasUtilizadas: number;
+  conferenciasPeca: number;
 };
 
 export type LocalEstoqueCountOutputTypeSelect<
@@ -1276,6 +1582,10 @@ export type LocalEstoqueCountOutputTypeSelect<
     boolean | LocalEstoqueCountOutputTypeCountMovimentosDestinoArgs;
   movimentosEstoque?:
     boolean | LocalEstoqueCountOutputTypeCountMovimentosEstoqueArgs;
+  pecasUtilizadas?:
+    boolean | LocalEstoqueCountOutputTypeCountPecasUtilizadasArgs;
+  conferenciasPeca?:
+    boolean | LocalEstoqueCountOutputTypeCountConferenciasPecaArgs;
 };
 
 /**
@@ -1341,6 +1651,26 @@ export type LocalEstoqueCountOutputTypeCountMovimentosEstoqueArgs<
   where?: Prisma.MovimentoEstoqueWhereInput;
 };
 
+/**
+ * LocalEstoqueCountOutputType without action
+ */
+export type LocalEstoqueCountOutputTypeCountPecasUtilizadasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoPecaUtilizadaWhereInput;
+};
+
+/**
+ * LocalEstoqueCountOutputType without action
+ */
+export type LocalEstoqueCountOutputTypeCountConferenciasPecaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoPecaConferenciaWhereInput;
+};
+
 export type LocalEstoqueSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -1363,6 +1693,10 @@ export type LocalEstoqueSelect<
       boolean | Prisma.LocalEstoque$movimentosDestinoArgs<ExtArgs>;
     movimentosEstoque?:
       boolean | Prisma.LocalEstoque$movimentosEstoqueArgs<ExtArgs>;
+    pecasUtilizadas?:
+      boolean | Prisma.LocalEstoque$pecasUtilizadasArgs<ExtArgs>;
+    conferenciasPeca?:
+      boolean | Prisma.LocalEstoque$conferenciasPecaArgs<ExtArgs>;
     _count?: boolean | Prisma.LocalEstoqueCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['localEstoque']
@@ -1442,6 +1776,9 @@ export type LocalEstoqueInclude<
     boolean | Prisma.LocalEstoque$movimentosDestinoArgs<ExtArgs>;
   movimentosEstoque?:
     boolean | Prisma.LocalEstoque$movimentosEstoqueArgs<ExtArgs>;
+  pecasUtilizadas?: boolean | Prisma.LocalEstoque$pecasUtilizadasArgs<ExtArgs>;
+  conferenciasPeca?:
+    boolean | Prisma.LocalEstoque$conferenciasPecaArgs<ExtArgs>;
   _count?: boolean | Prisma.LocalEstoqueCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type LocalEstoqueIncludeCreateManyAndReturn<
@@ -1469,6 +1806,8 @@ export type $LocalEstoquePayload<
     movimentosOrigem: Prisma.$MovimentoLocalPayload<ExtArgs>[];
     movimentosDestino: Prisma.$MovimentoLocalPayload<ExtArgs>[];
     movimentosEstoque: Prisma.$MovimentoEstoquePayload<ExtArgs>[];
+    pecasUtilizadas: Prisma.$OrdemServicoPecaUtilizadaPayload<ExtArgs>[];
+    conferenciasPeca: Prisma.$OrdemServicoPecaConferenciaPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -2107,6 +2446,32 @@ export interface Prisma__LocalEstoqueClient<
   ): Prisma.PrismaPromise<
     | runtime.Types.Result.GetResult<
         Prisma.$MovimentoEstoquePayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  pecasUtilizadas<
+    T extends Prisma.LocalEstoque$pecasUtilizadasArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.LocalEstoque$pecasUtilizadasArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoPecaUtilizadaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  conferenciasPeca<
+    T extends Prisma.LocalEstoque$conferenciasPecaArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.LocalEstoque$conferenciasPecaArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoPecaConferenciaPayload<ExtArgs>,
         T,
         'findMany',
         GlobalOmitOptions
@@ -2778,6 +3143,68 @@ export type LocalEstoque$movimentosEstoqueArgs<
   distinct?:
     | Prisma.MovimentoEstoqueScalarFieldEnum
     | Prisma.MovimentoEstoqueScalarFieldEnum[];
+};
+
+/**
+ * LocalEstoque.pecasUtilizadas
+ */
+export type LocalEstoque$pecasUtilizadasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoPecaUtilizada
+   */
+  select?: Prisma.OrdemServicoPecaUtilizadaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoPecaUtilizada
+   */
+  omit?: Prisma.OrdemServicoPecaUtilizadaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoPecaUtilizadaInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoPecaUtilizadaWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoPecaUtilizadaOrderByWithRelationInput
+    | Prisma.OrdemServicoPecaUtilizadaOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoPecaUtilizadaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoPecaUtilizadaScalarFieldEnum
+    | Prisma.OrdemServicoPecaUtilizadaScalarFieldEnum[];
+};
+
+/**
+ * LocalEstoque.conferenciasPeca
+ */
+export type LocalEstoque$conferenciasPecaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoPecaConferencia
+   */
+  select?: Prisma.OrdemServicoPecaConferenciaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoPecaConferencia
+   */
+  omit?: Prisma.OrdemServicoPecaConferenciaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoPecaConferenciaInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoPecaConferenciaWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoPecaConferenciaOrderByWithRelationInput
+    | Prisma.OrdemServicoPecaConferenciaOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoPecaConferenciaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoPecaConferenciaScalarFieldEnum
+    | Prisma.OrdemServicoPecaConferenciaScalarFieldEnum[];
 };
 
 /**

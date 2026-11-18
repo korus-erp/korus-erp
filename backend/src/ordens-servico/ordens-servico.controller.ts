@@ -57,6 +57,178 @@ export class OrdensServicoController {
   }
 
   @Header('Cache-Control', 'no-store')
+  @Post(':osId/diagnostico/iniciar')
+  iniciarDiagnostico(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+  ) {
+    return this.ordens.iniciarDiagnostico(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/execucao/iniciar')
+  iniciarExecucao(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+  ) {
+    return this.ordens.iniciarExecucao(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/execucao/concluir')
+  concluirServico(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.concluirServico(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/retirada')
+  registrarRetirada(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.registrarRetirada(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/tecnico')
+  atribuirTecnico(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.atribuirTecnico(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/custodia/saida-terceiro')
+  registrarSaidaTerceiro(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.registrarSaidaTerceiro(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/custodia/retorno-filial')
+  registrarRetornoFilial(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.registrarRetornoFilial(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/pagamentos')
+  registrarPagamento(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.registrarPagamento(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Get(':osId/pagamentos')
+  consultarPagamentos(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+  ) {
+    return this.ordens.consultarPagamentos(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/pecas')
+  consumirPeca(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.consumirPeca(
+      req.authorizationContext as TenantAuthorizationContext,
+      osId,
+      body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Get(':osId/pecas')
+  listarPecas(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Query() query: unknown,
+  ) {
+    return this.ordens.listarPecas(
+      req.authorizationContext as TenantAuthorizationContext, osId, query,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/pecas/:usoId/estornos')
+  estornarPeca(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Param('usoId') usoId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.estornarPeca(
+      req.authorizationContext as TenantAuthorizationContext, osId, usoId, body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/pecas/estornos/:estornoId/conferencias')
+  conferirPeca(
+    @Req() req: AuthorizationRequest,
+    @Param('osId') osId: string,
+    @Param('estornoId') estornoId: string,
+    @Body() body: unknown,
+  ) {
+    return this.ordens.conferirPeca(
+      req.authorizationContext as TenantAuthorizationContext, osId, estornoId, body,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
   @Post(':osId/propostas')
   publicarProposta(
     @Req() req: AuthorizationRequest,

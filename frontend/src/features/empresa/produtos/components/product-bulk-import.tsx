@@ -373,8 +373,8 @@ export function ProductBulkImport({
                   <TableRow>
                     <TableHead>Linha</TableHead>
                     <TableHead>Ação</TableHead>
-                    <TableHead>Produto</TableHead>
-                    <TableHead>Dados informados</TableHead>
+                    <TableHead mobileRole="title">Produto</TableHead>
+                    <TableHead mobileFullWidth>Dados informados</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

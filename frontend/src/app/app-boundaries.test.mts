@@ -39,8 +39,8 @@ test("reutiliza o núcleo responsivo sem duplicar os shells por ambiente", async
 
   assert.match(adminShell, /ApplicationShell/);
   assert.match(empresaShell, /ApplicationShell/);
-  assert.match(adminShell, /profileAction=\{<LogoutButton \/>\}/);
-  assert.match(empresaShell, /profileAction=\{<LogoutButton \/>\}/);
+  assert.match(adminShell, /profileAction=\{<LogoutMenuItem \/>\}/);
+  assert.match(empresaShell, /profileAction=\{<LogoutMenuItem \/>\}/);
   assert.doesNotMatch(adminShell, /useState|usePathname|fixed inset-0 z-50/);
   assert.doesNotMatch(empresaShell, /useState|usePathname|fixed inset-0 z-50/);
   assert.doesNotMatch(sharedShell, /features\/session|LogoutButton/);
@@ -90,6 +90,23 @@ test("sincroniza filtros de empresas com os parâmetros recebidos na navegação
   assert.match(empresasPage, /searchParams: Promise<Record<string, string \| string\[\] \| undefined>>/);
   assert.match(empresasPage, /key=\{params\.toString\(\)\}/);
   assert.match(empresasPage, /initialQuery=\{readEmpresasQuery\(params\)\}/);
+});
+
+test("mantém os documentos imprimíveis fora do shell da empresa", async () => {
+  const [documentoPage, nextConfig] = await Promise.all([
+    readAppFile("./documentos/ordens-servico/[osId]/[documento]/page.tsx"),
+    readFile(new URL("../../next.config.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(documentoPage, /RouteAccess ambiente="empresa"/);
+  assert.doesNotMatch(documentoPage, /EmpresaShell|shell=\{/);
+  assert.match(documentoPage, /dynamic = "force-dynamic"/);
+  assert.match(documentoPage, /fetchCache = "force-no-store"/);
+  assert.match(documentoPage, /robots: \{ index: false, follow: false \}/);
+  assert.match(documentoPage, /key=\{`\$\{route\.osId\}:\$\{route\.documento\}`\}/);
+  assert.match(nextConfig, /source: "\/documentos\/:path\*"/);
+  for (const header of ["Cache-Control", "Pragma", "Expires", "X-Frame-Options", "Referrer-Policy", "X-Robots-Tag", "X-Content-Type-Options", "Content-Security-Policy"]) {
+    assert.match(nextConfig, new RegExp(`key: "${header}"`));
+  }
 });
 
 test("RouteAccess redireciona no servidor somente para o destino resolvido", async () => {

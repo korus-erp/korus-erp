@@ -69,7 +69,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+    await database.$executeRaw`TRUNCATE TABLE public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
       public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
@@ -415,6 +415,9 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       'ordens_servico_propostas',
       'ordens_servico_proposta_itens',
       'ordens_servico_recibo_eventos',
+      'ordens_servico_pecas_utilizadas',
+      'ordens_servico_pecas_estornos',
+      'ordens_servico_pecas_conferencias',
       'chaves_os',
       'eventos_auditoria',
     ];
@@ -461,6 +464,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       AND (proname LIKE 'korus_os_%' OR proname='korus_reservar_chave_os') AND has_function_privilege(current_user,oid,'EXECUTE')`);
     expect(rows.map((row) => row.proname).sort((a: string, b: string) =>
       a.localeCompare(b))).toEqual([
+      'korus_os_bloquear_para_recebimento',
       'korus_os_consultar_link',
       'korus_os_decidir_link',
       'korus_os_decidir_presencial',
@@ -468,6 +472,8 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       'korus_os_links_revogados_publicacao',
       'korus_os_revogar_link',
     ].sort());
+    await expect(runtime.query('SELECT public.korus_os_bloquear_para_recebimento($1,$2,$3)',
+      [randomUUID(), randomUUID(), randomUUID()])).rejects.toMatchObject({ code: '42501' });
     const version = await runtime.query('SHOW server_version_num');
     expect(Number(version.rows[0].server_version_num)).toBeGreaterThanOrEqual(
       180000,
@@ -487,6 +493,82 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       rolbypassrls: false,
       rolcreaterole: false,
     });
+  });
+
+  it('SQL adversarial: uso de peça e auditoria exigem movimento e registro na mesma transação', async () => {
+    const f = await prepararPeca(5);
+    const entrada = await database.movimentoEstoque.findFirstOrThrow({
+      where: { produtoId: f.produto.id, tipo: 'ENTRADA' },
+    });
+    const usoId = randomUUID();
+    const chave = randomUUID();
+    await expect(
+      withRuntimeContext(
+        f.dados.empresa.id,
+        f.dados.filiais[0].id,
+        f.admin.user.id,
+        (client) =>
+          client.query(
+            `INSERT INTO public.ordens_servico_pecas_utilizadas
+             (id, empresa_id, filial_id, os_id, proposta_id, numero_versao,
+              produto_id, local_id, quantidade, unidades_ids,
+              movimento_estoque_id, chave_idempotencia, hash_conteudo,
+              ator_usuario_id, ocorrido_em)
+             VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5::uuid, 1,
+               $6::uuid, $7::uuid, 1, '{}', $8::uuid, $9::uuid,
+               repeat('d', 64), $10::uuid, $11)`,
+            [
+              usoId,
+              f.dados.empresa.id,
+              f.dados.filiais[0].id,
+              f.osId,
+              f.propostaId,
+              f.produto.id,
+              f.local.id,
+              entrada.id,
+              chave,
+              f.admin.user.id,
+              entrada.ocorridoEm,
+            ],
+          ),
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+
+    await expect(
+      withRuntimeContext(
+        f.dados.empresa.id,
+        f.dados.filiais[0].id,
+        f.admin.user.id,
+        (client) =>
+          client.query(
+            `INSERT INTO public.eventos_auditoria
+             (id, ator_tipo, ator_usuario_id, acao, entidade, entidade_id,
+              resultado, escopo, empresa_id, filial_id, antes, depois)
+             VALUES ($1::uuid, 'USUARIO', $2::uuid, 'CONSUMIR_PECA_OS',
+               'ORDEM_SERVICO_PECA', $3::uuid, 'SUCESSO', 'OPERACIONAL',
+               $4::uuid, $5::uuid, '{}'::jsonb, '{}'::jsonb)`,
+            [
+              randomUUID(),
+              f.admin.user.id,
+              randomUUID(),
+              f.dados.empresa.id,
+              f.dados.filiais[0].id,
+            ],
+          ),
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: 'ORDEM_SERVICO_PECA' },
+      }),
+    ).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(0);
   });
 
   it('SQL adversarial: publicações concorrentes runtime confirmam apenas um agregado', async () => {
@@ -1143,9 +1225,8 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     ).toBe(1);
   });
 
-  it('impede que operacional sem atribuição técnica registre diagnóstico', async () => {
+  it('operacional sem atribuição publica proposta, mas não inicia diagnóstico', async () => {
     const dados = await tenant();
-    const admin = await session('ADMINISTRADOR', dados.empresa.id);
     const operacional = await session(
       'OPERACIONAL',
       dados.empresa.id,
@@ -1156,24 +1237,616 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(criada.statusCode, criada.body).toBe(201);
     const osId = criada.json().ordemServico.id;
 
-    const negada = await post(
+    const diagnosticoNegado = await post(
+      operacional.headers,
+      `${target}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(diagnosticoNegado.statusCode).toBe(403);
+
+    const permitida = await post(
       operacional.headers,
       `${target}/${osId}/propostas`,
       orcamento(),
     );
-    expect(negada.statusCode).toBe(403);
-    expect(await database.ordemServicoProposta.count()).toBe(0);
-    expect(await database.ordemServicoReciboEvento.count()).toBe(1);
-
-    const permitida = await post(
-      admin.headers,
-      `${target}/${osId}/propostas`,
-      orcamento(),
-    );
     expect(permitida.statusCode, permitida.body).toBe(201);
+    expect(await database.ordemServicoProposta.count()).toBe(1);
+    expect(await database.ordemServicoReciboEvento.count()).toBe(2);
   });
 
-  it('RLS impede INSERT de proposta por operacional com credencial runtime', async () => {
+  it('admin atribui técnico da mesma filial e comandos técnicos exigem essa atribuição', async () => {
+    const dados = await tenant();
+    const outroTenant = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const adminOutroTenant = await session(
+      'ADMINISTRADOR',
+      outroTenant.empresa.id,
+    );
+    const tecnico = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const outraFilial = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[1].id,
+    );
+    const naoAtribuido = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+
+    const diagnosticoOutroTenant = await post(
+      adminOutroTenant.headers,
+      `${target}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(diagnosticoOutroTenant.statusCode).toBe(403);
+
+    const atribuicaoOperacional = await post(
+      naoAtribuido.headers,
+      `${target}/${osId}/tecnico`,
+      { usuarioId: tecnico.user.id },
+    );
+    expect(atribuicaoOperacional.statusCode).toBe(403);
+
+    const negada = await post(
+      admin.headers,
+      `${target}/${osId}/tecnico`,
+      { usuarioId: outraFilial.user.id },
+    );
+    expect(negada.statusCode).toBe(403);
+
+    const atribuida = await post(
+      admin.headers,
+      `${target}/${osId}/tecnico`,
+      { usuarioId: tecnico.user.id },
+    );
+    expect(atribuida.statusCode, atribuida.body).toBe(201);
+    expect(atribuida.json()).toMatchObject({
+      repetido: false,
+      ordemServico: {
+        tecnicoUsuarioId: tecnico.user.id,
+        tecnicoAtribuidoPor: admin.user.id,
+      },
+    });
+
+    const repetida = await post(
+      admin.headers,
+      `${target}/${osId}/tecnico`,
+      { usuarioId: tecnico.user.id },
+    );
+    expect(repetida.statusCode, repetida.body).toBe(201);
+    expect(repetida.json().repetido).toBe(true);
+    const auditoriaAtribuicao = await database.eventoAuditoria.findMany({
+      where: {
+        entidade: 'ORDEM_SERVICO_TECNICO',
+        entidadeId: osId,
+        acao: 'ATRIBUIR_TECNICO_OS',
+      },
+    });
+    expect(auditoriaAtribuicao).toHaveLength(1);
+    expect(auditoriaAtribuicao[0]).toMatchObject({
+      atorUsuarioId: admin.user.id,
+      antes: {
+        tecnicoUsuarioId: null,
+        tecnicoAtribuidoPor: null,
+        tecnicoAtribuidoEm: null,
+      },
+      depois: {
+        tecnicoUsuarioId: tecnico.user.id,
+        tecnicoAtribuidoPor: admin.user.id,
+      },
+    });
+
+    const iniciarNaoAtribuido = await post(
+      naoAtribuido.headers,
+      `${target}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(iniciarNaoAtribuido.statusCode).toBe(403);
+    const iniciarAtribuido = await post(
+      tecnico.headers,
+      `${target}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(iniciarAtribuido.statusCode, iniciarAtribuido.body).toBe(201);
+    expect(iniciarAtribuido.json()).toMatchObject({
+      ordemServicoId: osId,
+      situacao: 'EM_DIAGNOSTICO',
+    });
+    const reatribuida = await post(
+      admin.headers,
+      `${target}/${osId}/tecnico`,
+      { usuarioId: naoAtribuido.user.id },
+    );
+    expect(reatribuida.statusCode, reatribuida.body).toBe(201);
+    const auditorias = await database.eventoAuditoria.findMany({
+      where: { entidade: 'ORDEM_SERVICO_TECNICO', entidadeId: osId,
+        acao: 'ATRIBUIR_TECNICO_OS' },
+      orderBy: { ocorridoEm: 'asc' },
+    });
+    expect(auditorias).toHaveLength(2);
+    expect(auditorias[1]).toMatchObject({
+      antes: { tecnicoUsuarioId: tecnico.user.id },
+      depois: { tecnicoUsuarioId: naoAtribuido.user.id },
+    });
+    const antigoNaoExecuta = await post(
+      tecnico.headers,
+      `${target}/${osId}/execucao/iniciar`,
+      {},
+    );
+    expect(antigoNaoExecuta.statusCode).toBe(403);
+  });
+
+  it('transferência de técnico preserva atribuição histórica e revoga sua execução na filial antiga', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const tecnico = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    await database.usuarioFilialHistorico.create({
+      data: {
+        usuarioId: tecnico.user.id,
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+      },
+    });
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, base, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    const atribuida = await post(admin.headers, `${base}/${osId}/tecnico`, {
+      usuarioId: tecnico.user.id,
+    });
+    expect(atribuida.statusCode, atribuida.body).toBe(201);
+
+    const transferida = await post(
+      admin.headers,
+      `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}/usuarios/${tecnico.user.id}/transferencia`,
+      { filialDestinoId: dados.filiais[1].id },
+    );
+    expect(transferida.statusCode, transferida.body).toBe(200);
+    expect(transferida.json().filialId).toBe(dados.filiais[1].id);
+    const os = await database.ordemServico.findUniqueOrThrow({
+      where: { id: osId },
+    });
+    expect(os.tecnicoUsuarioId).toBe(tecnico.user.id);
+    expect(
+      await database.usuarioFilialHistorico.count({
+        where: { usuarioId: tecnico.user.id },
+      }),
+    ).toBe(2);
+    const execucaoAntiga = await post(
+      tecnico.headers,
+      `${base}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(execucaoAntiga.statusCode).toBe(401);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('RECEBIDA');
+  });
+
+  it('operacional da filial publica v1 e v2 sem atribuição técnica, mantendo execução restrita', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
+    const tecnico = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    await post(admin.headers, `${target}/${osId}/tecnico`, {
+      usuarioId: tecnico.user.id,
+    }).then((response) => expect(response.statusCode, response.body).toBe(201));
+
+    const diagnosticoIndevido = await post(
+      operacional.headers, `${target}/${osId}/diagnostico/iniciar`, {},
+    );
+    expect(diagnosticoIndevido.statusCode).toBe(403);
+
+    const v1 = await post(operacional.headers, `${target}/${osId}/propostas`, orcamento());
+    expect(v1.statusCode, v1.body).toBe(201);
+    expect(v1.json().proposta.numeroVersao).toBe(1);
+    const autorizacao = await post(admin.headers, `${target}/${osId}/decisoes/presencial`, {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      tipo: 'AUTORIZADA',
+      clienteIdentificacao: 'João da Silva',
+      referenciaManifestacao: 'Autorização presencial da proposta 1.',
+    });
+    expect(autorizacao.statusCode, autorizacao.body).toBe(201);
+
+    const v2 = await post(operacional.headers, `${target}/${osId}/propostas`,
+      orcamento({ diagnostico: 'Tela trincada e conector danificado.' }));
+    expect(v2.statusCode, v2.body).toBe(201);
+    expect(v2.json().proposta.numeroVersao).toBe(2);
+    expect(v2.json().ordemServicoSituacao).toBe('AGUARDANDO_DECISAO');
+    const execucaoIndevida = await post(
+      operacional.headers, `${target}/${osId}/execucao/iniciar`, {},
+    );
+    expect(execucaoIndevida.statusCode).toBe(403);
+  });
+
+  it('terceirização exige proposta autorizada e registra saída/retorno com auditoria atômica', async () => {
+    const prevista = { id: randomUUID(), escopo: 'Reparo da tela', prestadorAcordado: 'Oficina externa Alfa' };
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const tecnico = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    await post(admin.headers, `${target}/${osId}/tecnico`, {
+      usuarioId: tecnico.user.id,
+    }).then((response) =>
+      expect(response.statusCode, response.body).toBe(201),
+    );
+
+    const semAutorizacao = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/saida-terceiro`,
+      { observacao: 'Oficina externa Alfa', numeroVersao: 1, terceirizacaoId: prevista.id },
+    );
+    expect(semAutorizacao.statusCode).toBe(409);
+
+    const iniciarDiagnostico = await post(
+      tecnico.headers,
+      `${target}/${osId}/diagnostico/iniciar`,
+      {},
+    );
+    expect(iniciarDiagnostico.statusCode, iniciarDiagnostico.body).toBe(201);
+    const diagnostico = await post(
+      tecnico.headers,
+      `${target}/${osId}/propostas`,
+      orcamento({ terceirizacoes: [prevista] }),
+    );
+    expect(diagnostico.statusCode, diagnostico.body).toBe(201);
+    const proposta = await post(
+      admin.headers,
+      `${target}/${osId}/decisoes/presencial`,
+      {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'João da Silva',
+        referenciaManifestacao: 'Autorização presencial da proposta 1.',
+      },
+    );
+    expect(proposta.statusCode, proposta.body).toBe(201);
+
+    const execucao = await post(
+      tecnico.headers,
+      `${target}/${osId}/execucao/iniciar`,
+      {},
+    );
+    expect(execucao.statusCode, execucao.body).toBe(201);
+
+    const nomePrestador = 'Oficina externa Alfa';
+    const saida = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/saida-terceiro`,
+      { observacao: nomePrestador, numeroVersao: 1, terceirizacaoId: prevista.id },
+    );
+    expect(saida.statusCode, saida.body).toBe(201);
+    expect(saida.json().ordemServicoSituacao).toBe('EM_TERCEIRO');
+    const saidaRepetida = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/saida-terceiro`,
+      { observacao: nomePrestador, numeroVersao: 1, terceirizacaoId: prevista.id },
+    );
+    expect(saidaRepetida.statusCode).toBe(409);
+    const filaExterna = await app.inject({
+      method: 'GET',
+      url: `${target}?situacao=EM_TERCEIRO`,
+      headers: tecnico.headers,
+    });
+    expect(filaExterna.statusCode, filaExterna.body).toBe(200);
+    expect(
+      filaExterna.json().itens.map((ordem: { id: string }) => ordem.id),
+    ).toContain(osId);
+
+    await expect(withRuntimeContext(
+      dados.empresa.id, dados.filiais[0].id, tecnico.user.id,
+      (client) => client.query(
+        `INSERT INTO public.ordens_servico_custodia_terceiros
+         (id, empresa_id, filial_id, os_id, tipo, responsavel_usuario_id)
+         VALUES ($1, $2, $3, $4, 'RETORNO_FILIAL', $5)`,
+        [randomUUID(), dados.empresa.id, dados.filiais[0].id, osId, tecnico.user.id],
+      ),
+      'OPERACIONAL',
+    )).rejects.toMatchObject({ code: '23514' });
+
+    const semConferencia = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/retorno-filial`,
+      {},
+    );
+    expect(semConferencia.statusCode).toBe(400);
+    expect(await database.ordemServicoCustodiaTerceiroEvento.count({ where: { osId } })).toBe(1);
+
+    const conferencia = 'Aparelho e acessórios conferidos na filial';
+    const retorno = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/retorno-filial`,
+      { observacao: conferencia },
+    );
+    expect(retorno.statusCode, retorno.body).toBe(201);
+    expect(retorno.json().ordemServicoSituacao).toBe('EM_EXECUCAO');
+    const retornoRepetido = await post(
+      tecnico.headers,
+      `${target}/${osId}/custodia/retorno-filial`,
+      { observacao: conferencia },
+    );
+    expect(retornoRepetido.statusCode).toBe(409);
+    const filaDepoisDoRetorno = await app.inject({
+      method: 'GET',
+      url: `${target}?situacao=EM_TERCEIRO`,
+      headers: tecnico.headers,
+    });
+    expect(filaDepoisDoRetorno.statusCode, filaDepoisDoRetorno.body).toBe(200);
+    expect(
+      filaDepoisDoRetorno.json().itens.map((ordem: { id: string }) => ordem.id),
+    ).not.toContain(osId);
+    expect(
+      await database.ordemServicoCustodiaTerceiroEvento.count({
+        where: { osId },
+      }),
+    ).toBe(2);
+    const eventos = await database.eventoAuditoria.findMany({
+      where: {
+        entidade: 'ORDEM_SERVICO_CUSTODIA',
+        acao: {
+          in: [
+            'REGISTRAR_SAIDA_TERCEIRO_OS',
+            'REGISTRAR_RETORNO_TERCEIRO_OS',
+          ],
+        },
+      },
+    });
+    expect(eventos).toHaveLength(2);
+    expect(JSON.stringify(eventos)).not.toContain(nomePrestador);
+    const detalhe = await app.inject({
+      method: 'GET',
+      url: `${target}/${osId}`,
+      headers: tecnico.headers,
+    });
+    expect(detalhe.statusCode, detalhe.body).toBe(200);
+    expect(detalhe.json().custodia.map((evento: { tipo: string }) => evento.tipo))
+      .toEqual(['RECEBIMENTO_FILIAL', 'SAIDA_TERCEIRO', 'RETORNO_FILIAL']);
+    expect(detalhe.json().custodia[1].observacao).toBe(nomePrestador);
+    expect(detalhe.json().custodia[2].observacao).toBe(conferencia);
+    const consolidado = await app.inject({
+      method: 'GET',
+      url: `/empresas/${dados.empresa.id}/ordens-servico/${osId}`,
+      headers: admin.headers,
+    });
+    expect(consolidado.statusCode, consolidado.body).toBe(200);
+    expect(
+      consolidado.json().custodia.map((evento: { tipo: string }) => evento.tipo),
+    ).toEqual(['RECEBIMENTO_FILIAL', 'SAIDA_TERCEIRO', 'RETORNO_FILIAL']);
+  });
+
+  it('falha de auditoria reverte saída para terceiro e transição da OS', async () => {
+    const prevista = { id: randomUUID(), escopo: 'Reparo da tela', prestadorAcordado: 'Oficina externa Alfa' };
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const target = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, target, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osId = criada.json().ordemServico.id as string;
+    const proposta = await post(
+      admin.headers,
+      `${target}/${osId}/propostas`,
+      orcamento({ terceirizacoes: [prevista] }),
+    );
+    expect(proposta.statusCode, proposta.body).toBe(201);
+    const autorizada = await post(
+      admin.headers,
+      `${target}/${osId}/decisoes/presencial`,
+      {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'João da Silva',
+        referenciaManifestacao: 'Autorização presencial da proposta 1.',
+      },
+    );
+    expect(autorizada.statusCode, autorizada.body).toBe(201);
+
+    let mutacaoCompleta = false;
+    await expect(
+      withRuntimeContext(
+        dados.empresa.id,
+        dados.filiais[0].id,
+        admin.user.id,
+        async (client) => {
+          await client.query(
+            `INSERT INTO public.ordens_servico_custodia_terceiros
+              (id, empresa_id, filial_id, os_id, tipo, responsavel_usuario_id, observacao, numero_versao, terceirizacao_id)
+             VALUES ($1, $2, $3, $4, 'SAIDA_TERCEIRO', $5, $6, 1, $7)`,
+            [randomUUID(), dados.empresa.id, dados.filiais[0].id,
+              osId, admin.user.id, 'Oficina externa Alfa', prevista.id],
+          );
+          await client.query(
+            `UPDATE public.ordens_servico SET situacao = 'EM_TERCEIRO'
+             WHERE id = $1`,
+            [osId],
+          );
+          mutacaoCompleta = true;
+        },
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    expect(mutacaoCompleta).toBe(true);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('AUTORIZADA');
+    expect(
+      await database.ordemServicoCustodiaTerceiroEvento.count({
+        where: { osId },
+      }),
+    ).toBe(0);
+  });
+
+  it('terceirização: contrato versionado vincula apresentação, decisão, escopo e prestador', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const aberta = await post(admin.headers, base, recepcao());
+    const osId = aberta.json().ordemServico.id as string;
+    const prevista = { id: randomUUID(), escopo: 'Reparo externo da tela', prestadorAcordado: 'Oficina Alfa' };
+    const publicar = async (terceirizacoes: typeof prevista[]) => {
+      const resposta = await post(admin.headers, `${base}/${osId}/propostas`, orcamento({ terceirizacoes }));
+      expect(resposta.statusCode, resposta.body).toBe(201);
+      return resposta.json().proposta as { id: string; numeroVersao: number };
+    };
+    const decidir = async (numeroVersao: number, tipo = 'AUTORIZADA') => {
+      const resposta = await post(admin.headers, `${base}/${osId}/decisoes/presencial`, {
+        chaveIdempotencia: randomUUID(), numeroVersao, tipo,
+        clienteIdentificacao: 'João', referenciaManifestacao: `Decisão explícita da versão ${numeroVersao}`,
+      });
+      expect(resposta.statusCode, resposta.body).toBe(201);
+    };
+    const enviar = (numeroVersao: number, observacao = 'Oficina Alfa', terceirizacaoId = prevista.id) =>
+      post(admin.headers, `${base}/${osId}/custodia/saida-terceiro`, { numeroVersao, terceirizacaoId, observacao });
+    const semMutacao = async (acao: () => Promise<{ statusCode: number }>) => {
+      const os = await database.ordemServico.findUniqueOrThrow({ where: { id: osId } });
+      const auditorias = await database.eventoAuditoria.count();
+      const custodia = await database.ordemServicoCustodiaTerceiroEvento.count();
+      expect((await acao()).statusCode).toBe(409);
+      expect(await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).toEqual(os);
+      expect(await database.eventoAuditoria.count()).toBe(auditorias);
+      expect(await database.ordemServicoCustodiaTerceiroEvento.count()).toBe(custodia);
+    };
+    const sqlNegado = async (numero: number | null, id: string | null, prestador = 'Oficina Alfa') => {
+      await expect(withRuntimeContext(dados.empresa.id, dados.filiais[0].id, admin.user.id,
+        (client) => client.query(`INSERT INTO ordens_servico_custodia_terceiros
+          (id,empresa_id,filial_id,os_id,tipo,responsavel_usuario_id,observacao,numero_versao,terceirizacao_id)
+          VALUES ($1,$2,$3,$4,'SAIDA_TERCEIRO',$5,$6,$7,$8)`,
+        [randomUUID(),dados.empresa.id,dados.filiais[0].id,osId,admin.user.id,prestador,numero,id]),
+      )).rejects.toMatchObject({ code: '23514' });
+    };
+
+    await publicar([]);
+    await decidir(1);
+    await semMutacao(() => enviar(1)); // autorização genérica não basta
+    await sqlNegado(1, prevista.id);
+    const v2 = await publicar([prevista]); // apenas inclusão muda o conteúdo
+    await semMutacao(() => enviar(2));
+    await sqlNegado(2, prevista.id);
+    const link = await post(admin.headers, `${base}/${osId}/propostas/${v2.id}/links`, { chaveIdempotencia: randomUUID() });
+    expect(link.statusCode, link.body).toBe(201);
+    const token = link.json().token as string;
+    const consulta = await app.inject({ method: 'GET', url: '/publico/ordens-servico/proposta', headers: { 'x-os-token': token } });
+    expect(consulta.statusCode, consulta.body).toBe(200);
+    expect(consulta.json().terceirizacoes).toEqual([prevista]);
+    const autorizacao = await app.inject({ method: 'POST', url: '/publico/ordens-servico/proposta/decisao',
+      headers: { origin, 'x-os-token': token }, payload: { numeroVersao: 2, tipo: 'AUTORIZADA', chaveIdempotencia: randomUUID() } });
+    expect(autorizacao.statusCode, autorizacao.body).toBe(201);
+    const decisao = await database.ordemServicoDecisao.findFirstOrThrow({ where: { propostaId: v2.id } });
+    expect(decisao).toMatchObject({ numeroVersao: 2, tipo: 'AUTORIZADA', origem: 'LINK' });
+    const recibosAntes = await database.ordemServicoReciboEvento.findMany({ where: { osId }, orderBy: { versao: 'asc' } });
+    expect(recibosAntes.at(-1)?.conteudo).toMatchObject({ proposta: { numeroVersao: 2, terceirizacoes: [prevista] } });
+    await semMutacao(() => enviar(1));
+    await semMutacao(() => enviar(2, 'Oficina Beta'));
+    await semMutacao(() => enviar(2, 'Oficina Alfa', randomUUID()));
+    await sqlNegado(null, null);
+    await sqlNegado(1, prevista.id);
+    await sqlNegado(2, randomUUID());
+    await sqlNegado(2, prevista.id, 'Oficina Beta');
+    await expect(withRuntimeContext(dados.empresa.id,dados.filiais[0].id,admin.user.id,
+      client => client.query('UPDATE ordens_servico_propostas SET terceirizacoes = $1 WHERE id = $2', [JSON.stringify([]), v2.id]),
+    )).rejects.toMatchObject({ code: '42501' });
+    const saida = await enviar(2, '  OFICINA   ALFA  ');
+    expect(saida.statusCode, saida.body).toBe(201);
+    const evento = await database.ordemServicoCustodiaTerceiroEvento.findFirstOrThrow({ where: { osId } });
+    expect(evento).toMatchObject({ numeroVersao: 2, terceirizacaoId: prevista.id });
+    expect((await post(admin.headers, `${base}/${osId}/custodia/retorno-filial`, { observacao: 'Conferido' })).statusCode).toBe(201);
+    const alterada = { ...prevista, escopo: 'Reparo externo da placa', prestadorAcordado: 'Oficina Beta' };
+    await publicar([alterada]);
+    await semMutacao(() => enviar(2));
+    await semMutacao(() => enviar(3, 'Oficina Beta'));
+    await sqlNegado(2, prevista.id);
+    await decidir(3);
+    await semMutacao(() => enviar(3));
+    expect((await enviar(3, 'Oficina Beta')).statusCode).toBe(201);
+    expect((await post(admin.headers, `${base}/${osId}/custodia/retorno-filial`, { observacao: 'Conferido' })).statusCode).toBe(201);
+    await publicar([{ ...alterada, escopo: 'Novo escopo para recusa' }]);
+    await decidir(4, 'RECUSADA');
+    await semMutacao(() => enviar(4, 'Oficina Beta'));
+    await sqlNegado(4, prevista.id, 'Oficina Beta');
+    expect(await database.ordemServicoReciboEvento.findMany({ where: { osId, versao: { lte: recibosAntes.at(-1)!.versao } }, orderBy: { versao: 'asc' } })).toEqual(recibosAntes);
+  });
+
+  it('terceirização: concorrência, isolamento e rollback de auditoria mantêm um ciclo único', async () => {
+    const dados = await tenant();
+    const outro = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const tecnico = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
+    const naoAtribuido = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
+    const outraFilial = await session('OPERACIONAL', dados.empresa.id, dados.filiais[1].id);
+    const outroTenant = await session('ADMINISTRADOR', outro.empresa.id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(admin.headers, base, recepcao());
+    const osId = criada.json().ordemServico.id as string;
+    const prevista = { id: randomUUID(), escopo: 'Serviço externo sem prestador acordado', prestadorAcordado: null };
+    expect((await post(admin.headers, `${base}/${osId}/tecnico`, { usuarioId: tecnico.user.id })).statusCode).toBe(201);
+    expect((await post(admin.headers, `${base}/${osId}/propostas`, orcamento({ terceirizacoes: [prevista] }))).statusCode).toBe(201);
+    expect((await post(admin.headers, `${base}/${osId}/decisoes/presencial`, { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA', clienteIdentificacao: 'João', referenciaManifestacao: 'Autorização da versão 1' })).statusCode).toBe(201);
+    const comando = { numeroVersao: 1, terceirizacaoId: prevista.id, observacao: 'Prestador escolhido na saída' };
+    const rota = `${base}/${osId}/custodia/saida-terceiro`;
+    for (const headers of [naoAtribuido.headers, outraFilial.headers, outroTenant.headers]) {
+      expect((await post(headers, rota, comando)).statusCode).toBe(403);
+    }
+    await expect(withRuntimeContext(dados.empresa.id, dados.filiais[0].id, naoAtribuido.user.id,
+      client => client.query(`INSERT INTO ordens_servico_custodia_terceiros
+        (id,empresa_id,filial_id,os_id,tipo,responsavel_usuario_id,observacao,numero_versao,terceirizacao_id)
+        VALUES ($1,$2,$3,$4,'SAIDA_TERCEIRO',$5,$6,1,$7)`, [randomUUID(),dados.empresa.id,dados.filiais[0].id,osId,naoAtribuido.user.id,comando.observacao,prevista.id]),
+      'OPERACIONAL',
+    )).rejects.toMatchObject({ code: '42501' });
+    await withRuntimeContext(dados.empresa.id, dados.filiais[1].id, outraFilial.user.id, async client => {
+      expect((await client.query('SELECT id FROM ordens_servico_propostas WHERE os_id=$1', [osId])).rows).toEqual([]);
+    }, 'OPERACIONAL');
+    const auditoriasAntes = await database.eventoAuditoria.count();
+    await pool.query(`CREATE FUNCTION public.test_custodia_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN IF NEW.acao = 'REGISTRAR_SAIDA_TERCEIRO_OS' THEN RAISE EXCEPTION 'falha de auditoria de teste'; END IF; RETURN NEW; END $$`);
+    await pool.query('CREATE CONSTRAINT TRIGGER test_custodia_failure AFTER INSERT ON eventos_auditoria DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.test_custodia_failure()');
+    try {
+      const falha = await post(tecnico.headers, rota, comando);
+      expect(falha.statusCode, falha.body).toBe(500);
+      expect(falha.body).not.toContain('falha de auditoria de teste');
+      expect(await database.eventoAuditoria.count()).toBe(auditoriasAntes);
+      expect(await database.ordemServicoCustodiaTerceiroEvento.count()).toBe(0);
+      expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).situacao).toBe('AUTORIZADA');
+    } finally {
+      await pool.query('DROP TRIGGER test_custodia_failure ON eventos_auditoria');
+      await pool.query('DROP FUNCTION public.test_custodia_failure()');
+    }
+    const concorrentes = await Promise.all([post(tecnico.headers, rota, comando), post(tecnico.headers, rota, comando)]);
+    expect(concorrentes.map(r => r.statusCode).sort((a, b) => a - b)).toEqual([201,409]);
+    expect((await post(tecnico.headers, rota, comando)).statusCode).toBe(409);
+    const retornos = await Promise.all([1,2].map(() => post(tecnico.headers, `${base}/${osId}/custodia/retorno-filial`, { observacao: 'Conferido' })));
+    expect(retornos.map(r => r.statusCode).sort((a, b) => a - b)).toEqual([201,409]);
+    expect(await database.ordemServicoCustodiaTerceiroEvento.count()).toBe(2);
+    expect(await database.eventoAuditoria.count({ where: { entidade: 'ORDEM_SERVICO_CUSTODIA' } })).toBe(2);
+  });
+
+  it('agregado recusa INSERT avulso de proposta por operacional com credencial runtime', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
     const operacional = await session(
@@ -1206,7 +1879,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
           ),
         'OPERACIONAL',
       ),
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toThrow(/propostas incompatíveis com estado/);
     expect(await database.ordemServicoProposta.count()).toBe(0);
     expect(await database.chaveOs.count()).toBe(1);
   });
@@ -1227,7 +1900,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(criada.statusCode, criada.body).toBe(201);
     const osId = criada.json().ordemServico.id as string;
 
-    const negada = await withRuntimeContext(
+    await expect(withRuntimeContext(
       dados.empresa.id,
       dados.filiais[0].id,
       operacional.user.id,
@@ -1237,8 +1910,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
           [osId],
         ),
       'OPERACIONAL',
-    );
-    expect(negada.rowCount).toBe(0);
+    )).rejects.toThrow(/row-level security/);
     expect(
       (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
         .situacao,
@@ -1278,7 +1950,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       });
     });
 
-    const negada = await withRuntimeContext(
+    await expect(withRuntimeContext(
       dados.empresa.id,
       dados.filiais[0].id,
       operacional.user.id,
@@ -1288,8 +1960,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
           [osId],
         ),
       'OPERACIONAL',
-    );
-    expect(negada.rowCount).toBe(0);
+    )).rejects.toThrow(/row-level security/);
     expect(
       (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
         .situacao,
@@ -1310,7 +1981,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
             [osId],
           ),
       ),
-    ).rejects.toThrow(/transição exige comando autorizado e auditado/);
+    ).rejects.toMatchObject({ code: '23514' });
     expect(
       (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
         .situacao,
@@ -1377,7 +2048,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
             [osId],
           ),
       ),
-    ).rejects.toThrow(/transição exige comando autorizado e auditado/);
+    ).rejects.toMatchObject({ code: '23514' });
     expect(
       (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
         .situacao,
@@ -1424,7 +2095,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
             [osId],
           ),
       ),
-    ).rejects.toThrow(/transição exige comando autorizado e auditado/);
+    ).rejects.toMatchObject({ code: '23514' });
     expect(
       (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
         .situacao,
@@ -3175,5 +3846,3562 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       .toBe('AGUARDANDO_DECISAO');
     expect(await database.ordemServicoDecisao.count()).toBe(resultados[0].statusCode === 201 ? 1 : 0);
     expect(await database.ordemServicoReciboEvento.count()).toBe(3 + (resultados[0].statusCode === 201 ? 1 : 0));
+  });
+
+  async function prepararRecebimento(total = '100.30') {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const base =
+      '/empresas/' + dados.empresa.id + '/filiais/' + dados.filiais[0].id;
+    const recebida = await post(
+      operacional.headers,
+      base + '/ordens-servico',
+      recepcao(),
+    );
+    expect(recebida.statusCode).toBe(201);
+    const osId = recebida.json().ordemServico.id;
+    const osUrl = base + '/ordens-servico/' + osId;
+    const proposta = await post(admin.headers, osUrl + '/propostas', {
+      chaveIdempotencia: randomUUID(),
+      tipo: 'PRECO_ACORDADO',
+      diagnostico: 'Substituição de tela',
+      valorTotal: total,
+    });
+    expect(proposta.statusCode).toBe(201);
+    const decisao = await post(
+      operacional.headers,
+      osUrl + '/decisoes/presencial',
+      {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'Cliente presente',
+        referenciaManifestacao: 'Confirmado presencialmente',
+      },
+    );
+    expect(decisao.statusCode).toBe(201);
+    const caixas: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const abertura = await post(admin.headers, base + '/caixas', {
+        chaveIdempotencia: randomUUID(),
+        fundoInicial: '0',
+      });
+      expect(abertura.statusCode).toBe(201);
+      caixas.push(abertura.json().caixa.id as string);
+    }
+    const pagamento = (valor: string, caixaId = caixas[0], meio = 'PIX') => ({
+      chaveIdempotencia: randomUUID(),
+      caixaId,
+      meio,
+      valor,
+      numeroVersao: 1,
+    });
+    return { dados, admin, operacional, base, osUrl, osId, caixas, pagamento };
+  }
+
+  it('S04-12 recebe sinal e saldo uma vez em caixas distintos e preserva replay após fechamento', async () => {
+    const f = await prepararRecebimento();
+    const sinal = f.pagamento('0.10');
+    const primeiro = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      sinal,
+    );
+    expect(primeiro.statusCode).toBe(201);
+    expect(primeiro.json()).toMatchObject({
+      totalPago: '0.10',
+      saldoRestante: '100.20',
+      repetido: false,
+    });
+    const contagens = {
+      DINHEIRO: '0',
+      PIX: '0.10',
+      CARTAO_DEBITO: '0',
+      CARTAO_CREDITO: '0',
+    };
+    const fechado = await post(
+      f.admin.headers,
+      f.base + '/caixas/' + f.caixas[0] + '/fechamento',
+      {
+        chaveIdempotencia: randomUUID(),
+        contagens,
+      },
+    );
+    expect(fechado.statusCode).toBe(201);
+    const replay = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      sinal,
+    );
+    expect(replay.statusCode).toBe(201);
+    expect(replay.json()).toEqual({ ...primeiro.json(), repetido: true });
+    expect(
+      (
+        await post(
+          f.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1.00'),
+        )
+      ).statusCode,
+    ).toBe(409);
+    const saldo = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      f.pagamento('100.20', f.caixas[1], 'DINHEIRO'),
+    );
+    expect(saldo.statusCode).toBe(201);
+    expect(saldo.json()).toMatchObject({
+      totalPago: '100.30',
+      saldoRestante: '0.00',
+    });
+    const consulta = await app.inject({
+      method: 'GET',
+      url: f.osUrl + '/pagamentos',
+      headers: f.operacional.headers,
+    });
+    expect(consulta.statusCode).toBe(200);
+    expect(consulta.json()).toMatchObject({
+      totalPago: '100.30',
+      saldoRestante: '0.00',
+    });
+    expect(consulta.json().pagamentos).toHaveLength(2);
+    const movimentos = await database.caixaMovimento.findMany({
+      where: { osId: f.osId },
+      orderBy: { valor: 'asc' },
+    });
+    expect(movimentos.map((m) => [m.caixaId, m.valor.toFixed(2)])).toEqual([
+      [f.caixas[0], '0.10'],
+      [f.caixas[1], '100.20'],
+    ]);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { acao: 'RECEBER_PAGAMENTO_OS' },
+      }),
+    ).toBe(2);
+    expect(await database.movimentoEstoque.count()).toBe(0);
+  });
+
+  it('S04-12 serializa repetições e pagamentos concorrentes em caixas distintos sem exceder o saldo', async () => {
+    const f = await prepararRecebimento('100.00');
+    const comando = f.pagamento('60.00');
+    const repeticoes = await Promise.all(
+      [1, 2].map(() =>
+        post(f.operacional.headers, f.osUrl + '/pagamentos', comando),
+      ),
+    );
+    expect(repeticoes.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(
+      repeticoes
+        .map((r) => r.json().repetido)
+        .sort((a, b) => Number(a) - Number(b)),
+    ).toEqual([false, true]);
+    const concorrentes = await Promise.all(
+      f.caixas.map((c) =>
+        post(
+          f.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('30.00', c),
+        ),
+      ),
+    );
+    expect(concorrentes.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual(
+      [201, 409],
+    );
+    const consulta = await app.inject({
+      method: 'GET',
+      url: f.osUrl + '/pagamentos',
+      headers: f.operacional.headers,
+    });
+    expect(consulta.json()).toMatchObject({
+      totalPago: '90.00',
+      saldoRestante: '10.00',
+    });
+    expect(
+      await database.caixaMovimento.count({ where: { osId: f.osId } }),
+    ).toBe(2);
+  });
+
+  it('S04-12 recusa chave divergente, método/valor inválidos, versão antiga e redução abaixo do pago', async () => {
+    const f = await prepararRecebimento();
+    const comando = f.pagamento('40.00');
+    expect(
+      (await post(f.operacional.headers, f.osUrl + '/pagamentos', comando))
+        .statusCode,
+    ).toBe(201);
+    for (const payload of [
+      { ...comando, valor: '41.00' },
+      { ...comando, caixaId: f.caixas[1] },
+    ])
+      expect(
+        (await post(f.operacional.headers, f.osUrl + '/pagamentos', payload))
+          .statusCode,
+      ).toBe(409);
+    for (const valor of ['0', '-1', '1.001', '1e2', 1, '1000000000'])
+      expect(
+        (
+          await post(f.operacional.headers, f.osUrl + '/pagamentos', {
+            ...f.pagamento('1'),
+            valor,
+          })
+        ).statusCode,
+      ).toBe(400);
+    expect(
+      (
+        await post(f.operacional.headers, f.osUrl + '/pagamentos', {
+          ...f.pagamento('1'),
+          meio: 'BOLETO',
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await post(f.operacional.headers, f.osUrl + '/pagamentos', {
+          ...f.pagamento('1'),
+          numeroVersao: 2,
+        })
+      ).statusCode,
+    ).toBe(409);
+    const proposta = (valorTotal: string) => ({
+      chaveIdempotencia: randomUUID(),
+      tipo: 'PRECO_ACORDADO',
+      diagnostico: 'Nova avaliação',
+      valorTotal,
+    });
+    expect(
+      (await post(f.admin.headers, f.osUrl + '/propostas', proposta('39.99')))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (await post(f.admin.headers, f.osUrl + '/propostas', proposta('120.00')))
+        .statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(
+          f.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1'),
+        )
+      ).statusCode,
+    ).toBe(409);
+    const replay = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      comando,
+    );
+    expect(replay.statusCode).toBe(201);
+    expect(replay.json()).toMatchObject({
+      totalPago: '40.00',
+      saldoRestante: '60.30',
+      repetido: true,
+    });
+    expect(
+      (
+        await post(f.operacional.headers, f.osUrl + '/decisoes/presencial', {
+          chaveIdempotencia: randomUUID(),
+          numeroVersao: 2,
+          tipo: 'AUTORIZADA',
+          clienteIdentificacao: 'Cliente',
+          referenciaManifestacao: 'Aprovação',
+        })
+      ).statusCode,
+    ).toBe(201);
+    const novo = await post(f.operacional.headers, f.osUrl + '/pagamentos', {
+      ...f.pagamento('80'),
+      numeroVersao: 2,
+    });
+    expect(novo.statusCode).toBe(201);
+    expect(novo.json()).toMatchObject({
+      totalPago: '120.00',
+      saldoRestante: '0.00',
+    });
+  });
+
+  it('S04-12 protege empresa/filial, Super Admin e autoria idempotente', async () => {
+    const f = await prepararRecebimento();
+    const outra = await prepararRecebimento();
+    const superAdmin = await session('SUPER_ADMIN', null);
+    expect(
+      (
+        await post(
+          superAdmin.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1'),
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await post(
+          outra.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1'),
+        )
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await post(
+          f.operacional.headers,
+          f.osUrl + '/pagamentos',
+          f.pagamento('1', outra.caixas[0]),
+        )
+      ).statusCode,
+    ).toBe(409);
+    const filialUrl = f.base.replace(
+      f.dados.filiais[0].id,
+      f.dados.filiais[1].id,
+    );
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          filialUrl + '/ordens-servico/' + f.osId + '/pagamentos',
+          f.pagamento('1'),
+        )
+      ).statusCode,
+    ).toBe(404);
+    const comando = f.pagamento('1');
+    expect(
+      (await post(f.operacional.headers, f.osUrl + '/pagamentos', comando))
+        .statusCode,
+    ).toBe(201);
+    expect(
+      (await post(f.admin.headers, f.osUrl + '/pagamentos', comando))
+        .statusCode,
+    ).toBe(409);
+    const consulta = await withRuntimeContext(
+      outra.dados.empresa.id,
+      outra.dados.filiais[0].id,
+      outra.operacional.user.id,
+      (c) =>
+        c.query('SELECT id FROM public.caixa_movimentos WHERE os_id=$1', [
+          f.osId,
+        ]),
+      'OPERACIONAL',
+    );
+    expect(consulta.rowCount).toBe(0);
+  });
+
+  it('S04-12 serializa pagamento com fechamento e não grava mutação parcial', async () => {
+    const f = await prepararRecebimento('1.00');
+    const [pagamento, fechamento] = await Promise.all([
+      post(f.operacional.headers, f.osUrl + '/pagamentos', f.pagamento('1.00')),
+      post(f.admin.headers, f.base + '/caixas/' + f.caixas[0] + '/fechamento', {
+        chaveIdempotencia: randomUUID(),
+        contagens: {
+          DINHEIRO: '0',
+          PIX: '0',
+          CARTAO_DEBITO: '0',
+          CARTAO_CREDITO: '0',
+        },
+      }),
+    ]);
+    expect(fechamento.statusCode).toBe(201);
+    expect([201, 409]).toContain(pagamento.statusCode);
+    const registrado = pagamento.statusCode === 201;
+    const caixa = await database.caixa.findUniqueOrThrow({
+      where: { id: f.caixas[0] },
+      include: {
+        movimentos: true,
+        fechamento: { include: { contagens: true } },
+      },
+    });
+    expect(caixa.movimentos).toHaveLength(registrado ? 1 : 0);
+    expect(
+      caixa.fechamento?.contagens
+        .find((c) => c.meio === 'PIX')
+        ?.esperado.toFixed(2),
+    ).toBe(registrado ? '1.00' : '0.00');
+  });
+
+  it('S04-12 falha de auditoria reverte pagamento, chave e saldo', async () => {
+    const f = await prepararRecebimento();
+    await database.$executeRawUnsafe(`CREATE FUNCTION public.teste_falha_pagamento() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN IF NEW.acao='RECEBER_PAGAMENTO_OS' THEN RAISE EXCEPTION 'Falha injetada'; END IF; RETURN NEW; END; $$`);
+    await database.$executeRawUnsafe(
+      'CREATE TRIGGER teste_falha_pagamento BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW EXECUTE FUNCTION public.teste_falha_pagamento()',
+    );
+    const comando = f.pagamento('10.00');
+    try {
+      const falha = await post(
+        f.operacional.headers,
+        f.osUrl + '/pagamentos',
+        comando,
+      );
+      expect(falha.statusCode).toBe(500);
+      expect(
+        await database.caixaMovimento.count({ where: { osId: f.osId } }),
+      ).toBe(0);
+      expect(
+        await database.chaveCaixa.count({
+          where: { chaveIdempotencia: comando.chaveIdempotencia },
+        }),
+      ).toBe(0);
+    } finally {
+      await database.$executeRawUnsafe(
+        'DROP TRIGGER teste_falha_pagamento ON public.eventos_auditoria',
+      );
+      await database.$executeRawUnsafe(
+        'DROP FUNCTION public.teste_falha_pagamento()',
+      );
+    }
+    const sucesso = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      comando,
+    );
+    expect(sucesso.statusCode).toBe(201);
+    expect(sucesso.json()).toMatchObject({
+      totalPago: '10.00',
+      saldoRestante: '90.30',
+    });
+  });
+
+  it.each(['CARTAO_DEBITO', 'CARTAO_CREDITO'])(
+    'S04-12 registra o meio %s sem recebível ou lançamento duplicado',
+    async (meio) => {
+      const f = await prepararRecebimento('0.30');
+      const resposta = await post(
+        f.operacional.headers,
+        f.osUrl + '/pagamentos',
+        f.pagamento('0.30', f.caixas[0], meio),
+      );
+      expect(resposta.statusCode).toBe(201);
+      expect(resposta.json()).toMatchObject({
+        pagamento: {
+          meio,
+          valor: '0.30',
+          atorUsuarioId: f.operacional.user.id,
+        },
+        totalPago: '0.30',
+        saldoRestante: '0.00',
+      });
+      expect(
+        await database.caixaMovimento.count({ where: { osId: f.osId } }),
+      ).toBe(1);
+    },
+  );
+
+  it('S04-12 rejeita reutilização da chave em outra filial da mesma empresa', async () => {
+    const f = await prepararRecebimento();
+    const comando = f.pagamento('1.00');
+    expect(
+      (await post(f.admin.headers, f.osUrl + '/pagamentos', comando))
+        .statusCode,
+    ).toBe(201);
+    const base = f.base.replace(f.dados.filiais[0].id, f.dados.filiais[1].id);
+    const os = await post(
+      f.admin.headers,
+      base + '/ordens-servico',
+      recepcao(),
+    );
+    expect(os.statusCode).toBe(201);
+    const alvo = base + '/ordens-servico/' + os.json().ordemServico.id;
+    expect(
+      (
+        await post(f.admin.headers, alvo + '/propostas', {
+          chaveIdempotencia: randomUUID(),
+          tipo: 'PRECO_ACORDADO',
+          diagnostico: 'Teste',
+          valorTotal: '10.00',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(f.admin.headers, alvo + '/decisoes/presencial', {
+          chaveIdempotencia: randomUUID(),
+          numeroVersao: 1,
+          tipo: 'AUTORIZADA',
+          clienteIdentificacao: 'Cliente',
+          referenciaManifestacao: 'Confirmação',
+        })
+      ).statusCode,
+    ).toBe(201);
+    const caixa = await post(f.admin.headers, base + '/caixas', {
+      chaveIdempotencia: randomUUID(),
+      fundoInicial: '0',
+    });
+    expect(caixa.statusCode).toBe(201);
+    const rejeitado = await post(f.admin.headers, alvo + '/pagamentos', {
+      ...comando,
+      caixaId: caixa.json().caixa.id,
+    });
+    expect(rejeitado.statusCode).toBe(409);
+    expect(
+      await database.caixaMovimento.count({ where: { tipo: 'PAGAMENTO_OS' } }),
+    ).toBe(1);
+  });
+
+  it('S04-12 commit sem auditoria reverte o pagamento mesmo por SQL runtime direto', async () => {
+    const f = await prepararRecebimento();
+    const proposta = await database.ordemServicoProposta.findFirstOrThrow({
+      where: { osId: f.osId },
+    });
+    const chave = randomUUID(),
+      id = randomUUID();
+    await expect(
+      withRuntimeContext(
+        f.dados.empresa.id,
+        f.dados.filiais[0].id,
+        f.operacional.user.id,
+        async (c) => {
+          await c.query(
+            `INSERT INTO public.chaves_caixa(empresa_id,filial_id,caixa_id,chave_idempotencia,tipo,hash_conteudo,ator_usuario_id)
+        VALUES ($1,$2,$3,$4,'PAGAMENTO_OS',$5,$6)`,
+            [
+              f.dados.empresa.id,
+              f.dados.filiais[0].id,
+              f.caixas[0],
+              chave,
+              'a'.repeat(64),
+              f.operacional.user.id,
+            ],
+          );
+          const movimento = await c.query(
+            `INSERT INTO public.caixa_movimentos(id,empresa_id,filial_id,caixa_id,os_id,tipo,meio,valor,chave_idempotencia,ator_usuario_id)
+        VALUES ($1,$2,$3,$4,$5,'PAGAMENTO_OS','PIX',10,$6,$7) RETURNING ocorrido_em`,
+            [
+              id,
+              f.dados.empresa.id,
+              f.dados.filiais[0].id,
+              f.caixas[0],
+              f.osId,
+              chave,
+              f.operacional.user.id,
+            ],
+          );
+          const resultado = {
+            pagamento: {
+              id,
+              osId: f.osId,
+              caixaId: f.caixas[0],
+              valor: '10.00',
+              meio: 'PIX',
+              atorUsuarioId: f.operacional.user.id,
+              ocorridoEm: (movimento.rows[0].ocorrido_em as Date).toISOString(),
+              propostaId: proposta.id,
+              numeroVersao: 1,
+            },
+            valorTotal: '100.30',
+            totalPago: '10.00',
+            saldoRestante: '90.30',
+          };
+          await c.query(
+            'UPDATE public.chaves_caixa SET resultado=$1::JSONB WHERE empresa_id=$2 AND chave_idempotencia=$3',
+            [JSON.stringify(resultado), f.dados.empresa.id, chave],
+          );
+        },
+        'OPERACIONAL',
+      ),
+    ).rejects.toThrow(/auditoria/);
+    expect(
+      await database.caixaMovimento.count({ where: { osId: f.osId } }),
+    ).toBe(0);
+    expect(
+      await database.chaveCaixa.count({ where: { chaveIdempotencia: chave } }),
+    ).toBe(0);
+  });
+
+  it('S04-12 soma sinal de dia anterior e saldo atual em caixas distintos (relógio controlado no banco descartável)', async () => {
+    // Apenas o relógio do trigger é deslocado para montar o histórico de ontem;
+    // todas as validações, HTTP, RLS e auditoria continuam reais. Restaura antes do saldo.
+    const [definicao] = await database.$queryRaw<
+      Array<{ sql: string }>
+    >`SELECT pg_get_functiondef('public.korus_caixa_validar_movimento()'::regprocedure) AS sql`;
+    let f: Awaited<ReturnType<typeof prepararRecebimento>>;
+    let sinal: { pagamento: { ocorridoEm: string } };
+    try {
+      await database.$executeRawUnsafe(
+        definicao.sql.replace(
+          'clock_timestamp()',
+          "(clock_timestamp() - interval '1 day')",
+        ),
+      );
+      await database.$executeRawUnsafe(
+        "ALTER TABLE public.caixas ALTER COLUMN aberta_em SET DEFAULT (CURRENT_TIMESTAMP - interval '1 day')",
+      );
+      f = await prepararRecebimento('100.00');
+      const resposta = await post(
+        f.operacional.headers,
+        f.osUrl + '/pagamentos',
+        f.pagamento('25.00'),
+      );
+      expect(resposta.statusCode).toBe(201);
+      sinal = resposta.json();
+    } finally {
+      await database.$executeRawUnsafe(definicao.sql);
+      await database.$executeRawUnsafe(
+        'ALTER TABLE public.caixas ALTER COLUMN aberta_em SET DEFAULT CURRENT_TIMESTAMP',
+      );
+    }
+    const fechado = await post(
+      f.admin.headers,
+      f.base + '/caixas/' + f.caixas[0] + '/fechamento',
+      {
+        chaveIdempotencia: randomUUID(),
+        contagens: {
+          DINHEIRO: '0',
+          PIX: '25',
+          CARTAO_DEBITO: '0',
+          CARTAO_CREDITO: '0',
+        },
+      },
+    );
+    expect(fechado.statusCode).toBe(201);
+    const novo = await post(f.admin.headers, f.base + '/caixas', {
+      chaveIdempotencia: randomUUID(),
+      fundoInicial: '0',
+    });
+    expect(novo.statusCode).toBe(201);
+    const saldo = await post(
+      f.operacional.headers,
+      f.osUrl + '/pagamentos',
+      f.pagamento('75.00', novo.json().caixa.id),
+    );
+    expect(saldo.statusCode).toBe(201);
+    expect(saldo.json()).toMatchObject({
+      totalPago: '100.00',
+      saldoRestante: '0.00',
+    });
+    const intervalo =
+      new Date(saldo.json().pagamento.ocorridoEm).getTime() -
+      new Date(sinal.pagamento.ocorridoEm).getTime();
+    expect(intervalo).toBeGreaterThanOrEqual(86_400_000);
+    expect(
+      await database.caixaMovimento.count({ where: { osId: f.osId } }),
+    ).toBe(2);
+  });
+
+  async function abrirOsAutorizada(
+    dados: Awaited<ReturnType<typeof tenant>>,
+    admin: Awaited<ReturnType<typeof session>>,
+    condicoesGarantia?: string,
+  ) {
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const comandoRecepcao = recepcao();
+    const recebida = await post(admin.headers, base, comandoRecepcao);
+    expect(recebida.statusCode, recebida.body).toBe(201);
+    const osId = recebida.json().ordemServico.id as string;
+    const comandoProposta = orcamento(condicoesGarantia ? { condicoesGarantia } : {});
+    const publicada = await post(
+      admin.headers,
+      `${base}/${osId}/propostas`,
+      comandoProposta,
+    );
+    expect(publicada.statusCode, publicada.body).toBe(201);
+    const decisao = await post(
+      admin.headers,
+      `${base}/${osId}/decisoes/presencial`,
+      {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'Cliente presente',
+        referenciaManifestacao: 'Confirmado presencialmente',
+      },
+    );
+    expect(decisao.statusCode, decisao.body).toBe(201);
+    return {
+      base,
+      osId,
+      propostaId: publicada.json().proposta.id as string,
+      chaves: {
+        recepcao: comandoRecepcao.chaveIdempotencia,
+        proposta: comandoProposta.chaveIdempotencia,
+      },
+    };
+  }
+
+  it('S04-14 conclui com garantia individual e inicia vigência somente na entrega', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const { base, osId } = await abrirOsAutorizada(
+      dados,
+      admin,
+      'Cobertura descrita nesta proposta; início na entrega.',
+    );
+    const inicio = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/iniciar`,
+      {},
+    );
+    expect(inicio.statusCode, inicio.body).toBe(201);
+    const comando = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      resultadoTecnico: 'Tela substituída e testes concluídos',
+      condicaoFinal: 'Aparelho funcionando',
+    };
+    const concluir = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/concluir`,
+      comando,
+    );
+    expect(concluir.statusCode, concluir.body).toBe(201);
+    expect(concluir.json()).toMatchObject({
+      ordemServicoSituacao: 'PRONTA_PARA_RETIRADA',
+      garantia: {
+        termos: 'Cobertura descrita nesta proposta; início na entrega.',
+        inicioEm: null,
+      },
+      repetido: false,
+    });
+    const replay = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/concluir`,
+      comando,
+    );
+    expect(replay.statusCode, replay.body).toBe(201);
+    expect(replay.json().repetido).toBe(true);
+    const antes = await database.ordemServico.findUniqueOrThrow({
+      where: { id: osId },
+    });
+    expect(antes.retiradaEm).toBeNull();
+    expect(antes.garantiaTermos).toBe(
+      'Cobertura descrita nesta proposta; início na entrega.',
+    );
+    expect(
+      await database.ordemServicoCustodiaEvento.count({ where: { osId } }),
+    ).toBe(1);
+
+    const retirada = {
+      chaveIdempotencia: randomUUID(),
+      recebedorIdentificacao: 'João da Silva',
+    };
+    const entregas = await Promise.all([
+      post(admin.headers, `${base}/${osId}/retirada`, retirada),
+      post(admin.headers, `${base}/${osId}/retirada`, retirada),
+    ]);
+    expect(entregas.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(entregas.map((r) => r.json().repetido).sort((a: boolean, b: boolean) => Number(a) - Number(b))).toEqual([
+      false,
+      true,
+    ]);
+    const atual = await database.ordemServico.findUniqueOrThrow({
+      where: { id: osId },
+    });
+    expect(atual).toMatchObject({
+      situacao: 'ENCERRADA',
+      motivoEncerramento: 'REPARO_REALIZADO',
+      retiradaPor: admin.user.id,
+    });
+    expect(atual.retiradaEm).not.toBeNull();
+    expect(
+      await database.ordemServicoCustodiaEvento.count({
+        where: { osId, tipo: 'ENTREGA_CLIENTE' },
+      }),
+    ).toBe(1);
+    expect(
+      await database.ordemServicoReciboEvento.count({ where: { osId } }),
+    ).toBe(5);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidadeId: osId, acao: 'REGISTRAR_RETIRADA_OS' },
+      }),
+    ).toBe(1);
+    expect(await database.caixaMovimento.count({ where: { osId } })).toBe(0);
+    const detalhe = await app.inject({
+      method: 'GET',
+      url: `${base}/${osId}`,
+      headers: admin.headers,
+    });
+    expect(detalhe.statusCode).toBe(200);
+    expect(detalhe.json().garantia.inicioEm).toBe(
+      atual.retiradaEm?.toISOString(),
+    );
+    expect(detalhe.json().recibo.conteudo.garantia.inicioEm).toBe(
+      atual.retiradaEm?.toISOString(),
+    );
+    const replayDepoisDaRetirada = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/concluir`,
+      comando,
+    );
+    expect(replayDepoisDaRetirada.statusCode).toBe(201);
+    expect(replayDepoisDaRetirada.json()).toMatchObject({
+      ordemServicoSituacao: 'ENCERRADA',
+      garantia: { inicioEm: atual.retiradaEm?.toISOString() },
+      repetido: true,
+    });
+    const segundaChave = await post(admin.headers, `${base}/${osId}/retirada`, {
+      ...retirada,
+      chaveIdempotencia: randomUUID(),
+    });
+    expect(segundaChave.statusCode).toBe(409);
+    expect(
+      (await post(admin.headers, `${base}/${osId}/execucao/iniciar`, {}))
+        .statusCode,
+    ).toBe(409);
+  });
+
+  it('S04-14 reserva chaves globalmente e mantém replay concorrente da conclusão', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const { base, osId, chaves } = await abrirOsAutorizada(dados, admin);
+    expect((await post(admin.headers, `${base}/${osId}/execucao/iniciar`, {})).statusCode).toBe(201);
+    const comando = { chaveIdempotencia: randomUUID(), numeroVersao: 1,
+      resultadoTecnico: 'Serviço concluído', condicaoFinal: 'Funcionando' };
+    expect((await post(admin.headers, `${base}/${osId}/execucao/concluir`,
+      { ...comando, chaveIdempotencia: chaves.recepcao })).statusCode).toBe(409);
+    const respostas = await Promise.all([
+      post(admin.headers, `${base}/${osId}/execucao/concluir`, comando),
+      post(admin.headers, `${base}/${osId}/execucao/concluir`, comando),
+    ]);
+    expect(respostas.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(respostas.map((r) => r.json().repetido)
+      .sort((a: boolean, b: boolean) => Number(a) - Number(b))).toEqual([false, true]);
+    expect((await post(admin.headers, `${base}/${osId}/retirada`, {
+      chaveIdempotencia: comando.chaveIdempotencia,
+      recebedorIdentificacao: 'Cliente',
+    })).statusCode).toBe(409);
+    expect(await database.ordemServicoCustodiaEvento.count({
+      where: { osId, tipo: 'ENTREGA_CLIENTE' },
+    })).toBe(0);
+    const retirada = { chaveIdempotencia: randomUUID(), recebedorIdentificacao: 'Cliente' };
+    expect((await post(admin.headers, `${base}/${osId}/retirada`, retirada)).statusCode).toBe(201);
+    const outra = await abrirOsAutorizada(dados, admin);
+    expect((await post(admin.headers, `${outra.base}/${outra.osId}/execucao/iniciar`, {})).statusCode).toBe(201);
+    expect((await post(admin.headers, `${outra.base}/${outra.osId}/execucao/concluir`, {
+      ...comando, chaveIdempotencia: retirada.chaveIdempotencia,
+    })).statusCode).toBe(409);
+    expect(await database.ordemServicoReciboEvento.count({ where: { osId } })).toBe(5);
+    expect(await database.eventoAuditoria.count({
+      where: { entidadeId: osId, acao: 'CONCLUIR_SERVICO_OS' },
+    })).toBe(1);
+  });
+
+  it('S04-14 fotografa peças aplicadas no recibo sem movimentar estoque ou bloquear conferência pendente', async () => {
+    const f = await prepararPeca(5);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const primeiro = await post(f.admin.headers, raiz,
+      comandoUsoPeca(f, { quantidade: 3 }));
+    const segundo = await post(f.admin.headers, raiz,
+      comandoUsoPeca(f, { quantidade: 1 }));
+    expect(primeiro.statusCode, primeiro.body).toBe(201);
+    expect(segundo.statusCode, segundo.body).toBe(201);
+    for (const [usoId, quantidade] of [
+      [primeiro.json().uso.id as string, 1],
+      [segundo.json().uso.id as string, 1],
+    ] as const) {
+      const estorno = await post(f.admin.headers, `${raiz}/${usoId}/estornos`, {
+        chaveIdempotencia: randomUUID(), quantidade, motivo: 'Peça não aplicada',
+      });
+      expect(estorno.statusCode, estorno.body).toBe(201);
+    }
+    const reciboAnterior = await database.ordemServicoReciboEvento.findFirstOrThrow({
+      where: { osId: f.osId }, orderBy: { versao: 'desc' },
+    });
+    const movimentosAntes = await database.movimentoEstoque.count({
+      where: { operacaoVinculadaId: f.osId },
+    });
+    const concluida = await post(f.admin.headers, `${f.base}/${f.osId}/execucao/concluir`, {
+      chaveIdempotencia: randomUUID(), numeroVersao: 1,
+      resultadoTecnico: 'Serviço concluído', condicaoFinal: 'Funcionando',
+    });
+    expect(concluida.statusCode, concluida.body).toBe(201);
+    const recibo = await database.ordemServicoReciboEvento.findFirstOrThrow({
+      where: { osId: f.osId }, orderBy: { versao: 'desc' },
+    });
+    expect((recibo.conteudo as { conclusao: { pecasAplicadas: unknown } })
+      .conclusao.pecasAplicadas).toEqual([{
+      usoId: primeiro.json().uso.id,
+      produtoId: f.produto.id,
+      numeroVersao: 1,
+      quantidadeAplicada: 2,
+    }]);
+    expect((await database.ordemServicoReciboEvento.findUniqueOrThrow({
+      where: { id: reciboAnterior.id },
+    })).conteudo).toEqual(reciboAnterior.conteudo);
+    expect(await database.movimentoEstoque.count({
+      where: { operacaoVinculadaId: f.osId },
+    })).toBe(movimentosAntes);
+    expect(await database.ordemServicoPecaConferencia.count({
+      where: { osId: f.osId },
+    })).toBe(0);
+  });
+
+  it('S04-14 impede conclusão durante custódia externa e reverte retirada se auditoria falhar', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const recebida = await post(admin.headers, base, recepcao());
+    expect(recebida.statusCode).toBe(201);
+    const osId = recebida.json().ordemServico.id as string;
+    const terceirizacaoId = randomUUID();
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${osId}/propostas`,
+          orcamento({
+            terceirizacoes: [
+              {
+                id: terceirizacaoId,
+                escopo: 'Troca de tela',
+                prestadorAcordado: 'Oficina Alfa',
+              },
+            ],
+          }),
+        )
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(admin.headers, `${base}/${osId}/decisoes/presencial`, {
+          chaveIdempotencia: randomUUID(),
+          numeroVersao: 1,
+          tipo: 'AUTORIZADA',
+          clienteIdentificacao: 'João',
+          referenciaManifestacao: 'Autorizado',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(admin.headers, `${base}/${osId}/custodia/saida-terceiro`, {
+          numeroVersao: 1,
+          terceirizacaoId,
+          observacao: 'Oficina Alfa',
+        })
+      ).statusCode,
+    ).toBe(201);
+    const conclusao = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      resultadoTecnico: 'Tela substituída',
+      condicaoFinal: 'Funcionando',
+    };
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${osId}/execucao/concluir`,
+          conclusao,
+        )
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await post(admin.headers, `${base}/${osId}/custodia/retorno-filial`, {
+          observacao: 'Aparelho conferido na filial',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${osId}/execucao/concluir`,
+          conclusao,
+        )
+      ).statusCode,
+    ).toBe(201);
+
+    await pool.query(`CREATE FUNCTION public.test_os97_audit_failure() RETURNS TRIGGER
+      LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'REGISTRAR_RETIRADA_OS' THEN
+        RAISE EXCEPTION 'falha controlada'; END IF; RETURN NEW; END $$`);
+    await pool.query(`CREATE CONSTRAINT TRIGGER test_os97_audit_failure
+      AFTER INSERT ON public.eventos_auditoria DEFERRABLE INITIALLY DEFERRED
+      FOR EACH ROW EXECUTE FUNCTION public.test_os97_audit_failure()`);
+    const retirada = {
+      chaveIdempotencia: randomUUID(),
+      recebedorIdentificacao: 'João',
+    };
+    try {
+      const falha = await post(
+        admin.headers,
+        `${base}/${osId}/retirada`,
+        retirada,
+      );
+      expect(falha.statusCode).toBe(500);
+      expect(falha.body).not.toContain('falha controlada');
+      const os = await database.ordemServico.findUniqueOrThrow({
+        where: { id: osId },
+      });
+      expect(os).toMatchObject({
+        situacao: 'PRONTA_PARA_RETIRADA',
+        retiradaChave: null,
+        retiradaEm: null,
+      });
+      expect(
+        await database.ordemServicoCustodiaEvento.count({
+          where: { osId, tipo: 'ENTREGA_CLIENTE' },
+        }),
+      ).toBe(0);
+      expect(
+        await database.ordemServicoReciboEvento.count({ where: { osId } }),
+      ).toBe(4);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER test_os97_audit_failure ON public.eventos_auditoria',
+      );
+      await pool.query('DROP FUNCTION public.test_os97_audit_failure()');
+    }
+    expect(
+      (await post(admin.headers, `${base}/${osId}/retirada`, retirada))
+        .statusCode,
+    ).toBe(201);
+  });
+
+  it('S04-14 exige autorização da versão material vigente antes de concluir', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const { base, osId } = await abrirOsAutorizada(dados, admin, 'Termos v1');
+    expect((await post(admin.headers, `${base}/${osId}/execucao/iniciar`, {})).statusCode).toBe(201);
+    const nova = await post(admin.headers, `${base}/${osId}/propostas`,
+      orcamento({ condicoesGarantia: 'Termos v2', condicoes: 'Novo escopo' }));
+    expect(nova.statusCode, nova.body).toBe(201);
+    const conclusao = { chaveIdempotencia: randomUUID(), numeroVersao: 1,
+      resultadoTecnico: 'Reparo efetuado', condicaoFinal: 'Funcionando' };
+    expect((await post(admin.headers, `${base}/${osId}/execucao/concluir`, conclusao)).statusCode).toBe(409);
+    expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).garantiaPropostaId).toBeNull();
+    expect((await post(admin.headers, `${base}/${osId}/decisoes/presencial`, {
+      chaveIdempotencia: randomUUID(), numeroVersao: 2, tipo: 'AUTORIZADA',
+      clienteIdentificacao: 'João', referenciaManifestacao: 'Termos v2 autorizados',
+    })).statusCode).toBe(201);
+    expect((await post(admin.headers, `${base}/${osId}/execucao/iniciar`, {})).statusCode).toBe(201);
+    const final = await post(admin.headers, `${base}/${osId}/execucao/concluir`,
+      { ...conclusao, numeroVersao: 2 });
+    expect(final.statusCode, final.body).toBe(201);
+    expect(final.json().garantia.termos).toBe('Termos v2');
+  });
+
+  it('S04-14 recusa reparo e entrega sem garantia; nega ator, filial e tenant indevidos', async () => {
+    const dados = await tenant();
+    const outroTenant = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const outraFilial = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[1].id,
+    );
+    const adminAlheio = await session('ADMINISTRADOR', outroTenant.empresa.id);
+    const superAdmin = await session('SUPER_ADMIN', null);
+    const { base, osId } = await abrirOsAutorizada(dados, admin);
+    const inicio = await post(
+      admin.headers,
+      `${base}/${osId}/execucao/iniciar`,
+      {},
+    );
+    expect(inicio.statusCode).toBe(201);
+    const conclusao = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      resultadoTecnico: 'Testado',
+      condicaoFinal: 'Pronto',
+    };
+    for (const headers of [
+      operacional.headers,
+      outraFilial.headers,
+      adminAlheio.headers,
+      superAdmin.headers,
+    ]) {
+      const resposta = await post(
+        headers,
+        `${base}/${osId}/execucao/concluir`,
+        conclusao,
+      );
+      expect(resposta.statusCode).toBe(403);
+    }
+    expect(
+      (
+        await post(admin.headers, `${base}/${osId}/execucao/concluir`, {
+          ...conclusao,
+          numeroVersao: 2,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (await database.ordemServico.findUniqueOrThrow({ where: { id: osId } }))
+        .situacao,
+    ).toBe('EM_EXECUCAO');
+
+    const recusada = await post(admin.headers, base, recepcao());
+    expect(recusada.statusCode).toBe(201);
+    const recusadaId = recusada.json().ordemServico.id as string;
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${recusadaId}/propostas`,
+          orcamento(),
+        )
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(admin.headers, `${base}/${recusadaId}/decisoes/presencial`, {
+          chaveIdempotencia: randomUUID(),
+          numeroVersao: 1,
+          tipo: 'RECUSADA',
+          clienteIdentificacao: 'João da Silva',
+          referenciaManifestacao: 'Orçamento recusado',
+        })
+      ).statusCode,
+    ).toBe(201);
+    expect(
+      (
+        await post(
+          admin.headers,
+          `${base}/${recusadaId}/execucao/concluir`,
+          conclusao,
+        )
+      ).statusCode,
+    ).toBe(409);
+    const entregue = await post(
+      operacional.headers,
+      `${base}/${recusadaId}/retirada`,
+      {
+        chaveIdempotencia: randomUUID(),
+        recebedorIdentificacao: 'João da Silva',
+      },
+    );
+    expect(entregue.statusCode, entregue.body).toBe(201);
+    const final = await database.ordemServico.findUniqueOrThrow({
+      where: { id: recusadaId },
+    });
+    expect(final).toMatchObject({
+      situacao: 'ENCERRADA',
+      motivoEncerramento: 'ORCAMENTO_RECUSADO',
+      garantiaPropostaId: null,
+      garantiaTermos: null,
+    });
+  });
+
+  async function prepararPeca(saldo = 5) {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Tela original',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '299.90',
+      },
+    });
+    const entrada = await post(
+      admin.headers,
+      `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}/estoque/movimentos`,
+      {
+        tipo: 'ENTRADA',
+        produtoId: produto.id,
+        localId: local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: saldo,
+        custoUnitario: '100.00',
+        origem: 'Compra teste',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(entrada.statusCode, entrada.body).toBe(201);
+    const os = await abrirOsAutorizada(dados, admin);
+    await database.ordemServico.update({
+      where: { id: os.osId },
+      data: { situacao: 'EM_EXECUCAO' },
+    });
+    return { dados, admin, local, produto, ...os };
+  }
+
+  function comandoUsoPeca(
+    f: Awaited<ReturnType<typeof prepararPeca>>,
+    extra: Record<string, unknown> = {},
+  ) {
+    return {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: f.produto.id,
+      localId: f.local.id,
+      quantidade: 1,
+      ...extra,
+    };
+  }
+
+  async function prepararProdutoUnidades(
+    dados: Awaited<ReturnType<typeof tenant>>,
+    admin: Awaited<ReturnType<typeof session>>,
+    localId: string,
+    nome: string,
+    quantidade: number,
+    modoRecebimento: 'ENTRADA' | 'AJUSTE' = 'ENTRADA',
+  ) {
+    const filialUrl = `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}`;
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome,
+        controleEstoque: 'UNIDADES',
+        precoVenda: '299.90',
+      },
+    });
+    const reconciliacaoUrl = `${filialUrl}/estoque/reconciliacao/${produto.id}`;
+    const diagnostico = (
+      await app.inject({
+        method: 'GET',
+        url: reconciliacaoUrl,
+        headers: admin.headers,
+      })
+    ).json();
+    const reconciliacaoInicial = await post(
+      admin.headers,
+      reconciliacaoUrl,
+      {
+        base: diagnostico.base,
+        chaveIdempotencia: randomUUID(),
+        justificativa: 'Conferência inicial sem estoque atual',
+        locais: diagnostico.locais
+          .filter((l: { ativo: boolean }) => l.ativo)
+          .map((l: { id: string }) => ({
+            localId: l.id,
+            contagem: 0,
+            unidadesIds: [],
+            novas: [],
+          })),
+        naoEncontradas: [],
+      },
+    );
+    expect(
+      reconciliacaoInicial.statusCode,
+      reconciliacaoInicial.body,
+    ).toBe(201);
+    const unidadesIds: string[] = [];
+    for (let i = 0; i < quantidade; i++) {
+      const criada = await post(
+        admin.headers,
+        `${filialUrl}/unidades-fisicas`,
+        { produtoId: produto.id },
+      );
+      expect(criada.statusCode, criada.body).toBe(201);
+      unidadesIds.push(criada.json().id as string);
+    }
+    const recebimento = await post(
+      admin.headers,
+      `${filialUrl}/estoque/movimentos`,
+      modoRecebimento === 'ENTRADA'
+        ? {
+            tipo: 'ENTRADA',
+            produtoId: produto.id,
+            localId,
+            classificacao: 'PROPRIO_LOJA',
+            quantidade,
+            unidadesIds,
+            custoUnitario: '100.00',
+            origem: 'Recebimento HTTP de unidades',
+            chaveIdempotencia: randomUUID(),
+          }
+        : {
+            tipo: 'AJUSTE',
+            sentido: 'AUMENTO',
+            produtoId: produto.id,
+            localId,
+            classificacao: 'PROPRIO_LOJA',
+            quantidade,
+            unidadesIds,
+            justificativa: 'Ajuste positivo auditado HTTP',
+            chaveIdempotencia: randomUUID(),
+          },
+    );
+    expect(recebimento.statusCode, recebimento.body).toBe(201);
+    return { produto, unidadesIds };
+  }
+
+  it('S04-13 baixa a peça uma única vez, vincula o movimento e audita sem dados pessoais', async () => {
+    const f = await prepararPeca(5);
+    const comando = comandoUsoPeca(f);
+    const resposta = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comando,
+    );
+    expect(resposta.statusCode, resposta.body).toBe(201);
+    const body = resposta.json();
+    expect(body.repetido).toBe(false);
+    expect(body.uso).toMatchObject({
+      osId: f.osId,
+      propostaId: f.propostaId,
+      numeroVersao: 1,
+      produtoId: f.produto.id,
+      localId: f.local.id,
+      quantidade: 1,
+      unidadesIds: [],
+      atorUsuarioId: f.admin.user.id,
+    });
+    expect(body.uso).not.toHaveProperty('empresaId');
+    expect(body.uso).not.toHaveProperty('filialId');
+    expect(body.uso).not.toHaveProperty('chaveIdempotencia');
+    expect(body.uso).not.toHaveProperty('hashConteudo');
+
+    const movimento = await database.movimentoEstoque.findUniqueOrThrow({
+      where: { id: body.uso.movimentoEstoqueId },
+    });
+    expect(movimento).toMatchObject({
+      tipo: 'SAIDA',
+      sentido: 'REDUCAO',
+      classificacao: 'PROPRIO_LOJA',
+      produtoId: f.produto.id,
+      localId: f.local.id,
+      quantidade: 1,
+      operacaoVinculadaId: f.osId,
+      atorUsuarioId: f.admin.user.id,
+    });
+    expect(movimento.unidadesIds).toEqual([]);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(4);
+    expect(
+      (
+        await database.saldoLocal.findFirstOrThrow({
+          where: { produtoId: f.produto.id, localId: f.local.id },
+        })
+      ).quantidade,
+    ).toBe(4);
+
+    const auditoria = await database.eventoAuditoria.findFirstOrThrow({
+      where: {
+        entidade: 'ORDEM_SERVICO_PECA',
+        entidadeId: body.uso.id,
+        acao: 'CONSUMIR_PECA_OS',
+      },
+    });
+    expect(auditoria).toMatchObject({
+      resultado: 'SUCESSO',
+      escopo: 'OPERACIONAL',
+      empresaId: f.dados.empresa.id,
+      filialId: f.dados.filiais[0].id,
+      antes: {},
+      depois: {
+        osId: f.osId,
+        propostaId: f.propostaId,
+        numeroVersao: 1,
+        produtoId: f.produto.id,
+        localId: f.local.id,
+        quantidade: 1,
+        unidadesIds: [],
+        movimentoEstoqueId: body.uso.movimentoEstoqueId,
+      },
+    });
+    expect(JSON.stringify(auditoria)).not.toContain('52998224725');
+    expect(JSON.stringify(auditoria)).not.toContain('João da Silva');
+    expect(
+      await database.ordemServicoReciboEvento.count({
+        where: { osId: f.osId },
+      }),
+    ).toBe(3);
+    expect(
+      (
+        await database.ordemServicoReciboEvento.findFirstOrThrow({
+          where: { osId: f.osId },
+          orderBy: { versao: 'desc' },
+        })
+      ).versao,
+    ).toBe(3);
+
+    const replay = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comando,
+    );
+    expect(replay.statusCode, replay.body).toBe(201);
+    expect(replay.json()).toEqual({ ...body, repetido: true });
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id },
+      }),
+    ).toBe(2);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidade: 'ORDEM_SERVICO_PECA' },
+      }),
+    ).toBe(1);
+
+    const divergente = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      { ...comando, quantidade: 2 },
+    );
+    expect(divergente.statusCode).toBe(409);
+
+    const chaveDeOutroComando = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      { ...comando, chaveIdempotencia: f.chaves.recepcao },
+    );
+    expect(chaveDeOutroComando.statusCode).toBe(409);
+    expect(
+      await database.ordemServicoPecaUtilizada.count({ where: { osId: f.osId } }),
+    ).toBe(1);
+
+    const segundoAdmin = await session('ADMINISTRADOR', f.dados.empresa.id);
+    const replayOutroAtor = await post(
+      segundoAdmin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comando,
+    );
+    expect(replayOutroAtor.statusCode).toBe(409);
+
+    const outro = await tenant();
+    const outroAdmin = await session('ADMINISTRADOR', outro.empresa.id);
+    const leituraCruzada = await withRuntimeContext(
+      outro.empresa.id,
+      outro.filiais[0].id,
+      outroAdmin.user.id,
+      (client) =>
+        client.query<{ total: number }>(
+          'SELECT count(*)::int AS total FROM public.ordens_servico_pecas_utilizadas',
+        ),
+    );
+    expect(leituraCruzada.rows[0].total).toBe(0);
+  });
+
+  it('S04-13 individualiza unidades e recusa unidade de outro produto', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const {
+      produto,
+      unidadesIds: [unidadeId],
+    } = await prepararProdutoUnidades(
+      dados,
+      admin,
+      local.id,
+      'Tela individualizada',
+      1,
+      'ENTRADA',
+    );
+    const {
+      unidadesIds: [unidadeOutroProdutoId],
+    } = await prepararProdutoUnidades(
+      dados,
+      admin,
+      local.id,
+      'Outra tela individualizada',
+      1,
+      'AJUSTE',
+    );
+    const os = await abrirOsAutorizada(dados, admin);
+    await database.ordemServico.update({
+      where: { id: os.osId },
+      data: { situacao: 'EM_EXECUCAO' },
+    });
+    const comando = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: produto.id,
+      localId: local.id,
+      quantidade: 1,
+      unidadesIds: [unidadeId],
+    };
+    const resposta = await post(
+      admin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      comando,
+    );
+    expect(resposta.statusCode, resposta.body).toBe(201);
+    expect(resposta.json().uso.unidadesIds).toEqual([unidadeId]);
+    expect(
+      await database.unidadeFisica.findUniqueOrThrow({
+        where: { id: unidadeId },
+      }),
+    ).toMatchObject({ classificacaoAtual: null, localAtualId: null });
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+    const unidadeAlheia = await post(
+      admin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      {
+        ...comando,
+        chaveIdempotencia: randomUUID(),
+        unidadesIds: [unidadeOutroProdutoId],
+      },
+    );
+    expect(unidadeAlheia.statusCode).toBe(409);
+  });
+
+  it('S04-13 não consome antes da autorização nem versão substituída', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Peça antes da autorização',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+      },
+    });
+    await post(
+      admin.headers,
+      `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}/estoque/movimentos`,
+      {
+        tipo: 'ENTRADA',
+        produtoId: produto.id,
+        localId: local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: 5,
+        custoUnitario: '10.00',
+        origem: 'Compra teste',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    const recebida = await post(admin.headers, base, recepcao());
+    expect(recebida.statusCode, recebida.body).toBe(201);
+    const osSemDecisao = recebida.json().ordemServico.id as string;
+    const publicada = await post(
+      admin.headers,
+      `${base}/${osSemDecisao}/propostas`,
+      orcamento(),
+    );
+    expect(publicada.statusCode, publicada.body).toBe(201);
+    const comando = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: produto.id,
+      localId: local.id,
+      quantidade: 1,
+    };
+    const semAutorizacao = await post(
+      admin.headers,
+      `${base}/${osSemDecisao}/pecas`,
+      comando,
+    );
+    expect(semAutorizacao.statusCode).toBe(409);
+
+    const v2 = await post(
+      admin.headers,
+      `${base}/${osSemDecisao}/propostas`,
+      orcamento({
+        itens: [
+          {
+            descricao: 'Outra peça',
+            quantidade: 1,
+            valorUnitario: '399.90',
+          },
+        ],
+      }),
+    );
+    expect(v2.statusCode, v2.body).toBe(201);
+    const versaoSubstituida = await post(
+      admin.headers,
+      `${base}/${osSemDecisao}/pecas`,
+      { ...comando, chaveIdempotencia: randomUUID() },
+    );
+    expect(versaoSubstituida.statusCode).toBe(409);
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(0);
+  });
+
+  it('S04-13 exige OS em execução, versão autorizada e perfil permitido', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Peça para estado',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+      },
+    });
+    const ajustePositivo = await post(
+      admin.headers,
+      `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}/estoque/movimentos`,
+      {
+        tipo: 'AJUSTE',
+        sentido: 'AUMENTO',
+        produtoId: produto.id,
+        localId: local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: 5,
+        justificativa: 'Ajuste positivo auditado de estoque inicial',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(ajustePositivo.statusCode, ajustePositivo.body).toBe(201);
+    const os = await abrirOsAutorizada(dados, admin);
+    const comando = {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: produto.id,
+      localId: local.id,
+      quantidade: 1,
+    };
+
+    const semExecucao = await post(
+      admin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      comando,
+    );
+    expect(semExecucao.statusCode).toBe(409);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+
+    await database.ordemServico.update({
+      where: { id: os.osId },
+      data: { situacao: 'EM_EXECUCAO' },
+    });
+    const versaoErrada = await post(
+      admin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      { ...comando, chaveIdempotencia: randomUUID(), numeroVersao: 2 },
+    );
+    expect(versaoErrada.statusCode).toBe(409);
+
+    const operacional = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const negadoOperacional = await post(
+      operacional.headers,
+      `${os.base}/${os.osId}/pecas`,
+      { ...comando, chaveIdempotencia: randomUUID() },
+    );
+    expect(negadoOperacional.statusCode).toBe(403);
+
+    const superAdmin = await session('SUPER_ADMIN', null);
+    const negadoSuperAdmin = await post(
+      superAdmin.headers,
+      `${os.base}/${os.osId}/pecas`,
+      { ...comando, chaveIdempotencia: randomUUID() },
+    );
+    expect(negadoSuperAdmin.statusCode).toBe(403);
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(5);
+  });
+
+  it('S04-13 recusa saldo insuficiente, produto de outro tenant e local inativo', async () => {
+    const f = await prepararPeca(1);
+    const primeira = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f),
+    );
+    expect(primeira.statusCode, primeira.body).toBe(201);
+
+    const semSaldo = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f),
+    );
+    expect(semSaldo.statusCode).toBe(409);
+    expect(semSaldo.json().code).toBe('CONFLICT');
+
+    const outro = await tenant();
+    const produtoOutroTenant = await database.produto.create({
+      data: {
+        empresaId: outro.empresa.id,
+        filialId: outro.filiais[0].id,
+        categoriaId: outro.categoria.id,
+        nome: 'Peça de outro tenant',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+      },
+    });
+    const cruzado = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { produtoId: produtoOutroTenant.id }),
+    );
+    expect(cruzado.statusCode).toBe(404);
+    expect(cruzado.json().code).toBe('NOT_FOUND');
+
+    const localInativo = await database.localEstoque.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[0].id,
+        codigo: 'INATIVO',
+        descricao: 'Local inativo',
+        ativo: false,
+      },
+    });
+    const inativo = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { localId: localInativo.id }),
+    );
+    expect(inativo.statusCode).toBe(409);
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+  });
+
+  it('S04-13 recusa peça inexistente, excluída, de outra filial e UNIDADES sem reconciliação', async () => {
+    const f = await prepararPeca(5);
+    const inexistente = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { produtoId: randomUUID() }),
+    );
+    expect(inexistente.statusCode).toBe(404);
+    expect(inexistente.json().code).toBe('NOT_FOUND');
+
+    const produtoExcluido = await database.produto.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[0].id,
+        categoriaId: f.dados.categoria.id,
+        nome: 'Peça excluída',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+        excluidoEm: new Date(),
+      },
+    });
+    const excluido = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { produtoId: produtoExcluido.id }),
+    );
+    expect(excluido.statusCode).toBe(404);
+
+    const produtoOutraFilial = await database.produto.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[1].id,
+        categoriaId: f.dados.categoria.id,
+        nome: 'Peça de outra filial',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '10.00',
+      },
+    });
+    const outraFilial = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, { produtoId: produtoOutraFilial.id }),
+    );
+    expect(outraFilial.statusCode).toBe(404);
+
+    const produtoUnidades = await database.produto.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[0].id,
+        categoriaId: f.dados.categoria.id,
+        nome: 'Peça individualizada sem reconciliação',
+        controleEstoque: 'UNIDADES',
+        precoVenda: '10.00',
+      },
+    });
+    const semReconciliacao = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comandoUsoPeca(f, {
+        produtoId: produtoUnidades.id,
+        unidadesIds: [randomUUID()],
+      }),
+    );
+    expect(semReconciliacao.statusCode).toBe(409);
+
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(0);
+  });
+
+  it('S04-13 serializa concorrência e repetição sem saldo negativo ou dupla baixa', async () => {
+    const f = await prepararPeca(1);
+    const [a, b] = await Promise.all([
+      post(
+        f.admin.headers,
+        `${f.base}/${f.osId}/pecas`,
+        comandoUsoPeca(f),
+      ),
+      post(
+        f.admin.headers,
+        `${f.base}/${f.osId}/pecas`,
+        comandoUsoPeca(f),
+      ),
+    ]);
+    expect([a.statusCode, b.statusCode].sort((x, y) => x - y)).toEqual([
+      201, 409,
+    ]);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+
+    const g = await prepararPeca(1);
+    const comando = comandoUsoPeca(g);
+    const [mesmaA, mesmaB] = await Promise.all([
+      post(g.admin.headers, `${g.base}/${g.osId}/pecas`, comando),
+      post(g.admin.headers, `${g.base}/${g.osId}/pecas`, comando),
+    ]);
+    expect(mesmaA.statusCode).toBe(201);
+    expect(mesmaB.statusCode).toBe(201);
+    const resultados = [mesmaA.json(), mesmaB.json()];
+    expect(resultados.filter((resultado) => resultado.repetido === false)).toHaveLength(1);
+    expect(resultados.filter((resultado) => resultado.repetido === true)).toHaveLength(1);
+    expect(
+      await database.ordemServicoPecaUtilizada.count({
+        where: { osId: g.osId },
+      }),
+    ).toBe(1);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: g.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(1);
+  });
+
+  it('S04-13 concorrência entre OSs distintas não deixa saldo negativo', async () => {
+    const f = await prepararPeca(1);
+    const outra = await abrirOsAutorizada(f.dados, f.admin);
+    await database.ordemServico.update({
+      where: { id: outra.osId },
+      data: { situacao: 'EM_EXECUCAO' },
+    });
+    const comando = () => ({
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: f.produto.id,
+      localId: f.local.id,
+      quantidade: 1,
+    });
+    const [a, b] = await Promise.all([
+      post(f.admin.headers, `${f.base}/${f.osId}/pecas`, comando()),
+      post(f.admin.headers, `${outra.base}/${outra.osId}/pecas`, comando()),
+    ]);
+    expect([a.statusCode, b.statusCode].sort((x, y) => x - y)).toEqual([
+      201, 409,
+    ]);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(1);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: {
+          entidade: 'ORDEM_SERVICO_PECA',
+          acao: 'CONSUMIR_PECA_OS',
+        },
+      }),
+    ).toBe(1);
+  });
+
+  it('S04-13 concorrência com saída geral de estoque não deixa saldo negativo', async () => {
+    const f = await prepararPeca(1);
+    const [peca, saida] = await Promise.all([
+      post(
+        f.admin.headers,
+        `${f.base}/${f.osId}/pecas`,
+        comandoUsoPeca(f),
+      ),
+      post(
+        f.admin.headers,
+        `/empresas/${f.dados.empresa.id}/filiais/${f.dados.filiais[0].id}/estoque/movimentos`,
+        {
+          tipo: 'SAIDA',
+          produtoId: f.produto.id,
+          localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          destino: 'Saída geral concorrente',
+          chaveIdempotencia: randomUUID(),
+        },
+      ),
+    ]);
+    expect([peca.statusCode, saida.statusCode].sort((x, y) => x - y)).toEqual([
+      201, 409,
+    ]);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+    expect(
+      (
+        await database.saldoLocal.findFirstOrThrow({
+          where: { produtoId: f.produto.id, localId: f.local.id },
+        })
+      ).quantidade,
+    ).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(1);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(
+      peca.statusCode === 201 ? 1 : 0,
+    );
+  });
+
+  it('S04-13 falha de auditoria reverte estoque, uso, movimento e chave', async () => {
+    const f = await prepararPeca(5);
+    const comando = comandoUsoPeca(f);
+    await database.$executeRawUnsafe(
+      `CREATE FUNCTION public.teste_falha_peca() RETURNS trigger LANGUAGE plpgsql AS $$
+       BEGIN IF NEW.acao = 'CONSUMIR_PECA_OS' THEN
+         RAISE EXCEPTION 'falha de auditoria de peça';
+       END IF; RETURN NEW; END $$`,
+    );
+    await database.$executeRawUnsafe(
+      `CREATE TRIGGER teste_falha_peca BEFORE INSERT ON public.eventos_auditoria
+       FOR EACH ROW EXECUTE FUNCTION public.teste_falha_peca()`,
+    );
+    try {
+      const resposta = await post(
+        f.admin.headers,
+        `${f.base}/${f.osId}/pecas`,
+        comando,
+      );
+      expect(resposta.statusCode).toBe(500);
+    } finally {
+      await database.$executeRawUnsafe(
+        'DROP TRIGGER IF EXISTS teste_falha_peca ON public.eventos_auditoria',
+      );
+      await database.$executeRawUnsafe(
+        'DROP FUNCTION IF EXISTS public.teste_falha_peca()',
+      );
+    }
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id, tipo: 'SAIDA' },
+      }),
+    ).toBe(0);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(5);
+    expect(
+      await database.chaveOs.count({
+        where: { chave: comando.chaveIdempotencia },
+      }),
+    ).toBe(0);
+    expect(
+      await database.chaveEstoque.count({
+        where: { chave: comando.chaveIdempotencia },
+      }),
+    ).toBe(0);
+    expect(
+      (
+        await database.saldoLocal.findFirstOrThrow({
+          where: { produtoId: f.produto.id, localId: f.local.id },
+        })
+      ).quantidade,
+    ).toBe(5);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: f.produto.id },
+      }),
+    ).toBe(1);
+    expect(
+      await database.ordemServicoReciboEvento.count({
+        where: { osId: f.osId },
+      }),
+    ).toBe(3);
+
+    const retry = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/pecas`,
+      comando,
+    );
+    expect(retry.statusCode, retry.body).toBe(201);
+    expect(await database.ordemServicoPecaUtilizada.count()).toBe(1);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: f.produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(4);
+    expect(
+      await database.chaveEstoque.count({
+        where: { chave: comando.chaveIdempotencia },
+      }),
+    ).toBe(1);
+  });
+
+  it('D13 estorno parcial, conferência mista e leitura preservam o consumo original', async () => {
+    const f = await prepararPeca(5);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const consumo = await post(f.admin.headers, raiz, comandoUsoPeca(f, { quantidade: 3 }));
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const usoId = consumo.json().uso.id as string;
+    const movimentoSaidaId = consumo.json().uso.movimentoEstoqueId as string;
+    const comandoEstorno = { chaveIdempotencia: randomUUID(), quantidade: 2, motivo: 'Correção do apontamento' };
+    const estorno = await post(f.admin.headers, `${raiz}/${usoId}/estornos`, comandoEstorno);
+    expect(estorno.statusCode, estorno.body).toBe(201);
+    expect(estorno.json().conferencia).toEqual({ apta: 0, inapta: 0, pendente: 2 });
+    const estornoId = estorno.json().estorno.id as string;
+    const repetido = await post(f.admin.headers, `${raiz}/${usoId}/estornos`, comandoEstorno);
+    expect(repetido.statusCode).toBe(201);
+    expect(repetido.json().repetido).toBe(true);
+    const segundoAdmin = await session('ADMINISTRADOR', f.dados.empresa.id);
+    expect((await post(segundoAdmin.headers, `${raiz}/${usoId}/estornos`, comandoEstorno)).statusCode).toBe(409);
+    expect((await post(f.admin.headers, `${raiz}/${usoId}/estornos`,
+      { ...comandoEstorno, quantidade: 1 })).statusCode).toBe(409);
+    const inapta = await post(f.admin.headers, `${raiz}/estornos/${estornoId}/conferencias`, {
+      chaveIdempotencia: randomUUID(), condicao: 'INAPTA', quantidade: 1,
+      observacao: 'Peça danificada na retirada',
+    });
+    expect(inapta.statusCode, inapta.body).toBe(201);
+    expect(inapta.json().conferencia.movimentoEntradaId).toBeNull();
+    const apta = await post(f.admin.headers, `${raiz}/estornos/${estornoId}/conferencias`, {
+      chaveIdempotencia: randomUUID(), condicao: 'APTA', quantidade: 1,
+      localId: f.local.id,
+    });
+    expect(apta.statusCode, apta.body).toBe(201);
+    const entradaId = apta.json().conferencia.movimentoEntradaId as string;
+    expect(await database.movimentoEstoque.findUniqueOrThrow({ where: { id: entradaId } })).toMatchObject({
+      tipo: 'ENTRADA', quantidade: 1, produtoId: f.produto.id,
+      localId: f.local.id, operacaoVinculadaId: estornoId,
+    });
+    expect((await database.movimentoEstoque.findUniqueOrThrow({ where: { id: movimentoSaidaId } })).tipo).toBe('SAIDA');
+    expect((await database.saldoEstoque.findFirstOrThrow({ where: {
+      produtoId: f.produto.id, classificacao: 'PROPRIO_LOJA',
+    } })).quantidadeDisponivel).toBe(3);
+    expect((await database.saldoLocal.findFirstOrThrow({ where: {
+      produtoId: f.produto.id, localId: f.local.id,
+    } })).quantidade).toBe(3);
+    const operador = await session('OPERACIONAL', f.dados.empresa.id, f.dados.filiais[0].id);
+    const leitura = await app.inject({ method: 'GET', url: raiz, headers: operador.headers });
+    expect(leitura.statusCode, leitura.body).toBe(200);
+    expect(leitura.json()).toMatchObject({
+      total: 1,
+      itens: [{ quantidadeEstornada: 2, quantidadeAplicada: 1,
+        quantidadeDevolvida: 1, quantidadeInapta: 1, quantidadePendente: 0,
+        estornos: [{ id: estornoId, motivo: 'Correção do apontamento',
+          conferencias: [{ condicao: 'INAPTA' }, { condicao: 'APTA', movimentoEntradaId: entradaId }],
+        }],
+      }],
+    });
+    expect(leitura.body).not.toContain('52998224725');
+    expect(leitura.body).not.toContain('João da Silva');
+    expect(await database.eventoAuditoria.count({ where: {
+      entidade: { in: ['ORDEM_SERVICO_PECA_ESTORNO', 'ORDEM_SERVICO_PECA_CONFERENCIA'] },
+    } })).toBe(3);
+  });
+
+  it('D13 serializa estornos e conferências sem exceder quantidades', async () => {
+    const f = await prepararPeca(2);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const consumo = await post(f.admin.headers, raiz, comandoUsoPeca(f, { quantidade: 2 }));
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const usoId = consumo.json().uso.id as string;
+    const estornar = () => post(f.admin.headers, `${raiz}/${usoId}/estornos`, {
+      chaveIdempotencia: randomUUID(), quantidade: 2, motivo: 'Correção concorrente',
+    });
+    const [a, b] = await Promise.all([estornar(), estornar()]);
+    expect([a.statusCode, b.statusCode].sort((x, y) => x - y)).toEqual([201, 409]);
+    const estornoId = (a.statusCode === 201 ? a : b).json().estorno.id as string;
+    const operador = await session('OPERACIONAL', f.dados.empresa.id, f.dados.filiais[0].id);
+    expect((await post(operador.headers, `${raiz}/estornos/${estornoId}/conferencias`, {
+      chaveIdempotencia: randomUUID(), condicao: 'APTA', quantidade: 1, localId: f.local.id,
+    })).statusCode).toBe(403);
+    const conferir = () => post(f.admin.headers, `${raiz}/estornos/${estornoId}/conferencias`, {
+      chaveIdempotencia: randomUUID(), condicao: 'APTA', quantidade: 2, localId: f.local.id,
+    });
+    const [c, d] = await Promise.all([conferir(), conferir()]);
+    expect([c.statusCode, d.statusCode].sort((x, y) => x - y)).toEqual([201, 409]);
+    expect(await database.ordemServicoPecaEstorno.count()).toBe(1);
+    expect(await database.ordemServicoPecaConferencia.count()).toBe(1);
+    expect((await database.saldoEstoque.findFirstOrThrow({ where: {
+      produtoId: f.produto.id, classificacao: 'PROPRIO_LOJA',
+    } })).quantidadeDisponivel).toBe(2);
+  });
+
+  it('D13 bloqueia correção por perfil, escopo e conclusão técnica; aceita versão histórica aberta', async () => {
+    const f = await prepararPeca(3);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const consumo = await post(f.admin.headers, raiz, comandoUsoPeca(f));
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const usoId = consumo.json().uso.id as string;
+    const caminho = `${raiz}/${usoId}/estornos`;
+    const comando = { chaveIdempotencia: randomUUID(), quantidade: 1, motivo: 'Correção da peça usada' };
+    const operador = await session('OPERACIONAL', f.dados.empresa.id, f.dados.filiais[0].id);
+    expect((await post(operador.headers, caminho, comando)).statusCode).toBe(403);
+    const superAdmin = await session('SUPER_ADMIN', null);
+    expect((await post(superAdmin.headers, caminho, comando)).statusCode).toBe(403);
+    const outro = await tenant();
+    const adminAlheio = await session('ADMINISTRADOR', outro.empresa.id);
+    expect((await post(adminAlheio.headers, caminho, comando)).statusCode).toBe(403);
+    const outraFilial = `${url(f.dados.empresa.id, f.dados.filiais[1].id)}/${f.osId}/pecas/${usoId}/estornos`;
+    expect((await post(f.admin.headers, outraFilial, comando)).statusCode).toBe(404);
+    const v2 = await post(
+      f.admin.headers,
+      `${f.base}/${f.osId}/propostas`,
+      orcamento({
+        diagnostico: 'Constatado dano adicional no cabo flat durante execução.',
+        itens: [
+          {
+            descricao: 'Tela original e cabo flat',
+            quantidade: 1,
+            valorUnitario: '399.90',
+          },
+        ],
+      }),
+    );
+    expect(v2.statusCode, v2.body).toBe(201);
+    expect(v2.json()).toMatchObject({
+      ordemServicoSituacao: 'AGUARDANDO_DECISAO',
+      proposta: { numeroVersao: 2, situacao: 'AGUARDANDO_DECISAO' },
+    });
+    const detalheAposV2 = await app.inject({
+      method: 'GET',
+      url: `${f.base}/${f.osId}`,
+      headers: f.admin.headers,
+    });
+    expect(detalheAposV2.statusCode, detalheAposV2.body).toBe(200);
+    expect(detalheAposV2.json().propostas).toEqual([
+      expect.objectContaining({
+        id: f.propostaId,
+        numeroVersao: 1,
+        situacao: 'SUBSTITUIDA',
+      }),
+      expect.objectContaining({
+        numeroVersao: 2,
+        situacao: 'AGUARDANDO_DECISAO',
+      }),
+    ]);
+    const estorno = await post(f.admin.headers, caminho, comando);
+    expect(estorno.statusCode, estorno.body).toBe(201);
+    expect(
+      await database.ordemServicoPecaUtilizada.findUniqueOrThrow({
+        where: { id: usoId },
+      }),
+    ).toMatchObject({
+      propostaId: f.propostaId,
+      numeroVersao: 1,
+      quantidade: 1,
+    });
+    expect(
+      (
+        await database.ordemServicoProposta.findUniqueOrThrow({
+          where: { id: f.propostaId },
+        })
+      ).situacao,
+    ).toBe('SUBSTITUIDA');
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          raiz,
+          comandoUsoPeca(f, { numeroVersao: 1 }),
+        )
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          raiz,
+          comandoUsoPeca(f, { numeroVersao: 2 }),
+        )
+      ).statusCode,
+    ).toBe(409);
+    const concluida = await prepararPeca(2);
+    const raizConcluida = `${concluida.base}/${concluida.osId}/pecas`;
+    const usoConcluido = await post(concluida.admin.headers, raizConcluida, comandoUsoPeca(concluida));
+    expect(usoConcluido.statusCode, usoConcluido.body).toBe(201);
+    await database.ordemServico.update({ where: { id: concluida.osId }, data: { situacao: 'PRONTA_PARA_RETIRADA' } });
+    expect((await post(concluida.admin.headers,
+      `${raizConcluida}/${usoConcluido.json().uso.id}/estornos`,
+      { ...comando, chaveIdempotencia: randomUUID() })).statusCode).toBe(409);
+    const leituraAlheia = await app.inject({ method: 'GET', url: raiz, headers: adminAlheio.headers });
+    expect(leituraAlheia.statusCode).toBe(403);
+    expect((await app.inject({ method: 'GET', url: raiz, headers: superAdmin.headers })).statusCode).toBe(403);
+  });
+
+  it('D13 falha de auditoria reverte estorno e permite retry da mesma chave', async () => {
+    const f = await prepararPeca(2);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const consumo = await post(f.admin.headers, raiz, comandoUsoPeca(f));
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const usoId = consumo.json().uso.id as string;
+    const comando = { chaveIdempotencia: randomUUID(), quantidade: 1, motivo: 'Correção auditada' };
+    await database.$executeRawUnsafe(`CREATE FUNCTION public.teste_falha_estorno() RETURNS trigger
+      LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'ESTORNAR_PECA_OS' THEN
+      RAISE EXCEPTION 'falha estorno'; END IF; RETURN NEW; END $$`);
+    await database.$executeRawUnsafe(`CREATE TRIGGER teste_falha_estorno BEFORE INSERT ON public.eventos_auditoria
+      FOR EACH ROW EXECUTE FUNCTION public.teste_falha_estorno()`);
+    try {
+      expect((await post(f.admin.headers, `${raiz}/${usoId}/estornos`, comando)).statusCode).toBe(500);
+    } finally {
+      await database.$executeRawUnsafe('DROP TRIGGER IF EXISTS teste_falha_estorno ON public.eventos_auditoria');
+      await database.$executeRawUnsafe('DROP FUNCTION IF EXISTS public.teste_falha_estorno()');
+    }
+    expect(await database.ordemServicoPecaEstorno.count()).toBe(0);
+    expect(await database.chaveOs.count({ where: { chave: comando.chaveIdempotencia } })).toBe(0);
+    expect((await post(f.admin.headers, `${raiz}/${usoId}/estornos`, comando)).statusCode).toBe(201);
+  });
+
+  it('D13 consumo e transferência do mesmo local não perdem saldo', async () => {
+    const f = await prepararPeca(1);
+    const destino = await database.localEstoque.create({ data: {
+      empresaId: f.dados.empresa.id, filialId: f.dados.filiais[0].id,
+      codigo: 'BALCAO', descricao: 'Balcão',
+    } });
+    const [consumo, transferencia] = await Promise.all([
+      post(f.admin.headers, `${f.base}/${f.osId}/pecas`, comandoUsoPeca(f)),
+      post(f.admin.headers,
+        `/empresas/${f.dados.empresa.id}/filiais/${f.dados.filiais[0].id}/locais/movimentos`, {
+          produtoId: f.produto.id, origemLocalId: f.local.id,
+          destinoLocalId: destino.id, quantidade: 1, chaveIdempotencia: randomUUID(),
+        }),
+    ]);
+    expect([consumo.statusCode, transferencia.statusCode].sort((x, y) => x - y)).toEqual([201, 409]);
+    const saldos = await database.saldoLocal.findMany({ where: { produtoId: f.produto.id } });
+    expect(saldos.reduce((sum, saldo) => sum + saldo.quantidade, 0))
+      .toBe(consumo.statusCode === 201 ? 0 : 1);
+    expect((await database.saldoEstoque.findFirstOrThrow({ where: {
+      produtoId: f.produto.id, classificacao: 'PROPRIO_LOJA',
+    } })).quantidadeDisponivel).toBe(consumo.statusCode === 201 ? 0 : 1);
+  });
+
+  it('D13 estorno integral em parcelas e conferência excessiva não alteram estoque', async () => {
+    const f = await prepararPeca(3);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const consumo = await post(f.admin.headers, raiz, comandoUsoPeca(f, { quantidade: 3 }));
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const usoId = consumo.json().uso.id as string;
+    const estornar = (quantidade: number) => post(f.admin.headers, `${raiz}/${usoId}/estornos`, {
+      chaveIdempotencia: randomUUID(), quantidade, motivo: 'Acerto do consumo',
+    });
+    expect((await estornar(1)).statusCode).toBe(201);
+    const final = await estornar(2);
+    expect(final.statusCode, final.body).toBe(201);
+    expect((await estornar(1)).statusCode).toBe(409);
+    const destino = `${raiz}/estornos/${final.json().estorno.id}/conferencias`;
+    expect((await post(f.admin.headers, destino, {
+      chaveIdempotencia: randomUUID(), condicao: 'APTA', quantidade: 3, localId: f.local.id,
+    })).statusCode).toBe(409);
+    const comando = {
+      chaveIdempotencia: randomUUID(), condicao: 'INAPTA', quantidade: 2,
+      observacao: 'Material sem condições de uso',
+    };
+    const conferencia = await post(f.admin.headers, destino, comando);
+    expect(conferencia.statusCode, conferencia.body).toBe(201);
+    expect((await post(f.admin.headers, destino, comando)).json().repetido).toBe(true);
+    expect((await post(f.admin.headers, destino, { ...comando, quantidade: 1 })).statusCode).toBe(409);
+    expect((await database.saldoEstoque.findFirstOrThrow({ where: {
+      produtoId: f.produto.id, classificacao: 'PROPRIO_LOJA',
+    } })).quantidadeDisponivel).toBe(0);
+    expect(await database.movimentoEstoque.count({ where: {
+      produtoId: f.produto.id, tipo: 'ENTRADA', operacaoVinculadaId: final.json().estorno.id,
+    } })).toBe(0);
+  });
+
+  it('D13 falha da auditoria de conferência reverte entrada e permite retry', async () => {
+    const f = await prepararPeca(1);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const uso = await post(f.admin.headers, raiz, comandoUsoPeca(f));
+    expect(uso.statusCode, uso.body).toBe(201);
+    const estorno = await post(f.admin.headers, `${raiz}/${uso.json().uso.id}/estornos`, {
+      chaveIdempotencia: randomUUID(), quantidade: 1, motivo: 'Peça não aplicada',
+    });
+    expect(estorno.statusCode, estorno.body).toBe(201);
+    const estornoId = estorno.json().estorno.id as string;
+    const destino = `${raiz}/estornos/${estornoId}/conferencias`;
+    const comando = {
+      chaveIdempotencia: randomUUID(), condicao: 'APTA', quantidade: 1, localId: f.local.id,
+    };
+    await database.$executeRawUnsafe(`CREATE FUNCTION public.teste_falha_conferencia() RETURNS trigger
+      LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao = 'CONFERIR_PECA_OS' THEN
+      RAISE EXCEPTION 'falha conferencia'; END IF; RETURN NEW; END $$`);
+    await database.$executeRawUnsafe(`CREATE TRIGGER teste_falha_conferencia BEFORE INSERT ON public.eventos_auditoria
+      FOR EACH ROW EXECUTE FUNCTION public.teste_falha_conferencia()`);
+    try {
+      expect((await post(f.admin.headers, destino, comando)).statusCode).toBe(500);
+    } finally {
+      await database.$executeRawUnsafe('DROP TRIGGER IF EXISTS teste_falha_conferencia ON public.eventos_auditoria');
+      await database.$executeRawUnsafe('DROP FUNCTION IF EXISTS public.teste_falha_conferencia()');
+    }
+    expect(await database.ordemServicoPecaConferencia.count()).toBe(0);
+    expect(await database.movimentoEstoque.count({ where: { operacaoVinculadaId: estornoId } })).toBe(0);
+    expect(await database.chaveOs.count({ where: { chave: comando.chaveIdempotencia } })).toBe(0);
+    expect(await database.chaveEstoque.count({ where: { chave: comando.chaveIdempotencia } })).toBe(0);
+    expect((await database.saldoEstoque.findFirstOrThrow({ where: {
+      produtoId: f.produto.id, classificacao: 'PROPRIO_LOJA',
+    } })).quantidadeDisponivel).toBe(0);
+    expect((await post(f.admin.headers, destino, comando)).statusCode).toBe(201);
+  });
+
+  it('D13 RLS das correções protege leitura e impede mutação de histórico', async () => {
+    const f = await prepararPeca(1);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const uso = await post(f.admin.headers, raiz, comandoUsoPeca(f));
+    const estorno = await post(f.admin.headers, `${raiz}/${uso.json().uso.id}/estornos`, {
+      chaveIdempotencia: randomUUID(), quantidade: 1, motivo: 'Acerto auditado',
+    });
+    const estornoId = estorno.json().estorno.id as string;
+    const conferencia = await post(f.admin.headers, `${raiz}/estornos/${estornoId}/conferencias`, {
+      chaveIdempotencia: randomUUID(), condicao: 'INAPTA', quantidade: 1,
+      observacao: 'Material descartado',
+    });
+    expect(conferencia.statusCode, conferencia.body).toBe(201);
+    const outro = await tenant();
+    const adminAlheio = await session('ADMINISTRADOR', outro.empresa.id);
+    const leitura = await withRuntimeContext(outro.empresa.id, outro.filiais[0].id,
+      adminAlheio.user.id, (client) => client.query(
+        'SELECT count(*)::int AS total FROM public.ordens_servico_pecas_estornos'));
+    expect(leitura.rows[0].total).toBe(0);
+    const semContexto = await runtime.query(
+      'SELECT count(*)::int AS total FROM public.ordens_servico_pecas_conferencias');
+    expect(semContexto.rows[0].total).toBe(0);
+    const privilegios = await runtime.query(`SELECT
+      has_table_privilege('korus_runtime', 'public.ordens_servico_pecas_estornos', 'UPDATE') AS atualizar_estorno,
+      has_table_privilege('korus_runtime', 'public.ordens_servico_pecas_estornos', 'DELETE') AS excluir_estorno,
+      has_table_privilege('korus_runtime', 'public.ordens_servico_pecas_conferencias', 'UPDATE') AS atualizar_conferencia,
+      has_table_privilege('korus_runtime', 'public.ordens_servico_pecas_conferencias', 'DELETE') AS excluir_conferencia`);
+    expect(Object.values(privilegios.rows[0])).toEqual([false, false, false, false]);
+    await expect(withRuntimeContext(outro.empresa.id, outro.filiais[0].id,
+      adminAlheio.user.id, (client) => client.query(`INSERT INTO public.ordens_servico_pecas_estornos
+        (id, empresa_id, filial_id, os_id, uso_id, movimento_saida_id, quantidade,
+         motivo, chave_idempotencia, hash_conteudo, ator_usuario_id)
+        VALUES ($1,$2,$3,$4,$5,$6,1,'Vínculo cruzado',$7,$8,$9)`, [
+        randomUUID(), outro.empresa.id, outro.filiais[0].id, f.osId,
+        uso.json().uso.id, uso.json().uso.movimentoEstoqueId,
+        randomUUID(), 'a'.repeat(64), adminAlheio.user.id,
+      ]))).rejects.toThrow();
+    expect(await database.ordemServicoPecaEstorno.count()).toBe(1);
+    expect((await app.inject({ method: 'GET', url: raiz, headers: adminAlheio.headers })).statusCode).toBe(403);
+  });
+
+  it('D13 corrige unidades individualizadas sem duplicar identidade ou devolução', async () => {
+    const f = await prepararPeca(1);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const { produto, unidadesIds } = await prepararProdutoUnidades(
+      f.dados,
+      f.admin,
+      f.local.id,
+      'Tela serializada D13',
+      2,
+      'ENTRADA',
+    );
+    const {
+      unidadesIds: [outraUnidadeId],
+    } = await prepararProdutoUnidades(
+      f.dados,
+      f.admin,
+      f.local.id,
+      'Outra tela serializada D13',
+      1,
+      'AJUSTE',
+    );
+    const consumo = await post(f.admin.headers, raiz, {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: produto.id,
+      localId: f.local.id,
+      quantidade: 2,
+      unidadesIds,
+    });
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const usoId = consumo.json().uso.id as string;
+    const estornar = (unidadeId: string) =>
+      post(f.admin.headers, `${raiz}/${usoId}/estornos`, {
+        chaveIdempotencia: randomUUID(),
+        quantidade: 1,
+        motivo: 'Peça não instalada',
+        unidadesIds: [unidadeId],
+      });
+    expect((await estornar(outraUnidadeId)).statusCode).toBe(409);
+    const estorno = await estornar(unidadesIds[0]);
+    expect(estorno.statusCode, estorno.body).toBe(201);
+    expect((await estornar(unidadesIds[0])).statusCode).toBe(409);
+    const estornoId = estorno.json().estorno.id as string;
+    const destino = `${raiz}/estornos/${estornoId}/conferencias`;
+    expect(
+      (
+        await post(f.admin.headers, destino, {
+          chaveIdempotencia: randomUUID(),
+          condicao: 'APTA',
+          quantidade: 1,
+          unidadesIds: [unidadesIds[1]],
+          localId: f.local.id,
+        })
+      ).statusCode,
+    ).toBe(409);
+    const localInativo = await database.localEstoque.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[0].id,
+        codigo: 'INATIVO_D13',
+        descricao: 'Local inativo D13',
+        ativo: false,
+      },
+    });
+    expect(
+      (
+        await post(f.admin.headers, destino, {
+          chaveIdempotencia: randomUUID(),
+          condicao: 'APTA',
+          quantidade: 1,
+          unidadesIds: [unidadesIds[0]],
+          localId: localInativo.id,
+        })
+      ).statusCode,
+    ).toBe(409);
+    const apta = await post(f.admin.headers, destino, {
+      chaveIdempotencia: randomUUID(),
+      condicao: 'APTA',
+      quantidade: 1,
+      unidadesIds: [unidadesIds[0]],
+      localId: f.local.id,
+    });
+    expect(apta.statusCode, apta.body).toBe(201);
+    expect(
+      (
+        await post(f.admin.headers, destino, {
+          chaveIdempotencia: randomUUID(),
+          condicao: 'INAPTA',
+          quantidade: 1,
+          unidadesIds: [unidadesIds[0]],
+          observacao: 'Duplicidade',
+        })
+      ).statusCode,
+    ).toBe(409);
+    const localDestino = await database.localEstoque.create({
+      data: {
+        empresaId: f.dados.empresa.id,
+        filialId: f.dados.filiais[0].id,
+        codigo: 'VITRINE_D13',
+        descricao: 'Vitrine D13',
+      },
+    });
+    const transferencia = await post(
+      f.admin.headers,
+      `/empresas/${f.dados.empresa.id}/filiais/${f.dados.filiais[0].id}/locais/movimentos`,
+      {
+        produtoId: produto.id,
+        origemLocalId: f.local.id,
+        destinoLocalId: localDestino.id,
+        quantidade: 1,
+        unidadesIds: [unidadesIds[0]],
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(transferencia.statusCode, transferencia.body).toBe(201);
+    expect(
+      (
+        await database.unidadeFisica.findUniqueOrThrow({
+          where: { id: unidadesIds[0] },
+        })
+      ).localAtualId,
+    ).toBe(localDestino.id);
+    expect(
+      (
+        await database.unidadeFisica.findUniqueOrThrow({
+          where: { id: unidadesIds[1] },
+        })
+      ).localAtualId,
+    ).toBeNull();
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: {
+            produtoId: produto.id,
+            classificacao: 'PROPRIO_LOJA',
+          },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(1);
+  });
+
+  it('D13 saída manual concorrente com consumo preserva saldo e uso único', async () => {
+    const f = await prepararPeca(1);
+    const saida = {
+      tipo: 'SAIDA', produtoId: f.produto.id, localId: f.local.id,
+      classificacao: 'PROPRIO_LOJA', quantidade: 1,
+      destino: 'Saída manual concorrente', chaveIdempotencia: randomUUID(),
+    };
+    const [consumo, manual] = await Promise.all([
+      post(f.admin.headers, `${f.base}/${f.osId}/pecas`, comandoUsoPeca(f)),
+      post(f.admin.headers,
+        `/empresas/${f.dados.empresa.id}/filiais/${f.dados.filiais[0].id}/estoque/movimentos`,
+        saida),
+    ]);
+    expect([consumo.statusCode, manual.statusCode].sort((x, y) => x - y)).toEqual([201, 409]);
+    expect((await database.saldoEstoque.findFirstOrThrow({ where: {
+      produtoId: f.produto.id, classificacao: 'PROPRIO_LOJA',
+    } })).quantidadeDisponivel).toBe(0);
+    expect(await database.ordemServicoPecaUtilizada.count({ where: { osId: f.osId } }))
+      .toBe(consumo.statusCode === 201 ? 1 : 0);
+    expect(await database.movimentoEstoque.count({ where: {
+      produtoId: f.produto.id, tipo: 'SAIDA',
+    } })).toBe(1);
+  });
+
+  it('D13 saída manual concorrente com devolução apta não perde saldo', async () => {
+    const f = await prepararPeca(1);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const consumo = await post(f.admin.headers, raiz, comandoUsoPeca(f));
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const estorno = await post(f.admin.headers, `${raiz}/${consumo.json().uso.id}/estornos`, {
+      chaveIdempotencia: randomUUID(), quantidade: 1, motivo: 'Peça recuperada',
+    });
+    expect(estorno.statusCode, estorno.body).toBe(201);
+    const estornoId = estorno.json().estorno.id as string;
+    const [devolucao, manual] = await Promise.all([
+      post(f.admin.headers, `${raiz}/estornos/${estornoId}/conferencias`, {
+        chaveIdempotencia: randomUUID(), condicao: 'APTA', quantidade: 1,
+        localId: f.local.id,
+      }),
+      post(f.admin.headers,
+        `/empresas/${f.dados.empresa.id}/filiais/${f.dados.filiais[0].id}/estoque/movimentos`, {
+          tipo: 'SAIDA', produtoId: f.produto.id, localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA', quantidade: 1,
+          destino: 'Saída manual após recuperação', chaveIdempotencia: randomUUID(),
+        }),
+    ]);
+    expect(devolucao.statusCode, devolucao.body).toBe(201);
+    expect([201, 409]).toContain(manual.statusCode);
+    expect((await database.saldoEstoque.findFirstOrThrow({ where: {
+      produtoId: f.produto.id, classificacao: 'PROPRIO_LOJA',
+    } })).quantidadeDisponivel).toBe(manual.statusCode === 201 ? 0 : 1);
+    expect(await database.movimentoEstoque.count({ where: {
+      produtoId: f.produto.id, tipo: 'ENTRADA', operacaoVinculadaId: estornoId,
+    } })).toBe(1);
+    expect(await database.ordemServicoPecaConferencia.count({ where: { estornoId } })).toBe(1);
+  });
+
+  it('D13 paginação de usos, limite de histórico aninhado e resumo consolidado preservam totais e ocultam dados internos', async () => {
+    const f = await prepararPeca(10);
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const u1 = await post(
+      f.admin.headers,
+      raiz,
+      comandoUsoPeca(f, { quantidade: 5 }),
+    );
+    const u2 = await post(
+      f.admin.headers,
+      raiz,
+      comandoUsoPeca(f, { quantidade: 2 }),
+    );
+    const u3 = await post(
+      f.admin.headers,
+      raiz,
+      comandoUsoPeca(f, { quantidade: 1 }),
+    );
+    expect(u1.statusCode, u1.body).toBe(201);
+    expect(u2.statusCode, u2.body).toBe(201);
+    expect(u3.statusCode, u3.body).toBe(201);
+    const uso1Id = u1.json().uso.id as string;
+    const uso2Id = u2.json().uso.id as string;
+    const uso3Id = u3.json().uso.id as string;
+
+    const e1 = await post(f.admin.headers, `${raiz}/${uso1Id}/estornos`, {
+      chaveIdempotencia: randomUUID(),
+      quantidade: 3,
+      motivo: 'Estorno 1',
+    });
+    const e2 = await post(f.admin.headers, `${raiz}/${uso1Id}/estornos`, {
+      chaveIdempotencia: randomUUID(),
+      quantidade: 1,
+      motivo: 'Estorno 2',
+    });
+    const e3 = await post(f.admin.headers, `${raiz}/${uso1Id}/estornos`, {
+      chaveIdempotencia: randomUUID(),
+      quantidade: 1,
+      motivo: 'Estorno 3',
+    });
+    expect(e1.statusCode, e1.body).toBe(201);
+    expect(e2.statusCode, e2.body).toBe(201);
+    expect(e3.statusCode, e3.body).toBe(201);
+    const estorno1Id = e1.json().estorno.id as string;
+    const estorno2Id = e2.json().estorno.id as string;
+
+    const c1 = await post(
+      f.admin.headers,
+      `${raiz}/estornos/${estorno1Id}/conferencias`,
+      {
+        chaveIdempotencia: randomUUID(),
+        condicao: 'APTA',
+        quantidade: 1,
+        localId: f.local.id,
+        observacao: 'Conf 1',
+      },
+    );
+    const c2 = await post(
+      f.admin.headers,
+      `${raiz}/estornos/${estorno1Id}/conferencias`,
+      {
+        chaveIdempotencia: randomUUID(),
+        condicao: 'INAPTA',
+        quantidade: 1,
+        observacao: 'Conf 2',
+      },
+    );
+    const c3 = await post(
+      f.admin.headers,
+      `${raiz}/estornos/${estorno1Id}/conferencias`,
+      {
+        chaveIdempotencia: randomUUID(),
+        condicao: 'APTA',
+        quantidade: 1,
+        localId: f.local.id,
+        observacao: 'Conf 3',
+      },
+    );
+    expect(c1.statusCode, c1.body).toBe(201);
+    expect(c2.statusCode, c2.body).toBe(201);
+    expect(c3.statusCode, c3.body).toBe(201);
+
+    const estornoUso3 = await post(
+      f.admin.headers,
+      `${raiz}/${uso3Id}/estornos`,
+      {
+        chaveIdempotencia: randomUUID(),
+        quantidade: 1,
+        motivo: 'Estorno na página 2',
+      },
+    );
+    expect(estornoUso3.statusCode, estornoUso3.body).toBe(201);
+
+    const pag1 = await app.inject({
+      method: 'GET',
+      url: `${raiz}?pagina=1&limite=2&limiteHistorico=2`,
+      headers: f.admin.headers,
+    });
+    expect(pag1.statusCode, pag1.body).toBe(200);
+    const body1 = pag1.json();
+    expect(body1).toMatchObject({
+      total: 3,
+      pagina: 1,
+      limite: 2,
+      limiteHistorico: 2,
+      resumo: {
+        quantidadeUtilizada: 8,
+        quantidadeEstornada: 6,
+        quantidadeAplicada: 2,
+        quantidadeDevolvida: 2,
+        quantidadeInapta: 1,
+        quantidadePendente: 3,
+      },
+    });
+    expect(body1.itens).toHaveLength(2);
+    expect(body1.itens.map((item: { uso: { id: string } }) => item.uso.id)).toEqual([
+      uso1Id,
+      uso2Id,
+    ]);
+    const item1 = body1.itens[0];
+    expect(item1).toMatchObject({
+      produto: { id: f.produto.id, nome: f.produto.nome },
+      local: {
+        id: f.local.id,
+        codigo: f.local.codigo,
+        descricao: f.local.descricao,
+      },
+      totalEstornos: 3,
+      quantidadeEstornada: 5,
+      quantidadeAplicada: 0,
+      quantidadeDevolvida: 2,
+      quantidadeInapta: 1,
+      quantidadePendente: 2,
+    });
+    expect(item1.estornos).toHaveLength(2);
+    expect(item1.estornos.map((e: { id: string }) => e.id)).toEqual([
+      estorno1Id,
+      estorno2Id,
+    ]);
+    expect(item1.estornos[0]).toMatchObject({
+      id: estorno1Id,
+      totalConferencias: 3,
+      quantidadeDevolvida: 2,
+      quantidadeInapta: 1,
+      quantidadePendente: 0,
+    });
+    expect(item1.estornos[0].conferencias).toHaveLength(2);
+    expect(
+      item1.estornos[0].conferencias.map((c: { id: string }) => c.id),
+    ).toEqual([c1.json().conferencia.id, c2.json().conferencia.id]);
+
+    const pag2 = await app.inject({
+      method: 'GET',
+      url: `${raiz}?pagina=2&limite=2&limiteHistorico=2`,
+      headers: f.admin.headers,
+    });
+    expect(pag2.statusCode, pag2.body).toBe(200);
+    const body2 = pag2.json();
+    expect(body2).toMatchObject({
+      total: 3,
+      pagina: 2,
+      limite: 2,
+      limiteHistorico: 2,
+      resumo: body1.resumo,
+    });
+    expect(body2.itens).toHaveLength(1);
+    expect(body2.itens[0].uso.id).toBe(uso3Id);
+    expect(body2.itens[0]).toMatchObject({
+      totalEstornos: 1,
+      quantidadeEstornada: 1,
+      quantidadeAplicada: 0,
+      quantidadeDevolvida: 0,
+      quantidadeInapta: 0,
+      quantidadePendente: 1,
+    });
+
+    const serializado = JSON.stringify(body1);
+    expect(serializado).not.toContain('chaveIdempotencia');
+    expect(serializado).not.toContain('hashConteudo');
+    expect(serializado).not.toContain('52998224725');
+    expect(serializado).not.toContain('João da Silva');
+    expect(serializado).not.toContain('11988887777');
+
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `${raiz}?limiteHistorico=0`,
+          headers: f.admin.headers,
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `${raiz}?limiteHistorico=101`,
+          headers: f.admin.headers,
+        })
+      ).statusCode,
+    ).toBe(400);
+  });
+
+  it('D13 P1 impede devolução de unidade consumida sem conferência APTA na API geral e no banco', async () => {
+    const f = await prepararPeca(4);
+    const filialUrl = `/empresas/${f.dados.empresa.id}/filiais/${f.dados.filiais[0].id}`;
+    const movimentosUrl = `${filialUrl}/estoque/movimentos`;
+    const raiz = `${f.base}/${f.osId}/pecas`;
+    const operador = await session(
+      'OPERACIONAL',
+      f.dados.empresa.id,
+      f.dados.filiais[0].id,
+    );
+
+    // 1. Cadastra e recebe unidades físicas legitimamente (ENTRADA + AJUSTE positivo)
+    const {
+      produto,
+      unidadesIds: [u1, u2],
+    } = await prepararProdutoUnidades(
+      f.dados,
+      f.admin,
+      f.local.id,
+      'Módulo câmera serializado P1',
+      2,
+      'ENTRADA',
+    );
+    const criadaU3 = await post(
+      f.admin.headers,
+      `${filialUrl}/unidades-fisicas`,
+      { produtoId: produto.id },
+    );
+    const criadaU4 = await post(
+      f.admin.headers,
+      `${filialUrl}/unidades-fisicas`,
+      { produtoId: produto.id },
+    );
+    expect(criadaU3.statusCode, criadaU3.body).toBe(201);
+    expect(criadaU4.statusCode, criadaU4.body).toBe(201);
+    const u3 = criadaU3.json().id as string;
+    const u4 = criadaU4.json().id as string;
+
+    // 2. Consome u1 e u2 em OS autorizada
+    const consumo = await post(f.admin.headers, raiz, {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: produto.id,
+      localId: f.local.id,
+      quantidade: 2,
+      unidadesIds: [u1, u2],
+    });
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const usoId = consumo.json().uso.id as string;
+
+    // 3. Tenta devolver pela API geral como Operacional (ENTRADA)
+    expect(
+      (
+        await post(operador.headers, movimentosUrl, {
+          tipo: 'ENTRADA',
+          produtoId: produto.id,
+          localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          unidadesIds: [u1],
+          custoUnitario: '100.00',
+          origem: 'Tentativa indevida operacional',
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    // 4. Tenta novamente como Administrador (ENTRADA e reconciliação)
+    expect(
+      (
+        await post(f.admin.headers, movimentosUrl, {
+          tipo: 'ENTRADA',
+          produtoId: produto.id,
+          localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          unidadesIds: [u1],
+          custoUnitario: '100.00',
+          origem: 'Tentativa indevida admin',
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(409);
+    const diagnosticoAposConsumo = (
+      await app.inject({
+        method: 'GET',
+        url: `${filialUrl}/estoque/reconciliacao/${produto.id}`,
+        headers: f.admin.headers,
+      })
+    ).json();
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          `${filialUrl}/estoque/reconciliacao/${produto.id}`,
+          {
+            base: diagnosticoAposConsumo.base,
+            chaveIdempotencia: randomUUID(),
+            justificativa: 'Tentativa de recolocar u1 via reconciliação',
+            locais: diagnosticoAposConsumo.locais
+              .filter((l: { ativo: boolean }) => l.ativo)
+              .map((l: { id: string }) => ({
+                localId: l.id,
+                contagem: l.id === f.local.id ? 1 : 0,
+                unidadesIds: l.id === f.local.id ? [u1] : [],
+                novas: [],
+              })),
+            naoEncontradas: [],
+          },
+        )
+      ).statusCode,
+    ).toBe(409);
+
+    // 5. Tenta com operacaoVinculadaId apontando para a OS, uso, proposta e OS de outro tenant/filial
+    const outro = await tenant();
+    const adminOutro = await session('ADMINISTRADOR', outro.empresa.id);
+    const osOutro = await abrirOsAutorizada(outro, adminOutro);
+    for (const refId of [f.osId, f.propostaId, usoId, osOutro.osId]) {
+      expect(
+        (
+          await post(f.admin.headers, movimentosUrl, {
+            tipo: 'ENTRADA',
+            produtoId: produto.id,
+            localId: f.local.id,
+            classificacao: 'PROPRIO_LOJA',
+            quantidade: 1,
+            unidadesIds: [u1],
+            custoUnitario: '100.00',
+            origem: 'Tentativa com vínculo de OS',
+            operacaoVinculadaId: refId,
+            chaveIdempotencia: randomUUID(),
+          })
+        ).statusCode,
+      ).toBe(409);
+      expect(
+        (
+          await post(f.admin.headers, movimentosUrl, {
+            tipo: 'ENTRADA',
+            produtoId: f.produto.id,
+            localId: f.local.id,
+            classificacao: 'PROPRIO_LOJA',
+            quantidade: 1,
+            custoUnitario: '100.00',
+            origem: 'Tentativa QUANTIDADE com vínculo de OS',
+            operacaoVinculadaId: refId,
+            chaveIdempotencia: randomUUID(),
+          })
+        ).statusCode,
+      ).toBe(409);
+      expect(
+        (
+          await post(f.admin.headers, movimentosUrl, {
+            tipo: 'SAIDA',
+            produtoId: f.produto.id,
+            localId: f.local.id,
+            classificacao: 'PROPRIO_LOJA',
+            quantidade: 1,
+            destino: 'Saída geral falsificando vínculo de OS',
+            operacaoVinculadaId: refId,
+            chaveIdempotencia: randomUUID(),
+          })
+        ).statusCode,
+      ).toBe(409);
+    }
+
+    // 6. Tenta por ajuste positivo
+    expect(
+      (
+        await post(f.admin.headers, movimentosUrl, {
+          tipo: 'AJUSTE',
+          sentido: 'AUMENTO',
+          produtoId: produto.id,
+          localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          unidadesIds: [u1],
+          justificativa: 'Tentativa de ajuste positivo sem conferência',
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    // 7. Verifica que todas as tentativas indevidas falharam sem alterar saldos nem posição
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: { produtoId: produto.id, classificacao: 'PROPRIO_LOJA' },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+    expect(
+      (
+        await database.saldoLocal.findFirstOrThrow({
+          where: { produtoId: produto.id, localId: f.local.id },
+        })
+      ).quantidade,
+    ).toBe(0);
+    for (const id of [u1, u2]) {
+      expect(
+        await database.unidadeFisica.findUniqueOrThrow({ where: { id } }),
+      ).toMatchObject({ classificacaoAtual: null, localAtualId: null });
+    }
+
+    // 8. Executa estorno legítimo
+    const estorno = await post(f.admin.headers, `${raiz}/${usoId}/estornos`, {
+      chaveIdempotencia: randomUUID(),
+      quantidade: 2,
+      unidadesIds: [u1, u2],
+      motivo: 'Retirada para conferência técnica',
+    });
+    expect(estorno.statusCode, estorno.body).toBe(201);
+    const estornoId = estorno.json().estorno.id as string;
+
+    // 9. Verifica que estorno sem conferência ainda não permite reposição pela API geral
+    expect(
+      (
+        await post(operador.headers, movimentosUrl, {
+          tipo: 'ENTRADA',
+          produtoId: produto.id,
+          localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          unidadesIds: [u1],
+          custoUnitario: '100.00',
+          origem: 'Tentativa após estorno sem conferência',
+          operacaoVinculadaId: estornoId,
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await post(f.admin.headers, movimentosUrl, {
+          tipo: 'AJUSTE',
+          sentido: 'AUMENTO',
+          produtoId: produto.id,
+          localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          unidadesIds: [u1],
+          justificativa: 'Tentativa ajuste após estorno sem conferência',
+          operacaoVinculadaId: estornoId,
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    // 10. Executa conferência INAPTA para u1 e valida ausência de entrada e bloqueio contínuo
+    const inapta = await post(
+      f.admin.headers,
+      `${raiz}/estornos/${estornoId}/conferencias`,
+      {
+        chaveIdempotencia: randomUUID(),
+        condicao: 'INAPTA',
+        quantidade: 1,
+        unidadesIds: [u1],
+        observacao: 'Unidade u1 avariada em bancada',
+      },
+    );
+    expect(inapta.statusCode, inapta.body).toBe(201);
+    expect(inapta.json().conferencia.movimentoEntradaId).toBeNull();
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: { produtoId: produto.id, classificacao: 'PROPRIO_LOJA' },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(0);
+    expect(
+      (
+        await post(f.admin.headers, movimentosUrl, {
+          tipo: 'ENTRADA',
+          produtoId: produto.id,
+          localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          unidadesIds: [u1],
+          custoUnitario: '100.00',
+          origem: 'Tentativa devolver unidade INAPTA',
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    // 11. Executa conferência APTA para u2 e valida entrada única e ciclo posterior
+    const chaveApta = randomUUID();
+    const comandoApta = {
+      chaveIdempotencia: chaveApta,
+      condicao: 'APTA',
+      quantidade: 1,
+      unidadesIds: [u2],
+      localId: f.local.id,
+      observacao: 'Unidade u2 íntegra',
+    };
+    const [apta1, apta2] = await Promise.all([
+      post(
+        f.admin.headers,
+        `${raiz}/estornos/${estornoId}/conferencias`,
+        comandoApta,
+      ),
+      post(
+        f.admin.headers,
+        `${raiz}/estornos/${estornoId}/conferencias`,
+        { ...comandoApta, chaveIdempotencia: randomUUID() },
+      ),
+    ]);
+    expect([apta1.statusCode, apta2.statusCode].sort((x, y) => x - y)).toEqual([
+      201, 409,
+    ]);
+    const vencedora = apta1.statusCode === 201 ? apta1 : apta2;
+    const entradaId = vencedora.json().conferencia.movimentoEntradaId as string;
+    expect(entradaId).toBeTruthy();
+
+    // 12. Replay idempotente, proibição de segunda devolução e prova de rollback/trigger SQL
+    const replayApta = await post(
+      f.admin.headers,
+      `${raiz}/estornos/${estornoId}/conferencias`,
+      vencedora === apta1
+        ? comandoApta
+        : { ...comandoApta, chaveIdempotencia: vencedora.json().conferencia.id },
+    );
+    if (vencedora === apta1) {
+      expect(replayApta.statusCode).toBe(201);
+      expect(replayApta.json().repetido).toBe(true);
+    }
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          `${raiz}/estornos/${estornoId}/conferencias`,
+          {
+            chaveIdempotencia: randomUUID(),
+            condicao: 'APTA',
+            quantidade: 1,
+            unidadesIds: [u2],
+            localId: f.local.id,
+          },
+        )
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { produtoId: produto.id, tipo: 'ENTRADA', operacaoVinculadaId: estornoId },
+      }),
+    ).toBe(1);
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: { produtoId: produto.id, classificacao: 'PROPRIO_LOJA' },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(1);
+
+    // Unidade regularizada (u2) participa de ciclos posteriores sem bloqueio permanente
+    const novoConsumoU2 = await post(f.admin.headers, raiz, {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      produtoId: produto.id,
+      localId: f.local.id,
+      quantidade: 1,
+      unidadesIds: [u2],
+    });
+    expect(novoConsumoU2.statusCode, novoConsumoU2.body).toBe(201);
+    expect(
+      (
+        await post(f.admin.headers, movimentosUrl, {
+          tipo: 'ENTRADA',
+          produtoId: produto.id,
+          localId: f.local.id,
+          classificacao: 'PROPRIO_LOJA',
+          quantidade: 1,
+          unidadesIds: [u2],
+          custoUnitario: '100.00',
+          origem: 'Bypass após segundo consumo em OS',
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    // Prova do trigger diferido no banco: reposição direta de u1 no runtime falha no COMMIT com 23514 e faz rollback
+    await expect(
+      withRuntimeContext(
+        f.dados.empresa.id,
+        f.dados.filiais[0].id,
+        f.admin.user.id,
+        async (client) => {
+          await client.query(
+            `UPDATE public.unidades_fisicas
+             SET classificacao_atual = 'PROPRIO_LOJA', local_atual_id = $1
+             WHERE id = $2`,
+            [f.local.id, u1],
+          );
+        },
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    expect(
+      await database.unidadeFisica.findUniqueOrThrow({ where: { id: u1 } }),
+    ).toMatchObject({ classificacaoAtual: null, localAtualId: null });
+
+    // 13. Comprova que recebimentos independentes (ENTRADA e AJUSTE positivo) do mesmo produto (UNIDADES e QUANTIDADE) continuam permitidos
+    const entradaIndependenteUnidades = await post(
+      operador.headers,
+      movimentosUrl,
+      {
+        tipo: 'ENTRADA',
+        produtoId: produto.id,
+        localId: f.local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: 1,
+        unidadesIds: [u3],
+        custoUnitario: '110.00',
+        origem: 'Compra lote independente',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(
+      entradaIndependenteUnidades.statusCode,
+      entradaIndependenteUnidades.body,
+    ).toBe(201);
+    const ajusteIndependenteUnidades = await post(
+      f.admin.headers,
+      movimentosUrl,
+      {
+        tipo: 'AJUSTE',
+        sentido: 'AUMENTO',
+        produtoId: produto.id,
+        localId: f.local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: 1,
+        unidadesIds: [u4],
+        justificativa: 'Ajuste positivo de unidade nova independente',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(
+      ajusteIndependenteUnidades.statusCode,
+      ajusteIndependenteUnidades.body,
+    ).toBe(201);
+
+    const consumoQuantidade = await post(
+      f.admin.headers,
+      raiz,
+      comandoUsoPeca(f, { quantidade: 1 }),
+    );
+    expect(consumoQuantidade.statusCode, consumoQuantidade.body).toBe(201);
+    const entradaIndependenteQuantidade = await post(
+      operador.headers,
+      movimentosUrl,
+      {
+        tipo: 'ENTRADA',
+        produtoId: f.produto.id,
+        localId: f.local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: 2,
+        custoUnitario: '95.00',
+        origem: 'Reposição normal de item por quantidade',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(
+      entradaIndependenteQuantidade.statusCode,
+      entradaIndependenteQuantidade.body,
+    ).toBe(201);
+    const ajusteIndependenteQuantidade = await post(
+      f.admin.headers,
+      movimentosUrl,
+      {
+        tipo: 'AJUSTE',
+        sentido: 'AUMENTO',
+        produtoId: f.produto.id,
+        localId: f.local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: 1,
+        justificativa: 'Inventário de item por quantidade',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(
+      ajusteIndependenteQuantidade.statusCode,
+      ajusteIndependenteQuantidade.body,
+    ).toBe(201);
+  });
+
+  it('S04-13 + S04-10 fluxo E2E completo via HTTP: OS -> proposta v1 -> autorização -> técnico atribuído -> execução -> consumo -> rejeição não atribuído -> estorno parcial/integral -> conferência APTA/INAPTA -> auditoria', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const tecnicoAtribuido = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const tecnicoNaoAtribuido = await session(
+      'OPERACIONAL',
+      dados.empresa.id,
+      dados.filiais[0].id,
+    );
+    const filialUrl = `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}`;
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        protegido: true,
+      },
+    });
+    const produto = await database.produto.create({
+      data: {
+        empresaId: dados.empresa.id,
+        filialId: dados.filiais[0].id,
+        categoriaId: dados.categoria.id,
+        nome: 'Bateria original E2E',
+        controleEstoque: 'QUANTIDADE',
+        precoVenda: '199.90',
+      },
+    });
+    const entradaInicial = await post(
+      admin.headers,
+      `${filialUrl}/estoque/movimentos`,
+      {
+        tipo: 'ENTRADA',
+        produtoId: produto.id,
+        localId: local.id,
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: 5,
+        custoUnitario: '80.00',
+        origem: 'Estoque inicial E2E',
+        chaveIdempotencia: randomUUID(),
+      },
+    );
+    expect(entradaInicial.statusCode, entradaInicial.body).toBe(201);
+
+    // 1–3. Recepção -> proposta v1 -> autorização via HTTP (sem alterar situacao no banco)
+    const { osId, propostaId } = await abrirOsAutorizada(dados, admin);
+
+    // 4. Atribuição de técnico via HTTP
+    const atribuicao = await post(admin.headers, `${base}/${osId}/tecnico`, {
+      usuarioId: tecnicoAtribuido.user.id,
+    });
+    expect(atribuicao.statusCode, atribuicao.body).toBe(201);
+
+    // 5. Início de execução via HTTP pelo técnico atribuído
+    const execucao = await post(
+      tecnicoAtribuido.headers,
+      `${base}/${osId}/execucao/iniciar`,
+      {},
+    );
+    expect(execucao.statusCode, execucao.body).toBe(201);
+    expect(execucao.json().situacao).toBe('EM_EXECUCAO');
+
+    // 6. Técnico não atribuído é rejeitado ao tentar consumir peça
+    const consumoNaoAtribuido = await post(
+      tecnicoNaoAtribuido.headers,
+      `${base}/${osId}/pecas`,
+      {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        produtoId: produto.id,
+        localId: local.id,
+        quantidade: 1,
+      },
+    );
+    expect(consumoNaoAtribuido.statusCode).toBe(403);
+
+    // 7. Técnico atribuído consome 3 unidades via HTTP
+    const chaveConsumo = randomUUID();
+    const consumo = await post(
+      tecnicoAtribuido.headers,
+      `${base}/${osId}/pecas`,
+      {
+        chaveIdempotencia: chaveConsumo,
+        numeroVersao: 1,
+        produtoId: produto.id,
+        localId: local.id,
+        quantidade: 3,
+      },
+    );
+    expect(consumo.statusCode, consumo.body).toBe(201);
+    const usoId = consumo.json().uso.id as string;
+    expect(consumo.json().uso).toMatchObject({
+      osId,
+      propostaId,
+      numeroVersao: 1,
+      quantidade: 3,
+      atorUsuarioId: tecnicoAtribuido.user.id,
+    });
+
+    // 8. Verifica movimento SAIDA e saldo reduzido (5 -> 2)
+    const saldoAposConsumo = await database.saldoEstoque.findFirstOrThrow({
+      where: { produtoId: produto.id, classificacao: 'PROPRIO_LOJA' },
+    });
+    expect(saldoAposConsumo.quantidadeDisponivel).toBe(2);
+    const movSaida = await database.movimentoEstoque.findUniqueOrThrow({
+      where: { id: consumo.json().uso.movimentoEstoqueId as string },
+    });
+    expect(movSaida).toMatchObject({
+      tipo: 'SAIDA',
+      sentido: 'REDUCAO',
+      quantidade: 3,
+      operacaoVinculadaId: osId,
+      atorUsuarioId: tecnicoAtribuido.user.id,
+    });
+
+    // 9. Estorno parcial (1) + estorno integral do saldo restante (2) pelo Administrador
+    const estornoParcial = await post(
+      admin.headers,
+      `${base}/${osId}/pecas/${usoId}/estornos`,
+      {
+        chaveIdempotencia: randomUUID(),
+        quantidade: 1,
+        motivo: 'Peça sobressalente não aplicada',
+      },
+    );
+    expect(estornoParcial.statusCode, estornoParcial.body).toBe(201);
+    const estorno1Id = estornoParcial.json().estorno.id as string;
+
+    const estornoRestante = await post(
+      admin.headers,
+      `${base}/${osId}/pecas/${usoId}/estornos`,
+      {
+        chaveIdempotencia: randomUUID(),
+        quantidade: 2,
+        motivo: 'Substituição de diagnóstico na execução',
+      },
+    );
+    expect(estornoRestante.statusCode, estornoRestante.body).toBe(201);
+    const estorno2Id = estornoRestante.json().estorno.id as string;
+
+    // Estorno não devolve automaticamente ao estoque
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: { produtoId: produto.id, classificacao: 'PROPRIO_LOJA' },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(2);
+
+    // 10. Conferência APTA (1 unidade) e INAPTA (2 unidades) pelo Administrador
+    const confApta = await post(
+      admin.headers,
+      `${base}/${osId}/pecas/estornos/${estorno1Id}/conferencias`,
+      {
+        chaveIdempotencia: randomUUID(),
+        condicao: 'APTA',
+        quantidade: 1,
+        observacao: 'Embalagem intacta, apta para retorno',
+        localId: local.id,
+      },
+    );
+    expect(confApta.statusCode, confApta.body).toBe(201);
+    expect(confApta.json().conferencia.movimentoEntradaId).toBeTruthy();
+
+    const confInapta = await post(
+      admin.headers,
+      `${base}/${osId}/pecas/estornos/${estorno2Id}/conferencias`,
+      {
+        chaveIdempotencia: randomUUID(),
+        condicao: 'INAPTA',
+        quantidade: 2,
+        observacao: 'Conector danificado durante teste',
+      },
+    );
+    expect(confInapta.statusCode, confInapta.body).toBe(201);
+    expect(confInapta.json().conferencia.movimentoEntradaId).toBeNull();
+
+    // 11. Saldo final: 2 + 1 (APTA) = 3; INAPTA não retorna ao estoque
+    expect(
+      (
+        await database.saldoEstoque.findFirstOrThrow({
+          where: { produtoId: produto.id, classificacao: 'PROPRIO_LOJA' },
+        })
+      ).quantidadeDisponivel,
+    ).toBe(3);
+
+    // 12. Consulta consolidada, histórico de movimentos e auditoria
+    const consulta = await app.inject({
+      method: 'GET',
+      url: `${base}/${osId}/pecas`,
+      headers: tecnicoAtribuido.headers,
+    });
+    expect(consulta.statusCode, consulta.body).toBe(200);
+    expect(consulta.json().resumo).toMatchObject({
+      quantidadeUtilizada: 3,
+      quantidadeEstornada: 3,
+      quantidadeAplicada: 0,
+      quantidadeDevolvida: 1,
+      quantidadeInapta: 2,
+      quantidadePendente: 0,
+    });
+    expect(consulta.json().itens).toHaveLength(1);
+    expect(consulta.json().itens[0].estornos).toHaveLength(2);
+    expect(consulta.json().itens[0].estornos[0].conferencias).toHaveLength(1);
+    expect(consulta.json().itens[0].estornos[1].conferencias).toHaveLength(1);
+
+    const movimentos = await database.movimentoEstoque.findMany({
+      where: { produtoId: produto.id },
+      orderBy: { ocorridoEm: 'asc' },
+    });
+    expect(movimentos.map((m) => [m.tipo, m.quantidade])).toEqual([
+      ['ENTRADA', 5],
+      ['SAIDA', 3],
+      ['ENTRADA', 1],
+    ]);
+
+    const auditorias = await database.eventoAuditoria.findMany({
+      where: {
+        empresaId: dados.empresa.id,
+        acao: {
+          in: [
+            'ATRIBUIR_TECNICO_OS',
+            'INICIAR_EXECUCAO_OS',
+            'CONSUMIR_PECA_OS',
+            'ESTORNAR_PECA_OS',
+            'CONFERIR_PECA_OS',
+          ],
+        },
+      },
+    });
+    expect(auditorias.map((a) => a.acao)).toEqual(
+      expect.arrayContaining([
+        'ATRIBUIR_TECNICO_OS',
+        'INICIAR_EXECUCAO_OS',
+        'CONSUMIR_PECA_OS',
+        'ESTORNAR_PECA_OS',
+        'CONFERIR_PECA_OS',
+      ]),
+    );
   });
 });

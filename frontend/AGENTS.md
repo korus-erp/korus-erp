@@ -88,6 +88,21 @@ Estas regras são transversais e obrigatórias para toda interface do frontend. 
 - `Dialog` e `DropdownMenu` devem preservar o comportamento acessível fornecido pelas primitives headless adotadas.
 - Features devem consumir essas primitives e não recriar localmente semântica, gerenciamento de foco, atalhos de teclado ou estados comuns.
 
+### Listagens mobile — Ficha organizada
+
+Padrão aprovado: [C — Ficha organizada](https://www.figma.com/design/RKBxL8k1x26qEXaMhYStkY/Korus-Design?node-id=43-420).
+
+- Ao criar ou alterar listagens de registros, use a ficha abaixo de 1280px, considerando a área ocupada pela sidebar. Preserve a apresentação desktop existente.
+- Mantenha filtros, resultados e paginação no mesmo `Card`, com borda `line`, raio `card`, fundo `surface` e divisórias entre registros. Cada ficha recebe 16px de padding; não acrescente bordas independentes a cada registro.
+- Apresente a identidade principal no topo, em 16px semibold, seguida de campos em duas colunas iguais, com gap de 16px. Rótulos usam 12px `muted`; valores usam 14px `ink`. Textos secundários da identidade mantêm seu estilo original.
+- Campos extensos, como e-mail, motivo e observação, ocupam ambas as colunas. Permita quebra de palavras e valores longos; preserve todos os dados e estados, sem truncamento ou rolagem horizontal.
+- Coloque ações por último, em largura completa, com gap de 12px, quebra de linha e alvos de pelo menos 44px de altura. Preserve nomes acessíveis, foco, destinos, confirmações, permissões e processamento.
+- Para dados tabulares, use `Table` e seus slots: marque o `TableHead` da identidade com `mobileRole="title"` quando não for a primeira coluna; marque controles com `mobileRole="actions"` e campos extensos com `mobileFullWidth`. Uma coluna textual chamada “Ação” não é necessariamente um controle.
+- Para listas com composição desktop própria, use `ResponsiveRecordContent`, compartilhando título, campos e ações com `RecordCardContent`. A lista pai fornece `ul`/`ol`, `li`, contêiner e divisórias.
+- No mobile, use listas, headings e `dl`/`dt`/`dd`; no desktop, preserve tabelas semânticas. Renderize controles uma única vez e reutilize consultas e regras da feature.
+- Este padrão trata registros, inclusive históricos, detalhes e modais. Navegação, indicadores, chips de seleção, mensagens de validação e listas de valores dentro de um campo mantêm sua semântica própria.
+- Verifique título, associação de rótulos, campos longos, ações, permissões, estados e alternância de breakpoint nos testes. Testes DOM não comprovam a aparência responsiva; registre separadamente a validação visual quando executada.
+
 ### Critérios de verificação
 
 Antes de concluir uma alteração de frontend, confirme que:

@@ -1,5 +1,47 @@
 # Núcleo transacional de OS, recepção, propostas e decisões — Issues #88 e #91
 
+## S04-14 — conclusão técnica, garantia e retirada
+
+Na rota de filial ativa, `POST /:osId/execucao/concluir` recebe
+`{ chaveIdempotencia: UUID, numeroVersao: inteiro, resultadoTecnico: texto,
+condicaoFinal: texto }`. O ator deve ser Administrador ou técnico operacional
+atribuído. A OS precisa estar `EM_EXECUCAO`, com a versão vigente autorizada e
+o aparelho sob custódia da filial. O comando registra resultado, condição,
+versão e termos de garantia de `condicoesGarantia` da proposta, sem criar prazo
+ou cobertura padrão. `conclusao.pecasAplicadas` no recibo registra cada uso
+com quantidade líquida positiva após os estornos efetivados, sem nova baixa.
+Estornos aguardando conferência já reduzem a quantidade aplicada; sua
+conferência posterior não altera esse retrato histórico. A vigência fica nula
+até a entrega. Retorna situação, garantia e `repetido`. Uma chave repetida com
+mesmo conteúdo e ator não grava outro efeito; se a retirada já ocorreu, o
+replay informa o estado e o início da garantia atuais. Conteúdo diferente
+recebe 409.
+
+`POST /:osId/retirada` recebe `{ chaveIdempotencia: UUID,
+recebedorIdentificacao: texto }`. Administrador ou operacional da filial ativa
+pode entregar a OS `PRONTA_PARA_RETIRADA` ou
+`RECUSADA_AGUARDANDO_RETIRADA`. O servidor registra o instante efetivo, ator,
+recebedor, evento único `ENTREGA_CLIENTE`, motivo `REPARO_REALIZADO` ou
+`ORCAMENTO_RECUSADO`, recibo seguinte e auditoria na mesma transação.
+Reparo inicia a vigência individual da garantia no instante da retirada;
+recusa não cria garantia. A resposta contém situação, motivo, instante e
+`repetido`. Outra chave depois da retirada recebe 409.
+Ambos os comandos reservam a chave em `chaves_os`, compartilhada entre os
+comandos de OS da empresa; reutilização cruzada recebe 409.
+`numeroVersao` aceita inteiros positivos até `2147483647`; resultado técnico
+e condição final aceitam até 2000 caracteres cada, e a identificação do
+recebedor até 200, após remoção de espaços nas pontas. Os checks SQL aplicam
+os mesmos limites.
+
+O detalhe da OS expõe `conclusao`, `garantia` e `retirada` sob autorização e RLS;
+as chaves de idempotência não aparecem. Recibos anteriores são imutáveis. O
+recibo novo conserva os dados anteriores e acrescenta a conclusão ou retirada.
+Não há lançamento de caixa nem bloqueio por saldo na retirada. A representação
+imprimível e o documento de garantia para entrega ao cliente pertencem à #99;
+os dados persistidos nesta issue não equivalem a documento visual disponível.
+O vínculo de uma nova OS para retorno em garantia ainda depende de contrato de
+abertura e validação específico; a OS encerrada não é reaberta.
+
 ## Leitura de OS — Issue #90
 
 Os quatro GETs abaixo retornam `Cache-Control: no-store`, inclusive nos erros
@@ -89,15 +131,18 @@ resumido de detalhe:
 }
 ```
 
-Não há histórico artificial de estados, pagamento ou execução técnica.
-Nenhuma rota de escrita foi acrescentada. Os erros seguem o formato comum
-`{ statusCode, code, message, requestId }` (400/403/404).
+Não há histórico artificial de estados nem fluxo de pagamento. Os GETs desta
+seção são somente de leitura; as rotas de escrita estão documentadas nas seções
+seguintes. Erros de leitura seguem `{ statusCode, code, message, requestId }`
+(400/403/404).
 
 Autenticação usa a sessão existente; mutações mantêm a proteção de Origin.
 Rotas-base: `/empresas/:empresaId/filiais/:filialId/ordens-servico`. Erros seguem
 `{ statusCode, code, message, requestId }`. Recepção: ADMINISTRADOR ou OPERACIONAL
-da filial ativa. A publicação com diagnóstico exige ADMINISTRADOR enquanto não
-existe atribuição técnica verificável (S04-10). Super Admin não acessa OS.
+da filial ativa. A publicação administrativa de proposta aceita ADMINISTRADOR
+ou OPERACIONAL autorizado da filial ativa, independentemente de atribuição à
+OS, validada também na transação/RLS. Diagnóstico e execução técnica continuam
+restritos ao Administrador ou técnico atribuído. Super Admin não acessa OS.
 
 ## Operações HTTP
 
@@ -208,7 +253,7 @@ Rotas públicas sem sessão, com token exclusivamente no header `X-OS-Token`:
 
 | Método e caminho | Corpo | Resultado |
 |---|---|---|
-| `GET /publico/ordens-servico/proposta` | Nenhum | `propostaId`, `numeroVersao`, `tipo`, `diagnostico`, `itens`, `valorTotal`, `condicoes`, `condicoesGarantia` |
+| `GET /publico/ordens-servico/proposta` | Nenhum | `propostaId`, `numeroVersao`, `tipo`, `diagnostico`, `itens`, `valorTotal`, `condicoes`, `condicoesGarantia`, `terceirizacoes` (`id`, `escopo`, `prestadorAcordado`) |
 | `POST /publico/ordens-servico/proposta/decisao` | `chaveIdempotencia`, `numeroVersao`, `tipo` (`AUTORIZADA` ou `RECUSADA`) | `decisaoId`, `numeroVersao`, `situacao`, `repetido` (201) |
 
 O GET não consome o link e não altera a OS. O POST confirma a manifestação
@@ -226,12 +271,184 @@ decisão. A credencial runtime não recebe SELECT/INSERT/UPDATE nas tabelas de
 links/decisões, EXECUTE do núcleo privado nem acesso genérico às propostas.
 Os comandos administrativos mantêm o executor de transação autorizada e RLS.
 
+## S04-10 — atribuição técnica e custódia externa
+
+Rotas protegidas pela mesma sessão, proteção de Origin, autorização de filial
+ativa e `AuthorizedTenantTransactionExecutor`. A atribuição é exclusiva do
+ADMINISTRADOR; os demais comandos aceitam ADMINISTRADOR ou o OPERACIONAL
+atribuído, sem conceder um novo perfil. A autorização e a matriz de estados
+continuam centralizadas em `OrdensServicoService`/`estados.ts`; as policies e
+triggers PostgreSQL reforçam os mesmos limites e a atomicidade.
+
+| Método e caminho | Corpo | Resultado 201 |
+|---|---|---|
+| `POST /:osId/tecnico` | `{ "usuarioId": "uuid" }` | `{ ordemServico, repetido }` |
+| `POST /:osId/diagnostico/iniciar` | Nenhum | `{ ordemServicoId, situacao: "EM_DIAGNOSTICO" }` |
+| `POST /:osId/execucao/iniciar` | Nenhum | `{ ordemServicoId, situacao: "EM_EXECUCAO" }` |
+| `POST /:osId/custodia/saida-terceiro` | `{ "numeroVersao": 1, "terceirizacaoId": "uuid", "observacao": "Oficina externa Alfa" }` | `{ evento, ordemServicoSituacao: "EM_TERCEIRO" }` |
+| `POST /:osId/custodia/retorno-filial` | `{ "observacao": "Aparelho conferido na filial" }` | `{ evento, ordemServicoSituacao: "EM_EXECUCAO" }` |
+
+A atribuição aceita somente OPERACIONAL ativo e habilitado da mesma empresa e
+filial. Repetir a atribuição já vigente retorna `repetido: true` sem nova
+auditoria; outra atribuição é uma alteração auditada com antes/depois. Tentativas
+por não administrador ou para usuário fora do vínculo autorizado são negadas.
+No detalhe da OS, `tecnicoUsuarioId`, `tecnicoAtribuidoPor` e
+`tecnicoAtribuidoEm` identificam a atribuição vigente; a listagem resumida não
+expõe esses dados.
+
+A FK da atribuição referencia o ID do usuário; a filial ativa do técnico é
+validada no momento da atribuição. A transferência de filial da S04-02 preserva
+o ID histórico na OS e revoga a sessão anterior. O usuário transferido não
+executa comandos na filial antiga; o administrador pode reatribuir a OS.
+
+Iniciar diagnóstico aplica a transição central a partir de `RECEBIDA`.
+Iniciar execução exige proposta vigente autorizada e transição válida; OS em
+`EM_TERCEIRO` deve primeiro registrar o retorno. O envio ao prestador exige
+proposta vigente autorizada e OS `AUTORIZADA` ou `EM_EXECUCAO`; retorno somente
+é aceito durante `EM_TERCEIRO`. O retorno não autoriza por si só outra proposta
+ou altera estoque/caixa.
+
+`observacao` é obrigatória na saída, aparada e limitada a 500 caracteres. É o
+campo existente usado para identificar o prestador, não um cadastro de
+fornecedores. No retorno, `observacao` é obrigatória e registra a conferência
+do equipamento, com o mesmo limite de 500 caracteres. Eventos externos são append-only e
+aparecem na timeline `custodia` do detalhe, ordenados com o recebimento inicial.
+O evento e a transição da OS são gravados na mesma transação; falha na auditoria
+reverte ambos. Auditorias usam `ORDEM_SERVICO_TECNICO`/
+`ORDEM_SERVICO_CUSTODIA`, registram ator, estado/tipo e valores anteriores/
+novos quando aplicável, sem copiar a observação do prestador.
+A leitura consolidada do Administrador inclui esses eventos somente para
+filiais ativas da própria Empresa, conforme a policy RLS de leitura da OS.
+
+Decisão do responsável para a revisão local do PR #117 em 13/11/2026: manter
+envio e retorno restritos ao técnico atribuído ou Administrador, e aceitar
+`observacao` na saída como identificação suficiente do prestador nesta entrega
+da #93. O recorte diverge da permissão logística de OS-D02/OS-D07 e não altera
+o texto normativo do Documento 02. A versão vigente autorizada continua sendo
+exigida antes do envio; mudanças materiais da proposta continuam exigindo nova
+autorização conforme OS-D03.
+
+Decisão do responsável nesta revisão: qualquer operacional autorizado da
+filial ativa pode publicar administrativamente uma proposta. Diagnóstico e
+execução técnica continuam restritos ao técnico atribuído ou Administrador.
+A conferência no retorno é obrigatória e persistida na observação do evento;
+o texto livre não é copiado para auditoria.
+
+### Terceirização autorizada por versão (revisão P1 do PR #117)
+
+Contrato aprovado pelo responsável nesta revisão: a publicação aceita
+`terceirizacoes`, lista de até 100 objetos `{ id, escopo, prestadorAcordado }`.
+O ID é UUID único na versão; escopo é texto obrigatório de até 2000 caracteres;
+prestador acordado é opcional (null) ou texto de até 500 caracteres. Textos são
+aparados. Campo omitido significa lista vazia, sem terceirização prevista.
+Não existe cadastro de fornecedores. Cada item identifica um escopo indivisível
+para o comando de saída; outro escopo exige publicação de nova versão.
+
+O conteúdo integra a proposta imutável, o hash de idempotência quando não vazio,
+a consulta pública do link e os recibos de publicação e decisão. A decisão
+existente referencia a proposta e sua versão por FK; o recibo da decisão conserva
+exatamente o snapshot autorizado. Incluir/remover item ou alterar ID, escopo ou
+prestador exige nova versão e autorização explícita; links substituídos seguem
+as regras existentes. A versão não pode mudar durante `EM_TERCEIRO`.
+
+A saída exige `numeroVersao` inteiro positivo e `terceirizacaoId` UUID, além da
+`observacao` que identifica o prestador efetivo. Na mesma transação e sob lock da
+OS, serviço e SQL exigem versão vigente autorizada e item existente nessa versão.
+Se há prestador acordado, o nome em `observacao` deve corresponder após redução de
+espaços e comparação sem distinção de maiúsculas/minúsculas. Sem prestador acordado,
+qualquer prestador identificado pode executar o escopo selecionado. Não se aceita
+somente o estado genérico AUTORIZADA nem conferência manual como prova.
+
+A saída persiste versão e ID do item; a FK impede vínculo com versão inexistente,
+e o trigger verifica também decisão autorizada, escopo, prestador e atribuição.
+Incompatibilidade retorna 409 antes de qualquer mutação; formato inválido retorna
+400. SQL direto com runtime também rejeita incompatibilidades. Repetir a saída
+em EM_TERCEIRO ou o retorno fora desse estado retorna 409; o lock serializa
+concorrentes. Nenhum estado novo foi criado. Auditoria referencia o evento imutável,
+sem copiar nomes/escopos livres. O retorno mantém a conferência obrigatória.
+
+Propostas históricas com coluna SQL NULL não comprovam terceirização. Elas
+continuam legíveis, seus recibos não são reescritos e uma nova saída requer nova
+versão explicitamente autorizada. Saídas históricas sem vínculo permanecem como
+legado; o retorno ainda pode ser registrado com conferência. O hash de comandos
+sem terceirização é preservado para repetição idempotente histórica.
+
+### Compatibilização normativa aprovada em 13/11/2026
+
+O responsável aprovou nesta finalização do PR #117 o recorte de envio/retorno ao
+Administrador no contexto da filial ativa ou técnico operacional atribuído.
+Documento 02 revisão 1.4 atualiza OS-D02, as linhas de envio/retorno em OS-D01
+e o parâmetro 2; Documento 03 revisão 1.7 atualiza o parâmetro técnico
+correspondente. A publicação administrativa por qualquer operacional da filial
+ativa permanece permitida, sem ampliar diagnóstico ou execução técnica.
+
+### Dependência de apresentação pública — Issue #96
+
+`GET /publico/ordens-servico/proposta`, com `X-OS-Token`, entrega a versão vigente
+pendente e `terceirizacoes: [{ id, escopo, prestadorAcordado }]`. A página da #96
+deve mostrar cada escopo externo e, quando não nulo, o prestador acordado antes
+do aceite. O `POST /publico/ordens-servico/proposta/decisao` envia a
+`numeroVersao` exatamente apresentada, `tipo` e `chaveIdempotencia`; não decide
+por simples GET. Após substituição material, o link anterior não apresenta nem
+autoriza a versão nova; é necessária nova apresentação e manifestação.
+Esta árvore contém o contrato HTTP e seus testes, mas não contém a página pública
+da #96. A interface interna atual de propostas também não oferece campos para
+criar ou mostrar `terceirizacoes`; quando omitido, o backend publica lista vazia.
+A adaptação visual deve ser tratada na issue de interface correspondente, sem
+atribuir consentimento de terceirização a propostas antigas. O fluxo com
+apresentação visual ao cliente permanece dependente da #96 e da verificação
+funcional de sua interface.
+
+### Verificações antes de implantar em banco povoado
+
+- Conferir o histórico de migrations e seus checksums com o pacote que será
+  implantado. Não editar migrations já aplicadas nem executar reset.
+- Ensaiar o pacote completo em cópia descartável com volume representativo e
+  dados anonimizados, incluindo OS atribuídas, usuários transferidos, propostas,
+  decisões, recibos e ciclos de custódia. Confirmar preservação desses dados.
+- Medir o tempo e os locks das alterações em `usuarios` e `ordens_servico`.
+  A migration `20261113010000_os_tecnico_terceirizacao` cria unicidade composta,
+  FK e índice sem CONCURRENTLY; a `20261113030000_os_tecnico_transferencia`
+  remove a unicidade/FK composta e adiciona FK simples. A construção inicial e
+  as validações podem bloquear escritas mesmo que a estrutura seja removida
+  depois. Definir janela de manutenção e limites de espera/execução compatíveis
+  com o ambiente; interromper e investigar locks prolongados antes de repetir.
+- Conferir índices e constraints efetivos após o deploy, inclusive a FK simples
+  do técnico e a ausência da antiga FK sobre a filial atual. Não substituir
+  comandos por CONCURRENTLY dentro das transações existentes: isso exige plano
+  específico de implantação e revisão.
+- Levantar retornos históricos sem conferência antes de validar a constraint:
+  `SELECT count(*) FROM public.ordens_servico_custodia_terceiros WHERE tipo =
+  'RETORNO_FILIAL' AND (observacao IS NULL OR btrim(observacao) = '');` Executar
+  com credencial administrativa autorizada para não obter contagem parcial por
+  RLS. Não preencher conferências fictícias nem reescrever eventos imutáveis.
+- A constraint `os_custodia_retorno_conferencia_check` é NOT VALID: protege novas
+  inserções, mas não atesta os registros anteriores. Se houver violações,
+  registrar a exceção histórica e obter decisão do responsável. Somente quando
+  não houver violações, programar `VALIDATE CONSTRAINT` em procedimento aprovado.
+- A migration `20261113060000_os_terceirizacao_autorizada` adiciona colunas
+  nullable sem backfill e depois default vazio para novas propostas, preservando
+  NULL histórico. Ela exige locks DDL nas tabelas de propostas/custódia. A FK
+  `os_custodia_proposta_fkey` reutiliza a unicidade existente `(os_id, numero_versao)`;
+  conferir o índice dessa chave e o plano de leitura por OS. As constraints novas
+  `os_custodia_proposta_fkey` e `os_custodia_vinculo_check` são NOT VALID; levantar
+  vínculos órfãos/incompletos antes de uma validação posterior. NULL legado não
+  equivale a autorização e não deve ser preenchido retroativamente. Contabilizar
+  OS atualmente em terceiro para ensaiar o retorno e OS autorizadas que precisarão
+  de nova proposta antes do próximo envio.
+- Conferir FORCE RLS, privilégios do runtime, revogação das funções privadas e
+  transações de escrita/rollback após o pacote completo, antes de liberar a API.
+  Preparar backup/restauração e compatibilidade da versão da aplicação; não
+  presumir reversibilidade por remoção de tabelas ou eventos históricos.
+
+Essas verificações são pré-condições de implantação. Os testes locais em banco
+vazio não substituem o ensaio de upgrade nem autorizam migrations em produção.
+
 `OrdensServicoService.exigirVersaoVigenteAutorizada(tx, osId, numeroVersao)`
-é a porta para S04-10/13/14. O chamador deve invocá-la na **mesma transação**
-da execução, terceirização, peça ou retirada, usando o `tx` autorizado; a
-verificação bloqueia a OS e exige versão vigente `AUTORIZADA`. Esses comandos
-continuam fora desta issue. Taxa de diagnóstico permanece proibida sem
-autorização prévia persistida.
+é a porta transacional para a execução/terceirização da S04-10 e para os
+participantes posteriores de estoque e retirada. Deve usar o `tx` autorizado
+do chamador; a verificação bloqueia a OS e exige versão vigente `AUTORIZADA`.
+Taxa de diagnóstico permanece proibida sem autorização prévia persistida.
 
 ## Persistência e invariantes
 
@@ -246,17 +463,15 @@ autorização prévia persistida.
   a versão mais recente da proposta nas transições protegidas. A publicação
   serializa com a OS e exige estado permitido pela matriz; `vN+1` recoloca a
   OS em `AGUARDANDO_DECISAO` antes da nova publicação.
-  A policy de INSERT da proposta fica restrita ao Administrador enquanto a
-  atribuição técnica não puder ser comprovada no banco (S04-10).
 - Migration `20261109020000_os_runtime_transicoes_itens_imutaveis` restringe
-  UPDATE runtime da OS ao Administrador da filial ativa e apenas à transição
-  `RECEBIDA`/`EM_DIAGNOSTICO` → `AGUARDANDO_DECISAO` da publicação de proposta.
-  As transições técnicas permanecem fechadas até os comandos com atribuição e
-  auditoria das S04-10/08/14. Uma verificação diferida exige recibo e evento de
-  publicação da mesma transação para confirmar a mudança de estado. A proposta
-  cada versão só pode nascer como `RASCUNHO` no runtime, recebe seus itens e é publicada
-  na mesma transação da OS. O trigger dos itens bloqueia a proposta pai antes
-  do INSERT e rejeita itens se ela já foi publicada; UPDATE
+  inicialmente UPDATE runtime da OS ao Administrador da filial ativa e apenas
+  à publicação de proposta. A migration `20261113010000_os_tecnico_terceirizacao`
+  estende a policy para o OPERACIONAL atribuído e adiciona as transições
+  técnicas/custódia auditadas da S04-10. Uma verificação diferida exige recibo
+  e evento de publicação da mesma transação para confirmar a mudança de estado.
+  Cada versão da proposta só pode nascer como `RASCUNHO` no runtime, recebe seus
+  itens e é publicada na mesma transação da OS. O trigger dos itens bloqueia a
+  proposta pai antes do INSERT e rejeita itens se ela já foi publicada; UPDATE
   e DELETE de itens não são concedidos ao runtime. A publicação preserva os
   comandos HTTP existentes, sem expor rascunho entre transações.
 - Trigger `korus_os_validar_transicao()`: somente `situacao` e
@@ -321,22 +536,28 @@ perfil, vínculo, acesso de escrita e filial ativa são revalidados pelas polici
 
 | Tabela | Privilégios runtime | Pré-condição / proteção | Evidência de teste |
 |---|---|---|---|
-| `ordens_servico` | S, I, U(situacao, atualizada_em) | INSERT só RECEBIDA; agregado inicial obrigatório no COMMIT; UPDATE de publicação vN pelo Administrador, com recibo/auditoria correspondentes | Estados iniciais proibidos; omissões; publicação legítima; transições técnicas negadas |
+| `ordens_servico` | S, I, U(situacao, atualizada_em, campos de atribuição técnica) | INSERT só RECEBIDA; agregado inicial obrigatório no COMMIT; atualização de técnico só pelo Administrador; transições técnicas pelo Administrador/técnico atribuído com auditoria | Estados iniciais proibidos; omissões; atribuição/auditoria; acesso técnico e transições |
 | `ordens_servico_identificadores` | S, I | Apenas na transação da recepção; FK composta; IMEI válido; máximo 5; snapshot do recibo deve coincidir | Recepção HTTP; acréscimo tardio; isolamento |
 | `ordens_servico_checklist_itens` | S, I | Apenas na recepção; 1–50 itens, sequência contínua, limites de texto; snapshot imutável | Ausência no COMMIT; acréscimo tardio; HTTP |
 | `ordens_servico_custodia_eventos` | S, I | Apenas RECEBIMENTO_FILIAL na recepção; um evento, mesmo responsável, recibo e auditoria; demais comandos fechados | Entrega prematura, saída, retorno e segundo recebimento negados |
-| `ordens_servico_propostas` | S, I, U(situacao) | Administrador; RASCUNHO → AGUARDANDO_DECISAO na mesma transação; versões sucessivas com anterior SUBSTITUIDA; OS elegível, sem taxa; total/itens coerentes | Rascunho incompleto, total divergente, autorização fabricada e concorrência |
-| `ordens_servico_proposta_itens` | S, I | Pai bloqueado FOR UPDATE e ainda RASCUNHO; publicação do agregado obrigatória | INSERT tardio/concorrente, UPDATE/DELETE negados; total |
+| `ordens_servico_propostas` | S, I, U(situacao) | Administrador ou técnico atribuído; RASCUNHO → AGUARDANDO_DECISAO na mesma transação; versões sucessivas com anterior SUBSTITUIDA; OS elegível, sem taxa; total/itens coerentes | Rascunho incompleto, total divergente, autorização fabricada e concorrência |
+| `ordens_servico_proposta_itens` | S, I | Pai bloqueado FOR UPDATE e ainda RASCUNHO; técnico só insere itens na proposta da OS atribuída; publicação do agregado obrigatória | INSERT tardio/concorrente, UPDATE/DELETE negados; total |
 | `ordens_servico_recibo_eventos` | S, I | v1 recepção / v2 publicação inicial / versões seguintes e decisões sequenciais; mutação e auditoria da mesma transação; conteúdo confere com os dados | Recibo avulso, adulterado ou ausente; rollback |
+| `ordens_servico_custodia_terceiros` | S, I | Contexto de filial; técnico atribuído ou Administrador; saída com proposta vigente autorizada; retorno somente após saída; transição e auditoria correspondentes | Proposta não autorizada, saída/retorno inválidos, isolamento e auditoria |
 | `ordens_servico_links_decisao` | Nenhum direto | Emissão/revogação por funções restritas; hash, vínculo composto, 48h e versão vigente | Expiração, revogação, substituição, isolamento |
 | `ordens_servico_decisoes` | Nenhum direto | Decisão por funções restritas; uma por proposta, versão vigente e recibo/auditoria atômicos | Concorrência, rollback, autoria |
 | `chaves_os` | Nenhum direto | Reserva por trigger privado, chave única entre recepção/proposta por empresa | Replay, colisão entre comandos, rollback |
-| `eventos_auditoria` | I | Policy existente + conferência de eventos ORDEM_SERVICO no COMMIT; campos exatos, sem dados pessoais/textos livres; estado anterior confere com UPDATE | Auditoria ausente, avulsa, aninhada indevida, estado anterior falso; rollback |
+| `eventos_auditoria` | I | Policy existente + conferência de eventos OS/técnicos no COMMIT; campos exatos, sem dados pessoais/textos livres; estado anterior confere com UPDATE | Auditoria ausente, avulsa, aninhada indevida, estado anterior falso; rollback |
 
 Cliente e dispositivo são snapshots em `ordens_servico`, com identificadores
 em tabela própria; não existem tabelas de produto/unidade criadas para custódia.
 Versão e situação da proposta ficam em `ordens_servico_propostas`; links e
-decisões foram acrescentados pela #91. Atribuição técnica continua pendente.
+decisões foram acrescentados pela #91. A atribuição técnica e o rastreio de
+custódia/terceirização passam a ser persistidos com vínculo do usuário
+operacional à empresa/filial e auditoria da mesma transação. A custódia inicial
+`RECEBIMENTO_FILIAL` permanece na tabela original; eventos externos ficam em
+`ordens_servico_custodia_terceiros` para preservar o invariante existente do
+agregado da recepção.
 Nenhuma função privada de escrita/conferência concede EXECUTE ao runtime ou
 PUBLIC. O índice parcial de auditoria por entidade OS apoia as conferências.
 
@@ -360,10 +581,13 @@ RLS verifica vínculos reais; não se alega resistência ao proprietário da
 credencial que deliberadamente impersona outro contexto válido. Migrator é
 credencial administrativa separada, nunca usada pelo servidor HTTP.
 
-S04-10/14 precisam evoluir explicitamente as policies, os comandos e a
-conferência do agregado ao habilitar atribuição, terceirização e retirada.
-A validação atual não deve ser reaproveitada como permissão para esses comandos
-ainda ausentes.
+S04-10 foi implementado com atribuição técnica e custódia/terceirização
+vinculada ao contexto da filial e à auditoria da mesma transação. A revisão
+obrigatória do Moretto sobre autorização e transições permanece pendente e
+bloqueia o aceite. S04-14
+continua exigindo evolução específica para retirada/garantia e confirmação de
+entrega ao cliente; a validação atual não deve ser reaproveitada como permissão
+para esses comandos ainda ausentes.
 
 ### Aplicação em banco existente
 
@@ -443,3 +667,219 @@ issues relacionadas não equivale à aprovação tácita do contrato ausente.
 Checklist padronizado e referências de fotos constam do escopo da #88; devem
 ser concluídos com decisão da equipe ou ter a fronteira de entrega formalmente
 aprovada. Prontidão técnica de segurança não representa aceite funcional integral.
+
+
+## Recebimentos transacionais de OS — S04-12 / #94
+
+Decisão do responsável nesta implementação: receber somente contra a versão
+vigente autorizada; preservar pagamentos anteriores na OS quando houver nova
+proposta; rejeitar preço inferior ao já pago. Estorno/correção e bloqueio
+financeiro da retirada permanecem indisponíveis por ausência de regra aprovada.
+Não se atribui aprovação a esses fluxos nem se altera o catálogo normativo.
+
+Base: /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId.
+
+- POST /pagamentos: body { chaveIdempotencia: UUID, caixaId: UUID,
+  numeroVersao: inteiro positivo, meio, valor: string decimal positiva }.
+  Meios: DINHEIRO, PIX, CARTAO_DEBITO, CARTAO_CREDITO, confirmados manualmente.
+  Administrador ou Operacional da filial ativa; Super Admin e contexto
+  consolidado são recusados. Não há gateway, troco ou recebível de cartão.
+- GET /pagamentos: histórico dos recebimentos da OS e resumo com valorTotal,
+  totalPago e saldoRestante, incluindo pagamentos em caixas já fechados.
+  Sem proposta, valorTotal e saldoRestante são null; totalPago é 0.00.
+- Resposta POST 201: pagamento { id, osId, caixaId, valor, meio, atorUsuarioId,
+  ocorridoEm, propostaId, numeroVersao }, valorTotal, totalPago, saldoRestante,
+  repetido. Valores decimais têm duas casas. Datas HTTP seguem ISO 8601,
+  conforme os contratos existentes; apresentação usa DD/MM/AAAA.
+- Valores maiores que o saldo e versões desatualizadas/sem autorização: 409.
+  Caixa fechado ou incompatível: 409; OS não encontrada no escopo: 404;
+  entrada inválida: 400; falta de autorização: 403. Erros usam o envelope seguro.
+- Sinal e saldo são recebimentos parciais da mesma OS: podem usar caixas
+  diferentes e datas diferentes. Não se exige uma quantidade fixa de parcelas.
+  O saldo é calculado pelo ledger; não existe coluna duplicada de total recebido.
+- A resposta original fica em chaves_caixa, tipo PAGAMENTO_OS, com hash do
+  conteúdo normalizado e ator. Replay idêntico retorna a resposta original
+  com repetido=true mesmo após fechamento ou nova proposta. Outra identidade,
+  valor, OS, versão, método ou caixa com a mesma chave retorna 409.
+- A infraestrutura de OS compõe PrismaCaixaTransaction na mesma TransactionClient.
+  Ordem dos locks: chave por empresa, linha da OS, linha do caixa. Nenhuma segunda
+  transação é aberta. A publicação de proposta usa o mesmo lock da OS.
+- Um único caixa_movimentos do tipo PAGAMENTO_OS representa o pagamento e a
+  receita de serviço. Fundo/sangria e futura receita de venda não compõem o total
+  pago da OS. Movimento, resposta idempotente e evento RECEBER_PAGAMENTO_OS
+  (entidade CAIXA_MOVIMENTO) são confirmados juntos. O evento não usa entidade
+  ORDEM_SERVICO, preservando a conferência dos recibos de custódia/propostas.
+- RLS existente continua forçada; políticas adicionais são restritas a
+  PAGAMENTO_OS e à filial autorizada. Fundo, sangria, fechamento e histórico
+  geral de caixa continuam administrativos. O participante de caixa agora
+  implementa registrarPagamentoOs; não existe rota de pagamento avulso no caixa.
+- Constraints diferidas verificam lançamento, versão autorizada, saldo, resposta
+  e auditoria na mesma transação. Histórico permanece imutável; falha reverte tudo.
+  A nova regra de preço também é reforçada por trigger de inserção de proposta.
+
+Migrações incrementais: 20261113010000_caixa_comando_pagamento_os adiciona o enum;
+20261113020000_os_pagamentos_caixa habilita o comando e suas proteções. O enum é
+confirmado antes de ser usado, respeitando a exigência do PostgreSQL. Não se
+reescrevem migrations aplicadas. A API permanece bloqueada antes da implantação
+completa dessas migrations; não há fallback ou pagamento simulado.
+
+Validação local: npm run test:persistence:isolated --
+--test-file=./test/ordens-servico.persistence.e2e-spec.ts --test-name=S04-12
+(em backend/). A suíte usa PostgreSQL descartável, sem resetar banco existente.
+
+## Peças da OS - S04-13 / #95
+
+Base: /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId.
+
+- POST /pecas: body { chaveIdempotencia: UUID, numeroVersao: inteiro positivo,
+  produtoId: UUID, localId: UUID, quantidade: inteiro positivo,
+  unidadesIds?: UUID[] }. Campos desconhecidos são recusados.
+- Resposta 201: { uso: { id, osId, propostaId, numeroVersao, produtoId, localId,
+  quantidade, unidadesIds, movimentoEstoqueId, atorUsuarioId, ocorridoEm },
+  repetido }. Replay idêntico com a mesma chave, conteúdo e ator retorna o uso
+  original sem nova baixa, movimento ou auditoria; conteúdo ou ator divergente
+  retorna 409.
+- A OS precisa estar em EM_EXECUCAO e a versão vigente exata precisa estar
+  AUTORIZADA. A versão substituída, a OS fora de execução e a ausência de
+  autorização retornam 409, sem baixa.
+- A peça precisa ser produto PROPRIO_LOJA da mesma empresa/filial, não excluído,
+  com saldo disponível no local ativo informado. A disponibilidade é demonstrada
+  pelo saldo positivo no local; não há verificação separada de um movimento de
+  ENTRADA específico nesta entrega. Produto de outro tenant, inexistente ou de
+  outra filial retorna 404; saldo insuficiente, local inativo, produto não
+  reconciliado e unidade de outro produto retornam 409.
+- A consulta de peças disponíveis reutiliza as rotas existentes de saldos por
+  produto/local (`GET /estoque/saldos` e `GET /locais/saldos`). O histórico das
+  peças já usadas na OS é consultado por `GET /pecas`.
+- Produto QUANTIDADE usa apenas quantidade. Produto UNIDADES exige unidadesIds
+  explícitos, com quantidade igual à seleção; a unidade precisa estar no produto,
+  no local e na classificação PROPRIO_LOJA.
+- A baixa é uma SAIDA do motor de estoque, na mesma transação da OS e da
+  auditoria, com localId, classificação PROPRIO_LOJA, quantidade/unidades,
+  operacaoVinculadaId = osId e a mesma chave idempotente do uso. O movimento é
+  imutável e não há atualização direta de saldo. A chave é compartilhada entre
+  uso e movimento e reservada em chaves_os/chaves_estoque; ela não é um registro
+  global único entre todos os módulos (o caixa mantém seu próprio registro).
+- A conferência de commit valida movimento, OS, proposta vigente, autoria e
+  auditoria; a atualização de saldo é responsabilidade do motor de estoque.
+  A verificação de mesma transação usa xmin e exige a transação externa sem
+  subtransações/savepoints, conforme o contrato geral da OS. O runtime é
+  credencial confiável do backend, não uma barreira contra SQL arbitrário
+  executado com essa mesma credencial.
+- O uso fica em ordens_servico_pecas_utilizadas, vinculado ao movimento por FK
+  composta. Trigger diferido confere movimento, OS, proposta vigente, autoria e
+  auditoria na mesma transação; falha reverte todos os participantes.
+- Auditoria usa entidade ORDEM_SERVICO_PECA e ação CONSUMIR_PECA_OS, sem nome,
+  CPF, telefone, IMEI, serial ou texto livre do cliente. O consumo não cria nova
+  versão do recibo; o recibo final com as peças efetivamente usadas pertence à
+  conclusão da S04-14.
+- Nesta entrega, somente ADMINISTRADOR consome peça. A restrição a Administrador
+  é temporária e segura até a S04-10 integrar a atribuição do técnico; não se
+  simula técnico nem se cria segundo motor de estados. Super Admin e contexto
+  consolidado são recusados.
+- A migration 20261114010000_os_pecas_utilizadas cria a tabela, FKs, RLS forçada,
+  grants mínimos, reserva de chave, unique composto em movimentos_estoque
+  (id, empresa_id, filial_id) para a FK do movimento e as conferências de commit.
+  Vendas e transferências entre filiais ainda não existem; a concorrência
+  relevante hoje é com os movimentos gerais e com as transferências entre
+  locais, serializada pelo lock do produto/saldo.
+
+Complemento D13-01–D13-06, aprovado em 13/11/2026:
+
+- `POST /pecas/:usoId/estornos`: `{ chaveIdempotencia: UUID, quantidade: inteiro
+  positivo, motivo: string de 1 a 500 caracteres, unidadesIds?: UUID[] }`.
+  Unidades são obrigatórias para produto individualizado e devem corresponder à
+  quantidade; produto por quantidade não as aceita. Resposta 201:
+  `{ estorno: { id, osId, usoId, movimentoSaidaId, quantidade, unidadesIds,
+  motivo, atorUsuarioId, ocorridoEm }, conferencia: { apta, inapta, pendente },
+  repetido }`. O estorno não altera o consumo ou a saída e não gera entrada.
+  Quantidade total estornada e unidades não podem exceder ou repetir as do uso.
+  O Administrador da filial ativa pode estornar mesmo um uso de versão histórica
+  enquanto a OS está aberta; `PRONTA_PARA_RETIRADA` e `ENCERRADA` bloqueiam novo
+  estorno. Não há nova autorização do cliente para essa correção.
+- `POST /pecas/estornos/:estornoId/conferencias`: `{ chaveIdempotencia: UUID,
+  condicao: APTA | INAPTA, quantidade: inteiro positivo, unidadesIds?: UUID[],
+  localId?: UUID, observacao?: string }`. Em `APTA`, `localId` é obrigatório e
+  aponta para local ativo da mesma filial; `observacao` é opcional. Em `INAPTA`,
+  `observacao` justifica a destinação e é obrigatória; `localId` não é aceito.
+  Resposta 201: `{ conferencia: { id, osId, usoId, estornoId, condicao,
+  quantidade, unidadesIds, localId, movimentoEntradaId, observacao,
+  atorUsuarioId, ocorridoEm }, repetido }`. Apenas `APTA` cria uma nova ENTRADA
+  pelo motor de estoque, com `operacaoVinculadaId = estornoId`. O movimento,
+  conferência e auditorias são atômicos. `INAPTA` não altera o saldo. Conferências
+  parciais são aceitas; a parcela sem destinação permanece pendente. Unidades
+  individualizadas não podem ter dupla destinação.
+- `GET /pecas?pagina=1&limite=20&limiteHistorico=20`: resposta 200 com
+  `{ pagina, limite, limiteHistorico, total, resumo, itens }`. `pagina` (1..100000,
+  padrão 1) e `limite` (1..100, padrão 20) paginam os usos da OS; `limiteHistorico`
+  (1..100, padrão 20) limita a quantidade de `estornos` carregados por uso e de
+  `conferencias` carregadas por estorno, todos ordenados deterministicamente por
+  `ocorridoEm ASC, id ASC`. `resumo` traz os totais consolidados da OS inteira
+  (`quantidadeUtilizada`, `quantidadeEstornada`, `quantidadeAplicada`,
+  `quantidadeDevolvida`, `quantidadeInapta`, `quantidadePendente`), e cada item
+  (e cada estorno retornado) traz seus totais consolidados completos
+  (`totalEstornos`, `totalConferencias`, `quantidadeEstornada`,
+  `quantidadeAplicada`, `quantidadeDevolvida`, `quantidadeInapta`,
+  `quantidadePendente`) calculados via agregação SQL no mesmo snapshot
+  transacional `READ ONLY`, preservando exatidão mesmo quando o histórico
+  aninhado ou a página de usos é truncada. Cada item inclui `uso`, `produto`
+  (`{ id, nome }`) e `local` (`{ id, codigo, descricao }`), sem expor chaves de
+  idempotência, hashes internos ou dados pessoais do cliente. A leitura é
+  restrita a Administrador ou Operacional autorizado para a OS na filial; Super
+  Admin e contexto consolidado não acessam. Não modifica dados.
+- Semântica de códigos HTTP nas rotas de peças da OS:
+  - `400`: formato ou validação sintática de entrada inválida.
+  - `403`: contexto da rota não autorizado (Super Admin, contexto consolidado,
+    empresa/filial fora do escopo autorizado do ator ou perfil sem permissão no
+    comando).
+  - `404`: identificador (`osId`, `usoId`, `estornoId`, `produtoId` ou `localId`)
+    inexistente ou invisível no contexto da filial já autorizado.
+  - `409`: estado da OS ou versão da proposta, quantidade, saldo, unidade física,
+    local inativo, reconciliação pendente, chave de idempotência ou concorrência
+    incompatíveis.
+- Replays idênticos dos comandos retornam 201 e `repetido=true`, sem novo
+  registro, movimento ou auditoria. Chave reutilizada por outro ator, conteúdo ou
+  alvo retorna 409. Erros seguem o envelope seguro existente.
+- As tabelas `ordens_servico_pecas_estornos` e
+  `ordens_servico_pecas_conferencias` preservam FKs de empresa e filial, RLS
+  forçada, grants apenas de SELECT/INSERT para runtime, validação concorrente de
+  quantidade/unidades e auditoria obrigatória na mesma transação. O motor de
+  estoque é o único responsável pela reposição de saldo. A migration incremental
+  é `20261114020000_os_pecas_correcoes`.
+- Guarda de devolução e integridade com o estoque geral
+  (`20261114030000_os_pecas_guarda_devolucao`):
+  - Unidades físicas (`UNIDADES`) consumidas em OS e ainda não regularizadas por
+    conferência `APTA` não podem retornar ao saldo pela API geral de estoque
+    (`ENTRADA`, `AJUSTE` positivo ou `POST /estoque/reconciliacao/:produtoId`),
+    nem por `OPERACIONAL` nem por `ADMINISTRADOR` (retorna 409).
+  - A API geral de estoque rejeita `operacaoVinculadaId` apontando para qualquer
+    registro de OS, proposta, uso, estorno ou conferência (inclusive de outra
+    filial ou tenant), impedindo falsificação de consumo ou devolução de OS em
+    produtos por `UNIDADES` ou `QUANTIDADE`.
+  - Triggers diferidos no `COMMIT` (`korus_os_peca_guardar_entrada_runtime` e
+    `korus_os_peca_guardar_unidade_runtime`) reforçam no PostgreSQL que toda
+    reposição vinculada a estorno exige conferência `APTA` correspondente na
+    mesma transação e que nenhuma unidade física com consumo pendente em OS pode
+    encerrar a transação posicionada em estoque sem a respectiva conferência
+    `APTA`, respeitando a ordem legítima em que o movimento de `ENTRADA` precede
+    o `INSERT` da conferência na mesma transação.
+- Auditorias: `ORDEM_SERVICO_PECA_ESTORNO`/`ESTORNAR_PECA_OS` e
+  `ORDEM_SERVICO_PECA_CONFERENCIA`/`CONFERIR_PECA_OS`; a devolução apta também
+  gera a auditoria de ENTRADA do motor de estoque. Eventos incluem vínculos,
+  quantidades, unidades e movimento, sem dados pessoais do cliente ou segredos.
+- O recibo evolutivo da S04-14 e a interface da S04-15 não integram esta issue.
+  O fluxo E2E completo ainda depende da #93 (`S04-10`) para atribuir técnico e
+  transitar `AUTORIZADA → EM_EXECUCAO` por comando HTTP próprio:
+  1. Integrar a branch da S04-10 com atribuição técnica verificável e comando de
+     início de execução.
+  2. Atualizar `exigirAdministradorParaPeca` e as policies de INSERT para
+     aceitar o técnico atribuído à OS na filial ativa (mantendo bloqueio a
+     operadores não atribuídos).
+  3. Substituir, nos testes E2E integrados, o preparo direto de `EM_EXECUCAO`
+     pelo comando HTTP de início de execução da S04-10.
+
+Validação local: npm run test:persistence:isolated --
+--test-file=./test/ordens-servico.persistence.e2e-spec.ts --test-name=S04-13
+(em backend/) para o consumo; repetir com `--test-name=D13` para estorno,
+conferência e consulta. A suíte usa PostgreSQL descartável, sem resetar banco
+existente. `npm run test:persistence:isolated` executa a regressão completa.

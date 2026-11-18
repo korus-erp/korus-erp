@@ -1,23 +1,77 @@
+"use client";
+
 import {
+  Children,
+  Fragment,
   forwardRef,
+  isValidElement,
+  useId,
   type HTMLAttributes,
   type TableHTMLAttributes,
   type TdHTMLAttributes,
   type ThHTMLAttributes,
+  type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
+import { useMediaQuery } from "./use-media-query";
+import { RecordCardContent } from "./record-card";
+
+type TableHeadProps = ThHTMLAttributes<HTMLTableCellElement> & {
+  mobileRole?: "title" | "actions";
+  mobileFullWidth?: boolean;
+};
+
+// The existing Table slots supply both presentations; data and actions are rendered once.
+function tableParts(children: ReactNode): React.ReactElement<{ children?: ReactNode }>[] {
+  return Children.toArray(children).flatMap(child => {
+    if (!isValidElement<{ children?: ReactNode }>(child)) return [];
+    return child.type === Fragment ? tableParts(child.props.children) : [child];
+  });
+}
 
 export const Table = forwardRef<
   HTMLTableElement,
   TableHTMLAttributes<HTMLTableElement>
->(function Table({ className, ...props }, ref) {
+>(function Table({ className, children, ...props }, ref) {
+  const cards = useMediaQuery("(max-width: 1279px)");
+  const captionId = useId();
+  if (cards) {
+    const parts = tableParts(children);
+    const caption = parts.find(part => part.type === TableCaption)?.props.children;
+    const headers = parts.filter(part => part.type === TableHeader)
+      .flatMap(part => tableParts(part.props.children))
+      .flatMap(row => tableParts(row.props.children));
+    const columns = headers as React.ReactElement<TableHeadProps>[];
+    const titleColumn = Math.max(0, columns.findIndex(header => header.props.mobileRole === "title"));
+    const rows = parts.filter(part => part.type === TableBody || part.type === TableFooter)
+      .flatMap(part => tableParts(part.props.children));
+    return <div id={props.id} data-record-cards className="min-w-0 w-full bg-surface text-sm text-ink" aria-busy={props["aria-busy"]}>
+      <span id={captionId} className="sr-only">{caption ?? props["aria-label"] ?? "Registros"}</span>
+      <ul aria-labelledby={captionId} aria-describedby={props["aria-describedby"]} className="divide-y divide-line">
+        {rows.map((row, index) => {
+          const cells = tableParts(row.props.children);
+          const title = cells[titleColumn];
+          const actions = cells.flatMap((cell, column) => columns[column]?.props.mobileRole === "actions" ? [<Fragment key={cell.key ?? column}>{cell.props.children}</Fragment>] : []);
+          return <li key={row.key ?? index} className="p-4">
+            <RecordCardContent title={title?.props.children} titleLabel={columns[titleColumn]?.props.children}
+              fields={cells.flatMap((cell, column) => column === titleColumn || columns[column]?.props.mobileRole === "actions" ? [] : [{
+                label: columns[column]?.props.children ?? "Informação",
+                value: cell.props.children,
+                fullWidth: columns[column]?.props.mobileFullWidth,
+              }])}
+              actions={actions.length ? actions : undefined} />
+          </li>;
+        })}
+      </ul>
+    </div>;
+  }
   return (
     <div className="w-full overflow-x-auto">
       <table
         ref={ref}
         className={cn("w-full min-w-max border-collapse text-sm", className)}
         {...props}
-      />
+      >{children}</table>
     </div>
   );
 });
@@ -86,8 +140,10 @@ TableRow.displayName = "TableRow";
 
 export const TableHead = forwardRef<
   HTMLTableCellElement,
-  ThHTMLAttributes<HTMLTableCellElement>
+  TableHeadProps
 >(function TableHead({ className, scope = "col", ...props }, ref) {
+  delete props.mobileRole;
+  delete props.mobileFullWidth;
   return (
     <th
       ref={ref}

@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 afterEach(() => {
   cleanup();
   route.pathname = "/app/locais";
+  vi.unstubAllGlobals();
 });
 function Shell({
   brand = korusBrand,
@@ -27,8 +28,9 @@ function Shell({
       navigationLabel="Navegação da empresa"
       navigationItems={empresaNavigationForPerfil(perfil)}
       profileAction={<button>Sair</button>}
-      profileInitials="AD"
+      accountHref="/app/minha-conta"
       profileLabel="Administrador"
+      profileName="Ana Oliveira"
       preservedNavigationSearchParams={["filialId"]}
     >
       <p>Conteúdo da filial</p>
@@ -136,15 +138,42 @@ test("menu mobile mantém submenu e fecha ao navegar", async () => {
   const navs = screen.getAllByRole("navigation", {
     name: "Navegação da empresa",
   });
-  expect(navs).toHaveLength(2);
-  const mobileSidebar = navs[1].closest("[data-shell-sidebar]");
+  expect(navs).toHaveLength(1);
+  const mobileSidebar = navs[0].closest("[data-shell-sidebar]");
   expect(mobileSidebar?.querySelector("[data-shell-logo] img")?.getAttribute("src")).toBe(
     "/assets/brand/korus-extenso-preto.svg",
   );
-  const mobileLink = within(navs[1]).getByRole("link", { name: "Locais" });
+  const mobileLink = within(navs[0]).getByRole("link", { name: "Locais" });
   mobileLink.addEventListener("click", (event) => event.preventDefault());
   await user.click(mobileLink);
   expect(
     screen.getAllByRole("navigation", { name: "Navegação da empresa" }),
   ).toHaveLength(1);
+});
+
+test.each(["Super Admin", "Administrador", "Operacional"])("rodapé mobile de %s mantém identidade antes de Sair e retorna o foco ao fechar", async (perfil) => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const user = userEvent.setup();
+  const view = render(<ApplicationShell brand={korusBrand} headerTitle="Korus" navigationLabel="Navegação"
+    navigationItems={empresaNavigationForPerfil("OPERACIONAL")} profileAction={<button>Sair</button>}
+    accountHref="/app/minha-conta" profileLabel={perfil} profileName="Ana Oliveira"><p>Conteúdo</p></ApplicationShell>);
+  expect(view.container.querySelector("[data-shell-header]")?.textContent).not.toContain("Sair");
+  const opener = screen.getByRole("button", { name: "Abrir menu principal" });
+  await user.click(opener);
+  const menu = screen.getByRole("dialog", { name: "Menu principal" });
+  const footer = menu.querySelector("[data-shell-profile]");
+  expect(footer?.textContent).toContain(perfil);
+  expect(footer?.textContent).toContain("Ana Oliveira");
+  expect(footer?.textContent).not.toContain("usuario-real");
+  const conta = within(menu).getByRole("button", {name:/Menu da conta/});
+  expect(conta.textContent).toContain("AO");
+  conta.focus();
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("menuitem",{name:"Configurações"}).getAttribute("href")).toBe("/app/minha-conta");
+  await user.keyboard("{Escape}");
+  expect(document.activeElement).toBe(conta);
+  expect(menu.contains(document.activeElement)).toBe(true);
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(opener);
 });

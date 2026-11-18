@@ -59,6 +59,30 @@ function EmpresaStatusBadge({ status }: { status: EmpresaStatus }) {
   );
 }
 
+function EmpresaActions({ empresa, href, busy, onStatusChange }: {
+  empresa: EmpresaListItem;
+  href: string;
+  busy: boolean;
+  onStatusChange: (empresa: EmpresaListItem) => void;
+}) {
+  return <div className="flex flex-wrap items-center justify-between gap-2 xl:justify-end">
+    <Link href={href} className="inline-flex min-h-10 items-center text-sm font-semibold text-success hover:underline focus-visible:outline-2 focus-visible:outline-primary">Ver detalhes<span className="sr-only"> de {empresa.nomeFantasia}</span></Link>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button aria-label={`Ações da empresa ${empresa.nomeFantasia}`} disabled={busy} size="icon" variant="ghost">
+          <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild><Link href={href}>Consultar cadastro</Link></DropdownMenuItem>
+        <DropdownMenuItem className={empresa.status === "ATIVA" ? "text-danger" : "text-success"} onSelect={() => onStatusChange(empresa)}>
+          {empresa.status === "ATIVA" ? <><Ban aria-hidden="true" className="h-4 w-4" />Bloquear empresa</> : <><LockOpen aria-hidden="true" className="h-4 w-4" />Desbloquear empresa</>}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </div>;
+}
+
 export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }) {
   const notify = useToast();
   const router = useRouter();
@@ -235,6 +259,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
   const normalizedJustificativa = normalizeStatusJustification(justificativa);
   const totalPages = page ? getTotalPages(page.total, page.limite) : 0;
   const firstPageButton = Math.max(1, Math.min(query.pagina - 2, totalPages - 4));
+  const detailsHref = (empresa: EmpresaListItem) => `/admin/empresas/${empresa.id}?retorno=${encodeURIComponent(`/admin/empresas?${empresasSearchParams(query)}`)}`;
 
   return (
     <div className="space-y-6">
@@ -298,7 +323,6 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
               <Table className="min-w-[54rem]">
                 <TableCaption className="sr-only">Lista administrativa de empresas</TableCaption>
                 <TableHeader>
@@ -308,48 +332,27 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
                     <TableHead>Filiais</TableHead>
                     <TableHead>Administradores</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                    <TableHead className="text-right" mobileRole="actions">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {page.itens.map((empresa) => (
                     <TableRow key={empresa.id}>
                       <TableCell>
-                        <p className="font-semibold text-ink">{empresa.nomeFantasia}</p>
-                        <p className="mt-0.5 text-xs text-muted">{empresa.razaoSocial}</p>
+                        <p className="break-words font-semibold text-ink">{empresa.nomeFantasia}</p>
+                        <p className="mt-0.5 break-words text-xs text-muted">{empresa.razaoSocial}</p>
                       </TableCell>
                       <TableCell className="font-medium">{formatMask(empresa.cnpj, "cnpj")}</TableCell>
                       <TableCell className="text-muted">Indisponível</TableCell>
                       <TableCell className="text-muted">Indisponível</TableCell>
                       <TableCell><EmpresaStatusBadge status={empresa.status} /></TableCell>
                       <TableCell className="text-right">
-                        <Link href={`/admin/empresas/${empresa.id}?retorno=${encodeURIComponent(`/admin/empresas?${empresasSearchParams(query)}`)}`} className="mr-2 inline-flex min-h-10 items-center text-sm font-semibold text-success hover:underline focus-visible:outline-2 focus-visible:outline-primary">Ver detalhes</Link>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-label={`Ações da empresa ${empresa.nomeFantasia}`} disabled={operationBusy} size="icon" variant="ghost">
-                              <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem asChild><Link href={`/admin/empresas/${empresa.id}?retorno=${encodeURIComponent(`/admin/empresas?${empresasSearchParams(query)}`)}`}>Consultar cadastro</Link></DropdownMenuItem>
-                            <DropdownMenuItem
-                              className={empresa.status === "ATIVA" ? "text-danger" : "text-success"}
-                              onSelect={() => requestStatusChange(empresa)}
-                            >
-                              {empresa.status === "ATIVA" ? (
-                                <><Ban aria-hidden="true" className="h-4 w-4" />Bloquear empresa</>
-                              ) : (
-                                <><LockOpen aria-hidden="true" className="h-4 w-4" />Desbloquear empresa</>
-                              )}
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <EmpresaActions empresa={empresa} href={detailsHref(empresa)} busy={operationBusy} onStatusChange={requestStatusChange} />
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            </div>
           )
         )}
         {page && page.total > 0 && (

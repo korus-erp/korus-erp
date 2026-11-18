@@ -202,6 +202,12 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       throw new ApplicationError('NOT_FOUND', 'Produto não encontrado.');
   }
 
+  async referenciaDeOs(id: string) {
+    const [row] = await this.tx.$queryRaw<{ vinculada: boolean }[]>`
+      SELECT public.korus_estoque_operacao_vinculada_os(${id}::uuid) AS vinculada`;
+    return row.vinculada;
+  }
+
   async atualizarLocal(comando: ComandoMovimento) {
     const [produto] = await this.tx.$queryRaw<
       { controle: string }[]

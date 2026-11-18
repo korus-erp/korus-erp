@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { memo, useEffect, useState } from "react";
 
 const QUOTE_INTERVAL_MS = 15_000;
@@ -121,6 +122,7 @@ export function BrandPanel() {
       className="auth-brand-panel relative hidden min-h-dvh flex-col overflow-hidden p-10 text-[var(--auth-light)] lg:flex xl:p-14"
     >
       <div className="relative z-10">
+        <Link href="/" aria-label="Korus, voltar à página inicial" className="inline-flex">
         <Image
           alt="Korus"
           className="h-auto w-[220px]"
@@ -129,6 +131,7 @@ export function BrandPanel() {
           src="/assets/brand/korus-extenso.svg"
           width={1500}
         />
+        </Link>
       </div>
 
       <FloatingPaths />

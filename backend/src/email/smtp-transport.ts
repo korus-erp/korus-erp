@@ -23,7 +23,7 @@ export class SmtpTransport {
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         const result = await Promise.race([
-          transport.sendMail({ from: config.from, to: destinatario, ...mensagem }),
+          transport.sendMail({ from: config.from, to: { name: "", address: destinatario }, ...mensagem }),
           new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error()), 30_000); timer.unref(); }),
         ]);
         if (!result.accepted.includes(destinatario) || result.rejected.length) throw new Error();

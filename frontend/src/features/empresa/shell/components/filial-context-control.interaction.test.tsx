@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useEffect, type ReactElement } from "react";
 import { ToastProvider } from "@/components/ui/toast";
 import {
   cleanup,
@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { FilialContextControl } from "./filial-context-control";
+import { EmpresaShell } from "./empresa-shell";
 
 const navigation = vi.hoisted(() => ({
   router: { replace: vi.fn() },
@@ -24,6 +25,39 @@ vi.mock("next/navigation", () => ({
 
 const empresaId = "11111111-1111-4111-8111-111111111111";
 const filialId = "22222222-2222-4222-8222-222222222222";
+
+test("não monta nem consulta conteúdo consolidado antes de selecionar a única filial", async () => {
+  let finish: (response: Response) => void = () => {};
+  const request = vi.fn(() => new Promise<Response>(resolve => { finish = resolve; }));
+  vi.stubGlobal("fetch", request);
+  const loaded = vi.fn();
+  function Content() { useEffect(() => { loaded(navigation.searchParams.get("filialId")); }, []); return <p>Conteúdo da filial</p>; }
+  const identity = { usuarioId: "usuario-1", perfil: "ADMINISTRADOR" as const, empresaId, filialId: null, filiaisAtivas: [{ id: filialId, nome: "Matriz" }] };
+  const view = render(<EmpresaShell identity={identity}><Content /></EmpresaShell>);
+  expect(loaded).not.toHaveBeenCalled();
+  expect(screen.queryByText("Conteúdo da filial")).toBeNull();
+  await waitFor(() => expect(request).toHaveBeenCalledOnce());
+  finish(Response.json({ scope: "FILIAL", access: "READ_WRITE", usuarioId: "usuario-1", perfil: "ADMINISTRADOR", empresaId, filialId, state: { usuario: "ATIVA", empresa: "ATIVA", filial: "ATIVA" } }));
+  await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith(`/app/produtos?filialId=${filialId}`));
+  expect(loaded).not.toHaveBeenCalled();
+  navigation.searchParams = new URLSearchParams({ filialId });
+  view.rerender(<EmpresaShell identity={identity}><Content /></EmpresaShell>);
+  await waitFor(() => expect(loaded).toHaveBeenCalledExactlyOnceWith(filialId));
+});
+
+test("várias filiais mantêm acesso ao contexto consolidado sem seleção automática", () => {
+  const request = vi.fn(); vi.stubGlobal("fetch", request);
+  render(<EmpresaShell identity={{ usuarioId: "usuario-1", perfil: "ADMINISTRADOR", empresaId, filialId: null, filiaisAtivas: [{ id: filialId, nome: "Matriz" }, { id: "33333333-3333-4333-8333-333333333333", nome: "Norte" }] }}><p>Consolidado disponível</p></EmpresaShell>);
+  expect(screen.getByText("Consolidado disponível")).toBeTruthy();
+  expect(request).not.toHaveBeenCalled();
+});
+
+test("falha de validação inicial não libera o conteúdo consolidado", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({}, { status: 503 })));
+  render(<EmpresaShell identity={{ usuarioId: "usuario-1", perfil: "ADMINISTRADOR", empresaId, filialId: null, filiaisAtivas: [{ id: filialId, nome: "Matriz" }] }}><p>Conteúdo indevido</p></EmpresaShell>);
+  await screen.findAllByText(/Não foi possível selecionar a filial automaticamente/);
+  expect(screen.queryByText("Conteúdo indevido")).toBeNull();
+});
 
 test("resposta atrasada da seleção automática não desfaz navegação", async () => {
   let finish: ((response: Response) => void) | undefined;

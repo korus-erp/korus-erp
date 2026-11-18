@@ -28,10 +28,12 @@ export type AggregateOrdemServico = {
 
 export type OrdemServicoAvgAggregateOutputType = {
   checklistEstruturaVersao: number | null;
+  conclusaoNumeroVersao: number | null;
 };
 
 export type OrdemServicoSumAggregateOutputType = {
   checklistEstruturaVersao: number | null;
+  conclusaoNumeroVersao: number | null;
 };
 
 export type OrdemServicoMinAggregateOutputType = {
@@ -41,6 +43,18 @@ export type OrdemServicoMinAggregateOutputType = {
   filialId: string | null;
   situacao: $Enums.OrdemServicoSituacao | null;
   motivoEncerramento: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave: string | null;
+  conclusaoNumeroVersao: number | null;
+  conclusaoEm: Date | null;
+  conclusaoPor: string | null;
+  resultadoTecnico: string | null;
+  condicaoFinal: string | null;
+  garantiaPropostaId: string | null;
+  garantiaTermos: string | null;
+  retiradaChave: string | null;
+  retiradaEm: Date | null;
+  retiradaPor: string | null;
+  recebedorIdentificacao: string | null;
   cpf: string | null;
   nome: string | null;
   telefone: string | null;
@@ -51,6 +65,9 @@ export type OrdemServicoMinAggregateOutputType = {
   chaveIdempotencia: string | null;
   hashConteudo: string | null;
   abertaPor: string | null;
+  tecnicoUsuarioId: string | null;
+  tecnicoAtribuidoPor: string | null;
+  tecnicoAtribuidoEm: Date | null;
   criadaEm: Date | null;
   atualizadaEm: Date | null;
 };
@@ -62,6 +79,18 @@ export type OrdemServicoMaxAggregateOutputType = {
   filialId: string | null;
   situacao: $Enums.OrdemServicoSituacao | null;
   motivoEncerramento: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave: string | null;
+  conclusaoNumeroVersao: number | null;
+  conclusaoEm: Date | null;
+  conclusaoPor: string | null;
+  resultadoTecnico: string | null;
+  condicaoFinal: string | null;
+  garantiaPropostaId: string | null;
+  garantiaTermos: string | null;
+  retiradaChave: string | null;
+  retiradaEm: Date | null;
+  retiradaPor: string | null;
+  recebedorIdentificacao: string | null;
   cpf: string | null;
   nome: string | null;
   telefone: string | null;
@@ -72,6 +101,9 @@ export type OrdemServicoMaxAggregateOutputType = {
   chaveIdempotencia: string | null;
   hashConteudo: string | null;
   abertaPor: string | null;
+  tecnicoUsuarioId: string | null;
+  tecnicoAtribuidoPor: string | null;
+  tecnicoAtribuidoEm: Date | null;
   criadaEm: Date | null;
   atualizadaEm: Date | null;
 };
@@ -83,6 +115,18 @@ export type OrdemServicoCountAggregateOutputType = {
   filialId: number;
   situacao: number;
   motivoEncerramento: number;
+  conclusaoChave: number;
+  conclusaoNumeroVersao: number;
+  conclusaoEm: number;
+  conclusaoPor: number;
+  resultadoTecnico: number;
+  condicaoFinal: number;
+  garantiaPropostaId: number;
+  garantiaTermos: number;
+  retiradaChave: number;
+  retiradaEm: number;
+  retiradaPor: number;
+  recebedorIdentificacao: number;
   cpf: number;
   nome: number;
   telefone: number;
@@ -93,6 +137,9 @@ export type OrdemServicoCountAggregateOutputType = {
   chaveIdempotencia: number;
   hashConteudo: number;
   abertaPor: number;
+  tecnicoUsuarioId: number;
+  tecnicoAtribuidoPor: number;
+  tecnicoAtribuidoEm: number;
   criadaEm: number;
   atualizadaEm: number;
   _all: number;
@@ -100,10 +147,12 @@ export type OrdemServicoCountAggregateOutputType = {
 
 export type OrdemServicoAvgAggregateInputType = {
   checklistEstruturaVersao?: true;
+  conclusaoNumeroVersao?: true;
 };
 
 export type OrdemServicoSumAggregateInputType = {
   checklistEstruturaVersao?: true;
+  conclusaoNumeroVersao?: true;
 };
 
 export type OrdemServicoMinAggregateInputType = {
@@ -113,6 +162,18 @@ export type OrdemServicoMinAggregateInputType = {
   filialId?: true;
   situacao?: true;
   motivoEncerramento?: true;
+  conclusaoChave?: true;
+  conclusaoNumeroVersao?: true;
+  conclusaoEm?: true;
+  conclusaoPor?: true;
+  resultadoTecnico?: true;
+  condicaoFinal?: true;
+  garantiaPropostaId?: true;
+  garantiaTermos?: true;
+  retiradaChave?: true;
+  retiradaEm?: true;
+  retiradaPor?: true;
+  recebedorIdentificacao?: true;
   cpf?: true;
   nome?: true;
   telefone?: true;
@@ -123,6 +184,9 @@ export type OrdemServicoMinAggregateInputType = {
   chaveIdempotencia?: true;
   hashConteudo?: true;
   abertaPor?: true;
+  tecnicoUsuarioId?: true;
+  tecnicoAtribuidoPor?: true;
+  tecnicoAtribuidoEm?: true;
   criadaEm?: true;
   atualizadaEm?: true;
 };
@@ -134,6 +198,18 @@ export type OrdemServicoMaxAggregateInputType = {
   filialId?: true;
   situacao?: true;
   motivoEncerramento?: true;
+  conclusaoChave?: true;
+  conclusaoNumeroVersao?: true;
+  conclusaoEm?: true;
+  conclusaoPor?: true;
+  resultadoTecnico?: true;
+  condicaoFinal?: true;
+  garantiaPropostaId?: true;
+  garantiaTermos?: true;
+  retiradaChave?: true;
+  retiradaEm?: true;
+  retiradaPor?: true;
+  recebedorIdentificacao?: true;
   cpf?: true;
   nome?: true;
   telefone?: true;
@@ -144,6 +220,9 @@ export type OrdemServicoMaxAggregateInputType = {
   chaveIdempotencia?: true;
   hashConteudo?: true;
   abertaPor?: true;
+  tecnicoUsuarioId?: true;
+  tecnicoAtribuidoPor?: true;
+  tecnicoAtribuidoEm?: true;
   criadaEm?: true;
   atualizadaEm?: true;
 };
@@ -155,6 +234,18 @@ export type OrdemServicoCountAggregateInputType = {
   filialId?: true;
   situacao?: true;
   motivoEncerramento?: true;
+  conclusaoChave?: true;
+  conclusaoNumeroVersao?: true;
+  conclusaoEm?: true;
+  conclusaoPor?: true;
+  resultadoTecnico?: true;
+  condicaoFinal?: true;
+  garantiaPropostaId?: true;
+  garantiaTermos?: true;
+  retiradaChave?: true;
+  retiradaEm?: true;
+  retiradaPor?: true;
+  recebedorIdentificacao?: true;
   cpf?: true;
   nome?: true;
   telefone?: true;
@@ -165,6 +256,9 @@ export type OrdemServicoCountAggregateInputType = {
   chaveIdempotencia?: true;
   hashConteudo?: true;
   abertaPor?: true;
+  tecnicoUsuarioId?: true;
+  tecnicoAtribuidoPor?: true;
+  tecnicoAtribuidoEm?: true;
   criadaEm?: true;
   atualizadaEm?: true;
   _all?: true;
@@ -271,6 +365,18 @@ export type OrdemServicoGroupByOutputType = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave: string | null;
+  conclusaoNumeroVersao: number | null;
+  conclusaoEm: Date | null;
+  conclusaoPor: string | null;
+  resultadoTecnico: string | null;
+  condicaoFinal: string | null;
+  garantiaPropostaId: string | null;
+  garantiaTermos: string | null;
+  retiradaChave: string | null;
+  retiradaEm: Date | null;
+  retiradaPor: string | null;
+  recebedorIdentificacao: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -281,6 +387,9 @@ export type OrdemServicoGroupByOutputType = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId: string | null;
+  tecnicoAtribuidoPor: string | null;
+  tecnicoAtribuidoEm: Date | null;
   criadaEm: Date;
   atualizadaEm: Date;
   _count: OrdemServicoCountAggregateOutputType | null;
@@ -318,6 +427,24 @@ export type OrdemServicoWhereInput = {
     | Prisma.EnumOrdemServicoMotivoEncerramentoNullableFilter<'OrdemServico'>
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.IntNullableFilter<'OrdemServico'> | number | null;
+  conclusaoEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+  conclusaoPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  resultadoTecnico?:
+    Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  condicaoFinal?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  garantiaPropostaId?:
+    Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  garantiaTermos?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  retiradaChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  retiradaEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+  retiradaPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  recebedorIdentificacao?:
+    Prisma.StringNullableFilter<'OrdemServico'> | string | null;
   cpf?: Prisma.StringFilter<'OrdemServico'> | string;
   nome?: Prisma.StringFilter<'OrdemServico'> | string;
   telefone?: Prisma.StringFilter<'OrdemServico'> | string;
@@ -328,6 +455,11 @@ export type OrdemServicoWhereInput = {
   chaveIdempotencia?: Prisma.UuidFilter<'OrdemServico'> | string;
   hashConteudo?: Prisma.StringFilter<'OrdemServico'> | string;
   abertaPor?: Prisma.UuidFilter<'OrdemServico'> | string;
+  tecnicoUsuarioId?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
   criadaEm?: Prisma.DateTimeFilter<'OrdemServico'> | Date | string;
   atualizadaEm?: Prisma.DateTimeFilter<'OrdemServico'> | Date | string;
   empresa?: Prisma.XOR<
@@ -342,12 +474,24 @@ export type OrdemServicoWhereInput = {
     Prisma.UsuarioScalarRelationFilter,
     Prisma.UsuarioWhereInput
   >;
+  tecnicoUsuario?: Prisma.XOR<
+    Prisma.UsuarioNullableScalarRelationFilter,
+    Prisma.UsuarioWhereInput
+  > | null;
+  tecnicoAtribuidoPorUsuario?: Prisma.XOR<
+    Prisma.UsuarioNullableScalarRelationFilter,
+    Prisma.UsuarioWhereInput
+  > | null;
   identificadores?: Prisma.OrdemServicoIdentificadorListRelationFilter;
   checklistItens?: Prisma.OrdemServicoChecklistItemListRelationFilter;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoListRelationFilter;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoListRelationFilter;
   propostas?: Prisma.OrdemServicoPropostaListRelationFilter;
   recibos?: Prisma.OrdemServicoReciboEventoListRelationFilter;
   movimentosCaixa?: Prisma.CaixaMovimentoListRelationFilter;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoListRelationFilter;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaListRelationFilter;
 };
 
 export type OrdemServicoOrderByWithRelationInput = {
@@ -357,6 +501,18 @@ export type OrdemServicoOrderByWithRelationInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrderInput | Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrderInput | Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrderInput | Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -367,17 +523,26 @@ export type OrdemServicoOrderByWithRelationInput = {
   chaveIdempotencia?: Prisma.SortOrder;
   hashConteudo?: Prisma.SortOrder;
   abertaPor?: Prisma.SortOrder;
+  tecnicoUsuarioId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  tecnicoAtribuidoPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  tecnicoAtribuidoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
   criadaEm?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
   filial?: Prisma.FilialOrderByWithRelationInput;
   abertaPorUsuario?: Prisma.UsuarioOrderByWithRelationInput;
+  tecnicoUsuario?: Prisma.UsuarioOrderByWithRelationInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioOrderByWithRelationInput;
   identificadores?: Prisma.OrdemServicoIdentificadorOrderByRelationAggregateInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemOrderByRelationAggregateInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoOrderByRelationAggregateInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoOrderByRelationAggregateInput;
   propostas?: Prisma.OrdemServicoPropostaOrderByRelationAggregateInput;
   recibos?: Prisma.OrdemServicoReciboEventoOrderByRelationAggregateInput;
   movimentosCaixa?: Prisma.CaixaMovimentoOrderByRelationAggregateInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaOrderByRelationAggregateInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoOrderByRelationAggregateInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaOrderByRelationAggregateInput;
 };
 
 export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
@@ -385,6 +550,8 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
     id?: string;
     empresaId_chaveIdempotencia?: Prisma.OrdemServicoEmpresaIdChaveIdempotenciaCompoundUniqueInput;
     id_empresaId_filialId?: Prisma.OrdemServicoIdEmpresaIdFilialIdCompoundUniqueInput;
+    empresaId_conclusaoChave?: Prisma.OrdemServicoEmpresaIdConclusaoChaveCompoundUniqueInput;
+    empresaId_retiradaChave?: Prisma.OrdemServicoEmpresaIdRetiradaChaveCompoundUniqueInput;
     AND?: Prisma.OrdemServicoWhereInput | Prisma.OrdemServicoWhereInput[];
     OR?: Prisma.OrdemServicoWhereInput[];
     NOT?: Prisma.OrdemServicoWhereInput | Prisma.OrdemServicoWhereInput[];
@@ -398,6 +565,25 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
       | Prisma.EnumOrdemServicoMotivoEncerramentoNullableFilter<'OrdemServico'>
       | $Enums.OrdemServicoMotivoEncerramento
       | null;
+    conclusaoChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    conclusaoNumeroVersao?:
+      Prisma.IntNullableFilter<'OrdemServico'> | number | null;
+    conclusaoEm?:
+      Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+    conclusaoPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    resultadoTecnico?:
+      Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+    condicaoFinal?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+    garantiaPropostaId?:
+      Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    garantiaTermos?:
+      Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+    retiradaChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    retiradaEm?:
+      Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+    retiradaPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    recebedorIdentificacao?:
+      Prisma.StringNullableFilter<'OrdemServico'> | string | null;
     cpf?: Prisma.StringFilter<'OrdemServico'> | string;
     nome?: Prisma.StringFilter<'OrdemServico'> | string;
     telefone?: Prisma.StringFilter<'OrdemServico'> | string;
@@ -408,6 +594,12 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
     chaveIdempotencia?: Prisma.UuidFilter<'OrdemServico'> | string;
     hashConteudo?: Prisma.StringFilter<'OrdemServico'> | string;
     abertaPor?: Prisma.UuidFilter<'OrdemServico'> | string;
+    tecnicoUsuarioId?:
+      Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    tecnicoAtribuidoPor?:
+      Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+    tecnicoAtribuidoEm?:
+      Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
     criadaEm?: Prisma.DateTimeFilter<'OrdemServico'> | Date | string;
     atualizadaEm?: Prisma.DateTimeFilter<'OrdemServico'> | Date | string;
     empresa?: Prisma.XOR<
@@ -422,14 +614,30 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
       Prisma.UsuarioScalarRelationFilter,
       Prisma.UsuarioWhereInput
     >;
+    tecnicoUsuario?: Prisma.XOR<
+      Prisma.UsuarioNullableScalarRelationFilter,
+      Prisma.UsuarioWhereInput
+    > | null;
+    tecnicoAtribuidoPorUsuario?: Prisma.XOR<
+      Prisma.UsuarioNullableScalarRelationFilter,
+      Prisma.UsuarioWhereInput
+    > | null;
     identificadores?: Prisma.OrdemServicoIdentificadorListRelationFilter;
     checklistItens?: Prisma.OrdemServicoChecklistItemListRelationFilter;
     custodiaEventos?: Prisma.OrdemServicoCustodiaEventoListRelationFilter;
+    custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoListRelationFilter;
     propostas?: Prisma.OrdemServicoPropostaListRelationFilter;
     recibos?: Prisma.OrdemServicoReciboEventoListRelationFilter;
     movimentosCaixa?: Prisma.CaixaMovimentoListRelationFilter;
+    pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
+    estornosPeca?: Prisma.OrdemServicoPecaEstornoListRelationFilter;
+    conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaListRelationFilter;
   },
-  'id' | 'empresaId_chaveIdempotencia' | 'id_empresaId_filialId'
+  | 'id'
+  | 'empresaId_chaveIdempotencia'
+  | 'id_empresaId_filialId'
+  | 'empresaId_conclusaoChave'
+  | 'empresaId_retiradaChave'
 >;
 
 export type OrdemServicoOrderByWithAggregationInput = {
@@ -439,6 +647,18 @@ export type OrdemServicoOrderByWithAggregationInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrderInput | Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrderInput | Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrderInput | Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrderInput | Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -449,6 +669,9 @@ export type OrdemServicoOrderByWithAggregationInput = {
   chaveIdempotencia?: Prisma.SortOrder;
   hashConteudo?: Prisma.SortOrder;
   abertaPor?: Prisma.SortOrder;
+  tecnicoUsuarioId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  tecnicoAtribuidoPor?: Prisma.SortOrderInput | Prisma.SortOrder;
+  tecnicoAtribuidoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
   criadaEm?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
   _count?: Prisma.OrdemServicoCountOrderByAggregateInput;
@@ -478,6 +701,36 @@ export type OrdemServicoScalarWhereWithAggregatesInput = {
     | Prisma.EnumOrdemServicoMotivoEncerramentoNullableWithAggregatesFilter<'OrdemServico'>
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.IntNullableWithAggregatesFilter<'OrdemServico'> | number | null;
+  conclusaoEm?:
+    | Prisma.DateTimeNullableWithAggregatesFilter<'OrdemServico'>
+    | Date
+    | string
+    | null;
+  conclusaoPor?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  resultadoTecnico?:
+    Prisma.StringNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  condicaoFinal?:
+    Prisma.StringNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  garantiaPropostaId?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  garantiaTermos?:
+    Prisma.StringNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  retiradaChave?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  retiradaEm?:
+    | Prisma.DateTimeNullableWithAggregatesFilter<'OrdemServico'>
+    | Date
+    | string
+    | null;
+  retiradaPor?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  recebedorIdentificacao?:
+    Prisma.StringNullableWithAggregatesFilter<'OrdemServico'> | string | null;
   cpf?: Prisma.StringWithAggregatesFilter<'OrdemServico'> | string;
   nome?: Prisma.StringWithAggregatesFilter<'OrdemServico'> | string;
   telefone?: Prisma.StringWithAggregatesFilter<'OrdemServico'> | string;
@@ -491,6 +744,15 @@ export type OrdemServicoScalarWhereWithAggregatesInput = {
   chaveIdempotencia?: Prisma.UuidWithAggregatesFilter<'OrdemServico'> | string;
   hashConteudo?: Prisma.StringWithAggregatesFilter<'OrdemServico'> | string;
   abertaPor?: Prisma.UuidWithAggregatesFilter<'OrdemServico'> | string;
+  tecnicoUsuarioId?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.UuidNullableWithAggregatesFilter<'OrdemServico'> | string | null;
+  tecnicoAtribuidoEm?:
+    | Prisma.DateTimeNullableWithAggregatesFilter<'OrdemServico'>
+    | Date
+    | string
+    | null;
   criadaEm?:
     Prisma.DateTimeWithAggregatesFilter<'OrdemServico'> | Date | string;
   atualizadaEm?:
@@ -502,6 +764,18 @@ export type OrdemServicoCreateInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -511,17 +785,24 @@ export type OrdemServicoCreateInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
   filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
   abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateInput = {
@@ -531,6 +812,18 @@ export type OrdemServicoUncheckedCreateInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -541,14 +834,21 @@ export type OrdemServicoUncheckedCreateInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUpdateInput = {
@@ -561,6 +861,29 @@ export type OrdemServicoUpdateInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -570,17 +893,25 @@ export type OrdemServicoUpdateInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
   abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateInput = {
@@ -595,6 +926,29 @@ export type OrdemServicoUncheckedUpdateInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -605,14 +959,24 @@ export type OrdemServicoUncheckedUpdateInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateManyInput = {
@@ -622,6 +986,18 @@ export type OrdemServicoCreateManyInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -632,6 +1008,9 @@ export type OrdemServicoCreateManyInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
 };
@@ -646,6 +1025,29 @@ export type OrdemServicoUpdateManyMutationInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -655,6 +1057,8 @@ export type OrdemServicoUpdateManyMutationInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -671,6 +1075,29 @@ export type OrdemServicoUncheckedUpdateManyInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -681,6 +1108,12 @@ export type OrdemServicoUncheckedUpdateManyInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -706,6 +1139,16 @@ export type OrdemServicoIdEmpresaIdFilialIdCompoundUniqueInput = {
   filialId: string;
 };
 
+export type OrdemServicoEmpresaIdConclusaoChaveCompoundUniqueInput = {
+  empresaId: string;
+  conclusaoChave: string;
+};
+
+export type OrdemServicoEmpresaIdRetiradaChaveCompoundUniqueInput = {
+  empresaId: string;
+  retiradaChave: string;
+};
+
 export type OrdemServicoCountOrderByAggregateInput = {
   checklistEstruturaVersao?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
@@ -713,6 +1156,18 @@ export type OrdemServicoCountOrderByAggregateInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -723,12 +1178,16 @@ export type OrdemServicoCountOrderByAggregateInput = {
   chaveIdempotencia?: Prisma.SortOrder;
   hashConteudo?: Prisma.SortOrder;
   abertaPor?: Prisma.SortOrder;
+  tecnicoUsuarioId?: Prisma.SortOrder;
+  tecnicoAtribuidoPor?: Prisma.SortOrder;
+  tecnicoAtribuidoEm?: Prisma.SortOrder;
   criadaEm?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
 };
 
 export type OrdemServicoAvgOrderByAggregateInput = {
   checklistEstruturaVersao?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
 };
 
 export type OrdemServicoMaxOrderByAggregateInput = {
@@ -738,6 +1197,18 @@ export type OrdemServicoMaxOrderByAggregateInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -748,6 +1219,9 @@ export type OrdemServicoMaxOrderByAggregateInput = {
   chaveIdempotencia?: Prisma.SortOrder;
   hashConteudo?: Prisma.SortOrder;
   abertaPor?: Prisma.SortOrder;
+  tecnicoUsuarioId?: Prisma.SortOrder;
+  tecnicoAtribuidoPor?: Prisma.SortOrder;
+  tecnicoAtribuidoEm?: Prisma.SortOrder;
   criadaEm?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
 };
@@ -759,6 +1233,18 @@ export type OrdemServicoMinOrderByAggregateInput = {
   filialId?: Prisma.SortOrder;
   situacao?: Prisma.SortOrder;
   motivoEncerramento?: Prisma.SortOrder;
+  conclusaoChave?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
+  conclusaoEm?: Prisma.SortOrder;
+  conclusaoPor?: Prisma.SortOrder;
+  resultadoTecnico?: Prisma.SortOrder;
+  condicaoFinal?: Prisma.SortOrder;
+  garantiaPropostaId?: Prisma.SortOrder;
+  garantiaTermos?: Prisma.SortOrder;
+  retiradaChave?: Prisma.SortOrder;
+  retiradaEm?: Prisma.SortOrder;
+  retiradaPor?: Prisma.SortOrder;
+  recebedorIdentificacao?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
@@ -769,12 +1255,16 @@ export type OrdemServicoMinOrderByAggregateInput = {
   chaveIdempotencia?: Prisma.SortOrder;
   hashConteudo?: Prisma.SortOrder;
   abertaPor?: Prisma.SortOrder;
+  tecnicoUsuarioId?: Prisma.SortOrder;
+  tecnicoAtribuidoPor?: Prisma.SortOrder;
+  tecnicoAtribuidoEm?: Prisma.SortOrder;
   criadaEm?: Prisma.SortOrder;
   atualizadaEm?: Prisma.SortOrder;
 };
 
 export type OrdemServicoSumOrderByAggregateInput = {
   checklistEstruturaVersao?: Prisma.SortOrder;
+  conclusaoNumeroVersao?: Prisma.SortOrder;
 };
 
 export type OrdemServicoNullableScalarRelationFilter = {
@@ -999,6 +1489,40 @@ export type OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput = {
     Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
 };
 
+export type OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput,
+        Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput
+      >
+    | Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput[]
+    | Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput[];
+  connectOrCreate?:
+    | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput[];
+  createMany?: Prisma.OrdemServicoCreateManyTecnicoUsuarioInputEnvelope;
+  connect?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+};
+
+export type OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput =
+  {
+    create?:
+      | Prisma.XOR<
+          Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput,
+          Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput
+        >
+      | Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput[]
+      | Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput[];
+    connectOrCreate?:
+      | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput[];
+    createMany?: Prisma.OrdemServicoCreateManyTecnicoAtribuidoPorUsuarioInputEnvelope;
+    connect?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+  };
+
 export type OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput =
   {
     create?:
@@ -1012,6 +1536,40 @@ export type OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput =
       | Prisma.OrdemServicoCreateOrConnectWithoutAbertaPorUsuarioInput
       | Prisma.OrdemServicoCreateOrConnectWithoutAbertaPorUsuarioInput[];
     createMany?: Prisma.OrdemServicoCreateManyAbertaPorUsuarioInputEnvelope;
+    connect?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+  };
+
+export type OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput,
+        Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput
+      >
+    | Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput[]
+    | Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput[];
+  connectOrCreate?:
+    | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput[];
+  createMany?: Prisma.OrdemServicoCreateManyTecnicoUsuarioInputEnvelope;
+  connect?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+};
+
+export type OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput =
+  {
+    create?:
+      | Prisma.XOR<
+          Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput,
+          Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput
+        >
+      | Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput[]
+      | Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput[];
+    connectOrCreate?:
+      | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput[];
+    createMany?: Prisma.OrdemServicoCreateManyTecnicoAtribuidoPorUsuarioInputEnvelope;
     connect?:
       | Prisma.OrdemServicoWhereUniqueInput
       | Prisma.OrdemServicoWhereUniqueInput[];
@@ -1049,6 +1607,78 @@ export type OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput = {
   deleteMany?:
     Prisma.OrdemServicoScalarWhereInput | Prisma.OrdemServicoScalarWhereInput[];
 };
+
+export type OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput,
+        Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput
+      >
+    | Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput[]
+    | Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput[];
+  connectOrCreate?:
+    | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput[];
+  upsert?:
+    | Prisma.OrdemServicoUpsertWithWhereUniqueWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoUpsertWithWhereUniqueWithoutTecnicoUsuarioInput[];
+  createMany?: Prisma.OrdemServicoCreateManyTecnicoUsuarioInputEnvelope;
+  set?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+  disconnect?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+  delete?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+  connect?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+  update?:
+    | Prisma.OrdemServicoUpdateWithWhereUniqueWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoUpdateWithWhereUniqueWithoutTecnicoUsuarioInput[];
+  updateMany?:
+    | Prisma.OrdemServicoUpdateManyWithWhereWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoUpdateManyWithWhereWithoutTecnicoUsuarioInput[];
+  deleteMany?:
+    Prisma.OrdemServicoScalarWhereInput | Prisma.OrdemServicoScalarWhereInput[];
+};
+
+export type OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput =
+  {
+    create?:
+      | Prisma.XOR<
+          Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput,
+          Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput
+        >
+      | Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput[]
+      | Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput[];
+    connectOrCreate?:
+      | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput[];
+    upsert?:
+      | Prisma.OrdemServicoUpsertWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoUpsertWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput[];
+    createMany?: Prisma.OrdemServicoCreateManyTecnicoAtribuidoPorUsuarioInputEnvelope;
+    set?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+    disconnect?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+    delete?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+    connect?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+    update?:
+      | Prisma.OrdemServicoUpdateWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoUpdateWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput[];
+    updateMany?:
+      | Prisma.OrdemServicoUpdateManyWithWhereWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoUpdateManyWithWhereWithoutTecnicoAtribuidoPorUsuarioInput[];
+    deleteMany?:
+      | Prisma.OrdemServicoScalarWhereInput
+      | Prisma.OrdemServicoScalarWhereInput[];
+  };
 
 export type OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput =
   {
@@ -1089,6 +1719,78 @@ export type OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput =
       | Prisma.OrdemServicoScalarWhereInput[];
   };
 
+export type OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput,
+        Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput
+      >
+    | Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput[]
+    | Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput[];
+  connectOrCreate?:
+    | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput[];
+  upsert?:
+    | Prisma.OrdemServicoUpsertWithWhereUniqueWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoUpsertWithWhereUniqueWithoutTecnicoUsuarioInput[];
+  createMany?: Prisma.OrdemServicoCreateManyTecnicoUsuarioInputEnvelope;
+  set?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+  disconnect?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+  delete?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+  connect?:
+    Prisma.OrdemServicoWhereUniqueInput | Prisma.OrdemServicoWhereUniqueInput[];
+  update?:
+    | Prisma.OrdemServicoUpdateWithWhereUniqueWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoUpdateWithWhereUniqueWithoutTecnicoUsuarioInput[];
+  updateMany?:
+    | Prisma.OrdemServicoUpdateManyWithWhereWithoutTecnicoUsuarioInput
+    | Prisma.OrdemServicoUpdateManyWithWhereWithoutTecnicoUsuarioInput[];
+  deleteMany?:
+    Prisma.OrdemServicoScalarWhereInput | Prisma.OrdemServicoScalarWhereInput[];
+};
+
+export type OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput =
+  {
+    create?:
+      | Prisma.XOR<
+          Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput,
+          Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput
+        >
+      | Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput[]
+      | Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput[];
+    connectOrCreate?:
+      | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput[];
+    upsert?:
+      | Prisma.OrdemServicoUpsertWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoUpsertWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput[];
+    createMany?: Prisma.OrdemServicoCreateManyTecnicoAtribuidoPorUsuarioInputEnvelope;
+    set?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+    disconnect?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+    delete?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+    connect?:
+      | Prisma.OrdemServicoWhereUniqueInput
+      | Prisma.OrdemServicoWhereUniqueInput[];
+    update?:
+      | Prisma.OrdemServicoUpdateWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoUpdateWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput[];
+    updateMany?:
+      | Prisma.OrdemServicoUpdateManyWithWhereWithoutTecnicoAtribuidoPorUsuarioInput
+      | Prisma.OrdemServicoUpdateManyWithWhereWithoutTecnicoAtribuidoPorUsuarioInput[];
+    deleteMany?:
+      | Prisma.OrdemServicoScalarWhereInput
+      | Prisma.OrdemServicoScalarWhereInput[];
+  };
+
 export type EnumOrdemServicoSituacaoFieldUpdateOperationsInput = {
   set?: $Enums.OrdemServicoSituacao;
 };
@@ -1097,6 +1799,14 @@ export type NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
   {
     set?: $Enums.OrdemServicoMotivoEncerramento | null;
   };
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null;
+  increment?: number;
+  decrement?: number;
+  multiply?: number;
+  divide?: number;
+};
 
 export type OrdemServicoCreateNestedOneWithoutMovimentosCaixaInput = {
   create?: Prisma.XOR<
@@ -1204,6 +1914,33 @@ export type OrdemServicoUpdateOneRequiredWithoutCustodiaEventosNestedInput = {
   >;
 };
 
+export type OrdemServicoCreateNestedOneWithoutCustodiaTerceiroEventosInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutCustodiaTerceiroEventosInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutCustodiaTerceiroEventosInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutCustodiaTerceiroEventosInput;
+  connect?: Prisma.OrdemServicoWhereUniqueInput;
+};
+
+export type OrdemServicoUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput =
+  {
+    create?: Prisma.XOR<
+      Prisma.OrdemServicoCreateWithoutCustodiaTerceiroEventosInput,
+      Prisma.OrdemServicoUncheckedCreateWithoutCustodiaTerceiroEventosInput
+    >;
+    connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutCustodiaTerceiroEventosInput;
+    upsert?: Prisma.OrdemServicoUpsertWithoutCustodiaTerceiroEventosInput;
+    connect?: Prisma.OrdemServicoWhereUniqueInput;
+    update?: Prisma.XOR<
+      Prisma.XOR<
+        Prisma.OrdemServicoUpdateToOneWithWhereWithoutCustodiaTerceiroEventosInput,
+        Prisma.OrdemServicoUpdateWithoutCustodiaTerceiroEventosInput
+      >,
+      Prisma.OrdemServicoUncheckedUpdateWithoutCustodiaTerceiroEventosInput
+    >;
+  };
+
 export type OrdemServicoCreateNestedOneWithoutPropostasInput = {
   create?: Prisma.XOR<
     Prisma.OrdemServicoCreateWithoutPropostasInput,
@@ -1227,6 +1964,84 @@ export type OrdemServicoUpdateOneRequiredWithoutPropostasNestedInput = {
       Prisma.OrdemServicoUpdateWithoutPropostasInput
     >,
     Prisma.OrdemServicoUncheckedUpdateWithoutPropostasInput
+  >;
+};
+
+export type OrdemServicoCreateNestedOneWithoutPecasUtilizadasInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutPecasUtilizadasInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutPecasUtilizadasInput;
+  connect?: Prisma.OrdemServicoWhereUniqueInput;
+};
+
+export type OrdemServicoUpdateOneRequiredWithoutPecasUtilizadasNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutPecasUtilizadasInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutPecasUtilizadasInput;
+  upsert?: Prisma.OrdemServicoUpsertWithoutPecasUtilizadasInput;
+  connect?: Prisma.OrdemServicoWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.OrdemServicoUpdateToOneWithWhereWithoutPecasUtilizadasInput,
+      Prisma.OrdemServicoUpdateWithoutPecasUtilizadasInput
+    >,
+    Prisma.OrdemServicoUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type OrdemServicoCreateNestedOneWithoutEstornosPecaInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutEstornosPecaInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutEstornosPecaInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutEstornosPecaInput;
+  connect?: Prisma.OrdemServicoWhereUniqueInput;
+};
+
+export type OrdemServicoUpdateOneRequiredWithoutEstornosPecaNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutEstornosPecaInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutEstornosPecaInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutEstornosPecaInput;
+  upsert?: Prisma.OrdemServicoUpsertWithoutEstornosPecaInput;
+  connect?: Prisma.OrdemServicoWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.OrdemServicoUpdateToOneWithWhereWithoutEstornosPecaInput,
+      Prisma.OrdemServicoUpdateWithoutEstornosPecaInput
+    >,
+    Prisma.OrdemServicoUncheckedUpdateWithoutEstornosPecaInput
+  >;
+};
+
+export type OrdemServicoCreateNestedOneWithoutConferenciasPecaInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutConferenciasPecaInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutConferenciasPecaInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutConferenciasPecaInput;
+  connect?: Prisma.OrdemServicoWhereUniqueInput;
+};
+
+export type OrdemServicoUpdateOneRequiredWithoutConferenciasPecaNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutConferenciasPecaInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutConferenciasPecaInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutConferenciasPecaInput;
+  upsert?: Prisma.OrdemServicoUpsertWithoutConferenciasPecaInput;
+  connect?: Prisma.OrdemServicoWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.OrdemServicoUpdateToOneWithWhereWithoutConferenciasPecaInput,
+      Prisma.OrdemServicoUpdateWithoutConferenciasPecaInput
+    >,
+    Prisma.OrdemServicoUncheckedUpdateWithoutConferenciasPecaInput
   >;
 };
 
@@ -1261,6 +2076,18 @@ export type OrdemServicoCreateWithoutEmpresaInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1270,16 +2097,23 @@ export type OrdemServicoCreateWithoutEmpresaInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
   abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutEmpresaInput = {
@@ -1288,6 +2122,18 @@ export type OrdemServicoUncheckedCreateWithoutEmpresaInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1298,14 +2144,21 @@ export type OrdemServicoUncheckedCreateWithoutEmpresaInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutEmpresaInput = {
@@ -1368,6 +2221,24 @@ export type OrdemServicoScalarWhereInput = {
     | Prisma.EnumOrdemServicoMotivoEncerramentoNullableFilter<'OrdemServico'>
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.IntNullableFilter<'OrdemServico'> | number | null;
+  conclusaoEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+  conclusaoPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  resultadoTecnico?:
+    Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  condicaoFinal?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  garantiaPropostaId?:
+    Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  garantiaTermos?: Prisma.StringNullableFilter<'OrdemServico'> | string | null;
+  retiradaChave?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  retiradaEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
+  retiradaPor?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  recebedorIdentificacao?:
+    Prisma.StringNullableFilter<'OrdemServico'> | string | null;
   cpf?: Prisma.StringFilter<'OrdemServico'> | string;
   nome?: Prisma.StringFilter<'OrdemServico'> | string;
   telefone?: Prisma.StringFilter<'OrdemServico'> | string;
@@ -1378,6 +2249,11 @@ export type OrdemServicoScalarWhereInput = {
   chaveIdempotencia?: Prisma.UuidFilter<'OrdemServico'> | string;
   hashConteudo?: Prisma.StringFilter<'OrdemServico'> | string;
   abertaPor?: Prisma.UuidFilter<'OrdemServico'> | string;
+  tecnicoUsuarioId?: Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.UuidNullableFilter<'OrdemServico'> | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.DateTimeNullableFilter<'OrdemServico'> | Date | string | null;
   criadaEm?: Prisma.DateTimeFilter<'OrdemServico'> | Date | string;
   atualizadaEm?: Prisma.DateTimeFilter<'OrdemServico'> | Date | string;
 };
@@ -1387,6 +2263,18 @@ export type OrdemServicoCreateWithoutFilialInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1396,16 +2284,23 @@ export type OrdemServicoCreateWithoutFilialInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
   abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutFilialInput = {
@@ -1413,6 +2308,18 @@ export type OrdemServicoUncheckedCreateWithoutFilialInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1423,14 +2330,21 @@ export type OrdemServicoUncheckedCreateWithoutFilialInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutFilialInput = {
@@ -1481,6 +2395,18 @@ export type OrdemServicoCreateWithoutAbertaPorUsuarioInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1490,16 +2416,23 @@ export type OrdemServicoCreateWithoutAbertaPorUsuarioInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
   filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutAbertaPorUsuarioInput = {
@@ -1509,6 +2442,18 @@ export type OrdemServicoUncheckedCreateWithoutAbertaPorUsuarioInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1518,14 +2463,21 @@ export type OrdemServicoUncheckedCreateWithoutAbertaPorUsuarioInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutAbertaPorUsuarioInput = {
@@ -1540,6 +2492,218 @@ export type OrdemServicoCreateManyAbertaPorUsuarioInputEnvelope = {
   data:
     | Prisma.OrdemServicoCreateManyAbertaPorUsuarioInput
     | Prisma.OrdemServicoCreateManyAbertaPorUsuarioInput[];
+  skipDuplicates?: boolean;
+};
+
+export type OrdemServicoCreateWithoutTecnicoUsuarioInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
+  filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
+  abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  abertaPor: string;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput = {
+  where: Prisma.OrdemServicoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput
+  >;
+};
+
+export type OrdemServicoCreateManyTecnicoUsuarioInputEnvelope = {
+  data:
+    | Prisma.OrdemServicoCreateManyTecnicoUsuarioInput
+    | Prisma.OrdemServicoCreateManyTecnicoUsuarioInput[];
+  skipDuplicates?: boolean;
+};
+
+export type OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
+  filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
+  abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput =
+  {
+    checklistEstruturaVersao?: number;
+    id?: string;
+    empresaId: string;
+    filialId: string;
+    situacao: $Enums.OrdemServicoSituacao;
+    motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+    conclusaoChave?: string | null;
+    conclusaoNumeroVersao?: number | null;
+    conclusaoEm?: Date | string | null;
+    conclusaoPor?: string | null;
+    resultadoTecnico?: string | null;
+    condicaoFinal?: string | null;
+    garantiaPropostaId?: string | null;
+    garantiaTermos?: string | null;
+    retiradaChave?: string | null;
+    retiradaEm?: Date | string | null;
+    retiradaPor?: string | null;
+    recebedorIdentificacao?: string | null;
+    cpf: string;
+    nome: string;
+    telefone: string;
+    marca?: string | null;
+    modelo?: string | null;
+    cor?: string | null;
+    defeitoRelatado: string;
+    chaveIdempotencia: string;
+    hashConteudo: string;
+    abertaPor: string;
+    tecnicoUsuarioId?: string | null;
+    tecnicoAtribuidoEm?: Date | string | null;
+    criadaEm?: Date | string;
+    atualizadaEm?: Date | string;
+    identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
+    checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
+    custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+    custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
+    propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
+    recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
+    movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+    pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+    estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+    conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  };
+
+export type OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput =
+  {
+    where: Prisma.OrdemServicoWhereUniqueInput;
+    create: Prisma.XOR<
+      Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput,
+      Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput
+    >;
+  };
+
+export type OrdemServicoCreateManyTecnicoAtribuidoPorUsuarioInputEnvelope = {
+  data:
+    | Prisma.OrdemServicoCreateManyTecnicoAtribuidoPorUsuarioInput
+    | Prisma.OrdemServicoCreateManyTecnicoAtribuidoPorUsuarioInput[];
   skipDuplicates?: boolean;
 };
 
@@ -1571,11 +2735,82 @@ export type OrdemServicoUpdateManyWithWhereWithoutAbertaPorUsuarioInput = {
   >;
 };
 
+export type OrdemServicoUpsertWithWhereUniqueWithoutTecnicoUsuarioInput = {
+  where: Prisma.OrdemServicoWhereUniqueInput;
+  update: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutTecnicoUsuarioInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutTecnicoUsuarioInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutTecnicoUsuarioInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput
+  >;
+};
+
+export type OrdemServicoUpdateWithWhereUniqueWithoutTecnicoUsuarioInput = {
+  where: Prisma.OrdemServicoWhereUniqueInput;
+  data: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutTecnicoUsuarioInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutTecnicoUsuarioInput
+  >;
+};
+
+export type OrdemServicoUpdateManyWithWhereWithoutTecnicoUsuarioInput = {
+  where: Prisma.OrdemServicoScalarWhereInput;
+  data: Prisma.XOR<
+    Prisma.OrdemServicoUpdateManyMutationInput,
+    Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioInput
+  >;
+};
+
+export type OrdemServicoUpsertWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput =
+  {
+    where: Prisma.OrdemServicoWhereUniqueInput;
+    update: Prisma.XOR<
+      Prisma.OrdemServicoUpdateWithoutTecnicoAtribuidoPorUsuarioInput,
+      Prisma.OrdemServicoUncheckedUpdateWithoutTecnicoAtribuidoPorUsuarioInput
+    >;
+    create: Prisma.XOR<
+      Prisma.OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput,
+      Prisma.OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput
+    >;
+  };
+
+export type OrdemServicoUpdateWithWhereUniqueWithoutTecnicoAtribuidoPorUsuarioInput =
+  {
+    where: Prisma.OrdemServicoWhereUniqueInput;
+    data: Prisma.XOR<
+      Prisma.OrdemServicoUpdateWithoutTecnicoAtribuidoPorUsuarioInput,
+      Prisma.OrdemServicoUncheckedUpdateWithoutTecnicoAtribuidoPorUsuarioInput
+    >;
+  };
+
+export type OrdemServicoUpdateManyWithWhereWithoutTecnicoAtribuidoPorUsuarioInput =
+  {
+    where: Prisma.OrdemServicoScalarWhereInput;
+    data: Prisma.XOR<
+      Prisma.OrdemServicoUpdateManyMutationInput,
+      Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioInput
+    >;
+  };
+
 export type OrdemServicoCreateWithoutMovimentosCaixaInput = {
   checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1585,16 +2820,23 @@ export type OrdemServicoCreateWithoutMovimentosCaixaInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
   filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
   abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutMovimentosCaixaInput = {
@@ -1604,6 +2846,18 @@ export type OrdemServicoUncheckedCreateWithoutMovimentosCaixaInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1614,13 +2868,20 @@ export type OrdemServicoUncheckedCreateWithoutMovimentosCaixaInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutMovimentosCaixaInput = {
@@ -1661,6 +2922,29 @@ export type OrdemServicoUpdateWithoutMovimentosCaixaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1670,16 +2954,24 @@ export type OrdemServicoUpdateWithoutMovimentosCaixaInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
   abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutMovimentosCaixaInput = {
@@ -1694,6 +2986,29 @@ export type OrdemServicoUncheckedUpdateWithoutMovimentosCaixaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1704,13 +3019,23 @@ export type OrdemServicoUncheckedUpdateWithoutMovimentosCaixaInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutIdentificadoresInput = {
@@ -1718,6 +3043,18 @@ export type OrdemServicoCreateWithoutIdentificadoresInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1727,16 +3064,23 @@ export type OrdemServicoCreateWithoutIdentificadoresInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
   filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
   abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutIdentificadoresInput = {
@@ -1746,6 +3090,18 @@ export type OrdemServicoUncheckedCreateWithoutIdentificadoresInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1756,13 +3112,20 @@ export type OrdemServicoUncheckedCreateWithoutIdentificadoresInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutIdentificadoresInput = {
@@ -1803,6 +3166,29 @@ export type OrdemServicoUpdateWithoutIdentificadoresInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1812,16 +3198,24 @@ export type OrdemServicoUpdateWithoutIdentificadoresInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
   abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutIdentificadoresInput = {
@@ -1836,6 +3230,29 @@ export type OrdemServicoUncheckedUpdateWithoutIdentificadoresInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1846,13 +3263,23 @@ export type OrdemServicoUncheckedUpdateWithoutIdentificadoresInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutChecklistItensInput = {
@@ -1860,6 +3287,18 @@ export type OrdemServicoCreateWithoutChecklistItensInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1869,16 +3308,23 @@ export type OrdemServicoCreateWithoutChecklistItensInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
   filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
   abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutChecklistItensInput = {
@@ -1888,6 +3334,18 @@ export type OrdemServicoUncheckedCreateWithoutChecklistItensInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -1898,13 +3356,20 @@ export type OrdemServicoUncheckedCreateWithoutChecklistItensInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutChecklistItensInput = {
@@ -1945,6 +3410,29 @@ export type OrdemServicoUpdateWithoutChecklistItensInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1954,16 +3442,24 @@ export type OrdemServicoUpdateWithoutChecklistItensInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
   abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutChecklistItensInput = {
@@ -1978,6 +3474,29 @@ export type OrdemServicoUncheckedUpdateWithoutChecklistItensInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1988,13 +3507,23 @@ export type OrdemServicoUncheckedUpdateWithoutChecklistItensInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutCustodiaEventosInput = {
@@ -2002,6 +3531,18 @@ export type OrdemServicoCreateWithoutCustodiaEventosInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2011,16 +3552,23 @@ export type OrdemServicoCreateWithoutCustodiaEventosInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
   filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
   abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutCustodiaEventosInput = {
@@ -2030,6 +3578,18 @@ export type OrdemServicoUncheckedCreateWithoutCustodiaEventosInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2040,13 +3600,20 @@ export type OrdemServicoUncheckedCreateWithoutCustodiaEventosInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutCustodiaEventosInput = {
@@ -2087,6 +3654,29 @@ export type OrdemServicoUpdateWithoutCustodiaEventosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2096,16 +3686,24 @@ export type OrdemServicoUpdateWithoutCustodiaEventosInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
   abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutCustodiaEventosInput = {
@@ -2120,6 +3718,29 @@ export type OrdemServicoUncheckedUpdateWithoutCustodiaEventosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2130,20 +3751,42 @@ export type OrdemServicoUncheckedUpdateWithoutCustodiaEventosInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
-export type OrdemServicoCreateWithoutPropostasInput = {
+export type OrdemServicoCreateWithoutCustodiaTerceiroEventosInput = {
   checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2153,25 +3796,44 @@ export type OrdemServicoCreateWithoutPropostasInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
   filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
   abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
-export type OrdemServicoUncheckedCreateWithoutPropostasInput = {
+export type OrdemServicoUncheckedCreateWithoutCustodiaTerceiroEventosInput = {
   checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2182,13 +3844,265 @@ export type OrdemServicoUncheckedCreateWithoutPropostasInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoCreateOrConnectWithoutCustodiaTerceiroEventosInput = {
+  where: Prisma.OrdemServicoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutCustodiaTerceiroEventosInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutCustodiaTerceiroEventosInput
+  >;
+};
+
+export type OrdemServicoUpsertWithoutCustodiaTerceiroEventosInput = {
+  update: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutCustodiaTerceiroEventosInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutCustodiaTerceiroEventosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutCustodiaTerceiroEventosInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutCustodiaTerceiroEventosInput
+  >;
+  where?: Prisma.OrdemServicoWhereInput;
+};
+
+export type OrdemServicoUpdateToOneWithWhereWithoutCustodiaTerceiroEventosInput =
+  {
+    where?: Prisma.OrdemServicoWhereInput;
+    data: Prisma.XOR<
+      Prisma.OrdemServicoUpdateWithoutCustodiaTerceiroEventosInput,
+      Prisma.OrdemServicoUncheckedUpdateWithoutCustodiaTerceiroEventosInput
+    >;
+  };
+
+export type OrdemServicoUpdateWithoutCustodiaTerceiroEventosInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoUncheckedUpdateWithoutCustodiaTerceiroEventosInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoCreateWithoutPropostasInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
+  filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
+  abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoUncheckedCreateWithoutPropostasInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutPropostasInput = {
@@ -2229,6 +4143,29 @@ export type OrdemServicoUpdateWithoutPropostasInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2238,16 +4175,24 @@ export type OrdemServicoUpdateWithoutPropostasInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
   abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutPropostasInput = {
@@ -2262,6 +4207,29 @@ export type OrdemServicoUncheckedUpdateWithoutPropostasInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2272,20 +4240,42 @@ export type OrdemServicoUncheckedUpdateWithoutPropostasInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
-export type OrdemServicoCreateWithoutRecibosInput = {
+export type OrdemServicoCreateWithoutPecasUtilizadasInput = {
   checklistEstruturaVersao?: number;
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2295,25 +4285,44 @@ export type OrdemServicoCreateWithoutRecibosInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
   filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
   abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
   identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
 };
 
-export type OrdemServicoUncheckedCreateWithoutRecibosInput = {
+export type OrdemServicoUncheckedCreateWithoutPecasUtilizadasInput = {
   checklistEstruturaVersao?: number;
   id?: string;
   empresaId: string;
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2324,13 +4333,752 @@ export type OrdemServicoUncheckedCreateWithoutRecibosInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoCreateOrConnectWithoutPecasUtilizadasInput = {
+  where: Prisma.OrdemServicoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutPecasUtilizadasInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type OrdemServicoUpsertWithoutPecasUtilizadasInput = {
+  update: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutPecasUtilizadasInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutPecasUtilizadasInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutPecasUtilizadasInput
+  >;
+  where?: Prisma.OrdemServicoWhereInput;
+};
+
+export type OrdemServicoUpdateToOneWithWhereWithoutPecasUtilizadasInput = {
+  where?: Prisma.OrdemServicoWhereInput;
+  data: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutPecasUtilizadasInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutPecasUtilizadasInput
+  >;
+};
+
+export type OrdemServicoUpdateWithoutPecasUtilizadasInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoUncheckedUpdateWithoutPecasUtilizadasInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoCreateWithoutEstornosPecaInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
+  filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
+  abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoUncheckedCreateWithoutEstornosPecaInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoCreateOrConnectWithoutEstornosPecaInput = {
+  where: Prisma.OrdemServicoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutEstornosPecaInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutEstornosPecaInput
+  >;
+};
+
+export type OrdemServicoUpsertWithoutEstornosPecaInput = {
+  update: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutEstornosPecaInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutEstornosPecaInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutEstornosPecaInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutEstornosPecaInput
+  >;
+  where?: Prisma.OrdemServicoWhereInput;
+};
+
+export type OrdemServicoUpdateToOneWithWhereWithoutEstornosPecaInput = {
+  where?: Prisma.OrdemServicoWhereInput;
+  data: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutEstornosPecaInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutEstornosPecaInput
+  >;
+};
+
+export type OrdemServicoUpdateWithoutEstornosPecaInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoUncheckedUpdateWithoutEstornosPecaInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoCreateWithoutConferenciasPecaInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
+  filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
+  abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoUncheckedCreateWithoutConferenciasPecaInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoCreateOrConnectWithoutConferenciasPecaInput = {
+  where: Prisma.OrdemServicoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutConferenciasPecaInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutConferenciasPecaInput
+  >;
+};
+
+export type OrdemServicoUpsertWithoutConferenciasPecaInput = {
+  update: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutConferenciasPecaInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutConferenciasPecaInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutConferenciasPecaInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutConferenciasPecaInput
+  >;
+  where?: Prisma.OrdemServicoWhereInput;
+};
+
+export type OrdemServicoUpdateToOneWithWhereWithoutConferenciasPecaInput = {
+  where?: Prisma.OrdemServicoWhereInput;
+  data: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutConferenciasPecaInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutConferenciasPecaInput
+  >;
+};
+
+export type OrdemServicoUpdateWithoutConferenciasPecaInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoUncheckedUpdateWithoutConferenciasPecaInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoCreateWithoutRecibosInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
+  filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
+  abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoUncheckedCreateWithoutRecibosInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutRecibosInput = {
@@ -2371,6 +5119,29 @@ export type OrdemServicoUpdateWithoutRecibosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2380,16 +5151,24 @@ export type OrdemServicoUpdateWithoutRecibosInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
   abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutRecibosInput = {
@@ -2404,6 +5183,29 @@ export type OrdemServicoUncheckedUpdateWithoutRecibosInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2414,13 +5216,23 @@ export type OrdemServicoUncheckedUpdateWithoutRecibosInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateManyEmpresaInput = {
@@ -2429,6 +5241,18 @@ export type OrdemServicoCreateManyEmpresaInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2439,6 +5263,9 @@ export type OrdemServicoCreateManyEmpresaInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
 };
@@ -2453,6 +5280,29 @@ export type OrdemServicoUpdateWithoutEmpresaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2462,16 +5312,24 @@ export type OrdemServicoUpdateWithoutEmpresaInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
   abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutEmpresaInput = {
@@ -2485,6 +5343,29 @@ export type OrdemServicoUncheckedUpdateWithoutEmpresaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2495,14 +5376,24 @@ export type OrdemServicoUncheckedUpdateWithoutEmpresaInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutEmpresaInput = {
@@ -2516,6 +5407,29 @@ export type OrdemServicoUncheckedUpdateManyWithoutEmpresaInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2526,6 +5440,12 @@ export type OrdemServicoUncheckedUpdateManyWithoutEmpresaInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -2535,6 +5455,18 @@ export type OrdemServicoCreateManyFilialInput = {
   id?: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2545,6 +5477,9 @@ export type OrdemServicoCreateManyFilialInput = {
   chaveIdempotencia: string;
   hashConteudo: string;
   abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
 };
@@ -2559,6 +5494,29 @@ export type OrdemServicoUpdateWithoutFilialInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2568,16 +5526,24 @@ export type OrdemServicoUpdateWithoutFilialInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
   abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutFilialInput = {
@@ -2590,6 +5556,29 @@ export type OrdemServicoUncheckedUpdateWithoutFilialInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2600,14 +5589,24 @@ export type OrdemServicoUncheckedUpdateWithoutFilialInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutFilialInput = {
@@ -2620,6 +5619,29 @@ export type OrdemServicoUncheckedUpdateManyWithoutFilialInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2630,6 +5652,12 @@ export type OrdemServicoUncheckedUpdateManyWithoutFilialInput = {
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -2641,6 +5669,18 @@ export type OrdemServicoCreateManyAbertaPorUsuarioInput = {
   filialId: string;
   situacao: $Enums.OrdemServicoSituacao;
   motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
   cpf: string;
   nome: string;
   telefone: string;
@@ -2650,6 +5690,79 @@ export type OrdemServicoCreateManyAbertaPorUsuarioInput = {
   defeitoRelatado: string;
   chaveIdempotencia: string;
   hashConteudo: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+};
+
+export type OrdemServicoCreateManyTecnicoUsuarioInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  abertaPor: string;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+};
+
+export type OrdemServicoCreateManyTecnicoAtribuidoPorUsuarioInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
   criadaEm?: Date | string;
   atualizadaEm?: Date | string;
 };
@@ -2664,6 +5777,29 @@ export type OrdemServicoUpdateWithoutAbertaPorUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2673,16 +5809,24 @@ export type OrdemServicoUpdateWithoutAbertaPorUsuarioInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
   identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutAbertaPorUsuarioInput = {
@@ -2697,6 +5841,29 @@ export type OrdemServicoUncheckedUpdateWithoutAbertaPorUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2706,14 +5873,24 @@ export type OrdemServicoUncheckedUpdateWithoutAbertaPorUsuarioInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
   checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
   recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioInput = {
@@ -2728,6 +5905,29 @@ export type OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioInput = {
     | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
     | $Enums.OrdemServicoMotivoEncerramento
     | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cpf?: Prisma.StringFieldUpdateOperationsInput | string;
   nome?: Prisma.StringFieldUpdateOperationsInput | string;
   telefone?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -2737,9 +5937,375 @@ export type OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioInput = {
   defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
+
+export type OrdemServicoUpdateWithoutTecnicoUsuarioInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoUncheckedUpdateWithoutTecnicoUsuarioInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+
+export type OrdemServicoUpdateWithoutTecnicoAtribuidoPorUsuarioInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoUncheckedUpdateWithoutTecnicoAtribuidoPorUsuarioInput =
+  {
+    checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+    filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+    situacao?:
+      | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+      | $Enums.OrdemServicoSituacao;
+    motivoEncerramento?:
+      | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+      | $Enums.OrdemServicoMotivoEncerramento
+      | null;
+    conclusaoChave?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    conclusaoNumeroVersao?:
+      Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+    conclusaoEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    conclusaoPor?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    resultadoTecnico?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    condicaoFinal?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    garantiaPropostaId?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    garantiaTermos?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    retiradaChave?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    retiradaEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    retiradaPor?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    recebedorIdentificacao?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+    nome?: Prisma.StringFieldUpdateOperationsInput | string;
+    telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+    marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+    chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+    hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+    abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+    tecnicoUsuarioId?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    tecnicoAtribuidoEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
+    checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
+    custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+    custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
+    propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
+    recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
+    movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+    pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+    estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+    conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  };
+
+export type OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioInput =
+  {
+    checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+    filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+    situacao?:
+      | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+      | $Enums.OrdemServicoSituacao;
+    motivoEncerramento?:
+      | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+      | $Enums.OrdemServicoMotivoEncerramento
+      | null;
+    conclusaoChave?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    conclusaoNumeroVersao?:
+      Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+    conclusaoEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    conclusaoPor?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    resultadoTecnico?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    condicaoFinal?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    garantiaPropostaId?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    garantiaTermos?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    retiradaChave?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    retiradaEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    retiradaPor?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    recebedorIdentificacao?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+    nome?: Prisma.StringFieldUpdateOperationsInput | string;
+    telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+    marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+    chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+    hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+    abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+    tecnicoUsuarioId?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    tecnicoAtribuidoEm?:
+      Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+    criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  };
 
 /**
  * Count Type OrdemServicoCountOutputType
@@ -2749,9 +6315,13 @@ export type OrdemServicoCountOutputType = {
   identificadores: number;
   checklistItens: number;
   custodiaEventos: number;
+  custodiaTerceiroEventos: number;
   propostas: number;
   recibos: number;
   movimentosCaixa: number;
+  pecasUtilizadas: number;
+  estornosPeca: number;
+  conferenciasPeca: number;
 };
 
 export type OrdemServicoCountOutputTypeSelect<
@@ -2763,10 +6333,17 @@ export type OrdemServicoCountOutputTypeSelect<
   checklistItens?: boolean | OrdemServicoCountOutputTypeCountChecklistItensArgs;
   custodiaEventos?:
     boolean | OrdemServicoCountOutputTypeCountCustodiaEventosArgs;
+  custodiaTerceiroEventos?:
+    boolean | OrdemServicoCountOutputTypeCountCustodiaTerceiroEventosArgs;
   propostas?: boolean | OrdemServicoCountOutputTypeCountPropostasArgs;
   recibos?: boolean | OrdemServicoCountOutputTypeCountRecibosArgs;
   movimentosCaixa?:
     boolean | OrdemServicoCountOutputTypeCountMovimentosCaixaArgs;
+  pecasUtilizadas?:
+    boolean | OrdemServicoCountOutputTypeCountPecasUtilizadasArgs;
+  estornosPeca?: boolean | OrdemServicoCountOutputTypeCountEstornosPecaArgs;
+  conferenciasPeca?:
+    boolean | OrdemServicoCountOutputTypeCountConferenciasPecaArgs;
 };
 
 /**
@@ -2815,6 +6392,16 @@ export type OrdemServicoCountOutputTypeCountCustodiaEventosArgs<
 /**
  * OrdemServicoCountOutputType without action
  */
+export type OrdemServicoCountOutputTypeCountCustodiaTerceiroEventosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput;
+};
+
+/**
+ * OrdemServicoCountOutputType without action
+ */
 export type OrdemServicoCountOutputTypeCountPropostasArgs<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -2842,6 +6429,36 @@ export type OrdemServicoCountOutputTypeCountMovimentosCaixaArgs<
   where?: Prisma.CaixaMovimentoWhereInput;
 };
 
+/**
+ * OrdemServicoCountOutputType without action
+ */
+export type OrdemServicoCountOutputTypeCountPecasUtilizadasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoPecaUtilizadaWhereInput;
+};
+
+/**
+ * OrdemServicoCountOutputType without action
+ */
+export type OrdemServicoCountOutputTypeCountEstornosPecaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoPecaEstornoWhereInput;
+};
+
+/**
+ * OrdemServicoCountOutputType without action
+ */
+export type OrdemServicoCountOutputTypeCountConferenciasPecaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoPecaConferenciaWhereInput;
+};
+
 export type OrdemServicoSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -2853,6 +6470,18 @@ export type OrdemServicoSelect<
     filialId?: boolean;
     situacao?: boolean;
     motivoEncerramento?: boolean;
+    conclusaoChave?: boolean;
+    conclusaoNumeroVersao?: boolean;
+    conclusaoEm?: boolean;
+    conclusaoPor?: boolean;
+    resultadoTecnico?: boolean;
+    condicaoFinal?: boolean;
+    garantiaPropostaId?: boolean;
+    garantiaTermos?: boolean;
+    retiradaChave?: boolean;
+    retiradaEm?: boolean;
+    retiradaPor?: boolean;
+    recebedorIdentificacao?: boolean;
     cpf?: boolean;
     nome?: boolean;
     telefone?: boolean;
@@ -2863,20 +6492,33 @@ export type OrdemServicoSelect<
     chaveIdempotencia?: boolean;
     hashConteudo?: boolean;
     abertaPor?: boolean;
+    tecnicoUsuarioId?: boolean;
+    tecnicoAtribuidoPor?: boolean;
+    tecnicoAtribuidoEm?: boolean;
     criadaEm?: boolean;
     atualizadaEm?: boolean;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
     filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
     abertaPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    tecnicoUsuario?: boolean | Prisma.OrdemServico$tecnicoUsuarioArgs<ExtArgs>;
+    tecnicoAtribuidoPorUsuario?:
+      boolean | Prisma.OrdemServico$tecnicoAtribuidoPorUsuarioArgs<ExtArgs>;
     identificadores?:
       boolean | Prisma.OrdemServico$identificadoresArgs<ExtArgs>;
     checklistItens?: boolean | Prisma.OrdemServico$checklistItensArgs<ExtArgs>;
     custodiaEventos?:
       boolean | Prisma.OrdemServico$custodiaEventosArgs<ExtArgs>;
+    custodiaTerceiroEventos?:
+      boolean | Prisma.OrdemServico$custodiaTerceiroEventosArgs<ExtArgs>;
     propostas?: boolean | Prisma.OrdemServico$propostasArgs<ExtArgs>;
     recibos?: boolean | Prisma.OrdemServico$recibosArgs<ExtArgs>;
     movimentosCaixa?:
       boolean | Prisma.OrdemServico$movimentosCaixaArgs<ExtArgs>;
+    pecasUtilizadas?:
+      boolean | Prisma.OrdemServico$pecasUtilizadasArgs<ExtArgs>;
+    estornosPeca?: boolean | Prisma.OrdemServico$estornosPecaArgs<ExtArgs>;
+    conferenciasPeca?:
+      boolean | Prisma.OrdemServico$conferenciasPecaArgs<ExtArgs>;
     _count?: boolean | Prisma.OrdemServicoCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['ordemServico']
@@ -2893,6 +6535,18 @@ export type OrdemServicoSelectCreateManyAndReturn<
     filialId?: boolean;
     situacao?: boolean;
     motivoEncerramento?: boolean;
+    conclusaoChave?: boolean;
+    conclusaoNumeroVersao?: boolean;
+    conclusaoEm?: boolean;
+    conclusaoPor?: boolean;
+    resultadoTecnico?: boolean;
+    condicaoFinal?: boolean;
+    garantiaPropostaId?: boolean;
+    garantiaTermos?: boolean;
+    retiradaChave?: boolean;
+    retiradaEm?: boolean;
+    retiradaPor?: boolean;
+    recebedorIdentificacao?: boolean;
     cpf?: boolean;
     nome?: boolean;
     telefone?: boolean;
@@ -2903,11 +6557,17 @@ export type OrdemServicoSelectCreateManyAndReturn<
     chaveIdempotencia?: boolean;
     hashConteudo?: boolean;
     abertaPor?: boolean;
+    tecnicoUsuarioId?: boolean;
+    tecnicoAtribuidoPor?: boolean;
+    tecnicoAtribuidoEm?: boolean;
     criadaEm?: boolean;
     atualizadaEm?: boolean;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
     filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
     abertaPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    tecnicoUsuario?: boolean | Prisma.OrdemServico$tecnicoUsuarioArgs<ExtArgs>;
+    tecnicoAtribuidoPorUsuario?:
+      boolean | Prisma.OrdemServico$tecnicoAtribuidoPorUsuarioArgs<ExtArgs>;
   },
   ExtArgs['result']['ordemServico']
 >;
@@ -2923,6 +6583,18 @@ export type OrdemServicoSelectUpdateManyAndReturn<
     filialId?: boolean;
     situacao?: boolean;
     motivoEncerramento?: boolean;
+    conclusaoChave?: boolean;
+    conclusaoNumeroVersao?: boolean;
+    conclusaoEm?: boolean;
+    conclusaoPor?: boolean;
+    resultadoTecnico?: boolean;
+    condicaoFinal?: boolean;
+    garantiaPropostaId?: boolean;
+    garantiaTermos?: boolean;
+    retiradaChave?: boolean;
+    retiradaEm?: boolean;
+    retiradaPor?: boolean;
+    recebedorIdentificacao?: boolean;
     cpf?: boolean;
     nome?: boolean;
     telefone?: boolean;
@@ -2933,11 +6605,17 @@ export type OrdemServicoSelectUpdateManyAndReturn<
     chaveIdempotencia?: boolean;
     hashConteudo?: boolean;
     abertaPor?: boolean;
+    tecnicoUsuarioId?: boolean;
+    tecnicoAtribuidoPor?: boolean;
+    tecnicoAtribuidoEm?: boolean;
     criadaEm?: boolean;
     atualizadaEm?: boolean;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
     filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
     abertaPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    tecnicoUsuario?: boolean | Prisma.OrdemServico$tecnicoUsuarioArgs<ExtArgs>;
+    tecnicoAtribuidoPorUsuario?:
+      boolean | Prisma.OrdemServico$tecnicoAtribuidoPorUsuarioArgs<ExtArgs>;
   },
   ExtArgs['result']['ordemServico']
 >;
@@ -2949,6 +6627,18 @@ export type OrdemServicoSelectScalar = {
   filialId?: boolean;
   situacao?: boolean;
   motivoEncerramento?: boolean;
+  conclusaoChave?: boolean;
+  conclusaoNumeroVersao?: boolean;
+  conclusaoEm?: boolean;
+  conclusaoPor?: boolean;
+  resultadoTecnico?: boolean;
+  condicaoFinal?: boolean;
+  garantiaPropostaId?: boolean;
+  garantiaTermos?: boolean;
+  retiradaChave?: boolean;
+  retiradaEm?: boolean;
+  retiradaPor?: boolean;
+  recebedorIdentificacao?: boolean;
   cpf?: boolean;
   nome?: boolean;
   telefone?: boolean;
@@ -2959,6 +6649,9 @@ export type OrdemServicoSelectScalar = {
   chaveIdempotencia?: boolean;
   hashConteudo?: boolean;
   abertaPor?: boolean;
+  tecnicoUsuarioId?: boolean;
+  tecnicoAtribuidoPor?: boolean;
+  tecnicoAtribuidoEm?: boolean;
   criadaEm?: boolean;
   atualizadaEm?: boolean;
 };
@@ -2973,6 +6666,18 @@ export type OrdemServicoOmit<
   | 'filialId'
   | 'situacao'
   | 'motivoEncerramento'
+  | 'conclusaoChave'
+  | 'conclusaoNumeroVersao'
+  | 'conclusaoEm'
+  | 'conclusaoPor'
+  | 'resultadoTecnico'
+  | 'condicaoFinal'
+  | 'garantiaPropostaId'
+  | 'garantiaTermos'
+  | 'retiradaChave'
+  | 'retiradaEm'
+  | 'retiradaPor'
+  | 'recebedorIdentificacao'
   | 'cpf'
   | 'nome'
   | 'telefone'
@@ -2983,6 +6688,9 @@ export type OrdemServicoOmit<
   | 'chaveIdempotencia'
   | 'hashConteudo'
   | 'abertaPor'
+  | 'tecnicoUsuarioId'
+  | 'tecnicoAtribuidoPor'
+  | 'tecnicoAtribuidoEm'
   | 'criadaEm'
   | 'atualizadaEm',
   ExtArgs['result']['ordemServico']
@@ -2994,12 +6702,21 @@ export type OrdemServicoInclude<
   empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
   filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
   abertaPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  tecnicoUsuario?: boolean | Prisma.OrdemServico$tecnicoUsuarioArgs<ExtArgs>;
+  tecnicoAtribuidoPorUsuario?:
+    boolean | Prisma.OrdemServico$tecnicoAtribuidoPorUsuarioArgs<ExtArgs>;
   identificadores?: boolean | Prisma.OrdemServico$identificadoresArgs<ExtArgs>;
   checklistItens?: boolean | Prisma.OrdemServico$checklistItensArgs<ExtArgs>;
   custodiaEventos?: boolean | Prisma.OrdemServico$custodiaEventosArgs<ExtArgs>;
+  custodiaTerceiroEventos?:
+    boolean | Prisma.OrdemServico$custodiaTerceiroEventosArgs<ExtArgs>;
   propostas?: boolean | Prisma.OrdemServico$propostasArgs<ExtArgs>;
   recibos?: boolean | Prisma.OrdemServico$recibosArgs<ExtArgs>;
   movimentosCaixa?: boolean | Prisma.OrdemServico$movimentosCaixaArgs<ExtArgs>;
+  pecasUtilizadas?: boolean | Prisma.OrdemServico$pecasUtilizadasArgs<ExtArgs>;
+  estornosPeca?: boolean | Prisma.OrdemServico$estornosPecaArgs<ExtArgs>;
+  conferenciasPeca?:
+    boolean | Prisma.OrdemServico$conferenciasPecaArgs<ExtArgs>;
   _count?: boolean | Prisma.OrdemServicoCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type OrdemServicoIncludeCreateManyAndReturn<
@@ -3009,6 +6726,9 @@ export type OrdemServicoIncludeCreateManyAndReturn<
   empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
   filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
   abertaPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  tecnicoUsuario?: boolean | Prisma.OrdemServico$tecnicoUsuarioArgs<ExtArgs>;
+  tecnicoAtribuidoPorUsuario?:
+    boolean | Prisma.OrdemServico$tecnicoAtribuidoPorUsuarioArgs<ExtArgs>;
 };
 export type OrdemServicoIncludeUpdateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
@@ -3017,6 +6737,9 @@ export type OrdemServicoIncludeUpdateManyAndReturn<
   empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
   filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
   abertaPorUsuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  tecnicoUsuario?: boolean | Prisma.OrdemServico$tecnicoUsuarioArgs<ExtArgs>;
+  tecnicoAtribuidoPorUsuario?:
+    boolean | Prisma.OrdemServico$tecnicoAtribuidoPorUsuarioArgs<ExtArgs>;
 };
 
 export type $OrdemServicoPayload<
@@ -3028,12 +6751,18 @@ export type $OrdemServicoPayload<
     empresa: Prisma.$EmpresaPayload<ExtArgs>;
     filial: Prisma.$FilialPayload<ExtArgs>;
     abertaPorUsuario: Prisma.$UsuarioPayload<ExtArgs>;
+    tecnicoUsuario: Prisma.$UsuarioPayload<ExtArgs> | null;
+    tecnicoAtribuidoPorUsuario: Prisma.$UsuarioPayload<ExtArgs> | null;
     identificadores: Prisma.$OrdemServicoIdentificadorPayload<ExtArgs>[];
     checklistItens: Prisma.$OrdemServicoChecklistItemPayload<ExtArgs>[];
     custodiaEventos: Prisma.$OrdemServicoCustodiaEventoPayload<ExtArgs>[];
+    custodiaTerceiroEventos: Prisma.$OrdemServicoCustodiaTerceiroEventoPayload<ExtArgs>[];
     propostas: Prisma.$OrdemServicoPropostaPayload<ExtArgs>[];
     recibos: Prisma.$OrdemServicoReciboEventoPayload<ExtArgs>[];
     movimentosCaixa: Prisma.$CaixaMovimentoPayload<ExtArgs>[];
+    pecasUtilizadas: Prisma.$OrdemServicoPecaUtilizadaPayload<ExtArgs>[];
+    estornosPeca: Prisma.$OrdemServicoPecaEstornoPayload<ExtArgs>[];
+    conferenciasPeca: Prisma.$OrdemServicoPecaConferenciaPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -3043,6 +6772,18 @@ export type $OrdemServicoPayload<
       filialId: string;
       situacao: $Enums.OrdemServicoSituacao;
       motivoEncerramento: $Enums.OrdemServicoMotivoEncerramento | null;
+      conclusaoChave: string | null;
+      conclusaoNumeroVersao: number | null;
+      conclusaoEm: Date | null;
+      conclusaoPor: string | null;
+      resultadoTecnico: string | null;
+      condicaoFinal: string | null;
+      garantiaPropostaId: string | null;
+      garantiaTermos: string | null;
+      retiradaChave: string | null;
+      retiradaEm: Date | null;
+      retiradaPor: string | null;
+      recebedorIdentificacao: string | null;
       cpf: string;
       nome: string;
       telefone: string;
@@ -3053,6 +6794,9 @@ export type $OrdemServicoPayload<
       chaveIdempotencia: string;
       hashConteudo: string;
       abertaPor: string;
+      tecnicoUsuarioId: string | null;
+      tecnicoAtribuidoPor: string | null;
+      tecnicoAtribuidoEm: Date | null;
       criadaEm: Date;
       atualizadaEm: Date;
     },
@@ -3653,6 +7397,39 @@ export interface Prisma__OrdemServicoClient<
     ExtArgs,
     GlobalOmitOptions
   >;
+  tecnicoUsuario<
+    T extends Prisma.OrdemServico$tecnicoUsuarioArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.OrdemServico$tecnicoUsuarioArgs<ExtArgs>>,
+  ): Prisma.Prisma__UsuarioClient<
+    runtime.Types.Result.GetResult<
+      Prisma.$UsuarioPayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
+  tecnicoAtribuidoPorUsuario<
+    T extends Prisma.OrdemServico$tecnicoAtribuidoPorUsuarioArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<
+      T,
+      Prisma.OrdemServico$tecnicoAtribuidoPorUsuarioArgs<ExtArgs>
+    >,
+  ): Prisma.Prisma__UsuarioClient<
+    runtime.Types.Result.GetResult<
+      Prisma.$UsuarioPayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
   identificadores<
     T extends Prisma.OrdemServico$identificadoresArgs<ExtArgs> = {},
   >(
@@ -3692,6 +7469,22 @@ export interface Prisma__OrdemServicoClient<
       >
     | Null
   >;
+  custodiaTerceiroEventos<
+    T extends Prisma.OrdemServico$custodiaTerceiroEventosArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<
+      T,
+      Prisma.OrdemServico$custodiaTerceiroEventosArgs<ExtArgs>
+    >,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoCustodiaTerceiroEventoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   propostas<T extends Prisma.OrdemServico$propostasArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.OrdemServico$propostasArgs<ExtArgs>>,
   ): Prisma.PrismaPromise<
@@ -3721,6 +7514,43 @@ export interface Prisma__OrdemServicoClient<
   ): Prisma.PrismaPromise<
     | runtime.Types.Result.GetResult<
         Prisma.$CaixaMovimentoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  pecasUtilizadas<
+    T extends Prisma.OrdemServico$pecasUtilizadasArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.OrdemServico$pecasUtilizadasArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoPecaUtilizadaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  estornosPeca<T extends Prisma.OrdemServico$estornosPecaArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.OrdemServico$estornosPecaArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoPecaEstornoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  conferenciasPeca<
+    T extends Prisma.OrdemServico$conferenciasPecaArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.OrdemServico$conferenciasPecaArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoPecaConferenciaPayload<ExtArgs>,
         T,
         'findMany',
         GlobalOmitOptions
@@ -3772,6 +7602,18 @@ export interface OrdemServicoFieldRefs {
     'OrdemServico',
     'OrdemServicoMotivoEncerramento'
   >;
+  readonly conclusaoChave: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly conclusaoNumeroVersao: Prisma.FieldRef<'OrdemServico', 'Int'>;
+  readonly conclusaoEm: Prisma.FieldRef<'OrdemServico', 'DateTime'>;
+  readonly conclusaoPor: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly resultadoTecnico: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly condicaoFinal: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly garantiaPropostaId: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly garantiaTermos: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly retiradaChave: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly retiradaEm: Prisma.FieldRef<'OrdemServico', 'DateTime'>;
+  readonly retiradaPor: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly recebedorIdentificacao: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly cpf: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly nome: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly telefone: Prisma.FieldRef<'OrdemServico', 'String'>;
@@ -3782,6 +7624,9 @@ export interface OrdemServicoFieldRefs {
   readonly chaveIdempotencia: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly hashConteudo: Prisma.FieldRef<'OrdemServico', 'String'>;
   readonly abertaPor: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly tecnicoUsuarioId: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly tecnicoAtribuidoPor: Prisma.FieldRef<'OrdemServico', 'String'>;
+  readonly tecnicoAtribuidoEm: Prisma.FieldRef<'OrdemServico', 'DateTime'>;
   readonly criadaEm: Prisma.FieldRef<'OrdemServico', 'DateTime'>;
   readonly atualizadaEm: Prisma.FieldRef<'OrdemServico', 'DateTime'>;
 }
@@ -4255,6 +8100,50 @@ export type OrdemServicoDeleteManyArgs<
 };
 
 /**
+ * OrdemServico.tecnicoUsuario
+ */
+export type OrdemServico$tecnicoUsuarioArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Usuario
+   */
+  select?: Prisma.UsuarioSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Usuario
+   */
+  omit?: Prisma.UsuarioOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UsuarioInclude<ExtArgs> | null;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+/**
+ * OrdemServico.tecnicoAtribuidoPorUsuario
+ */
+export type OrdemServico$tecnicoAtribuidoPorUsuarioArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Usuario
+   */
+  select?: Prisma.UsuarioSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Usuario
+   */
+  omit?: Prisma.UsuarioOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UsuarioInclude<ExtArgs> | null;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+/**
  * OrdemServico.identificadores
  */
 export type OrdemServico$identificadoresArgs<
@@ -4348,6 +8237,37 @@ export type OrdemServico$custodiaEventosArgs<
 };
 
 /**
+ * OrdemServico.custodiaTerceiroEventos
+ */
+export type OrdemServico$custodiaTerceiroEventosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoCustodiaTerceiroEvento
+   */
+  select?: Prisma.OrdemServicoCustodiaTerceiroEventoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoCustodiaTerceiroEvento
+   */
+  omit?: Prisma.OrdemServicoCustodiaTerceiroEventoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoCustodiaTerceiroEventoInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoCustodiaTerceiroEventoOrderByWithRelationInput
+    | Prisma.OrdemServicoCustodiaTerceiroEventoOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoCustodiaTerceiroEventoScalarFieldEnum
+    | Prisma.OrdemServicoCustodiaTerceiroEventoScalarFieldEnum[];
+};
+
+/**
  * OrdemServico.propostas
  */
 export type OrdemServico$propostasArgs<
@@ -4438,6 +8358,99 @@ export type OrdemServico$movimentosCaixaArgs<
   distinct?:
     | Prisma.CaixaMovimentoScalarFieldEnum
     | Prisma.CaixaMovimentoScalarFieldEnum[];
+};
+
+/**
+ * OrdemServico.pecasUtilizadas
+ */
+export type OrdemServico$pecasUtilizadasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoPecaUtilizada
+   */
+  select?: Prisma.OrdemServicoPecaUtilizadaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoPecaUtilizada
+   */
+  omit?: Prisma.OrdemServicoPecaUtilizadaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoPecaUtilizadaInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoPecaUtilizadaWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoPecaUtilizadaOrderByWithRelationInput
+    | Prisma.OrdemServicoPecaUtilizadaOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoPecaUtilizadaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoPecaUtilizadaScalarFieldEnum
+    | Prisma.OrdemServicoPecaUtilizadaScalarFieldEnum[];
+};
+
+/**
+ * OrdemServico.estornosPeca
+ */
+export type OrdemServico$estornosPecaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoPecaEstorno
+   */
+  select?: Prisma.OrdemServicoPecaEstornoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoPecaEstorno
+   */
+  omit?: Prisma.OrdemServicoPecaEstornoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoPecaEstornoInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoPecaEstornoWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoPecaEstornoOrderByWithRelationInput
+    | Prisma.OrdemServicoPecaEstornoOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoPecaEstornoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoPecaEstornoScalarFieldEnum
+    | Prisma.OrdemServicoPecaEstornoScalarFieldEnum[];
+};
+
+/**
+ * OrdemServico.conferenciasPeca
+ */
+export type OrdemServico$conferenciasPecaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoPecaConferencia
+   */
+  select?: Prisma.OrdemServicoPecaConferenciaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoPecaConferencia
+   */
+  omit?: Prisma.OrdemServicoPecaConferenciaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoPecaConferenciaInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoPecaConferenciaWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoPecaConferenciaOrderByWithRelationInput
+    | Prisma.OrdemServicoPecaConferenciaOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoPecaConferenciaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoPecaConferenciaScalarFieldEnum
+    | Prisma.OrdemServicoPecaConferenciaScalarFieldEnum[];
 };
 
 /**

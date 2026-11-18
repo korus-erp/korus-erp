@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { EmpresaCreateScreen } from "./empresa-create-screen";
@@ -248,13 +248,17 @@ test("cancelar edição alterada exige confirmação e não envia PATCH", async 
 });
 
 test("listagem reconsulta a API após cadastro confirmado e mostra resultado real", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   const requests: string[] = [];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     requests.push(String(input));
     return Response.json({ itens: [company], total: 1, pagina: 1, limite: 20 });
   }));
   render(<EmpresasScreen initialQuery={DEFAULT_EMPRESAS_QUERY} />);
-  expect(await screen.findByText("Empresa Ltda")).toBeTruthy();
+  const list = within(await screen.findByRole("list", { name: "Lista administrativa de empresas" }));
+  expect(list.getByText("Empresa Ltda")).toBeTruthy();
+  expect(list.getByRole("link", { name: "Ver detalhes de Empresa" }).getAttribute("href")).toBe(`/admin/empresas/${company.id}?retorno=${encodeURIComponent("/admin/empresas?pagina=1&limite=20")}`);
+  expect(screen.queryByRole("table")).toBeNull();
   expect(requests).toEqual(["/api/super-admin/empresas?pagina=1&limite=20"]);
   expect(screen.queryByText(/primeiro administrador cadastrados com sucesso/)).toBeNull();
   expect(window.sessionStorage.getItem("korus:empresa-criada")).toBeNull();
@@ -307,6 +311,7 @@ test("bloqueio no detalhe exige justificativa e atualiza status após HTTP 201",
 });
 
 test("bloqueio pela lista confirma o sucesso somente no toast e atualiza o status", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   let bloqueada = false;
   vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
     if (init?.method === "POST") {
@@ -317,7 +322,8 @@ test("bloqueio pela lista confirma o sucesso somente no toast e atualiza o statu
   }));
   const user = userEvent.setup();
   render(<EmpresasScreen initialQuery={DEFAULT_EMPRESAS_QUERY} />, { wrapper: ToastProvider });
-  await user.click(await screen.findByRole("button", { name: "Ações da empresa Empresa" }));
+  const list = within(await screen.findByRole("list", { name: "Lista administrativa de empresas" }));
+  await user.click(list.getByRole("button", { name: "Ações da empresa Empresa" }));
   await user.click(screen.getByRole("menuitem", { name: "Bloquear empresa" }));
   await user.type(screen.getByLabelText("Justificativa obrigatória"), "Solicitação administrativa");
   await user.click(screen.getByRole("button", { name: "Confirmar bloqueio" }));
@@ -325,5 +331,5 @@ test("bloqueio pela lista confirma o sucesso somente no toast e atualiza o statu
   expect(await screen.findByText(message)).toBeTruthy();
   expect(screen.getAllByText(message)).toHaveLength(1);
   expect(screen.getByText(message).closest('[aria-label="Notificações"]')).toBeTruthy();
-  expect(await screen.findByRole("cell", { name: "Bloqueada" })).toBeTruthy();
+  await waitFor(() => expect(within(screen.getByRole("list", { name: "Lista administrativa de empresas" })).getByText("Bloqueada")).toBeTruthy());
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import type { IdentidadeAutenticada } from "@/features/session/model/session";
@@ -26,8 +26,10 @@ function selectedFilialId(
 
 export function FilialContextControl({
   identity,
+  renderShell,
 }: {
   identity: IdentidadeAutenticada;
+  renderShell?: (control: ReactNode, ready: boolean, error: string | null) => ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -92,7 +94,9 @@ export function FilialContextControl({
         : "",
     [requestedFilialId, view],
   );
+  const contaPessoal = pathname === "/app/minha-conta";
   const automaticKey =
+    !contaPessoal &&
     identity.perfil === "ADMINISTRADOR" &&
     !requestedFilialId &&
     view.status === "ready" &&
@@ -270,11 +274,24 @@ export function FilialContextControl({
     view,
   ]);
 
+  const contextReady = contaPessoal || identity.perfil !== "ADMINISTRADOR" || (
+    view.status === "ready" && (
+      Boolean(currentFilialId) || (!requestedFilialId && view.filiais.length !== 1)
+    )
+  );
+  const initializationError = view.status === "error"
+    ? "Não foi possível carregar as filiais. Tente novamente no seletor de filial."
+    : !automaticPending ? message : null;
+  function renderControl(control: ReactNode) {
+    return renderShell ? renderShell(control, contextReady, initializationError) : control;
+  }
+
+  if (contaPessoal) return renderControl(null);
   if (identity.perfil === "OPERACIONAL") {
-    return (
+    return renderControl(
       <div
         aria-label="Filial vinculada"
-        className="min-w-0 w-20 text-right sm:w-36 md:w-48"
+        className="min-w-0 w-full text-left sm:w-36 sm:text-right md:w-48"
         role="group"
       >
         <p className="text-xs text-muted">Filial vinculada</p>
@@ -291,7 +308,7 @@ export function FilialContextControl({
   }
 
   if (view.status === "error") {
-    return (
+    return renderControl(
       <div className="flex items-center gap-1" role="alert">
         <span className="hidden text-xs text-danger sm:inline">
           Filiais indisponíveis
@@ -311,7 +328,7 @@ export function FilialContextControl({
     );
   }
 
-  return (
+  return renderControl(
     <div className="min-w-0">
       <label className="sr-only" htmlFor="active-branch">
         Contexto de filial
@@ -321,7 +338,7 @@ export function FilialContextControl({
           busy || automaticPending || view.status === "loading" || undefined
         }
         aria-describedby={message ? "active-branch-error" : undefined}
-        className="select-control w-32 sm:w-56"
+        className="select-control w-full sm:w-56"
         disabled={busy || automaticPending || view.status === "loading"}
         id="active-branch"
         onChange={(event) => void changeContext(event.target.value)}
@@ -341,7 +358,7 @@ export function FilialContextControl({
       </select>
       {message && (
         <p
-          className="w-32 truncate pt-0.5 text-xs text-danger sm:w-56"
+          className="w-full break-words pt-0.5 text-xs text-danger sm:w-56 sm:truncate"
           id="active-branch-error"
           role="alert"
           title={message}

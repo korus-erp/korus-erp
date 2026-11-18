@@ -1,10 +1,12 @@
 import type { NextConfig } from "next";
 
 import { loadCentralEnv } from "./src/config/load-central-env";
+import { developmentHostnames } from "./src/config/development-origins";
 
 loadCentralEnv(new URL("../.env", import.meta.url), [
   "KORUS_BACKEND_URL",
   "KORUS_PUBLIC_BACKEND_URL",
+  "AUTH_TRUSTED_ORIGINS",
 ]);
 
 const nextConfig: NextConfig = {
@@ -13,6 +15,24 @@ const nextConfig: NextConfig = {
     // full TypeScript validation through the installed TypeScript 5 API.
     useTypeScriptCli: false,
   },
+  async headers() {
+    return [
+      {
+        source: "/documentos/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store, no-cache, must-revalidate, proxy-revalidate" },
+          { key: "Pragma", value: "no-cache" },
+          { key: "Expires", value: "0" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
+      },
+    ];
+  },
+  allowedDevOrigins: developmentHostnames(process.env.AUTH_TRUSTED_ORIGINS),
 };
 
 export default nextConfig;

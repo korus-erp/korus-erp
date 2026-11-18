@@ -1,4 +1,5 @@
 "use client";
+import { gerarUuid } from "@/lib/uuid";
 
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
 import { useToast } from "@/components/ui/toast";
@@ -54,7 +55,7 @@ import type {
 } from "../model/local";
 import { locaisRequest } from "../services/locais-http";
 
-import { SectionTabs } from "@/components/ui/section-tabs";
+import { SectionPanel, SectionTabs } from "@/components/ui/section-tabs";
 import { AvailabilitySummary } from "@/features/empresa/estoque/components/availability-summary";
 import { DistributionTable } from "./distribution-table";
 import { RecordDetails } from "@/components/ui/record-details";
@@ -473,7 +474,7 @@ export function LocaisScreen({
       };
       const conteudo = JSON.stringify({ filial, ...body });
       if (tentativa.current?.conteudo !== conteudo)
-        tentativa.current = { conteudo, chave: crypto.randomUUID() };
+        tentativa.current = { conteudo, chave: gerarUuid() };
       await locaisRequest(
         filial,
         "movimentos",
@@ -574,12 +575,7 @@ export function LocaisScreen({
         </Card>
       ) : (
         <>
-          <section
-            role="tabpanel"
-            tabIndex={0}
-            id="locais-cadastro-panel"
-            aria-labelledby="locais-cadastro-tab"
-            hidden={aba !== "cadastro"}
+          <SectionPanel id="locais" section="cadastro" active={aba}
             aria-label="Cadastro"
             className={styles.dataPanel}
           >
@@ -651,9 +647,9 @@ export function LocaisScreen({
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-40">Código</TableHead>
-                      <TableHead>Descrição</TableHead>
+                      <TableHead mobileRole="title">Descrição</TableHead>
                       <TableHead className="w-40">Situação</TableHead>
-                      <TableHead className="w-52 text-right">Ações</TableHead>
+                      <TableHead className="w-52 text-right" mobileRole="actions">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -738,13 +734,8 @@ export function LocaisScreen({
               <Info aria-hidden="true" />
               Locais com saldo não podem ser inativados.
             </p>
-          </section>
-          <section
-            role="tabpanel"
-            tabIndex={0}
-            id="locais-saldos-panel"
-            aria-labelledby="locais-saldos-tab"
-            hidden={aba !== "saldos"}
+          </SectionPanel>
+          <SectionPanel id="locais" section="saldos" active={aba}
             aria-label="Produtos e Saldos"
             className={styles.dataPanel}
           >
@@ -885,13 +876,8 @@ export function LocaisScreen({
                 disabled={blocked}
               />
             </div>
-          </section>
-          <section
-            role="tabpanel"
-            tabIndex={0}
-            id="locais-movimentacao-panel"
-            aria-labelledby="locais-movimentacao-tab"
-            hidden={aba !== "movimentacao"}
+          </SectionPanel>
+          <SectionPanel id="locais" section="movimentacao" active={aba}
             aria-label="Movimentação entre Locais"
             className={styles.movementLayout}
           >
@@ -1131,13 +1117,8 @@ export function LocaisScreen({
                 setVersao((v) => v + 1);
               }}
             />
-          </section>
-          <section
-            role="tabpanel"
-            tabIndex={0}
-            id="locais-historico-panel"
-            aria-labelledby="locais-historico-tab"
-            hidden={aba !== "historico"}
+          </SectionPanel>
+          <SectionPanel id="locais" section="historico" active={aba}
             aria-label="Histórico"
             className={styles.dataPanel}
           >
@@ -1289,6 +1270,7 @@ export function LocaisScreen({
                       ].map((t) => (
                         <TableHead
                           key={t}
+                          mobileRole={t === "Ações" ? "actions" : t === "Produto" ? "title" : undefined}
                           className={
                             t === "Quantidade" || t === "Ação"
                               ? "text-right"
@@ -1359,7 +1341,7 @@ export function LocaisScreen({
                 disabled={blocked}
               />
             </div>
-          </section>
+          </SectionPanel>
         </>
       )}
       <RecordDetails

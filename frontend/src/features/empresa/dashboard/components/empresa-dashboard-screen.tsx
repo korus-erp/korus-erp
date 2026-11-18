@@ -6,6 +6,7 @@ import { Activity, ArrowDownLeft, ArrowRight, ArrowRightLeft, ArrowUpRight, Boxe
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { rotuloDoPerfil, type ContextoEmpresa } from "@/features/empresa/shell/model/empresa-context";
 import { formatarDia, type DashboardData, type DashboardDia } from "../model/dashboard-data";
@@ -63,7 +64,7 @@ export function DashboardContent({ data, contexto }: { data: DashboardData; cont
           <ol className="mt-5 divide-y divide-line">{data.recentes.map((item) => {
             const Icon = item.tipo === "ENTRADA" ? ArrowDownLeft : item.tipo === "SAIDA" ? ArrowUpRight : ArrowRightLeft;
             const label = item.tipo === "ENTRADA" ? "Entrada" : item.tipo === "SAIDA" ? "Saída" : `Ajuste de ${item.sentido === "AUMENTO" ? "aumento" : "redução"}`;
-            return <li key={item.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"><span className="grid size-9 shrink-0 place-items-center rounded-control bg-subtle text-muted"><Icon size={17} aria-hidden="true" /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-ink">{item.produto}</p><p className="text-xs text-muted">{consolidado && <>{item.filial} · </>}{label} · {timestamp.format(new Date(item.ocorridoEm))}</p></div><span className="shrink-0 text-sm font-semibold text-ink tabular-nums">{number.format(item.quantidade)} un.</span></li>;
+            return <li key={item.id} className="xl:flex xl:items-center xl:gap-3 xl:py-3 xl:first:pt-0 xl:last:pb-0"><ResponsiveRecordContent title={item.produto} fields={[{ label: "Operação", value: label }, { label: "Quantidade", value: number.format(item.quantidade) + " un." }, { label: "Data e hora", value: timestamp.format(new Date(item.ocorridoEm)) }, ...(consolidado ? [{ label: "Filial", value: item.filial }] : [])]} desktop={<><span className="grid size-9 shrink-0 place-items-center rounded-control bg-subtle text-muted"><Icon size={17} aria-hidden="true" /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-ink">{item.produto}</p><p className="text-xs text-muted">{consolidado && <>{item.filial} · </>}{label} · {timestamp.format(new Date(item.ocorridoEm))}</p></div><span className="shrink-0 text-sm font-semibold text-ink tabular-nums">{number.format(item.quantidade)} un.</span></>} /></li>;
           })}</ol>}
       </Card>
       <Card className="p-5 sm:p-6"><div className="flex items-start justify-between gap-3"><span className="grid size-9 place-items-center rounded-control bg-subtle text-muted"><Truck size={18} aria-hidden="true" /></span><Badge>Indisponível</Badge></div><h2 className="mt-4 text-base font-semibold text-ink">Movimentações em trânsito</h2><p className="mt-2 text-sm leading-6 text-muted">Estamos desenvolvendo uma nova funcionalidade, em breve um gráfico para exibir essas movimentações.</p></Card>

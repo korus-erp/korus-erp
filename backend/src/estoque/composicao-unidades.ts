@@ -31,6 +31,7 @@ export interface ComposicaoUnidadesTransaction {
     coerente: boolean;
     unidades: PosicaoUnidade[];
   }>;
+  possuiConsumoOsPendente(produtoId: string, ids: string[]): Promise<boolean>;
   posicionar(
     produtoId: string,
     ids: string[],

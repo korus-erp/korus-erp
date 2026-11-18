@@ -1,3 +1,5 @@
+import { ContaRepository } from '../src/minha-conta/conta.repository.js';
+import { EntregarConfirmacoesService } from '../src/minha-conta/entregar-confirmacoes.service.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -61,6 +63,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     senhaHash = await criarHashDeSenha(senha);
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(EntregarConfirmacoesService).useValue({})
       .overrideProvider(ProcessarRecuperacoesService)
       .useValue({})
       .overrideProvider(ProcessarConvitesService)
@@ -89,7 +92,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
   });
   beforeEach(async () => {
     httpLogs.length = 0;
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     const empresa = await criarEmpresa();
     empresaId = empresa.id;
     filialId = empresa.filiais[0].id;
@@ -918,6 +921,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     await solicitar(id);
     let recebido = '';
     let aceitar = false;
+    let recusarDestino = "";
     const sockets = new Set<Socket>();
     const server = createServer((socket) => {
       sockets.add(socket);
@@ -940,6 +944,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
             } else recebido += line + '\r\n';
           } else if (line.startsWith('EHLO'))
             socket.write('250-local.test\r\n250 8BITMIME\r\n');
+          else if (recusarDestino && line.startsWith('RCPT TO:') && line.includes(recusarDestino)) socket.write('451 temporary failure\r\n');
           else if (line === 'DATA') {
             data = true;
             socket.write('354 send data\r\n');
@@ -1043,6 +1048,27 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
       const resetToken = resetMessage.match(/#token=([A-Za-z0-9_-]{43})/)?.[1];
       expect(resetToken).toBeTruthy();
       expect((await redefinicao(resetToken!)).statusCode).toBe(200);
+
+      const novoEmail = 'admin.novo@empresa.test';
+      const solicitarTroca = await app.inject({method:'POST',url:'/auth/minha-conta/trocas-email',headers,payload:{senhaAtual:senha,novoEmail}});
+      expect(solicitarTroca.statusCode).toBe(202);
+      const entregador = new EntregarConfirmacoesService(app.get(ContaRepository),app.get(SmtpConfigurationService),new SmtpTransport());
+      aceitar=true;recusarDestino=novoEmail;
+      await expect(entregador.executar()).rejects.toThrow();
+      expect(await database.trocaEmail.findUnique({where:{usuarioId:adminId}})).toMatchObject({enviada:false});
+      expect((await database.usuario.findUniqueOrThrow({where:{id:adminId}})).email).toBe('admin@empresa.test');
+      await database.trocaEmail.update({where:{usuarioId:adminId},data:{proximaEntrega:new Date(0)}});
+      recusarDestino='';recebido='';
+      await entregador.executar();
+      const recibos = recebido.replace(/=\r\n/g,'').replace(/=3D/g,'=');
+      expect(recibos).toContain('To: admin@empresa.test');
+      expect(recibos).toContain('To: '+novoEmail);
+      const codigos = [...recibos.matchAll(/e-mail (?:atual|novo): ([A-Za-z0-9_-]{32})/g)].map(m=>m[1]);
+      expect(codigos).toHaveLength(2);
+      const confirmou=await app.inject({method:'POST',url:'/auth/minha-conta/trocas-email/confirmar',headers,payload:{confirmacaoAtual:codigos[0],confirmacaoNova:codigos[1]}});
+      expect(confirmou.statusCode).toBe(204);
+      expect((await database.usuario.findUniqueOrThrow({where:{id:adminId}})).email).toBe(novoEmail);
+      expect(httpLogs.join('')).not.toContain(codigos[0]);
     } finally {
       vi.unstubAllEnvs();
       for (const socket of sockets) socket.destroy();

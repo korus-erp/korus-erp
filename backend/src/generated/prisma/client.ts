@@ -212,10 +212,32 @@ export type OrdemServicoChecklistItem = Prisma.OrdemServicoChecklistItemModel;
  */
 export type OrdemServicoCustodiaEvento = Prisma.OrdemServicoCustodiaEventoModel;
 /**
+ * Model OrdemServicoCustodiaTerceiroEvento
+ *
+ */
+export type OrdemServicoCustodiaTerceiroEvento =
+  Prisma.OrdemServicoCustodiaTerceiroEventoModel;
+/**
  * Model OrdemServicoProposta
  *
  */
 export type OrdemServicoProposta = Prisma.OrdemServicoPropostaModel;
+/**
+ * Model OrdemServicoPecaUtilizada
+ *
+ */
+export type OrdemServicoPecaUtilizada = Prisma.OrdemServicoPecaUtilizadaModel;
+/**
+ * Model OrdemServicoPecaEstorno
+ *
+ */
+export type OrdemServicoPecaEstorno = Prisma.OrdemServicoPecaEstornoModel;
+/**
+ * Model OrdemServicoPecaConferencia
+ *
+ */
+export type OrdemServicoPecaConferencia =
+  Prisma.OrdemServicoPecaConferenciaModel;
 /**
  * Model OrdemServicoPropostaItem
  *
@@ -241,3 +263,8 @@ export type OrdemServicoLinkDecisao = Prisma.OrdemServicoLinkDecisaoModel;
  *
  */
 export type ChaveOs = Prisma.ChaveOsModel;
+/**
+ * Model TrocaEmail
+ *
+ */
+export type TrocaEmail = Prisma.TrocaEmailModel;

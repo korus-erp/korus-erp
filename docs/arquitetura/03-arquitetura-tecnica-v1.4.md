@@ -1,6 +1,7 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.6 — adendo CSV da Issue #59 sobre a revisão 1.5
+**Versão:** 1.7 — compatibilização de permissões da Issue #93 sobre a versão 1.6
+**Revisão 1.7:** permissões de envio e retorno de prestador externo aprovadas pelo responsável em 13/11/2026; preserva as decisões arquiteturais da versão 1.6.
 **Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026.
 **Data de confirmação:** 21/09/2026  
 **Data de revisão normativa:** 23/10/2026
@@ -382,9 +383,11 @@ Não há decisão arquitetural adicional identificada como bloqueante **para apr
 
 **Parâmetros funcionais complementares aprovados por Matheus em 05/11/2026 (P-05/DC-06 resolvidas documentalmente):**
 - **Link e proposta (`OS-D04`):** TTL de 48 horas desde a emissão, sem expiração temporal automática da proposta; reemissão somente para a versão vigente, sem revalidar links anteriores.
-- **Permissões (`OS-D02`/`OS-D06`/`OS-D07`):** operacional da filial ativa pode atender, registrar custódia, executar logística física de terceirização e publicar administrativamente a proposta. Diagnóstico técnico, inclusive abertura para inspeção, e execução técnica são restritos ao técnico atribuído ou Administrador; autorização é verificada no backend em cada comando.
+- **Permissões (`OS-D02`/`OS-D06`/`OS-D07`):** operacional da filial ativa pode atender, registrar os demais eventos de custódia e publicar administrativamente a proposta. Envio e retorno físicos de prestador externo, diagnóstico técnico, inclusive abertura para inspeção, e execução técnica são restritos ao técnico atribuído ou Administrador no contexto da filial ativa; autorização é verificada no backend em cada comando. Somente Administrador atribui técnico; Super Admin não acessa a OS.
 - **Peças (`OS-D03`/`OS-D09`):** nenhuma reserva antecipada no MVP; baixa apenas no uso efetivo após autorização válida; estorno auditado e idempotente, com devolução ao saldo disponível condicionada à conferência física, condição adequada e permissões do estoque.
 - **Garantia (`OS-D01`/`OS-D08`):** vigência começa na entrega efetiva ao cliente, respeitados os direitos legais; `ENCERRADA` é terminal e retorno em garantia abre nova OS vinculada à original. Não se cria cancelamento administrativo sem tratamento da custódia física.
 - **Evidência presencial e caixa (`OS-D05`/`OS-D10`):** registro estruturado por usuário autenticado com identificação do cliente/recebedor e comprovante evolutivo; assinatura, fotos e anexos opcionais. A regra de bloqueio financeiro após integração com caixa pertence à issue específica; antes dela, sem pagamento fictício e sem bloqueio de retirada apenas pela ausência do módulo.
 
 Essas definições concluem a S04-01 em especificação. Implementação, migrações, integrações e verificação de código permanecem nas issues correspondentes.
+
+**Revisão 1.7 — Issue #93 (13/11/2026):** por decisão expressa do responsável na finalização do PR #117, o parâmetro de permissões acima acompanha a revisão 1.4 do Documento 02. Mantidos NestJS/Fastify, PostgreSQL/Prisma/RLS, o contexto transacional por filial, a máquina de estados e as demais decisões da arquitetura. A mudança substitui apenas a autorização anterior de logística física por qualquer operacional da filial ativa.
