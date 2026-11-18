@@ -14,6 +14,20 @@ const filial = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", osId = "cccccccc-cccc-4cc
 beforeEach(() => { mocks.publicarProposta.mockReset(); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 function fillOpen() { fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "529.982.247-25" } }); fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana" } }); fireEvent.change(screen.getByLabelText("Telefone com DDD"), { target: { value: "11988887777" } }); fireEvent.change(screen.getByLabelText("Marca"), { target: { value: "Samsung" } }); fireEvent.change(screen.getByLabelText("Defeito relatado"), { target: { value: "Tela trincada" } }); fireEvent.change(screen.getByLabelText("Item 1"), { target: { value: "Tela" } }); fireEvent.change(screen.getByLabelText("Condição"), { target: { value: "Trincada" } }); }
+test("abre OS sem randomUUID e repete a mesma chave após resposta incerta", async () => {
+  vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  mocks.abrirOs.mockReset();
+  mocks.abrirOs.mockRejectedValueOnce(new OsRequestError("unavailable")).mockResolvedValueOnce({ ordemServico: { id: osId }, repetido: true });
+  render(<OsOpenScreen filialId={filial} />);
+  fillOpen();
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar abertura" }));
+  await waitFor(() => expect(mocks.abrirOs).toHaveBeenCalledTimes(1));
+  const command = mocks.abrirOs.mock.calls[0][1];
+  expect(command.chaveIdempotencia).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+  await waitFor(() => expect(mocks.abrirOs).toHaveBeenCalledTimes(2));
+  expect(mocks.abrirOs.mock.calls[1][1]).toEqual(command);
+});
 test("publica escopo externo com identificação estável para autorização da versão", async () => {
   const base = { id: osId, cliente: { nome: "Ana", cpf: "52998224725", telefone: "11988887777" }, aparelho: { marca: "Samsung", modelo: null, cor: null, identificadores: [] }, situacao: "RECEBIDA", criadaEm: "2026-11-12T12:00:00Z", defeitoRelatado: "Tela", checklist: [], custodia: [], propostas: [], recibos: [] };
   mocks.consultarOs.mockResolvedValue(base);

@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MaskedInput } from "@/components/ui/masked-input";
 import { Textarea } from "@/components/ui/textarea";
+import { gerarUuid } from "@/lib/uuid";
 import { abrirOs, mensagemOs, OsRequestError } from "../services/os-http";
 import { validarRecepcao, type Recepcao } from "../model/os";
 type Draft = { cpf: string; nome: string; telefone: string; marca: string; modelo: string; cor: string; imei: string; serial: string; defeito: string; checklist: { item: string; condicao: string; observacao: string }[] };
@@ -18,7 +19,7 @@ export function OsOpenScreen({ filialId }: { filialId: string | null }) {
   const pending = useRef<Recepcao | null>(null), lock = useRef(false);
   const update = (key: keyof Omit<Draft, "checklist">, value: string) => { setDraft(d => ({ ...d, [key]: value })); setError(null); };
   const checklist = (index: number, key: "item" | "condicao" | "observacao", value: string) => { setDraft(d => ({ ...d, checklist: d.checklist.map((i, n) => n === index ? { ...i, [key]: value } : i) })); setError(null); };
-  const payload = (): Recepcao => ({ chaveIdempotencia: crypto.randomUUID(), cliente: { cpf: draft.cpf, nome: draft.nome, telefone: draft.telefone }, aparelho: { marca: optional(draft.marca), modelo: optional(draft.modelo), cor: optional(draft.cor), identificadores: [...(draft.imei.trim() ? [{ tipo: "IMEI" as const, valor: draft.imei.trim() }] : []), ...(draft.serial.trim() ? [{ tipo: "SERIAL" as const, valor: draft.serial.trim() }] : [])] }, defeitoRelatado: draft.defeito, checklist: draft.checklist.map(i => ({ item: i.item, condicao: i.condicao, observacao: optional(i.observacao) })) });
+  const payload = (): Recepcao => ({ chaveIdempotencia: gerarUuid(), cliente: { cpf: draft.cpf, nome: draft.nome, telefone: draft.telefone }, aparelho: { marca: optional(draft.marca), modelo: optional(draft.modelo), cor: optional(draft.cor), identificadores: [...(draft.imei.trim() ? [{ tipo: "IMEI" as const, valor: draft.imei.trim() }] : []), ...(draft.serial.trim() ? [{ tipo: "SERIAL" as const, valor: draft.serial.trim() }] : [])] }, defeitoRelatado: draft.defeito, checklist: draft.checklist.map(i => ({ item: i.item, condicao: i.condicao, observacao: optional(i.observacao) })) });
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (lock.current || !filialId) return;

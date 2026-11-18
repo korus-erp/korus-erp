@@ -1,4 +1,5 @@
 "use client";
+import { gerarUuid } from "@/lib/uuid";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -51,7 +52,7 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
   useEffect(() => { onLockChange(busy || uncertain || confirmOpen); return () => onLockChange(false); }, [busy, uncertain, confirmOpen, onLockChange]);
 
   const payload = (): PropostaInput => ({
-    chaveIdempotencia: crypto.randomUUID(), tipo: draft.tipo, diagnostico: draft.diagnostico,
+    chaveIdempotencia: gerarUuid(), tipo: draft.tipo, diagnostico: draft.diagnostico,
     ...(draft.terceirizacoes.length ? { terceirizacoes: draft.terceirizacoes.map(t => ({ ...t, prestadorAcordado: t.prestadorAcordado.trim() || null })) } : {}),
     ...(draft.condicoes.trim() ? { condicoes: draft.condicoes } : {}),
     ...(draft.condicoesGarantia.trim() ? { condicoesGarantia: draft.condicoesGarantia } : {}),
@@ -126,7 +127,7 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
           <label className="block text-sm font-medium">Prestador acordado {index + 1} (opcional)<Input disabled={disabled} maxLength={500} value={t.prestadorAcordado} onChange={e => setDraft(d => ({ ...d, terceirizacoes: d.terceirizacoes.map(item => item.id === t.id ? { ...item, prestadorAcordado: e.target.value } : item) }))} /></label>
           <Button variant="secondary" disabled={disabled} onClick={() => setDraft(d => ({ ...d, terceirizacoes: d.terceirizacoes.filter(item => item.id !== t.id) }))}>Remover escopo {index + 1}</Button>
         </div>)}
-        <Button variant="secondary" disabled={disabled || draft.terceirizacoes.length >= 100} onClick={() => setDraft(d => ({ ...d, terceirizacoes: [...d.terceirizacoes, { id: crypto.randomUUID(), escopo: "", prestadorAcordado: "" }] }))}>Adicionar escopo externo</Button>
+        <Button variant="secondary" disabled={disabled || draft.terceirizacoes.length >= 100} onClick={() => setDraft(d => ({ ...d, terceirizacoes: [...d.terceirizacoes, { id: gerarUuid(), escopo: "", prestadorAcordado: "" }] }))}>Adicionar escopo externo</Button>
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {uncertain && <p role="status" className="text-sm text-warning">Resultado não confirmado. Reenvie a mesma proposta para verificar antes de iniciar outra tentativa.</p>}
@@ -154,7 +155,12 @@ export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", 
   const reload = async () => { const value = await consultarOs(filialId, osId); setData(value); setError(null); setNotice("Proposta publicada. Detalhe atualizado."); setNewProposal(false); };
   useEffect(() => {
     const controller = new AbortController();
-    consultarOs(filialId, osId, fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setData(value); setError(null); setRefreshing(false); if (retry > 0) setNotice("Detalhe atualizado com a resposta atual da API."); } }, reason => { if (!controller.signal.aborted) { setError(mensagemOs(reason)); setRefreshing(false); } });
+    consultarOs(filialId, osId, fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setData(value); setError(null); setRefreshing(false); if (retry > 0) setNotice("Detalhe atualizado com a resposta atual da API."); } }, reason => {
+      if (!controller.signal.aborted) {
+        if (reason instanceof OsRequestError && ["unauthenticated", "forbidden", "not-found"].includes(reason.kind)) setData(null);
+        setError(mensagemOs(reason)); setRefreshing(false);
+      }
+    });
     return () => controller.abort();
   }, [filialId, osId, retry]);
   const backParams = new URLSearchParams(backQuery);
@@ -163,13 +169,18 @@ export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", 
   const custodiaAtual = data?.custodia.at(-1);
   const proposta = data?.propostaVigente;
   const inconsistente = proposta?.situacao === "AGUARDANDO_DECISAO" && data?.situacao !== "AGUARDANDO_DECISAO";
+  const refreshDetail = () => {
+    if (refreshing || operationsLocked || proposalLocked) return;
+    setRefreshing(true); setNotice(null); setRetry(value => value + 1);
+  };
 
   return <main className="space-y-4 p-4 md:p-8">
     <BackLink href={back} label="Voltar às ordens de serviço" />
     <div><h1 className="text-2xl font-semibold">Ordem de serviço</h1><p className="break-all text-xs text-muted">{osId}</p></div>
-    <Button variant="secondary" disabled={refreshing || operationsLocked || proposalLocked} onClick={() => { setRefreshing(true); setRetry(value => value + 1); }}>Atualizar detalhe</Button>
+    <Button variant="secondary" disabled={refreshing || operationsLocked || proposalLocked} onClick={refreshDetail}>Atualizar detalhe</Button>
     {notice && <p role="status" className="text-sm text-success">{notice}</p>}
-    {error ? <ErrorState title={error === mensagemOs(new OsRequestError("forbidden")) ? "Acesso negado" : "Falha ao consultar OS"} description={error} onRetry={() => { setError(null); setData(null); setRetry(x => x + 1); }} /> : !data ? <LoadingState message="Carregando detalhe da OS" /> : <>
+    {error && <ErrorState title={error === mensagemOs(new OsRequestError("forbidden")) ? "Acesso negado" : "Falha ao consultar OS"} description={error} onRetry={refreshDetail} />}
+    {!data ? (!error && <LoadingState message="Carregando detalhe da OS" />) : <>
       {inconsistente && <p role="alert" className="rounded-control border border-danger p-3 text-sm text-danger">A situação retornada para a OS não corresponde à proposta aguardando decisão. Atualize a consulta e informe o suporte se persistir.</p>}
       <Card className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
         <div><p className="text-xs font-semibold uppercase tracking-wide text-muted">Situação da OS</p><Badge className="mt-1">{situacaoTexto[data.situacao]}</Badge>{data.motivoEncerramento && <p className="mt-1 text-xs">{rotuloMotivoEncerramento(data.motivoEncerramento)}</p>}<p className="mt-2 text-xs text-muted">Aberta em {formatarData(data.criadaEm)}</p></div>
@@ -195,9 +206,9 @@ export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", 
         </div>
       </div>
       <Card className="space-y-3 p-4"><div><h2 className="text-lg font-semibold">Recibo lógico evolutivo</h2><p className="text-sm text-muted">Registro não fiscal. O histórico completo fica no comprovante de evolução.</p></div><Link prefetch={false} rel="noreferrer" referrerPolicy="no-referrer" href={documentoPath(osId, "evolucao")} className="inline-flex min-h-9 items-center rounded-control border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">Abrir comprovante de evolução</Link>{data.recibos.length ? <ol className="divide-y divide-line rounded-control border border-line">{data.recibos.map(r => <li key={r.versao} className="px-3 xl:py-2 text-sm"><ResponsiveRecordContent title={<>Versão {r.versao}</>} fields={[{ label: "Data e hora", value: formatarData(r.geradoEm) }]} desktop={<><strong>Versão {r.versao}</strong><span className="block text-xs text-muted">{formatarData(r.geradoEm)}</span></>} /></li>)}</ol> : <p className="text-sm text-muted">Nenhuma versão registrada.</p>}</Card>
-      {filialId ? <OsOperations data={data} filialId={filialId} administrador={administrador} usuarioId={usuarioId} externalDisabled={proposalLocked || refreshing} onLockChange={setOperationsLocked} onRefresh={async () => { const value = await consultarOs(filialId, osId); setData(value); }} /> : <p>Consolidado somente para leitura. Selecione a filial da OS para operar.</p>}
-      {filialId && ["AGUARDANDO_DECISAO", "AUTORIZADA", "EM_EXECUCAO"].includes(data.situacao) && !newProposal && <Button variant="secondary" disabled={operationsLocked || proposalLocked || refreshing} onClick={() => setNewProposal(true)}>Preparar nova versão da proposta</Button>}
-      {filialId && ((data.propostas.length === 0 && ["RECEBIDA", "EM_DIAGNOSTICO"].includes(data.situacao)) || newProposal) && <PropostaForm osId={osId} filialId={filialId} onPublished={reload} onLockChange={setProposalLocked} externalDisabled={operationsLocked || refreshing} />}
+      {filialId ? <OsOperations data={data} filialId={filialId} administrador={administrador} usuarioId={usuarioId} externalDisabled={proposalLocked || refreshing || !!error} onLockChange={setOperationsLocked} onRefresh={async () => { const value = await consultarOs(filialId, osId); setData(value); }} /> : <p>Consolidado somente para leitura. Selecione a filial da OS para operar.</p>}
+      {filialId && ["AGUARDANDO_DECISAO", "AUTORIZADA", "EM_EXECUCAO"].includes(data.situacao) && !newProposal && <Button variant="secondary" disabled={operationsLocked || proposalLocked || refreshing || !!error} onClick={() => setNewProposal(true)}>Preparar nova versão da proposta</Button>}
+      {filialId && ((data.propostas.length === 0 && ["RECEBIDA", "EM_DIAGNOSTICO"].includes(data.situacao)) || newProposal) && <PropostaForm osId={osId} filialId={filialId} onPublished={reload} onLockChange={setProposalLocked} externalDisabled={operationsLocked || refreshing || !!error} />}
     </>}
   </main>;
 }

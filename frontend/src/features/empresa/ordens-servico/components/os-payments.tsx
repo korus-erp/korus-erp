@@ -1,4 +1,5 @@
 "use client";
+import { gerarUuid } from "@/lib/uuid";
 import { useEffect, useId, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function OsPayments({ data, filialId, disabled, revision, preparar }: { d
     const result = moedaParaDecimal(valor);
     if (!caixas?.some(c => c.id === caixaId) || result.estado !== "valido" || /^0(?:\.0+)?$/.test(result.decimal)) { setValidation("Selecione um caixa aberto e informe um valor positivo."); return; }
     setValidation("");
-    preparar({ tipo: "pagamentos", input: { chaveIdempotencia: crypto.randomUUID(), numeroVersao: data.propostaVigente!.numeroVersao, caixaId, meio, valor: result.decimal } }, "Registrar recebimento", "Confirme que o valor foi efetivamente recebido. O servidor registrará uma única entrada no caixa selecionado. Não há estorno de pagamento disponível.", `${meioPagamentoTexto[meio]} · ${formatarMoedaBRL(result.decimal)} · Caixa ${caixaId}`);
+    preparar({ tipo: "pagamentos", input: { chaveIdempotencia: gerarUuid(), numeroVersao: data.propostaVigente!.numeroVersao, caixaId, meio, valor: result.decimal } }, "Registrar recebimento", "Confirme que o valor foi efetivamente recebido. O servidor registrará uma única entrada no caixa selecionado. Não há estorno de pagamento disponível.", `${meioPagamentoTexto[meio]} · ${formatarMoedaBRL(result.decimal)} · Caixa ${caixaId}`);
   };
   return <Card className="space-y-4 p-4 sm:p-5">
     <h2 className="text-lg font-semibold">Caixa e recebimentos</h2>
