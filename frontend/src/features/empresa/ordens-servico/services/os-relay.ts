@@ -4,11 +4,14 @@ import { readJsonBody } from "../../services/request-body";
 import { isUuid } from "../../model/identifiers";
 import { hasOnlySingleParams, validPaginationParams } from "../../services/empresa-get-relay";
 import { cpfValido, situacoes, validarProposta, validarRecepcao, type PropostaInput, type Recepcao } from "../model/os";
+import { comandosOs, type ComandoOs } from "../model/operacao";
 
 const fail = (status: number) => Response.json({ code: status === 409 ? "CONFLICT" : "REQUEST_FAILED" }, { status, headers: { "Cache-Control": "no-store" } });
 type Target =
   | { kind: "lista" }
   | { kind: "detalhe"; osId: string }
+  | { kind: "caixas" }
+  | { kind: "comando"; osId: string; comando: ComandoOs["tipo"] }
   | { kind: "proposta"; osId: string }
   | { kind: "pecas"; osId: string }
   | { kind: "pagamentos"; osId: string };
@@ -56,6 +59,7 @@ function projetarPagamentos(value: unknown): unknown {
         meio: pagamento.meio,
         valor: pagamento.valor,
         ocorridoEm: pagamento.ocorridoEm,
+        ...(pagamento.caixaId !== undefined ? { caixaId: pagamento.caixaId } : {}),
       };
     }),
     valorTotal: body.valorTotal,
@@ -69,14 +73,16 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
   if (request.method !== "GET" && request.method !== "POST") return fail(405);
   const read = request.method === "GET";
   const osId = "osId" in target ? target.osId : undefined;
-  const postOnly = target.kind === "proposta";
-  const readOnly = target.kind === "pecas" || target.kind === "pagamentos";
+  const operation = target.kind === "comando";
+  if (operation && !comandosOs.includes(target.comando)) return fail(404);
+  const postOnly = target.kind === "proposta" || operation;
+  const readOnly = target.kind === "pecas" || target.kind === "pagamentos" || target.kind === "caixas";
   if (!read && !(target.kind === "lista" || postOnly)) return fail(405);
   if (postOnly && read) return fail(405);
   if (readOnly && !read) return fail(405);
   if (osId && !isUuid(osId)) return fail(400);
-  if (!osId && target.kind !== "lista") return fail(400);
-  const allowed = target.kind === "lista"
+  if (!osId && target.kind !== "lista" && target.kind !== "caixas") return fail(400);
+  const allowed = target.kind === "caixas" ? ["filialId", "estado"] : target.kind === "lista"
     ? read ? ["filialId", "pagina", "limite", "situacao", "cpf", "busca"] : ["filialId"]
     : target.kind === "pecas"
       ? ["filialId", "pagina", "limite", "limiteHistorico"]
@@ -89,6 +95,7 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
   const filialId = params.get("filialId");
   if (params.has("filialId") && (!filialId || !isUuid(filialId))) return fail(400);
   if (readOnly && !filialId) return fail(400);
+  if (target.kind === "caixas" && params.get("estado") !== "ABERTO") return fail(400);
   if (params.has("situacao") && !situacoes.includes(params.get("situacao") as (typeof situacoes)[number])) return fail(400);
   if (params.has("cpf") && !cpfValido(params.get("cpf") ?? "")) return fail(400);
   if (params.has("busca") && (!params.get("busca")?.trim() || (params.get("busca")?.trim().length ?? 0) > 100)) return fail(400);
@@ -100,13 +107,13 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
   if (session.status !== "authenticated") return fail(session.status === "unavailable" ? 503 : 401);
   const identity = session.identity;
   if (identity.perfil === "SUPER_ADMIN" || !identity.empresaId || (!read && !filialId)) return fail(403);
-  if (postOnly && identity.perfil !== "ADMINISTRADOR") return fail(403);
+  if (operation && target.comando === "tecnico" && identity.perfil !== "ADMINISTRADOR") return fail(403);
   if (identity.perfil === "OPERACIONAL" && (!filialId || identity.filialId?.toLowerCase() !== filialId.toLowerCase())) return fail(403);
   if (identity.perfil === "ADMINISTRADOR" && filialId && (!identity.filiaisAtivas || !identity.filiaisAtivas.some(f => f.id.toLowerCase() === filialId.toLowerCase()))) return fail(403);
   const base = resolveBackendBaseUrl(backendUrl);
   if (!base) return fail(503);
-  const suffix = target.kind === "proposta" ? "/propostas" : target.kind === "pecas" ? "/pecas" : target.kind === "pagamentos" ? "/pagamentos" : "";
-  const path = `/empresas/${identity.empresaId}${filialId ? `/filiais/${filialId}` : ""}/ordens-servico${osId ? `/${osId}` : ""}${suffix}`;
+  const suffix = operation ? `/${target.comando}` : target.kind === "proposta" ? "/propostas" : target.kind === "pecas" ? "/pecas" : target.kind === "pagamentos" ? "/pagamentos" : "";
+  const path = `/empresas/${identity.empresaId}${filialId ? `/filiais/${filialId}` : ""}/${target.kind === "caixas" ? "caixas" : "ordens-servico"}${osId ? `/${osId}` : ""}${suffix}`;
   const dest = new URL(path, base);
   params.delete("filialId");
   dest.search = params.toString();
@@ -115,8 +122,9 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
     body = await readJsonBody(request, 20_000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400);
     const command = body as Record<string, unknown>;
-    if (typeof command.chaveIdempotencia !== "string" || !isUuid(command.chaveIdempotencia)) return fail(400);
-    try { if (postOnly ? validarProposta(body as PropostaInput) : validarRecepcao(body as Recepcao)) return fail(400); }
+    const idempotent = !operation || ["pagamentos", "pecas", "retirada", "execucao/concluir", "decisoes/presencial"].includes(target.comando);
+    if (idempotent && (typeof command.chaveIdempotencia !== "string" || !isUuid(command.chaveIdempotencia))) return fail(400);
+    try { if (!operation && (target.kind === "proposta" ? validarProposta(body as PropostaInput) : validarRecepcao(body as Recepcao))) return fail(400); }
     catch { return fail(400); }
   }
   try {

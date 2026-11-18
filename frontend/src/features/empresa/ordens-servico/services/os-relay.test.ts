@@ -25,7 +25,7 @@ test("rejeita CSRF, payload inválido, query arbitrária e perfil sem escopo", a
   const operational = { ...admin, perfil: "OPERACIONAL", filialId: osId };
   expect((await relayOs(req("GET", `?filialId=${filial}`), base, { kind: "lista" }, vi.fn().mockResolvedValue(Response.json(operational)))).status).toBe(403);
   const operationalHere = { ...admin, perfil: "OPERACIONAL", filialId: filial };
-  expect((await relayOs(req("POST", `?filialId=${filial}`, { chaveIdempotencia: osId, tipo: "PRECO_ACORDADO", diagnostico: "Tela", valorTotal: "299.90" }), base, { kind: "proposta", osId }, vi.fn().mockResolvedValue(Response.json(operationalHere)))).status).toBe(403);
+  expect((await relayOs(req("POST", `?filialId=${filial}`, { chaveIdempotencia: osId, tipo: "PRECO_ACORDADO", diagnostico: "Tela", valorTotal: "299.90" }), base, { kind: "proposta", osId }, vi.fn().mockResolvedValueOnce(Response.json(operationalHere)).mockResolvedValueOnce(Response.json({ repetido: true }, { status: 201 })))).status).toBe(201);
   expect((await relayOs(req("GET", `?filialId=${filial}`), base, { kind: "lista" }, vi.fn().mockResolvedValue(Response.json({ ...admin, perfil: "SUPER_ADMIN", empresaId: null, filialId: null })))).status).toBe(403);
 });
 test("encaminha abertura idempotente e proposta sem total de orçamento", async () => {

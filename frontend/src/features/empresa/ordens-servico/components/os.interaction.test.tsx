@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { OsOpenScreen } from "./os-open-screen";
 import { OsListScreen } from "./os-list-screen";
@@ -8,10 +8,30 @@ import { OsRequestError } from "../services/os-http";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const mocks = vi.hoisted(() => ({ abrirOs: vi.fn(), listarOs: vi.fn(), consultarOs: vi.fn(), publicarProposta: vi.fn() }));
+vi.mock("./os-operations", () => ({ OsOperations: () => <div aria-label="Acompanhamento operacional" /> }));
 vi.mock("../services/os-http", async importOriginal => ({ ...await importOriginal<typeof import("../services/os-http")>(), ...mocks }));
 const filial = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", osId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+beforeEach(() => { mocks.publicarProposta.mockReset(); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 function fillOpen() { fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "529.982.247-25" } }); fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana" } }); fireEvent.change(screen.getByLabelText("Telefone com DDD"), { target: { value: "11988887777" } }); fireEvent.change(screen.getByLabelText("Marca"), { target: { value: "Samsung" } }); fireEvent.change(screen.getByLabelText("Defeito relatado"), { target: { value: "Tela trincada" } }); fireEvent.change(screen.getByLabelText("Item 1"), { target: { value: "Tela" } }); fireEvent.change(screen.getByLabelText("Condição"), { target: { value: "Trincada" } }); }
+test("publica escopo externo com identificação estável para autorização da versão", async () => {
+  const base = { id: osId, cliente: { nome: "Ana", cpf: "52998224725", telefone: "11988887777" }, aparelho: { marca: "Samsung", modelo: null, cor: null, identificadores: [] }, situacao: "RECEBIDA", criadaEm: "2026-11-12T12:00:00Z", defeitoRelatado: "Tela", checklist: [], custodia: [], propostas: [], recibos: [] };
+  mocks.consultarOs.mockResolvedValue(base);
+  mocks.publicarProposta.mockResolvedValue(undefined);
+  render(<OsDetailScreen osId={osId} filialId={filial} administrador={false} />);
+  await screen.findByLabelText("Tipo de proposta");
+  fireEvent.change(screen.getByLabelText("Tipo de proposta"), { target: { value: "PRECO_ACORDADO" } });
+  fireEvent.change(screen.getByLabelText("Diagnóstico"), { target: { value: "Reparo externo" } });
+  fireEvent.change(screen.getByLabelText("Valor total acordado"), { target: { value: "R$ 100,00" } });
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar escopo externo" }));
+  fireEvent.change(screen.getByLabelText("Escopo externo 1"), { target: { value: "Microssolda" } });
+  fireEvent.change(screen.getByLabelText("Prestador acordado 1 (opcional)"), { target: { value: "Oficina Alfa" } });
+  fireEvent.click(screen.getByRole("button", { name: "Revisar publicação" }));
+  expect(screen.getByRole("dialog").textContent).toContain("Microssolda");
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar publicação" }));
+  await waitFor(() => expect(mocks.publicarProposta).toHaveBeenCalled());
+  expect(mocks.publicarProposta.mock.calls[0][2].terceirizacoes[0]).toMatchObject({ id: expect.stringMatching(/^[0-9a-f-]{36}$/), escopo: "Microssolda", prestadorAcordado: "Oficina Alfa" });
+});
 test("abertura inválida preserva campos; falha recuperável reusa a mesma chave e bloqueia envio duplo", async () => {
   mocks.abrirOs.mockRejectedValueOnce(new OsRequestError("unavailable")).mockResolvedValueOnce({ ordemServico: { id: osId }, repetido: true });
   render(<OsOpenScreen filialId={filial} />);
