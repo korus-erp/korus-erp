@@ -94,7 +94,9 @@ export function FilialContextControl({
         : "",
     [requestedFilialId, view],
   );
+  const contaPessoal = pathname === "/app/minha-conta";
   const automaticKey =
+    !contaPessoal &&
     identity.perfil === "ADMINISTRADOR" &&
     !requestedFilialId &&
     view.status === "ready" &&
@@ -272,7 +274,7 @@ export function FilialContextControl({
     view,
   ]);
 
-  const contextReady = identity.perfil !== "ADMINISTRADOR" || (
+  const contextReady = contaPessoal || identity.perfil !== "ADMINISTRADOR" || (
     view.status === "ready" && (
       Boolean(currentFilialId) || (!requestedFilialId && view.filiais.length !== 1)
     )
@@ -284,6 +286,7 @@ export function FilialContextControl({
     return renderShell ? renderShell(control, contextReady, initializationError) : control;
   }
 
+  if (contaPessoal) return renderControl(null);
   if (identity.perfil === "OPERACIONAL") {
     return renderControl(
       <div

@@ -470,6 +470,7 @@ export const ModelName = {
   OrdemServicoDecisao: 'OrdemServicoDecisao',
   OrdemServicoLinkDecisao: 'OrdemServicoLinkDecisao',
   ChaveOs: 'ChaveOs',
+  TrocaEmail: 'TrocaEmail',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -534,7 +535,8 @@ export type TypeMap<
       | 'ordemServicoReciboEvento'
       | 'ordemServicoDecisao'
       | 'ordemServicoLinkDecisao'
-      | 'chaveOs';
+      | 'chaveOs'
+      | 'trocaEmail';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -3806,6 +3808,82 @@ export type TypeMap<
         };
       };
     };
+    TrocaEmail: {
+      payload: Prisma.$TrocaEmailPayload<ExtArgs>;
+      fields: Prisma.TrocaEmailFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.TrocaEmailFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.TrocaEmailFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload>;
+        };
+        findFirst: {
+          args: Prisma.TrocaEmailFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.TrocaEmailFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload>;
+        };
+        findMany: {
+          args: Prisma.TrocaEmailFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload>[];
+        };
+        create: {
+          args: Prisma.TrocaEmailCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload>;
+        };
+        createMany: {
+          args: Prisma.TrocaEmailCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.TrocaEmailCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload>[];
+        };
+        delete: {
+          args: Prisma.TrocaEmailDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload>;
+        };
+        update: {
+          args: Prisma.TrocaEmailUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload>;
+        };
+        deleteMany: {
+          args: Prisma.TrocaEmailDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.TrocaEmailUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.TrocaEmailUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload>[];
+        };
+        upsert: {
+          args: Prisma.TrocaEmailUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TrocaEmailPayload>;
+        };
+        aggregate: {
+          args: Prisma.TrocaEmailAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTrocaEmail>;
+        };
+        groupBy: {
+          args: Prisma.TrocaEmailGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.TrocaEmailGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.TrocaEmailCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.TrocaEmailCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -4525,6 +4603,22 @@ export const ChaveOsScalarFieldEnum = {
 export type ChaveOsScalarFieldEnum =
   (typeof ChaveOsScalarFieldEnum)[keyof typeof ChaveOsScalarFieldEnum];
 
+export const TrocaEmailScalarFieldEnum = {
+  usuarioId: 'usuarioId',
+  novoEmail: 'novoEmail',
+  criadaEm: 'criadaEm',
+  expiraEm: 'expiraEm',
+  tentativas: 'tentativas',
+  entregaId: 'entregaId',
+  proximaEntrega: 'proximaEntrega',
+  hashAtual: 'hashAtual',
+  hashNovo: 'hashNovo',
+  enviada: 'enviada',
+} as const;
+
+export type TrocaEmailScalarFieldEnum =
+  (typeof TrocaEmailScalarFieldEnum)[keyof typeof TrocaEmailScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -5098,6 +5192,7 @@ export type GlobalOmitConfig = {
   ordemServicoDecisao?: Prisma.OrdemServicoDecisaoOmit;
   ordemServicoLinkDecisao?: Prisma.OrdemServicoLinkDecisaoOmit;
   chaveOs?: Prisma.ChaveOsOmit;
+  trocaEmail?: Prisma.TrocaEmailOmit;
 };
 
 /* Types for Logging */

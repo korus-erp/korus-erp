@@ -50,4 +50,5 @@ export type * from './models/OrdemServicoReciboEvento.js';
 export type * from './models/OrdemServicoDecisao.js';
 export type * from './models/OrdemServicoLinkDecisao.js';
 export type * from './models/ChaveOs.js';
+export type * from './models/TrocaEmail.js';
 export type * from './commonInputTypes.js';

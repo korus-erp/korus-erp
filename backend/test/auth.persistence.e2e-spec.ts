@@ -25,6 +25,7 @@ import {
 import { AuthConfig } from '../src/auth/auth.config.js';
 import { configureAuthHttp } from '../src/auth/auth-http.js';
 import { AuthService, hashToken } from '../src/auth/auth.service.js';
+import { EntregarConfirmacoesService } from '../src/minha-conta/entregar-confirmacoes.service.js';
 import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
 
 const origin = 'http://localhost:3001';
@@ -61,6 +62,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       prismaQueries.push({ query, params }),
     );
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(EntregarConfirmacoesService).useValue({})
       .overrideProvider(DatabaseConfig)
       .useValue({ url: process.env.TEST_DATABASE_URL })
       .overrideProvider(PrismaService)
@@ -91,7 +93,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     logs.length = 0;
     prismaQueries.length = 0;
   });
@@ -182,6 +184,81 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       cookies: { korus_session: value },
     });
   }
+
+  function conta(cookie: string, acao = '', body?: Record<string,string>) {
+    return app.inject({method: body ? acao === '/nome' ? 'PATCH' : 'POST' : 'GET',
+      url:'/auth/minha-conta'+acao,headers:{origin},cookies:{korus_session:cookie},payload:body});
+  }
+  it.each(['SUPER_ADMIN','ADMINISTRADOR','OPERACIONAL'] as const)('Minha conta de %s mantém nome e revoga senha atomicamente',async perfil=>{
+    const u=await criarUsuario(perfil);
+    const raw=token(await login(u.email));
+    expect((await conta(raw)).json()).toEqual({nome:u.nome,email:u.email,pendente:false});
+    expect((await conta(raw,'/nome',{nome:'Ana',usuarioId:randomUUID()})).statusCode).toBe(400);
+    for(let i=0;i<2;i++)expect((await conta(raw,'/nome',{nome:' Ana '})).statusCode).toBe(200);
+    expect((await validar(raw)).json().nome).toBe('Ana');
+    expect(await database.eventoAuditoria.count({where:{acao:'ALTERAR_PROPRIO_NOME',atorUsuarioId:u.id}})).toBe(1);
+    expect((await conta(raw,'/senha',{senhaAtual:'incorreta',novaSenha:'NovaSenha123'})).statusCode).toBe(403);
+    expect((await conta(raw,'/senha',{senhaAtual:senha,novaSenha:'NovaSenha123'})).statusCode).toBe(204);
+    expect((await conta(raw)).statusCode).toBe(401);
+    expect((await login(u.email,senha)).statusCode).toBe(401);
+    expect((await login(u.email,'NovaSenha123')).statusCode).toBe(200);
+  });
+  async function pedido(raw:string,email:string) {
+    expect((await conta(raw,'/trocas-email',{senhaAtual:senha,novoEmail:email})).statusCode).toBe(202);
+    const a=randomUUID(), b=randomUUID();
+    const {rows}=await runtime.query('SELECT public.korus_conta_reservar($1,$2) AS dados',[hashToken(a),hashToken(b)]);
+    await runtime.query('SELECT public.korus_conta_entregue($1)',[rows[0].dados.id]);
+    return {confirmacaoAtual:a,confirmacaoNova:b};
+  }
+  it('exige dupla confirmação, permite novo login e serializa consumo concorrente',async()=>{
+    const u=await criarUsuario(), novo='novo@korus.test';
+    const raw=token(await login(u.email)), provas=await pedido(raw,novo);
+    expect((await conta(raw,'/trocas-email/confirmar',{...provas,confirmacaoNova:provas.confirmacaoAtual})).statusCode).toBe(400);
+    const cookie=token(await login(u.email));
+    const anterior=await database.usuarioCredencial.findUniqueOrThrow({where:{usuarioId:u.id}});
+    const finais=await Promise.all([conta(cookie,'/trocas-email/confirmar',provas),conta(cookie,'/trocas-email/confirmar',provas)]);
+    expect(finais.map(r=>r.statusCode).sort((a,b)=>a-b)).toEqual([204,401]);
+    expect((await login(u.email)).statusCode).toBe(401);
+    const novoCookie=token(await login(novo));
+    expect((await conta(novoCookie,'/trocas-email/confirmar',provas)).statusCode).toBe(400);
+    expect((await runtime.query('SELECT * FROM public.korus_auth_login($1,$2,$3)',[u.id,anterior.versao,hashToken(randomUUID())])).rowCount).toBe(0);
+    expect(JSON.stringify(logs)).not.toContain(provas.confirmacaoAtual);
+  });
+  it.each(['expirado','duplicado','administrativo','limite','auditoria'])('protege e-mail no cenário %s',async caso=>{
+    const u=await criarUsuario(), outro=await criarUsuario();
+    const raw=token(await login(u.email)), novo=caso==='duplicado'?outro.email:'novo@korus.test';
+    const provas=await pedido(raw,novo);
+    if(caso==='expirado')await database.trocaEmail.update({where:{usuarioId:u.id},data:{expiraEm:new Date(0)}});
+    if(caso==='administrativo') {
+      await database.usuario.update({where:{id:u.id},data:{email:'temporario@korus.test'}});
+      await database.usuario.update({where:{id:u.id},data:{email:u.email}});
+    }
+    if(caso==='limite')for(let i=0;i<5;i++)expect((await conta(raw,'/trocas-email/confirmar',{...provas,confirmacaoAtual:'invalido'})).statusCode).toBe(400);
+    if(caso==='auditoria')await pool.query("ALTER TABLE public.eventos_auditoria ADD CONSTRAINT recusar_troca_teste CHECK (acao <> 'ALTERAR_PROPRIO_EMAIL') NOT VALID");
+    try {
+      const res=await conta(raw,'/trocas-email/confirmar',provas);
+      expect(res.statusCode).toBe(caso==='duplicado'?409:caso==='auditoria'?500:400);
+      expect((await conta(raw)).json().email).toBe(u.email);
+    } finally {if(caso==='auditoria')await pool.query('ALTER TABLE public.eventos_auditoria DROP CONSTRAINT recusar_troca_teste');}
+  });
+  it('limita reemissão e reautenticação compartilhada e fecha leitura direta do runtime',async()=>{
+    const u=await criarUsuario(), raw=token(await login(u.email));
+    const payload={senhaAtual:senha,novoEmail:'destino@korus.test'};
+    expect((await conta(raw,'/trocas-email',payload)).statusCode).toBe(202);
+    expect((await conta(raw,'/trocas-email',payload)).statusCode).toBe(429);
+    for(let i=0;i<3;i++)expect((await conta(raw,'/trocas-email',{...payload,senhaAtual:'errada'})).statusCode).toBe(403);
+    expect((await conta(raw,'/trocas-email',payload)).statusCode).toBe(429);
+    await expect(runtime.query('SELECT * FROM public.trocas_email')).rejects.toMatchObject({code:'42501'});
+    await database.trocaEmail.update({where:{usuarioId:u.id},data:{criadaEm:new Date(0)}});
+    await pool.query('DELETE FROM public.convite_limites');
+    const repo=app.get(AuthService);
+    expect((await repo.validar(raw)).usuarioId).toBe(u.id);
+    const old=await pedido(raw,payload.novoEmail);
+    await database.trocaEmail.update({where:{usuarioId:u.id},data:{criadaEm:new Date(0)}});
+    const atual=await pedido(raw,'outro@korus.test');
+    expect((await conta(raw,'/trocas-email/confirmar',old)).statusCode).toBe(400);
+    expect((await conta(raw,'/trocas-email/confirmar',atual)).statusCode).toBe(204);
+  });
 
   it.each(['ADMINISTRADOR', 'SUPER_ADMIN', 'OPERACIONAL'] as const)(
     'login válido de %s persiste somente SHA-256 e retorna contexto mínimo',

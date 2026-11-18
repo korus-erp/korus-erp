@@ -263,3 +263,8 @@ export type OrdemServicoLinkDecisao = Prisma.OrdemServicoLinkDecisaoModel;
  *
  */
 export type ChaveOs = Prisma.ChaveOsModel;
+/**
+ * Model TrocaEmail
+ *
+ */
+export type TrocaEmail = Prisma.TrocaEmailModel;

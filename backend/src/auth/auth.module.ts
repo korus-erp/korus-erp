@@ -16,6 +16,6 @@ import { AuthConfig } from './auth.config.js';
     { provide: AuthRepository, useClass: PrismaAuthRepository },
     { provide: AuthConfig, useFactory: () => new AuthConfig() },
   ],
-  exports: [SessionGuard, AuthService],
+  exports: [SessionGuard, AuthService, AuthRepository, AuthConfig],
 })
 export class AuthModule {}

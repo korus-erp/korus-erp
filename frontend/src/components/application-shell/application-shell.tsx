@@ -7,16 +7,19 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import {
   Building2,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Layers3,
   LayoutDashboard,
   Mail,
   Package,
+  Settings2,
   Tag,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { useMediaQuery } from "@/components/ui/use-media-query";
@@ -39,7 +42,7 @@ type ApplicationShellProps = {
   navigationLabel: string;
   navigationItems: readonly ApplicationNavigationItem[];
   profileAction: ReactNode;
-  profileInitials: string;
+  accountHref: string;
   profileLabel: string;
   profileName?: string;
   preservedNavigationSearchParams?: readonly string[];
@@ -308,18 +311,12 @@ function ApplicationHeader({
   contextStatus,
   headerTitle,
   onOpenMenu,
-  profileAction,
-  profileInitials,
-  profileLabel,
   menuButtonId,
 }: Pick<
   ApplicationShellProps,
   | "contextControl"
   | "contextStatus"
   | "headerTitle"
-  | "profileAction"
-  | "profileInitials"
-  | "profileLabel"
 > & { onOpenMenu: () => void; menuButtonId: string }) {
   return (
     <header
@@ -347,19 +344,6 @@ function ApplicationHeader({
         </div>
       </div>
       {contextControl && <div className="order-3 min-w-0 w-full sm:order-none sm:w-auto">{contextControl}</div>}
-      {profileAction && <div className="hidden shrink-0 items-center gap-2 lg:flex lg:gap-3">
-        <div className="hidden text-right sm:block">
-          <p className="text-xs text-muted">Perfil</p>
-          <p className="text-sm font-semibold text-ink">{profileLabel}</p>
-        </div>
-        <span
-          aria-hidden="true"
-          className="grid h-9 w-9 place-items-center rounded-full border border-line bg-subtle text-[11px] font-bold text-ink"
-        >
-          {profileInitials}
-        </span>
-        {profileAction}
-      </div>}
     </header>
   );
 }
@@ -376,7 +360,7 @@ export function ApplicationShell({
   navigationLabel,
   navigationItems,
   profileAction,
-  profileInitials,
+  accountHref,
   profileLabel,
   profileName,
   preservedNavigationSearchParams = [],
@@ -406,6 +390,9 @@ export function ApplicationShell({
     "--brand-radius-control": brand.radius.control,
   } as CSSProperties;
 
+  const names = profileName?.trim().split(/\s+/) ?? [];
+  const initials = [names[0], ...(names.length > 1 ? [names.at(-1)] : [])].map(word => Array.from(word ?? "")[0]).join("").toLocaleUpperCase("pt-BR") || "?";
+
   const sidebar = (mobile = false) => (
     <ApplicationSidebar
       activePathname={activeNavigationHref}
@@ -415,16 +402,30 @@ export function ApplicationShell({
       navigationItems={navigationItems}
       preservedSearchParams={preservedNavigationSearchParams}
       onNavigate={mobile ? () => setMenuOpen(false) : undefined}
-      footer={mobile ? <footer data-shell-profile className="shrink-0 space-y-3 border-t border-sidebar-line p-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-subtle text-[11px] font-bold text-ink">{profileInitials}</span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-ink">{profileLabel}</p>
-            <p className="mt-1 break-words text-xs text-muted"><span className="font-medium">Usuário: </span>{profileName?.trim() || "Nome indisponível"}</p>
-          </div>
-        </div>
-        {profileAction}
-      </footer> : undefined}
+      footer={(mobile || !mobileLayout) && <footer data-shell-profile className="shrink-0 border-t border-sidebar-line p-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className={`group h-auto min-h-12 w-full gap-2 rounded-control border border-transparent p-1.5 text-sidebar-ink hover:border-sidebar-line hover:bg-sidebar-hover data-[state=open]:border-sidebar-line data-[state=open]:bg-sidebar-hover ${mobile || !sidebarCollapsed ? "justify-start" : "justify-center"}`} aria-label={`Menu da conta: ${profileName || "Nome indisponível"}, ${profileLabel}`}>
+              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-sidebar-ink ring-1 ring-primary/20">{initials}</span>
+              {(mobile || !sidebarCollapsed) && <>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="block truncate text-sm font-semibold leading-5">{profileName?.trim() || "Nome indisponível"}</span>
+                  <span className="block truncate text-xs font-normal leading-4 text-sidebar-muted">{profileLabel}</span>
+                </span>
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-sidebar-muted transition-transform group-data-[state=open]:rotate-180" />
+              </>}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-56 rounded-card p-2 shadow-lg">
+            <div className="mb-1 border-b border-line px-2 pb-2 pt-1">
+              <p className="truncate text-sm font-semibold text-ink">{profileName?.trim() || "Nome indisponível"}</p>
+              <p className="truncate text-xs text-muted">{profileLabel}</p>
+            </div>
+            <DropdownMenuItem asChild className="min-h-10 px-3"><Link href={accountHref} onClick={() => setMenuOpen(false)}><Settings2 aria-hidden="true" className="size-4 text-muted" />Configurações</Link></DropdownMenuItem>
+            {profileAction}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </footer>}
       onToggle={
         mobile
           ? undefined
@@ -478,9 +479,6 @@ export function ApplicationShell({
           headerTitle={headerTitle}
           onOpenMenu={() => setMenuOpen(true)}
           menuButtonId={menuButtonId}
-          profileAction={mobileLayout ? undefined : profileAction}
-          profileInitials={profileInitials}
-          profileLabel={profileLabel}
         />
         <main
           data-shell-content

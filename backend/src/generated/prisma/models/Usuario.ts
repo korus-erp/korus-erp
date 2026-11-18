@@ -255,6 +255,10 @@ export type UsuarioWhereInput = {
     Prisma.ConviteAdministradorNullableScalarRelationFilter,
     Prisma.ConviteAdministradorWhereInput
   > | null;
+  trocaEmail?: Prisma.XOR<
+    Prisma.TrocaEmailNullableScalarRelationFilter,
+    Prisma.TrocaEmailWhereInput
+  > | null;
   recuperacaoSenha?: Prisma.XOR<
     Prisma.RecuperacaoSenhaNullableScalarRelationFilter,
     Prisma.RecuperacaoSenhaWhereInput
@@ -297,6 +301,7 @@ export type UsuarioOrderByWithRelationInput = {
   filial?: Prisma.FilialOrderByWithRelationInput;
   credencial?: Prisma.UsuarioCredencialOrderByWithRelationInput;
   conviteAdministrador?: Prisma.ConviteAdministradorOrderByWithRelationInput;
+  trocaEmail?: Prisma.TrocaEmailOrderByWithRelationInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaOrderByWithRelationInput;
   sessoes?: Prisma.SessaoOrderByRelationAggregateInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoOrderByRelationAggregateInput;
@@ -351,6 +356,10 @@ export type UsuarioWhereUniqueInput = Prisma.AtLeast<
     conviteAdministrador?: Prisma.XOR<
       Prisma.ConviteAdministradorNullableScalarRelationFilter,
       Prisma.ConviteAdministradorWhereInput
+    > | null;
+    trocaEmail?: Prisma.XOR<
+      Prisma.TrocaEmailNullableScalarRelationFilter,
+      Prisma.TrocaEmailWhereInput
     > | null;
     recuperacaoSenha?: Prisma.XOR<
       Prisma.RecuperacaoSenhaNullableScalarRelationFilter,
@@ -435,6 +444,7 @@ export type UsuarioCreateInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -472,6 +482,7 @@ export type UsuarioUncheckedCreateInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -511,6 +522,7 @@ export type UsuarioUpdateInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -550,6 +562,7 @@ export type UsuarioUncheckedUpdateInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -1482,6 +1495,32 @@ export type UsuarioUpdateOneWithoutRecibosGeradosNestedInput = {
   >;
 };
 
+export type UsuarioCreateNestedOneWithoutTrocaEmailInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutTrocaEmailInput,
+    Prisma.UsuarioUncheckedCreateWithoutTrocaEmailInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutTrocaEmailInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+};
+
+export type UsuarioUpdateOneRequiredWithoutTrocaEmailNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutTrocaEmailInput,
+    Prisma.UsuarioUncheckedCreateWithoutTrocaEmailInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutTrocaEmailInput;
+  upsert?: Prisma.UsuarioUpsertWithoutTrocaEmailInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UsuarioUpdateToOneWithWhereWithoutTrocaEmailInput,
+      Prisma.UsuarioUpdateWithoutTrocaEmailInput
+    >,
+    Prisma.UsuarioUncheckedUpdateWithoutTrocaEmailInput
+  >;
+};
+
 export type UsuarioCreateWithoutEmpresaInput = {
   id?: string;
   email: string;
@@ -1507,6 +1546,7 @@ export type UsuarioCreateWithoutEmpresaInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -1543,6 +1583,7 @@ export type UsuarioUncheckedCreateWithoutEmpresaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -1638,6 +1679,7 @@ export type UsuarioCreateWithoutFilialInput = {
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -1673,6 +1715,7 @@ export type UsuarioUncheckedCreateWithoutFilialInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -1751,6 +1794,7 @@ export type UsuarioCreateWithoutConviteAdministradorInput = {
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -1787,6 +1831,7 @@ export type UsuarioUncheckedCreateWithoutConviteAdministradorInput = {
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -1853,6 +1898,7 @@ export type UsuarioUpdateWithoutConviteAdministradorInput = {
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -1891,6 +1937,7 @@ export type UsuarioUncheckedUpdateWithoutConviteAdministradorInput = {
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -1928,6 +1975,7 @@ export type UsuarioCreateWithoutRecuperacaoSenhaInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
@@ -1964,6 +2012,7 @@ export type UsuarioUncheckedCreateWithoutRecuperacaoSenhaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
@@ -2030,6 +2079,7 @@ export type UsuarioUpdateWithoutRecuperacaoSenhaInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
@@ -2068,6 +2118,7 @@ export type UsuarioUncheckedUpdateWithoutRecuperacaoSenhaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
@@ -2103,6 +2154,7 @@ export type UsuarioCreateWithoutCredencialInput = {
   empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -2139,6 +2191,7 @@ export type UsuarioUncheckedCreateWithoutCredencialInput = {
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -2205,6 +2258,7 @@ export type UsuarioUpdateWithoutCredencialInput = {
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -2243,6 +2297,7 @@ export type UsuarioUncheckedUpdateWithoutCredencialInput = {
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -2280,6 +2335,7 @@ export type UsuarioCreateWithoutSessoesInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
@@ -2316,6 +2372,7 @@ export type UsuarioUncheckedCreateWithoutSessoesInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
@@ -2382,6 +2439,7 @@ export type UsuarioUpdateWithoutSessoesInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
@@ -2420,6 +2478,7 @@ export type UsuarioUncheckedUpdateWithoutSessoesInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
@@ -2456,6 +2515,7 @@ export type UsuarioCreateWithoutEventosAutenticacaoInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
@@ -2492,6 +2552,7 @@ export type UsuarioUncheckedCreateWithoutEventosAutenticacaoInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
@@ -2558,6 +2619,7 @@ export type UsuarioUpdateWithoutEventosAutenticacaoInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
@@ -2596,6 +2658,7 @@ export type UsuarioUncheckedUpdateWithoutEventosAutenticacaoInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
@@ -2632,6 +2695,7 @@ export type UsuarioCreateWithoutEventosAuditoriaInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -2668,6 +2732,7 @@ export type UsuarioUncheckedCreateWithoutEventosAuditoriaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -2734,6 +2799,7 @@ export type UsuarioUpdateWithoutEventosAuditoriaInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -2772,6 +2838,7 @@ export type UsuarioUncheckedUpdateWithoutEventosAuditoriaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -2808,6 +2875,7 @@ export type UsuarioCreateWithoutHistoricoVinculosInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -2844,6 +2912,7 @@ export type UsuarioUncheckedCreateWithoutHistoricoVinculosInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -2910,6 +2979,7 @@ export type UsuarioUpdateWithoutHistoricoVinculosInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -2948,6 +3018,7 @@ export type UsuarioUncheckedUpdateWithoutHistoricoVinculosInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -2984,6 +3055,7 @@ export type UsuarioCreateWithoutMovimentosEstoqueInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -3020,6 +3092,7 @@ export type UsuarioUncheckedCreateWithoutMovimentosEstoqueInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -3086,6 +3159,7 @@ export type UsuarioUpdateWithoutMovimentosEstoqueInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -3124,6 +3198,7 @@ export type UsuarioUncheckedUpdateWithoutMovimentosEstoqueInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -3159,6 +3234,7 @@ export type UsuarioCreateWithoutMovimentosLocaisInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -3195,6 +3271,7 @@ export type UsuarioUncheckedCreateWithoutMovimentosLocaisInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -3261,6 +3338,7 @@ export type UsuarioUpdateWithoutMovimentosLocaisInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -3299,6 +3377,7 @@ export type UsuarioUncheckedUpdateWithoutMovimentosLocaisInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -3335,6 +3414,7 @@ export type UsuarioCreateWithoutReconciliacoesInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -3371,6 +3451,7 @@ export type UsuarioUncheckedCreateWithoutReconciliacoesInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -3437,6 +3518,7 @@ export type UsuarioUpdateWithoutReconciliacoesInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -3475,6 +3557,7 @@ export type UsuarioUncheckedUpdateWithoutReconciliacoesInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -3511,6 +3594,7 @@ export type UsuarioCreateWithoutOrdensServicoAbertasInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -3547,6 +3631,7 @@ export type UsuarioUncheckedCreateWithoutOrdensServicoAbertasInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -3591,6 +3676,7 @@ export type UsuarioCreateWithoutOrdensServicoTecnicoInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -3627,6 +3713,7 @@ export type UsuarioUncheckedCreateWithoutOrdensServicoTecnicoInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -3671,6 +3758,7 @@ export type UsuarioCreateWithoutOrdensServicoAtribuidasInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -3707,6 +3795,7 @@ export type UsuarioUncheckedCreateWithoutOrdensServicoAtribuidasInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -3773,6 +3862,7 @@ export type UsuarioUpdateWithoutOrdensServicoAbertasInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -3811,6 +3901,7 @@ export type UsuarioUncheckedUpdateWithoutOrdensServicoAbertasInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -3869,6 +3960,7 @@ export type UsuarioUpdateWithoutOrdensServicoTecnicoInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -3907,6 +3999,7 @@ export type UsuarioUncheckedUpdateWithoutOrdensServicoTecnicoInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -3965,6 +4058,7 @@ export type UsuarioUpdateWithoutOrdensServicoAtribuidasInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -4003,6 +4097,7 @@ export type UsuarioUncheckedUpdateWithoutOrdensServicoAtribuidasInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -4039,6 +4134,7 @@ export type UsuarioCreateWithoutCaixasAbertosInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -4075,6 +4171,7 @@ export type UsuarioUncheckedCreateWithoutCaixasAbertosInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -4141,6 +4238,7 @@ export type UsuarioUpdateWithoutCaixasAbertosInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -4179,6 +4277,7 @@ export type UsuarioUncheckedUpdateWithoutCaixasAbertosInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -4215,6 +4314,7 @@ export type UsuarioCreateWithoutChavesCaixaInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -4251,6 +4351,7 @@ export type UsuarioUncheckedCreateWithoutChavesCaixaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -4317,6 +4418,7 @@ export type UsuarioUpdateWithoutChavesCaixaInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -4355,6 +4457,7 @@ export type UsuarioUncheckedUpdateWithoutChavesCaixaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -4391,6 +4494,7 @@ export type UsuarioCreateWithoutMovimentosCaixaInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -4427,6 +4531,7 @@ export type UsuarioUncheckedCreateWithoutMovimentosCaixaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -4493,6 +4598,7 @@ export type UsuarioUpdateWithoutMovimentosCaixaInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -4531,6 +4637,7 @@ export type UsuarioUncheckedUpdateWithoutMovimentosCaixaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -4567,6 +4674,7 @@ export type UsuarioCreateWithoutFechamentosCaixaInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -4603,6 +4711,7 @@ export type UsuarioUncheckedCreateWithoutFechamentosCaixaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -4669,6 +4778,7 @@ export type UsuarioUpdateWithoutFechamentosCaixaInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -4707,6 +4817,7 @@ export type UsuarioUncheckedUpdateWithoutFechamentosCaixaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -4743,6 +4854,7 @@ export type UsuarioCreateWithoutCustodiaEventosInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -4779,6 +4891,7 @@ export type UsuarioUncheckedCreateWithoutCustodiaEventosInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -4845,6 +4958,7 @@ export type UsuarioUpdateWithoutCustodiaEventosInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -4883,6 +4997,7 @@ export type UsuarioUncheckedUpdateWithoutCustodiaEventosInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -4919,6 +5034,7 @@ export type UsuarioCreateWithoutCustodiaTerceiroEventosInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -4955,6 +5071,7 @@ export type UsuarioUncheckedCreateWithoutCustodiaTerceiroEventosInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -5021,6 +5138,7 @@ export type UsuarioUpdateWithoutCustodiaTerceiroEventosInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -5059,6 +5177,7 @@ export type UsuarioUncheckedUpdateWithoutCustodiaTerceiroEventosInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -5095,6 +5214,7 @@ export type UsuarioCreateWithoutPropostasPublicadasInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -5131,6 +5251,7 @@ export type UsuarioUncheckedCreateWithoutPropostasPublicadasInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -5197,6 +5318,7 @@ export type UsuarioUpdateWithoutPropostasPublicadasInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -5235,6 +5357,7 @@ export type UsuarioUncheckedUpdateWithoutPropostasPublicadasInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -5272,6 +5395,7 @@ export type UsuarioCreateWithoutPecasUtilizadasInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -5308,6 +5432,7 @@ export type UsuarioUncheckedCreateWithoutPecasUtilizadasInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -5374,6 +5499,7 @@ export type UsuarioUpdateWithoutPecasUtilizadasInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -5412,6 +5538,7 @@ export type UsuarioUncheckedUpdateWithoutPecasUtilizadasInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -5448,6 +5575,7 @@ export type UsuarioCreateWithoutEstornosPecaInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -5484,6 +5612,7 @@ export type UsuarioUncheckedCreateWithoutEstornosPecaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -5550,6 +5679,7 @@ export type UsuarioUpdateWithoutEstornosPecaInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -5588,6 +5718,7 @@ export type UsuarioUncheckedUpdateWithoutEstornosPecaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -5624,6 +5755,7 @@ export type UsuarioCreateWithoutConferenciasPecaInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -5660,6 +5792,7 @@ export type UsuarioUncheckedCreateWithoutConferenciasPecaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -5726,6 +5859,7 @@ export type UsuarioUpdateWithoutConferenciasPecaInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -5764,6 +5898,7 @@ export type UsuarioUncheckedUpdateWithoutConferenciasPecaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -5799,6 +5934,7 @@ export type UsuarioCreateWithoutRecibosGeradosInput = {
   filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
   credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
@@ -5835,6 +5971,7 @@ export type UsuarioUncheckedCreateWithoutRecibosGeradosInput = {
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
   credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
   sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
@@ -5901,6 +6038,7 @@ export type UsuarioUpdateWithoutRecibosGeradosInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -5937,6 +6075,187 @@ export type UsuarioUncheckedUpdateWithoutRecibosGeradosInput = {
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
   propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioCreateWithoutTrocaEmailInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
+  empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
+  filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioUncheckedCreateWithoutTrocaEmailInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  empresaId?: string | null;
+  filialId?: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaUncheckedCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+};
+
+export type UsuarioCreateOrConnectWithoutTrocaEmailInput = {
+  where: Prisma.UsuarioWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutTrocaEmailInput,
+    Prisma.UsuarioUncheckedCreateWithoutTrocaEmailInput
+  >;
+};
+
+export type UsuarioUpsertWithoutTrocaEmailInput = {
+  update: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutTrocaEmailInput,
+    Prisma.UsuarioUncheckedUpdateWithoutTrocaEmailInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutTrocaEmailInput,
+    Prisma.UsuarioUncheckedCreateWithoutTrocaEmailInput
+  >;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+export type UsuarioUpdateToOneWithWhereWithoutTrocaEmailInput = {
+  where?: Prisma.UsuarioWhereInput;
+  data: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutTrocaEmailInput,
+    Prisma.UsuarioUncheckedUpdateWithoutTrocaEmailInput
+  >;
+};
+
+export type UsuarioUpdateWithoutTrocaEmailInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
+  filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutAtorUsuarioNestedInput;
+};
+
+export type UsuarioUncheckedUpdateWithoutTrocaEmailInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUncheckedUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
@@ -5989,6 +6308,7 @@ export type UsuarioUpdateWithoutEmpresaInput = {
   filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -6027,6 +6347,7 @@ export type UsuarioUncheckedUpdateWithoutEmpresaInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -6090,6 +6411,7 @@ export type UsuarioUpdateWithoutFilialInput = {
   empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
   credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
@@ -6127,6 +6449,7 @@ export type UsuarioUncheckedUpdateWithoutFilialInput = {
   recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
   credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
   conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
   recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
   sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
   eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
@@ -6475,6 +6798,7 @@ export type UsuarioSelect<
     credencial?: boolean | Prisma.Usuario$credencialArgs<ExtArgs>;
     conviteAdministrador?:
       boolean | Prisma.Usuario$conviteAdministradorArgs<ExtArgs>;
+    trocaEmail?: boolean | Prisma.Usuario$trocaEmailArgs<ExtArgs>;
     recuperacaoSenha?: boolean | Prisma.Usuario$recuperacaoSenhaArgs<ExtArgs>;
     sessoes?: boolean | Prisma.Usuario$sessoesArgs<ExtArgs>;
     eventosAutenticacao?:
@@ -6588,6 +6912,7 @@ export type UsuarioInclude<
   credencial?: boolean | Prisma.Usuario$credencialArgs<ExtArgs>;
   conviteAdministrador?:
     boolean | Prisma.Usuario$conviteAdministradorArgs<ExtArgs>;
+  trocaEmail?: boolean | Prisma.Usuario$trocaEmailArgs<ExtArgs>;
   recuperacaoSenha?: boolean | Prisma.Usuario$recuperacaoSenhaArgs<ExtArgs>;
   sessoes?: boolean | Prisma.Usuario$sessoesArgs<ExtArgs>;
   eventosAutenticacao?:
@@ -6638,6 +6963,7 @@ export type $UsuarioPayload<
     filial: Prisma.$FilialPayload<ExtArgs> | null;
     credencial: Prisma.$UsuarioCredencialPayload<ExtArgs> | null;
     conviteAdministrador: Prisma.$ConviteAdministradorPayload<ExtArgs> | null;
+    trocaEmail: Prisma.$TrocaEmailPayload<ExtArgs> | null;
     recuperacaoSenha: Prisma.$RecuperacaoSenhaPayload<ExtArgs> | null;
     sessoes: Prisma.$SessaoPayload<ExtArgs>[];
     eventosAutenticacao: Prisma.$EventoAutenticacaoPayload<ExtArgs>[];
@@ -7415,6 +7741,19 @@ export interface Prisma__UsuarioClient<
   ): Prisma.Prisma__ConviteAdministradorClient<
     runtime.Types.Result.GetResult<
       Prisma.$ConviteAdministradorPayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
+  trocaEmail<T extends Prisma.Usuario$trocaEmailArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Usuario$trocaEmailArgs<ExtArgs>>,
+  ): Prisma.Prisma__TrocaEmailClient<
+    runtime.Types.Result.GetResult<
+      Prisma.$TrocaEmailPayload<ExtArgs>,
       T,
       'findUniqueOrThrow',
       GlobalOmitOptions
@@ -8524,6 +8863,28 @@ export type Usuario$conviteAdministradorArgs<
    */
   include?: Prisma.ConviteAdministradorInclude<ExtArgs> | null;
   where?: Prisma.ConviteAdministradorWhereInput;
+};
+
+/**
+ * Usuario.trocaEmail
+ */
+export type Usuario$trocaEmailArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the TrocaEmail
+   */
+  select?: Prisma.TrocaEmailSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the TrocaEmail
+   */
+  omit?: Prisma.TrocaEmailOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TrocaEmailInclude<ExtArgs> | null;
+  where?: Prisma.TrocaEmailWhereInput;
 };
 
 /**

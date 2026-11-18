@@ -97,6 +97,7 @@ export const ModelName = {
   OrdemServicoDecisao: 'OrdemServicoDecisao',
   OrdemServicoLinkDecisao: 'OrdemServicoLinkDecisao',
   ChaveOs: 'ChaveOs',
+  TrocaEmail: 'TrocaEmail',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -794,6 +795,22 @@ export const ChaveOsScalarFieldEnum = {
 
 export type ChaveOsScalarFieldEnum =
   (typeof ChaveOsScalarFieldEnum)[keyof typeof ChaveOsScalarFieldEnum];
+
+export const TrocaEmailScalarFieldEnum = {
+  usuarioId: 'usuarioId',
+  novoEmail: 'novoEmail',
+  criadaEm: 'criadaEm',
+  expiraEm: 'expiraEm',
+  tentativas: 'tentativas',
+  entregaId: 'entregaId',
+  proximaEntrega: 'proximaEntrega',
+  hashAtual: 'hashAtual',
+  hashNovo: 'hashNovo',
+  enviada: 'enviada',
+} as const;
+
+export type TrocaEmailScalarFieldEnum =
+  (typeof TrocaEmailScalarFieldEnum)[keyof typeof TrocaEmailScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

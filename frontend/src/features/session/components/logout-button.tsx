@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { LogOut } from "lucide-react";
 import { logout } from "../services/logout-service";
 
 const LogoutContext = createContext<ReturnType<typeof useLogoutAction> | null>(null);
@@ -67,4 +69,16 @@ export function LogoutButton() {
       )}
     </div>
   );
+}
+
+export function LogoutMenuItem() {
+  const action = useContext(LogoutContext);
+  if (!action) throw new Error("LogoutProvider necessário.");
+  return <>
+    <DropdownMenuItem className="min-h-10 px-3" disabled={action.submitting} onSelect={event => { event.preventDefault(); void action.handleLogout(); }}>
+      <LogOut aria-hidden="true" className="size-4 text-muted" />
+      {action.submitting ? "Saindo..." : "Sair da conta"}
+    </DropdownMenuItem>
+    {action.error && <p role="alert" className="max-w-56 p-2 text-sm text-danger">{action.error}</p>}
+  </>;
 }

@@ -345,6 +345,7 @@ model Usuario {
   filial               Filial?                  @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Cascade)
   credencial           UsuarioCredencial?
   conviteAdministrador ConviteAdministrador?
+  trocaEmail           TrocaEmail?
   recuperacaoSenha      RecuperacaoSenha?
   sessoes              Sessao[]
   eventosAutenticacao  EventoAutenticacao[]
@@ -1087,4 +1088,19 @@ model ChaveOs {
 
   @@id([empresaId, chave])
   @@map("chaves_os")
+}
+
+model TrocaEmail {
+  usuarioId String @id @map("usuario_id") @db.Uuid
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  novoEmail String @map("novo_email")
+  criadaEm DateTime @map("criada_em") @db.Timestamptz(3)
+  expiraEm DateTime @map("expira_em") @db.Timestamptz(3)
+  tentativas Int @default(0)
+  entregaId String? @unique @map("entrega_id") @db.Uuid
+  proximaEntrega DateTime @map("proxima_entrega") @db.Timestamptz(3)
+  hashAtual String? @map("hash_atual")
+  hashNovo String? @map("hash_novo")
+  enviada Boolean @default(false)
+  @@map("trocas_email")
 }
