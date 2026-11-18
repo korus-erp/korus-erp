@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { OsOpenScreen } from "./os-open-screen";
 import { OsListScreen } from "./os-list-screen";
@@ -8,10 +8,44 @@ import { OsRequestError } from "../services/os-http";
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const mocks = vi.hoisted(() => ({ abrirOs: vi.fn(), listarOs: vi.fn(), consultarOs: vi.fn(), publicarProposta: vi.fn() }));
+vi.mock("./os-operations", () => ({ OsOperations: () => <div aria-label="Acompanhamento operacional" /> }));
 vi.mock("../services/os-http", async importOriginal => ({ ...await importOriginal<typeof import("../services/os-http")>(), ...mocks }));
 const filial = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", osId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+beforeEach(() => { mocks.publicarProposta.mockReset(); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 function fillOpen() { fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "529.982.247-25" } }); fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana" } }); fireEvent.change(screen.getByLabelText("Telefone com DDD"), { target: { value: "11988887777" } }); fireEvent.change(screen.getByLabelText("Marca"), { target: { value: "Samsung" } }); fireEvent.change(screen.getByLabelText("Defeito relatado"), { target: { value: "Tela trincada" } }); fireEvent.change(screen.getByLabelText("Item 1"), { target: { value: "Tela" } }); fireEvent.change(screen.getByLabelText("Condição"), { target: { value: "Trincada" } }); }
+test("abre OS sem randomUUID e repete a mesma chave após resposta incerta", async () => {
+  vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  mocks.abrirOs.mockReset();
+  mocks.abrirOs.mockRejectedValueOnce(new OsRequestError("unavailable")).mockResolvedValueOnce({ ordemServico: { id: osId }, repetido: true });
+  render(<OsOpenScreen filialId={filial} />);
+  fillOpen();
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar abertura" }));
+  await waitFor(() => expect(mocks.abrirOs).toHaveBeenCalledTimes(1));
+  const command = mocks.abrirOs.mock.calls[0][1];
+  expect(command.chaveIdempotencia).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+  await waitFor(() => expect(mocks.abrirOs).toHaveBeenCalledTimes(2));
+  expect(mocks.abrirOs.mock.calls[1][1]).toEqual(command);
+});
+test("publica escopo externo com identificação estável para autorização da versão", async () => {
+  const base = { id: osId, cliente: { nome: "Ana", cpf: "52998224725", telefone: "11988887777" }, aparelho: { marca: "Samsung", modelo: null, cor: null, identificadores: [] }, situacao: "RECEBIDA", criadaEm: "2026-11-12T12:00:00Z", defeitoRelatado: "Tela", checklist: [], custodia: [], propostas: [], recibos: [] };
+  mocks.consultarOs.mockResolvedValue(base);
+  mocks.publicarProposta.mockResolvedValue(undefined);
+  render(<OsDetailScreen osId={osId} filialId={filial} administrador={false} />);
+  await screen.findByLabelText("Tipo de proposta");
+  fireEvent.change(screen.getByLabelText("Tipo de proposta"), { target: { value: "PRECO_ACORDADO" } });
+  fireEvent.change(screen.getByLabelText("Diagnóstico"), { target: { value: "Reparo externo" } });
+  fireEvent.change(screen.getByLabelText("Valor total acordado"), { target: { value: "R$ 100,00" } });
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar escopo externo" }));
+  fireEvent.change(screen.getByLabelText("Escopo externo 1"), { target: { value: "Microssolda" } });
+  fireEvent.change(screen.getByLabelText("Prestador acordado 1 (opcional)"), { target: { value: "Oficina Alfa" } });
+  fireEvent.click(screen.getByRole("button", { name: "Revisar publicação" }));
+  expect(screen.getByRole("dialog").textContent).toContain("Microssolda");
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar publicação" }));
+  await waitFor(() => expect(mocks.publicarProposta).toHaveBeenCalled());
+  expect(mocks.publicarProposta.mock.calls[0][2].terceirizacoes[0]).toMatchObject({ id: expect.stringMatching(/^[0-9a-f-]{36}$/), escopo: "Microssolda", prestadorAcordado: "Oficina Alfa" });
+});
 test("abertura inválida preserva campos; falha recuperável reusa a mesma chave e bloqueia envio duplo", async () => {
   mocks.abrirOs.mockRejectedValueOnce(new OsRequestError("unavailable")).mockResolvedValueOnce({ ordemServico: { id: osId }, repetido: true });
   render(<OsOpenScreen filialId={filial} />);
@@ -97,7 +131,7 @@ test.each([false, true])("operacional consulta recibo sem duplicação e sem pub
   expect(screen.queryByRole("button", { name: "Publicar proposta" })).toBeNull();
   if (mobile) expect(screen.getByRole("heading", { name: "Versão 1" })).toBeTruthy();
   expect(screen.getByText(/Versão 1/)).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Abrir comprovante de evolução" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Abrir comprovante de evolução" })).toBeTruthy();
   expect(screen.queryByText(/"situacao"/)).toBeNull();
 });
 test("administrador publica preço acordado e atualiza detalhe real", async () => {
@@ -117,7 +151,7 @@ test("administrador publica preço acordado e atualiza detalhe real", async () =
   expect((screen.getByLabelText("Diagnóstico") as HTMLTextAreaElement).value).toBe("Tela");
   fireEvent.click(screen.getByRole("button", { name: "Revisar publicação" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirmar publicação" }));
-  await waitFor(() => expect(screen.getByText(/Proposta publicada. Detalhe atualizado/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/Proposta publicada. Ordem de serviço atualizada com sucesso/)).toBeTruthy());
   expect(mocks.publicarProposta.mock.calls[0][2]).not.toHaveProperty("itens");
   expect(mocks.publicarProposta.mock.calls[0][2].valorTotal).toBe("1250.50");
   expect(mocks.consultarOs).toHaveBeenCalledTimes(2);
@@ -126,26 +160,22 @@ test("administrador publica preço acordado e atualiza detalhe real", async () =
   expect(screen.queryByText("RECEBIMENTO_FILIAL")).toBeNull();
   expect(screen.getAllByText("R$ 1.250,50").length).toBeGreaterThan(0);
 });
-test("detalhe exibe links de documentos e só libera garantia após a retirada", async () => {
+test("detalhe oferece os comprovantes no modal e só libera garantia após a retirada", async () => {
   const created = "2026-11-12T12:00:00Z";
   const cliente = { nome: "Ana", cpf: "52998224725", telefone: "11988887777" };
   const aparelho = { marca: "Samsung", modelo: "A15", cor: "Azul", identificadores: [] };
   const completo = { id: osId, empresaId: osId, filialId: filial, cliente, aparelho, situacao: "ENCERRADA", motivoEncerramento: "REPARO_REALIZADO", criadaEm: created, atualizadaEm: created, defeitoRelatado: "Tela", checklistEstruturaVersao: 1, checklist: [], custodia: [], conclusao: { numeroVersao: 1, resultadoTecnico: "Trocada", condicaoFinal: "Boa", concluidaEm: created, concluidaPor: osId }, garantia: { propostaId: osId, termos: "90 dias", inicioEm: created }, retirada: { recebedorIdentificacao: "Ana", entregueEm: created, entreguePor: osId }, recibo: { versao: 2, conteudo: {}, geradoEm: created }, propostas: [], propostaVigente: null, recibos: [{ versao: 1, conteudo: {}, geradoEm: created }, { versao: 2, conteudo: { conclusao: {}, retirada: {}, garantia: { termos: "90 dias", inicioEm: created } }, geradoEm: created }] };
   mocks.consultarOs.mockResolvedValueOnce(completo);
   const view = render(<OsDetailScreen osId={osId} filialId={filial} administrador={false} />);
-  await waitFor(() => expect(screen.getByRole("link", { name: "Comprovante de recebimento" })).toBeTruthy());
-  const recebimento = screen.getByRole("link", { name: "Comprovante de recebimento" });
-  expect(recebimento.getAttribute("href")).toBe(`/documentos/ordens-servico/${osId}/recebimento`);
-  expect(screen.getByRole("link", { name: "Comprovante de evolução" }).getAttribute("href")).toBe(`/documentos/ordens-servico/${osId}/evolucao`);
-  const garantia = screen.getByRole("link", { name: "Recibo de garantia" });
-  expect(garantia.getAttribute("href")).toBe(`/documentos/ordens-servico/${osId}/garantia`);
-  expect(garantia.getAttribute("rel")).toBe("noreferrer");
-  expect(garantia.getAttribute("referrerpolicy")).toBe("no-referrer");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Comprovante de recebimento" })).toBeTruthy());
+  expect(screen.getByRole("button", { name: "Comprovante de evolução" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Recibo de garantia" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Abrir comprovante de evolução" })).toBeTruthy();
   view.unmount();
   mocks.consultarOs.mockResolvedValueOnce({ ...completo, situacao: "PRONTA_PARA_RETIRADA", motivoEncerramento: null, retirada: null, garantia: { propostaId: osId, termos: null, inicioEm: null } });
   render(<OsDetailScreen osId={osId} filialId={filial} administrador={false} />);
   await waitFor(() => expect(screen.getByText(/O recibo de garantia fica disponível após a retirada/)).toBeTruthy());
-  expect(screen.queryByRole("link", { name: "Recibo de garantia" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Recibo de garantia" })).toBeNull();
 });
 
 test("detalhe interno reflete decisão persistida após nova consulta", async () => {
@@ -174,7 +204,7 @@ test("diálogo fecha com Escape, bloqueia envio duplo e repete proposta idempote
   fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Peça" } });
   fireEvent.change(screen.getByLabelText("Valor unitário"), { target: { value: "R$ 299,90" } });
   fireEvent.click(screen.getByRole("button", { name: "Revisar publicação" }));
-  expect(screen.getByRole("dialog").textContent).toContain("Total calculado pelo servidor");
+  expect(screen.getByRole("dialog").textContent).toContain("Total calculado automaticamente");
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(mocks.publicarProposta).not.toHaveBeenCalled();
@@ -192,4 +222,34 @@ test("diálogo fecha com Escape, bloqueia envio duplo e repete proposta idempote
   await waitFor(() => expect(mocks.publicarProposta).toHaveBeenCalledTimes(2));
   expect(mocks.publicarProposta.mock.calls[0][2]).toEqual(mocks.publicarProposta.mock.calls[1][2]);
   expect(mocks.publicarProposta.mock.calls[0][2].itens[0].valorUnitario).toBe("299.90");
+});
+
+test.each(["unavailable", "unauthenticated", "forbidden"] as const)("POST de proposta confirmado e GET %s recupera apenas por consulta", async kind => {
+  const created = "2026-11-12T12:00:00Z";
+  const base = { id: osId, empresaId: osId, filialId: filial, cliente: { nome: "Ana", cpf: "52998224725", telefone: "11988887777" }, aparelho: { marca: "Samsung", modelo: "A15", cor: null, identificadores: [] }, situacao: "RECEBIDA", criadaEm: created, atualizadaEm: created, defeitoRelatado: "Tela", checklist: [], custodia: [], propostas: [], recibos: [] };
+  const proposta = { id: osId, osId, numeroVersao: 1, tipo: "PRECO_ACORDADO", situacao: "AGUARDANDO_DECISAO", criadaEm: created, diagnostico: "Tela", itens: [], valorTotal: "100.00", condicoes: null, condicoesGarantia: null };
+  mocks.consultarOs.mockResolvedValueOnce(base).mockRejectedValueOnce(new OsRequestError(kind)).mockResolvedValueOnce({ ...base, situacao: "AGUARDANDO_DECISAO", propostas: [proposta], propostaVigente: proposta });
+  mocks.publicarProposta.mockResolvedValue(undefined);
+  render(<OsDetailScreen osId={osId} filialId={filial} administrador />);
+  await screen.findByLabelText("Diagnóstico");
+  fireEvent.change(screen.getByLabelText("Tipo de proposta"), { target: { value: "PRECO_ACORDADO" } });
+  fireEvent.change(screen.getByLabelText("Diagnóstico"), { target: { value: "Tela" } });
+  fireEvent.change(screen.getByLabelText("Valor total acordado"), { target: { value: "R$ 100,00" } });
+  fireEvent.click(screen.getByRole("button", { name: "Revisar publicação" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar publicação" }));
+  await waitFor(() => expect(mocks.consultarOs).toHaveBeenCalledTimes(2));
+  expect(mocks.publicarProposta).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("button", { name: "Revisar a mesma proposta" })).toBeNull();
+  if (kind === "unavailable") {
+    const atualizar = await screen.findByRole("button", { name: "Atualizar ordem de serviço" });
+    expect((screen.getByLabelText("Diagnóstico") as HTMLTextAreaElement).disabled).toBe(true);
+    fireEvent.click(atualizar);
+  } else {
+    const atualizar = await screen.findByRole("button", { name: "Tentar novamente" });
+    expect(screen.queryByLabelText("Diagnóstico")).toBeNull();
+    fireEvent.click(atualizar);
+  }
+  await waitFor(() => expect(mocks.consultarOs).toHaveBeenCalledTimes(3));
+  await screen.findByText(/Ordem de serviço atualizada com sucesso/);
+  expect(mocks.publicarProposta).toHaveBeenCalledTimes(1);
 });

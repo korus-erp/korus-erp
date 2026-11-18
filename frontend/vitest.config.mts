@@ -27,6 +27,7 @@ export default defineConfig({
       "src/features/publico/proposta/**/*.test.ts",
       "src/features/publico/proposta/**/*.interaction.test.tsx",
       "src/lib/moeda.test.ts",
+      "src/lib/uuid.test.ts",
       "src/features/landing/**/*.interaction.test.tsx",
       "src/features/session/components/*.interaction.test.tsx",
     ],

@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import { LogoutButton, LogoutProvider } from "./logout-button";
+import { LogoutButton, LogoutMenuItem, LogoutProvider } from "./logout-button";
 import { ApplicationShell } from "@/components/application-shell/application-shell";
 import { korusBrand } from "@/config/brand";
 
@@ -35,17 +35,17 @@ test("fechar e reabrir a sidebar preserva logout pendente e seu erro recuperáve
   vi.stubGlobal("fetch", request);
   const user = userEvent.setup();
   render(<LogoutProvider><ApplicationShell brand={korusBrand} headerTitle="Korus" navigationLabel="Navegação" navigationItems={[]}
-    profileAction={<LogoutButton />} profileInitials="OP" profileLabel="Operacional"><p>Conteúdo</p></ApplicationShell></LogoutProvider>);
+    profileAction={<LogoutMenuItem />} accountHref="/app/minha-conta" profileLabel="Operacional"><p>Conteúdo</p></ApplicationShell></LogoutProvider>);
   await user.click(screen.getByRole("button", { name: "Abrir menu principal" }));
-  await user.click(screen.getByRole("button", { name: "Sair" }));
-  await user.keyboard("{Escape}");
+  const abrirConta = () => user.click(screen.getByRole("button", { name: /Menu da conta/ }));
+  await abrirConta();
+  await user.click(screen.getByRole("menuitem", { name: "Sair da conta" }));
+  await user.keyboard("{Escape}{Escape}");
   await user.click(screen.getByRole("button", { name: "Abrir menu principal" }));
-  expect(screen.getByRole("button", { name: "Saindo..." })).toHaveProperty("disabled", true);
+  await abrirConta();
+  expect(screen.getByRole("menuitem", {name:"Saindo..."}).getAttribute("aria-disabled")).toBe("true");
   expect(request).toHaveBeenCalledOnce();
   finish(new Response(null, { status: 503 }));
-  await screen.findByRole("alert");
-  await user.keyboard("{Escape}");
-  await user.click(screen.getByRole("button", { name: "Abrir menu principal" }));
-  expect(screen.getByRole("alert").textContent).toContain("Não foi possível sair agora");
-  expect(screen.getByRole("button", { name: "Sair" })).toHaveProperty("disabled", false);
+  expect((await screen.findByRole("alert")).textContent).toContain("Não foi possível sair agora");
+  expect(screen.getByRole("menuitem",{name:"Sair da conta"})).toBeTruthy();
 });

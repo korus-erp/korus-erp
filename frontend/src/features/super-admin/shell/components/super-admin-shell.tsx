@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ApplicationShell } from "@/components/application-shell/application-shell";
 import { korusAdminBrand } from "@/config/brand";
-import { LogoutButton, LogoutProvider } from "@/features/session/components/logout-button";
+import { LogoutMenuItem, LogoutProvider } from "@/features/session/components/logout-button";
 import { navigationItems } from "../model/navigation";
 import type { IdentidadeAutenticada } from "@/features/session/model/session";
 
@@ -21,8 +21,8 @@ export function SuperAdminShell({
       headerTitle="Administração da plataforma"
       navigationLabel="Navegação do Super Admin"
       navigationItems={navigationItems}
-      profileAction={<LogoutButton />}
-      profileInitials="SA"
+      profileAction={<LogoutMenuItem />}
+      accountHref="/admin/minha-conta"
       profileLabel="Super Admin"
       profileName={identity.nome}
     >

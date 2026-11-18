@@ -533,6 +533,48 @@ a.sidebar-item.sidebar-item-active:hover {
     background: #fff !important;
   }
 
+  body:has(.documento-modal-print) {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body:has(.documento-modal-print) > :not(.documento-modal-dialog) {
+    display: none !important;
+  }
+
+  .documento-modal-dialog {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .documento-modal-dialog > :not([data-dialog-viewport]) {
+    display: none !important;
+  }
+
+  .documento-modal-dialog [data-dialog-viewport],
+  .documento-modal-dialog [data-dialog-body],
+  .documento-modal-paper {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .documento-modal-ui {
+    display: none !important;
+  }
+
   html:has([data-shell-content]),
   body:has([data-shell-content]) {
     height: auto;

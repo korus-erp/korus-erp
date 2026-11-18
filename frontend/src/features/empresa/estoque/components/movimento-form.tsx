@@ -1,4 +1,5 @@
 "use client";
+import { gerarUuid } from "@/lib/uuid";
 
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
 import { useToast } from "@/components/ui/toast";
@@ -232,7 +233,7 @@ export function MovimentoForm({
     const conteudo = JSON.stringify({ filialId, ...confirmacao });
     let chave = tentativas.current.get(conteudo);
     if (!chave) {
-      chave = crypto.randomUUID();
+      chave = gerarUuid();
       tentativas.current.set(conteudo, chave);
     }
     try {

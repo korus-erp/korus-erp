@@ -11,16 +11,24 @@ export function validarCadastroIdentidade(input: unknown): CadastroIdentidade {
     throw new ApplicationError('VALIDATION', 'Cadastro de usuário inválido.');
   }
   const { nome, email } = input as Record<string, unknown>;
+  return {
+    nome: validarNomeIdentidade(nome),
+    email: validarEmailIdentidade(email),
+  };
+}
+
+export function validarNomeIdentidade(nome: unknown): string {
+  if (typeof nome !== 'string' || !nome.trim() || nome.trim().length > 200)
+    throw new ApplicationError('VALIDATION', 'Nome ou e-mail inválido.');
+  return nome.trim();
+}
+
+export function validarEmailIdentidade(email: unknown): string {
   if (
-    typeof nome !== 'string' ||
-    !nome.trim() ||
-    nome.trim().length > 200 ||
     typeof email !== 'string' ||
     email.length > 254 ||
     !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email.trim())
-  ) {
+  )
     throw new ApplicationError('VALIDATION', 'Nome ou e-mail inválido.');
-  }
-  // Match the existing identity convention: trim, preserve case.
-  return { nome: nome.trim(), email: email.trim() };
+  return email.trim();
 }

@@ -1,0 +1,45 @@
+# Postman — API Korus
+
+## Importação e configuração
+
+Importe `Korus.postman_collection.json` e um dos environments pelo botão **Import** do Postman. Selecione **Korus — Local** no seletor de environment. O template serve para outro ambiente e não contém URL nem credenciais. A collection usa o formato Collection v2.1.
+
+Após atualizar este arquivo, importe novamente a collection corrigida; se o Postman conservar uma cópia antiga, remova essa cópia para evitar abrir as requisições anteriores. As URLs são serializadas com `raw`, `host` e `path`, por exemplo `{{baseUrl}}/auth/login`.
+
+Em `Korus — Local`, `baseUrl` começa em `http://localhost:3000`, porta padrão do backend. Ajuste se `PORT` for diferente. `origin` começa em `http://localhost:3001` apenas como exemplo local: deve coincidir **exatamente** com uma origem configurada em `AUTH_TRUSTED_ORIGINS` no backend. A API exige `Origin` também para login e todas as mutações. Não se deve desativar a proteção. Preencha `email` e `senha` localmente; mantenha senhas e tokens como variáveis sensíveis ou no Postman Vault, e nunca exporte seus valores.
+
+As URLs usam `{{empresaId}}`, `{{filialId}}`, `{{osId}}` e outras variáveis listadas nos environments. Variáveis vazias que não foram capturadas por respostas precisam ser preenchidas com identificadores reais de um ambiente de teste autorizado. Os exemplos `example.invalid` são fictícios. O Postman não valida estado de negócio antes do envio; leia a descrição de cada requisição e execute mutações deliberadamente.
+
+## Sessão e perfis
+
+Execute `POST /auth/login` com e-mail e senha de uma conta habilitada. O sucesso 200 retorna os identificadores de identidade e `Set-Cookie: korus_session=...; HttpOnly`. O Postman guarda e reenvia esse cookie por seu **cookie jar** nativo; não copie o cookie para environment, header ou script. O teste de login confere 200, identidade e cookie, e captura `usuarioId`, `empresaId`, `filialId` e `perfil` somente quando presentes e não nulos. Confirme com `GET /auth/session`. `POST /auth/logout` revoga a sessão e retorna 204.
+
+Há uma sessão vigente por usuário: outro login revoga a anterior. A sessão expira após 15 minutos de inatividade; quando uma rota autenticada devolver 401, faça login novamente e confira `/auth/session`. Super Admin tem acesso às rotas administrativas globais, mas não a dados operacionais de OS. Administrador atua na própria empresa e nas filiais autorizadas; as rotas consolidadas são somente leitura. Operacional atua na filial vinculada; operações técnicas de OS exigem atribuição quando indicado. Guardas, serviços e RLS do backend decidem o acesso, independentemente da collection.
+
+As duas requisições em **Autorização pública de propostas** e suas cópias no fluxo guiado estão em **No Auth**, com `protocolProfileBehavior.disableCookies: true` (opção **Settings → Disable cookie jar** no Postman). Antes de testar, confirme que essa opção aparece ativada e que o header efetivo não contém `Cookie`. Essa opção impede que o cookie administrativo do mesmo domínio acompanhe a chamada pública. O token público vai apenas em `X-OS-Token`; nunca use URL, query ou corpo para esse token. A [documentação oficial do Postman](https://learning.postman.com/docs/use/send-requests/response-data/cookies/) descreve o ajuste por requisição.
+
+## Chaves idempotentes
+
+As requisições cujo corpo tem `chaveIdempotencia` incluem um script prévio. Para **cada nova operação lógica**, defina `novaOperacao` como `sim` no environment antes de enviar. O script gera uma UUID com `{{$guid}}`, armazena a chave e muda `novaOperacao` para `nao`. Em repetição ou reconciliação de resultado incerto, reenvie a **mesma requisição**, com o mesmo corpo, sem alterar `novaOperacao`: a mesma chave é preservada. Uma requisição idempotente diferente é ignorada pelo script até você marcar outra nova operação. Não use `{{$guid}}` diretamente no corpo, pois isso geraria outra chave em cada tentativa. A chave é usada pelo servidor para distinguir replay de conflito 409.
+
+Se trocar de environment, gere uma nova chave no environment de destino. Se editar o corpo depois de um resultado incerto, esclareça primeiro o estado no backend antes de iniciar outra operação lógica. A variável `chaveOperacao` é apenas um controle local do script. Não execute a collection inteira pelo Runner em um banco com dados reais: ela contém cadastros, bloqueios, estoque, pagamentos, fechamento e decisões.
+
+## Fluxo guiado — OS e autorização de orçamento
+
+Use um ambiente de teste e uma conta Administrador com acesso de escrita à filial ativa. Abra a pasta **Fluxo guiado — OS e autorização de orçamento** e envie os passos manualmente na ordem indicada:
+
+1. Faça login e consulte a sessão. Para Administrador, `filialId` da sessão é `null`. Liste as filiais ativas no passo 02A, escolha uma filial autorizada e preencha `filialId` manualmente no environment. Confirme o contexto no passo 02B. O `empresaId` vem do login.
+2. Marque `novaOperacao=sim` e abra a OS. O sucesso captura `osId`. O exemplo usa CPF de validação e dados fictícios; substitua pelos dados permitidos no seu teste.
+3. Consulte o detalhe da OS. Inicie o diagnóstico se o fluxo e o ator exigirem. Se a operação técnica exigir um técnico atribuído, use a rota de atribuição na pasta de OS antes de continuar.
+4. Marque `novaOperacao=sim` e publique a proposta. O sucesso captura `propostaId` e `numeroVersao`. Consulte de novo o detalhe para verificar a proposta vigente; não há GET isolado de proposta.
+5. Marque `novaOperacao=sim` e emita o link. O primeiro sucesso captura `linkId` e o token público em `osPublicToken` **somente no environment local em uso**. Um replay idempotente pode devolver `token: null`; o script preserva o token anterior nesse caso. Se ele já tiver sido perdido, o backend não o devolve novamente.
+6. Consulte a proposta pública com `X-OS-Token`. Confira a versão exata. Para a decisão, marque `novaOperacao=sim` e escolha **10A — Autorizar** ou **10B — Recusar**. São alternativas: a primeira decisão consome o link. A versão enviada é a capturada. Um token vencido, consumido, revogado ou de versão substituída fica indisponível.
+7. Consulte novamente o detalhe interno da OS para conferir a situação persistida. O passo 12 espera 404 apenas após consumo, revogação ou substituição. A revogação do passo 13 é um cenário alternativo para um link ainda vigente e não consumido; requer nova chave. O passo 14 testa 401 apenas após logout ou expiração da sessão.
+
+Para testar versão substituída, publique uma proposta materialmente diferente com nova chave, confira a nova versão e tente ler o link anterior. Faça isso apenas com uma OS de teste. Para testar repetição, reenvie a mesma requisição sem marcar `novaOperacao=sim`. Respostas inesperadas fazem os testes falharem; conflitos e indisponibilidade não são classificados como sucesso nas requisições normais.
+
+Após o teste público, limpe `osPublicToken`, `conviteToken`, `recuperacaoToken`, `senha` e `novaSenha` do environment antes de compartilhar ou exportar. Não salve respostas com tokens como exemplos da collection. A leitura pública não consome o link; a decisão pública o consome.
+
+## Limites
+
+A collection foi comparada estaticamente com controllers e módulos registrados. Execute `node postman/validate-collection.cjs` na raiz, com as dependências do backend já instaladas, para verificar método, URL estruturada e caminho real de todas as requisições, inclusive as cópias do fluxo e os exemplos de resposta. O comando falha se houver URL vazia, rota ausente ou duplicada, variável não definida ou desvio no inventário. Os exemplos e scripts não comprovam integração com um backend/banco em execução. Os códigos padrão seguem decorators `@HttpCode` e comportamento NestJS (`POST` 201, demais métodos 200), com exceções explícitas como login 200, logout 204 e convites 202. Alguns estados e dependências exigem preparo manual: caixa aberto, produto e local elegíveis, proposta vigente e versão correta, revisão de importação CSV ou base de reconciliação. Para SMTP, consulte a configuração antes de salvar ou testar: a resposta fornece `smtpVersao`, e o teste de envio requer configuração válida. Consulte [COBERTURA.md](COBERTURA.md) para todas as rotas.

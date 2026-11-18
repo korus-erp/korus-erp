@@ -1,4 +1,5 @@
 "use client";
+import { gerarUuid } from "@/lib/uuid";
 
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
 import { useToast } from "@/components/ui/toast";
@@ -473,7 +474,7 @@ export function LocaisScreen({
       };
       const conteudo = JSON.stringify({ filial, ...body });
       if (tentativa.current?.conteudo !== conteudo)
-        tentativa.current = { conteudo, chave: crypto.randomUUID() };
+        tentativa.current = { conteudo, chave: gerarUuid() };
       await locaisRequest(
         filial,
         "movimentos",

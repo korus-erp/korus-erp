@@ -3,7 +3,7 @@ import { isPagamentos, isPaginaPecas, type Pagamentos, type PaginaPecas, type Pe
 export class OsRequestError extends Error {
   constructor(readonly kind: "invalid" | "unauthenticated" | "forbidden" | "not-found" | "conflict" | "unavailable" | "unexpected") { super(kind); }
 }
-async function json(path: string, body: unknown, request: typeof fetch, signal?: AbortSignal): Promise<unknown> {
+export async function json(path: string, body: unknown, request: typeof fetch, signal?: AbortSignal): Promise<unknown> {
   let response: Response;
   try { response = await request(path, { method: body === undefined ? "GET" : "POST", credentials: "same-origin", cache: "no-store", signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000), ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) }); }
   catch { throw new OsRequestError("unavailable"); }
@@ -72,5 +72,5 @@ export function mensagemDocumento(error: unknown): string {
 }
 export function mensagemOs(error: unknown): string {
   if (!(error instanceof OsRequestError)) return "Não foi possível confirmar o resultado. Tente novamente.";
-  return ({ invalid: "Confira os dados informados.", unauthenticated: "Sua sessão expirou. Entre novamente.", forbidden: "Acesso negado para esta filial ou operação.", "not-found": "Ordem de serviço não encontrada.", conflict: "A operação conflita com o estado atual. Atualize a OS antes de prosseguir.", unavailable: "Não foi possível confirmar o resultado. Tente novamente com os mesmos dados.", unexpected: "A API retornou dados inesperados. A operação não pôde ser confirmada." })[error.kind];
+  return ({ invalid: "Confira os dados informados.", unauthenticated: "Sua sessão expirou. Entre novamente.", forbidden: "Acesso negado para esta filial ou operação.", "not-found": "Ordem de serviço não encontrada.", conflict: "A operação conflita com o estado atual. Atualize a OS antes de prosseguir.", unavailable: "Não foi possível confirmar o resultado. Tente novamente com os mesmos dados.", unexpected: "Não foi possível confirmar o resultado. Atualize os dados antes de prosseguir." })[error.kind];
 }

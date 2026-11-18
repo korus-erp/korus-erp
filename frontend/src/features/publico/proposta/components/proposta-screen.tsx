@@ -1,4 +1,5 @@
 "use client";
+import { gerarUuid } from "@/lib/uuid";
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ export function PropostaScreen() {
   };
   const decide = async () => {
     if (!proposal || !token.current || !selected || lock.current || !["pronta", "incerto"].includes(state)) return;
-    const command = pending.current ?? { chaveIdempotencia: crypto.randomUUID(), numeroVersao: proposal.numeroVersao, tipo: selected };
+    const command = pending.current ?? { chaveIdempotencia: gerarUuid(), numeroVersao: proposal.numeroVersao, tipo: selected };
     if (command.numeroVersao !== proposal.numeroVersao || command.tipo !== selected) return;
     pending.current = command;
     lock.current = true;

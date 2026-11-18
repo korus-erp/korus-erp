@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DialogBody } from "@/components/ui/dialog";
 import { formatMask } from "@/components/ui/masked-input-model";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { korusBrand } from "@/config/brand";
@@ -43,6 +45,8 @@ type Props = {
   filialIdSessao: string | null;
   empresaNomeFantasia: string | null;
   filiaisAtivas: readonly { id: string; nome: string }[];
+  modo?: "pagina" | "modal";
+  onClose?: () => void;
 };
 
 const dataOu = (value: string | null | undefined) => value ? formatarDataDocumento(value) : "Não registrado";
@@ -54,9 +58,11 @@ const moedaOu = (value: string | null | undefined) => {
 const cpfOu = (value: string | undefined) => value ? formatMask(value, "cpf") : "Não registrado";
 const telefoneOu = (value: string | undefined) => value ? formatMask(value, "phone") : "Não registrado";
 
-function DocumentoHeader({ documento, empresa, filial, osId, geradoEm }: { documento: DocumentoTipo; empresa: string; filial: string; osId: string; geradoEm: Date }) {
+const logoDocumento = korusBrand.logoWideUrl || korusBrand.logoUrl;
+
+function DocumentoHeader({ documento, empresa, filial, osId, geradoEm, onLogoLoad, onLogoError }: { documento: DocumentoTipo; empresa: string; filial: string; osId: string; geradoEm: Date; onLogoLoad: () => void; onLogoError: () => void }) {
   return <header className="space-y-3 border-b border-line pb-4">
-    <p className="text-sm font-bold uppercase tracking-[0.2em] text-muted">{korusBrand.name}</p>
+    {logoDocumento ? <Image src={logoDocumento} alt={korusBrand.name} width={1500} height={500} unoptimized priority onLoad={onLogoLoad} onError={onLogoError} className="block h-12 w-auto max-w-full object-contain object-left print:h-12" /> : <p className="text-sm font-bold text-muted">{korusBrand.name}</p>}
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="text-2xl font-semibold text-ink">{documentoTexto[documento]}</h1><p className="mt-1 text-sm text-muted">Dados cadastrais atuais: {empresa} · {filial}</p></div>
       <p className="rounded-control border border-danger px-3 py-2 text-center text-sm font-bold uppercase tracking-wide text-danger">Documento não fiscal</p>
@@ -213,7 +219,7 @@ function Evolucao({ detalhe, pecas, pecasError, pecasLoading, pagamentos, pagame
   </div>;
 }
 
-export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNomeFantasia, filiaisAtivas }: Props) {
+export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNomeFantasia, filiaisAtivas, modo = "pagina", onClose }: Props) {
   const [detalhe, setDetalhe] = useState<Detalhe | null>(null);
   const [pecas, setPecas] = useState<PecasDocumento | null>(null);
   const [pagamentos, setPagamentos] = useState<Pagamentos | null>(null);
@@ -224,6 +230,8 @@ export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNome
   const [pagamentosLoading, setPagamentosLoading] = useState(documento === "evolucao");
   const [retry, setRetry] = useState(0);
   const [geradoEm] = useState(() => new Date());
+  const [logoReady, setLogoReady] = useState(!logoDocumento);
+  const [logoError, setLogoError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -262,7 +270,7 @@ export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNome
   const filial = detalhe ? filiaisAtivas.find((item) => item.id === detalhe.filialId)?.nome ?? null : null;
   const pronto = detalhe !== null && !pecasLoading && !pagamentosLoading;
   const disponivel = detalhe !== null && (documento === "recebimento" ? reciboV1(detalhe) !== null : documento === "garantia" ? podeEmitirGarantia(detalhe) : true);
-  const podeImprimir = pronto && disponivel;
+  const podeImprimir = pronto && disponivel && !detailError && logoReady && !logoError;
   const backHref = detalhe ? `/app/ordens-servico/${encodeURIComponent(osId)}?filialId=${encodeURIComponent(detalhe.filialId)}` : `/app/ordens-servico/${encodeURIComponent(osId)}`;
   const recarregar = () => {
     setDetailError(null);
@@ -276,12 +284,27 @@ export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNome
     setRetry((value) => value + 1);
   };
 
-  return <main className="documento-impresso mx-auto max-w-4xl space-y-6 p-4 md:p-8 print:max-w-none print:p-0">
+  const conteudo = <div className={`documento-impresso mx-auto w-full max-w-4xl space-y-6 bg-white p-4 text-ink md:p-8 print:max-w-none print:p-0${modo === "modal" ? " documento-modal-print" : ""}`}>
+    <DocumentoHeader documento={documento} empresa={empresaNomeFantasia?.trim() || "Empresa não identificada"} filial={filial ?? "Filial não identificada"} osId={osId} geradoEm={geradoEm} onLogoLoad={() => { setLogoReady(true); setLogoError(false); }} onLogoError={() => { setLogoReady(false); setLogoError(true); }} />
+    {logoError && <p role="alert" className="text-sm text-danger print:hidden">Não foi possível carregar o logotipo. A impressão está indisponível.</p>}
+    {detailError ? <ErrorState title="Documento indisponível" description={detailError} onRetry={recarregar} /> : !detalhe ? <LoadingState message="Carregando documento" /> : documento === "recebimento" ? <Recebimento detalhe={detalhe} /> : documento === "garantia" ? <Garantia detalhe={detalhe} pecas={pecas} pecasError={pecasError} pecasLoading={pecasLoading} onRetry={recarregar} /> : <Evolucao detalhe={detalhe} pecas={pecas} pecasError={pecasError} pecasLoading={pecasLoading} pagamentos={pagamentos} pagamentosError={pagamentosError} pagamentosLoading={pagamentosLoading} onRetry={recarregar} />}
+  </div>;
+
+  if (modo === "modal") return <>
+    <DialogBody className="min-h-0 min-w-0 flex-1 bg-subtle p-3 sm:p-6">
+      <div className="documento-modal-paper mx-auto max-w-4xl overflow-hidden rounded-control border border-line bg-white shadow-sm">{conteudo}</div>
+    </DialogBody>
+    <div className="documento-modal-ui flex shrink-0 flex-col-reverse gap-2 border-t border-line px-4 py-3 sm:flex-row sm:justify-end">
+      <Button variant="secondary" onClick={onClose}>Fechar</Button>
+      <Button onClick={() => window.print()} disabled={!podeImprimir}>Imprimir</Button>
+    </div>
+  </>;
+
+  return <main className="mx-auto max-w-4xl space-y-6 p-4 md:p-8 print:max-w-none print:p-0">
     <div className="documento-controles flex flex-wrap items-center justify-between gap-3 print:hidden">
       <Link prefetch={false} href={backHref} className="inline-flex min-h-10 items-center rounded-control border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">Voltar para a OS</Link>
       <Button onClick={() => window.print()} disabled={!podeImprimir}>Imprimir</Button>
     </div>
-    <DocumentoHeader documento={documento} empresa={empresaNomeFantasia?.trim() || "Empresa não identificada"} filial={filial ?? "Filial não identificada"} osId={osId} geradoEm={geradoEm} />
-    {detailError ? <ErrorState title="Documento indisponível" description={detailError} onRetry={recarregar} /> : !detalhe ? <LoadingState message="Carregando documento" /> : documento === "recebimento" ? <Recebimento detalhe={detalhe} /> : documento === "garantia" ? <Garantia detalhe={detalhe} pecas={pecas} pecasError={pecasError} pecasLoading={pecasLoading} onRetry={recarregar} /> : <Evolucao detalhe={detalhe} pecas={pecas} pecasError={pecasError} pecasLoading={pecasLoading} pagamentos={pagamentos} pagamentosError={pagamentosError} pagamentosLoading={pagamentosLoading} onRetry={recarregar} />}
+    {conteudo}
   </main>;
 }

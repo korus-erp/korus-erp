@@ -55,6 +55,7 @@ export const meiosPagamento = ["DINHEIRO", "PIX", "CARTAO_DEBITO", "CARTAO_CREDI
 export type MeioPagamento = (typeof meiosPagamento)[number];
 
 export type Pagamento = {
+  caixaId?: string;
   meio: MeioPagamento;
   valor: string;
   ocorridoEm: string;
@@ -135,6 +136,7 @@ export function isPagamentos(value: unknown): value is Pagamentos {
     value.pagamentos.every(
       (pagamento: unknown) =>
         obj(pagamento) &&
+        (pagamento.caixaId === undefined || (str(pagamento.caixaId) && isUuid(pagamento.caixaId))) &&
         meiosPagamento.includes(pagamento.meio as MeioPagamento) &&
         str(pagamento.valor) &&
         dinheiroValido(pagamento.valor) &&

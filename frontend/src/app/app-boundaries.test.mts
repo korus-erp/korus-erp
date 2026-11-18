@@ -39,8 +39,8 @@ test("reutiliza o núcleo responsivo sem duplicar os shells por ambiente", async
 
   assert.match(adminShell, /ApplicationShell/);
   assert.match(empresaShell, /ApplicationShell/);
-  assert.match(adminShell, /profileAction=\{<LogoutButton \/>\}/);
-  assert.match(empresaShell, /profileAction=\{<LogoutButton \/>\}/);
+  assert.match(adminShell, /profileAction=\{<LogoutMenuItem \/>\}/);
+  assert.match(empresaShell, /profileAction=\{<LogoutMenuItem \/>\}/);
   assert.doesNotMatch(adminShell, /useState|usePathname|fixed inset-0 z-50/);
   assert.doesNotMatch(empresaShell, /useState|usePathname|fixed inset-0 z-50/);
   assert.doesNotMatch(sharedShell, /features\/session|LogoutButton/);
