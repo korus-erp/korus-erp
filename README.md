@@ -68,12 +68,14 @@ Desenvolver uma plataforma multi-tenant de gestão de lojas de celulares, acess�
 ├── backend/
 ├── frontend/
 ├── .gitignore
+├── LICENSE.md
 └── README.md
 ```
 
 ### Descrição
 
 - **README.md:** apresentação e guia unificado de onboarding do projeto.
+- **[LICENSE.md](LICENSE.md):** licença proprietária do Korus, com versões em português e inglês.
 - **docs/requisitos/:** visão, escopo e catálogo normativo de requisitos.
 - **docs/arquitetura/:** arquitetura técnica aprovada.
 - **docs/SDD.md:** modelo de contexto SDD; não substitui os documentos normativos acima.
@@ -583,4 +585,10 @@ No backend (`cd backend`), há diversas rotinas de linting e suítes separadas, 
 
 ## Licença
 
-Projeto desenvolvido no **LTD — Laboratório de Transformação Digital** para fins acadêmicos de Engenharia de Software.
+O **Korus é um software proprietário**, regido pela [Licença de Software Proprietário do Korus — versão 1.0](LICENSE.md). Copyright (c) 2026 Matheus Silva, Pedro Hayashida e Nicolas Moretto. Todos os direitos reservados.
+
+A licença abrange os materiais próprios do projeto, incluindo código-fonte, documentação, elementos visuais originais, testes, scripts e implementações de banco de dados. Cópia, modificação, redistribuição, criação de obras derivadas e exploração comercial dependem de autorização expressa e escrita dos titulares, ressalvadas as hipóteses previstas na licença e na legislação aplicável.
+
+O projeto foi desenvolvido no **LTD — Laboratório de Transformação Digital**, vinculado à equipe **LTD.2026.2-031**, para fins acadêmicos, educacionais e avaliativos. A apresentação acadêmica e o acesso ao repositório, por si sós, não transferem a propriedade intelectual nem concedem direitos adicionais de uso ou alteração.
+
+Bibliotecas, frameworks e demais componentes de terceiros permanecem sujeitos às respectivas licenças. Consulte o [texto integral da licença](LICENSE.md) para as condições aplicáveis; em caso de divergência entre as versões linguísticas, prevalece a versão em português.
