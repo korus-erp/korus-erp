@@ -358,6 +358,8 @@ model Usuario {
   createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  anexosCriados OrdemServicoAnexo[] @relation("AnexoAutor")
+  anexosExcluidos OrdemServicoAnexo[] @relation("AnexoExclusao")
   @@index([empresaId, perfil])
   @@index([filialId])
   @@map("usuarios")
@@ -694,6 +696,7 @@ model OrdemServico {
   estornosPeca       OrdemServicoPecaEstorno[]
   conferenciasPeca   OrdemServicoPecaConferencia[]
 
+  anexos OrdemServicoAnexo[]
   @@unique([empresaId, chaveIdempotencia])
   @@unique([id, empresaId, filialId])
   @@unique([empresaId, conclusaoChave], map: "os_conclusao_chave_unica_idx")
@@ -834,6 +837,8 @@ model OrdemServicoChecklistItem {
   observacao String?
   os         OrdemServico @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_checklist_itens_os_fkey")
 
+  anexos OrdemServicoAnexo[]
+  @@unique([id, osId, empresaId, filialId], map: "os_checklist_anexo_fk")
   @@unique([osId, sequencia])
   @@index([empresaId, filialId, osId])
   @@map("ordens_servico_checklist_itens")
@@ -851,6 +856,8 @@ model OrdemServicoCustodiaEvento {
   os                   OrdemServico          @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_custodia_eventos_os_fkey")
   responsavel          Usuario               @relation(fields: [responsavelUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  anexos OrdemServicoAnexo[]
+  @@unique([id, osId, empresaId, filialId], map: "os_custodia_anexo_fk")
   @@index([empresaId, filialId, osId, ocorridoEm, id])
   @@map("ordens_servico_custodia_eventos")
 }
@@ -870,6 +877,8 @@ model OrdemServicoCustodiaTerceiroEvento {
   os                   OrdemServico          @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "ordens_servico_custodia_terceiros_os_fkey")
   responsavel          Usuario               @relation(fields: [responsavelUsuarioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  anexos OrdemServicoAnexo[]
+  @@unique([id, osId, empresaId, filialId], map: "os_terceiro_anexo_fk")
   @@index([empresaId, filialId, osId, ocorridoEm, id])
   @@map("ordens_servico_custodia_terceiros")
 }
@@ -1103,4 +1112,44 @@ model TrocaEmail {
   hashNovo String? @map("hash_novo")
   enviada Boolean @default(false)
   @@map("trocas_email")
+}
+
+model OrdemServicoAnexo {
+  compressaoComPerdas Boolean @default(false) @map("compressao_com_perdas")
+  id String @id @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  osId String @map("os_id") @db.Uuid
+  autorId String @map("autor_id") @db.Uuid
+  criadoEm DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  etapa String
+  chaveIdempotencia String @map("chave_idempotencia") @db.Uuid
+  vaga Int @db.SmallInt
+  checklistId String? @map("checklist_id") @db.Uuid
+  custodiaId String? @map("custodia_id") @db.Uuid
+  custodiaTerceiroId String? @map("custodia_terceiro_id") @db.Uuid
+  mimeOriginal String @map("mime_original")
+  mime String
+  tamanhoOriginal Int @map("tamanho_original")
+  tamanho Int
+  shaOriginal String @map("sha_original") @db.VarChar(64)
+  sha String @db.VarChar(64)
+  largura Int?
+  altura Int?
+  objectKey String @unique @map("object_key")
+  estado String @default("PENDENTE_UPLOAD")
+  etag String? @db.VarChar(160)
+  limpezaToken String? @map("limpeza_token") @db.Uuid
+  revisarEm DateTime? @default(dbgenerated("now() + interval '10 minutes'")) @map("revisar_em") @db.Timestamptz(3)
+  excluidoPor String? @map("excluido_por") @db.Uuid
+  justificativa String?
+  excluidoEm DateTime? @map("excluido_em") @db.Timestamptz(3)
+  os OrdemServico @relation(fields:[osId,empresaId,filialId], references:[id,empresaId,filialId], onDelete:NoAction,onUpdate:NoAction)
+  checklist OrdemServicoChecklistItem? @relation(fields:[checklistId,osId,empresaId,filialId], references:[id,osId,empresaId,filialId],onDelete:NoAction,onUpdate:NoAction)
+  custodia OrdemServicoCustodiaEvento? @relation(fields:[custodiaId,osId,empresaId,filialId],references:[id,osId,empresaId,filialId],onDelete:NoAction,onUpdate:NoAction)
+  terceiro OrdemServicoCustodiaTerceiroEvento? @relation(fields:[custodiaTerceiroId,osId,empresaId,filialId],references:[id,osId,empresaId,filialId],onDelete:NoAction,onUpdate:NoAction)
+  autor Usuario @relation("AnexoAutor",fields:[autorId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  exclusor Usuario? @relation("AnexoExclusao",fields:[excluidoPor],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  @@unique([osId,chaveIdempotencia])
+  @@map("ordens_servico_anexos")
 }

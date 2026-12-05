@@ -492,6 +492,7 @@ export type OrdemServicoWhereInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoListRelationFilter;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaListRelationFilter;
+  anexos?: Prisma.OrdemServicoAnexoListRelationFilter;
 };
 
 export type OrdemServicoOrderByWithRelationInput = {
@@ -543,6 +544,7 @@ export type OrdemServicoOrderByWithRelationInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaOrderByRelationAggregateInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoOrderByRelationAggregateInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaOrderByRelationAggregateInput;
+  anexos?: Prisma.OrdemServicoAnexoOrderByRelationAggregateInput;
 };
 
 export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
@@ -632,6 +634,7 @@ export type OrdemServicoWhereUniqueInput = Prisma.AtLeast<
     pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaListRelationFilter;
     estornosPeca?: Prisma.OrdemServicoPecaEstornoListRelationFilter;
     conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaListRelationFilter;
+    anexos?: Prisma.OrdemServicoAnexoListRelationFilter;
   },
   | 'id'
   | 'empresaId_chaveIdempotencia'
@@ -803,6 +806,7 @@ export type OrdemServicoCreateInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateInput = {
@@ -849,6 +853,7 @@ export type OrdemServicoUncheckedCreateInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUpdateInput = {
@@ -912,6 +917,7 @@ export type OrdemServicoUpdateInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateInput = {
@@ -977,6 +983,7 @@ export type OrdemServicoUncheckedUpdateInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateManyInput = {
@@ -2071,6 +2078,32 @@ export type OrdemServicoUpdateOneRequiredWithoutRecibosNestedInput = {
   >;
 };
 
+export type OrdemServicoCreateNestedOneWithoutAnexosInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutAnexosInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutAnexosInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutAnexosInput;
+  connect?: Prisma.OrdemServicoWhereUniqueInput;
+};
+
+export type OrdemServicoUpdateOneRequiredWithoutAnexosNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutAnexosInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutAnexosInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoCreateOrConnectWithoutAnexosInput;
+  upsert?: Prisma.OrdemServicoUpsertWithoutAnexosInput;
+  connect?: Prisma.OrdemServicoWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.OrdemServicoUpdateToOneWithWhereWithoutAnexosInput,
+      Prisma.OrdemServicoUpdateWithoutAnexosInput
+    >,
+    Prisma.OrdemServicoUncheckedUpdateWithoutAnexosInput
+  >;
+};
+
 export type OrdemServicoCreateWithoutEmpresaInput = {
   checklistEstruturaVersao?: number;
   id?: string;
@@ -2114,6 +2147,7 @@ export type OrdemServicoCreateWithoutEmpresaInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutEmpresaInput = {
@@ -2159,6 +2193,7 @@ export type OrdemServicoUncheckedCreateWithoutEmpresaInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutEmpresaInput = {
@@ -2301,6 +2336,7 @@ export type OrdemServicoCreateWithoutFilialInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutFilialInput = {
@@ -2345,6 +2381,7 @@ export type OrdemServicoUncheckedCreateWithoutFilialInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutFilialInput = {
@@ -2433,6 +2470,7 @@ export type OrdemServicoCreateWithoutAbertaPorUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutAbertaPorUsuarioInput = {
@@ -2478,6 +2516,7 @@ export type OrdemServicoUncheckedCreateWithoutAbertaPorUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutAbertaPorUsuarioInput = {
@@ -2538,6 +2577,7 @@ export type OrdemServicoCreateWithoutTecnicoUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput = {
@@ -2583,6 +2623,7 @@ export type OrdemServicoUncheckedCreateWithoutTecnicoUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutTecnicoUsuarioInput = {
@@ -2643,6 +2684,7 @@ export type OrdemServicoCreateWithoutTecnicoAtribuidoPorUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput =
@@ -2689,6 +2731,7 @@ export type OrdemServicoUncheckedCreateWithoutTecnicoAtribuidoPorUsuarioInput =
     pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
     estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
     conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+    anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
   };
 
 export type OrdemServicoCreateOrConnectWithoutTecnicoAtribuidoPorUsuarioInput =
@@ -2837,6 +2880,7 @@ export type OrdemServicoCreateWithoutMovimentosCaixaInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutMovimentosCaixaInput = {
@@ -2882,6 +2926,7 @@ export type OrdemServicoUncheckedCreateWithoutMovimentosCaixaInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutMovimentosCaixaInput = {
@@ -2972,6 +3017,7 @@ export type OrdemServicoUpdateWithoutMovimentosCaixaInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutMovimentosCaixaInput = {
@@ -3036,6 +3082,7 @@ export type OrdemServicoUncheckedUpdateWithoutMovimentosCaixaInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutIdentificadoresInput = {
@@ -3081,6 +3128,7 @@ export type OrdemServicoCreateWithoutIdentificadoresInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutIdentificadoresInput = {
@@ -3126,6 +3174,7 @@ export type OrdemServicoUncheckedCreateWithoutIdentificadoresInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutIdentificadoresInput = {
@@ -3216,6 +3265,7 @@ export type OrdemServicoUpdateWithoutIdentificadoresInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutIdentificadoresInput = {
@@ -3280,6 +3330,7 @@ export type OrdemServicoUncheckedUpdateWithoutIdentificadoresInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutChecklistItensInput = {
@@ -3325,6 +3376,7 @@ export type OrdemServicoCreateWithoutChecklistItensInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutChecklistItensInput = {
@@ -3370,6 +3422,7 @@ export type OrdemServicoUncheckedCreateWithoutChecklistItensInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutChecklistItensInput = {
@@ -3460,6 +3513,7 @@ export type OrdemServicoUpdateWithoutChecklistItensInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutChecklistItensInput = {
@@ -3524,6 +3578,7 @@ export type OrdemServicoUncheckedUpdateWithoutChecklistItensInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutCustodiaEventosInput = {
@@ -3569,6 +3624,7 @@ export type OrdemServicoCreateWithoutCustodiaEventosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutCustodiaEventosInput = {
@@ -3614,6 +3670,7 @@ export type OrdemServicoUncheckedCreateWithoutCustodiaEventosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutCustodiaEventosInput = {
@@ -3704,6 +3761,7 @@ export type OrdemServicoUpdateWithoutCustodiaEventosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutCustodiaEventosInput = {
@@ -3768,6 +3826,7 @@ export type OrdemServicoUncheckedUpdateWithoutCustodiaEventosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutCustodiaTerceiroEventosInput = {
@@ -3813,6 +3872,7 @@ export type OrdemServicoCreateWithoutCustodiaTerceiroEventosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutCustodiaTerceiroEventosInput = {
@@ -3858,6 +3918,7 @@ export type OrdemServicoUncheckedCreateWithoutCustodiaTerceiroEventosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutCustodiaTerceiroEventosInput = {
@@ -3949,6 +4010,7 @@ export type OrdemServicoUpdateWithoutCustodiaTerceiroEventosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutCustodiaTerceiroEventosInput = {
@@ -4013,6 +4075,7 @@ export type OrdemServicoUncheckedUpdateWithoutCustodiaTerceiroEventosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutPropostasInput = {
@@ -4058,6 +4121,7 @@ export type OrdemServicoCreateWithoutPropostasInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutPropostasInput = {
@@ -4103,6 +4167,7 @@ export type OrdemServicoUncheckedCreateWithoutPropostasInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutPropostasInput = {
@@ -4193,6 +4258,7 @@ export type OrdemServicoUpdateWithoutPropostasInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutPropostasInput = {
@@ -4257,6 +4323,7 @@ export type OrdemServicoUncheckedUpdateWithoutPropostasInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutPecasUtilizadasInput = {
@@ -4302,6 +4369,7 @@ export type OrdemServicoCreateWithoutPecasUtilizadasInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutPecasUtilizadasInput = {
@@ -4347,6 +4415,7 @@ export type OrdemServicoUncheckedCreateWithoutPecasUtilizadasInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutPecasUtilizadasInput = {
@@ -4437,6 +4506,7 @@ export type OrdemServicoUpdateWithoutPecasUtilizadasInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutPecasUtilizadasInput = {
@@ -4501,6 +4571,7 @@ export type OrdemServicoUncheckedUpdateWithoutPecasUtilizadasInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutEstornosPecaInput = {
@@ -4546,6 +4617,7 @@ export type OrdemServicoCreateWithoutEstornosPecaInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutEstornosPecaInput = {
@@ -4591,6 +4663,7 @@ export type OrdemServicoUncheckedCreateWithoutEstornosPecaInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutEstornosPecaInput = {
@@ -4681,6 +4754,7 @@ export type OrdemServicoUpdateWithoutEstornosPecaInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutEstornosPecaInput = {
@@ -4745,6 +4819,7 @@ export type OrdemServicoUncheckedUpdateWithoutEstornosPecaInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutConferenciasPecaInput = {
@@ -4790,6 +4865,7 @@ export type OrdemServicoCreateWithoutConferenciasPecaInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutConferenciasPecaInput = {
@@ -4835,6 +4911,7 @@ export type OrdemServicoUncheckedCreateWithoutConferenciasPecaInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutConferenciasPecaInput = {
@@ -4925,6 +5002,7 @@ export type OrdemServicoUpdateWithoutConferenciasPecaInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutConferenciasPecaInput = {
@@ -4989,6 +5067,7 @@ export type OrdemServicoUncheckedUpdateWithoutConferenciasPecaInput = {
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoCreateWithoutRecibosInput = {
@@ -5034,6 +5113,7 @@ export type OrdemServicoCreateWithoutRecibosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoUncheckedCreateWithoutRecibosInput = {
@@ -5079,6 +5159,7 @@ export type OrdemServicoUncheckedCreateWithoutRecibosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutOsInput;
 };
 
 export type OrdemServicoCreateOrConnectWithoutRecibosInput = {
@@ -5169,6 +5250,7 @@ export type OrdemServicoUpdateWithoutRecibosInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutRecibosInput = {
@@ -5229,6 +5311,255 @@ export type OrdemServicoUncheckedUpdateWithoutRecibosInput = {
   custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
   custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
   propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoCreateWithoutAnexosInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutOrdensServicoInput;
+  filial: Prisma.FilialCreateNestedOneWithoutOrdensServicoInput;
+  abertaPorUsuario: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAbertasInput;
+  tecnicoUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoTecnicoInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioCreateNestedOneWithoutOrdensServicoAtribuidasInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoUncheckedCreateWithoutAnexosInput = {
+  checklistEstruturaVersao?: number;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  situacao: $Enums.OrdemServicoSituacao;
+  motivoEncerramento?: $Enums.OrdemServicoMotivoEncerramento | null;
+  conclusaoChave?: string | null;
+  conclusaoNumeroVersao?: number | null;
+  conclusaoEm?: Date | string | null;
+  conclusaoPor?: string | null;
+  resultadoTecnico?: string | null;
+  condicaoFinal?: string | null;
+  garantiaPropostaId?: string | null;
+  garantiaTermos?: string | null;
+  retiradaChave?: string | null;
+  retiradaEm?: Date | string | null;
+  retiradaPor?: string | null;
+  recebedorIdentificacao?: string | null;
+  cpf: string;
+  nome: string;
+  telefone: string;
+  marca?: string | null;
+  modelo?: string | null;
+  cor?: string | null;
+  defeitoRelatado: string;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  abertaPor: string;
+  tecnicoUsuarioId?: string | null;
+  tecnicoAtribuidoPor?: string | null;
+  tecnicoAtribuidoEm?: Date | string | null;
+  criadaEm?: Date | string;
+  atualizadaEm?: Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedCreateNestedManyWithoutOsInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedCreateNestedManyWithoutOsInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutOsInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutOsInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutOsInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutOsInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutOrdemServicoInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutOsInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutOsInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutOsInput;
+};
+
+export type OrdemServicoCreateOrConnectWithoutAnexosInput = {
+  where: Prisma.OrdemServicoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutAnexosInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutAnexosInput
+  >;
+};
+
+export type OrdemServicoUpsertWithoutAnexosInput = {
+  update: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutAnexosInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutAnexosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCreateWithoutAnexosInput,
+    Prisma.OrdemServicoUncheckedCreateWithoutAnexosInput
+  >;
+  where?: Prisma.OrdemServicoWhereInput;
+};
+
+export type OrdemServicoUpdateToOneWithWhereWithoutAnexosInput = {
+  where?: Prisma.OrdemServicoWhereInput;
+  data: Prisma.XOR<
+    Prisma.OrdemServicoUpdateWithoutAnexosInput,
+    Prisma.OrdemServicoUncheckedUpdateWithoutAnexosInput
+  >;
+};
+
+export type OrdemServicoUpdateWithoutAnexosInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutOrdensServicoNestedInput;
+  abertaPorUsuario?: Prisma.UsuarioUpdateOneRequiredWithoutOrdensServicoAbertasNestedInput;
+  tecnicoUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoTecnicoNestedInput;
+  tecnicoAtribuidoPorUsuario?: Prisma.UsuarioUpdateOneWithoutOrdensServicoAtribuidasNestedInput;
+  identificadores?: Prisma.OrdemServicoIdentificadorUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutOsNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutOrdemServicoNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+};
+
+export type OrdemServicoUncheckedUpdateWithoutAnexosInput = {
+  checklistEstruturaVersao?: Prisma.IntFieldUpdateOperationsInput | number;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  situacao?:
+    | Prisma.EnumOrdemServicoSituacaoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoSituacao;
+  motivoEncerramento?:
+    | Prisma.NullableEnumOrdemServicoMotivoEncerramentoFieldUpdateOperationsInput
+    | $Enums.OrdemServicoMotivoEncerramento
+    | null;
+  conclusaoChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  conclusaoNumeroVersao?:
+    Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  conclusaoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  conclusaoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  resultadoTecnico?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  condicaoFinal?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaPropostaId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  garantiaTermos?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaChave?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  retiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  retiradaPor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  recebedorIdentificacao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  telefone?: Prisma.StringFieldUpdateOperationsInput | string;
+  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  defeitoRelatado?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
+  tecnicoUsuarioId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoPor?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  tecnicoAtribuidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  criadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  atualizadaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  identificadores?: Prisma.OrdemServicoIdentificadorUncheckedUpdateManyWithoutOsNestedInput;
+  checklistItens?: Prisma.OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutOsNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsNestedInput;
+  propostas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutOsNestedInput;
+  recibos?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutOsNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutOrdemServicoNestedInput;
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
@@ -5330,6 +5661,7 @@ export type OrdemServicoUpdateWithoutEmpresaInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutEmpresaInput = {
@@ -5394,6 +5726,7 @@ export type OrdemServicoUncheckedUpdateWithoutEmpresaInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutEmpresaInput = {
@@ -5544,6 +5877,7 @@ export type OrdemServicoUpdateWithoutFilialInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutFilialInput = {
@@ -5607,6 +5941,7 @@ export type OrdemServicoUncheckedUpdateWithoutFilialInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutFilialInput = {
@@ -5827,6 +6162,7 @@ export type OrdemServicoUpdateWithoutAbertaPorUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutAbertaPorUsuarioInput = {
@@ -5891,6 +6227,7 @@ export type OrdemServicoUncheckedUpdateWithoutAbertaPorUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioInput = {
@@ -6007,6 +6344,7 @@ export type OrdemServicoUpdateWithoutTecnicoUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutTecnicoUsuarioInput = {
@@ -6070,6 +6408,7 @@ export type OrdemServicoUncheckedUpdateWithoutTecnicoUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioInput = {
@@ -6185,6 +6524,7 @@ export type OrdemServicoUpdateWithoutTecnicoAtribuidoPorUsuarioInput = {
   pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutOsNestedInput;
   estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutOsNestedInput;
   conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutOsNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutOsNestedInput;
 };
 
 export type OrdemServicoUncheckedUpdateWithoutTecnicoAtribuidoPorUsuarioInput =
@@ -6250,6 +6590,7 @@ export type OrdemServicoUncheckedUpdateWithoutTecnicoAtribuidoPorUsuarioInput =
     pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutOsNestedInput;
     estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutOsNestedInput;
     conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutOsNestedInput;
+    anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutOsNestedInput;
   };
 
 export type OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioInput =
@@ -6322,6 +6663,7 @@ export type OrdemServicoCountOutputType = {
   pecasUtilizadas: number;
   estornosPeca: number;
   conferenciasPeca: number;
+  anexos: number;
 };
 
 export type OrdemServicoCountOutputTypeSelect<
@@ -6344,6 +6686,7 @@ export type OrdemServicoCountOutputTypeSelect<
   estornosPeca?: boolean | OrdemServicoCountOutputTypeCountEstornosPecaArgs;
   conferenciasPeca?:
     boolean | OrdemServicoCountOutputTypeCountConferenciasPecaArgs;
+  anexos?: boolean | OrdemServicoCountOutputTypeCountAnexosArgs;
 };
 
 /**
@@ -6459,6 +6802,16 @@ export type OrdemServicoCountOutputTypeCountConferenciasPecaArgs<
   where?: Prisma.OrdemServicoPecaConferenciaWhereInput;
 };
 
+/**
+ * OrdemServicoCountOutputType without action
+ */
+export type OrdemServicoCountOutputTypeCountAnexosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoAnexoWhereInput;
+};
+
 export type OrdemServicoSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -6519,6 +6872,7 @@ export type OrdemServicoSelect<
     estornosPeca?: boolean | Prisma.OrdemServico$estornosPecaArgs<ExtArgs>;
     conferenciasPeca?:
       boolean | Prisma.OrdemServico$conferenciasPecaArgs<ExtArgs>;
+    anexos?: boolean | Prisma.OrdemServico$anexosArgs<ExtArgs>;
     _count?: boolean | Prisma.OrdemServicoCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['ordemServico']
@@ -6717,6 +7071,7 @@ export type OrdemServicoInclude<
   estornosPeca?: boolean | Prisma.OrdemServico$estornosPecaArgs<ExtArgs>;
   conferenciasPeca?:
     boolean | Prisma.OrdemServico$conferenciasPecaArgs<ExtArgs>;
+  anexos?: boolean | Prisma.OrdemServico$anexosArgs<ExtArgs>;
   _count?: boolean | Prisma.OrdemServicoCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type OrdemServicoIncludeCreateManyAndReturn<
@@ -6763,6 +7118,7 @@ export type $OrdemServicoPayload<
     pecasUtilizadas: Prisma.$OrdemServicoPecaUtilizadaPayload<ExtArgs>[];
     estornosPeca: Prisma.$OrdemServicoPecaEstornoPayload<ExtArgs>[];
     conferenciasPeca: Prisma.$OrdemServicoPecaConferenciaPayload<ExtArgs>[];
+    anexos: Prisma.$OrdemServicoAnexoPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -7551,6 +7907,17 @@ export interface Prisma__OrdemServicoClient<
   ): Prisma.PrismaPromise<
     | runtime.Types.Result.GetResult<
         Prisma.$OrdemServicoPecaConferenciaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  anexos<T extends Prisma.OrdemServico$anexosArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.OrdemServico$anexosArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoAnexoPayload<ExtArgs>,
         T,
         'findMany',
         GlobalOmitOptions
@@ -8451,6 +8818,37 @@ export type OrdemServico$conferenciasPecaArgs<
   distinct?:
     | Prisma.OrdemServicoPecaConferenciaScalarFieldEnum
     | Prisma.OrdemServicoPecaConferenciaScalarFieldEnum[];
+};
+
+/**
+ * OrdemServico.anexos
+ */
+export type OrdemServico$anexosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoAnexo
+   */
+  select?: Prisma.OrdemServicoAnexoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoAnexo
+   */
+  omit?: Prisma.OrdemServicoAnexoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoAnexoInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoAnexoWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoAnexoOrderByWithRelationInput
+    | Prisma.OrdemServicoAnexoOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoAnexoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoAnexoScalarFieldEnum
+    | Prisma.OrdemServicoAnexoScalarFieldEnum[];
 };
 
 /**

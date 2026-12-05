@@ -312,6 +312,7 @@ export type OrdemServicoCustodiaTerceiroEventoWhereInput = {
     Prisma.UsuarioScalarRelationFilter,
     Prisma.UsuarioWhereInput
   >;
+  anexos?: Prisma.OrdemServicoAnexoListRelationFilter;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoOrderByWithRelationInput = {
@@ -328,11 +329,13 @@ export type OrdemServicoCustodiaTerceiroEventoOrderByWithRelationInput = {
   proposta?: Prisma.OrdemServicoPropostaOrderByWithRelationInput;
   os?: Prisma.OrdemServicoOrderByWithRelationInput;
   responsavel?: Prisma.UsuarioOrderByWithRelationInput;
+  anexos?: Prisma.OrdemServicoAnexoOrderByRelationAggregateInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoWhereUniqueInput = Prisma.AtLeast<
   {
     id?: string;
+    id_osId_empresaId_filialId?: Prisma.OrdemServicoCustodiaTerceiroEventoIdOsIdEmpresaIdFilialIdCompoundUniqueInput;
     AND?:
       | Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput
       | Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput[];
@@ -377,8 +380,9 @@ export type OrdemServicoCustodiaTerceiroEventoWhereUniqueInput = Prisma.AtLeast<
       Prisma.UsuarioScalarRelationFilter,
       Prisma.UsuarioWhereInput
     >;
+    anexos?: Prisma.OrdemServicoAnexoListRelationFilter;
   },
-  'id'
+  'id' | 'id_osId_empresaId_filialId'
 >;
 
 export type OrdemServicoCustodiaTerceiroEventoOrderByWithAggregationInput = {
@@ -452,6 +456,7 @@ export type OrdemServicoCustodiaTerceiroEventoCreateInput = {
   proposta?: Prisma.OrdemServicoPropostaCreateNestedOneWithoutSaidasInput;
   os: Prisma.OrdemServicoCreateNestedOneWithoutCustodiaTerceiroEventosInput;
   responsavel: Prisma.UsuarioCreateNestedOneWithoutCustodiaTerceiroEventosInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutTerceiroInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedCreateInput = {
@@ -465,6 +470,7 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedCreateInput = {
   responsavelUsuarioId: string;
   observacao?: string | null;
   ocorridoEm?: Date | string;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutTerceiroInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUpdateInput = {
@@ -479,6 +485,7 @@ export type OrdemServicoCustodiaTerceiroEventoUpdateInput = {
   proposta?: Prisma.OrdemServicoPropostaUpdateOneWithoutSaidasNestedInput;
   os?: Prisma.OrdemServicoUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput;
   responsavel?: Prisma.UsuarioUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutTerceiroNestedInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateInput = {
@@ -495,6 +502,7 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateInput = {
   responsavelUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutTerceiroNestedInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoCreateManyInput = {
@@ -547,6 +555,14 @@ export type OrdemServicoCustodiaTerceiroEventoOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
 };
 
+export type OrdemServicoCustodiaTerceiroEventoIdOsIdEmpresaIdFilialIdCompoundUniqueInput =
+  {
+    id: string;
+    osId: string;
+    empresaId: string;
+    filialId: string;
+  };
+
 export type OrdemServicoCustodiaTerceiroEventoCountOrderByAggregateInput = {
   numeroVersao?: Prisma.SortOrder;
   terceirizacaoId?: Prisma.SortOrder;
@@ -592,6 +608,11 @@ export type OrdemServicoCustodiaTerceiroEventoMinOrderByAggregateInput = {
 
 export type OrdemServicoCustodiaTerceiroEventoSumOrderByAggregateInput = {
   numeroVersao?: Prisma.SortOrder;
+};
+
+export type OrdemServicoCustodiaTerceiroEventoNullableScalarRelationFilter = {
+  is?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput | null;
+  isNot?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput | null;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput =
@@ -934,6 +955,36 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutProposta
       | Prisma.OrdemServicoCustodiaTerceiroEventoScalarWhereInput[];
   };
 
+export type OrdemServicoCustodiaTerceiroEventoCreateNestedOneWithoutAnexosInput =
+  {
+    create?: Prisma.XOR<
+      Prisma.OrdemServicoCustodiaTerceiroEventoCreateWithoutAnexosInput,
+      Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutAnexosInput
+    >;
+    connectOrCreate?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateOrConnectWithoutAnexosInput;
+    connect?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereUniqueInput;
+  };
+
+export type OrdemServicoCustodiaTerceiroEventoUpdateOneWithoutAnexosNestedInput =
+  {
+    create?: Prisma.XOR<
+      Prisma.OrdemServicoCustodiaTerceiroEventoCreateWithoutAnexosInput,
+      Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutAnexosInput
+    >;
+    connectOrCreate?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateOrConnectWithoutAnexosInput;
+    upsert?: Prisma.OrdemServicoCustodiaTerceiroEventoUpsertWithoutAnexosInput;
+    disconnect?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput | boolean;
+    delete?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput | boolean;
+    connect?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereUniqueInput;
+    update?: Prisma.XOR<
+      Prisma.XOR<
+        Prisma.OrdemServicoCustodiaTerceiroEventoUpdateToOneWithWhereWithoutAnexosInput,
+        Prisma.OrdemServicoCustodiaTerceiroEventoUpdateWithoutAnexosInput
+      >,
+      Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutAnexosInput
+    >;
+  };
+
 export type OrdemServicoCustodiaTerceiroEventoCreateWithoutResponsavelInput = {
   terceirizacaoId?: string | null;
   id?: string;
@@ -942,6 +993,7 @@ export type OrdemServicoCustodiaTerceiroEventoCreateWithoutResponsavelInput = {
   ocorridoEm?: Date | string;
   proposta?: Prisma.OrdemServicoPropostaCreateNestedOneWithoutSaidasInput;
   os: Prisma.OrdemServicoCreateNestedOneWithoutCustodiaTerceiroEventosInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutTerceiroInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutResponsavelInput =
@@ -955,6 +1007,7 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutResponsavelI
     tipo: $Enums.OsCustodiaEventoTipo;
     observacao?: string | null;
     ocorridoEm?: Date | string;
+    anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutTerceiroInput;
   };
 
 export type OrdemServicoCustodiaTerceiroEventoCreateOrConnectWithoutResponsavelInput =
@@ -1046,6 +1099,7 @@ export type OrdemServicoCustodiaTerceiroEventoCreateWithoutOsInput = {
   ocorridoEm?: Date | string;
   proposta?: Prisma.OrdemServicoPropostaCreateNestedOneWithoutSaidasInput;
   responsavel: Prisma.UsuarioCreateNestedOneWithoutCustodiaTerceiroEventosInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutTerceiroInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutOsInput = {
@@ -1056,6 +1110,7 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutOsInput = {
   responsavelUsuarioId: string;
   observacao?: string | null;
   ocorridoEm?: Date | string;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutTerceiroInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoCreateOrConnectWithoutOsInput = {
@@ -1112,6 +1167,7 @@ export type OrdemServicoCustodiaTerceiroEventoCreateWithoutPropostaInput = {
   ocorridoEm?: Date | string;
   os: Prisma.OrdemServicoCreateNestedOneWithoutCustodiaTerceiroEventosInput;
   responsavel: Prisma.UsuarioCreateNestedOneWithoutCustodiaTerceiroEventosInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutTerceiroInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutPropostaInput =
@@ -1124,6 +1180,7 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutPropostaInpu
     responsavelUsuarioId: string;
     observacao?: string | null;
     ocorridoEm?: Date | string;
+    anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutTerceiroInput;
   };
 
 export type OrdemServicoCustodiaTerceiroEventoCreateOrConnectWithoutPropostaInput =
@@ -1174,6 +1231,93 @@ export type OrdemServicoCustodiaTerceiroEventoUpdateManyWithWhereWithoutProposta
     >;
   };
 
+export type OrdemServicoCustodiaTerceiroEventoCreateWithoutAnexosInput = {
+  terceirizacaoId?: string | null;
+  id?: string;
+  tipo: $Enums.OsCustodiaEventoTipo;
+  observacao?: string | null;
+  ocorridoEm?: Date | string;
+  proposta?: Prisma.OrdemServicoPropostaCreateNestedOneWithoutSaidasInput;
+  os: Prisma.OrdemServicoCreateNestedOneWithoutCustodiaTerceiroEventosInput;
+  responsavel: Prisma.UsuarioCreateNestedOneWithoutCustodiaTerceiroEventosInput;
+};
+
+export type OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutAnexosInput =
+  {
+    numeroVersao?: number | null;
+    terceirizacaoId?: string | null;
+    id?: string;
+    empresaId: string;
+    filialId: string;
+    osId: string;
+    tipo: $Enums.OsCustodiaEventoTipo;
+    responsavelUsuarioId: string;
+    observacao?: string | null;
+    ocorridoEm?: Date | string;
+  };
+
+export type OrdemServicoCustodiaTerceiroEventoCreateOrConnectWithoutAnexosInput =
+  {
+    where: Prisma.OrdemServicoCustodiaTerceiroEventoWhereUniqueInput;
+    create: Prisma.XOR<
+      Prisma.OrdemServicoCustodiaTerceiroEventoCreateWithoutAnexosInput,
+      Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutAnexosInput
+    >;
+  };
+
+export type OrdemServicoCustodiaTerceiroEventoUpsertWithoutAnexosInput = {
+  update: Prisma.XOR<
+    Prisma.OrdemServicoCustodiaTerceiroEventoUpdateWithoutAnexosInput,
+    Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutAnexosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoCustodiaTerceiroEventoCreateWithoutAnexosInput,
+    Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateWithoutAnexosInput
+  >;
+  where?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput;
+};
+
+export type OrdemServicoCustodiaTerceiroEventoUpdateToOneWithWhereWithoutAnexosInput =
+  {
+    where?: Prisma.OrdemServicoCustodiaTerceiroEventoWhereInput;
+    data: Prisma.XOR<
+      Prisma.OrdemServicoCustodiaTerceiroEventoUpdateWithoutAnexosInput,
+      Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutAnexosInput
+    >;
+  };
+
+export type OrdemServicoCustodiaTerceiroEventoUpdateWithoutAnexosInput = {
+  terceirizacaoId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  tipo?:
+    | Prisma.EnumOsCustodiaEventoTipoFieldUpdateOperationsInput
+    | $Enums.OsCustodiaEventoTipo;
+  observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  proposta?: Prisma.OrdemServicoPropostaUpdateOneWithoutSaidasNestedInput;
+  os?: Prisma.OrdemServicoUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput;
+  responsavel?: Prisma.UsuarioUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput;
+};
+
+export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutAnexosInput =
+  {
+    numeroVersao?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+    terceirizacaoId?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    id?: Prisma.StringFieldUpdateOperationsInput | string;
+    empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+    filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+    osId?: Prisma.StringFieldUpdateOperationsInput | string;
+    tipo?:
+      | Prisma.EnumOsCustodiaEventoTipoFieldUpdateOperationsInput
+      | $Enums.OsCustodiaEventoTipo;
+    responsavelUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
+    observacao?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  };
+
 export type OrdemServicoCustodiaTerceiroEventoCreateManyResponsavelInput = {
   numeroVersao?: number | null;
   terceirizacaoId?: string | null;
@@ -1197,6 +1341,7 @@ export type OrdemServicoCustodiaTerceiroEventoUpdateWithoutResponsavelInput = {
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   proposta?: Prisma.OrdemServicoPropostaUpdateOneWithoutSaidasNestedInput;
   os?: Prisma.OrdemServicoUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutTerceiroNestedInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutResponsavelInput =
@@ -1214,6 +1359,7 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutResponsavelI
     observacao?:
       Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutTerceiroNestedInput;
   };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelInput =
@@ -1254,6 +1400,7 @@ export type OrdemServicoCustodiaTerceiroEventoUpdateWithoutOsInput = {
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   proposta?: Prisma.OrdemServicoPropostaUpdateOneWithoutSaidasNestedInput;
   responsavel?: Prisma.UsuarioUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutTerceiroNestedInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutOsInput = {
@@ -1267,6 +1414,7 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutOsInput = {
   responsavelUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutTerceiroNestedInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutOsInput =
@@ -1306,6 +1454,7 @@ export type OrdemServicoCustodiaTerceiroEventoUpdateWithoutPropostaInput = {
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   os?: Prisma.OrdemServicoUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput;
   responsavel?: Prisma.UsuarioUpdateOneRequiredWithoutCustodiaTerceiroEventosNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutTerceiroNestedInput;
 };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutPropostaInput =
@@ -1322,6 +1471,7 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateWithoutPropostaInpu
     observacao?:
       Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+    anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutTerceiroNestedInput;
   };
 
 export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutPropostaInput =
@@ -1339,6 +1489,45 @@ export type OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutProposta
       Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   };
+
+/**
+ * Count Type OrdemServicoCustodiaTerceiroEventoCountOutputType
+ */
+
+export type OrdemServicoCustodiaTerceiroEventoCountOutputType = {
+  anexos: number;
+};
+
+export type OrdemServicoCustodiaTerceiroEventoCountOutputTypeSelect<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  anexos?:
+    boolean | OrdemServicoCustodiaTerceiroEventoCountOutputTypeCountAnexosArgs;
+};
+
+/**
+ * OrdemServicoCustodiaTerceiroEventoCountOutputType without action
+ */
+export type OrdemServicoCustodiaTerceiroEventoCountOutputTypeDefaultArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoCustodiaTerceiroEventoCountOutputType
+   */
+  select?: Prisma.OrdemServicoCustodiaTerceiroEventoCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * OrdemServicoCustodiaTerceiroEventoCountOutputType without action
+ */
+export type OrdemServicoCustodiaTerceiroEventoCountOutputTypeCountAnexosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoAnexoWhereInput;
+};
 
 export type OrdemServicoCustodiaTerceiroEventoSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
@@ -1359,6 +1548,11 @@ export type OrdemServicoCustodiaTerceiroEventoSelect<
       boolean | Prisma.OrdemServicoCustodiaTerceiroEvento$propostaArgs<ExtArgs>;
     os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
     responsavel?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    anexos?:
+      boolean | Prisma.OrdemServicoCustodiaTerceiroEvento$anexosArgs<ExtArgs>;
+    _count?:
+      | boolean
+      | Prisma.OrdemServicoCustodiaTerceiroEventoCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['ordemServicoCustodiaTerceiroEvento']
 >;
@@ -1446,6 +1640,11 @@ export type OrdemServicoCustodiaTerceiroEventoInclude<
     boolean | Prisma.OrdemServicoCustodiaTerceiroEvento$propostaArgs<ExtArgs>;
   os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
   responsavel?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  anexos?:
+    boolean | Prisma.OrdemServicoCustodiaTerceiroEvento$anexosArgs<ExtArgs>;
+  _count?:
+    | boolean
+    | Prisma.OrdemServicoCustodiaTerceiroEventoCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type OrdemServicoCustodiaTerceiroEventoIncludeCreateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
@@ -1475,6 +1674,7 @@ export type $OrdemServicoCustodiaTerceiroEventoPayload<
     proposta: Prisma.$OrdemServicoPropostaPayload<ExtArgs> | null;
     os: Prisma.$OrdemServicoPayload<ExtArgs>;
     responsavel: Prisma.$UsuarioPayload<ExtArgs>;
+    anexos: Prisma.$OrdemServicoAnexoPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -2151,6 +2351,23 @@ export interface Prisma__OrdemServicoCustodiaTerceiroEventoClient<
     ExtArgs,
     GlobalOmitOptions
   >;
+  anexos<
+    T extends Prisma.OrdemServicoCustodiaTerceiroEvento$anexosArgs<ExtArgs> =
+      {},
+  >(
+    args?: Prisma.Subset<
+      T,
+      Prisma.OrdemServicoCustodiaTerceiroEvento$anexosArgs<ExtArgs>
+    >,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoAnexoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2719,6 +2936,37 @@ export type OrdemServicoCustodiaTerceiroEvento$propostaArgs<
    */
   include?: Prisma.OrdemServicoPropostaInclude<ExtArgs> | null;
   where?: Prisma.OrdemServicoPropostaWhereInput;
+};
+
+/**
+ * OrdemServicoCustodiaTerceiroEvento.anexos
+ */
+export type OrdemServicoCustodiaTerceiroEvento$anexosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoAnexo
+   */
+  select?: Prisma.OrdemServicoAnexoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoAnexo
+   */
+  omit?: Prisma.OrdemServicoAnexoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoAnexoInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoAnexoWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoAnexoOrderByWithRelationInput
+    | Prisma.OrdemServicoAnexoOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoAnexoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoAnexoScalarFieldEnum
+    | Prisma.OrdemServicoAnexoScalarFieldEnum[];
 };
 
 /**
