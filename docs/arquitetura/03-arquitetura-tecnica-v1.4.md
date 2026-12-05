@@ -1,6 +1,7 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.7 — compatibilização de permissões da Issue #93 sobre a versão 1.6
+**Versão:** 1.8 — consolidação arquitetural da MVP-02/DC-05 sobre a versão 1.7
+**Revisão 1.8:** VND-01 a VND-09 aprovadas funcionalmente por Matheus Pereira da Silva em 05/12/2026; revisão cruzada de Pedro Hayashida confirmada pelo responsável funcional nesta solicitação. As adaptações técnicas descritas não foram implementadas ou testadas nesta issue.
 **Revisão 1.7:** permissões de envio e retorno de prestador externo aprovadas pelo responsável em 13/11/2026; preserva as decisões arquiteturais da versão 1.6.
 **Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026.
 **Data de confirmação:** 21/09/2026  
@@ -9,7 +10,7 @@
 **Adendo DC-10:** decisões de locais físicos aceitas pela equipe e procedimento de reconciliação confirmado por Pedro em 23/10/2026, referentes às issues #62/#55.
 **Consolidação S04-01 (DC-06):** especificação funcional de OS aprovada por Matheus Pereira da Silva em 04/11/2026, com readequação do rito de aceite e aprovação expressa dos cinco parâmetros residuais em 05/11/2026 (dispensada nova aprovação de Moretto e Hayashida; revisão técnica nas issues de implementação).
 **Equipe:** LTD.2026.2-031  
-**Status:** arquitetura aprovada pela equipe; DC-01 complementada; DC-10 incorporada conforme LF-01/RC-01; DC-06 resolvida documentalmente e S04-01 concluída em especificação, sem implementação atestada; demais pendências controladas
+**Status:** arquitetura aprovada pela equipe; DC-01 complementada; DC-10 incorporada conforme LF-01/RC-01; DC-06 e DC-05 resolvidas documentalmente, sem implementação atestada; demais pendências controladas
 
 > Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementação nem encerra pendências não relacionadas. A revisão 1.5 complementa a 1.4 com DC-10, preservando o Documento 02 como fonte funcional e os IDs anteriores. O nome histórico do arquivo é mantido para preservar os links existentes; a versão normativa é a declarada neste cabeçalho.
 
@@ -169,6 +170,8 @@ Transações obrigatórias incluem: empresa + primeira filial; proteção da úl
 
 Processos automáticos, como expiração de reservas e fechamento de ciclos, precisam de escopo técnico restrito, execução recuperável e proteção contra concorrência. A expiração é verificada também na transação de conclusão da venda, mesmo se o processo periódico atrasar.
 
+Para vendas, uma transação autorizada deve abranger versão e chave idempotente, reserva/estoque, unidade e local, caixa, snapshots e `auditoria.append`. A operação que identifica prazo vencido não pode consumir reserva nem registrar pagamento; a liberação precisa confirmar em transação própria recuperável, pois rollback da conclusão não persiste expiração. Conclusão, expiração e cancelamento disputam a mesma reserva; conclusão, devolução, estorno, inspeção e fechamento disputam os recursos compartilhados correspondentes. Ordenar os bloqueios de forma global, compatível com estoque, locais, unidades, OS e caixa, antes da implementação. A chave idempotente de um comando composto governa todos os seus movimentos; repetição autorizada recupera o resultado original sem efeitos parciais.
+
 ## 8. Garantias arquiteturais dos domínios
 
 | Domínio | Garantia obrigatória |
@@ -177,12 +180,12 @@ Processos automáticos, como expiração de reservas e fechamento de ciclos, pre
 | White-label | Configuração por empresa; somente Super Admin edita/publica; rascunho e publicação atômica; aplicação às interfaces previstas no Documento 02. |
 | Catálogo | Categorias por empresa; produtos e preços independentes por filial; regras de exclusão e unidades físicas preservadas. |
 | Estoque/transferências | Disponível, reservado e trânsito distintos; estoque não negativo; transferência apenas na mesma empresa; recebimento integral, sem duplicidade; recusa exige retorno físico ou redirecionamento permitido. |
-| Vendas/caixa | Reserva persistida com expiração no backend; conclusão baixa uma vez; cancelamento libera uma vez; aprovação de desconto vinculada aos valores; pagamentos manuais/mistos; devolução parcial/integral com avaliação antes de repor. |
+| Vendas/caixa | VND-01–VND-09 do Documento 02: reserva por local/unidade, expiração recuperável, conclusão e pagamentos atômicos, aprovação vinculada à fotografia, cancelamento/devolução/estorno rastreáveis e inspeção antes de repor. |
 | OS | Custódia separada de estoque próprio; autorização explícita e vinculada à versão antes da execução; mudanças materiais exigem nova autorização; técnico atribuído; peças baixadas somente no uso; pagamentos associados aos caixas abertos correspondentes. |
 | Auditoria | Alterações persistidas auditadas atomicamente; correção por novo evento; segregação comercial e proteção de segredos. |
 | Assinaturas | Planos e condições versionados; valores decimais exatos; usuários registrados inclusive bloqueados/desativados no fechamento; valores contratados, não recebidos; sem cobrança SaaS. |
 
-A máquina de estados de OS está especificada na S04-01; a de vendas e a correspondência/deduplicação de produtos dependem de P-04 e P-03 antes de implementar os módulos correspondentes. A matriz de campos cadastrais de Empresa e Filial está formalizada no Documento 02, seção 4.1. Não considerar aprovadas as tabelas propostas na versão 1.1 sem deliberação específica.
+A máquina de estados de OS está especificada na S04-01; a de vendas está especificada no adendo VND-01–VND-09 do Documento 02 v1.5 (P-04 resolvida documentalmente). A correspondência/deduplicação de produtos em transferências continua dependente de P-03. A matriz de campos cadastrais de Empresa e Filial está formalizada no Documento 02, seção 4.1. Não considerar aprovadas as tabelas propostas na versão 1.1 sem deliberação específica.
 
 ### 8.1. DC-01 — IMEI e unidade física: aprovada e complementada em 23/10/2026
 
@@ -246,6 +249,20 @@ Revisão de 23/10/2026 baseada nas decisões aceitas pela equipe na #62 e nas re
 
 Responsabilidades: #62 entrega cadastro/interface de locais, saldos por local, movimentos entre locais/correções, contratos e migração; #55 integra unidades e executa RC-01; #57 adapta os formulários e consultas gerais de estoque. A conclusão integrada depende das três, sem alterar responsáveis ou antecipar transferências entre filiais.
 
+### 8.4. DC-05 — fronteira técnica de vendas e caixa (MVP-02)
+
+**Fonte funcional:** adendo VND-01–VND-09 do Domínio 08 do Documento 02 v1.5. O núcleo usa produtos genéricos com controle `QUANTIDADE` ou `UNIDADES`, IMEI opcional e identidade física por UUID, sem dependência do módulo de OS. Preservar NestJS/Fastify, Prisma, PostgreSQL 18 compartilhado, RLS, sessões opacas e os módulos existentes. Vendas coordena o caso de uso; estoque, locais, unidades físicas, caixa e auditoria participam pela mesma `TransactionClient` autorizada, sem transações aninhadas, lançamentos avulsos ou duplicação dos motores.
+
+**Reserva e disponibilidade.** `SaldoEstoque.quantidadeDisponivel` representa o agregado livre e `quantidadeReservada` o agregado comprometido. `SaldoLocal.quantidade` representa quantidade física e não deve diminuir ao reservar. Para `PROPRIO_LOJA`, disponibilidade local é físico menos reservas ativas daquele local; soma dos físicos locais é disponível agregado mais reservado agregado. Reserva de `q` transfere `q` de disponível para reservado sem movimento físico; consumo reduz reservado e físico uma vez; liberação/expiração devolve `q` ao disponível sem alterar físico. Reposição apta aumenta físico e disponível. Preservar trânsito e terceiros separados. Persistir reserva com venda/item/produto/empresa/filial/local/unidades e prazo, impor unicidade ativa da unidade física e bloquear o saldo local concorrente. Saídas manuais, ajustes, movimentos entre locais, transferências, reconciliação, exclusão e consumo de peça pela OS devem verificar a disponibilidade real e a identidade das unidades; o saldo físico isolado não autoriza consumir o reservado. Inativação de local continua proibida com saldo físico. Compatibilizar projeções de `/estoque/saldos` e `/locais/saldos` para apresentar físico, reservado e disponível reais, sem quebrar a semântica histórica de `SaldoLocal.quantidade`. Essas adaptações exigem implementação futura.
+
+**Expiração automática restrita.** O backend executa varredura a cada 60 segundos e recupera trabalho atrasado sem sessão humana. A implementação futura precisa de descoberta mínima de pendências por fonte confiável e capacidade técnica separada, com credenciais restritas, contexto de empresa e filial estabelecido e revalidado na mesma transação/conexão de cada mutação, RLS `ENABLE`/`FORCE`, grants mínimos e auditoria `SISTEMA` atômica. Não usar `InternalTenantTransactionExecutor` além da criação inicial nem `GlobalTransactionExecutor` como bypass. A infraestrutura atual revalida usuário de sessão; portanto não fornece, por si, uma escrita automática autorizada. A adaptação específica da capacidade técnica, suas policies e sua prova de isolamento pertencem à #84. Empresas bloqueadas e filiais inativas congelam a liberação sem prorrogar o prazo; após reativação, o atraso é processado e a conclusão vencida permanece proibida. Duas instâncias/reinício não podem duplicar liberação ou auditoria.
+
+**Caixa e pagamentos.** A extensão futura do ledger aceita `PAGAMENTO_VENDA` e `ESTORNO_VENDA` sem alterar `FUNDO`, `SANGRIA` e `PAGAMENTO_OS`. Cada pagamento vincula venda, caixa original, meio e movimento; cada estorno referencia pagamento e cancelamento/devolução, usa caixa aberto da mesma filial selecionado pelo administrador e preserva fechamento anterior imutável. FKs compostas, checks, triggers, RLS, projeções e apuração precisam impedir vínculos cruzados entre venda/OS e duplicação. `CaixaMovimento.valor` segue positivo, com sinal pelo tipo. Dinheiro líquido incorpora pagamentos de venda e estornos e exige saldo físico suficiente; estorno eletrônico pode tornar o esperado daquele meio negativo. A constraint atual de esperado não negativo e o cálculo atual de fechamento precisam de migração incremental e revisão, sem reescrever migrations aplicadas. A unicidade atual de `(empresa_id, chave_idempotencia)` em `CaixaMovimento` permite só um movimento por chave: comandos de venda com pagamentos/estornos múltiplos exigem desenho de comando e chaves filhas rastreáveis e idempotentes, preservando a OS. Bloquear caixa e venda/reserva em ordem comum para serializar conclusão com fechamento. Nenhum endpoint de pagamento de venda avulso no caixa.
+
+**Valores, histórico e autorização.** Aplicar decimal exato e `HALF_UP` (DC-03), respeitando `NUMERIC(11,2)` vigente para preços/movimentos e `NUMERIC(30,2)` para esperados/diferenças. Ratear por subtotal, ordem estável de criação/ID e UUID canônico de unidade; distribuir resíduos sem exceder limites, conservando centavos em devoluções sucessivas. Capturar preço de venda ao reservar e custo cadastral opcional na conclusão; snapshots e pagamentos originais são imutáveis. Não calcular lucro, margem, comissão ou custeio contábil. Custo é leitura exclusiva do Administrador. Autenticação, perfil, escopo, versão, política, caixa aberto e reservas são revalidados na transação. `AuthorizedTenantTransactionExecutor` é usado nas operações humanas; `Todas as filiais` permite apenas consulta administrativa, nunca escrita. Super Admin não acessa vendas nem agregados. Dados de cliente, IMEIs, credenciais e chaves não entram em logs ou auditoria em forma sensível; cada mutação audita ator, escopo e efeitos na mesma transação, e falha de auditoria reverte tudo.
+
+**Contratos e incompatibilidades da implementação atual.** O Documento 02 define métodos, rotas, campos, estados, respostas e permissões; erros seguem `{ statusCode, code, message, requestId }` e categorias `VALIDATION`/400, `AUTHENTICATION`/401, `AUTHORIZATION`/403, `NOT_FOUND`/404, `CONFLICT`/409 e `INTERNAL`/500. Repetição idêntica revalida acesso e recupera a resposta original; versão avançada pelo próprio comando não invalida replay. A #84 deve adaptar os contratos existentes de produtos, unidades, saldos e caixa, inclusive filtros e disponibilidade por local, sem duplicar endpoints. O schema atual não contém venda, reserva, cliente de vendas ou vínculo de estorno; sua criação e as alterações de policies/grants são implementação futura, sujeitas a revisão de modelagem e migração versionada. A #89 consome os contratos reais após essa integração; esta revisão não os declara disponíveis.
+
 ## 9. Auditoria e segregação de dados
 
 Eventos de auditoria incluem identificador, ator, data/hora, ação, entidade, resultado, contexto de empresa/filial quando aplicável e alterações relevantes com redação de segredos. Eventos não serão editáveis pelas APIs de negócio; correções geram novos eventos. Eventos de tentativas rejeitadas que não produzam alteração podem usar fluxo de segurança separado, sem registrar credenciais e sem alegar que foram persistidos em transação revertida.
@@ -301,6 +318,7 @@ Testes unitários para regras, integração com PostgreSQL descartável e migra�
 5. IMEI globalmente único entre unidades, com múltiplos IMEIs permitidos na mesma unidade.
 6. Saídas concorrentes não geram estoque negativo; transferências e recebimentos repetidos não duplicam saldos; exceção de filial inativa é estritamente limitada.
 7. Reserva expirada não conclui; conclusão, cancelamento e devolução não duplicam efeitos.
+   Para a #84, demonstrar também os cenários da seção 13 do adendo VND do Documento 02: reserva concorrente por local/unidade, bloqueio de saídas e peças da OS sobre reservado, expiração após atraso/reinício/inativação, corrida com fechamento, pagamento misto/troco, estorno em outro caixa, esperado eletrônico negativo, inspeção posterior, rateio e rollback conjunto sob RLS e credenciais restritas.
 8. OS não executa sem autorização da versão vigente; peças e pagamentos não são duplicados.
 9. Alteração e evento de auditoria persistem juntos; segredos são excluídos.
 10. Assinaturas respeitam fotografia de usuários, vigências, precisão decimal e vencimentos; primeiro ciclo proporcional somente após DC-02.
@@ -319,7 +337,7 @@ A aprovação de cada módulo depende de seus requisitos e critérios de aceite 
 | 06 — Produtos e categorias | RF-084–097 | §§ 7, 8 |
 | 07 — Estoque e transferências | RF-098–117 | §§ 5, 7, 8 |
 | Adendos LF-01/RC-01 — locais e reconciliação | LF-01-R01–R12; RC-01-R01–R07 | §§ 5, 7, 8.3, 9, 12; LF-01-CA01–CA10; RC-01-CA01–CA06 |
-| 08 — Vendas e caixa | RF-118–143 | §§ 7, 8, 12 |
+| 08 — Vendas e caixa; VND-01–VND-09 | RF-118–143; RN-145–175; RNF-082–097; CA-62–74 | §§ 7, 8.4, 9, 12, 14; adendo do Documento 02 v1.5 |
 | 09 — Ordens de serviço | RF-144–165 | §§ 6–8, 10 |
 | 10 — Auditoria | RF-166–178 | §§ 7, 9, 12 |
 | 11 — Assinaturas | RF-179–192 | §§ 8, 9, 12 |
@@ -334,7 +352,7 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-02 | Pendente de definição comercial: fórmula de proporcionalidade SaaS | Antes do cálculo do primeiro ciclo (P-02) |
 | DC-03 | Aprovada: decimal, `HALF_UP` e vencimento em meses curtos | Aplicar nos cálculos; pontos de arredondamento proporcional dependem de DC-02 |
 | DC-04 | **APROVADA**: matriz de campos cadastrais conferida e invariantes de Empresa, Filial e CNPJ formalizados no Documento 02, seção 4.1 | Aplicar antes das APIs cadastrais afetadas |
-| DC-05 | Especificação detalhada de estados de vendas adiada; proposta 1.1 não aprovada | Antes de implementar vendas (P-04) |
+| DC-05 | **Resolvida documentalmente em 05/12/2026:** VND-01–VND-09 e fronteiras técnicas consolidadas; aprovação funcional de Matheus e revisão cruzada de Pedro confirmada pelo responsável. Não há implementação ou testes atestados. | Implementar, migrar e validar na #84; integrar interface na #89 |
 | DC-06 | **Resolvida documentalmente em 05/11/2026:** invariantes arquiteturais, estados e fronteiras transacionais de OS consolidados; Matheus Pereira da Silva aprovou expressamente os cinco parâmetros residuais de P-05. S04-01 concluída em especificação, sem implementação atestada; revisão técnica nas issues de implementação, sem atribuir aprovação a Moretto ou Hayashida. | Implementar e validar nas issues de OS; regra de bloqueio financeiro após integração com caixa será decidida na issue específica |
 | DC-07 | Detalhamento de parâmetros de segurança delegado | Antes dos fluxos afetados; revisão obrigatória antes da produção (P-06) |
 | DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
@@ -391,6 +409,8 @@ Não há decisão arquitetural adicional identificada como bloqueante **para apr
 Essas definições concluem a S04-01 em especificação. Implementação, migrações, integrações e verificação de código permanecem nas issues correspondentes.
 
 **Revisão 1.7 — Issue #93 (13/11/2026):** por decisão expressa do responsável na finalização do PR #117, o parâmetro de permissões acima acompanha a revisão 1.4 do Documento 02. Mantidos NestJS/Fastify, PostgreSQL/Prisma/RLS, o contexto transacional por filial, a máquina de estados e as demais decisões da arquitetura. A mudança substitui apenas a autorização anterior de logística física por qualquer operacional da filial ativa.
+
+**Revisão 1.8 — MVP-02/DC-05 (05/12/2026):** Matheus Pereira da Silva (@omaatheus) aprovou expressamente VND-01 a VND-09 e a neutralidade comercial do núcleo; a revisão cruzada de Pedro Hayashida (@Hayasshida) foi confirmada pelo responsável funcional nesta solicitação, sem link, assinatura ou horário informado. O adendo VND do Documento 02 v1.5 é a fonte funcional; a seção 8.4 registra fronteiras técnicas, adaptações exigidas e provas futuras. DC-05 fica resolvida em especificação, sem comprovar implementação, migrations, integração, testes ou homologação. A aprovação formal ainda deverá ser registrada na issue antes de seu encerramento; #84 e #89 permanecem issues de implementação.
 
 ### DC-11 — Anexos privados das ordens de serviço (03/12/2026)
 
