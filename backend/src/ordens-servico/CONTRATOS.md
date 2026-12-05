@@ -640,7 +640,9 @@ antigas. Falta aprovar catálogo, obrigatoriedade, condições, regras condicion
 e responsável por publicar versões. Até essa decisão, a padronização exigida
 por RN-178 permanece **não concluída**; nenhum exemplo acima virou enum no código.
 
-### Fotos e anexos
+### Fotos e anexos no contrato histórico da recepção (#88)
+
+A abertura por JSON continua independente. Para a associação posterior no detalhe da OS, aplica-se o contrato privado da #66 abaixo.
 
 O campo HTTP continua indisponível: o núcleo rejeita referências arbitrárias
 ou URLs como prova de existência/autorização. Não há armazenamento público,
@@ -883,3 +885,37 @@ Validação local: npm run test:persistence:isolated --
 (em backend/) para o consumo; repetir com `--test-name=D13` para estorno,
 conferência e consulta. A suíte usa PostgreSQL descartável, sem resetar banco
 existente. `npm run test:persistence:isolated` executa a regressão completa.
+
+### Anexos privados da issue 66
+
+A API privada usa a base `/empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/anexos`. Os IDs da rota são seletores verificados pelos guards e pelo executor transacional. O cliente web usa a base de mesma origem `/api/empresa/ordens-servico/:osId/anexos?filialId=…`, com os sufixos antes da query. O BFF deriva a empresa da sessão e encaminha somente o cookie necessário. A página pública de autorização não inclui evidências.
+
+| Método e sufixo | Entrada | Resposta |
+| --- | --- | --- |
+| GET na base | Sessão e filial ativa | Itens ativos e operações em andamento. Cada item contém id, etapa, estado, MIME armazenado, tamanho em bytes, `criadoEm` gerado no PostgreSQL e `compressaoComPerdas`. |
+| POST na base | Multipart com `arquivo`, `etapa` e `chaveIdempotencia` UUID. `checklistId`, `custodiaId` ou `custodiaTerceiroId` são opcionais. Os dois vínculos de custódia se excluem. | 201 com o item após a ativação ou em repetição idêntica já ativa. 202 para repetição cujo primeiro envio segue pendente. 409 em conflito ou falta de vaga. 410 para a chave de uma operação já encerrada sem anexo ativo. |
+| GET `/:id/visualizar` | Sessão autorizada, imagem ativa (PDF retorna 400) | Imagem em streaming, inline, com nome gerado e cabeçalhos privados. O navegador abre em aba própria. |
+| GET `/:id/download` | Mesmos requisitos da visualização | Bytes em streaming com Content-Disposition attachment. |
+| DELETE `/:id` | JSON com `justificativa` de 1 a 500 caracteres após validação, sem dados pessoais desnecessários | 200 quando a ausência física foi confirmada e a transação concluiu. 202 quando a exclusão física permanece pendente. Repetir a exclusão mantém o primeiro responsável e motivo. |
+
+A etapa aceita `RECEPCAO`, `DIAGNOSTICO`, `TERCEIRIZACAO` ou `ENTREGA`. Cada vínculo opcional deve existir na mesma OS, filial e empresa. Formato inválido retorna 400, tamanho excedido 413, representação segura inviável 422 e limitação de frequência ou concorrência 429. Range recebe 416. HEAD recebe 405 no BFF e no backend, sem transferência ou auditoria de download. Ao perder a resposta do POST, repetir a mesma chave, arquivo, etapa e vínculos. Na resposta 410, a UI descarta a chave encerrada e conserva arquivo e etapa para novo envio explícito. Falha de comunicação R2 retorna 503: "Não foi possível acessar o armazenamento de arquivos. Tente novamente em instantes." O envelope é `{ statusCode, code, message, requestId }`, sem exceções do SDK.
+
+Em OS `ENCERRADA`, administradores e operacionais autorizados continuam listando, visualizando imagens e baixando anexos. POST recebe 409 para todos; exclusão por operacional recebe 403. Administrador da filial pode excluir excepcionalmente com justificativa e respeito à conservação de evidências. Reserva e ativação serializam com o encerramento pelo lock da OS. Upload concluído, exclusão solicitada/concluída e download geram auditoria persistente; visualização de imagem gera log estruturado de acesso, e recusas geram logs de segurança sem conteúdo, tokens ou dados pessoais livres.
+
+#### Operações interrompidas
+
+- Uma reserva `PENDENTE_UPLOAD` nasce antes do PUT. Em falha, o backend tenta marcá-la `LIMPANDO_UPLOAD`. Se perder acesso à sessão ou ao banco, o vencimento de dez minutos permite ao reconciliador assumir o trabalho. Um PUT com resposta incerta jamais fundamenta ativação por si só.
+- A cada minuto, o reconciliador obtém até oito operações vencidas usando SKIP LOCKED e uma concessão de cinco minutos. Uma falha deixa a operação para nova tentativa. A limpeza de uploads falhos marca `FALHA_UPLOAD` e libera a vaga. Uma única revisão adicional após dez minutos cobre chegadas tardias de PUT; após remoção e ausência confirmadas, `revisar_em=NULL` encerra a limpeza. Falhas mantêm retentativa, e exclusões têm prioridade. `ATIVO` fica fora dessa fila.
+- A exclusão síncrona recebe concessão de cinco minutos para não competir com o reconciliador. Repetições não iniciam outra remoção durante essa concessão. Em `PENDENTE_EXCLUSAO`, a OS preserva os metadados e a vaga enquanto as novas leituras ficam bloqueadas. Após DELETE e confirmação de ausência, o sistema grava `EXCLUIDO` e auditoria na mesma transação. Falha na auditoria mantém a intenção disponível para retentativa.
+- Se o provedor ficar indisponível, recuperar a conectividade ou rotacionar a credencial e aguardar o próximo ciclo com o backend habilitado. Conferir o estado na lista da OS e os avisos técnicos de limpeza. Evitar correções manuais de estados ou remoção por prefixo. O registro de exclusão é a evidência lógica permanente da operação enquanto a política de retenção aguarda decisão.
+
+#### Homologação privada do R2
+
+1. Usar bucket **Standard privado**. O responsável autorizou compartilhar `korus-os-production-private` durante desenvolvimento. Configurar UUID v4 exclusivo e estável em `OS_STORAGE_NAMESPACE`, gerado no backend, por exemplo com `node -e "console.log(require('node:crypto').randomUUID())"`. Todas as chaves e a reconciliação ficam restritas a `development/<UUID>/`. Não trocar esse UUID a cada reinício: isso abandona operações do ambiente anterior. Manter desabilitados r2.dev, domínios públicos, lifecycle de objetos ativos e acesso direto do navegador. A conta deve fornecer criptografia nativa em repouso. Usar TLS no endpoint S3. [Controles de acesso público do R2](https://developers.cloudflare.com/r2/buckets/public-buckets/)
+2. Criar credencial de leitura/escrita de objetos restrita a esse bucket e ambiente. Injetar no **backend** as variáveis de `.env.example` para endpoint HTTPS da conta, região `auto`, bucket e par de chaves. Para rotacionar, fornecer o novo par ao backend, validar a operação em desenvolvimento e revogar o anterior. O frontend lê apenas o interruptor `OS_ATTACHMENTS_ENABLED`. Guardar os segredos fora do Git, da telemetria e do ambiente do browser. [Tokens do R2](https://developers.cloudflare.com/r2/api/tokens/)
+3. Depois de aplicar a migration **no banco descartável ou de desenvolvimento autorizado**, usar `OS_ATTACHMENTS_ENABLED=true` em ambiente local. A ativação com configuração incompleta falha na inicialização. Para provar o adapter contra o prefixo exclusivo de teste, exportar as variáveis de storage ao processo, definir `OS_R2_DEV_TEST=true` e executar `npm test -- src/infraestrutura/object-storage.spec.ts` em `backend/`. O teste aceita o bucket compartilhado autorizado, exige namespace válido e remove somente sua chave exata com conteúdo sintético. Nunca limpar um prefixo inteiro. Sem segregação e credenciais seguras, não executar testes reais. O compartilhamento preserva risco residual no alcance das credenciais; objetos legados sem namespace não são acessados nem removidos automaticamente. [Compatibilidade S3 do R2](https://developers.cloudflare.com/r2/api/s3/api/)
+4. Validar com conta operacional e administrador da filial o percurso browser–BFF–Nest–R2. Enviar e baixar exatamente 10.000.000 bytes, conferir a integridade, a auditoria, a inacessibilidade após exclusão e a liberação da vaga. Verificar de forma independente a configuração privada do bucket e a ausência de cache no proxy. Dimensionar Nginx, memória, concorrência, tempos de conexão e proteção distribuída antes de aceitar cargas reais.
+5. O transporte BFF local não comprova suporte no ambiente Vercel. A beta publicada para **entrada** de até 20 MiB exige adesão e configuração de memória de 4 GB em runtime compatível. Validar **entrada e saída** no ambiente homologado. Se esse percurso não suportar o teto, usar um proxy de mesma origem que encaminhe exclusivamente os caminhos de anexos ao BFF/Nest fora da Function, preservando cookie HttpOnly, seleção autorizada da filial, Origin exata e streaming. Essa alternativa precisa de validação da topologia e do mapeamento de rotas. Nenhuma configuração de hospedagem foi aplicada. [Vercel, limites de requisições em beta](https://vercel.com/changelog/vercel-functions-now-support-request-bodies-up-to-20mib)
+6. Produção permanece bloqueada enquanto não forem validados a varredura antimalware de PDFs, recursos do processo nativo, limites distribuídos, contrato, localização e transferência dos dados, retenção e preservação de originais. Registrar expressamente o risco de perda do objeto sem backup de anexos. A consistência do PostgreSQL com o R2 não recupera conteúdo fisicamente perdido.
+
+As decisões de 05/12/2026 não autorizam backup, replicação, restauração ou expurgo automático de anexos. A ausência de backup é risco operacional aceito nesta etapa. A data de criação existente é reutilizada; retenção definitiva e preservação de originais continuam pendentes. Os backups PostgreSQL não foram alterados.

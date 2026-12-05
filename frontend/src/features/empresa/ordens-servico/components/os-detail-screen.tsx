@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatarMoedaBRL, moedaParaDecimal } from "@/lib/moeda";
 import { consultarOs, mensagemOs, OsRequestError, publicarProposta } from "../services/os-http";
 import { formatarData, rotuloCustodia, rotuloMotivoEncerramento, rotuloProposta, situacaoTexto, validarProposta, type Detalhe, type PropostaInput } from "../model/os";
+import { OsAnexos } from "./os-anexos";
 import { OsOperations } from "./os-operations";
 import { OsDocumentoModal } from "./os-documento-modal";
 import { documentoTexto, podeEmitirGarantia, type DocumentoTipo } from "../model/documentos";
@@ -165,7 +166,7 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
   </Card>;
 }
 
-export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", backQuery = "", empresaNomeFantasia = null, filiaisAtivas = [] }: { osId: string; filialId: string | null; administrador: boolean; usuarioId?: string; backQuery?: string; empresaNomeFantasia?: string | null; filiaisAtivas?: readonly { id: string; nome: string }[] }) {
+export function OsDetailScreen({ anexosHabilitados=false, osId, filialId, administrador, usuarioId = "", backQuery = "", empresaNomeFantasia = null, filiaisAtivas = [] }: { anexosHabilitados?:boolean; osId: string; filialId: string | null; administrador: boolean; usuarioId?: string; backQuery?: string; empresaNomeFantasia?: string | null; filiaisAtivas?: readonly { id: string; nome: string }[] }) {
   const [data, setData] = useState<Detalhe | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -247,6 +248,7 @@ export function OsDetailScreen({ osId, filialId, administrador, usuarioId = "", 
         </div>
       </div>
       <Card className="space-y-3 p-4"><div><h2 className="text-lg font-semibold">Recibo lógico evolutivo</h2><p className="text-sm text-muted">Registro não fiscal. O histórico completo fica no comprovante de evolução.</p></div><Button variant="secondary" onClick={() => setDocumentoAberto("evolucao")}>Abrir comprovante de evolução</Button>{data.recibos.length ? <ol className="divide-y divide-line rounded-control border border-line">{data.recibos.map(r => <li key={r.versao} className="px-3 xl:py-2 text-sm"><ResponsiveRecordContent title={<>Versão {r.versao}</>} fields={[{ label: "Data e hora", value: formatarData(r.geradoEm) }]} desktop={<><strong>Versão {r.versao}</strong><span className="block text-xs text-muted">{formatarData(r.geradoEm)}</span></>} /></li>)}</ol> : <p className="text-sm text-muted">Nenhuma versão registrada.</p>}</Card>
+      {filialId && anexosHabilitados && <OsAnexos osId={osId} filialId={filialId} encerrada={data.situacao === "ENCERRADA"} administrador={administrador}/>}
       {filialId ? <OsOperations data={data} filialId={filialId} administrador={administrador} usuarioId={usuarioId} externalDisabled={proposalLocked || refreshing || !!error} onLockChange={setOperationsLocked} onRefresh={async () => { const value = await consultarOs(filialId, osId); setData(value); }} /> : <p>Consolidado somente para leitura. Selecione a filial da OS para operar.</p>}
       {filialId && ["AGUARDANDO_DECISAO", "AUTORIZADA", "EM_EXECUCAO"].includes(data.situacao) && !newProposal && <Button variant="secondary" disabled={operationsLocked || proposalLocked || refreshing || !!error} onClick={() => setNewProposal(true)}>Preparar nova versão da proposta</Button>}
       {filialId && ((data.propostas.length === 0 && ["RECEBIDA", "EM_DIAGNOSTICO"].includes(data.situacao)) || newProposal) && <PropostaForm osId={osId} filialId={filialId} onPublished={reload} onLockChange={setProposalLocked} externalDisabled={operationsLocked || refreshing || !!error} />}

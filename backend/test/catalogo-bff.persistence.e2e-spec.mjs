@@ -1,3 +1,8 @@
+import { Readable } from 'node:stream';
+import { PDFDocument } from 'pdf-lib';
+import { ObjectStorage } from '../src/infraestrutura/object-storage.js';
+import { configurarAnexosHttp } from '../src/ordens-servico/anexos/anexos-http.js';
+import { relayAnexos } from '../../frontend/src/features/empresa/ordens-servico/services/anexos-relay.ts';
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -59,6 +64,17 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
   let outraFilialId;
   const suffix = randomUUID();
   const cookies = new Map();
+  const objetosDeTeste = new Map();
+  const storageSintetico = {
+    enabled: true,
+    async putObject(key, bytes) { objetosDeTeste.set(key, bytes); return '"teste"'; },
+    async headObject(key) { return objetosDeTeste.get(key)?.length ?? null; },
+    async getObject(key, etag) {
+      if (etag !== '"teste"' || !objetosDeTeste.has(key)) throw new Error('Objeto divergente');
+      return Readable.from([objetosDeTeste.get(key)]);
+    },
+    async deleteObject(key) { objetosDeTeste.delete(key); },
+  };
   const emails = {
     ADMINISTRADOR: `admin-${suffix}@example.test`,
     OPERACIONAL: `operacional-${suffix}@example.test`,
@@ -75,9 +91,10 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     });
     database = new PrismaClient({ adapter: new PrismaPg(pool) });
     // Mesmo isolamento das demais suítes: o runner exige banco descartável.
-    await database.$executeRaw`TRUNCATE TABLE public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ObjectStorage).useValue(storageSintetico)
       .overrideProvider(DatabaseConfig)
       .useValue({ url: process.env.TEST_DATABASE_URL })
       .overrideProvider(AuthConfig)
@@ -85,6 +102,7 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
       .compile();
     app = module.createNestApplication(new FastifyAdapter(), { logger: false });
     await configureAuthHttp(app, config);
+    await configurarAnexosHttp(app);
     await app.listen(0, '127.0.0.1');
     backendUrl = await app.getUrl();
     async function tenant(nomes) {
@@ -203,6 +221,106 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     pagina: 1,
     limite: 20,
   });
+  it('anexos: transporta 10.000.000 bytes pelo relay e pelo HTTP real com cookie HttpOnly', async () => {
+    vi.stubEnv('OS_ATTACHMENTS_ENABLED','true');
+    await session('OPERACIONAL');
+    const cookie = cookies.get('OPERACIONAL');
+    const criar = await fetch(
+      backendUrl +
+        '/empresas/' +
+        empresaId +
+        '/filiais/' +
+        filialId +
+        '/ordens-servico',
+      {
+        method: 'POST',
+        headers: { cookie, origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chaveIdempotencia: randomUUID(),
+          cliente: {
+            cpf: '52998224725',
+            nome: 'Cliente teste',
+            telefone: '11988887777',
+          },
+          aparelho: {
+            marca: 'Marca',
+            identificadores: [{ tipo: 'IMEI', valor: '490154203237518' }],
+          },
+          defeitoRelatado: 'Tela',
+          checklist: [{ item: 'Tela', condicao: 'Trincada' }],
+        }),
+      },
+    );
+    expect(criar.status).toBe(201);
+    const osId = (await criar.json()).ordemServico.id;
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    const bytes = Buffer.from(await doc.save()),
+      pos = bytes.lastIndexOf('startxref');
+    const exact = Buffer.concat([
+      bytes.subarray(0, pos),
+      Buffer.alloc(10_000_000 - bytes.length, 32),
+      bytes.subarray(pos),
+    ]);
+    const form = new FormData();
+    form.set('etapa', 'RECEPCAO');
+    form.set('chaveIdempotencia', randomUUID());
+    form.set(
+      'arquivo',
+      new Blob([exact], { type: 'application/pdf' }),
+      'arquivo.pdf',
+    );
+    const multipart = new Response(form),
+      body = await multipart.arrayBuffer();
+    const path =
+      origin +
+      '/api/empresa/ordens-servico/' +
+      osId +
+      '/anexos?filialId=' +
+      filialId;
+    const envio = await relayAnexos(
+      new Request(path, {
+        method: 'POST',
+        headers: {
+          cookie,
+          origin,
+          'content-type': multipart.headers.get('content-type'),
+          'content-length': String(body.byteLength),
+        },
+        body,
+      }),
+      backendUrl,
+      osId,
+      [],
+    );
+    expect(envio.status).toBe(201);
+    const { id } = await envio.json();
+    const download = await relayAnexos(
+      new Request(path, { headers: { cookie } }),
+      backendUrl,
+      osId,
+      [id, 'download'],
+    );
+    expect(download.status).toBe(200);
+    expect(download.headers.get('cache-control')).toContain('no-store');
+    expect(Buffer.from(await download.arrayBuffer()).equals(exact)).toBe(true);
+    const exclusao = await relayAnexos(
+      new Request(path, {
+        method: 'DELETE',
+        headers: { cookie, origin, 'content-type': 'application/json' },
+        body: JSON.stringify({ justificativa: 'Fim do teste de transporte' }),
+      }),
+      backendUrl,
+      osId,
+      [id],
+    );
+    expect(exclusao.status).toBe(200);
+    expect(objetosDeTeste.size).toBe(0);
+    vi.unstubAllEnvs();
+  }, 30000);
+
+
+
   it('CSV real atravessa serviço frontend, BFF, autorização, auditoria e RLS', async () => {
     const request = await session('ADMINISTRADOR');
     const comando = { modo: 'LIVRE', csv: 'Descrição;Grupo;Venda;Controle\nProduto CSV BFF;Categoria CSV BFF;21,50;QUANTIDADE', mapa: { nome: 'Descrição', categoria: 'Grupo', precoVenda: 'Venda', controleEstoque: 'Controle' } };

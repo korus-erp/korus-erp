@@ -471,6 +471,7 @@ export const ModelName = {
   OrdemServicoLinkDecisao: 'OrdemServicoLinkDecisao',
   ChaveOs: 'ChaveOs',
   TrocaEmail: 'TrocaEmail',
+  OrdemServicoAnexo: 'OrdemServicoAnexo',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -536,7 +537,8 @@ export type TypeMap<
       | 'ordemServicoDecisao'
       | 'ordemServicoLinkDecisao'
       | 'chaveOs'
-      | 'trocaEmail';
+      | 'trocaEmail'
+      | 'ordemServicoAnexo';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -3884,6 +3886,82 @@ export type TypeMap<
         };
       };
     };
+    OrdemServicoAnexo: {
+      payload: Prisma.$OrdemServicoAnexoPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoAnexoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoAnexoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoAnexoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoAnexoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoAnexoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoAnexoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoAnexoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoAnexoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoAnexoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoAnexoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoAnexoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoAnexoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoAnexoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoAnexoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoAnexoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoAnexoPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoAnexoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoAnexo>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoAnexoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoAnexoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoAnexoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoAnexoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -4619,6 +4697,41 @@ export const TrocaEmailScalarFieldEnum = {
 export type TrocaEmailScalarFieldEnum =
   (typeof TrocaEmailScalarFieldEnum)[keyof typeof TrocaEmailScalarFieldEnum];
 
+export const OrdemServicoAnexoScalarFieldEnum = {
+  compressaoComPerdas: 'compressaoComPerdas',
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  autorId: 'autorId',
+  criadoEm: 'criadoEm',
+  etapa: 'etapa',
+  chaveIdempotencia: 'chaveIdempotencia',
+  vaga: 'vaga',
+  checklistId: 'checklistId',
+  custodiaId: 'custodiaId',
+  custodiaTerceiroId: 'custodiaTerceiroId',
+  mimeOriginal: 'mimeOriginal',
+  mime: 'mime',
+  tamanhoOriginal: 'tamanhoOriginal',
+  tamanho: 'tamanho',
+  shaOriginal: 'shaOriginal',
+  sha: 'sha',
+  largura: 'largura',
+  altura: 'altura',
+  objectKey: 'objectKey',
+  estado: 'estado',
+  etag: 'etag',
+  limpezaToken: 'limpezaToken',
+  revisarEm: 'revisarEm',
+  excluidoPor: 'excluidoPor',
+  justificativa: 'justificativa',
+  excluidoEm: 'excluidoEm',
+} as const;
+
+export type OrdemServicoAnexoScalarFieldEnum =
+  (typeof OrdemServicoAnexoScalarFieldEnum)[keyof typeof OrdemServicoAnexoScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -5193,6 +5306,7 @@ export type GlobalOmitConfig = {
   ordemServicoLinkDecisao?: Prisma.OrdemServicoLinkDecisaoOmit;
   chaveOs?: Prisma.ChaveOsOmit;
   trocaEmail?: Prisma.TrocaEmailOmit;
+  ordemServicoAnexo?: Prisma.OrdemServicoAnexoOmit;
 };
 
 /* Types for Logging */

@@ -98,6 +98,7 @@ export const ModelName = {
   OrdemServicoLinkDecisao: 'OrdemServicoLinkDecisao',
   ChaveOs: 'ChaveOs',
   TrocaEmail: 'TrocaEmail',
+  OrdemServicoAnexo: 'OrdemServicoAnexo',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -811,6 +812,41 @@ export const TrocaEmailScalarFieldEnum = {
 
 export type TrocaEmailScalarFieldEnum =
   (typeof TrocaEmailScalarFieldEnum)[keyof typeof TrocaEmailScalarFieldEnum];
+
+export const OrdemServicoAnexoScalarFieldEnum = {
+  compressaoComPerdas: 'compressaoComPerdas',
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  autorId: 'autorId',
+  criadoEm: 'criadoEm',
+  etapa: 'etapa',
+  chaveIdempotencia: 'chaveIdempotencia',
+  vaga: 'vaga',
+  checklistId: 'checklistId',
+  custodiaId: 'custodiaId',
+  custodiaTerceiroId: 'custodiaTerceiroId',
+  mimeOriginal: 'mimeOriginal',
+  mime: 'mime',
+  tamanhoOriginal: 'tamanhoOriginal',
+  tamanho: 'tamanho',
+  shaOriginal: 'shaOriginal',
+  sha: 'sha',
+  largura: 'largura',
+  altura: 'altura',
+  objectKey: 'objectKey',
+  estado: 'estado',
+  etag: 'etag',
+  limpezaToken: 'limpezaToken',
+  revisarEm: 'revisarEm',
+  excluidoPor: 'excluidoPor',
+  justificativa: 'justificativa',
+  excluidoEm: 'excluidoEm',
+} as const;
+
+export type OrdemServicoAnexoScalarFieldEnum =
+  (typeof OrdemServicoAnexoScalarFieldEnum)[keyof typeof OrdemServicoAnexoScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

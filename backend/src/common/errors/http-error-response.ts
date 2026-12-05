@@ -1,4 +1,8 @@
 import { HttpException } from '@nestjs/common';
+import {
+  StorageUnavailableException,
+  STORAGE_UNAVAILABLE_MESSAGE,
+} from './storage-unavailable.js';
 import { ApplicationError, type ErrorCategory } from './application-error.js';
 
 const statuses: Record<ErrorCategory, number> = {
@@ -43,5 +47,13 @@ export function httpErrorResponse(error: unknown, requestId: string) {
                 : 'VALIDATION';
     }
   }
-  return { statusCode, code, message: messages[code], requestId };
+  return {
+    statusCode,
+    code,
+    message:
+      error instanceof StorageUnavailableException
+        ? STORAGE_UNAVAILABLE_MESSAGE
+        : messages[code],
+    requestId,
+  };
 }

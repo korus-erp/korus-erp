@@ -1,3 +1,8 @@
+import { ObjectStorage, R2Storage } from '../infraestrutura/object-storage.js';
+import { AnexosController } from './anexos/anexos.controller.js';
+import { AnexosRepository } from './anexos/anexos.repository.js';
+import { AnexosService, ReconciliadorAnexos } from './anexos/anexos.service.js';
+import { LimiteProcessamento } from './anexos/arquivo.js';
 import { Module } from '@nestjs/common';
 import { AuthorizationModule } from '../authorization/authorization.module.js';
 import { AuditModule } from '../audit/audit.module.js';
@@ -15,11 +20,17 @@ import { PrismaOrdensServicoRepository } from './prisma-ordens-servico.repositor
 @Module({
   imports: [AuthorizationModule, AuditModule, DatabaseModule, EstoqueModule],
   controllers: [
+    AnexosController,
     OrdensServicoController,
     OrdensServicoConsolidadoController,
     OrdensServicoLinkController,
   ],
   providers: [
+    AnexosRepository,
+    AnexosService,
+    ReconciliadorAnexos,
+    LimiteProcessamento,
+    { provide: ObjectStorage, useFactory: () => new R2Storage() },
     OrdensServicoService,
     {
       provide: OrdensServicoRepository,
