@@ -270,6 +270,7 @@ export type OrdemServicoChecklistItemWhereInput = {
     Prisma.OrdemServicoScalarRelationFilter,
     Prisma.OrdemServicoWhereInput
   >;
+  anexos?: Prisma.OrdemServicoAnexoListRelationFilter;
 };
 
 export type OrdemServicoChecklistItemOrderByWithRelationInput = {
@@ -282,11 +283,13 @@ export type OrdemServicoChecklistItemOrderByWithRelationInput = {
   condicao?: Prisma.SortOrder;
   observacao?: Prisma.SortOrderInput | Prisma.SortOrder;
   os?: Prisma.OrdemServicoOrderByWithRelationInput;
+  anexos?: Prisma.OrdemServicoAnexoOrderByRelationAggregateInput;
 };
 
 export type OrdemServicoChecklistItemWhereUniqueInput = Prisma.AtLeast<
   {
     id?: string;
+    id_osId_empresaId_filialId?: Prisma.OrdemServicoChecklistItemIdOsIdEmpresaIdFilialIdCompoundUniqueInput;
     osId_sequencia?: Prisma.OrdemServicoChecklistItemOsIdSequenciaCompoundUniqueInput;
     AND?:
       | Prisma.OrdemServicoChecklistItemWhereInput
@@ -307,8 +310,9 @@ export type OrdemServicoChecklistItemWhereUniqueInput = Prisma.AtLeast<
       Prisma.OrdemServicoScalarRelationFilter,
       Prisma.OrdemServicoWhereInput
     >;
+    anexos?: Prisma.OrdemServicoAnexoListRelationFilter;
   },
-  'id' | 'osId_sequencia'
+  'id' | 'id_osId_empresaId_filialId' | 'osId_sequencia'
 >;
 
 export type OrdemServicoChecklistItemOrderByWithAggregationInput = {
@@ -360,6 +364,7 @@ export type OrdemServicoChecklistItemCreateInput = {
   condicao: string;
   observacao?: string | null;
   os: Prisma.OrdemServicoCreateNestedOneWithoutChecklistItensInput;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutChecklistInput;
 };
 
 export type OrdemServicoChecklistItemUncheckedCreateInput = {
@@ -371,6 +376,7 @@ export type OrdemServicoChecklistItemUncheckedCreateInput = {
   item: string;
   condicao: string;
   observacao?: string | null;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutChecklistInput;
 };
 
 export type OrdemServicoChecklistItemUpdateInput = {
@@ -380,6 +386,7 @@ export type OrdemServicoChecklistItemUpdateInput = {
   condicao?: Prisma.StringFieldUpdateOperationsInput | string;
   observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   os?: Prisma.OrdemServicoUpdateOneRequiredWithoutChecklistItensNestedInput;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutChecklistNestedInput;
 };
 
 export type OrdemServicoChecklistItemUncheckedUpdateInput = {
@@ -391,6 +398,7 @@ export type OrdemServicoChecklistItemUncheckedUpdateInput = {
   item?: Prisma.StringFieldUpdateOperationsInput | string;
   condicao?: Prisma.StringFieldUpdateOperationsInput | string;
   observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutChecklistNestedInput;
 };
 
 export type OrdemServicoChecklistItemCreateManyInput = {
@@ -432,6 +440,14 @@ export type OrdemServicoChecklistItemListRelationFilter = {
 export type OrdemServicoChecklistItemOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
 };
+
+export type OrdemServicoChecklistItemIdOsIdEmpresaIdFilialIdCompoundUniqueInput =
+  {
+    id: string;
+    osId: string;
+    empresaId: string;
+    filialId: string;
+  };
 
 export type OrdemServicoChecklistItemOsIdSequenciaCompoundUniqueInput = {
   osId: string;
@@ -477,6 +493,11 @@ export type OrdemServicoChecklistItemMinOrderByAggregateInput = {
 
 export type OrdemServicoChecklistItemSumOrderByAggregateInput = {
   sequencia?: Prisma.SortOrder;
+};
+
+export type OrdemServicoChecklistItemNullableScalarRelationFilter = {
+  is?: Prisma.OrdemServicoChecklistItemWhereInput | null;
+  isNot?: Prisma.OrdemServicoChecklistItemWhereInput | null;
 };
 
 export type OrdemServicoChecklistItemCreateNestedManyWithoutOsInput = {
@@ -589,12 +610,41 @@ export type OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsNestedInput = {
     | Prisma.OrdemServicoChecklistItemScalarWhereInput[];
 };
 
+export type OrdemServicoChecklistItemCreateNestedOneWithoutAnexosInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoChecklistItemCreateWithoutAnexosInput,
+    Prisma.OrdemServicoChecklistItemUncheckedCreateWithoutAnexosInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoChecklistItemCreateOrConnectWithoutAnexosInput;
+  connect?: Prisma.OrdemServicoChecklistItemWhereUniqueInput;
+};
+
+export type OrdemServicoChecklistItemUpdateOneWithoutAnexosNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.OrdemServicoChecklistItemCreateWithoutAnexosInput,
+    Prisma.OrdemServicoChecklistItemUncheckedCreateWithoutAnexosInput
+  >;
+  connectOrCreate?: Prisma.OrdemServicoChecklistItemCreateOrConnectWithoutAnexosInput;
+  upsert?: Prisma.OrdemServicoChecklistItemUpsertWithoutAnexosInput;
+  disconnect?: Prisma.OrdemServicoChecklistItemWhereInput | boolean;
+  delete?: Prisma.OrdemServicoChecklistItemWhereInput | boolean;
+  connect?: Prisma.OrdemServicoChecklistItemWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.OrdemServicoChecklistItemUpdateToOneWithWhereWithoutAnexosInput,
+      Prisma.OrdemServicoChecklistItemUpdateWithoutAnexosInput
+    >,
+    Prisma.OrdemServicoChecklistItemUncheckedUpdateWithoutAnexosInput
+  >;
+};
+
 export type OrdemServicoChecklistItemCreateWithoutOsInput = {
   id?: string;
   sequencia: number;
   item: string;
   condicao: string;
   observacao?: string | null;
+  anexos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutChecklistInput;
 };
 
 export type OrdemServicoChecklistItemUncheckedCreateWithoutOsInput = {
@@ -603,6 +653,7 @@ export type OrdemServicoChecklistItemUncheckedCreateWithoutOsInput = {
   item: string;
   condicao: string;
   observacao?: string | null;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutChecklistInput;
 };
 
 export type OrdemServicoChecklistItemCreateOrConnectWithoutOsInput = {
@@ -667,6 +718,74 @@ export type OrdemServicoChecklistItemScalarWhereInput = {
     Prisma.StringNullableFilter<'OrdemServicoChecklistItem'> | string | null;
 };
 
+export type OrdemServicoChecklistItemCreateWithoutAnexosInput = {
+  id?: string;
+  sequencia: number;
+  item: string;
+  condicao: string;
+  observacao?: string | null;
+  os: Prisma.OrdemServicoCreateNestedOneWithoutChecklistItensInput;
+};
+
+export type OrdemServicoChecklistItemUncheckedCreateWithoutAnexosInput = {
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  osId: string;
+  sequencia: number;
+  item: string;
+  condicao: string;
+  observacao?: string | null;
+};
+
+export type OrdemServicoChecklistItemCreateOrConnectWithoutAnexosInput = {
+  where: Prisma.OrdemServicoChecklistItemWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoChecklistItemCreateWithoutAnexosInput,
+    Prisma.OrdemServicoChecklistItemUncheckedCreateWithoutAnexosInput
+  >;
+};
+
+export type OrdemServicoChecklistItemUpsertWithoutAnexosInput = {
+  update: Prisma.XOR<
+    Prisma.OrdemServicoChecklistItemUpdateWithoutAnexosInput,
+    Prisma.OrdemServicoChecklistItemUncheckedUpdateWithoutAnexosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OrdemServicoChecklistItemCreateWithoutAnexosInput,
+    Prisma.OrdemServicoChecklistItemUncheckedCreateWithoutAnexosInput
+  >;
+  where?: Prisma.OrdemServicoChecklistItemWhereInput;
+};
+
+export type OrdemServicoChecklistItemUpdateToOneWithWhereWithoutAnexosInput = {
+  where?: Prisma.OrdemServicoChecklistItemWhereInput;
+  data: Prisma.XOR<
+    Prisma.OrdemServicoChecklistItemUpdateWithoutAnexosInput,
+    Prisma.OrdemServicoChecklistItemUncheckedUpdateWithoutAnexosInput
+  >;
+};
+
+export type OrdemServicoChecklistItemUpdateWithoutAnexosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  sequencia?: Prisma.IntFieldUpdateOperationsInput | number;
+  item?: Prisma.StringFieldUpdateOperationsInput | string;
+  condicao?: Prisma.StringFieldUpdateOperationsInput | string;
+  observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  os?: Prisma.OrdemServicoUpdateOneRequiredWithoutChecklistItensNestedInput;
+};
+
+export type OrdemServicoChecklistItemUncheckedUpdateWithoutAnexosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  osId?: Prisma.StringFieldUpdateOperationsInput | string;
+  sequencia?: Prisma.IntFieldUpdateOperationsInput | number;
+  item?: Prisma.StringFieldUpdateOperationsInput | string;
+  condicao?: Prisma.StringFieldUpdateOperationsInput | string;
+  observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+};
+
 export type OrdemServicoChecklistItemCreateManyOsInput = {
   id?: string;
   sequencia: number;
@@ -681,6 +800,7 @@ export type OrdemServicoChecklistItemUpdateWithoutOsInput = {
   item?: Prisma.StringFieldUpdateOperationsInput | string;
   condicao?: Prisma.StringFieldUpdateOperationsInput | string;
   observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  anexos?: Prisma.OrdemServicoAnexoUpdateManyWithoutChecklistNestedInput;
 };
 
 export type OrdemServicoChecklistItemUncheckedUpdateWithoutOsInput = {
@@ -689,6 +809,7 @@ export type OrdemServicoChecklistItemUncheckedUpdateWithoutOsInput = {
   item?: Prisma.StringFieldUpdateOperationsInput | string;
   condicao?: Prisma.StringFieldUpdateOperationsInput | string;
   observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  anexos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutChecklistNestedInput;
 };
 
 export type OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsInput = {
@@ -697,6 +818,44 @@ export type OrdemServicoChecklistItemUncheckedUpdateManyWithoutOsInput = {
   item?: Prisma.StringFieldUpdateOperationsInput | string;
   condicao?: Prisma.StringFieldUpdateOperationsInput | string;
   observacao?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+};
+
+/**
+ * Count Type OrdemServicoChecklistItemCountOutputType
+ */
+
+export type OrdemServicoChecklistItemCountOutputType = {
+  anexos: number;
+};
+
+export type OrdemServicoChecklistItemCountOutputTypeSelect<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  anexos?: boolean | OrdemServicoChecklistItemCountOutputTypeCountAnexosArgs;
+};
+
+/**
+ * OrdemServicoChecklistItemCountOutputType without action
+ */
+export type OrdemServicoChecklistItemCountOutputTypeDefaultArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoChecklistItemCountOutputType
+   */
+  select?: Prisma.OrdemServicoChecklistItemCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * OrdemServicoChecklistItemCountOutputType without action
+ */
+export type OrdemServicoChecklistItemCountOutputTypeCountAnexosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrdemServicoAnexoWhereInput;
 };
 
 export type OrdemServicoChecklistItemSelect<
@@ -713,6 +872,10 @@ export type OrdemServicoChecklistItemSelect<
     condicao?: boolean;
     observacao?: boolean;
     os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
+    anexos?: boolean | Prisma.OrdemServicoChecklistItem$anexosArgs<ExtArgs>;
+    _count?:
+      | boolean
+      | Prisma.OrdemServicoChecklistItemCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['ordemServicoChecklistItem']
 >;
@@ -783,6 +946,10 @@ export type OrdemServicoChecklistItemInclude<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   os?: boolean | Prisma.OrdemServicoDefaultArgs<ExtArgs>;
+  anexos?: boolean | Prisma.OrdemServicoChecklistItem$anexosArgs<ExtArgs>;
+  _count?:
+    | boolean
+    | Prisma.OrdemServicoChecklistItemCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type OrdemServicoChecklistItemIncludeCreateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
@@ -804,6 +971,7 @@ export type $OrdemServicoChecklistItemPayload<
   name: 'OrdemServicoChecklistItem';
   objects: {
     os: Prisma.$OrdemServicoPayload<ExtArgs>;
+    anexos: Prisma.$OrdemServicoAnexoPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -1423,6 +1591,20 @@ export interface Prisma__OrdemServicoChecklistItemClient<
     ExtArgs,
     GlobalOmitOptions
   >;
+  anexos<T extends Prisma.OrdemServicoChecklistItem$anexosArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<
+      T,
+      Prisma.OrdemServicoChecklistItem$anexosArgs<ExtArgs>
+    >,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrdemServicoAnexoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1940,6 +2122,37 @@ export type OrdemServicoChecklistItemDeleteManyArgs<
    * Limit how many OrdemServicoChecklistItems to delete.
    */
   limit?: number;
+};
+
+/**
+ * OrdemServicoChecklistItem.anexos
+ */
+export type OrdemServicoChecklistItem$anexosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrdemServicoAnexo
+   */
+  select?: Prisma.OrdemServicoAnexoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrdemServicoAnexo
+   */
+  omit?: Prisma.OrdemServicoAnexoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrdemServicoAnexoInclude<ExtArgs> | null;
+  where?: Prisma.OrdemServicoAnexoWhereInput;
+  orderBy?:
+    | Prisma.OrdemServicoAnexoOrderByWithRelationInput
+    | Prisma.OrdemServicoAnexoOrderByWithRelationInput[];
+  cursor?: Prisma.OrdemServicoAnexoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrdemServicoAnexoScalarFieldEnum
+    | Prisma.OrdemServicoAnexoScalarFieldEnum[];
 };
 
 /**

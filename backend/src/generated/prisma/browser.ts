@@ -238,3 +238,8 @@ export type ChaveOs = Prisma.ChaveOsModel;
  *
  */
 export type TrocaEmail = Prisma.TrocaEmailModel;
+/**
+ * Model OrdemServicoAnexo
+ *
+ */
+export type OrdemServicoAnexo = Prisma.OrdemServicoAnexoModel;

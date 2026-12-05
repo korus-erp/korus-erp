@@ -1,3 +1,10 @@
+import { Readable } from 'node:stream';
+import sharp from 'sharp';
+import { AnexosRepository, type Escopo } from '../src/ordens-servico/anexos/anexos.repository.js';
+import { hashToken } from '../src/auth/auth.service.js';
+import { ObjectStorage } from '../src/infraestrutura/object-storage.js';
+import { configurarAnexosHttp } from '../src/ordens-servico/anexos/anexos-http.js';
+import { ReconciliadorAnexos } from '../src/ordens-servico/anexos/anexos.service.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -40,6 +47,14 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   let pool: Pool;
   let runtime: Pool;
   let senhaHash: string;
+  const objetos = new Map<string,Buffer>();
+  const storage = {
+    enabled: true,
+    putObject: vi.fn(async (key:string,bytes:Buffer)=>{ objetos.set(key,Buffer.from(bytes)); return "versao-teste"; }),
+    getObject: vi.fn(async (key:string)=>Readable.from([objetos.get(key)!])),
+    headObject: vi.fn(async (key:string)=>objetos.get(key)?.length??null),
+    deleteObject: vi.fn(async (key:string)=>{ objetos.delete(key); }),
+  };
 
   beforeAll(async () => {
     if (
@@ -55,6 +70,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     senhaHash = await criarHashDeSenha('senha-de-teste');
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(ObjectStorage).useValue(storage)
       .overrideProvider(DatabaseConfig)
       .useValue({ url: process.env.TEST_DATABASE_URL })
       .overrideProvider(AuthConfig)
@@ -65,11 +81,13 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       { logger: false },
     );
     await configureAuthHttp(app, config);
+    await configurarAnexosHttp(app);
     await app.init();
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+    objetos.clear();
+    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
       public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
@@ -222,6 +240,457 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       withRuntimeContext(ctx.empresaId, ctx.filialId, ctx.usuarioId, op);
     return { ctx, run, dados, admin };
   }
+
+  it('reservas #66: 15 vagas sob corrida, expiração, revalidação e RLS com o papel runtime', async () => {
+    const { ctx, run, dados, admin } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    const context: FilialAuthorizationContext = {
+      scope: 'FILIAL',
+      access: 'READ_WRITE',
+      perfil: 'ADMINISTRADOR',
+      usuarioId: ctx.usuarioId,
+      empresaId: ctx.empresaId as FilialAuthorizationContext['empresaId'],
+      filialId: ctx.filialId as FilialAuthorizationContext['filialId'],
+      state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'ATIVA' },
+    };
+    const s: Escopo = {
+      osId,
+      context,
+      sessaoHash: hashToken(admin.headers.cookie.split('=')[1]),
+    };
+    const repo = app.get(AnexosRepository);
+    const dadosAnexo = () => ({
+      chaveIdempotencia: randomUUID(),
+      etapa: 'ENTREGA',
+      checklistId: null,
+      custodiaId: null,
+      custodiaTerceiroId: null,
+      mimeOriginal: 'application/pdf',
+      mime: 'application/pdf',
+      sha: 'a'.repeat(64),
+      shaOriginal: 'b'.repeat(64),
+      tamanho: 100,
+      tamanhoOriginal: 100,
+      largura: null,
+      altura: null,
+      compressaoComPerdas: false,
+    });
+    for (let i = 0; i < 14; i++) await repo.reservar(s, dadosAnexo());
+    const ultimo = await Promise.allSettled([
+      repo.reservar(s, dadosAnexo()),
+      repo.reservar(s, dadosAnexo()),
+    ]);
+    expect(ultimo.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const filas = await database.ordemServicoAnexo.findMany({ where: { osId } });
+    expect(new Set(filas.map((x) => x.vaga)).size).toBe(15);
+    const id = filas[0].id;
+    await repo.ativar(s, id, 'versao-teste');
+    await repo.excluir(s, id, 'Arquivo de teste');
+    await app.get(ReconciliadorAnexos).executar();
+    expect((await database.ordemServicoAnexo.findUniqueOrThrow({where:{id}})).estado).toBe('PENDENTE_EXCLUSAO');
+    await database.ordemServicoAnexo.update({where:{id},data:{revisarEm:new Date(0)}});
+    await expect(repo.reservar(s, dadosAnexo())).rejects.toThrow();
+    await app.get(ReconciliadorAnexos).executar();
+    await expect(repo.reservar(s, dadosAnexo())).resolves.toMatchObject({
+      nova: true,
+    });
+    await database.ordemServicoAnexo.update({
+      where: { id: filas[1].id },
+      data: { revisarEm: new Date(0) },
+    });
+    await app.get(ReconciliadorAnexos).executar();
+    expect(
+      await database.ordemServicoAnexo.findUnique({ where: { id: filas[1].id } }),
+    ).toMatchObject({ estado: 'FALHA_UPLOAD' });
+    await expect(repo.ativar(s, filas[1].id, 'versao-teste')).rejects.toThrow();
+    objetos.set(filas[1].objectKey,Buffer.from('PUT tardio sintetico'));
+    await database.ordemServicoAnexo.update({where:{id:filas[1].id},data:{revisarEm:new Date(0)}});
+    await app.get(ReconciliadorAnexos).executar();
+    expect((await database.ordemServicoAnexo.findUniqueOrThrow({where:{id:filas[1].id}})).revisarEm).toBeNull();
+    expect(objetos.has(filas[1].objectKey)).toBe(false);
+    const operacoes=storage.deleteObject.mock.calls.length;
+    await app.get(ReconciliadorAnexos).executar();
+    expect(storage.deleteObject.mock.calls).toHaveLength(operacoes);
+    const other = await session(
+      'OPERACIONAL',
+      ctx.empresaId,
+      dados.filiais[1].id,
+    );
+    const rows = await withRuntimeContext(
+      ctx.empresaId,
+      dados.filiais[1].id,
+      other.user.id,
+      (c) => c.query('SELECT id FROM ordens_servico_anexos'),
+      'OPERACIONAL',
+    );
+    expect(rows.rowCount).toBe(0);
+    const role = await runtime.query(
+      "SELECT current_user,rolsuper,rolbypassrls,relforcerowsecurity FROM pg_roles,pg_class WHERE rolname=current_user AND relname='ordens_servico_anexos'",
+    );
+    expect(role.rows[0]).toEqual({
+      current_user: 'korus_runtime',
+      rolsuper: false,
+      rolbypassrls: false,
+      relforcerowsecurity: true,
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      headers: admin.headers,
+    });
+    await expect(repo.ativar(s, filas[2].id, 'versao-teste')).rejects.toThrow();
+    expect(
+      await database.ordemServicoAnexo.findUnique({ where: { id: filas[2].id } }),
+    ).toMatchObject({ estado: 'PENDENTE_UPLOAD' });
+  });
+
+  it('anexos #66: upload autenticado, leitura de colega, isolamento e remoção recuperável', async () => {
+    const { ctx, run, dados, admin } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    const base = url(ctx.empresaId, ctx.filialId) + '/' + osId + '/anexos';
+    const colega = await session('OPERACIONAL', ctx.empresaId, ctx.filialId);
+    const outra = await session(
+      'OPERACIONAL',
+      ctx.empresaId,
+      dados.filiais[1].id,
+    );
+    const superAdmin = await session('SUPER_ADMIN', null);
+    const arquivo = await sharp({
+      create: { width: 8, height: 6, channels: 3, background: 'red' },
+    })
+      .png()
+      .toBuffer();
+    let key = randomUUID();
+    async function upload(
+      headers: Record<string, string>,
+      extras: Record<string, string> = {},
+      nome = 'teste.png',
+      content = arquivo,
+      type = 'image/png',
+    ) {
+      const form = new FormData();
+      form.set('etapa', 'RECEPCAO');
+      form.set('chaveIdempotencia', key);
+      for (const [k, v] of Object.entries(extras)) form.set(k, v);
+      form.set('arquivo', new Blob([new Uint8Array(content)], { type }), nome);
+      const request = new Response(form);
+      const payload = Buffer.from(await request.arrayBuffer());
+      return app.inject({
+        method: 'POST',
+        url: base,
+        headers: {
+          ...headers,
+          'content-type': request.headers.get('content-type')!,
+          'content-length': String(payload.length),
+        },
+        payload,
+      });
+    }
+    expect(
+      (await upload({ ...admin.headers, origin: 'https://invalida.example' }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await upload(admin.headers, { checklistId: randomUUID() })).statusCode,
+    ).toBe(400);
+    expect((await upload(admin.headers, {}, 'teste.pdf')).statusCode).toBe(400);
+    expect(
+      (await upload(admin.headers, { custodiaId: randomUUID() })).statusCode,
+    ).toBe(400);
+    expect(
+      (await upload(admin.headers, { objectKey: 'arquivo.pdf' })).statusCode,
+    ).toBe(400);
+    const inativa =
+      url(ctx.empresaId, dados.filiais[2].id) + '/' + osId + '/anexos';
+    expect([403, 404]).toContain(
+      (await app.inject({ url: inativa, headers: admin.headers })).statusCode,
+    );
+    const consolidado =
+      '/empresas/' + ctx.empresaId + '/ordens-servico/' + osId + '/anexos';
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: consolidado,
+          headers: admin.headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+    const envio = await upload(admin.headers);
+    expect(envio.statusCode).toBe(201);
+    expect(envio.json()).not.toHaveProperty('objectKey');
+    const id = envio.json().id;
+    expect((await upload(admin.headers)).json().id).toBe(id);
+    const view = base + '/' + id + '/visualizar';
+    const leitura = await app.inject({ url: view, headers: colega.headers });
+    expect(leitura.statusCode).toBe(200);
+    expect(leitura.headers['cache-control']).toContain('no-store');
+    expect(leitura.rawPayload).toEqual([...objetos.values()].at(-1));
+    for (const headers of [outra.headers, superAdmin.headers, {}]) {
+      expect([401, 403, 404]).toContain(
+        (await app.inject({ url: view, headers })).statusCode,
+      );
+    }
+    const logout = await session('OPERACIONAL', ctx.empresaId, ctx.filialId);
+    await app.inject({
+      method: 'POST',
+      url: '/auth/logout',
+      headers: logout.headers,
+    });
+    expect(
+      (await app.inject({ url: view, headers: logout.headers })).statusCode,
+    ).toBe(401);
+    const bloqueado = await session('OPERACIONAL', ctx.empresaId, ctx.filialId);
+    await database.usuario.update({
+      where: { id: bloqueado.user.id },
+      data: { estado: 'BLOQUEADA' },
+    });
+    expect([401, 403]).toContain(
+      (await app.inject({ url: view, headers: bloqueado.headers })).statusCode,
+    );
+    const segundo = await tenant();
+    const outro = await session('ADMINISTRADOR', segundo.empresa.id);
+    expect(
+      (
+        await app.inject({
+          url:
+            url(segundo.empresa.id, segundo.filiais[0].id) +
+            '/' +
+            osId +
+            '/anexos',
+          headers: outro.headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await app.inject({
+          url: view,
+          headers: { ...colega.headers, range: 'bytes=0-5' },
+        })
+      ).statusCode,
+    ).toBe(416);
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: base + '/' + id,
+          headers: colega.headers,
+          payload: { justificativa: ' ' },
+        })
+      ).statusCode,
+    ).toBe(400);
+    const apagar = () =>
+      app.inject({
+        method: 'DELETE',
+        url: base + '/' + id,
+        headers: colega.headers,
+        payload: { justificativa: 'Arquivo de teste duplicado' },
+      });
+    storage.deleteObject.mockRejectedValueOnce(new Error('falha simulada'));
+    expect((await apagar()).statusCode).toBe(202);
+    expect(
+      (await app.inject({ url: view, headers: admin.headers })).statusCode,
+    ).toBe(404);
+    await database.ordemServicoAnexo.update({where:{id},data:{revisarEm:new Date(0)}});
+    await app.get(ReconciliadorAnexos).executar();
+    expect((await apagar()).json()).toEqual({ estado: 'EXCLUIDO' });
+    expect(
+      await database.ordemServicoAnexo.findUnique({ where: { id } }),
+    ).toMatchObject({ estado: 'EXCLUIDO', excluidoPor: colega.user.id });
+    expect(
+      await database.eventoAuditoria.count({
+        where: { entidadeId: id, acao: 'ANEXO_EXCLUIDO' },
+      }),
+    ).toBe(1);
+    expect(objetos.size).toBe(0);
+    const { PDFDocument } = await import('pdf-lib');
+    const pdf = await PDFDocument.create();
+    pdf.addPage();
+    const doc = Buffer.from(await pdf.save()),
+      offset = doc.lastIndexOf('startxref');
+    const exact = Buffer.concat([
+      doc.subarray(0, offset),
+      Buffer.alloc(10_000_000 - doc.length, 32),
+      doc.subarray(offset),
+    ]);
+    key = randomUUID();
+    expect(
+      (
+        await upload(
+          admin.headers,
+          {},
+          'longo.pdf',
+          Buffer.concat([exact, Buffer.of(32)]),
+          'application/pdf',
+        )
+      ).statusCode,
+    ).toBe(413);
+    const accepted = await upload(
+      admin.headers,
+      {},
+      'limite.pdf',
+      exact,
+      'application/pdf',
+    );
+    expect(accepted.statusCode).toBe(201);
+    const pdfId = accepted.json().id;
+    const gets=storage.getObject.mock.calls.length;
+    expect((await app.inject({method:'HEAD',url:base+'/'+pdfId+'/download',headers:admin.headers})).statusCode).toBe(405);
+    expect((await app.inject({url:base+'/'+pdfId+'/visualizar',headers:admin.headers})).statusCode).toBe(400);
+    expect(storage.getObject.mock.calls).toHaveLength(gets);
+    const download = await app.inject({
+      url: base + '/' + pdfId + '/download',
+      headers: admin.headers,
+    });
+    expect(download.rawPayload.equals(exact)).toBe(true);
+    expect(download.headers['content-disposition']).toContain('attachment');
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: base + '/' + pdfId,
+          headers: admin.headers,
+          payload: { justificativa: 'Fim do ensaio' },
+        })
+      ).statusCode,
+    ).toBe(200);
+    const usuarioEmpresa = await session(
+      'OPERACIONAL',
+      ctx.empresaId,
+      ctx.filialId,
+    );
+    await database.empresa.update({
+      where: { id: ctx.empresaId },
+      data: { status: 'BLOQUEADA' },
+    });
+    expect([401, 403]).toContain(
+      (await app.inject({ url: base, headers: usuarioEmpresa.headers }))
+        .statusCode,
+    );
+    await database.empresa.update({
+      where: { id: ctx.empresaId },
+      data: { status: 'ATIVA' },
+    });
+  }, 30000);
+
+  it('anexos #66: falha no storage e rollback de auditoria deixam reservas recuperáveis', async () => {
+    const { ctx, run, admin } = await sqlContext();
+    const osId = await run((c) => inserirRecepcaoSql(c, ctx));
+    const base = url(ctx.empresaId, ctx.filialId) + '/' + osId + '/anexos';
+    const png = await sharp({
+      create: { width: 4, height: 3, channels: 3, background: 'blue' },
+    })
+      .png()
+      .toBuffer();
+    async function enviar() {
+      const form = new FormData();
+      form.set('etapa', 'DIAGNOSTICO');
+      form.set('chaveIdempotencia', randomUUID());
+      form.set(
+        'arquivo',
+        new Blob([new Uint8Array(png)], { type: 'image/png' }),
+        'evidencia.png',
+      );
+      const req = new Response(form),
+        payload = Buffer.from(await req.arrayBuffer());
+      return app.inject({
+        method: 'POST',
+        url: base,
+        headers: {
+          ...admin.headers,
+          'content-type': req.headers.get('content-type')!,
+          'content-length': String(payload.length),
+        },
+        payload,
+      });
+    }
+    storage.putObject.mockRejectedValueOnce(new Error('storage indisponível'));
+    expect((await enviar()).statusCode).toBeGreaterThanOrEqual(500);
+    const trigger = 'anexo_auditoria_teste';
+    await database.$executeRawUnsafe(
+      'CREATE FUNCTION ' +
+        trigger +
+        "() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.acao='ANEXO_ADICIONADO' THEN RAISE EXCEPTION 'Falha controlada'; END IF; RETURN NEW; END $$",
+    );
+    try {
+      await database.$executeRawUnsafe(
+        'CREATE TRIGGER ' +
+          trigger +
+          ' BEFORE INSERT ON eventos_auditoria FOR EACH ROW EXECUTE FUNCTION ' +
+          trigger +
+          '()',
+      );
+      expect((await enviar()).statusCode).toBeGreaterThanOrEqual(500);
+      expect(
+        await database.ordemServicoAnexo.count({
+          where: { osId, estado: 'ATIVO' },
+        }),
+      ).toBe(0);
+      expect(objetos.size).toBe(1);
+    } finally {
+      await database.$executeRawUnsafe(
+        'DROP TRIGGER IF EXISTS ' + trigger + ' ON eventos_auditoria',
+      );
+      await database.$executeRawUnsafe('DROP FUNCTION ' + trigger + '()');
+    }
+    await database.ordemServicoAnexo.updateMany({where:{osId,estado:'LIMPANDO_UPLOAD'},data:{revisarEm:new Date(0)}});
+    await app.get(ReconciliadorAnexos).executar();
+    expect(
+      await database.ordemServicoAnexo.count({
+        where: { osId, estado: 'FALHA_UPLOAD' },
+      }),
+    ).toBe(2);
+    expect(objetos.size).toBe(0);
+  });
+
+  it('anexos #66: SQL adversarial, encerramento concorrente e exclusão excepcional', async () => {
+    const {ctx,run,admin}=await sqlContext();
+    const osId=await run(c=>inserirRecepcaoSql(c,ctx));
+    const repo=app.get(AnexosRepository);
+    const scope:Escopo={osId,sessaoHash:hashToken(admin.headers.cookie.split('=')[1]),context:{
+      scope:'FILIAL',access:'READ_WRITE',perfil:'ADMINISTRADOR',usuarioId:ctx.usuarioId,
+      empresaId:ctx.empresaId as FilialAuthorizationContext['empresaId'],filialId:ctx.filialId as FilialAuthorizationContext['filialId'],
+      state:{usuario:'ATIVA',empresa:'ATIVA',filial:'ATIVA'}}};
+    const dados={chaveIdempotencia:randomUUID(),etapa:'RECEPCAO',checklistId:null,custodiaId:null,custodiaTerceiroId:null,
+      mimeOriginal:'image/png',mime:'image/png',sha:'a'.repeat(64),shaOriginal:'b'.repeat(64),tamanho:3,tamanhoOriginal:3,
+      largura:1,altura:1,compressaoComPerdas:false};
+    const {item}=await repo.reservar(scope,dados);
+    await expect(run(c=>c.query("UPDATE ordens_servico_anexos SET estado='ATIVO',etag='falso' WHERE id=$1",[item.id]))).rejects.toMatchObject({code:'23514'});
+    await expect(run(c=>c.query("UPDATE ordens_servico_anexos SET autor_id=$1 WHERE id=$2",[randomUUID(),item.id]))).rejects.toMatchObject({code:'42501'});
+    const outro=await tenant(); const estranho=await session('ADMINISTRADOR',outro.empresa.id);
+    await expect(run(c=>c.query(`INSERT INTO ordens_servico_anexos
+      (id,empresa_id,filial_id,os_id,etapa,autor_id,chave_idempotencia,vaga,mime_original,mime,tamanho_original,tamanho,sha_original,sha,largura,altura,object_key)
+      SELECT $1::uuid,empresa_id,filial_id,os_id,etapa,$2::uuid,$3::uuid,2,mime_original,mime,tamanho_original,tamanho,sha_original,sha,largura,altura,replace(object_key,id::text,($1::uuid)::text)
+      FROM ordens_servico_anexos WHERE id=$4`,[randomUUID(),estranho.user.id,randomUUID(),item.id]))).rejects.toMatchObject({code:'23514'});
+    await repo.ativar(scope,item.id,'versao-teste'); objetos.set(item.objectKey,Buffer.from('123'));
+    await expect(run(c=>c.query("UPDATE ordens_servico_anexos SET etag='adulterado',estado='PENDENTE_EXCLUSAO',excluido_por=$1,justificativa='teste' WHERE id=$2",[ctx.usuarioId,item.id]))).rejects.toMatchObject({code:'23514'});
+    const pendente=await repo.reservar(scope,{...dados,chaveIdempotencia:randomUUID()});
+    await run(c=>inserirPropostaSql(c,ctx,osId));
+    const decisao=await post(admin.headers,url(ctx.empresaId,ctx.filialId)+'/'+osId+'/decisoes/presencial',{chaveIdempotencia:randomUUID(),numeroVersao:1,tipo:'RECUSADA',clienteIdentificacao:'Cliente sintético',referenciaManifestacao:'Recusa sintética'});
+    expect(decisao.statusCode,decisao.body).toBe(201);
+    // A different connection holds the OS lock while the upload attempts activation.
+    const encerramento=await pool.connect(); await encerramento.query('BEGIN');
+    try {
+      await encerramento.query("UPDATE ordens_servico SET situacao='ENCERRADA',motivo_encerramento='ORCAMENTO_RECUSADO' WHERE id=$1",[osId]);
+      const ativacao=repo.ativar(scope,pendente.item.id,'versao-teste');
+      const rejeitada=expect(ativacao).rejects.toThrow();
+      await encerramento.query('COMMIT'); await rejeitada;
+    } finally { await encerramento.query('ROLLBACK'); encerramento.release(); }
+    await expect(repo.reservar(scope,{...dados,chaveIdempotencia:randomUUID()})).rejects.toThrow();
+    const op=await session('OPERACIONAL',ctx.empresaId,ctx.filialId);
+    const base=url(ctx.empresaId,ctx.filialId)+'/'+osId+'/anexos';
+    expect((await app.inject({url:base,headers:op.headers})).statusCode).toBe(200);
+    expect((await app.inject({url:base+'/'+item.id+'/visualizar',headers:op.headers})).statusCode).toBe(200);
+    expect((await app.inject({url:base+'/'+item.id+'/download',headers:op.headers})).statusCode).toBe(200);
+    expect(await database.eventoAuditoria.count({where:{entidadeId:item.id,acao:'ANEXO_VISUALIZACAO'}})).toBe(0);
+    expect(await database.eventoAuditoria.count({where:{entidadeId:item.id,acao:'ANEXO_DOWNLOAD'}})).toBe(1);
+    expect((await app.inject({method:'DELETE',url:base+'/'+item.id,headers:op.headers,payload:{justificativa:'teste'}})).statusCode).toBe(403);
+    await repo.excluir(scope,item.id,'Exclusão excepcional sintética');
+    await expect(run(c=>c.query("UPDATE ordens_servico_anexos SET justificativa='adulterada',estado='EXCLUIDO',excluido_em=now() WHERE id=$1",[item.id]))).rejects.toMatchObject({code:'23514'});
+    await repo.finalizar(scope,item.id);
+    await expect(run(c=>c.query("UPDATE ordens_servico_anexos SET estado='ATIVO',excluido_por=NULL,justificativa=NULL,excluido_em=NULL WHERE id=$1",[item.id]))).rejects.toMatchObject({code:'23514'});
+  });
 
   it('SQL adversarial: confirma recepção e publicação v1 completas com runtime', async () => {
     const { ctx, run } = await sqlContext();

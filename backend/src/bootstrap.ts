@@ -1,3 +1,4 @@
+import {configurarAnexosHttp} from './ordens-servico/anexos/anexos-http.js';
 import { NestFactory } from '@nestjs/core';
 import {
   FastifyAdapter,
@@ -23,6 +24,7 @@ const createNestApplication: ApplicationFactory = async () => {
   );
   try {
     await configureAuthHttp(app, app.get(AuthConfig));
+    await configurarAnexosHttp(app);
     return app;
   } catch (error) {
     await app.close();
