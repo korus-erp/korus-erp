@@ -673,7 +673,7 @@ O sistema deverá garantir:
 * Proteção de credenciais.
 * Auditoria.
 
-A implementação técnica segue o Documento 03 — Arquitetura Técnica, cujo cabeçalho atual declara v1.6 no caminho histórico com sufixo v1.4, sem alterar o escopo funcional deste documento.
+A implementação técnica segue o Documento 03 — Arquitetura Técnica, cujo cabeçalho atual declara v1.9 no caminho histórico com sufixo v1.4, sem alterar o escopo funcional deste documento.
 
 ---
 

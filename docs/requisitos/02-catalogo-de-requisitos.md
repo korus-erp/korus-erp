@@ -1,6 +1,7 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.5 — consolidação normativa da MVP-02/P-04 sobre a versão 1.4
+**Versão:** 1.6 — política de rate limit de login da MVP-03A, sobre a versão 1.5
+**Revisão 1.6:** política funcional e técnica de login aprovada por Matheus Pereira da Silva (@omaatheus) em 05/12/2026; revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aprovação presumida. P-06 parcialmente resolvida no recorte especificado; implementação e testes na MVP-03B (#71), sem homologação atestada.
 **Revisão 1.5:** VND-01 a VND-09 aprovadas funcionalmente por Matheus Pereira da Silva em 05/12/2026; revisão cruzada de Pedro Hayashida confirmada pelo responsável funcional nesta solicitação. Implementação e testes permanecem nas issues próprias.
 **Revisão 1.4:** recorte de envio e retorno de prestador externo aprovado pelo responsável em 13/11/2026 para a Issue #93; preserva os demais requisitos e decisões funcionais.
 **Adendo S04-13:** decisões D13-01 a D13-06 aprovadas pelo responsável funcional em 13/11/2026 para a Issue #95; complementam OS-D09 sem alterar os demais domínios.
@@ -9,7 +10,7 @@
 **Adendo de decisão:** complementação da DC-01 e resolução da P-08 aprovadas pela equipe em 23/10/2026
 **Revisão 1.2:** locais físicos de estoque — LF-01, aprovado pela equipe em 23/10/2026; reconciliação — RC-01, confirmada por Pedro na mesma data; preserva a versão 1.1 e seus IDs como base histórica.
 **Equipe:** LTD.2026.2-031  
-**Status:** aprovado pela equipe em 18/09/2026; adendo DC-01 aprovado em 23/10/2026; S04-01 concluída em especificação funcional por Matheus em 05/11/2026; P-04 resolvida documentalmente pela MVP-02 em 05/12/2026; implementação e testes não atestados; demais pendências explícitas sob acompanhamento.
+**Status:** aprovado pela equipe em 18/09/2026; adendo DC-01 aprovado em 23/10/2026; S04-01 concluída em especificação funcional por Matheus em 05/11/2026; P-04 resolvida documentalmente pela MVP-02 em 05/12/2026; P-06 parcialmente resolvida documentalmente pela MVP-03A em 05/12/2026; implementação e testes não atestados; demais pendências explícitas sob acompanhamento.
 **Aprovação da revisão:** decisões LF-01 aceitas pela equipe, conforme confirmação explícita de Pedro no levantamento da issue #62; procedimento RC-01 confirmado por Pedro para a #55; especificação funcional S04-01 aprovada por Matheus Pereira da Silva em 04/11/2026 e complementada pela aprovação expressa dos cinco parâmetros residuais em 05/11/2026, dispensada nova aprovação de Moretto e Hayashida conforme orientação dessa data.
 
 > **Nota de fidelidade:** os textos individuais dos Domínios 01–09 foram redigidos a partir das decisões consolidadas na conversa, não transcritos literalmente de um catálogo anterior. Os Domínios 10–11 e o adendo transversal seguem as decisões finais. Esta redação não cria novas decisões de negócio. Onde há convenção não decidida, a pendência está explicitada no final.
@@ -213,6 +214,66 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **CA-16** — Bloqueio de conta encerra sessão.
 - **CA-17** — Bloqueio de empresa encerra sessões.
 - **CA-18** — Transferência de filial invalida sessão; Inativação invalida sessão operacional; Reativação exige novo login; Troca de filial admin mantém sessão; E-mail duplicado global é recusado; Pré-login aplica identidade da empresa sem expor conta inexistente; Super Admin também possui sessão única; Usuário desativado não acessa; Sem limite global artificial por empresa.
+
+#### Adendo normativo LOGIN-RL-01 — rate limit de login (MVP-03A, 05/12/2026)
+
+**Aprovação e alcance.** Matheus Pereira da Silva (@omaatheus), responsável funcional e técnico, aprovou expressamente a política abaixo em 05/12/2026. MVP-03A aprovada quanto à política apresentada, com compatibilidade arquitetural identificada por inspeção estática e formalização nesta revisão; compatibilidade em execução e produção não comprovada. Revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem presumir seu aceite. A implementação e os testes pertencem à [MVP-03B, #71](https://github.com/korus-erp/korus-erp/issues/71). Esta atividade é exclusivamente documental e não atesta implementação ou homologação.
+
+**Rastreabilidade:** RF-019; RNF-010, RNF-015, RNF-016 e RNF-017; preserva RF-023–026 e RN-023–025; P-06/DC-07 parcialmente resolvidas somente no recorte especificado. Os IDs locais LOGIN-RL-01-R01–R10 e LOGIN-RL-01-CA01–CA27 não renumeram o catálogo. Meios técnicos, confiança de IP e pendências: [Documento 03, §6.1](../arquitetura/03-arquitetura-tecnica-v1.4.md#61-login-rl-01--identidade-e-topologia-confiável-mvp-03a).
+
+##### Regras aprovadas
+
+- **LOGIN-RL-01-R01 — Limites:** aplicar cumulativamente e de forma independente as três dimensões abaixo, com autoridade final no backend. A requisição só é admitida se nenhuma dimensão aplicável estiver esgotada. A mesma política vale para SUPER_ADMIN, ADMINISTRADOR e OPERACIONAL, sem exceção por perfil, empresa, filial ou acesso direto à API.
+
+  | Dimensão | Tentativas admitidas | Janela fixa |
+  |---|---:|---|
+  | IP confiável | 60 | 5 minutos |
+  | Conta normalizada | 10 | 15 minutos |
+  | IP + conta | 5 | 5 minutos |
+
+- **LOGIN-RL-01-R02 — Admissão:** cada janela começa na primeira tentativa admitida daquela dimensão. Contabilizar atomicamente a tentativa nas três dimensões antes da busca de credenciais e de scrypt, inclusive para identificadores válidos sem conta existente. Concorrência não ultrapassa limites. Uma rejeição não consome admissão nem estende janelas; não executa scrypt. Exemplo: cinco admissões do mesmo par são permitidas; a sexta recebe 429 enquanto sua janela estiver ativa. Expiração libera novas admissões automaticamente, independentemente do expurgo físico.
+- **LOGIN-RL-01-R03 — Sucesso e sessões:** sucesso reseta exclusivamente a conta e o par correspondente, preservando admissões posteriores à tentativa bem-sucedida, inclusive sob conclusões fora de ordem. Nunca resetar IP por sucesso. Rate limit não altera status cadastral, não revoga sessões existentes e não cria lockout permanente. Preservar sessão única e inatividade de 15 minutos. A invariante de reset está no Documento 03 §7.1.
+- **LOGIN-RL-01-R04 — Identificação e privacidade:** usar HMAC-SHA256 da conta normalizada e do IP canonicalizado, com combinação derivada sem concatenação ambígua e espaços de chaves distintos por dimensão. Normalização corresponde à identidade vigente: `trim()` do e-mail, preservando comparação exata e caixa; não introduzir lowercase ou nova identidade. Canonicalizar IPv4/IPv6 equivalentes, inclusive IPv4 mapeado em IPv6. Segredo HMAC exclusivo, independente de sessões e da comunicação BFF. Contadores não persistem e-mail ou IP em texto puro, senhas, tokens ou segredos. HMAC produz dados pseudonimizados, não anonimização garantida.
+- **LOGIN-RL-01-R05 — IP confiável:** API direta usa origem observada pela infraestrutura confiável; Nginx sanitiza/sobrescreve cabeçalhos e Fastify só é acessível pelos componentes autorizados. BFF obtém IP de fonte Vercel validada e o encaminha canonicalizado por HTTPS server-to-server, com segredo compartilhado conceitual `BFF_PROXY_SECRET`, privado e sem prefixo `NEXT_PUBLIC_`. Backend autentica BFF antes de confiar no IP. Não repassar cabeçalhos reservados do navegador, aceitar IP arbitrário ou recorrer silenciosamente ao IP compartilhado da Vercel. BFF que se apresente sem autenticação válida é rejeitado. Mesma origem e conta via BFF/API direta convergem às mesmas chaves. Contrato para IP ausente/inválido ou topologia não verificável ainda depende de deliberação conforme Documento 03 §6.1.
+- **LOGIN-RL-01-R06 — Limite atingido:** HTTP 429, `Retry-After` em segundos inteiros arredondados para cima até a liberação de todas as restrições aplicáveis e `Cache-Control: no-store`. Mensagem pública exata: **"Muitas tentativas de acesso. Tente novamente mais tarde."** Preservar envelope `{ statusCode, code, message, requestId }`; não revelar existência de conta, perfil, empresa, filial, dimensão bloqueadora ou valores internos. O prazo é uma fotografia das restrições atuais, não reserva uma admissão futura.
+- **LOGIN-RL-01-R07 — Indisponibilidade:** se não for possível verificar ou persistir admissão, fail-closed: não autenticar; retornar HTTP 503 e `Retry-After: 30`, sem detalhes PostgreSQL ou contingência em memória. A extensão do serializador HTTP e do BFF será feita na #71 (Documento 03 §10.1).
+- **LOGIN-RL-01-R08 — Experiência:** BFF preserva 429, 503, `Retry-After` e `Cache-Control` pertinentes, sem converter 429 em 401 ou erro genérico indistinguível. Sem retentativa automática que consuma admissões. Formulário explica restrição temporária e tempo restante quando disponível, preserva valores e evita duplicidade. Bloqueio visual é conveniência; backend continua autoritativo após recarregar/manipular interface. Login, logout e troca de filial não emitem toasts: feedback permanece no formulário, conforme [notificações](toast-notifications.md).
+- **LOGIN-RL-01-R09 — Persistência e retenção:** PostgreSQL 18 compartilhado, estrutura dedicada ao login, compartilhada entre instâncias e persistente após reinício. Sem Redis, serviço externo ou limitador exclusivamente em memória. Reter contadores expirados por 24 horas após expiração; expurgar a cada 1 hora em lotes controlados, recuperáveis e seguros entre instâncias. Expiração lógica independe de expurgo. Telemetria técnica inicial por 30 dias, armazenamento principal PostgreSQL, priorizando agregados sem identificadores de alta cardinalidade. Observar tentativas, sucessos, falhas, 429/503, falhas da comunicação confiável, latência, expurgo e crescimento da tabela, sem dados pessoais em texto puro ou segredos. Não encerrar P-01/DC-08 nem declarar validação jurídica da auditoria definitiva.
+- **LOGIN-RL-01-R10 — Riscos e limites:** permanece risco de terceiros causarem indisponibilidade temporária a conta conhecida e de usuários legítimos compartilharem cota de IP. Rotação IPv6 e ataques distribuídos por IPs e contas diferentes podem contornar as dimensões individuais e sobrecarregar login/banco; a política não define teto global nem garante crescimento máximo da tabela. Limite adicional por prefixo IPv6, proteção global, parâmetros Nginx e medidas adicionais exigem aprovação própria. Rotação do segredo HMAC afeta contadores ativos e exige plano (Documento 03 §11.1), sem reset silencioso aprovado.
+
+##### Critérios obrigatórios da MVP-03B — ainda não executados
+
+Executar com PostgreSQL real descartável, migrations e credenciais restritas de runtime, integração HTTP NestJS/Fastify e BFF Next.js, além dos testes unitários e de formulário pertinentes. Nenhum ataque, força bruta ou carga em produção é autorizado por esta atividade.
+
+| ID | Evidência exigida | Regras |
+|---|---|---|
+| LOGIN-RL-01-CA01 | Esgotamento por IP com pares distintos; 60 admissões e rejeição da seguinte na janela ativa. | R01–R02 |
+| LOGIN-RL-01-CA02 | Esgotamento por conta com IPs distintos; 10 admissões e rejeição da seguinte. | R01–R02 |
+| LOGIN-RL-01-CA03 | Cinco admissões por par; sexta rejeitada. | R01–R02 |
+| LOGIN-RL-01-CA04 | Ataque distribuído à mesma conta respeita a cota compartilhada. | R01–R02 |
+| LOGIN-RL-01-CA05 | Usuários legítimos no mesmo IP têm cotas de conta/par independentes, sob o teto comum de IP. | R01–R03 |
+| LOGIN-RL-01-CA06 | API direta e BFF usam os mesmos contadores para a mesma origem e conta. | R04–R05 |
+| LOGIN-RL-01-CA07 | Cabeçalhos de IP forjados/duplicados e cadeias manipuladas não mudam a origem confiável. | R05 |
+| LOGIN-RL-01-CA08 | Comunicação que se apresente como BFF sem autenticação válida é rejeitada antes da autenticação do usuário. | R05 |
+| LOGIN-RL-01-CA09 | Formas equivalentes IPv4, IPv6 e IPv4 mapeado produzem a mesma identidade de IP; caixa do e-mail segue a autenticação. | R04 |
+| LOGIN-RL-01-CA10 | Admissões simultâneas nas três dimensões não ultrapassam limites nem deixam consumo parcial em rejeição. | R01–R02 |
+| LOGIN-RL-01-CA11 | Reinicialização preserva contadores ativos. | R09 |
+| LOGIN-RL-01-CA12 | Múltiplas instâncias compartilham cotas e relógio autoritativo. | R09 |
+| LOGIN-RL-01-CA13 | Sucesso reseta conta/par até sua admissão; admissões posteriores e nova geração de janela sobrevivem, inclusive com sucessos fora de ordem. | R03 |
+| LOGIN-RL-01-CA14 | Sucesso nunca reseta o contador de IP. | R03 |
+| LOGIN-RL-01-CA15 | Expiração automática funciona com expurgo parado, inclusive no instante limite. | R02, R09 |
+| LOGIN-RL-01-CA16 | Rejeições repetidas não prolongam janela nem criam novas admissões. | R02 |
+| LOGIN-RL-01-CA17 | Backend e BFF preservam 429, mensagem, envelope, `no-store` e `Retry-After` pelo maior prazo aplicável; formulário informa tempo sem toast ou retentativa automática. | R06, R08 |
+| LOGIN-RL-01-CA18 | Falha de verificação/gravação/commit da admissão impede login/scrypt e propaga 503 com `Retry-After: 30` e resposta não cacheável. | R07–R08 |
+| LOGIN-RL-01-CA19 | Contas existentes, inexistentes, desativadas e bloqueadas não se distinguem por erro público; analisar tempos e contenção em ambiente controlado sem alegar tempo constante a priori. | R02, R06 |
+| LOGIN-RL-01-CA20 | Respostas, contadores, telemetria e logs não expõem segredos, e-mails/IPs em texto puro ou dados pessoais desnecessários; validar retenções técnicas. | R04, R09 |
+| LOGIN-RL-01-CA21 | Tentativas bloqueadas não buscam credenciais nem executam scrypt. | R02 |
+| LOGIN-RL-01-CA22 | Rate limit não revoga sessões existentes nem muda estado/habilitação. | R03 |
+| LOGIN-RL-01-CA23 | Sessão única, revogações vigentes e inatividade de 15 minutos permanecem corretas. | R03 |
+| LOGIN-RL-01-CA24 | Expurgo em lotes é recuperável após queda, não apaga janela ativa e é seguro com múltiplas instâncias/admissão/reset concorrentes. | R09 |
+| LOGIN-RL-01-CA25 | Runtime só executa operações pré-autenticação restritas; acesso direto indevido é negado; isolamento operacional ENABLE/FORCE RLS permanece. | R05, R09 |
+| LOGIN-RL-01-CA26 | Medir latência, locks, conexões, CPU/scrypt e crescimento no PostgreSQL sob carga controlada descartável; registrar limitações sem inventar teto global aprovado. | R09–R10 |
+| LOGIN-RL-01-CA27 | IP ausente/inválido/topologia não verificável falha conforme contrato previamente deliberado, sem fallback para IP arbitrário ou chave compartilhada. | R05 |
 
 ### Domínio 03 — Super Admin
 
@@ -1451,6 +1512,7 @@ A matriz a seguir vincula todos os RFs ativos ao conjunto de regras, RNFs e crit
 |---|---|---|---|---|
 | 01 — Multi-tenancy, hierarquia e permissões | RF-001–018 | RN-001–018; RN-037–040 | RNF-001–009 | CA-01–08 |
 | 02 — Autenticação e sessões | RF-019–035 | RN-019–036 | RNF-010–017 | CA-09–18 |
+| Adendo LOGIN-RL-01 (MVP-03A → MVP-03B #71) | RF-019 | LOGIN-RL-01-R01–R10; preserva RN-023–025 | RNF-010/015/016/017 | LOGIN-RL-01-CA01–CA27 |
 | 03 — Super Admin | RF-036–051 | RN-041–059 | RNF-018–030 | CA-19–28 |
 | 04 — Empresas e filiais | RF-052–067 | RN-060–083 | RNF-031–044 | CA-29–35 |
 | 05 — White-label | RF-068–083 | RN-084–100 | RNF-045–056 | CA-36–44 |
@@ -1496,7 +1558,7 @@ A sequência é dependência técnica, não cronograma aprovado.
 | P-03 | Definir correspondência de produtos independentes e deduplicação em transferências | Antes de transferências |
 | P-04 | **Resolvida documentalmente em 05/12/2026:** VND-01–VND-09 consolidam estados, reservas, expiração, conclusão, ajustes, pagamentos, cancelamentos e devoluções no adendo do Domínio 08, com aprovação funcional de Matheus Pereira da Silva e revisão cruzada de Pedro Hayashida confirmada pelo responsável. | Implementar e validar na #84 (MVP-15) e integrar interface na #89 (MVP-20A); resolução documental não comprova implementação |
 | P-05 | **Resolvida documentalmente em 05/11/2026:** estados OS, versões de autorização, peças e custódia consolidados em OS-D01–OS-D10; Matheus Pereira da Silva aprovou expressamente os cinco parâmetros complementares da subseção 3 do Domínio 09. A regra de bloqueio financeiro após integração com caixa pertence à issue específica. | Implementar e validar nas issues de OS; resolução documental não atesta implementação |
-| P-06 | Definir política de senha, validade de convite/reset, rate limit e sessões | Antes de autenticação em produção |
+| P-06 | **Parcialmente resolvida documentalmente em 05/12/2026:** LOGIN-RL-01 define rate limit de login e requisitos de topologia confiável aprovados por Matheus; revisão cruzada de Pedro prevista. Preservadas as decisões implementadas/registradas nos contratos de autenticação, convites, recuperação e Minha Conta, sem reabri-las ou declarar todas as políticas de segurança encerradas. | Implementar/testar na MVP-03B (#71); deliberar falha de identificação de IP antes da parte afetada e comprovar topologia antes da homologação; demais parâmetros de segurança seguem seus marcos, com revisão antes de produção |
 | P-07 | Formalizar matriz de campos cadastrais editáveis por perfil | Resolvida em 04/10/2026; aplicar antes das APIs cadastrais |
 | P-08 | Escopo de unicidade IMEI e identidade de unidade física | Resolvida em 23/10/2026 pela complementação da DC-01; aplicar antes do estoque de aparelhos |
 | P-09 | Conferir associação individual RF → RN/RNF/CA, sem criar requisitos artificiais | Revisão de rastreabilidade com a equipe, antes de considerar a matriz individual completa |
@@ -1520,3 +1582,5 @@ A sequência é dependência técnica, não cronograma aprovado.
 **Revisão 1.5 — MVP-02 (05/12/2026):** Matheus Pereira da Silva (@omaatheus) aprovou expressamente VND-01 a VND-09 e a neutralidade comercial do núcleo de vendas e caixa. A revisão cruzada de Pedro Hayashida (@Hayasshida) foi confirmada pelo responsável funcional nesta solicitação, sem link, assinatura ou horário informado. P-04 fica resolvida apenas em especificação. O adendo do Domínio 08 e o Documento 03 v1.8 registram as decisões e as incompatibilidades técnicas a resolver na #84; a #89 depende dos contratos implementados. Não se atribui aprovação de código, migrations, testes ou homologação a essa deliberação.
 
 **Controle de mudanças:** preservar esta versão como referência funcional. Registrar decisões sobre pendências e alterações posteriores em revisão versionada, sem sobrescrever silenciosamente requisitos aprovados.
+
+**Revisão 1.6 — MVP-03A/P-06 (05/12/2026):** incorpora LOGIN-RL-01 no Domínio 02, com aprovação funcional e técnica de Matheus Pereira da Silva (@omaatheus) e revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aprovação atribuída. P-06 fica parcialmente resolvida somente no recorte efetivamente especificado. A auditoria estática e as ressalvas estão em [Autenticação — auditoria MVP-03A](../../backend/src/auth/AUTENTICACAO.md#auditoria-mvp-03a--05122026). Meios técnicos no Documento 03 v1.9. Implementação/testes na #71; nenhum código ou ambiente foi alterado por esta atividade, nem implementação ou homologação atestada. Permanecem as resoluções e os adendos anteriores, inclusive MVP-02, S04-01 e anexos privados.
