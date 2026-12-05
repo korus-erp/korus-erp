@@ -1,6 +1,7 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.4 — ajuste de permissões da Issue #93 sobre a versão 1.3
+**Versão:** 1.5 — consolidação normativa da MVP-02/P-04 sobre a versão 1.4
+**Revisão 1.5:** VND-01 a VND-09 aprovadas funcionalmente por Matheus Pereira da Silva em 05/12/2026; revisão cruzada de Pedro Hayashida confirmada pelo responsável funcional nesta solicitação. Implementação e testes permanecem nas issues próprias.
 **Revisão 1.4:** recorte de envio e retorno de prestador externo aprovado pelo responsável em 13/11/2026 para a Issue #93; preserva os demais requisitos e decisões funcionais.
 **Adendo S04-13:** decisões D13-01 a D13-06 aprovadas pelo responsável funcional em 13/11/2026 para a Issue #95; complementam OS-D09 sem alterar os demais domínios.
 **Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026; preserva os demais requisitos e pendências.
@@ -8,7 +9,7 @@
 **Adendo de decisão:** complementação da DC-01 e resolução da P-08 aprovadas pela equipe em 23/10/2026
 **Revisão 1.2:** locais físicos de estoque — LF-01, aprovado pela equipe em 23/10/2026; reconciliação — RC-01, confirmada por Pedro na mesma data; preserva a versão 1.1 e seus IDs como base histórica.
 **Equipe:** LTD.2026.2-031  
-**Status:** aprovado pela equipe em 18/09/2026; adendo DC-01 aprovado em 23/10/2026; S04-01 concluída em especificação funcional por Matheus em 05/11/2026 (sem implementação atestada); demais pendências explícitas sob acompanhamento.
+**Status:** aprovado pela equipe em 18/09/2026; adendo DC-01 aprovado em 23/10/2026; S04-01 concluída em especificação funcional por Matheus em 05/11/2026; P-04 resolvida documentalmente pela MVP-02 em 05/12/2026; implementação e testes não atestados; demais pendências explícitas sob acompanhamento.
 **Aprovação da revisão:** decisões LF-01 aceitas pela equipe, conforme confirmação explícita de Pedro no levantamento da issue #62; procedimento RC-01 confirmado por Pedro para a #55; especificação funcional S04-01 aprovada por Matheus Pereira da Silva em 04/11/2026 e complementada pela aprovação expressa dos cinco parâmetros residuais em 05/11/2026, dispensada nova aprovação de Moretto e Hayashida conforme orientação dessa data.
 
 > **Nota de fidelidade:** os textos individuais dos Domínios 01–09 foram redigidos a partir das decisões consolidadas na conversa, não transcritos literalmente de um catálogo anterior. Os Domínios 10–11 e o adendo transversal seguem as decisões finais. Esta redação não cria novas decisões de negócio. Onde há convenção não decidida, a pendência está explicitada no final.
@@ -801,6 +802,250 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 - **CA-73** — Caixa é selecionado antes da venda.
 - **CA-74** — Fila de desconto é auditada.
 
+#### Adendo normativo VND-01–VND-09 — vendas e caixa (MVP-02, 05/12/2026)
+
+Matheus Pereira da Silva (@omaatheus) aprovou expressamente as decisões funcionais VND-01 a VND-09 em 05/12/2026; a revisão cruzada de Pedro Hayashida (@Hayasshida) foi confirmada pelo responsável funcional nesta solicitação. O núcleo de vendas e caixa permanece neutro quanto ao segmento comercial, sem mudar o público-alvo nem ampliar formalmente o MVP. Este adendo detalha o Domínio 08 e prevalece nos pontos em que sua redação específica esclarece os requisitos resumidos acima; preserva os demais IDs e decisões. O Documento 03 v1.8 define as garantias técnicas. A aprovação é documental, sem código, migrações, testes de implementação ou homologação atestados.
+
+##### 1. Aprovação, alcance e precedência
+
+As decisões funcionais aprovadas são VND-01 a VND-09. Rotas auxiliares, nomes de campos/DTOs, ordenação técnica de resíduos e adaptação do executor automático são detalhamentos de compatibilidade que não constituem aprovações humanas independentes. As fontes preservadas são o Documento 01 v1.0, o Documento 02 v1.4, o Documento 03 v1.7, LF-01, RC-01, DC-01 e DC-03. A neutralidade comercial não altera a visão formal do produto ou o alcance do MVP; expansão comercial futura requer deliberação própria.
+
+Ficam fora deste adendo: implementação de código ou migrations, emissão fiscal, gateway/TEF, recebíveis, comissões, lucro/margem, custeio contábil, compras, novos perfis, CRM completo, módulo geral de avarias, infraestrutura externa obrigatória e funcionalidades de outros segmentos não aprovadas.
+
+##### 2. Princípios de neutralidade comercial
+
+- A entidade de venda referencia produtos genéricos, sem categorias fixas ou condicionais por nome de categoria, marca ou tipo de estabelecimento.
+- Produtos com controle QUANTIDADE são movimentados por quantidade inteira positiva; produtos UNIDADES exigem identificação individual explícita, independentemente do segmento.
+- IMEI é um identificador opcional da unidade física conforme DC-01; não é requisito genérico de venda, nem representa a identidade primária da unidade. Dois IMEIs associados à mesma unidade não podem produzir duas reservas. Código de barras existente pode ser usado para busca; não criar geração de códigos nesta entrega.
+- O núcleo não depende da OS, não duplica catálogo, estoque, cliente ou caixa quando já houver contratos reutilizáveis compatíveis e não pressupõe dados de aparelho. Vendas e OS compartilham serviços fundamentais, mantendo regras e lançamentos distintos.
+- Não introduzir estoque fracionário, variantes de varejo, balanças, lotes, validade, fidelidade, integração fiscal ou um motor genérico de plugins apenas por possibilidade futura. A neutralidade é obtida pela separação de responsabilidades e uso dos conceitos existentes, não por abstrações preventivas.
+
+##### 3. VND-01 e VND-09 — estados e reservas
+
+###### 3.1. Estados persistidos da venda
+
+| Estado | Semântica |
+|---|---|
+| EM_ANDAMENTO | Carrinho editável; reservas ativas quando houver itens |
+| AGUARDANDO_APROVACAO_DESCONTO | Ajuste comercial exige decisão administrativa |
+| CONCLUIDA | Estoque baixado e pagamentos registrados atomicamente |
+| CANCELADA | Carrinho cancelado ou venda concluída integralmente estornada por cancelamento |
+| EXPIRADA | Prazo de reserva encerrado sem conclusão |
+| DEVOLVIDA_PARCIAL | Parte da quantidade vendida foi devolvida |
+| DEVOLVIDA_INTEGRAL | Todas as quantidades vendidas foram devolvidas |
+
+RESERVADA descreve a existência de reserva ativa; não é um estado adicional persistido da venda. A devolução financeira e a inspeção física são fatos distintos. Cancelamento, expiração e devolução integral são terminais para operações comerciais, sem impedir inspeção posterior de devolução registrada.
+
+| Origem | Destino | Condição |
+|---|---|---|
+| Criação | EM_ANDAMENTO | Caixa aberto autorizado, vendedor autenticado |
+| EM_ANDAMENTO | AGUARDANDO_APROVACAO_DESCONTO | Solicitação de ajuste excedente |
+| AGUARDANDO_APROVACAO_DESCONTO | EM_ANDAMENTO | Aprovação, rejeição ou revisão do ajuste; rejeição não autoriza concluir com os valores rejeitados |
+| EM_ANDAMENTO | CONCLUIDA | Versão válida, itens reservados, prazo vigente, CPF válido, caixa aberto, ajuste permitido e pagamento integral (ou total zero autorizado) |
+| EM_ANDAMENTO / AGUARDANDO_APROVACAO_DESCONTO | CANCELADA | Cancelamento autorizado; liberação das reservas |
+| EM_ANDAMENTO / AGUARDANDO_APROVACAO_DESCONTO | EXPIRADA | Prazo vencido; liberação idempotente |
+| CONCLUIDA | CANCELADA | Administrador, justificativa, sem devolução anterior, estorno integral e destinação dos itens |
+| CONCLUIDA | DEVOLVIDA_PARCIAL / DEVOLVIDA_INTEGRAL | Devolução válida |
+| DEVOLVIDA_PARCIAL | DEVOLVIDA_PARCIAL / DEVOLVIDA_INTEGRAL | Nova devolução dentro dos limites |
+
+Nenhuma outra transição é permitida. A venda não pode ser reaberta. Nova tentativa cria nova venda. A consulta deve preservar a distinção entre cancelamento prévio à conclusão e cancelamento pós-conclusão mediante histórico, conclusão e movimentos originais.
+
+###### 3.2. Estados e efeitos da reserva
+
+ATIVA → CONSUMIDA, LIBERADA ou EXPIRADA. Os três destinos são terminais. Remoção/redução libera a quantidade correspondente; adição/aumento reserva exclusivamente o incremento autorizado. A representação física do fracionamento do registro deve preservar os eventos e efeitos anteriores. Não reutilizar reservas terminais.
+
+Reserva identifica venda, item, produto, empresa, filial, local, quantidade e unidades específicas quando aplicável; mantém instantes de criação, expiração e resolução. Só estoque próprio na loja, produto elegível, local ativo e disponibilidade suficiente podem ser utilizados. Estoque em trânsito ou em terceiros não é vendável neste fluxo. Produtos UNIDADES precisam estar reconciliados, com unidades conferidas, compatíveis com produto e local e sem reserva ativa concorrente.
+
+| Operação | Disponível agregado | Reservado agregado | Quantidade física local |
+|---|---:|---:|---:|
+| Reserva de q | −q | +q | sem alteração |
+| Consumo de q | sem alteração | −q | −q |
+| Liberação/expiração de q | +q | −q | sem alteração |
+| Reposição apta de q | +q | sem alteração | +q |
+
+Em cada local, físico = disponível + reservado; disponível local = físico menos reservas ativas do local. A soma dos saldos físicos locais corresponde a disponível + reservado da classificação PROPRIO_LOJA. A quantidade reservada agregada deve refletir reservas ativas persistidas. Nunca descontar duas vezes o mesmo saldo. Preservar as quantidades em trânsito separadas. SaldoLocal.quantidade permanece físico; representação do reservado local poderá ser derivada ou materializada, desde que a consistência e concorrência sejam demonstradas. Não alterar silenciosamente a semântica dos contratos existentes de saldo por local: suas consultas e consumidores precisam ser compatibilizados para retornar disponibilidade real e reservas.
+
+Todas as saídas, ajustes, OS, transferências, movimentações internas, exclusões, reconciliações e mudanças de estado de local que possam afetar itens reservados devem respeitar a disponibilidade e os vínculos das unidades. A reserva não pode ser contornada por outro módulo. A inativação de local observa seu saldo físico, inclusive reservado. Não liberar estoque por mera desconexão do navegador.
+
+###### 3.3. Expiração
+
+- Prazo padrão 15 minutos; mínimo 5, máximo 120, em minutos inteiros. Política configurável pelo administrador: padrão da empresa, sobrescrita da filial. Alterações não afetam reservas existentes.
+- O primeiro item efetivamente reservado fixa o prazo da venda; a inclusão posterior de itens, remoções, edição, aprovação ou atividade de sessão não prorroga o prazo. Se todos os itens forem removidos, não reiniciar um prazo que já foi fixado. Carrinho nunca reservado não possui reserva a expirar; não instituir limpeza de carrinhos vazios sem regra própria.
+- Processo periódico no backend, a cada 60 segundos, recuperável após indisponibilidade, sem depender do navegador nem exigir fila externa. Venda com prazo vencido não pode concluir mesmo se o processo estiver atrasado.
+- Considerar vencida quando o instante autoritativo do backend for igual ou posterior à expiração. Revalidar depois dos bloqueios necessários. Liberação e consumo disputam as mesmas reservas, e uma operação vencedora impede efeito duplicado. Se uma conclusão identificar vencimento, não consumir nem registrar pagamento; a liberação deve ocorrer em transação autorizada recuperável, sem confundir rollback com persistência da expiração.
+- Em filial inativa ou empresa bloqueada, as pendências ficam congeladas. O relógio não é prorrogado; após reativação/desbloqueio, processar reservas vencidas sem permitir sua conclusão. Não criar exceção geral para operações em filial inativa.
+- Aprovação funcional da capacidade automática restrita: executar como SISTEMA, sem inventar identidade ou sessão humana, sem BYPASSRLS e sem acesso operacional geral. A infraestrutura existente de transações deve ser aproveitada, com contexto de tenant/filial validado por fonte confiável, revalidação de estado, grants mínimos e auditoria atômica. O mecanismo de descoberta autorizada de trabalho e a adaptação concreta do executor ainda precisam ser revisados tecnicamente. InternalTenantTransactionExecutor não pode ser reutilizado fora de seu escopo por simples conveniência; GlobalTransactionExecutor não é bypass.
+
+##### 4. VND-02 — política comercial e aprovações
+
+Administrador define limites de desconto e acréscimo sem aprovação, com padrão seguro de 0% para cada tipo e sobrescrita por filial. Limite absoluto aprovado: 100% para cada tipo, sem permitir total negativo. Aceitar ajuste fixo em moeda ou percentual sobre o subtotal do carrinho, mas não combinar desconto com acréscimo ou ajustes por item com ajustes no carrinho neste MVP. O limite de um ajuste fixo é comparado ao valor monetário correspondente ao percentual configurado, usando cálculo decimal; política deve ser revalidada no servidor.
+
+Uma solicitação excedente registra venda, versão comercial, itens, quantidades, unidades, preços, subtotal, tipo e valor do ajuste, total resultante, política vigente, solicitante e justificativa. A decisão registra ator administrador, instante e aprovação/rejeição. A decisão é vinculada à fotografia exata, não uma permissão genérica. O administrador pode autorizar seu próprio ajuste com registro explícito e auditado. Não compartilhar senha administrativa.
+
+Mudança de itens, unidades, preços, quantidades, ajuste ou política invalida a aprovação anterior. Rejeição devolve o carrinho à edição sem permitir conclusão com aquele ajuste rejeitado. Expiração/cancelamento invalida aprovações pendentes. Histórico permanece preservado. Aprovação não prolonga a reserva.
+
+A política da empresa deve ser administrada por caso de uso administrativo autorizado, não por escrita no contexto consolidado Todas as filiais; a sobrescrita de filial exige filial ativa selecionada. O contrato concreto de administração da política deve respeitar a matriz vigente.
+
+##### 5. VND-03 — pagamentos e conclusão
+
+Meios: DINHEIRO, PIX, CARTAO_DEBITO, CARTAO_CREDITO. PIX e cartões exigem confirmação manual; o sistema não alega confirmação bancária. Cartão de crédito registra número de parcelas e valor total, sem gerar recebíveis. Permitir pagamentos mistos, inclusive mais de um lançamento do mesmo meio. Não armazenar números de cartão, CVV ou credenciais de pagamento.
+
+Todos os pagamentos da venda pertencem ao caixa selecionado na abertura. Não registrar pagamentos de venda antecipadamente ou em caixas distintos. A conclusão é o único comando que registra pagamentos da venda, consome reservas e grava snapshots. Sem caixa aberto, conclusão é rejeitada. Não reabrir caixa fechado.
+
+Valores monetários são decimais exatos, transmitidos como strings, com duas casas e HALF_UP nos pontos de arredondamento. Calcular subtotal pela soma dos produtos de preço unitário e quantidade. Calcular ajuste monetário e total no backend; não aceitar totais autoritativos do cliente.
+
+Se T é o total e E a soma dos pagamentos eletrônicos, exigir 0 ≤ E ≤ T. Dinheiro recebido D deve cobrir T − E quando necessário. Troco = D − (T − E); exigir que não seja negativo e que apenas dinheiro gere troco. Entrada líquida em dinheiro = T − E. Total líquido das formas = T. Não gravar movimentos fictícios de valor zero; venda de total zero autorizada conclui sem pagamentos financeiros. Registrar dinheiro recebido e troco para histórico. Exemplo: T=3000, E=2200, D=1000: troco=200, entrada líquida=800.
+
+A conclusão deve validar sessão, escopo, perfil, idempotência, estado, versão, prazo, cliente, política/aprovação, caixa, itens e pagamentos. Consumir reservas, registrar pagamentos, movimentos financeiros, snapshots e evento de auditoria e alterar estado na mesma transação. Nenhum pagamento ou saída de estoque parcial em caso de falha.
+
+A confirmação manual externa não é transacional com PostgreSQL. Se resultado interno for incerto, recuperar resultado pela mesma chave antes de repetir cobrança externa. Uma cobrança externa sem venda concluída exige tratamento manual pelo estabelecimento; rollback interno não estorna PIX/cartão. Não criar integração financeira implícita.
+
+##### 6. VND-04 — cliente e vendedor
+
+CPF obrigatório para concluir; nome e telefone opcionais (RN-147–150). Carrinho pode ser iniciado sem CPF. Normalizar CPF para 11 dígitos, validar dígitos verificadores e rejeitar sequências inválidas; não alegar consulta à Receita Federal ou identidade verificada. Busca exata por CPF, restrita ao tenant. Reutilização do cadastro no tenant por unicidade de CPF; não duplicar dados desnecessariamente nem presumir unificação com cadastro OS sem verificar contratos.
+
+Identidade histórica do vendedor corresponde ao usuário autenticado que iniciou a venda. Outros atores (administrador que aprova, cancela, estorna ou conclui) são registrados separadamente. Empresa e filial autoritativas provêm da sessão/contexto, nunca do corpo. Proteger dados pessoais em respostas, comprovantes, buscas, logs e auditoria.
+
+##### 7. VND-05 — cancelamentos, devoluções e inspeções
+
+Cancelamento pré-conclusão: vendedor proprietário ou administrador autorizado; libera reservas, invalida aprovações e preserva histórico, sem movimentos financeiros internos.
+
+Cancelamento pós-conclusão: somente administrador, justificativa obrigatória, nenhuma devolução anterior, estorno integral, destinação registrada para cada item. Não editar ou excluir a venda/pagamentos originais. Não permitir cancelamento pós-devolução parcial para repetir estorno.
+
+Devolução: somente administrador, registro independente vinculado à venda original, itens, quantidades, unidades e pagamentos estornados. Pode ser parcial ou integral; somatório por item nunca excede o vendido; unidade individualizada deve ser exatamente a vendida e não ter sido devolvida anteriormente. O valor de referência é o líquido histórico da quantidade devolvida, não o preço atual. Após devolução parcial, novas devoluções são admitidas até os limites remanescentes.
+
+Inspeção e destinação por item/unidade:
+
+| Resultado | Efeito |
+|---|---|
+| APTO_REVENDA | Reposição única em local ativo explicitamente selecionado, com movimento vinculado e coerência da unidade |
+| NAO_APTO_REVENDA | Registrar condição e destinação, sem crédito vendável |
+| PENDENTE_INSPECAO | Registrar devolução financeira sem reposição; permitir resolução posterior pelo administrador |
+
+A inspeção pendente é resolvida uma vez, com resultado e destinação auditados. Nenhum crédito físico ou disponível antes da inspeção favorável. Não introduzir classificação geral de avaria; itens sem reposição são rastreados no registro da devolução/cancelamento. A unidade mantém identidade original. Se a reposição exigir resolver produto excluído ou outra incompatibilidade de cadastro, não fabricar produto/unidade ou repor silenciosamente: registrar impedimento e tratar pelo fluxo autorizado existente antes da reposição.
+
+Quando o estorno e a destinação estão sendo registrados no mesmo comando, todo efeito desse comando (financeiro, venda, estoque quando apto, auditoria) é atômico. Inspeção posterior é outro comando atômico, sem novo estorno financeiro.
+
+##### 8. VND-06 — integração de caixa e estornos
+
+Reutilizar Caixa, CaixaMovimento e contratos existentes. Estender tipos com PAGAMENTO_VENDA e ESTORNO_VENDA; preservar FUNDO, SANGRIA e PAGAMENTO_OS. Valores do ledger permanecem positivos; o tipo determina sinal. Cada entrada/estorno possui vínculo inequívoco com venda e pagamento original, e estorno também com cancelamento/devolução correspondente. FKs compostas devem impedir relações cruzadas; movimentos de OS e venda são mutuamente exclusivos. Não disponibilizar endpoint de pagamento de venda avulso no caixa.
+
+A venda original permanece no caixa original. Estorno em caixa aberto da mesma filial, explicitamente escolhido pelo administrador; pode ser o original se aberto ou outro aberto. Não modificar/reabrir fechamento anterior. Estorno reflete o instante real de registro no novo caixa e mantém referência ao movimento original.
+
+Devolver pelo mesmo meio original, com confirmação manual para meios eletrônicos; cada parcela do estorno identifica o pagamento original e respeita seu saldo ainda não estornado. A soma de estornos deve corresponder ao valor líquido histórico devolvido/cancelado. Pagamentos mistos admitem alocação explícita entre os pagamentos originais, respeitando meio e teto de cada um. Dinheiro exige saldo físico suficiente no caixa selecionado. Estornos eletrônicos podem resultar em valor líquido esperado negativo naquele meio; não interpretar como retirada física de dinheiro.
+
+Apuração: entradas de vendas menos estornos de vendas, separadas das entradas de OS. Fundo e sangria não são receitas. Fechamento por administrador preserva contagens e divergências conforme contratos existentes. Compatibilizar constraints, triggers, projeções e relatórios, incluindo valores eletrônicos esperados negativos e múltiplos movimentos por comando (o schema atual possui unicidade da chave no movimento). Não reescrever migrations aplicadas; o desenho de chaves-filhas ou registros equivalentes deverá manter rastreabilidade e idempotência sem quebrar OS.
+
+##### 9. VND-07 — snapshots e rateio
+
+Capturar preço de venda ao adicionar item e preservar durante a validade da reserva; consolidar na conclusão. Registrar produtoId, nome, preço unitário de venda, quantidade, desconto/acréscimo rateados, líquido histórico, local de origem e unidade física quando aplicável. Capturar precoCusto cadastrado na conclusão, opcional e nulo quando ausente; somente administrador consulta custo no módulo de vendas. Não presumir custo contábil, lucro, margem ou comissão. Nenhuma alteração cadastral modifica snapshots concluídos.
+
+Ratear ajuste proporcionalmente ao subtotal de cada item e às unidades, com decimal exato, HALF_UP e distribuição determinística de resíduos de centavos. A soma dos valores líquidos dos itens deve ser exatamente o total da venda; valores líquidos não podem ser negativos. Devoluções usam os valores históricos, sem exceder quantidade nem valor original. A última unidade devolvida absorve o residual de centavos remanescente.
+
+Para desempatar resíduos de centavos, usar ordem estável de criação e, em empate, ID do item; dentro do item UNIDADES, ordenar pelo UUID canônico da unidade. Registrar a alocação por quantidade/unidade e distribuir o resíduo sem ultrapassar o líquido de cada item, independentemente da ordem da consulta ou do preço atual. Testar explicitamente subtotais iguais a zero e ajustes integrais.
+
+##### 10. VND-08 — autorização
+
+| Operação | ADMINISTRADOR | OPERACIONAL |
+|---|---|---|
+| Iniciar venda, reservar, editar e concluir carrinho próprio | Sim | Sim |
+| Gerenciar carrinho de outro vendedor na filial | Sim | Não |
+| Consultar vendas da filial ativa | Sim | Sim |
+| Solicitar ajuste / aplicar dentro do limite | Sim | Sim |
+| Aprovar/rejeitar ajuste excedente, configurar políticas | Sim | Não |
+| Cancelar carrinho próprio | Sim | Sim |
+| Cancelar venda concluída, devolver, estornar, autorizar reposição | Sim | Não |
+| Consultar snapshot de custo | Sim | Não |
+| Abrir/fechar caixa, fundo/sangria | Sim | Não |
+| Consultar vendas consolidadas de filiais ativas | Sim | Não |
+
+SUPER_ADMIN não acessa qualquer dado ou operação operacional de vendas, estoque, clientes ou caixa, inclusive agregados. Operacional restrito à filial ativa vinculada; administrador escreve somente na filial ativa selecionada, salvo casos administrativos de configuração de empresa já autorizados. Todas as filiais é somente leitura. Auditoria central e histórico de venda respeitam suas permissões próprias. Não criar novos perfis.
+
+##### 11. VND-09 — contratos HTTP
+
+Base aprovada: `/empresas/:empresaId/filiais/:filialId/vendas`. IDs da rota são confrontados com contexto derivado da sessão. Sessão opaca, guards, proteção de Origin/CSRF conforme implementação vigente e revalidação na mesma transação. DTOs rejeitam campos não autorizados; empresa, filial, ator, preço calculado e saldo não vêm do cliente como autoridade.
+
+A tabela consolida as rotas deliberadas e especifica campos conceituais mínimos para revisão técnica. Os nomes exatos de DTOs, limites de tamanho e formatos de resposta devem seguir os contratos vigentes; não são prova de endpoints implementados. Em toda mutação usar chaveIdempotencia (UUID); para venda existente, versaoEsperada. DELETE de item utiliza cabeçalhos explicitamente documentados para ambos. Mutações retornam resultado autorizado, versão atual e indicador de repetição quando aplicável.
+
+| Método e rota relativa | Entrada específica | Resultado |
+|---|---|---|
+| POST / | caixaId | 201; venda EM_ANDAMENTO, vendedor, caixa, versão, prazo inicialmente nulo |
+| GET / | estado, período, pagina, limite | 200; lista paginada autorizada |
+| GET /:vendaId | — | 200; estado, versão, cliente permitido, itens, reservas, totais e pagamentos permitidos |
+| POST /:vendaId/itens | produtoId, localId, quantidade, unidadesIds quando UNIDADES | 201; item, preço capturado, reserva e nova versão |
+| PATCH /:vendaId/itens/:itemId | quantidade e seleção de unidades aplicável | 200; alteração/reserva recalculada |
+| DELETE /:vendaId/itens/:itemId | chave e versão em cabeçalhos | 200; liberação e carrinho atualizado |
+| PUT /:vendaId/cliente | cpf, nome?, telefone? | 200; vínculo com cliente autorizado |
+| PUT /:vendaId/ajuste-comercial | tipo desconto/acréscimo/sem ajuste, modalidade percentual/fixo, valor | 200; totais e elegibilidade/aprovação requerida |
+| GET /aprovacoes | estado, pagina, limite | 200; fila administrativa da filial |
+| POST /:vendaId/aprovacoes | justificativa | 201; solicitação vinculada à versão exata |
+| POST /:vendaId/aprovacoes/:id/decisao | decisão aprovar/rejeitar, justificativa quando pertinente | 200; decisão e nova versão |
+| POST /:vendaId/conclusao | pagamentos[] | 200; venda concluída e registros financeiros autorizados |
+| POST /:vendaId/cancelamento | justificativa (obrigatória pós-conclusão); se concluída: caixaId, estornos[], destinações[] | 200; venda cancelada e efeitos registrados |
+| POST /:vendaId/devolucoes | justificativa/motivo, caixaId, itens[], estornos[] | 201; devolução vinculada, novo estado e efeitos |
+| GET /:vendaId/devolucoes | pagina, limite | 200; devoluções autorizadas |
+| POST /:vendaId/devolucoes/:id/inspecoes | itens/unidades, resultado, condição, local de destino quando apto, destinação | 201; inspeção e reposição quando aplicável |
+| POST /:vendaId/cancelamento/inspecoes | itens/unidades pendentes, resultado, condição, local de destino quando apto, destinação | 201; resolução posterior da inspeção do cancelamento, sem novo estorno |
+| GET /:vendaId/comprovante | — | 200; comprovante não fiscal white-label, baseado no histórico |
+| GET /:vendaId/historico | pagina, limite | 200; linha do tempo autorizada e redigida |
+
+Pagamentos eletrônicos: meio, valor decimal, confirmadoManualmente=true, parcelas para crédito. Dinheiro: meio e valorRecebido; backend calcula troco e valor líquido. Estornos: pagamentoOriginalId, valor e confirmação manual quando eletrônico; o meio é derivado do original. Itens devolvidos: itemVendaId, quantidade, unidadesIds quando aplicável, condição/resultado de inspeção e destinação; local obrigatório quando apto. A inspeção posterior abrange também destinações pendentes de cancelamento concluído pela rota de inspeções do cancelamento, sem duplicar o estorno. A consulta da venda, do histórico e das devoluções expõe pendências e resoluções autorizadas com dados sensíveis protegidos.
+
+Consultas auxiliares: `GET /politica` retorna política efetiva e versões da empresa/filial; `PUT /politica` recebe escopo `EMPRESA` ou `FILIAL`, limiteDescontoPercentual, limiteAcrescimoPercentual e versaoEsperada, somente de administrador em contexto de escrita de filial ativa. A política de empresa é administrada nesse caso de uso autorizado, sem escrita em Todas as filiais. `POST /clientes/busca` recebe `{ cpf }` no corpo e devolve somente o cliente do tenant autorizado ou resultado vazio, sem CPF em URL. A leitura consolidada usa `GET /empresas/:empresaId/vendas` com filial, estado, período, pagina e limite, somente para administrador em `READ_ONLY` e filiais ativas. Seleção de caixa usa `GET /empresas/:empresaId/filiais/:filialId/caixas?estado=ABERTO`, já existente. Busca de produtos usa `GET /empresas/:empresaId/filiais/:filialId/produtos`; busca de unidades usa `GET /empresas/:empresaId/filiais/:filialId/unidades-fisicas`, com filtro de IMEI a ser integrado ao contrato existente; disponibilidade por local deve adaptar a consulta existente `GET /empresas/:empresaId/filiais/:filialId/locais/saldos` para descontar reservas ativas, preservando o saldo físico separado. Sem endpoint paralelo de catálogo, caixa ou estoque. Os nomes finais dos campos de resposta, limites e filtros seguem a revisão de contrato da #84 sem alterar a semântica aprovada.
+
+Respostas: 200 sucesso/consulta; 201 criação; 400 entrada inválida; 401 sessão inválida; 403 não autorizado; 404 inexistente ou fora de escopo conforme política existente; 409 conflito de estado, versão, saldo, caixa, expiração, aprovação ou idempotência. Mensagens seguras, sem revelar existência de recursos de outros tenants. Usar categorias de erro e envelope HTTP existentes, sem criar contrato paralelo.
+
+Idempotência: mesma chave, ator, escopo e conteúdo normalizado recuperam resultado original autorizado, sem duplicar efeitos; mesma chave com conteúdo/ator incompatível retorna conflito. Verificar autorização também em replay. Versão esperada protege alterações concorrentes; replay válido não falha apenas porque a versão já avançou em consequência do próprio comando. Não armazenar ou retornar dados sensíveis desnecessários em registros de idempotência.
+
+##### 12. Fronteiras transacionais e segurança
+
+Preservar monólito modular NestJS 12/FastifyAdapter, PostgreSQL 18 compartilhado, Prisma, migrations versionadas, Next.js App Router, RLS ENABLE/FORCE e perfis existentes. Operações autenticadas utilizam AuthorizedTenantTransactionExecutor, com contexto derivado da sessão, mesma conexão e transação. Sem Prisma irrestrito, BYPASSRLS, contexto de sessão persistente no pool ou transação independente de participante.
+
+Vendas coordena casos de uso; estoque, locais/unidades, caixa e auditoria participam por contratos transacionais com o cliente já recebido pela infraestrutura. Não duplicar motores. Observar ordem de locks existente nos módulos, e formalizar ordem global compatível para chaves, venda, caixa, produto, local, unidade e saldo; não impor ordem isolada que cause inversão em OS, estoque ou fechamento. Serializar conclusão, cancelamento, expiração, devolução, inspeção e fechamento nos recursos compartilhados. Falha de auditoria implica rollback de todos os efeitos do comando. Cada mutação persiste auditoria.append na mesma transação, com ator real, instante, escopo, ação, estado/valores relevantes e dados sensíveis redigidos.
+
+##### 13. Evidências exigidas nas issues de implementação
+
+| Cenário | Resultado |
+|---|---|
+| Duas reservas da última quantidade ou da mesma unidade (inclusive por IMEIs diferentes) | Uma única reserva bem-sucedida |
+| Saldo físico suficiente na filial mas insuficiente no local | Rejeição |
+| Saída/OS/transferência/ajuste sobre reservado | Rejeição da operação incompatível |
+| Corrida conclusão × expiração × cancelamento | Um único efeito terminal, sem saldo negativo |
+| Venda expirada com processo periódico atrasado | Não conclui |
+| Reinício/duas instâncias do processo periódico | Liberação única recuperável |
+| Filial inativa/empresa bloqueada e posterior reativação | Congelamento; prazo vencido não permite conclusão |
+| Ajuste excedente, rejeição, mudança de versão ou política | Exige autorização exata válida |
+| CPF inválido/ausente ou busca cruzada | Rejeição segura |
+| PIX, débito, crédito parcelado, dois cartões, dinheiro e pagamentos mistos | Soma exata, troco líquido correto, sem recebíveis |
+| Pagamentos/conclusão repetidos e fechamento concorrente | Ledger e estoque únicos; nenhum movimento após fechamento |
+| Estorno em caixa aberto distinto, original fechado | Fechamento original intacto, apuração do novo caixa correta |
+| Estorno eletrônico líquido negativo/dinheiro insuficiente | Primeiro permitido com apuração correta; segundo rejeitado |
+| Devoluções concorrentes/excessivas/identidade incorreta | Limites de quantidade, unidade e valores preservados |
+| Inspeção pendente/inapta e posterior inspeção apta | Nenhuma reposição prematura; crédito único quando apto |
+| Preços alterados ou custo ausente | Histórico estável, custo null, acesso restrito |
+| Rateios com resíduos, devoluções sucessivas, desconto integral | Conservação de centavos; sem movimento de valor zero |
+| Falha em estoque, caixa, auditoria ou commit | Rollback conjunto |
+| Outra empresa/filial, perfil vedado, contexto consolidado de escrita | Negação segura sob credencial runtime |
+| Comprovante e consultas por filial/período | Histórico não fiscal, white-label e isolamento |
+
+Validar com testes unitários, HTTP sobre Fastify, integração PostgreSQL real com migrations e credenciais restritas, incluindo concorrência e rollback. Esta issue é documental; nenhum desses testes de implementação é declarado executado.
+
+##### 14. Rastreabilidade e registro
+
+| Decisão | Referências principais |
+|---|---|
+| VND-01 | RF-118, 121, 137–139; RN-151–157; RNF-082–085; CA-63, 72; LF-01, RC-01, DC-01 |
+| VND-02 | RF-122, 129–130; RN-166–168; RNF-088, 094; CA-65, 74 |
+| VND-03 | RF-123–128, 131, 137; RN-161–165; RNF-086–087, 091, 097; CA-64, 73; DC-03 |
+| VND-04 | RF-119–120; RN-145–150; RNF-089–090; CA-69 |
+| VND-05 | RF-138, 140–142; RN-154, 171–174; RNF-088, 092–093; CA-67–68, 72; RF-116/RN-143 apenas como vínculo transversal de estoque |
+| VND-06 | RF-131–136, 140–141; RN-158–162, 169–174; RNF-086–087, 095–097; CA-62, 66–68 |
+| VND-07 | RF-122, 141, 143; RN-109, 116, 168, 172–175; RNF-092–093; CA-67–70; DC-03 |
+| VND-08 | Domínio 01, matriz de permissões, RN-145, 159–161, 167; CA-62, 71, 73–74 |
+| VND-09 | Domínios 08 e 10; RF-118–143; RN-145–175; RNF-082–097; CA-62–74; Documento 03 §§7, 8.4, 12, 14 |
+
+A tabela de rastreabilidade acima relaciona grupos de requisitos, não encerra P-09/P-10. P-04 fica resolvida documentalmente pela aprovação funcional e revisão cruzada aqui registradas; DC-05 é tratada no Documento 03 v1.8. Registro formal na issue e revisão humana do diff precedem seu encerramento. As incompatibilidades técnicas do estoque, da expiração sem sessão e do ledger são obrigações da #84, não mudanças silenciosas desta regra funcional.
+
 ### Domínio 09 — Ordens de serviço
 
 #### Requisitos funcionais
@@ -1152,6 +1397,11 @@ Por autorização expressa do responsável, o escopo funcional da [issue #66](ht
 | Consultar/utilizar locais nas operações autorizadas (LF-01) | Não | Filial ativa selecionada | Filial vinculada e ativa |
 | Confirmar reconciliação de estoque individualizado (RC-01) | Não | Filial ativa selecionada | Não; apenas consulta autorizada |
 | Aprovar desconto excedente | Não | Sim | Não |
+| Gerenciar venda própria e consultar vendas da filial ativa | Não | Sim, na filial ativa selecionada | Sim, na filial vinculada e ativa |
+| Gerenciar carrinho de outro vendedor | Não | Sim, na filial ativa selecionada | Não |
+| Cancelar venda concluída, devolver, estornar e autorizar reposição | Não | Sim, na filial ativa selecionada | Não |
+| Configurar políticas comerciais e consultar custo histórico de venda | Não | Sim, no escopo autorizado | Não |
+| Consultar vendas consolidadas de filiais ativas | Não | Somente leitura | Não |
 | Executar OS | Não | Sim | Apenas técnico atribuído |
 | Consultar auditoria operacional | Não | Própria empresa, exceto comercial SaaS | Operações autorizadas |
 | Consultar auditoria comercial SaaS | Sim | Não | Não |
@@ -1207,6 +1457,7 @@ A matriz a seguir vincula todos os RFs ativos ao conjunto de regras, RNFs e crit
 | 06 — Produtos e categorias | RF-084–097 | RN-101–119 | RNF-057–067 | CA-45–51 |
 | 07 — Estoque e transferências | RF-098–117 | RN-120–144 | RNF-068–081 | CA-52–61 |
 | 08 — Vendas e caixa | RF-118–143 | RN-145–175 | RNF-082–097 | CA-62–74 |
+| Adendo VND-01–VND-09 (MVP-02) | RF-118–143; LF-01/RC-01/DC-01/DC-03 conforme o vínculo | RN-145–175 e invariantes VND | RNF-082–097 | CA-62–74; cenários de verificação do adendo |
 | 09 — Ordens de serviço | RF-144–165 | RN-176–204 | RNF-098–113 | CA-75–86 |
 | 10 — Auditoria e histórico | RF-166–178 | RN-205–221 | RNF-114–125 | CA-87–96 |
 | 11 — Assinaturas SaaS e condições comerciais | RF-179–192 | RN-222–242 | RNF-126–137 | CA-97–107 |
@@ -1223,6 +1474,7 @@ A matriz a seguir vincula todos os RFs ativos ao conjunto de regras, RNFs e crit
 - RF-192 → RN-235/239/242 → RNF-135/136 → CA-104/106: indicadores contratados sem pagamentos.
 - RF-098–117 → RN-120–144/245/246 → RNF-068–081/139/140 → CA-52–61/109: transferência excepcional e trânsito.
 - RF-118–143 → RN-145–175 → RNF-082–097 → CA-62–74: reservas, caixa e devolução.
+- VND-01–VND-09 → RF/RN/RNF/CA discriminados na tabela de rastreabilidade do adendo do Domínio 08; P-09/P-10 permanecem abertas para revisão editorial individual.
 - RF-144–165 → RN-176–204 → RNF-098–113 → CA-75–86: OS, autorização, peças e pagamentos.
 
 ## 6. Dependências e sequência de implementação
@@ -1242,7 +1494,7 @@ A sequência é dependência técnica, não cronograma aprovado.
 | P-01 | Validar retenção indefinida da auditoria à luz de proteção de dados | Antes da implantação |
 | P-02 | Definir fórmula proporcional, arredondamento e vencimento em meses curtos | Antes do cálculo SaaS |
 | P-03 | Definir correspondência de produtos independentes e deduplicação em transferências | Antes de transferências |
-| P-04 | Formalizar máquina de estados de reservas, expiração, conclusão e devolução | Antes de vendas |
+| P-04 | **Resolvida documentalmente em 05/12/2026:** VND-01–VND-09 consolidam estados, reservas, expiração, conclusão, ajustes, pagamentos, cancelamentos e devoluções no adendo do Domínio 08, com aprovação funcional de Matheus Pereira da Silva e revisão cruzada de Pedro Hayashida confirmada pelo responsável. | Implementar e validar na #84 (MVP-15) e integrar interface na #89 (MVP-20A); resolução documental não comprova implementação |
 | P-05 | **Resolvida documentalmente em 05/11/2026:** estados OS, versões de autorização, peças e custódia consolidados em OS-D01–OS-D10; Matheus Pereira da Silva aprovou expressamente os cinco parâmetros complementares da subseção 3 do Domínio 09. A regra de bloqueio financeiro após integração com caixa pertence à issue específica. | Implementar e validar nas issues de OS; resolução documental não atesta implementação |
 | P-06 | Definir política de senha, validade de convite/reset, rate limit e sessões | Antes de autenticação em produção |
 | P-07 | Formalizar matriz de campos cadastrais editáveis por perfil | Resolvida em 04/10/2026; aplicar antes das APIs cadastrais |
@@ -1261,8 +1513,10 @@ A sequência é dependência técnica, não cronograma aprovado.
 
 **Consolidação normativa S04-01 (04–05/11/2026):** incorpora no Domínio 09 as regras funcionais, a decomposição de estados, a matriz de transições obrigatórias, o versionamento imutável da proposta, a mecânica de invalidação/reemissão de links, o rastreamento de custódia/terceirização, as fronteiras com estoque e caixa e os contratos semânticos aprovados por Matheus Pereira da Silva em 04/11/2026 (`S04-01-OS-v0.2.md`), com a readequação explícita do processo de aceite orientada pelo responsável em 05/11/2026 (dispensando nova rodada de aprovação por Moretto e Hayashida e remetendo a revisão técnica às issues de implementação, sem atribuir aprovação aos demais integrantes). Em 05/11/2026, Matheus aprovou expressamente os cinco parâmetros complementares da subseção 3 do Domínio 09; P-05 fica resolvida documentalmente e a S04-01 concluída em especificação, sem comprovar implementação ou testes executados.
 
-**Alcance:** aprovação do catálogo consolidado, da matriz normativa de permissões, da matriz de campos cadastrais da seção 4.1 e das correções transversais CT-01 e CT-02. P-07 fica resolvida pela decisão de 04/10/2026. P-08 fica resolvida, no alcance descrito no adendo DC-01, pela deliberação de 23/10/2026. P-05 está resolvida documentalmente pela aprovação complementar de Matheus em 05/11/2026; a implementação e validação da S04-01 ainda pertencem às issues correspondentes. P-01 a P-04, P-06, P-09 e P-10 permanecem explícitas e serão resolvidas nos marcos indicados na seção 7. A aprovação não equivale à validação jurídica da retenção, à definição das demais convenções pendentes ou à comprovação de rastreabilidade individual integral.
+**Alcance histórico até a versão 1.4:** aprovação do catálogo consolidado, da matriz normativa de permissões, da matriz de campos cadastrais da seção 4.1 e das correções transversais CT-01 e CT-02. P-07, P-08 e P-05 foram resolvidas nos alcances e datas acima. A referência histórica à P-04 como pendente foi substituída pela revisão 1.5; P-01 a P-03, P-06, P-09 e P-10 permanecem explícitas nos marcos da seção 7. A aprovação não equivale à validação jurídica da retenção, à definição das demais convenções pendentes ou à comprovação de rastreabilidade individual integral.
 
 **Revisão 1.4 — permissões da terceirização (13/11/2026):** por decisão expressa do responsável pelo projeto nesta solicitação de finalização do PR #117 / Issue #93, o envio físico a prestador externo e o retorno à filial passam a exigir Administrador no contexto da filial ativa ou técnico operacional atribuído à OS. Atualizados apenas OS-D02, as duas linhas correspondentes de OS-D01 e o parâmetro 2 da subseção 3. A publicação administrativa por operacional da filial ativa, a atribuição exclusiva pelo Administrador, a restrição de diagnóstico/execução e a vedação de acesso ao Super Admin permanecem. Esta revisão substitui apenas a permissão anterior de logística física por qualquer operacional; as demais decisões S04-01 de 04–05/11/2026 continuam vigentes.
+
+**Revisão 1.5 — MVP-02 (05/12/2026):** Matheus Pereira da Silva (@omaatheus) aprovou expressamente VND-01 a VND-09 e a neutralidade comercial do núcleo de vendas e caixa. A revisão cruzada de Pedro Hayashida (@Hayasshida) foi confirmada pelo responsável funcional nesta solicitação, sem link, assinatura ou horário informado. P-04 fica resolvida apenas em especificação. O adendo do Domínio 08 e o Documento 03 v1.8 registram as decisões e as incompatibilidades técnicas a resolver na #84; a #89 depende dos contratos implementados. Não se atribui aprovação de código, migrations, testes ou homologação a essa deliberação.
 
 **Controle de mudanças:** preservar esta versão como referência funcional. Registrar decisões sobre pendências e alterações posteriores em revisão versionada, sem sobrescrever silenciosamente requisitos aprovados.
