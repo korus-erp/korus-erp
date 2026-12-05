@@ -6,5 +6,5 @@ export default async function NovaOsPage({ searchParams }: { searchParams: Promi
   const [session, raw] = await Promise.all([getServerSession(), searchParams]);
   const identity = session.status === "authenticated" ? session.identity : null;
   const filialId = identity?.perfil === "OPERACIONAL" ? identity.filialId : typeof raw.filialId === "string" ? raw.filialId : null;
-  return <RouteAccess ambiente="empresa">{identity?.empresaId && identity.perfil !== "SUPER_ADMIN" && <OsOpenScreen filialId={filialId} />}</RouteAccess>;
+  return <RouteAccess ambiente="empresa">{identity?.empresaId && identity.perfil !== "SUPER_ADMIN" && <OsOpenScreen anexosHabilitados={process.env.OS_ATTACHMENTS_ENABLED === "true" && process.env.NODE_ENV !== "production"} filialId={filialId} />}</RouteAccess>;
 }

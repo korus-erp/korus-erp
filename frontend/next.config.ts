@@ -5,6 +5,7 @@ import { developmentHostnames } from "./src/config/development-origins";
 
 loadCentralEnv(new URL("../.env", import.meta.url), [
   "KORUS_BACKEND_URL",
+  "OS_ATTACHMENTS_ENABLED",
   "KORUS_PUBLIC_BACKEND_URL",
   "AUTH_TRUSTED_ORIGINS",
 ]);
