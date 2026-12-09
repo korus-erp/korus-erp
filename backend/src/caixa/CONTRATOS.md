@@ -161,11 +161,20 @@ seguro existente `{ statusCode, code, message, requestId }`; respostas usam
 - `GET /?estado=ABERTO`: lista apenas caixas abertos da filial autorizada, sem
   paginação por outra filial ou empresa; Administrador e Operacional podem
   consultar para seleção operacional autorizada.
+- `GET /?pagina=1&limite=10`: somente Administrador, lista a filial ativa
+  autorizada em ordem decrescente de abertura e identificador. Aceita
+  `estado=ABERTO` ou `estado=FECHADO`; sem estado, inclui ambos. Retorna
+  `{ itens, total, pagina, limite }`. O contrato de seleção de abertos sem
+  paginação continua retornando um array.
 - `GET /:caixaId`: somente Administrador; consulta o caixa e seu histórico
-  imutável, inclusive após fechamento, no escopo autorizado.
+  imutável, inclusive após fechamento, no escopo autorizado. Inclui
+  `saldoDinheiro` como string decimal para caixas abertos e `null` para
+  caixas fechados. Cada movimentação inclui `atorNome`, o nome atual do
+  responsável quando disponível, e conserva `atorUsuarioId` para uso interno.
 - `POST /:caixaId/fundos` e `POST /:caixaId/sangrias`: somente Administrador;
   body contém chave, valor positivo e motivo obrigatório. Ator é derivado da
-  sessão. Sangria limitada ao saldo disponível em dinheiro.
+  sessão. Sangria limitada ao saldo disponível em dinheiro. Quando o valor
+  supera esse saldo, retorna HTTP 409 com código `SALDO_INSUFICIENTE`.
 - `POST /:caixaId/fechamento`: somente Administrador; body contém chave e
   contagens decimais não negativas para os quatro meios. Esperados e diferenças
   são calculados no servidor. Retorna fechamento e `repetido`.

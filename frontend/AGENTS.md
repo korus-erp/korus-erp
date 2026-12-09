@@ -52,6 +52,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Estas regras são transversais e obrigatórias para toda interface do frontend. Elas complementam os requisitos de acessibilidade visual e consistência de apresentação do Documento 02, sem alterar regras de negócio ou decisões arquiteturais do Documento 03.
 
+### Identificação de registros nas interfaces
+
+Nas interfaces destinadas ao usuário final, deve-se priorizar a exibição de nomes, descrições ou outras informações legíveis e representativas em vez de identificadores técnicos. Os identificadores devem permanecer restritos às operações internas do sistema, exceto quando sua exibição possuir relevância funcional ou operacional.
+
 ### Política de cursor e interatividade
 
 - Todo elemento acionável deve comunicar visualmente que é interativo.

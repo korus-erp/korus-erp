@@ -164,17 +164,18 @@ describe('caixa HTTP/PostgreSQL', () => {
     filialId: string,
     usuarioId: string,
     operation: (client: PoolClient) => Promise<T>,
+    perfil: 'ADMINISTRADOR' | 'OPERACIONAL' = 'ADMINISTRADOR',
   ): Promise<T> {
     const client = await runtime.connect();
     try {
       await client.query('BEGIN');
       await client.query(
         `SELECT set_config('app.current_usuario_id', $1, true),
-                set_config('app.current_perfil', 'ADMINISTRADOR', true),
+                set_config('app.current_perfil', $4, true),
                 set_config('app.current_empresa_id', $2, true),
                 set_config('app.current_filial_id', $3, true),
                 set_config('app.current_access', 'READ_WRITE', true)`,
-        [usuarioId, empresaId, filialId],
+        [usuarioId, empresaId, filialId, perfil],
       );
       const result = await operation(client);
       await client.query('COMMIT');
@@ -221,6 +222,15 @@ describe('caixa HTTP/PostgreSQL', () => {
     });
     expect(caixasAbertos.statusCode).toBe(200);
     expect(caixasAbertos.json()).toHaveLength(2);
+    const paginaAbertos = await app.inject({
+      method: 'GET',
+      url: `${base}?estado=ABERTO&pagina=2&limite=1`,
+      headers: admin.headers,
+    });
+    expect(paginaAbertos.statusCode).toBe(200);
+    expect(paginaAbertos.json()).toMatchObject({
+      total: 2, pagina: 2, limite: 1, itens: [{ estado: 'ABERTO' }],
+    });
 
     expect(
       (await post(operacional.headers, base, abrir('0.00'))).statusCode,
@@ -276,15 +286,21 @@ describe('caixa HTTP/PostgreSQL', () => {
         })
       ).statusCode,
     ).toBe(409);
-    expect(
-      (
-        await post(admin.headers, `${base}/${caixaId}/sangrias`, {
-          chaveIdempotencia: randomUUID(),
-          valor: '60.01',
-          motivo: 'Valor acima do disponível',
-        })
-      ).statusCode,
-    ).toBe(409);
+    const sangriaRejeitada = await post(admin.headers, `${base}/${caixaId}/sangrias`, {
+      chaveIdempotencia: randomUUID(),
+      valor: '60.01',
+      motivo: 'Valor acima do disponível',
+    });
+    expect(sangriaRejeitada.statusCode).toBe(409);
+    expect(sangriaRejeitada.json()).toMatchObject({ code: 'SALDO_INSUFICIENTE' });
+    const detalheAberto = await app.inject({
+      method: 'GET', url: `${base}/${caixaId}`, headers: admin.headers,
+    });
+    expect(detalheAberto.json()).toMatchObject({ saldoDinheiro: '60.00', estado: 'ABERTO' });
+    expect(detalheAberto.json().movimentos).toEqual([
+      expect.objectContaining({ atorUsuarioId: admin.user.id, atorNome: admin.user.nome }),
+      expect.objectContaining({ atorUsuarioId: admin.user.id, atorNome: admin.user.nome }),
+    ]);
 
     const fechamento = {
       chaveIdempotencia: randomUUID(),
@@ -314,7 +330,18 @@ describe('caixa HTTP/PostgreSQL', () => {
     });
     expect(detalhe.statusCode).toBe(200);
     expect(detalhe.json().estado).toBe('FECHADO');
+    expect(detalhe.json().saldoDinheiro).toBeNull();
     expect(detalhe.json().movimentos).toHaveLength(2);
+    const listarFechados = (headers: typeof admin.headers) => app.inject({
+      method: 'GET', url: `${base}?estado=FECHADO&pagina=1`, headers,
+    });
+    const fechados = await listarFechados(admin.headers);
+    expect(fechados.statusCode).toBe(200);
+    expect(fechados.json()).toMatchObject({ total: 1, itens: [{ id: caixaId, estado: 'FECHADO' }] });
+    expect((await listarFechados(operacional.headers)).statusCode).toBe(403);
+    const outraEmpresa = await tenant();
+    const outroAdmin = await session('ADMINISTRADOR', outraEmpresa.empresa.id);
+    expect((await listarFechados(outroAdmin.headers)).statusCode).toBe(403);
     expect(
       (
         await post(admin.headers, `${base}/${caixaId}/fundos`, {
@@ -828,6 +855,17 @@ describe('caixa HTTP/PostgreSQL', () => {
         client.query('SELECT id FROM public.caixas WHERE id = $1', [caixaId]),
     );
     expect(invisivelEmOutraFilial.rowCount).toBe(0);
+    const nomes = (client: PoolClient) =>
+      client.query('SELECT * FROM public.korus_caixa_nomes_responsaveis($1)', [caixaId]);
+    expect((await withRuntimeContext(tenantA.empresa.id, tenantA.filial.id, adminA.user.id, nomes)).rows)
+      .toEqual([{ atorUsuarioId: adminA.user.id, nome: adminA.user.nome }]);
+    expect((await withRuntimeContext(tenantA.empresa.id, filialAlternativa.id, adminA.user.id, nomes)).rows)
+      .toEqual([]);
+    expect((await withRuntimeContext(tenantB.empresa.id, tenantB.filial.id, adminB.user.id, nomes)).rows)
+      .toEqual([]);
+    const operacional = await session('OPERACIONAL', tenantA.empresa.id, tenantA.filial.id);
+    await expect(withRuntimeContext(tenantA.empresa.id, tenantA.filial.id, operacional.user.id, nomes, 'OPERACIONAL'))
+      .rejects.toMatchObject({ code: '42501' });
     expect(
       (
         await post(adminB.headers, `${baseB}/${caixaId}/fundos`, {

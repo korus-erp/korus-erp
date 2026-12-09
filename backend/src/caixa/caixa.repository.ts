@@ -90,6 +90,12 @@ export type DadosPagamentoOsCaixa = {
 
 export type TotaisEsperadosCaixa = Record<MeioPagamento, string>;
 
+export type FiltroCaixas = {
+  estado?: 'ABERTO' | 'FECHADO';
+  pagina: number;
+  limite: number;
+};
+
 /** Participant contract: it never opens or commits a database transaction. */
 export type CaixaTransaction = {
   auditoria: AuditRepository;
@@ -106,7 +112,9 @@ export type CaixaTransaction = {
   calcularTotaisEsperados(caixaId: string): Promise<TotaisEsperadosCaixa>;
   bloquearCaixaAberto(caixaId: string): Promise<void>;
   listarAbertos(): Promise<CaixaPersistido[]>;
+  listarPagina(filtro: FiltroCaixas): Promise<{ itens: CaixaPersistido[]; total: number }>;
   consultar(caixaId: string): Promise<CaixaPersistido>;
+  nomesResponsaveis(caixaId: string): Promise<ReadonlyMap<string, string>>;
   criarFechamento(
     dados: DadosFechamentoCaixa,
   ): Promise<CaixaFechamentoPersistido>;
@@ -123,5 +131,6 @@ export abstract class CaixaRepository {
   abstract transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: CaixaTransaction) => Promise<T>,
+    options?: { consistentSnapshot: true },
   ): Promise<T>;
 }
