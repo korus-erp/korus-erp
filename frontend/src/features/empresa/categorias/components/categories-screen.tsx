@@ -13,6 +13,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import {
   Dialog,
   DialogBody,
@@ -256,12 +257,7 @@ export function CategoriesScreen({
     <section className="space-y-6" aria-labelledby="categories-title">
       <header>
         <div>
-          <h1
-            className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]"
-            id="categories-title"
-          >
-            Categorias
-          </h1>
+          <PageTitle id="categories-title">Categorias</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
             Categorias são compartilhadas por toda a empresa e podem ser usadas
             nos produtos de suas filiais.
@@ -282,14 +278,9 @@ export function CategoriesScreen({
         )}
 
       {canManage && !mutationEnabled && (
-        <p
-          className="rounded-control border border-line bg-subtle px-4 py-3 text-sm text-muted"
-          id="category-context-help"
-          role="status"
-        >
-          Selecione uma filial ativa no cabeçalho para criar ou editar. A categoria
-          continuará pertencendo à empresa inteira.
-        </p>
+        <Card className="p-5 sm:p-8" id="category-context-help">
+          <EmptyState title="Selecione uma filial para criar ou editar categorias" description="A categoria continuará pertencendo à empresa inteira." />
+        </Card>
       )}
 
       <Card aria-busy={view.status === "loading" || undefined} className="overflow-hidden">

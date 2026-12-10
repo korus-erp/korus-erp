@@ -84,6 +84,11 @@ Nas interfaces destinadas ao usuário final, deve-se priorizar a exibição de n
 - Layouts responsivos não podem remover conteúdo essencial, ações, labels, nomes acessíveis ou capacidade de navegação por teclado.
 - Temas white-label podem alterar tokens visuais, mas não podem alterar semântica, regras de interação, comportamento de teclado ou requisitos de contraste.
 
+### Aviso de filial necessária
+
+- Quando uma tela ou ação depender de filial selecionada e o administrador estiver em “Todas as filiais”, apresente o aviso em `Card className="p-5 sm:p-8"` com `EmptyState`, título “Selecione uma filial para…” específico da ação e descrição vazia quando não houver instrução adicional. Preserve as consultas consolidadas autorizadas e mostre o aviso junto da ação indisponível.
+- Use em todas as telas o cabeçalho de Produtos: `PageTitle` para o título e, logo abaixo, um subtítulo com `mt-2 max-w-2xl text-sm leading-6 text-muted`. O recuo horizontal vem do conteúdo do `ApplicationShell`; telas internas não acrescentam padding lateral ao cabeçalho. Mantenha título e subtítulo visíveis também quando o aviso de filial necessária for apresentado.
+
 ### Responsabilidade das primitives do Design System
 
 - Requisitos transversais de acessibilidade e interação devem ser resolvidos prioritariamente nas primitives compartilhadas do Design System.

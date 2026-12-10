@@ -1,4 +1,7 @@
 import { CaixasScreen } from "@/features/empresa/caixas/components/caixas-screen";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/states";
+import { PageTitle } from "@/components/ui/page-title";
 import { isUuid } from "@/features/empresa/model/identifiers";
 import { getServerSession } from "@/features/session/services/server-session";
 
@@ -10,7 +13,7 @@ export default async function CaixasPage({ searchParams }: { searchParams: Promi
   const { identity } = session;
   const filialId = identity.perfil === "OPERACIONAL" ? identity.filialId : query.filialId;
   if (typeof filialId !== "string" || !isUuid(filialId)) {
-    return <p role="status" className="text-sm text-muted">Selecione uma filial ativa para consultar os caixas.</p>;
+    return <section className="space-y-6"><header><PageTitle>Caixas</PageTitle><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Consulte e gerencie os caixas da filial ativa.</p></header><Card className="p-5 sm:p-8"><EmptyState title="Selecione uma filial para consultar os caixas" description="" /></Card></section>;
   }
   const filialAtiva = identity.filiaisAtivas?.find(filial => filial.id.toLowerCase() === filialId.toLowerCase());
   if (identity.perfil === "ADMINISTRADOR" && !filialAtiva) {

@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/ui/states";
+import { PageTitle } from "@/components/ui/page-title";
 import {
   dashboardMetrics,
   isDashboardEmpty,
@@ -11,10 +12,9 @@ export function DashboardScreen({ data }: { data: DashboardCounts }) {
     <div className="min-w-0 space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Super Admin</p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]">
+          <PageTitle>
             Dashboard administrativo
-          </h1>
+          </PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
             Visão geral da plataforma.
           </p>
