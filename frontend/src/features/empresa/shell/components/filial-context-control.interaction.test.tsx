@@ -1,6 +1,7 @@
 import { useEffect, type ReactElement } from "react";
 import { ToastProvider } from "@/components/ui/toast";
 import {
+  act,
   cleanup,
   render as renderView,
   screen,
@@ -25,6 +26,86 @@ vi.mock("next/navigation", () => ({
 
 const empresaId = "11111111-1111-4111-8111-111111111111";
 const filialId = "22222222-2222-4222-8222-222222222222";
+
+const unicaFilial = {
+  usuarioId: "usuario-1",
+  perfil: "ADMINISTRADOR" as const,
+  empresaId,
+  filialId: null,
+  filiaisAtivas: [{ id: filialId, nome: "Matriz" }],
+};
+
+test.each([
+  { query: "contextoFiliais=todas", value: "" },
+  { query: `filialId=${filialId}`, value: filialId },
+])("volta das configurações ao dashboard mantendo $query", async ({ query, value }) => {
+  const request = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", request);
+  navigation.pathname = "/app/dashboard";
+  navigation.searchParams = new URLSearchParams(query);
+  const user = userEvent.setup();
+  const view = render(<EmpresaShell identity={unicaFilial}><p>Dashboard</p></EmpresaShell>);
+  await user.click(screen.getByRole("button", { name: /Menu da conta/ }));
+  const conta = screen.getByRole("menuitem", { name: "Configurações" });
+  const accountUrl = new URL(conta.getAttribute("href")!, "http://localhost");
+  await user.keyboard("{Escape}");
+  navigation.pathname = accountUrl.pathname;
+  navigation.searchParams = accountUrl.searchParams;
+  view.rerender(<EmpresaShell identity={unicaFilial}><p>Minha conta</p></EmpresaShell>);
+  const dashboard = screen.getByRole("link", { name: "Dashboard" });
+  const dashboardUrl = new URL(dashboard.getAttribute("href")!, "http://localhost");
+  navigation.pathname = dashboardUrl.pathname;
+  navigation.searchParams = dashboardUrl.searchParams;
+  view.rerender(<EmpresaShell identity={unicaFilial}><p>Visão geral</p></EmpresaShell>);
+  expect(screen.queryByText("Selecionando contexto de filial…")).toBeNull();
+  expect(screen.getByText("Visão geral")).toBeTruthy();
+  expect((screen.getByRole("combobox", { name: "Contexto de filial" }) as HTMLSelectElement).value).toBe(value);
+  expect(request).not.toHaveBeenCalled();
+});
+
+test("revalida a filial única ao revisitar uma URL que ainda não tem contexto", async () => {
+  const request = vi.fn<typeof fetch>(async () => Response.json({
+    scope: "FILIAL", access: "READ_WRITE", usuarioId: unicaFilial.usuarioId,
+    perfil: unicaFilial.perfil, empresaId, filialId,
+    state: { usuario: "ATIVA", empresa: "ATIVA", filial: "ATIVA" },
+  }));
+  vi.stubGlobal("fetch", request);
+  navigation.pathname = "/app/dashboard";
+  const page = <EmpresaShell identity={unicaFilial}><p>Visão geral</p></EmpresaShell>;
+  const view = render(page);
+  await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledTimes(1));
+  await screen.findAllByText(/Não foi possível aplicar o contexto de filial/);
+  expect(screen.queryByText("Selecionando contexto de filial…")).toBeNull();
+  navigation.pathname = "/app/minha-conta";
+  view.rerender(<EmpresaShell identity={unicaFilial}><p>Minha conta</p></EmpresaShell>);
+  navigation.pathname = "/app/dashboard";
+  view.rerender(<EmpresaShell identity={unicaFilial}><p>Visão geral</p></EmpresaShell>);
+  await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledTimes(2));
+  navigation.searchParams = new URLSearchParams({ filialId });
+  view.rerender(page);
+  expect(screen.queryByText("Selecionando contexto de filial…")).toBeNull();
+});
+
+test("resposta atrasada da troca manual não volta à tela anterior", async () => {
+  let finish!: (response: Response) => void;
+  const request = vi.fn<typeof fetch>(() => new Promise(resolve => { finish = resolve; }));
+  vi.stubGlobal("fetch", request);
+  navigation.pathname = "/app/dashboard";
+  navigation.searchParams = new URLSearchParams("contextoFiliais=todas");
+  const user = userEvent.setup();
+  const view = render(<EmpresaShell identity={unicaFilial}><p>Visão geral</p></EmpresaShell>);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Contexto de filial" }), filialId);
+  expect(request).toHaveBeenCalledOnce();
+  navigation.pathname = "/app/caixas";
+  view.rerender(<EmpresaShell identity={unicaFilial}><p>Conteúdo de Caixas</p></EmpresaShell>);
+  await act(async () => finish(Response.json({
+    scope: "FILIAL", access: "READ_WRITE", usuarioId: unicaFilial.usuarioId,
+    perfil: unicaFilial.perfil, empresaId, filialId,
+    state: { usuario: "ATIVA", empresa: "ATIVA", filial: "ATIVA" },
+  })));
+  expect(navigation.router.replace).not.toHaveBeenCalled();
+  expect(screen.getByText("Conteúdo de Caixas")).toBeTruthy();
+});
 
 test("não monta nem consulta conteúdo consolidado antes de selecionar a única filial", async () => {
   let finish: (response: Response) => void = () => {};

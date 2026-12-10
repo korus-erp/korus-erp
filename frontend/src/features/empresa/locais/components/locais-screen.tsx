@@ -186,6 +186,7 @@ export function LocaisScreen({
     for (const [key, value] of Object.entries({
       filtrosSeparados: "1",
       filialId: administrador ? filial : "",
+      contextoFiliais: administrador && !filial ? inicial.contextoFiliais ?? "" : "",
       aba,
       saldoPagina: String(saldoPagina),
       historicoPagina: String(historicoPagina),
@@ -205,6 +206,7 @@ export function LocaisScreen({
   }, [
     administrador,
     filial,
+    inicial.contextoFiliais,
     aba,
     saldoPagina,
     historicoPagina,

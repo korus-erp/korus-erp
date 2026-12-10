@@ -114,14 +114,15 @@ test("OS mobile mantém filtros, cards e paginação na mesma borda e preserva o
   expect(border?.contains(screen.getByRole("navigation", { name: "Paginação" }))).toBe(true);
   expect(screen.getByRole("link", { name: "Ver detalhe" }).getAttribute("href")).toBe(`/app/ordens-servico/${osId}?busca=Ana&filialId=${filial}`);
 });
-test("filtro de CPF usa máscara visual e preserva dígitos na navegação", async () => {
+test("filtro de CPF preserva o contexto consolidado apenas na URL da tela", async () => {
   mocks.listarOs.mockResolvedValueOnce({ itens: [], total: 0, pagina: 1, limite: 20 });
-  render(<OsListScreen empresaId={osId} filialId={filial} administrador={false} query="" />);
+  render(<OsListScreen empresaId={osId} filialId={null} administrador query="contextoFiliais=todas" />);
   await waitFor(() => expect(screen.getByText("Nenhuma OS encontrada")).toBeTruthy());
+  expect(mocks.listarOs).toHaveBeenCalledWith(null, new URLSearchParams(), expect.any(Function), expect.any(AbortSignal));
   fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "52998224725" } });
   expect((screen.getByLabelText("CPF") as HTMLInputElement).value).toBe("529.982.247-25");
   fireEvent.click(screen.getByRole("button", { name: "Filtrar" }));
-  expect(push).toHaveBeenCalledWith("/app/ordens-servico?cpf=52998224725");
+  expect(push).toHaveBeenCalledWith("/app/ordens-servico?contextoFiliais=todas&cpf=52998224725");
 });
 test.each([false, true])("operacional consulta recibo sem duplicação e sem publicar proposta (mobile=%s)", async (mobile) => {
   vi.stubGlobal("matchMedia", () => ({ matches: mobile, addEventListener: vi.fn(), removeEventListener: vi.fn() }));

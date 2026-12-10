@@ -19,6 +19,7 @@ export function OsListScreen({ filialId, administrador, query }: { empresaId: st
   useEffect(() => {
     const controller = new AbortController(), filters = new URLSearchParams(query);
     filters.delete("filialId");
+    filters.delete("contextoFiliais");
     listarOs(filialId, filters, fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setData(value); setError(null); } }, reason => { if (!controller.signal.aborted) setError(mensagemOs(reason)); });
     return () => controller.abort();
   }, [filialId, query, retry]);

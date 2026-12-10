@@ -85,12 +85,14 @@ test("admin cadastra pelo teclado sem solicitar convite implicitamente", async (
 function renderUsers(
   filial: string | null = filialId,
   perfil: "ADMINISTRADOR" | "OPERACIONAL" = "ADMINISTRADOR",
+  todasFiliais = false,
 ) {
   return render(
     <ToastProvider>
       <UsersScreen
         empresaId={empresaId}
         filialIdAtiva={filial}
+        todasFiliais={todasFiliais}
         initialQuery={query}
         perfil={perfil}
       />
@@ -274,13 +276,14 @@ test("listagem não oferece convite para conta ativa ou consulta consolidada", a
 test("consolidado consulta sem permitir cadastro, edição ou transferência", async () => {
   const request = mockList();
   const user = userEvent.setup();
-  renderUsers(null);
+  renderUsers(null, "ADMINISTRADOR", true);
   await user.click(
     await screen.findByRole("link", {
       name: "Consultar usuário Ana Oliveira",
     }),
   );
   await screen.findByRole("heading", { name: "Ana Oliveira" });
+  expect(new URLSearchParams(window.location.search).get("contextoFiliais")).toBe("todas");
   expect(
     request.mock.calls.some(([url]) =>
       String(url).includes(`/empresas/${empresaId}/usuarios?`),
