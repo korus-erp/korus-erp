@@ -35,6 +35,7 @@ export function FilialContextControl({
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedFilialId = searchParams.get("filialId") ?? "";
+  const explicitAllFiliais = searchParams.get("contextoFiliais") === "todas";
   const [view, setView] = useState<AdminView>(() =>
     identity.filiaisAtivas
       ? { status: "ready", filiais: identity.filiaisAtivas }
@@ -99,6 +100,7 @@ export function FilialContextControl({
     !contaPessoal &&
     identity.perfil === "ADMINISTRADOR" &&
     !requestedFilialId &&
+    !explicitAllFiliais &&
     view.status === "ready" &&
     view.filiais.length === 1
       ? `${identity.empresaId}:${identity.usuarioId}:${pathname}:${searchParams.toString()}:${view.filiais[0].id}`
@@ -140,6 +142,8 @@ export function FilialContextControl({
       const params = new URLSearchParams(searchParams.toString());
       if (filialId) params.set("filialId", filialId);
       else params.delete("filialId");
+      if (filialId) params.delete("contextoFiliais");
+      else params.set("contextoFiliais", "todas");
       params.delete("pagina");
       params.delete("historicoPagina");
       params.delete("localPagina");
@@ -216,6 +220,7 @@ export function FilialContextControl({
     if (
       identity.perfil !== "ADMINISTRADOR" ||
       requestedFilialId ||
+      explicitAllFiliais ||
       view.status !== "ready" ||
       view.filiais.length !== 1
     )
@@ -264,6 +269,7 @@ export function FilialContextControl({
   }, [
     automaticKey,
     automaticCompleted,
+    explicitAllFiliais,
     identity.empresaId,
     identity.perfil,
     identity.usuarioId,
@@ -276,7 +282,7 @@ export function FilialContextControl({
 
   const contextReady = contaPessoal || identity.perfil !== "ADMINISTRADOR" || (
     view.status === "ready" && (
-      Boolean(currentFilialId) || (!requestedFilialId && view.filiais.length !== 1)
+      Boolean(currentFilialId) || (!requestedFilialId && (explicitAllFiliais || view.filiais.length !== 1))
     )
   );
   const initializationError = view.status === "error"

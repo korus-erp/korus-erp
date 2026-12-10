@@ -52,6 +52,24 @@ test("várias filiais mantêm acesso ao contexto consolidado sem seleção autom
   expect(request).not.toHaveBeenCalled();
 });
 
+test("seleção explícita de Todas as filiais permanece disponível com uma única filial", async () => {
+  navigation.searchParams = new URLSearchParams(`filialId=${filialId}`);
+  const request = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", request);
+  const identity = { usuarioId: "usuario-1", perfil: "ADMINISTRADOR" as const, empresaId, filialId: null, filiaisAtivas: [{ id: filialId, nome: "Matriz" }] };
+  const user = userEvent.setup();
+  const view = render(<EmpresaShell identity={identity}><p>Conteúdo consolidado</p></EmpresaShell>);
+  await user.selectOptions(screen.getByRole("combobox", { name: "Contexto de filial" }), "");
+  await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/app/produtos?contextoFiliais=todas"));
+  navigation.searchParams = new URLSearchParams("contextoFiliais=todas");
+  view.rerender(<EmpresaShell identity={identity}><p>Conteúdo consolidado</p></EmpresaShell>);
+  expect(screen.getByText("Conteúdo consolidado")).toBeTruthy();
+  expect(screen.queryByText("Selecionando contexto de filial…")).toBeNull();
+  expect((screen.getByRole("combobox", { name: "Contexto de filial" }) as HTMLSelectElement).value).toBe("");
+  expect(request).not.toHaveBeenCalled();
+  expect(navigation.router.replace).toHaveBeenCalledTimes(1);
+});
+
 test("falha de validação inicial não libera o conteúdo consolidado", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({}, { status: 503 })));
   render(<EmpresaShell identity={{ usuarioId: "usuario-1", perfil: "ADMINISTRADOR", empresaId, filialId: null, filiaisAtivas: [{ id: filialId, nome: "Matriz" }] }}><p>Conteúdo indevido</p></EmpresaShell>);
@@ -244,7 +262,7 @@ test.each([
       expect(navigation.router.replace).toHaveBeenCalledWith(
         destino
           ? `/app/locais?filialId=${outraFilialId}&busca=deposito&ativo=true`
-          : "/app/locais?busca=deposito&ativo=true",
+          : "/app/locais?busca=deposito&ativo=true&contextoFiliais=todas",
       ),
     );
     expect(request).toHaveBeenCalledTimes(destino ? 1 : 0);
