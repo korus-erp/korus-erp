@@ -3,21 +3,6 @@
   color: var(--ink);
   font-size: 0.875rem;
 }
-.workspace > header {
-  margin-bottom: 1.6875rem;
-}
-.workspace > header h1 {
-  margin: 0 0 0.5625rem;
-  font-size: 1.875rem;
-  letter-spacing: -0.05rem;
-  line-height: 1.25;
-  font-weight: 700;
-}
-.workspace > header p {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--muted);
-}
 .workspace > [data-section-navigation] {
   margin-bottom: 1.75rem;
 }

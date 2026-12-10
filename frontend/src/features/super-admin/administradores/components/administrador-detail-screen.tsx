@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { Label } from "@/components/ui/label";
@@ -157,7 +158,7 @@ export function AdministradorDetailScreen({ empresaId, usuarioId, returnHref }: 
 
   return <div className="space-y-6">
     <header><BackLink href={companyHref} label="Voltar para empresa" />
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-2xl font-bold text-ink sm:text-[2rem]">{item?.nome ?? "Detalhe do administrador"}</h1><p className="mt-1 text-sm text-muted">Administrador · {companyItem?.nomeFantasia ?? "Empresa"}</p></div>
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-4"><div><PageTitle>{item?.nome ?? "Detalhe do administrador"}</PageTitle><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Administrador · {companyItem?.nomeFantasia ?? "Empresa"}</p></div>
         {item && badge && <div className="flex flex-wrap items-center gap-3"><Badge tone={badge.tone}>{badge.text}</Badge>{action && <Button variant={action === "bloquear" ? "destructive" : "secondary"} onClick={() => openStatus(action)}>{action === "bloquear" ? "Bloquear administrador" : "Desbloquear administrador"}</Button>}</div>}</div>
     </header>
     {account.status === "loading" && <LoadingState message="Carregando administrador…" />}

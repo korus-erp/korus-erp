@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import {
   Dialog, DialogBody, DialogContent, DialogDescription,
   DialogFooter, DialogHeader, DialogTitle,
@@ -265,7 +266,7 @@ export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-[2rem]">Empresas</h1>
+        <PageTitle>Empresas</PageTitle>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
           Gerencie os cadastros e acessos da plataforma.
         </p>

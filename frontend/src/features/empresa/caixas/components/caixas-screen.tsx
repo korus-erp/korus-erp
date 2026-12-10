@@ -242,6 +242,7 @@ export function CaixasScreen({ filialId, filialNome, administrador }: {
   return <section className="space-y-6" aria-labelledby="caixas-title">
     <header>
       <PageTitle id="caixas-title" ref={cabecalho} tabIndex={-1}>{administrador ? "Caixas" : "Caixas disponíveis"}</PageTitle>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Consulte e gerencie os caixas da filial ativa.</p>
     </header>
     {administrador && <div className="flex flex-wrap gap-2">
       <Button size="lg" disabled={!!operacao || ocupado} onClick={() => iniciarOperacao("abertura")}>

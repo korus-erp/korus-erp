@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -90,8 +91,8 @@ export function AdministradorCreateScreen({ empresaId, returnHref }: { empresaId
 
   return <div className="space-y-6">
     <header><BackLink href={companyHref} label="Voltar para empresa" onClick={(event) => { event.preventDefault(); cancel(); }} />
-      <h1 className="mt-2 text-2xl font-bold text-ink sm:text-[2rem]">Novo administrador</h1>
-      <p className="mt-2 text-sm text-muted">Cadastre um responsável pela empresa.</p></header>
+      <PageTitle>Novo administrador</PageTitle>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Cadastre um responsável pela empresa.</p></header>
     {company.status === "loading" && <LoadingState message="Carregando empresa…" />}
     {company.status === "error" && <ErrorState title="Não foi possível abrir o cadastro" description={company.message} onRetry={() => { setCompany({ status: "loading" }); setRetry((value) => value + 1); }} />}
     {company.status === "success" && <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,26rem)] lg:items-start">

@@ -14,6 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import {
   Dialog,
@@ -334,8 +335,8 @@ export function UsersScreen({
   if (!allowed)
     return (
       <section role="alert">
-        <h1 className="text-xl font-semibold">Acesso negado</h1>
-        <p>Você não tem permissão para acessar esta área.</p>
+        <PageTitle>Acesso negado</PageTitle>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Você não tem permissão para acessar esta área.</p>
       </section>
     );
   const page = list.status === "success" ? list.data : null;
@@ -365,15 +366,14 @@ export function UsersScreen({
           )}
           {usuario && (
             <>
-              <h1
+              <PageTitle
                 ref={detailTitle}
                 tabIndex={-1}
                 id="usuarios-title"
-                className="break-words text-[28px] font-semibold leading-[42px] outline-none"
               >
                 {usuario.nome}
-              </h1>
-              <p className="text-sm text-muted">
+              </PageTitle>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
                 Dados do usuário operacional{" "}
                 {filialIdAtiva
                   ? "na filial selecionada."
@@ -472,10 +472,7 @@ export function UsersScreen({
                 )}
               </section>
               {!filialIdAtiva && (
-                <p className="rounded-control border border-line bg-subtle p-4 text-sm">
-                  Todas as filiais é somente leitura. Selecione a filial do
-                  usuário no cabeçalho para gerenciá-lo.
-                </p>
+                <Card className="p-5 sm:p-8"><EmptyState title="Selecione uma filial para gerenciar o usuário" description="Todas as filiais é somente leitura." /></Card>
               )}
               {canManageUser && usuario.estado === "PENDENTE_ATIVACAO" && (
                 <div className="space-y-3">
@@ -502,13 +499,8 @@ export function UsersScreen({
         </>
       ) : (
         <>
-          <h1
-            id="usuarios-title"
-            className="text-[28px] font-semibold leading-[42px]"
-          >
-            Usuários
-          </h1>
-          <p className="text-sm text-muted">
+          <PageTitle id="usuarios-title">Usuários</PageTitle>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
             Gerencie os usuários operacionais.
           </p>
           <div className="flex flex-wrap items-center gap-3">
@@ -524,13 +516,7 @@ export function UsersScreen({
             )}
           </div>
           {!filialIdAtiva && (
-            <p
-              role="status"
-              className="rounded-control border border-line bg-subtle p-4 text-sm"
-            >
-              Selecione uma filial ativa no cabeçalho para cadastrar ou editar
-              usuários e realizar transferências.
-            </p>
+            <Card className="p-5 sm:p-8"><EmptyState title="Selecione uma filial para gerenciar usuários" description="Selecione a filial para cadastrar, editar ou transferir usuários." /></Card>
           )}
           <Card
             aria-busy={list.status === "loading" || undefined}

@@ -60,6 +60,7 @@ import { AvailabilitySummary } from "@/features/empresa/estoque/components/avail
 import { DistributionTable } from "./distribution-table";
 import { RecordDetails } from "@/components/ui/record-details";
 import styles from "@/features/empresa/estoque/components/stock-workspace.module.css";
+import { PageTitle } from "@/components/ui/page-title";
 const abas = [
   {
     id: "cadastro",
@@ -538,8 +539,8 @@ export function LocaisScreen({
     <div className={`${styles.workspace} space-y-6`} aria-busy={blocked}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1>Locais de estoque</h1>
-          <p className="mt-2 text-sm">
+          <PageTitle>Locais de estoque</PageTitle>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
             Organize os locais e acompanhe o estoque da filial.
           </p>
         </div>

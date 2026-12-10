@@ -213,3 +213,17 @@ Não decida estes itens por inferência; obtenha definição documental ou autor
 - origem e regra da inadimplência;
 - implantação de produção e observabilidade ainda não validadas; o pacote de deploy em `deploy/production/` é candidato para revisão;
 - identidade visual definitiva.
+
+## Agent skills
+
+### Issue tracker
+
+As issues do Korus ficam em `korus-erp/korus-erp` no GitHub. Consulte [o fluxo de issues](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Consulte [o mapeamento local de etiquetas](docs/agents/triage-labels.md).
+
+### Domain docs
+
+As skills usam o vocabulário em `CONTEXT.md` e as decisões em `docs/adr/`. Consulte [as referências de domínio](docs/agents/domain.md).
