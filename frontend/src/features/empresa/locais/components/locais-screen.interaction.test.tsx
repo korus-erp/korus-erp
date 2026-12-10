@@ -155,6 +155,14 @@ test("sem filial selecionada orienta a usar a navbar e não consulta dados", () 
   expect(backend).not.toHaveBeenCalled();
 });
 
+test("preserva escolha explícita de Todas as filiais ao sincronizar filtros", async () => {
+  const request = mockBackend();
+  render(<LocaisScreen administrador filialVinculada={null} inicial={{ contextoFiliais: "todas" }} />);
+  await waitFor(() => expect(router.replace).toHaveBeenCalled());
+  expect(new URL(String(router.replace.mock.calls.at(-1)?.[0]), "http://localhost").searchParams.get("contextoFiliais")).toBe("todas");
+  expect(request).not.toHaveBeenCalled();
+});
+
 test("busca de cadastro aplica texto e situação somente ao confirmar e volta à primeira página", async () => {
   const backend = mockBackend();
   const user = userEvent.setup();

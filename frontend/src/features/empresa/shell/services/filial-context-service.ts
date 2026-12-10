@@ -67,11 +67,12 @@ export async function listarFiliaisAtivas(
 export async function validarFilialAtiva(
   empresaId: string,
   filialId: string,
-  request: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<FilialAuthorizationContext> {
   const value = await getJson(
     `/api/empresa/empresas/${encodeURIComponent(empresaId)}/filiais/${encodeURIComponent(filialId)}/contexto`,
-    request,
+    fetch,
+    signal,
   );
   if (!isFilialAuthorizationContext(value) ||
     value.empresaId !== empresaId || value.filialId !== filialId) {

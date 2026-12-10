@@ -4,6 +4,7 @@ import {
   STORAGE_UNAVAILABLE_MESSAGE,
 } from './storage-unavailable.js';
 import { ApplicationError, type ErrorCategory } from './application-error.js';
+import { SaldoDinheiroInsuficienteError } from './saldo-dinheiro-insuficiente.js';
 
 const statuses: Record<ErrorCategory, number> = {
   VALIDATION: 400,
@@ -49,11 +50,13 @@ export function httpErrorResponse(error: unknown, requestId: string) {
   }
   return {
     statusCode,
-    code,
+    code: error instanceof SaldoDinheiroInsuficienteError ? 'SALDO_INSUFICIENTE' : code,
     message:
       error instanceof StorageUnavailableException
         ? STORAGE_UNAVAILABLE_MESSAGE
-        : messages[code],
+        : error instanceof SaldoDinheiroInsuficienteError
+          ? 'Saldo em dinheiro insuficiente.'
+          : messages[code],
     requestId,
   };
 }

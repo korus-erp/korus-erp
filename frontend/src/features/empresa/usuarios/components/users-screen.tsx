@@ -107,12 +107,14 @@ function Situacao({ usuario }: { usuario: Operacional }) {
 export function UsersScreen({
   empresaId,
   filialIdAtiva,
+  todasFiliais = false,
   initialQuery,
   initialSelection = null,
   perfil,
 }: {
   empresaId: string;
   filialIdAtiva: string | null;
+  todasFiliais?: boolean;
   initialQuery: OperacionaisQuery;
   initialSelection?: SelecaoOperacional | null;
   perfil: PerfilEmpresa;
@@ -254,6 +256,7 @@ export function UsersScreen({
   function href(next: OperacionaisQuery, selected: SelecaoOperacional | null) {
     const p = operacionaisSearchParams(next);
     if (filialIdAtiva) p.set("filialId", filialIdAtiva);
+    else if (todasFiliais) p.set("contextoFiliais", "todas");
     if (selected) {
       p.set("usuarioId", selected.id);
       p.set("usuarioFilialId", selected.filialId);

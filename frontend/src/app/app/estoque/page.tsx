@@ -25,6 +25,7 @@ export default async function EstoquePage({
     "historicoBuscaProduto",
     "historicoBuscaLocal",
     "filialId",
+    "contextoFiliais",
     "produtoId",
     "localId",
     "classificacao",

@@ -76,6 +76,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
   router.replace.mockReset();
 });
+
+test("preserva escolha explícita de Todas as filiais ao sincronizar filtros", async () => {
+  const request = backend();
+  render(<EstoqueScreen empresaId={empresa} administrador filialVinculada={null} inicial={{ contextoFiliais: "todas" }} />);
+  await waitFor(() => expect(router.replace).toHaveBeenCalled());
+  expect(new URL(String(router.replace.mock.calls.at(-1)?.[0]), "http://localhost").searchParams.get("contextoFiliais")).toBe("todas");
+  expect(request).not.toHaveBeenCalled();
+});
 test("trocar de unidades para quantidade durante consulta pendente libera o formulário", async () => {
   const request = backend();
   const original = request.getMockImplementation()!;

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import type { IdentidadeAutenticada } from "@/features/session/model/session";
@@ -35,6 +35,7 @@ export function FilialContextControl({
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedFilialId = searchParams.get("filialId") ?? "";
+  const explicitAllFiliais = searchParams.get("contextoFiliais") === "todas";
   const [view, setView] = useState<AdminView>(() =>
     identity.filiaisAtivas
       ? { status: "ready", filiais: identity.filiaisAtivas }
@@ -46,6 +47,13 @@ export function FilialContextControl({
   const [automaticCompleted, setAutomaticCompleted] = useState<string | null>(
     null,
   );
+  const [automaticNavigating, startAutomaticNavigation] = useTransition();
+  const manualRequest = useRef<AbortController | null>(null);
+  const routeQuery = searchParams.toString();
+
+  useLayoutEffect(() => () => {
+    manualRequest.current?.abort();
+  }, [pathname, routeQuery, identity.usuarioId, identity.empresaId, identity.perfil]);
 
   useEffect(() => {
     if (identity.perfil !== "ADMINISTRADOR" || !identity.empresaId) return;
@@ -99,12 +107,16 @@ export function FilialContextControl({
     !contaPessoal &&
     identity.perfil === "ADMINISTRADOR" &&
     !requestedFilialId &&
+    !explicitAllFiliais &&
     view.status === "ready" &&
     view.filiais.length === 1
-      ? `${identity.empresaId}:${identity.usuarioId}:${pathname}:${searchParams.toString()}:${view.filiais[0].id}`
+      ? `${identity.empresaId}:${identity.usuarioId}:${pathname}:${routeQuery}:${view.filiais[0].id}`
       : null;
-  const automaticPending =
-    automaticKey !== null && automaticCompleted !== automaticKey;
+  if (automaticCompleted !== null && automaticCompleted !== automaticKey) {
+    setAutomaticCompleted(null);
+  }
+  const automaticPending = automaticKey !== null &&
+    (automaticCompleted !== automaticKey || automaticNavigating);
 
   useEffect(() => {
     if (
@@ -140,6 +152,8 @@ export function FilialContextControl({
       const params = new URLSearchParams(searchParams.toString());
       if (filialId) params.set("filialId", filialId);
       else params.delete("filialId");
+      if (filialId) params.delete("contextoFiliais");
+      else params.set("contextoFiliais", "todas");
       params.delete("pagina");
       params.delete("historicoPagina");
       params.delete("localPagina");
@@ -167,12 +181,16 @@ export function FilialContextControl({
         replaceContext("");
         return;
       }
+      const controller = new AbortController();
+      manualRequest.current = controller;
       setBusy(true);
       try {
         const context = await validarFilialAtiva(
           identity.empresaId,
           nextFilialId,
+          controller.signal,
         );
+        if (controller.signal.aborted) return;
         if (
           context.usuarioId !== identity.usuarioId ||
           context.perfil !== identity.perfil
@@ -181,6 +199,7 @@ export function FilialContextControl({
         }
         replaceContext(nextFilialId);
       } catch (error) {
+        if (controller.signal.aborted) return;
         if (
           error instanceof FilialContextRequestError &&
           error.kind === "unauthenticated"
@@ -197,6 +216,7 @@ export function FilialContextControl({
           setMessage("Não foi possível trocar a filial.");
         }
       } finally {
+        manualRequest.current = null;
         setBusy(false);
       }
     },
@@ -216,6 +236,7 @@ export function FilialContextControl({
     if (
       identity.perfil !== "ADMINISTRADOR" ||
       requestedFilialId ||
+      explicitAllFiliais ||
       view.status !== "ready" ||
       view.filiais.length !== 1
     )
@@ -227,11 +248,11 @@ export function FilialContextControl({
     )
       return;
     const filial = view.filiais[0];
-    let cancelled = false;
-    validarFilialAtiva(identity.empresaId, filial.id)
+    const controller = new AbortController();
+    validarFilialAtiva(identity.empresaId, filial.id, controller.signal)
       .then(
         (context) => {
-          if (cancelled) return;
+          if (controller.signal.aborted) return;
           setMessage(null);
           if (
             context.usuarioId !== identity.usuarioId ||
@@ -240,10 +261,10 @@ export function FilialContextControl({
             setMessage("Não foi possível selecionar a filial automaticamente.");
             return;
           }
-          replaceContext(filial.id);
+          startAutomaticNavigation(() => replaceContext(filial.id));
         },
         (error: unknown) => {
-          if (cancelled) return;
+          if (controller.signal.aborted) return;
           if (
             error instanceof FilialContextRequestError &&
             error.kind === "unauthenticated"
@@ -256,14 +277,13 @@ export function FilialContextControl({
         },
       )
       .finally(() => {
-        if (!cancelled) setAutomaticCompleted(automaticKey);
+        if (!controller.signal.aborted) setAutomaticCompleted(automaticKey);
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [
     automaticKey,
     automaticCompleted,
+    explicitAllFiliais,
     identity.empresaId,
     identity.perfil,
     identity.usuarioId,
@@ -271,17 +291,20 @@ export function FilialContextControl({
     replaceContext,
     requestedFilialId,
     router,
+    startAutomaticNavigation,
     view,
   ]);
 
   const contextReady = contaPessoal || identity.perfil !== "ADMINISTRADOR" || (
     view.status === "ready" && (
-      Boolean(currentFilialId) || (!requestedFilialId && view.filiais.length !== 1)
+      Boolean(currentFilialId) || (!requestedFilialId && (explicitAllFiliais || view.filiais.length !== 1))
     )
   );
   const initializationError = view.status === "error"
     ? "Não foi possível carregar as filiais. Tente novamente no seletor de filial."
-    : !automaticPending ? message : null;
+    : !automaticPending
+      ? message ?? (automaticKey !== null ? "Não foi possível aplicar o contexto de filial. Selecione a filial no cabeçalho para tentar novamente." : null)
+      : null;
   function renderControl(control: ReactNode) {
     return renderShell ? renderShell(control, contextReady, initializationError) : control;
   }

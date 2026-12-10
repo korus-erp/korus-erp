@@ -211,6 +211,7 @@ export function EstoqueScreen({
       historicoBuscaProduto: consultas.historico.buscaProduto,
       historicoBuscaLocal: consultas.historico.buscaLocal,
       filialId: administrador ? filialId : "",
+      contextoFiliais: administrador && !filialId ? inicial.contextoFiliais ?? "" : "",
       pagina: String(pagina),
       historicoPagina: String(historicoPagina),
       localPagina: String(localPagina),
@@ -220,6 +221,7 @@ export function EstoqueScreen({
   }, [
     administrador,
     filialId,
+    inicial.contextoFiliais,
     consultas,
     aba,
     pagina,
