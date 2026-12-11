@@ -1,3 +1,4 @@
+import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -54,7 +55,9 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await prepararSemEntregaConcorrente(app, async () => {
+      await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    });
   });
 
   afterAll(async () => {
@@ -275,6 +278,72 @@ describe('produtos por filial HTTP/PostgreSQL', () => {
     const r = await app.inject({ method: 'POST', url: base + '/confirmar', headers: admin.headers, payload: { ...payload, revisao: previa.json().revisao } });
     expect(r.json()).toMatchObject({ estado: 'IMPORTADA', criados: 500, atualizados: 0 });
     expect(await database.produto.count()).toBe(500);
+    expect(await database.eventoAuditoria.count({ where: { acao: 'CRIAR_PRODUTO' } })).toBe(500);
+  }, 20_000);
+
+  it('atualiza 500 produtos com vazios preservados, controle imutável e auditoria por registro', async () => {
+    const a = await tenant(); const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const produtos = await database.produto.createManyAndReturn({ data: Array.from({ length: 500 }, (_, i) => ({
+      empresaId: a.empresa.id, filialId: a.filiais[0].id, categoriaId: a.categoria.id,
+      nome: `Antes ${i}`, marca: 'Preservada', controleEstoque: i % 2 ? 'UNIDADES' : 'QUANTIDADE', precoVenda: '10',
+    })) });
+    const base = url(a.empresa.id, a.filiais[0].id) + '/importacao';
+    const payload = { modo: 'DEFINIDO', csv: 'id;nome;marca;precoVenda;precoCusto;condicao;categoria;codigoBarras\n' + produtos.map((p, i) => `${p.id};Depois ' ${i};;12,50;3,25;SEMINOVO;Categoria nova;${String(i).padStart(5, '0')}`).join('\n') };
+    const previa = await app.inject({ method: 'POST', url: base + '/previa', headers: admin.headers, payload });
+    expect(previa.json().estado).toBe('PREVIA');
+    const r = await app.inject({ method: 'POST', url: base + '/confirmar', headers: admin.headers, payload: { ...payload, revisao: previa.json().revisao } });
+    expect(r.json()).toMatchObject({ estado: 'IMPORTADA', criados: 0, atualizados: 500 });
+    expect(await database.produto.count({ where: { marca: 'Preservada', precoVenda: '12.50' } })).toBe(500);
+    const categoria = await database.categoria.findFirstOrThrow({ where: { empresaId: a.empresa.id, nome: 'Categoria nova' } });
+    expect(await database.produto.count({ where: { categoriaId: categoria.id, condicao: 'SEMINOVO', precoCusto: '3.25' } })).toBe(500);
+    expect((await database.produto.findUniqueOrThrow({ where: { id: produtos[0]!.id } })).codigoBarras).toBe('00000');
+    expect(await database.produto.count({ where: { controleEstoque: 'UNIDADES' } })).toBe(250);
+    const eventos = await database.eventoAuditoria.findMany({ where: { acao: 'EDITAR_PRODUTO' } });
+    expect(eventos).toHaveLength(500);
+    for (const evento of eventos) expect(evento).toMatchObject({
+      empresaId: a.empresa.id, filialId: a.filiais[0].id, atorUsuarioId: admin.user.id,
+      antes: expect.objectContaining({ precoVenda: '10.00', marca: 'Preservada' }),
+      depois: expect.objectContaining({ precoVenda: '12.50', marca: 'Preservada' }),
+    });
+  }, 20_000);
+
+  it('importa 500 categorias novas sem confundir nomes que diferem apenas por caixa', async () => {
+    const a = await tenant(); const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const base = url(a.empresa.id, a.filiais[0].id) + '/importacao';
+    const payload = { modo: 'DEFINIDO', csv: 'nome;categoria;precoVenda;controleEstoque\n' +
+      Array.from({ length: 500 }, (_, i) => `Produto ${i};Grupo ${i};10;QUANTIDADE`).join('\n') };
+    const previa = await app.inject({ method: 'POST', url: base + '/previa', headers: admin.headers, payload });
+    expect(previa.json().novasCategorias).toHaveLength(500);
+    const r = await app.inject({ method: 'POST', url: base + '/confirmar', headers: admin.headers, payload: { ...payload, revisao: previa.json().revisao } });
+    expect(r.json()).toMatchObject({ estado: 'IMPORTADA', criados: 500 });
+    expect(await database.eventoAuditoria.count({ where: { acao: { in: ['CRIAR_CATEGORIA', 'CRIAR_PRODUTO'] } } })).toBe(1000);
+    const mesmasCategorias = { modo: 'DEFINIDO', csv: 'nome;categoria;precoVenda;controleEstoque\nUm;GRUPO 0;10;QUANTIDADE\nDois;grupo 0;10;QUANTIDADE' };
+    const repetida = await app.inject({ method: 'POST', url: base + '/previa', headers: admin.headers, payload: mesmasCategorias });
+    expect(repetida.json()).toMatchObject({ estado: 'PREVIA', novasCategorias: [] });
+  }, 20_000);
+
+  it('reverte o lote completo quando um evento tardio da auditoria falha e permite retry', async () => {
+    const a = await tenant(); const admin = await session('ADMINISTRADOR', a.empresa.id);
+    const base = url(a.empresa.id, a.filiais[0].id) + '/importacao';
+    const payload = { modo: 'DEFINIDO', csv: 'nome;categoria;precoVenda;controleEstoque\n' +
+      Array.from({ length: 500 }, (_, i) => `Produto ${i};Nova;10;QUANTIDADE`).join('\n') };
+    const previa = await app.inject({ method: 'POST', url: base + '/previa', headers: admin.headers, payload });
+    const comando = { ...payload, revisao: previa.json().revisao };
+    await pool.query(`CREATE FUNCTION public.korus_test_lote_fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.depois->>'nome' = 'Produto 499' THEN RAISE EXCEPTION 'falha tardia sintética'; END IF; RETURN NEW; END $$`);
+    await pool.query('CREATE TRIGGER korus_test_lote_fail BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW EXECUTE FUNCTION public.korus_test_lote_fail()');
+    try {
+      const r = await app.inject({ method: 'POST', url: base + '/confirmar', headers: admin.headers, payload: comando });
+      expect(r.statusCode).toBe(500);
+      expect(await database.produto.count()).toBe(0);
+      expect(await database.categoria.count({ where: { nome: 'Nova' } })).toBe(0);
+      expect(await database.eventoAuditoria.count({ where: { acao: { in: ['CRIAR_CATEGORIA', 'CRIAR_PRODUTO'] } } })).toBe(0);
+      expect((await pool.query('SELECT hash FROM public.importacoes_produtos')).rows).toEqual([]);
+    } finally {
+      await pool.query('DROP TRIGGER korus_test_lote_fail ON public.eventos_auditoria');
+      await pool.query('DROP FUNCTION public.korus_test_lote_fail()');
+    }
+    const retry = await app.inject({ method: 'POST', url: base + '/confirmar', headers: admin.headers, payload: comando });
+    expect(retry.json()).toMatchObject({ estado: 'IMPORTADA', criados: 500 });
   }, 20_000);
 
   it('mantém catálogos e preços separados por filial e valida escopo de perfil/tenant', async () => {

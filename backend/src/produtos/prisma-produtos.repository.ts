@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import type { AuditEvent } from '../audit/audit.repository.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
@@ -50,7 +52,7 @@ class PrismaProdutosTransaction implements ProdutosTransaction {
     private readonly tx: Prisma.TransactionClient,
     private readonly empresaId: string,
     private readonly filialId: string,
-    audit: PrismaAuditRepositoryFactory,
+    private readonly audit: PrismaAuditRepositoryFactory,
   ) {
     this.auditoria = audit.forTransaction(tx);
   }
@@ -70,16 +72,113 @@ class PrismaProdutosTransaction implements ProdutosTransaction {
       .$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${this.empresaId}), hashtext('catalogo-categorias'))) AS lock`;
   }
 
-  categoriasPorNome(nome: string) {
-    return this.tx.$queryRaw<
-      { id: string; nome: string }[]
-    >`SELECT id, nome FROM public.categorias WHERE empresa_id = ${this.empresaId}::uuid AND lower(nome) = lower(${nome}) ORDER BY id`;
+  async consultarParaImportacao(ids: readonly string[]) {
+    if (!ids.length) return [];
+    await this.tx.$queryRaw`SELECT id FROM public.produtos
+      WHERE id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
+        AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid
+        AND excluido_em IS NULL ORDER BY id FOR UPDATE`;
+    const produtos = await this.tx.produto.findMany({
+      where: {
+        id: { in: [...ids] },
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        excluidoEm: null,
+      },
+    });
+    return produtos.map(contrato);
   }
 
-  criarCategoria(nome: string) {
-    return this.tx.categoria.create({
-      data: { empresaId: this.empresaId, nome },
+  async categoriasPorNomes(nomes: readonly string[]) {
+    if (!nomes.length) return [];
+    return this.tx.$queryRaw<
+      { consulta: string; id: string; nome: string }[]
+    >`SELECT entrada.nome AS consulta, c.id, c.nome
+      FROM unnest(ARRAY[${Prisma.join(nomes)}]::text[]) AS entrada(nome)
+      JOIN public.categorias c ON lower(c.nome) = lower(entrada.nome)
+      WHERE c.empresa_id = ${this.empresaId}::uuid ORDER BY c.id`;
+  }
+
+  async criarCategorias(nomes: readonly string[]) {
+    if (!nomes.length) return [];
+    return this.tx.categoria.createManyAndReturn({
+      data: nomes.map((nome) => ({ empresaId: this.empresaId, nome })),
       select: { id: true, nome: true },
+    });
+  }
+
+  auditarImportacao(events: readonly AuditEvent[]) {
+    return this.audit.appendMany(this.tx, events);
+  }
+
+  async gravarImportacao(
+    linhas: readonly { id?: string; dados: AlteracaoProduto | NovoProduto }[],
+  ) {
+    const entradas = linhas.map((linha) => ({
+      ...linha,
+      destino: linha.id ?? randomUUID(),
+    }));
+    const novas = entradas.filter((linha) => !linha.id);
+    const alteradas = entradas.filter((linha) => linha.id);
+    const produtos = novas.length
+      ? await this.tx.produto.createManyAndReturn({
+          data: novas.map((linha) => ({
+            ...this.dadosDeCriacao(linha.dados as NovoProduto),
+            id: linha.destino,
+          })),
+        })
+      : [];
+    if (alteradas.length) {
+      // Bound JSON preserves missing-vs-null fields. One UPDATE retains row
+      // triggers, composite FKs and RLS on this same authorized connection.
+      const payload = JSON.stringify(
+        alteradas.map((linha) => ({ id: linha.id, dados: linha.dados })),
+      );
+      const campos = [
+        ['nome', 'nome', 'text'],
+        ['categoriaId', 'categoria_id', 'uuid'],
+        ['marca', 'marca', 'text'],
+        ['modelo', 'modelo', 'text'],
+        ['cor', 'cor', 'text'],
+        ['armazenamento', 'armazenamento', 'text'],
+        ['condicao', 'condicao', 'public.produto_condicao'],
+        ['bateria', 'bateria', 'text'],
+        ['garantia', 'garantia', 'text'],
+        ['codigoBarras', 'codigo_barras', 'text'],
+        ['precoCusto', 'preco_custo', 'numeric'],
+        ['precoVenda', 'preco_venda', 'numeric'],
+      ] as const;
+      const atribuicoes = campos.map(([campo, coluna, tipo]) => {
+        const identifier = Prisma.raw(`"${coluna}"`);
+        return Prisma.sql`${identifier} = CASE WHEN entrada.dados ? ${campo}
+          THEN (entrada.dados ->> ${campo})::${Prisma.raw(tipo)} ELSE p.${identifier} END`;
+      });
+      const count = await this.tx.$executeRaw`UPDATE public.produtos p SET
+        ${Prisma.join(atribuicoes)}, updated_at = clock_timestamp()
+        FROM jsonb_to_recordset(${payload}::jsonb) AS entrada(id uuid, dados jsonb)
+        WHERE p.id = entrada.id AND p.empresa_id = ${this.empresaId}::uuid
+          AND p.filial_id = ${this.filialId}::uuid AND p.excluido_em IS NULL`;
+      if (count !== alteradas.length)
+        throw new ApplicationError('NOT_FOUND', 'Produto não encontrado.');
+      produtos.push(
+        ...(await this.tx.produto.findMany({
+          where: {
+            id: { in: alteradas.map((linha) => linha.destino) },
+            empresaId: this.empresaId,
+            filialId: this.filialId,
+            excluidoEm: null,
+          },
+        })),
+      );
+    }
+    const porId = new Map(
+      produtos.map((produto) => [produto.id, contrato(produto)]),
+    );
+    return entradas.map((linha) => {
+      const produto = porId.get(linha.destino);
+      if (!produto)
+        throw new ApplicationError('NOT_FOUND', 'Produto não encontrado.');
+      return produto;
     });
   }
 
@@ -115,28 +214,30 @@ class PrismaProdutosTransaction implements ProdutosTransaction {
 
   async criar(dados: NovoProduto) {
     const produto = await this.tx.produto.create({
-      data: {
-        empresaId: this.empresaId,
-        filialId: this.filialId,
-        categoriaId: dados.categoriaId,
-        nome: dados.nome,
-        controleEstoque: dados.controleEstoque,
-        marca: dados.marca ?? null,
-        modelo: dados.modelo ?? null,
-        cor: dados.cor ?? null,
-        armazenamento: dados.armazenamento ?? null,
-        condicao: dados.condicao ?? null,
-        bateria: dados.bateria ?? null,
-        garantia: dados.garantia ?? null,
-        codigoBarras: dados.codigoBarras ?? null,
-        precoCusto:
-          dados.precoCusto == null
-            ? null
-            : new Prisma.Decimal(dados.precoCusto),
-        precoVenda: new Prisma.Decimal(dados.precoVenda),
-      },
+      data: this.dadosDeCriacao(dados),
     });
     return contrato(produto);
+  }
+
+  private dadosDeCriacao(dados: NovoProduto) {
+    return {
+      empresaId: this.empresaId,
+      filialId: this.filialId,
+      categoriaId: dados.categoriaId,
+      nome: dados.nome,
+      controleEstoque: dados.controleEstoque,
+      marca: dados.marca ?? null,
+      modelo: dados.modelo ?? null,
+      cor: dados.cor ?? null,
+      armazenamento: dados.armazenamento ?? null,
+      condicao: dados.condicao ?? null,
+      bateria: dados.bateria ?? null,
+      garantia: dados.garantia ?? null,
+      codigoBarras: dados.codigoBarras ?? null,
+      precoCusto:
+        dados.precoCusto == null ? null : new Prisma.Decimal(dados.precoCusto),
+      precoVenda: new Prisma.Decimal(dados.precoVenda),
+    };
   }
 
   async listar(busca: BuscaProdutos) {
