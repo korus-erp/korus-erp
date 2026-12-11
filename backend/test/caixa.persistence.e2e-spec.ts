@@ -337,6 +337,13 @@ describe('caixa HTTP/PostgreSQL', () => {
     });
     expect(detalhe.json().saldoDinheiro).toBeNull();
     expect(detalhe.json().movimentos).toHaveLength(2);
+    const historicoOperacional = await app.inject({
+      method: 'GET',
+      url: `${base}/${caixaId}`,
+      headers: operacional.headers,
+    });
+    expect(historicoOperacional.statusCode).toBe(403);
+    expect(historicoOperacional.json()).not.toHaveProperty('movimentos');
     const listarFechados = (headers: typeof admin.headers) => app.inject({
       method: 'GET', url: `${base}?estado=FECHADO&pagina=1`, headers,
     });

@@ -163,7 +163,7 @@ test("fecha com quatro contagens, repete a mesma tentativa em caso de falha e mo
   expect(await screen.findByRole("table", { name: "Histórico de movimentações" })).toBeTruthy();
 });
 
-test("mostra acesso negado sem exibir histórico quando a consulta do detalhe recebe 403", async () => {
+test("mostra acesso negado quando a consulta administrativa do detalhe recebe 403", async () => {
   vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockImplementation(async url => String(url).includes(`/${id}?`)
     ? Response.json({}, { status: 403 })
     : Response.json({ itens: [{ ...item, estado: "FECHADO" }], total: 1, pagina: 1, limite: 10 })));
