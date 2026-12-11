@@ -6,12 +6,12 @@ import type {
 } from '../authorization/authorization-context.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
+import type { AuditEvent } from '../audit/audit.repository.js';
 import {
   ProdutosRepository,
   type AlteracaoProduto,
   type NovoProduto,
   type Produto,
-  type ProdutosTransaction,
 } from './produtos.repository.js';
 import { parseProduto, valorAuditavel } from './produtos.service.js';
 import {
@@ -126,24 +126,33 @@ export class ImportacaoProdutosService {
           }),
         ) as Partial<Record<CampoCsv, string>>,
       }));
-      const anteriores = new Map<string, Produto | null>();
-      for (const id of [
+      const idsConsultados = [
         ...new Set(
           valores
             .map((r) => r.campos.id?.toLowerCase())
             .filter((id): id is string => !!id && isValidUuid(id)),
         ),
-      ].sort()) {
-        try {
-          anteriores.set(id, await tx.consultar(id, true));
-        } catch (error) {
-          if (
-            error instanceof ApplicationError &&
-            error.category === 'NOT_FOUND'
-          )
-            anteriores.set(id, null);
-          else throw error;
-        }
+      ].sort();
+      const anteriores = new Map(
+        (await tx.consultarParaImportacao(idsConsultados)).map((produto) => [
+          produto.id,
+          produto,
+        ]),
+      );
+      const nomes = new Map<string, string>();
+      for (const registro of valores) {
+        const nome = registro.campos.categoria;
+        if (nome && !nomes.has(nome.toLowerCase()))
+          nomes.set(nome.toLowerCase(), nome);
+      }
+      const porNome = new Map<string, { id: string; nome: string }[]>();
+      for (const categoria of await tx.categoriasPorNomes([
+        ...nomes.values(),
+      ])) {
+        const chave = categoria.consulta.toLowerCase();
+        const matches = porNome.get(chave) ?? [];
+        matches.push({ id: categoria.id, nome: categoria.nome });
+        porNome.set(chave, matches);
       }
       for (const registro of valores) {
         const { campos, linha } = registro;
@@ -166,7 +175,7 @@ export class ImportacaoProdutosService {
             const chave = campos.categoria.toLowerCase();
             categoria = categorias.get(chave);
             if (!categoria) {
-              const matches = await tx.categoriasPorNome(campos.categoria);
+              const matches = porNome.get(chave) ?? [];
               if (matches.length > 1)
                 throw new ApplicationError(
                   'VALIDATION',
@@ -270,11 +279,11 @@ export class ImportacaoProdutosService {
             },
           ],
         };
-      for (const categoria of categorias.values()) {
-        if (categoria.id) continue;
-        const criada = await tx.criarCategoria(categoria.nome);
-        categoria.id = criada.id;
-        await tx.auditoria.append({
+      const eventos: AuditEvent[] = [];
+      const criadas = await tx.criarCategorias(novasCategorias);
+      for (const criada of criadas) {
+        categorias.get(criada.nome.toLowerCase())!.id = criada.id;
+        eventos.push({
           ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
           acao: 'CRIAR_CATEGORIA',
           entidade: 'CATEGORIA',
@@ -287,7 +296,21 @@ export class ImportacaoProdutosService {
           depois: { nome: criada.nome },
         });
       }
-      for (const linha of linhas) await this.gravar(tx, context, linha);
+      const produtos = await tx.gravarImportacao(
+        linhas.map((linha) => ({
+          id: linha.id,
+          dados: {
+            ...linha.dados,
+            ...(linha.categoria ? { categoriaId: linha.categoria.id! } : {}),
+          },
+        })),
+      );
+      eventos.push(
+        ...produtos.map((produto, index) =>
+          this.eventoProduto(context, linhas[index]!, produto),
+        ),
+      );
+      await tx.auditarImportacao(eventos);
       await tx.registrarImportacao(identidade);
       return {
         estado: 'IMPORTADA',
@@ -299,19 +322,12 @@ export class ImportacaoProdutosService {
     });
   }
 
-  private async gravar(
-    tx: ProdutosTransaction,
+  private eventoProduto(
     context: FilialAuthorizationContext,
     linha: LinhaPreparada,
-  ) {
-    const dados = {
-      ...linha.dados,
-      ...(linha.categoria ? { categoriaId: linha.categoria.id! } : {}),
-    };
-    const produto = linha.id
-      ? await tx.editar(linha.id, dados)
-      : await tx.criar(dados as NovoProduto);
-    await tx.auditoria.append({
+    produto: Produto,
+  ): AuditEvent {
+    return {
       ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
       acao: linha.id ? 'EDITAR_PRODUTO' : 'CRIAR_PRODUTO',
       entidade: 'PRODUTO',
@@ -322,7 +338,7 @@ export class ImportacaoProdutosService {
       filialId: context.filialId,
       antes: linha.antes ? valorAuditavel(linha.antes) : null,
       depois: valorAuditavel(produto),
-    });
+    };
   }
 
   exportar(context: TenantAuthorizationContext) {

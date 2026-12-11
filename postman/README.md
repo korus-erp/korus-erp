@@ -40,6 +40,18 @@ Para testar versão substituída, publique uma proposta materialmente diferente 
 
 Após o teste público, limpe `osPublicToken`, `conviteToken`, `recuperacaoToken`, `senha` e `novaSenha` do environment antes de compartilhar ou exportar. Não salve respostas com tokens como exemplos da collection. A leitura pública não consome o link; a decisão pública o consome.
 
+## Minha Conta e anexos privados
+
+- **Minha Conta:** faça login com a conta de teste que será alterada. Use `novoEmail` para uma segunda caixa controlada e preencha `confirmacaoAtual` e `confirmacaoNova` localmente com o par mais recente. Confirmação de e-mail e troca de senha retornam 204 e encerram a sessão. Apague as confirmações e senhas antes de compartilhar ou exportar o environment. [Contrato de Minha Conta](../backend/src/minha-conta/MINHA-CONTA.md)
+- **Anexos privados de OS:** use somente um ambiente de teste autorizado com a funcionalidade habilitada e uma OS fictícia. Para enviar, selecione um arquivo sintético no campo multipart `arquivo`, escolha a etapa e aplique a rotina de chave idempotente. O sucesso 201 captura `anexoId`. Para abrir um anexo ativo já existente, preencha `anexoId` a partir da listagem. Escolha `modoAnexo=download` para baixar ou `modoAnexo=visualizar` para abrir uma imagem. Faça a exclusão apenas quando quiser alterar o cenário de teste. [Contrato de anexos](../backend/src/ordens-servico/CONTRATOS.md#anexos-privados-da-issue-66)
+
+## Atualização do inventário
+
+1. No PR de cada módulo, confira o contrato e os decorators do controller. Para cada endpoint da API, mantenha um item de inventário na collection e uma linha em [COBERTURA.md](COBERTURA.md). Use no Postman URLs estruturadas com o host `{{baseUrl}}`.
+2. Registre método, status, corpo, sessão, `Origin` em mutações e os cenários válidos. Se houver novos parâmetros, declare as variáveis nos dois environments. Mantenha senhas, tokens e códigos de confirmação vazios nos arquivos versionados.
+3. Se a interface consumir a rota pelo BFF, confira o mapeamento para a API e execute os testes do handler ou relay e do backend que cobrem a operação. Anote casos em que o BFF muda o caminho, deriva contexto da sessão ou trata um método localmente.
+4. Na raiz, após instalar as dependências do backend, execute `node postman/validate-collection.cjs`. O CI do backend executa esse mesmo comando nos PRs. Para comprovar comportamento HTTP real, use as suítes automatizadas com banco descartável ou execute requisições pontuais em homologação autorizada.
+
 ## Limites
 
 A collection foi comparada estaticamente com controllers e módulos registrados. Execute `node postman/validate-collection.cjs` na raiz, com as dependências do backend já instaladas, para verificar método, URL estruturada e caminho real de todas as requisições, inclusive as cópias do fluxo e os exemplos de resposta. O comando falha se houver URL vazia, rota ausente ou duplicada, variável não definida ou desvio no inventário. Os exemplos e scripts não comprovam integração com um backend/banco em execução. Os códigos padrão seguem decorators `@HttpCode` e comportamento NestJS (`POST` 201, demais métodos 200), com exceções explícitas como login 200, logout 204 e convites 202. Alguns estados e dependências exigem preparo manual: caixa aberto, produto e local elegíveis, proposta vigente e versão correta, revisão de importação CSV ou base de reconciliação. Para SMTP, consulte a configuração antes de salvar ou testar: a resposta fornece `smtpVersao`, e o teste de envio requer configuração válida. Consulte [COBERTURA.md](COBERTURA.md) para todas as rotas.

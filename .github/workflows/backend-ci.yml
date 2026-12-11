@@ -29,10 +29,16 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      - name: Instalar dependências e validar backend
+      - name: Instalar dependências
+        working-directory: backend
+        run: npm ci
+
+      - name: Validar inventário HTTP e collection Postman
+        run: node postman/validate-collection.cjs
+
+      - name: Validar backend
         working-directory: backend
         run: |
-          npm ci
           npm run prisma:generate
           npm audit --omit=dev
           npm run lint

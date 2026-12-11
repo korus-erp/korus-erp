@@ -1,6 +1,6 @@
 # Cobertura das rotas HTTP
 
-Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. Contagem: **98 rotas únicas**, **98 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, total **115 requisições**. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
+Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. Contagem: **107 rotas únicas**, **107 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, total **124 requisições**. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
 
 | Controller | Método | Caminho completo | Pasta / requisição | Autenticação | Perfil ou permissão relevante | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -102,6 +102,15 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `UnidadesFisicasController` | `POST` | `/empresas/:empresaId/filiais/:filialId/unidades-fisicas` | Estoque, locais e unidades físicas / Criar unidade física | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa; algumas escritas podem exigir Administrador. | Coberta |
 | `UnidadesFisicasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/unidades-fisicas` | Estoque, locais e unidades físicas / Listar unidade física | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa; algumas escritas podem exigir Administrador. | Coberta |
 | `UnidadesFisicasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/unidades-fisicas/:id` | Estoque, locais e unidades físicas / Consultar unidade física | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa; algumas escritas podem exigir Administrador. | Coberta |
+| `ContaController` | `GET` | `/auth/minha-conta` | Minha Conta / Consultar minha conta | Cookie korus_session | Titular autenticado em qualquer perfil. | Coberta |
+| `ContaController` | `PATCH` | `/auth/minha-conta/nome` | Minha Conta / Alterar meu nome | Cookie korus_session | Titular autenticado em qualquer perfil. | Coberta |
+| `ContaController` | `POST` | `/auth/minha-conta/trocas-email` | Minha Conta / Solicitar troca do meu e-mail | Cookie korus_session | Titular autenticado em qualquer perfil. | Coberta |
+| `ContaController` | `POST` | `/auth/minha-conta/trocas-email/confirmar` | Minha Conta / Confirmar troca do meu e-mail | Cookie korus_session | Titular autenticado em qualquer perfil. | Coberta |
+| `ContaController` | `POST` | `/auth/minha-conta/senha` | Minha Conta / Alterar minha senha | Cookie korus_session | Titular autenticado em qualquer perfil. | Coberta |
+| `AnexosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/anexos` | Anexos privados de OS / Listar anexos privados | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. | Coberta |
+| `AnexosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/anexos` | Anexos privados de OS / Enviar anexo privado | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. Escrita em OS elegível. | Coberta |
+| `AnexosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/anexos/:id/:modo` | Anexos privados de OS / Visualizar ou baixar anexo privado | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. | Coberta |
+| `AnexosController` | `DELETE` | `/empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/anexos/:id` | Anexos privados de OS / Excluir anexo privado | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. Em OS encerrada, somente Administrador com justificativa. | Coberta |
 
 ## Limites da cobertura
 
