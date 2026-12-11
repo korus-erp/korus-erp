@@ -97,12 +97,12 @@ function validarPng(bytes) {
     i = end;
   }
 }
-async function fingerprint(source, highDepth = false) {
+async function fingerprint(source, highDepth = false, alpha = true) {
   const hash = createHash('sha256');
-  for await (const part of image(source)
+  const pixels = image(source)
     .autoOrient()
-    .toColourspace(highDepth ? 'rgb16' : 'srgb')
-    .ensureAlpha()
+    .toColourspace(highDepth ? 'rgb16' : 'srgb');
+  for await (const part of (alpha ? pixels.ensureAlpha() : pixels.removeAlpha())
     .raw({ depth: highDepth ? 'ushort' : 'uchar' }))
     hash.update(part);
   return hash.digest('hex');
@@ -259,7 +259,22 @@ async function processFile(bytes, mime) {
   else validarPng(bytes);
   const highDepth = (meta.bitsPerSample ?? 8) > 8 || meta.depth === 'ushort';
   if (highDepth && meta.width * meta.height > 6_250_000) invalid();
-  const digest = await fingerprint(bytes, highDepth);
+  // Decode, orient and transform an 8-bit source only once. Re-running these
+  // pipelines for each candidate retains native ICC/rotation working buffers.
+  // The canonical pixels carry no source metadata and are shared by encoders.
+  const normalized = highDepth
+    ? null
+    : await image(bytes)
+        .autoOrient()
+        .toColourspace('srgb')
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+  const render = () => normalized
+    ? sharp(normalized.data, { raw: normalized.info })
+    : image(bytes).autoOrient().toColourspace('rgb16');
+  const digest = normalized
+    ? createHash('sha256').update(normalized.data).digest('hex')
+    : await fingerprint(bytes, highDepth);
   let best;
   const oriented = meta.autoOrient ?? {
     width: meta.width,
@@ -277,7 +292,7 @@ async function processFile(bytes, mime) {
       result.icc
     )
       return;
-    if (!lossless || (await fingerprint(data, highDepth)) === digest)
+    if (!lossless || (await fingerprint(data, highDepth, normalized ? meta.hasAlpha : true)) === digest)
       best = {
         bytes: data,
         mime: type,
@@ -288,27 +303,21 @@ async function processFile(bytes, mime) {
   }
   if (!highDepth)
     await consider(
-      await image(bytes)
-        .autoOrient()
-        .toColourspace('srgb')
+      await render()
         .webp({ lossless: true, effort: 3 })
         .toBuffer(),
       'image/webp',
     );
 
   await consider(
-    await image(bytes)
-      .autoOrient()
-      .toColourspace(highDepth ? 'rgb16' : 'srgb')
+    await render()
       .png()
       .toBuffer(),
     'image/png',
   );
   if (!best && !meta.hasAlpha && !highDepth)
     await consider(
-      await image(bytes)
-        .autoOrient()
-        .toColourspace('srgb')
+      await render()
         .jpeg({ quality: 92, chromaSubsampling: '4:4:4' })
         .toBuffer(),
       'image/jpeg',
