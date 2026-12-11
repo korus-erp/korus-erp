@@ -1,4 +1,8 @@
 // Executado em processo descartável, sem credenciais ou acesso ao cliente R2.
+const { picoRssBytes } = require('./recursos.cjs');
+// The supervisor measures the final native peak and owns process termination.
+process.channel.ref();
+process.send({ tipo: 'INICIADO' });
 const sharp = require('sharp');
 const { createHash } = require('node:crypto');
 const LIMIT = 10_000_000;
@@ -319,12 +323,12 @@ process.once('message', async ({ bytes, mime }) => {
     process.send({
       ok: true,
       ...result,
-      picoRssBytes: process.resourceUsage().maxRSS * 1024,
+      picoRssBytes: picoRssBytes(),
     });
   } catch (error) {
     process.send({
       ok: false,
-      picoRssBytes: process.resourceUsage().maxRSS * 1024,
+      picoRssBytes: picoRssBytes(),
       reason:
         error.message === 'SEM_REPRESENTACAO' ? 'SEM_REPRESENTACAO' : 'INVALID',
     });
