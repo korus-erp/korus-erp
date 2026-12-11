@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { ErroCaixa } from "../services/caixas-http";
 
-type Resultado<T> = { chave: string; dados: T; erro?: never } | { chave: string; dados?: never; erro: true };
+type Resultado<T> = { chave: string; dados: T; erro?: never } | { chave: string; dados?: never; erro: { status?: number } };
 
 export function useConsultaCaixa<T>(
   url: string | null,
@@ -15,7 +16,9 @@ export function useConsultaCaixa<T>(
     const controller = new AbortController();
     consultar(url, controller.signal).then(
       dados => { if (!controller.signal.aborted) setResultado({ chave, dados }); },
-      () => { if (!controller.signal.aborted) setResultado({ chave, erro: true }); },
+      (erro: unknown) => {
+        if (!controller.signal.aborted) setResultado({ chave, erro: erro instanceof ErroCaixa ? { status: erro.status } : {} });
+      },
     );
     return () => controller.abort();
   }, [url, chave, consultar]);

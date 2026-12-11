@@ -4402,6 +4402,12 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       },
     );
     expect(fechado.statusCode).toBe(201);
+    expect(fechado.json().fechamento.contagens).toEqual({
+      DINHEIRO: { esperado: '0.00', contado: '0.00', diferenca: '0.00' },
+      PIX: { esperado: '0.10', contado: '0.10', diferenca: '0.00' },
+      CARTAO_DEBITO: { esperado: '0.00', contado: '0.00', diferenca: '0.00' },
+      CARTAO_CREDITO: { esperado: '0.00', contado: '0.00', diferenca: '0.00' },
+    });
     const replay = await post(
       f.operacional.headers,
       f.osUrl + '/pagamentos',
@@ -4427,6 +4433,21 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(saldo.json()).toMatchObject({
       totalPago: '100.30',
       saldoRestante: '0.00',
+    });
+    const consultarCaixa = (id: string) => app.inject({
+      method: 'GET', url: f.base + '/caixas/' + id, headers: f.admin.headers,
+    });
+    const [caixaDoSinal, caixaDoSaldo] = await Promise.all(f.caixas.map(consultarCaixa));
+    expect(caixaDoSinal.statusCode).toBe(200);
+    expect(caixaDoSaldo.statusCode).toBe(200);
+    expect(caixaDoSinal.json()).toMatchObject({
+      estado: 'FECHADO',
+      fechamento: fechado.json().fechamento,
+      movimentos: [{ tipo: 'PAGAMENTO_OS', meio: 'PIX', valor: '0.10' }],
+    });
+    expect(caixaDoSaldo.json()).toMatchObject({
+      estado: 'ABERTO',
+      movimentos: [{ tipo: 'PAGAMENTO_OS', meio: 'DINHEIRO', valor: '100.20' }],
     });
     const consulta = await app.inject({
       method: 'GET',

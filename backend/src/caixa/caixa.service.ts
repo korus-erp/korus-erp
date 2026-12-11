@@ -327,12 +327,14 @@ export class CaixaService {
     return this.caixas.transaction(context, async (tx) => {
       const caixa = await tx.consultar(caixaId);
       const detalhe = caixaPublico(caixa);
-      const nomes = detalhe.movimentos.length ? await tx.nomesResponsaveis(caixaId) : null;
+      const nomes = await tx.nomesResponsaveis(caixaId);
       return {
         ...detalhe,
+        abertaPorNome: nomes.get(detalhe.abertaPor) ?? null,
+        fechadoPorNome: detalhe.fechadoPor ? nomes.get(detalhe.fechadoPor) ?? null : null,
         movimentos: detalhe.movimentos.map(movimento => ({
           ...movimento,
-          atorNome: nomes?.get(movimento.atorUsuarioId) ?? null,
+          atorNome: nomes.get(movimento.atorUsuarioId) ?? null,
         })),
         saldoDinheiro: caixa.fechadoEm === null ? await tx.saldoDinheiro(caixaId) : null,
       };

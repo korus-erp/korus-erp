@@ -14,6 +14,33 @@ const filial = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", osId = "cccccccc-cccc-4cc
 beforeEach(() => { mocks.publicarProposta.mockReset(); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 function fillOpen() { fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "529.982.247-25" } }); fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana" } }); fireEvent.change(screen.getByLabelText("Telefone com DDD"), { target: { value: "11988887777" } }); fireEvent.change(screen.getByLabelText("Marca"), { target: { value: "Samsung" } }); fireEvent.change(screen.getByLabelText("Defeito relatado"), { target: { value: "Tela trincada" } }); fireEvent.change(screen.getByLabelText("Item 1"), { target: { value: "Tela" } }); fireEvent.change(screen.getByLabelText("Condição"), { target: { value: "Trincada" } }); }
+test("ignora linha vazia ao abrir OS, mas exige item e condição nas linhas usadas", async () => {
+  mocks.abrirOs.mockResolvedValue({ ordemServico: { id: osId } });
+  render(<OsOpenScreen filialId={filial} />);
+  fillOpen();
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar abertura" }));
+  await waitFor(() => expect(mocks.abrirOs).toHaveBeenCalledTimes(1));
+  expect(mocks.abrirOs.mock.calls[0][1].checklist).toEqual([{ item: "Tela", condicao: "Trincada", observacao: null }]);
+});
+test("não ignora linha parcialmente preenchida", () => {
+  render(<OsOpenScreen filialId={filial} />);
+  fillOpen();
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
+  fireEvent.change(screen.getByLabelText("Item 2"), { target: { value: "Traseira" } });
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar abertura" }));
+  expect(screen.getByRole("alert").textContent).toMatch(/checklist/);
+  expect(mocks.abrirOs).not.toHaveBeenCalled();
+});
+test("exige pelo menos um item preenchido", () => {
+  render(<OsOpenScreen filialId={filial} />);
+  fillOpen();
+  fireEvent.change(screen.getByLabelText("Item 1"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Condição"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar abertura" }));
+  expect(screen.getByRole("alert").textContent).toMatch(/checklist/);
+  expect(mocks.abrirOs).not.toHaveBeenCalled();
+});
 test("abre OS sem randomUUID e repete a mesma chave após resposta incerta", async () => {
   vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
   mocks.abrirOs.mockReset();

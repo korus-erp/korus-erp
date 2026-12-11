@@ -169,7 +169,10 @@ seguro existente `{ statusCode, code, message, requestId }`; respostas usam
 - `GET /:caixaId`: somente Administrador; consulta o caixa e seu histórico
   imutável, inclusive após fechamento, no escopo autorizado. Inclui
   `saldoDinheiro` como string decimal para caixas abertos e `null` para
-  caixas fechados. Cada movimentação inclui `atorNome`, o nome atual do
+  caixas fechados. `abertaPorNome` e `fechadoPorNome` identificam quem abriu
+  e fechou o caixa, inclusive sem movimentos, e são `null` quando o nome
+  não estiver disponível ou a operação ainda não tiver ocorrido. Cada
+  movimentação inclui `atorNome`, o nome atual do
   responsável quando disponível, e conserva `atorUsuarioId` para uso interno.
 - `POST /:caixaId/fundos` e `POST /:caixaId/sangrias`: somente Administrador;
   body contém chave, valor positivo e motivo obrigatório. Ator é derivado da
