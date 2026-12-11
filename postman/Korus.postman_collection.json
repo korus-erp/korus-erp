@@ -317,6 +317,289 @@
       ]
     },
     {
+      "name": "Minha Conta",
+      "item": [
+        {
+          "id": "ac893957-08ce-4bbf-9037-47880ec612d5",
+          "name": "Consultar minha conta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/minha-conta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "minha-conta"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Lê nome, e-mail vigente e se há uma troca de e-mail pendente. O titular vem da sessão."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Projeção da conta', () => pm.expect(pm.response.json()).to.have.all.keys('nome', 'email', 'pendente'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "id": "1f5d765d-03e6-439e-ad77-77ad857646e4",
+          "name": "Alterar meu nome",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/minha-conta/nome",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "minha-conta",
+                "nome"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Salva o nome normalizado e preserva a sessão.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Pessoa de Teste\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Nome salvo', () => pm.expect(pm.response.json().nome).to.equal('Pessoa de Teste'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "id": "87edb27e-e8fb-4641-8605-b2e14f2a3f8f",
+          "name": "Solicitar troca do meu e-mail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/minha-conta/trocas-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "minha-conta",
+                "trocas-email"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Registra a solicitação de troca para entrega por SMTP. Use duas caixas de teste controladas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"novoEmail\": \"{{novoEmail}}\",\n  \"senhaAtual\": \"{{senha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202', () => pm.response.to.have.status(202));",
+                  "pm.test('Solicitação registrada', () => pm.expect(pm.response.json().estado).to.equal('SOLICITADO'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "id": "db46872f-1eb5-4126-8f9e-1dc1e5caafe9",
+          "name": "Confirmar troca do meu e-mail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/minha-conta/trocas-email/confirmar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "minha-conta",
+                "trocas-email",
+                "confirmar"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Use o par mais recente de confirmações das caixas de teste. A troca revoga as sessões e limpa o cookie.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmacaoAtual\": \"{{confirmacaoAtual}}\",\n  \"confirmacaoNova\": \"{{confirmacaoNova}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "pm.test('Sem corpo', () => pm.expect(pm.response.text()).to.equal(''));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "id": "40f925c6-86d5-4324-b362-6e803f2e4d41",
+          "name": "Alterar minha senha",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/minha-conta/senha",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "minha-conta",
+                "senha"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Altere a senha apenas de uma conta de teste. A troca revoga as sessões e limpa o cookie.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senhaAtual\": \"{{senha}}\",\n  \"novaSenha\": \"{{novaSenha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "pm.test('Sem corpo', () => pm.expect(pm.response.text()).to.equal(''));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Ativação e recuperação de senha",
       "item": [
         {
@@ -5452,6 +5735,253 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Anexos privados de OS",
+      "item": [
+        {
+          "id": "e8fa5285-84a2-4115-80e3-c614e1b7806d",
+          "name": "Listar anexos privados",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/ordens-servico/{{osId}}/anexos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "ordens-servico",
+                "{{osId}}",
+                "anexos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Liste os anexos de uma OS fictícia em homologação autorizada, com anexos habilitados."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Lista de anexos', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "id": "fb2ed120-fd4e-4eed-90c7-b6767899cc5a",
+          "name": "Enviar anexo privado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/ordens-servico/{{osId}}/anexos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "ordens-servico",
+                "{{osId}}",
+                "anexos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Selecione um arquivo sintético no campo arquivo. Defina novaOperacao=sim para o primeiro envio. Em repetição, preserve chave, arquivo, etapa e vínculos. O Postman monta o boundary do multipart.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "arquivo",
+                  "type": "file",
+                  "src": null
+                },
+                {
+                  "key": "etapa",
+                  "type": "text",
+                  "value": "RECEPCAO"
+                },
+                {
+                  "key": "chaveIdempotencia",
+                  "type": "text",
+                  "value": "{{chaveIdempotencia}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 ou 202', () => pm.expect([201,202]).to.include(pm.response.code));",
+                  "pm.test('Item identificado', () => pm.expect(pm.response.json().id).to.be.a('string').and.not.be.empty);",
+                  "if (pm.response.code === 201) pm.environment.set('anexoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "id": "00d40842-9368-49ba-aa20-8da2ae1b9e1e",
+          "name": "Visualizar ou baixar anexo privado",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "image/jpeg, image/png, image/webp, application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/ordens-servico/{{osId}}/anexos/{{anexoId}}/{{modoAnexo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "ordens-servico",
+                "{{osId}}",
+                "anexos",
+                "{{anexoId}}",
+                "{{modoAnexo}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Em modoAnexo, selecione visualizar para imagem ativa ou download para arquivo ativo. PDF requer download."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Disposição do arquivo', () => pm.expect(pm.response.headers.get('Content-Disposition')).to.match(pm.variables.get('modoAnexo') === 'download' ? /^attachment;/i : /^inline;/i));",
+                  "pm.test('Resposta privada', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "id": "89177e1d-60ef-4c77-a431-ef142d097b2a",
+          "name": "Excluir anexo privado",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/ordens-servico/{{osId}}/anexos/{{anexoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "ordens-servico",
+                "{{osId}}",
+                "anexos",
+                "{{anexoId}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Exclua apenas o anexo fictício indicado por anexoId. Uma resposta 202 indica processamento pendente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"justificativa\": \"Encerramento do cenário de teste.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 ou 202', () => pm.expect([200,202]).to.include(pm.response.code));",
+                  "pm.test('Estado de exclusão', () => pm.expect(pm.response.json().estado).to.equal(pm.response.code === 200 ? 'EXCLUIDO' : 'PENDENTE_EXCLUSAO'));"
+                ]
+              }
+            }
+          ],
+          "response": []
         }
       ]
     },
