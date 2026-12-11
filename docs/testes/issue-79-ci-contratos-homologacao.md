@@ -172,3 +172,158 @@ O Docker local permaneceu indisponível (HTTP 500); a tentativa de reinicializa�
 **Estado da entrega:** cinco arquivos modificados, sem staging ou novos commits: os manifests/lockfiles de frontend e backend e este documento. HEAD continua `61a6f18bca0637fd9ae27a345a9200079f02b736`; workflows, scripts de qualidade, validador Postman, testes, código de negócio, schema, migrations e RLS preservados. A branch original continua no seu HEAD anterior, com os mesmos quatro arquivos não rastreados.
 
 **Parecer:** correções locais disponíveis para revisão, com validação incompleta e falhas registradas; não declarar prontidão integral para merge. A #79 permanece aberta enquanto CI e critérios locais revistos não forem comprovados. A decisão operacional dispensa infraestrutura dedicada, mas não dispensa o aceite de segurança da #108 na infraestrutura final antes de clientes. Qualquer continuação de testes ou operação Git depende de nova solicitação expressa do responsável.
+
+## Continuação em Linux e correções autorizadas — 11/12/2026
+
+### Base, autorização e preservação do ambiente
+
+O responsável autorizou expressamente a retomada da investigação em Linux e, em solicitação posterior, a implementação local das quatro correções abaixo. Essa autorização permite código, regressões e atualização deste documento; não permite commit, push, merge, deploy, mudanças nos workflows, nas issues #79/#108 ou na descrição do PR. O encerramento anterior permanece como registro daquela execução.
+
+O PR #119 continuou aberto de `task/79-implementar-ci-frontend` para `developer`, no SHA `888effe8211d8abbe9c4b07aadfa17e962ecc968`. Os commits `c1b490d` (frontend), `1f30fe1` (backend) e `888effe` (evidências/estratégia) estavam publicados. A descrição remota ainda conserva afirmações da etapa anterior; não foi editada. O merge temporário `485a235d68647816572cb7d8f78e2293c71ba87c`, testado pelo CI, foi comparado ao head e não tinha arquivos diferentes.
+
+Foram consultados os Documentos 01 v1.0, 02 v1.6 e 03 v1.9, instruções locais, AIP, Issue #79, PR #119 e o histórico deste documento. Nenhum documento normativo, schema, migration, contrato HTTP ou dependência foi alterado. Prisma 7.10.1 e o override de Effect 3.22.1 sob `@prisma/config@7.10.1` permanecem iguais.
+
+O ambiente é Ubuntu 22.04.5 LTS x86_64, i7-1165G7 com oito threads e aproximadamente 15 GiB de RAM. Foram usados Node 24.22.2 extraído de imagem local, npm 11.6.2, Docker Engine 29.7.2, Compose 5.5.1 e PostgreSQL 18 descartável. O Node 25 do host não foi substituído. O Docker exige execução fora da sandbox. Não houve alteração do sistema operacional nem encerramento de serviços alheios.
+
+A alteração preexistente de `frontend/package-lock.json` foi preservada e conferida por SHA-256. Os testes usam uma cópia em `/tmp/korus-pr119-fixes`, sem `.env` real, com `npm ci` do lockfile versionado e sincronização dos arquivos locais autorizados. O baseline pareado da importação usa outra cópia de `888effe`, com as mesmas dependências instaladas. Logs e observadores temporários ficam em `/tmp/korus-pr119-fixes-evidence`; a investigação anterior permanece em `/tmp/korus-pr119-evidence`. Observadores de métricas não participam da sequência final padrão.
+
+### Evidência Linux anterior às alterações de código
+
+| Verificação | Classificação | Evidência |
+| --- | --- | --- |
+| Unitários locais de `888effe` | **Reprovada** | 510 aprovados, um reprovado e um ignorado; P3/EXIF 6 excedeu RSS. |
+| Persistência local de `888effe` | **Reprovada** | 492 aprovados, um reprovado e um ignorado, em 21 suítes; importação de 500 produtos retornou 500. |
+| Backend CI de `888effe` | **Reprovada** | Unitários 511/0/1 e E2E 32/0/0 aprovados; persistência 492/1/1, com 422 no teste de recuperação de anexos. Builds de imagem pulados. [Execução](https://github.com/korus-erp/korus-erp/actions/runs/48779120979). |
+| Frontend CI de `888effe` | **Aprovada** | `check` com 566 testes, lint, typecheck e build; audit de runtime zerado. [Execução](https://github.com/korus-erp/korus-erp/actions/runs/48779120873). |
+| Contratos e builds Linux anteriores | **Aprovada** | Inventário com 107 rotas/124 requisições; Prisma, build NestJS e ambas as imagens aprovados. Isso não reclassifica as suítes reprovadas. |
+
+Os quatro timeouts de OS/estoque relatados no Windows não reapareceram naquela execução Linux. O deadlock reapareceu nos logs do PostgreSQL: `korus_conta_reservar` aguardava `AccessShareLock`, enquanto o `TRUNCATE` aguardava `AccessExclusiveLock` em ordem conflitante. O participante era o entregador periódico de confirmação de e-mail; não há evidência suficiente para atribuir retrospectivamente o mesmo mecanismo exato ao deadlock do Windows.
+
+### Correção 01 — pico real de RSS do worker
+
+No Linux, `process.resourceUsage().maxRSS` podia conter o pico herdado do pai através de `fork`/`exec`. Um PNG de 4×3 pixels retornou 200 com pai pequeno e 422 com 400 MiB retidos no pai; o worker tinha aproximadamente 68 MiB efetivos e informou aproximadamente 412 MiB. O mecanismo foi reproduzido também no baseline, sem atribuição ao Effect.
+
+`recursos.cjs` lê `VmHWM` do próprio espaço de memória do worker no Linux. Esse pico é registrado pelo kernel e inclui elevações breves entre amostras. Nas demais plataformas, a leitura anterior de `resourceUsage` foi preservada. O supervisor inicia a observação Linux após a mensagem de inicialização, consulta `VmHWM` a cada 100 ms e faz uma leitura final após receber o resultado, incluindo a serialização IPC. Falta de medição falha de forma fechada. O canal IPC permanece referenciado até o encerramento pelo supervisor, evitando a corrida de saída espontânea do PDF com a leitura final.
+
+Permanecem o teto de 384 MiB, heap V8 de 192 MiB, prazo de processamento de 45 s, `SIGKILL`, espera pelo fechamento do filho e limpeza de timers/monitor. As quatro regressões adicionadas ao arquivo existente de testes verificam pai sem alocação adicional, pai com 400 MiB adicionais, worker com excesso residente e pico real liberado antes da amostragem. O fixture aloca em blocos curtos até superar efetivamente o teto, sem sleeps ou redução do limite. Casos de memória ficaram no mesmo arquivo para evitar alocações pesadas concorrentes entre arquivos de teste. As duas regressões específicas de `/proc` são executadas no Linux; não atestam o monitor PowerShell no Windows.
+
+### Correção 02 — rasterização P3 reutilizada
+
+O processamento repetia a decodificação, orientação EXIF e conversão para sRGB ao gerar e conferir representações candidatas. Picos reais próximos/acima de 384 MiB foram medidos com código e binários Sharp/libvips idênticos no baseline e no head.
+
+Imagens de oito bits agora produzem um raster orientado em sRGB uma única vez, reutilizado pelos encoders. Fotos opacas permanecem RGB, sem buffer alpha adicional; imagens com transparência preservam seus canais. A comparação dos pixels das representações sem perdas continua obrigatória, com alpha consistente entre fonte e candidato. O caminho de alta profundidade foi preservado. Permanecem dimensões, limites funcionais, remoção de metadados, WebP lossless com effort 3 e JPEG qualidade 92/4:4:4. O bloqueio dos anexos em produção não foi alterado.
+
+Os 20 cenários preexistentes passaram na validação direcionada da otimização, incluindo P3, orientação 6, pixels, MIME, dimensões, truncamento e PDFs. A leitura final de RSS revelou uma corrida em uma tentativa intermediária de PDF; o canal IPC referenciado corrige o lifecycle. As tentativas seguintes de estresse também registraram timeouts durante forte pressão de memória do host; esses resultados permanecem reprovados nos logs e não foram substituídos por aumento de timeout.
+
+### Correção 03 — importação e auditoria em lote
+
+A importação original gerava uma gravação de produto e uma gravação de auditoria por linha, além de consultas individuais de locks/categorias. Na investigação anterior, atual e baseline falharam com P2028 em aproximadamente cinco segundos. Com menos pressão no host, o baseline voltou a passar; isso evidencia sensibilidade ao custo e à latência, sem eliminar a falha histórica.
+
+O contrato transacional de produtos agora permite carregar/bloquear IDs em ordem determinística, consultar nomes de categorias e criar categorias/produtos em lote. Atualizações usam um único `UPDATE` com JSON parametrizado, preservando campos ausentes, casts, enum, controles imutáveis, FKs e triggers. A auditoria usa `createMany` na mesma transação, com a redação de segredos e os atores/escopos de cada evento preservados, sem `RETURNING` ou novos grants. O append individual continua disponível para os fluxos existentes.
+
+`AuthorizedTenantTransactionExecutor`, revalidação do contexto, mesma conexão/transação, RLS ENABLE/FORCE e recibo idempotente foram mantidos. Não houve aumento global ou específico do timeout. Produtos, categorias, eventos e recibo continuam atômicos.
+
+As regressões cobrem 500 atualizações com campos vazios preservados, categoria, enum, decimais e códigos com zeros iniciais; 500 categorias novas e nomes com variação de caixa; e falha tardia da auditoria com rollback integral e retry. A suíte direcionada inicial passou em 15 testes; a cobertura de campos do lote de atualização foi ampliada depois e integra a validação final. Três testes unitários novos cobrem a redação de segredos no lote, propagação de erro e compatibilidade do append individual.
+
+### Correção 04 — coordenação do fixture com entregas
+
+O serviço já possuía lifecycle capaz de cancelar o timer e aguardar a promessa ativa, mas o fixture truncava o banco sem utilizá-lo. O helper `prepararSemEntregaConcorrente` encerra temporariamente esse lifecycle, aguarda a operação em andamento, executa a preparação e reinicializa o timer em `finally`. A coordenação foi aplicada às dez suítes que truncam as tabelas com o entregador real em execução. Não há override global, sleep ou desativação do entregador durante os testes; produção não foi modificada.
+
+Dois testes com relógio controlado e lifecycle real verificam espera, ausência de sobreposição e retomada após sucesso/falha da preparação. SQL/SMTP são substituídos apenas nesses testes unitários de coordenação, sem alegação de entrega real. A cobertura funcional existente de entrega permanece. O typecheck intermediário identificou uso de `Promise.withResolvers` incompatível com o target ES2023; o teste foi corrigido com promessa controlada, sem alterar o target.
+
+A suíte de OS passou nos 152 testes direcionados. A observação dos logs do seu PostgreSQL descartável não encontrou mensagens de deadlock. O runner removeu container, rede e volume próprios. Uma execução de produtos interrompida pela troca do runtime das ferramentas ficou sem resumo e deixou seu projeto descartável; foi classificada como inconclusiva, e somente seus recursos exatos foram removidos após confirmar ausência de processos ativos.
+
+### Métricas e limites de interpretação
+
+Na comparação pareada, executada sequencialmente no mesmo Linux/Node/Prisma/PostgreSQL 18, a confirmação de 500 cadastros passou de **1.008 operações SQL e 1.563 ms** para **10 operações SQL e 521 ms**. São contagens de envios do cliente de runtime, não de instruções internas de triggers/FKs. A redução foi de aproximadamente 99% nos envios e 67% no tempo dessa amostra. O baseline e o código corrigido passaram nessa comparação; os P2028 históricos continuam registrados.
+
+A medição dirigida de P3 antes da otimização registrou um pico do worker de aproximadamente 401 MiB em um caso, acima do teto. Após reutilizar o raster RGB, os picos medidos do worker nos casos P3 foram aproximadamente 340 e 337 MiB. Esses valores são do kernel no worker antes da serialização; a proteção final também consulta o pico após IPC. As medições foram feitas com o teto ativo, sem transformar a rejeição em aprovação.
+
+O host é compartilhado. RAM disponível, swap cheia e pressão de memória/I/O variaram substancialmente; algumas tentativas de estresse registraram timeouts de cinco segundos. A validação final deve ser registrada separadamente abaixo, sem inferir aprovação dessas tentativas e sem tratar as amostras como SLA.
+
+### Decisão do responsável — adiamento dos testes de RSS
+
+Em **11/12/2026**, após ser informado de menos de 1 GiB disponível, swap cheia e pressão elevada de memória/I/O, o responsável determinou: **“não execute esse teste por hora, até liberarmos memoria, registre essa decisão para fazermos depois”**.
+
+Os testes de RSS ficam adiados até a liberação de memória e nova orientação para retomada. A suíte unitária integral, que inclui esses casos, também não será executada nesta continuação. Nenhum teste, limite, timeout ou seleção permanente foi removido ou relaxado. Eventual execução unitária parcial será identificada pelo comando e pelos arquivos não executados; não equivalerá à aprovação de `npm test` integral. As reprovações anteriores permanecem registradas. As verificações independentes podem continuar sequencialmente. Essa decisão não autoriza commit, push, merge ou deploy, nem declara os bloqueios integralmente encerrados.
+
+### Retomada autorizada após liberação de memória — 11/12/2026
+
+O responsável posteriormente orientou **“continue de onde parou, agora temos memoria suficiente”**, autorizando a retomada dos testes de RSS e revogando seu adiamento. O host havia sido reiniciado: aproximadamente 9,9 GiB de RAM estavam disponíveis, a swap estava livre e os indicadores de pressão de memória estavam zerados. O código local e este histórico foram preservados, mas os diretórios temporários e seus logs anteriores desapareceram. Os resultados já documentados não foram apagados nem promovidos a aprovação integral.
+
+O projeto descartável `korus-issue7-0ed9b86382be`, da persistência interrompida antes da reinicialização, estava parado. Somente seu container, volume e rede foram removidos, sem migrations ou limpeza de outros projetos. A cópia isolada e as dependências do lockfile foram reconstruídas para nova validação completa, sem o filtro temporário que adiava o arquivo de RSS. As restrições de publicação permanecem em vigor.
+
+O bind mount do Docker havia recriado o diretório temporário antigo como `root`; a preparação inicial nesse caminho falhou por permissão e não constitui instalação/teste aprovado. Foi usado `/tmp/korus-pr119-fixes-resumed`, pertencente ao usuário, sem `chown`, mudança de permissões ou configuração do host. O novo `npm ci` passou em 23,16 s. Os logs desta retomada ficam novamente em `/tmp/korus-pr119-fixes-evidence`; os arquivos temporários das execuções anteriores não foram recuperados.
+
+### Resultado final da retomada com memória disponível
+
+Todos os comandos abaixo foram executados sequencialmente com os scripts e configurações existentes. `npm test` foi executado integralmente, sem `--exclude`, filtro de nomes, alteração de workers ou de timeout. Os nove unitários novos e os três testes de persistência novos aumentam as contagens anteriores. Os ignorados continuam sendo o teste condicionado de R2 real e o smoke interativo de navegador, respectivamente; não foram fornecidas credenciais reais nem introduzida exclusão permanente de casos existentes.
+
+| Comando / verificação | Duração de parede | Aprovados / reprovados / ignorados | Classificação |
+| --- | --- | --- | --- |
+| `npm ci` | 23,16 s | — | **Aprovada** |
+| `npm audit --omit=dev` | 0,71 s | Zero vulnerabilidades de runtime | **Aprovada** |
+| `node postman/validate-collection.cjs` | 0,22 s | 25 controllers, 107 rotas, 124 requisições, 9 exemplos, 40 variáveis | **Aprovada** |
+| `npm run prisma:generate` | 6,16 s | Client 7.10.1 gerado | **Aprovada** |
+| `npm run prisma:validate` | 0,90 s | Schema válido | **Aprovada** |
+| `npm run lint` | 1,61 s | Código 0; aviso preexistente `unbound-method` em `caixa.service.spec.ts:106` | **Aprovada** |
+| `npm run typecheck` | 6,99 s | Código 0 | **Aprovada** |
+| `npm test` | 19,88 s | **520 / 0 / 1**, 53 arquivos aprovados | **Aprovada** |
+| `npm run test:e2e` | 2,48 s | **32 / 0 / 0**, 4 arquivos aprovados | **Aprovada** |
+| `npm run test:persistence:isolated` | 137,61 s | **496 / 0 / 1**, **21 suítes aprovadas** | **Aprovada** |
+| `npm run build` | 13,68 s | Inclui a geração Prisma do prebuild | **Aprovada** |
+| `docker build --target runtime ...` | 21,62 s | `korus-backend:pr119-fixes-local` | **Aprovada** |
+| `docker build --target migrator ...` | 0,29 s | `korus-migrator:pr119-fixes-local`; reutilizou o builder validado | **Aprovada** |
+| Inspeção das imagens e `prisma:validate` no migrator sem rede | Não cronometrada | Prisma CLI/client/adapter/config 7.10.1, Effect 3.22.1 e cross-spawn 7.1.2; assets do worker presentes | **Aprovada** |
+| `git diff --check` na árvore local | Menos de 1 s | Sem erros de whitespace | **Aprovada** |
+
+A suíte de persistência levou 125,80 s internamente; a duração de parede acima inclui bootstrap/migrations/limpeza do runner. O observador de logs, sem modificar os testes, acompanhou o PostgreSQL de `korus-issue7-3d10aed300ec` e registrou **zero mensagens de deadlock**. Container, volume e rede foram removidos pelo runner. A conferência por labels também confirmou ausência de recursos restantes desse projeto e do projeto interrompido `korus-issue7-0ed9b86382be`. Serviços e volumes de outros projetos foram preservados.
+
+As imagens locais, sem publicação, têm os IDs:
+
+- Runtime: `sha256:28cf67aba8164ce0196a55917b66d18ede0668d5db8deb158a55e03adec0f687`.
+- Migrator: `sha256:6287852754bd61889a7761c2bdba06fa373c36f8384e52ced5b67cab57d03c1e`.
+
+O audit completo exibido pelo `npm ci` ainda informa duas vulnerabilidades moderadas de desenvolvimento já registradas anteriormente; não houve atualização adicional de dependências. A persistência continua emitindo o aviso preexistente do `pg` sobre consultas simultâneas no mesmo cliente. Esse aviso não foi silenciado, não reprova a execução atual e não foi tratado como uma quinta correção fora do recorte autorizado.
+
+### Medição final do supervisor compilado
+
+Uma execução sequencial com conteúdo sintético usou o `processar` compilado pelo build, incluindo a leitura final do pico após IPC. Não abriu aplicação, banco existente, bucket real ou serviço externo.
+
+| Caso | RSS do pai | Pico efetivo do worker, incluindo IPC | Tempo observado | Resultado |
+| --- | --- | --- | --- | --- |
+| PNG 4×3 sem alocação adicional no pai | 88,17 MiB | **69,89 MiB** | 68 ms | Aceito |
+| Mesmo PNG com 400 MiB adicionais retidos no pai | 488,55 MiB | **69,96 MiB** | 76 ms | Aceito |
+| Fotografia P3 / EXIF 3 | 113,65 MiB | **346,07 MiB** | 2.698 ms | Aceita, dimensões e sinalização de perdas preservadas |
+| Fotografia P3 / EXIF 6 | 171,88 MiB | **344,53 MiB** | 2.783 ms | Aceita, dimensões orientadas e sinalização de perdas preservadas |
+
+Os picos finais incluem a serialização e por isso não devem ser confundidos com os aproximadamente 340/337 MiB medidos somente no worker antes do IPC na etapa dirigida anterior. O teto permanece **384 MiB**. As regressões da suíte integral comprovaram também rejeição e `SIGKILL` quando o próprio worker ultrapassa efetivamente o teto, inclusive após liberar um pico breve. As amostras de tempo são evidência local, não SLA de produção.
+
+### Arquivos e revisão da entrega local
+
+São **23 arquivos relacionados** nesta correção, incluindo este documento. A alteração preexistente de `frontend/package-lock.json` é adicional a essa contagem e não foi modificada por esta entrega.
+
+- Anexos: `backend/src/ordens-servico/anexos/arquivo.ts`, `processar.cjs`, novo `recursos.cjs`, `arquivo.spec.ts` e novo `backend/test/fixtures/anexo-rss-worker.cjs`.
+- Importação: `backend/src/produtos/importacao-produtos.service.ts`, `prisma-produtos.repository.ts` e `produtos.repository.ts`.
+- Auditoria: `backend/src/audit/infrastructure/prisma-audit.repository.ts` e novo `prisma-audit.repository.spec.ts`.
+- Coordenação: novos `backend/test/persistence-lifecycle.ts` e `persistence-lifecycle.spec.ts`.
+- Suítes de persistência: `administradores`, `caixa`, `categorias`, `empresa-dashboard`, `empresas-administrativas`, `estoque`, `ordens-servico`, `produtos`, `super-admin-dashboard` e `unidades-fisicas`, em `backend/test/*.persistence.e2e-spec.ts`.
+- Evidências: este `docs/testes/issue-79-ci-contratos-homologacao.md`.
+
+A comparação por conteúdo confirmou que os arquivos de código locais são idênticos aos da cópia testada. O manifesto SHA-256 correspondente está em `tested-code-manifest.json`, no diretório temporário de evidências. `backend/package.json`, `backend/package-lock.json` e `backend/prisma/schema.prisma` continuam idênticos a `888effe`; nenhuma migration, workflow, configuração permanente de testes ou documento normativo foi alterado. O lockfile preexistente do frontend também foi conferido por SHA-256 nesta retomada. O diff foi revisado e a verificação de whitespace foi executada ao encerrar a edição.
+
+### Parecer e proposta de commits — sem execução
+
+**Validação local completa aprovada**, com zero testes reprovados. As evidências agora sustentam a compatibilidade do override restrito do Effect com os fluxos Prisma exercitados: configuração, geração, validação, migrations, Client, HTTP/E2E, persistência e imagens. A prontidão local permite submeter as correções à revisão do responsável e, após autorização, atualizar o PR #119.
+
+O remoto foi reconfirmado ainda em `888effe`: frontend CI aprovado e backend CI reprovado naquele código publicado. **Não houve CI remoto das alterações locais**, pois não houve commit, push ou rerun. Após publicação autorizada, é obrigatório aguardar os checks do novo SHA antes de decidir o merge. O frontend integral não foi repetido: seu código versionado não foi alterado e a evidência remota permanece aplicável. Os testes locais não substituem o gate de infraestrutura final da #108, nem habilitam anexos privados em produção.
+
+Divisão proposta para revisão e autorização posterior:
+
+1. `fix(backend): measure attachment worker RSS after exec` — medição, IPC/lifecycle, fixture e regressões de RSS.
+2. `perf(backend): reuse normalized pixels in attachment processing` — raster P3, preservação de alpha/pixels e métricas.
+3. `perf(backend): batch product imports and audit writes` — consultas/gravações em lote e regressões de integridade/rollback.
+4. `test(backend): coordinate email delivery during database setup` — helper de lifecycle, regressões e aplicação nos fixtures.
+5. `docs(ci): record PR119 fixes and Linux validation` — este histórico e os resultados finais.
+
+Alguns arquivos participam de mais de uma correção; essa divisão exigirá seleção de hunks, sem separar implementação e regressões necessárias. Nenhum staging, commit, push, merge, deploy ou alteração remota foi realizado. A publicação aguarda autorização do responsável.
