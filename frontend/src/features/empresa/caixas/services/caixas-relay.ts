@@ -17,7 +17,7 @@ export async function relayCaixas(
   const [caixaId, operacao] = path;
   const read = request.method === "GET";
   if (path.length > 2 || (caixaId !== undefined && !isUuid(caixaId)) ||
-      (operacao !== undefined && !["fundos", "sangrias"].includes(operacao)))
+      (operacao !== undefined && !["fundos", "sangrias", "fechamento"].includes(operacao)))
     return fail(404);
   if ((read && operacao) || (!read && (request.method !== "POST" || (caixaId && !operacao))))
     return fail(405);

@@ -329,7 +329,12 @@ describe('caixa HTTP/PostgreSQL', () => {
       headers: admin.headers,
     });
     expect(detalhe.statusCode).toBe(200);
-    expect(detalhe.json().estado).toBe('FECHADO');
+    expect(detalhe.json()).toMatchObject({
+      estado: 'FECHADO',
+      abertaPorNome: admin.user.nome,
+      fechadoPorNome: admin.user.nome,
+      fechamento: fechada.json().fechamento,
+    });
     expect(detalhe.json().saldoDinheiro).toBeNull();
     expect(detalhe.json().movimentos).toHaveLength(2);
     const listarFechados = (headers: typeof admin.headers) => app.inject({
@@ -375,6 +380,24 @@ describe('caixa HTTP/PostgreSQL', () => {
           ),
       ),
     ).rejects.toMatchObject({ code: '42501' });
+  });
+
+  it('identifica quem abriu o caixa sem fundo mesmo na ausência de movimentos', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const base = url(dados.empresa.id, dados.filial.id);
+    const abertura = await post(admin.headers, base, abrir('0.00'));
+    expect(abertura.statusCode).toBe(201);
+    const caixaId = abertura.json().caixa.id as string;
+    const detalhe = await app.inject({
+      method: 'GET', url: `${base}/${caixaId}`, headers: admin.headers,
+    });
+    expect(detalhe.statusCode).toBe(200);
+    expect(detalhe.json()).toMatchObject({
+      abertaPorNome: admin.user.nome,
+      fechadoPorNome: null,
+      movimentos: [],
+    });
   });
 
   it('serializa movimento e fechamento concorrentes sem gravação parcial', async () => {

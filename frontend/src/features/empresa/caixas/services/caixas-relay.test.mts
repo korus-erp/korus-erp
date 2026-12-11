@@ -24,12 +24,37 @@ test("restringe histórico, detalhe e sangria à sessão autorizada", async () =
     ["GET", `filialId=${filial}&estado=FECHADO&pagina=1`, []],
     ["GET", `filialId=${filial}`, [caixa]],
     ["POST", `filialId=${filial}`, [caixa, "sangrias"]],
+    ["POST", `filialId=${filial}`, [caixa, "fechamento"]],
   ] as const) {
     assert.equal((await relayCaixas(request(method, query), base, path, backend)).status, 403);
   }
   const adminBackend: typeof fetch = async () => Response.json(admin);
   assert.equal((await relayCaixas(request("GET", `filialId=${caixa}&pagina=1`), base, [], adminBackend)).status, 403);
-  assert.equal(chamadas, 3);
+  assert.equal(chamadas, 4);
+});
+
+test("encaminha o fechamento ao caixa da filial autorizada com as quatro contagens", async () => {
+  const body = { chaveIdempotencia: chave, contagens: {
+    DINHEIRO: "40.00", PIX: "0.00", CARTAO_DEBITO: "0.00", CARTAO_CREDITO: "0.00",
+  } };
+  const input = new Request(`${origem}/api/empresa/caixas/${caixa}/fechamento?filialId=${filial}`, {
+    method: "POST", headers: { cookie, origin: origem, "content-type": "application/json" }, body: JSON.stringify(body),
+  });
+  const fechamento = { fechadoEm: "2026-12-10T22:00:00.000Z", contagens: {
+    DINHEIRO: { esperado: "44.00", contado: "40.00", diferenca: "-4.00" },
+  } };
+  const backend: typeof fetch = async (url, init) => {
+    if (String(url) === base + "/auth/session") return Response.json(admin);
+    assert.equal(String(url), `${base}/empresas/${empresa}/filiais/${filial}/caixas/${caixa}/fechamento`);
+    assert.equal(new Headers(init?.headers).get("Cookie"), cookie);
+    assert.equal(new Headers(init?.headers).get("Origin"), origem);
+    assert.deepEqual(JSON.parse(String(init?.body)), body);
+    return Response.json({ fechamento }, { status: 201 });
+  };
+  const response = await relayCaixas(input, base, [caixa, "fechamento"], backend);
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), { fechamento });
 });
 
 test("rejeita Origin divergente antes de consultar a sessão", async () => {
