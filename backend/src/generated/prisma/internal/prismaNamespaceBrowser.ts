@@ -97,6 +97,9 @@ export const ModelName = {
   OrdemServicoDecisao: 'OrdemServicoDecisao',
   OrdemServicoLinkDecisao: 'OrdemServicoLinkDecisao',
   ChaveOs: 'ChaveOs',
+  LoginLimite: 'LoginLimite',
+  LoginAdmissao: 'LoginAdmissao',
+  LoginTelemetria: 'LoginTelemetria',
   TrocaEmail: 'TrocaEmail',
   OrdemServicoAnexo: 'OrdemServicoAnexo',
 } as const;
@@ -796,6 +799,47 @@ export const ChaveOsScalarFieldEnum = {
 
 export type ChaveOsScalarFieldEnum =
   (typeof ChaveOsScalarFieldEnum)[keyof typeof ChaveOsScalarFieldEnum];
+
+export const LoginLimiteScalarFieldEnum = {
+  dimensao: 'dimensao',
+  chave: 'chave',
+  geracao: 'geracao',
+  inicio: 'inicio',
+  expiraEm: 'expiraEm',
+  sequencia: 'sequencia',
+  resetAte: 'resetAte',
+  admissoes: 'admissoes',
+} as const;
+
+export type LoginLimiteScalarFieldEnum =
+  (typeof LoginLimiteScalarFieldEnum)[keyof typeof LoginLimiteScalarFieldEnum];
+
+export const LoginAdmissaoScalarFieldEnum = {
+  id: 'id',
+  contaChave: 'contaChave',
+  parChave: 'parChave',
+  contaGeracao: 'contaGeracao',
+  parGeracao: 'parGeracao',
+  contaSequencia: 'contaSequencia',
+  parSequencia: 'parSequencia',
+  expiraEm: 'expiraEm',
+} as const;
+
+export type LoginAdmissaoScalarFieldEnum =
+  (typeof LoginAdmissaoScalarFieldEnum)[keyof typeof LoginAdmissaoScalarFieldEnum];
+
+export const LoginTelemetriaScalarFieldEnum = {
+  hora: 'hora',
+  evento: 'evento',
+  quantidade: 'quantidade',
+  totalMs: 'totalMs',
+  maxMs: 'maxMs',
+  armazenamentoBytes: 'armazenamentoBytes',
+  linhasEstimadas: 'linhasEstimadas',
+} as const;
+
+export type LoginTelemetriaScalarFieldEnum =
+  (typeof LoginTelemetriaScalarFieldEnum)[keyof typeof LoginTelemetriaScalarFieldEnum];
 
 export const TrocaEmailScalarFieldEnum = {
   usuarioId: 'usuarioId',

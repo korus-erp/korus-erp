@@ -114,11 +114,12 @@ export class PrismaAuthRepository extends AuthRepository {
   criarSessao(
     credencial: CredencialVerificada,
     tokenHash: string,
+    recibo: string,
   ): Promise<IdentidadeAutenticada | null> {
     return this.transactions.execute(
       prismaTransactionOperation(async (tx) => {
         const rows = await tx.$queryRaw<IdentidadePersistida[]>`
-        SELECT * FROM public.korus_auth_login(${credencial.usuarioId}::uuid, ${credencial.versao}::uuid, ${tokenHash})
+        SELECT * FROM public.korus_auth_login_limitado(${credencial.usuarioId}::uuid, ${credencial.versao}::uuid, ${tokenHash}, ${recibo}::uuid)
       `;
         return identidade(rows[0]);
       }),

@@ -1,5 +1,8 @@
 # Autenticação e sessões — Sprint 01
 
+O histórico da Sprint 01 e a auditoria MVP-03A permanecem abaixo. Para o login
+vigente após a #71, aplica-se o [contrato MVP-03B](#implementação-mvp-03b--issue-71-11122026).
+
 ## Contrato HTTP
 
 - `POST /auth/login`: JSON `{ "email": "...", "senha": "..." }`; sucesso 200 com `usuarioId`, `perfil`, `empresaId`, `filialId` e cookie. Campos adicionais são rejeitados (400). E-mail é aparado, sem alterar a comparação exata já usada pela identidade existente.
@@ -163,3 +166,682 @@ Antes das alterações: branch e origin corretos, HEAD `789f5ad`, nenhum diff tr
 Verificações documentais executadas: `git diff --check`, revisão de `git diff`/`--stat`, escopo de quatro Markdown e staged vazio: **aprovadas**. Conferência por script de leitura: **aprovada** para 36 links locais novos (arquivos, âncoras e linhas citadas), 10 regras/27 critérios, parâmetros aprovados, preservação textual das 580 definições RF/RN/RNF anteriores, comparação integral dos adendos de vendas/OS/DC-11 e hashes idênticos dos três arquivos não rastreados preexistentes. As demais definições anteriores permanecem sem alteração no diff. Testes de implementação, lint/build, banco e homologação: **não executados**, pois não há implementação autorizada. Produção: **inconclusiva por limitação do ambiente**, sem acesso à configuração efetiva. Não usar resultados históricos deste contrato como prova da MVP-03B.
 
 **Classificação da atividade: APROVÁVEL COM RESSALVAS.** Política formalizada e compatível por inspeção; resolver o contrato de falha de IP antes da parte afetada e comprovar infraestrutura/concorrência antes da homologação. Próximas ações do desenvolvedor: revisar o diff documental, obter revisão cruzada prevista e deliberar a lacuna; registrar a decisão na issue e conduzir a #71 em branch própria apenas na etapa de implementação autorizada.
+
+## Implementação MVP-03B — Issue #71 (11/12/2026)
+
+Autorização funcional/técnica de Matheus na solicitação de implementação da
+[#71](https://github.com/korus-erp/korus-erp/issues/71), sobre LOGIN-RL-01 e o commit
+documental `44083f2b105db0e90ced077129fcc028d0ed72d7`. O complemento desta solicitação
+aprova 403 para BFF não autenticado e 503/`Retry-After: 30` para origem confiável
+indisponível. Não se presume revisão cruzada de Pedro, homologação, resolução
+integral de P-06/DC-07 ou validação jurídica de P-01/DC-08.
+
+### Fluxo e componentes
+
+1. Hook HTTP preserva Origin/CSRF, CORS e `no-store`; controller valida o contrato
+   existente de corpo. `LoginOrigin` estabelece a origem de transporte confiável.
+2. `AuthService.login` aplica `trim()` ao e-mail, preservando caixa e identidade
+   exata, e exige `LoginRateLimitService.admit` antes de consultar credenciais.
+3. HMAC-SHA256 deriva três chaves de arrays JSON UTF-8, com namespace
+   `korus.login.v1` e dimensões `ip`, `account` e `pair`. Arrays delimitam
+   inequivocamente componentes. IP é canonicalizado antes da derivação.
+4. `PrismaLoginRateLimitRepository` executa somente a função SQL fixa de admissão
+   pelo `GlobalTransactionExecutor`. Nenhum contexto fictício de tenant/sessão é
+   criado. A admissão só é entregue ao serviço após o commit.
+5. Se admitido, lookup e scrypt vigentes executam fora da transação do limitador.
+   Conta ausente utiliza o mesmo hash fictício anterior. Falha de senha/estado
+   mantém o mesmo 401 público e conserva a admissão.
+6. Senha válida chama `korus_auth_login_limitado` por `PrismaAuthRepository`.
+   Revisão de credencial, elegibilidade, sessão única, evento LOGIN e reset
+   seletivo são confirmados juntos. Só após o commit se retorna identidade e
+   cookie. Falha dessa transação reverte sessão, revogação e reset; a admissão
+   anterior continua contabilizada. Não há transação aberta durante scrypt.
+7. Relay constrói os cabeçalhos privados, faz uma única chamada e projeta erros
+   seguros. Formulário informa 429/tempo restante, impede envio durante o prazo
+   e preserva valores; não há toast, retry automático ou persistência de senha.
+
+Classes e contratos ficam em `backend/src/auth/login-*`, no adaptador
+`prisma-login-rate-limit.repository.ts`, nos serviços/controller/módulo Auth e no
+serializador/filtro HTTP existentes. No frontend, a integração está em
+`services/login-proxy.ts`, `login-relay.ts`, `login-service.ts` e `login-form.tsx`.
+O route handler existente continua delegando ao relay; não recebe configuração
+de segurança do navegador. `next.config.ts` apenas carrega variáveis privadas
+autorizadas do `.env` central, sem usar `env` público do Next.
+
+### Política e configuração
+
+| Dimensão | Padrão de admissões | Janela fixa | Variáveis privadas de override |
+|---|---:|---:|---|
+| IP | 60 | 300 s | `LOGIN_RATE_LIMIT_IP_ATTEMPTS`, `LOGIN_RATE_LIMIT_IP_WINDOW_SECONDS` |
+| Conta | 10 | 900 s | `LOGIN_RATE_LIMIT_ACCOUNT_ATTEMPTS`, `LOGIN_RATE_LIMIT_ACCOUNT_WINDOW_SECONDS` |
+| Par | 5 | 300 s | `LOGIN_RATE_LIMIT_PAIR_ATTEMPTS`, `LOGIN_RATE_LIMIT_PAIR_WINDOW_SECONDS` |
+
+Janelas iniciam na primeira admissão. Todas as dimensões precisam permitir a
+tentativa. Rejeições não incrementam nem prolongam janelas e não criam recibos.
+Quando a janela expira (`agora >= expira_em`), a próxima admissão abre geração
+nova sem depender do expurgo. Sucesso sem saldo posterior deixa o contador zero;
+a próxima admissão dessa dimensão inicia nova janela.
+
+`LoginRateLimitConfig` valida na inicialização limites inteiros de 1 a 100.000 e
+janelas inteiras de 1 a 86.400 segundos. São faixas técnicas de validação, não
+novos limites adicionais de tráfego. Não existe opção de desativação. Aplicar
+mudanças de política de forma coordenada entre instâncias. A expiração persistida
+da janela vigente não é reescrita por uma mudança de duração; novos limites de
+admissão passam a ser usados pelo servidor reiniciado.
+
+| Variável | Escopo e contrato |
+|---|---|
+| `LOGIN_RATE_LIMIT_HMAC_SECRET` | Exclusiva do backend; 32 bytes aleatórios codificados em 64 hexadecimais. Obrigatória em todos os ambientes. |
+| `BFF_PROXY_SECRET` | 32 bytes aleatórios em hexadecimal, distintos do HMAC; mesmo valor no servidor frontend e backend. Nunca `NEXT_PUBLIC_`. |
+| `AUTH_TRUSTED_PROXIES` | Backend: lista separada por vírgula dos IPs **exatos dos peers observados**, não redes, curingas ou nomes. Obrigatória em produção. |
+| `BFF_IP_SOURCE` | Frontend servidor: `vercel` ou `local-proxy`; ausente/desconhecida fecha o login com 503. |
+| `BFF_IP_TOPOLOGY_VERIFIED` | `true` somente após conferir o projeto/ingresso Vercel; exigida no modo `vercel`, junto de `VERCEL=1` fornecido pela plataforma. |
+
+Segredos não têm defaults e não são gerados pelo runtime. Usar gerenciador de
+segredos ou gerador criptográfico para produzir cada valor independentemente;
+não usar senhas humanas ou exemplos de teste. Ausência, formato inválido ou
+igualdade entre segredos impede a inicialização do backend. O BFF falha fechado
+por requisição se sua configuração não permitir estabelecer a origem. Não copiar
+URLs de banco nem valores reais aos exemplos ou ao histórico do shell.
+
+### Modelo, transações, locks e privilégios
+
+Migration incremental:
+`backend/prisma/migrations/20261211010000_login_rate_limit/migration.sql`.
+Nenhuma migration anterior foi modificada. Modelos correspondentes e cliente
+Prisma foram gerados pelo script existente.
+
+| Tabela | Conteúdo mínimo |
+|---|---|
+| `login_limites` | PK `(dimensao, chave HMAC)`, geração UUID, início, expiração, sequência, marcador `reset_ate`, saldo `admissoes`; CHECKs de integridade e índice de expiração. |
+| `login_admissoes` | UUID imprevisível de recibo interno, chaves/gerações/posições de conta e par e expiração; índice de expiração. Sem FK que confunda gerações recriadas. |
+| `login_telemetria` | PK hora/evento, quantidades, soma/máximo de latência e amostra agregada de bytes/estimativa de linhas. Sem identificadores pessoais ou HMACs. |
+
+As três tabelas têm ENABLE/FORCE RLS, policy explícita para `korus_migrator` e
+nenhum SELECT/DML para PUBLIC/runtime. Funções SECURITY DEFINER pertencem ao
+migrador restrito, fixam `search_path=pg_catalog, pg_temp`, qualificam objetos
+e não usam SQL dinâmico. EXECUTE de PUBLIC é revogado na própria migration.
+Runtime recebe somente as quatro capacidades novas: `korus_login_admitir`,
+`korus_auth_login_limitado`, `korus_login_telemetria` e `korus_login_expurgar`.
+`korus_login_lock_id` é auxiliar privado sem EXECUTE runtime.
+
+Admissão adquire os três advisory locks transacionais em ordem crescente do
+**ID bigint efetivo**, incluindo colisões do hash. Isso protege chaves ainda
+ausentes e impede inversão por ordenação textual diferente. Colisões apenas
+serializam chaves adicionais. Depois de todos os locks, amostra
+`clock_timestamp()` do PostgreSQL; verifica todas as restrições antes de qualquer
+DML e, somente se permitidas, atualiza as três dimensões e emite o recibo na
+mesma transação. Não há lock global ou sequência SELECT/UPDATE desprotegida.
+
+Na conclusão, bloqueia o recibo, adquire os locks da conta/par na mesma ordem e
+executa a função de sessão existente. Para cada geração correspondente, avança
+`reset_ate = greatest(reset_ate, posição_do_recibo)` e mantém
+`admissoes = sequencia - reset_ate`. Geração UUID impede ABA após expurgo ou
+recriação. IP não é tocado; outros pares também não. Sucessos atrasados não
+retrocedem o marcador, nem retiram admissões posteriores. Recibo é removido
+somente no sucesso confirmado. Replay do recibo não cria outra sessão e não
+altera novamente os contadores; retorna indisponibilidade segura. Não há endpoint
+de reset ou grant de reset arbitrário. A função antiga de sessão permanece como
+capacidade de confiança já existente do runtime, sem endpoint SQL; comprometer
+integralmente o runtime continua fora das garantias desse controle.
+
+Os testes usam autenticação real com `korus_runtime` NOBYPASSRLS, não migrador
+no caminho HTTP. `AuthorizedTenantTransactionExecutor`, RLS operacional,
+algoritmo scrypt, expiração de 15 minutos, sessão única e revogações anteriores
+permanecem. Os fixtures antigos apenas isolam as novas tabelas entre testes,
+passam o IP de teste e compõem as novas dependências; não desativam o limitador.
+
+### Contrato HTTP efetivo
+
+Todas as respostas de login são `Cache-Control: no-store`. Não se adiciona cookie
+em rejeição. O filtro global único preserva `{ statusCode, code, message, requestId }`.
+
+| Situação | HTTP / cabeçalhos / mensagem |
+|---|---|
+| Limite | 429, `VALIDATION`, `Retry-After` inteiro pelo ceil do maior prazo entre as dimensões esgotadas. “Muitas tentativas de acesso. Tente novamente mais tarde.” |
+| Origem/persistência indisponível | 503, `INTERNAL`, `Retry-After: 30`. “Autenticação temporariamente indisponível. Tente novamente mais tarde.” |
+| Comunicação que reivindica BFF inválida | 403 neutro, `AUTHORIZATION`, sem identificar segredo ou motivo interno. |
+| Credencial/estado recusado | 401 público anterior; relay mantém `INVALID_CREDENTIALS`; formulário mostra “E-mail ou senha inválidos.” |
+
+O relay preserva 429/503 e o `requestId` válido, mas reconstrói mensagem/code
+permitidos e descarta corpos arbitrários, cookies e headers secretos de erro.
+Também preserva 403 do backend de forma neutra. Retry-After válido é inteiro
+positivo até 86.400 no 429 e no 503; prazo inválido é descartado. O backend
+classifica indisponibilidade do limitador/origem com 503/30; um prazo válido do
+ingresso é preservado sem substituição. Origem confiável indisponível no BFF
+recebe 503/30. Transporte/timeout, configuração genérica ou resposta upstream
+inválida recebem 503 sem prazo inventado, conforme o esclarecimento aprovado
+na rodada de correções. O formulário só bloqueia por 429 com prazo válido. O prazo é uma
+fotografia, não reserva de nova admissão, e recarregar não reinicia as cotas do banco.
+
+### Desenvolvimento e testes
+
+A API local sem proxy usa o peer real do socket, ignorando XFF/X-Real-IP e
+cabeçalhos de origem não autenticados. IPv4 mapeado em IPv6 converge ao IPv4;
+IPv6 equivalente converge à forma comprimida. Listas, portas, zone IDs e IP
+inválido são recusados no contrato autenticado. E-mail continua sensível a caixa.
+
+`Request` do Next não fornece um peer de socket confiável. Portanto Next dev
+isolado não inventa localhost nem aceita XFF do navegador: retorna 503 sem
+configuração de ingresso. Para usar o BFF local:
+
+1. Prover os dois segredos independentes no `.env` central; usar
+   `BFF_IP_SOURCE=local-proxy`, fora de produção.
+2. Colocar um proxy local na frente do Next, sobrescrevendo
+   `X-Korus-Local-Ip` com `$remote_addr` e `X-Korus-Local-Secret` com o segredo BFF
+   privado. Protegê-lo em arquivo privado sem versionar o segredo. O relay valida
+   esse segredo com `timingSafeEqual` antes de aceitar o IP.
+3. Configurar Origin e URL do navegador para esse ingresso. Restringir a porta
+   direta do Next à rede local de desenvolvimento. O caminho backend pode usar
+   HTTP em loopback neste ambiente; produção exige HTTPS.
+4. Alternativamente, testar a API diretamente por cliente autorizado com Origin
+   permitido. Não desabilitar o limitador para desenvolver.
+
+Testes unitários têm segredos aleatórios definidos exclusivamente no setup do
+Vitest. Testes de persistência criam PostgreSQL 18 vazio via script isolado e
+separam roles. O teste BFF usa relay real sobre um servidor HTTP de teste que
+sobrescreve a origem pelo socket; não é prova de deployment Next/Vercel/Nginx.
+Mocks e spies de teste não representam integração externa ou homologação.
+
+### Produção e homologação obrigatória
+
+A documentação oficial [Vercel Request headers](https://vercel.com/docs/headers/request-headers#x-forwarded-for),
+consultada em 11/12/2026, descreve sobrescrita de XFF por padrão e a exceção
+Enterprise Trusted Proxy. `x-vercel-forwarded-for` não autentica qualquer cliente
+da API. O modo `vercel` lê **somente** XFF da Function após configuração explícita
+do operador. Não aceitar listas ou presumir que proxies anteriores preservam o
+IP real. `BFF_IP_TOPOLOGY_VERIFIED=true` é uma confirmação operacional exigida pelo
+código; seu valor não constitui evidência de homologação neste repositório.
+
+Backend reconhece BFF somente pela combinação construída pelo servidor:
+`X-Korus-Bff: 1`, `X-Korus-Bff-Secret` e `X-Korus-Client-Ip` canonicalizado.
+Qualquer presença parcial reivindica o contrato BFF e exige autenticação; acesso
+direto legítimo sem esses campos não precisa do segredo. Em produção, também
+exige peer autorizado e protocolo HTTPS recebido do ingresso autorizado.
+
+`AUTH_TRUSTED_PROXIES` configura `trustProxy` do Fastify somente no primeiro hop
+e nos IPs explícitos. Para API direta, o resolvedor usa o socket e
+`X-Korus-Ingress-Ip` **somente** quando o socket pertence ao ingresso autorizado;
+nunca usa `request.ip` como fonte arbitrária de XFF. O Nginx externo precisa
+sobrescrever esses campos, preservando o contrato BFF para autenticação no backend.
+Trecho conceitual a adaptar no `location` existente, sem substituir outras rotas:
+
+```nginx
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Korus-Ingress-Ip $remote_addr;
+# Não usar $proxy_add_x_forwarded_for. Os três campos X-Korus-Bff/Secret/Client-Ip
+# podem atravessar o ingresso; o backend autentica o segredo antes de usá-los.
+```
+
+Não há configuração Nginx efetiva versionada, nem acesso ao projeto Vercel ou
+firewall real. Não inventar peer Docker/rede. O Compose candidato continua
+publicando API só em `127.0.0.1:3333` e PostgreSQL sem porta; foi acrescida apenas
+a passagem das configurações obrigatórias. Não houve deploy. Antes de liberar:
+
+1. Conferir `nginx -T` sanitizado, TLS, includes, realip, eventuais CDNs/LBs,
+   logging e sobrescrita dos headers; não coletar secrets em evidências.
+2. Conferir firewall/security groups, redes Docker, portas e o peer efetivamente
+   visto no Fastify. Definir apenas esses peers em `AUTH_TRUSTED_PROXIES`.
+3. Conferir projeto/runtime/domínios Vercel, proxies anteriores e eventual Trusted
+   Proxy; comprovar que XFF da Function não é controlado pelo navegador. Só então
+   habilitar a confirmação de topologia no ambiente privado do frontend.
+4. Prover HTTPS BFF→Nginx e segredo BFF em ambos os servidores; HMAC só no backend.
+   Bloquear acesso público à porta interna Fastify. Não gravar os segredos em
+   access/error logs, body logging, telemetria do provedor ou Next público.
+5. Repetir testes controlados de spoofing, duplicatas, IPv4/IPv6, paridade API/BFF,
+   429/503, cookies, Origin e recuperação no ambiente de homologação autorizado.
+   Não realizar força bruta ou carga em produção.
+6. Validar retenção real dos logs de plataforma/Nginx e capacidade/limpeza no
+   ambiente, incluindo o backlog do expurgo. Revisar privacidade e revisão humana.
+
+### Expurgo, telemetria e rotação
+
+`LoginTelemetry` usa o ciclo de vida Nest existente: executa limpeza ao iniciar e
+a cada hora, impede sobreposição local e limita cada ciclo a 20 transações, de
+até 500 candidatos de contadores e até 500 exclusões por tabela. Banco coordena instâncias; contadores usam advisory
+try-lock e revalidação de expiração, recibos/telemetria usam SKIP LOCKED. Nunca
+espera por locks de contador durante a seleção de expurgo nem remove janelas
+ativas. Remove contadores/recibos somente 24 h após expiração e agregados técnicos
+com mais de 30 dias. Quedas conservam pendências; reinício/próximo ciclo retoma.
+Após a migration incremental `20261211020000_login_purge_continuation`, o SQL
+retorna explicitamente `remaining` e `contended`. Exclusão parcial com trabalho
+restante continua no mesmo ciclo; ausência de progresso adia a contenção para
+o próximo ciclo, sem spin. Conclusão, adiamento e orçamento esgotado possuem
+resultados técnicos distintos em log. A condição de parada não usa mais
+exclusões inferiores a 500 como prova de fim do backlog. A migration original
+não é reescrita; grants, RLS e retenções são preservados.
+Orçamento de lote limita trabalho, não garante backlog zero sob cardinalidade
+arbitrária; monitorar crescimento. Expiração lógica funciona com job parado.
+
+Eventos agregados: admitted, success, failure, limited, unavailable, origin_failure,
+latency, purge_failure. Buffer por instância de oito eventos fixos é enviado ao
+PostgreSQL a cada minuto; falha recupera o snapshot em memória e emite aviso
+estruturado sem detalhes. Não é contingência do limitador. Queda abrupta pode
+perder métricas ainda não enviadas; telemetria não é auditoria contábil. O job
+também grava bytes das três estruturas e estimativa `pg_class.reltuples`
+(possivelmente zero/desatualizada até ANALYZE), sem varredura no caminho de login.
+Logs estruturados registram expurgo/falha de telemetria e BFF 503; não contêm IP,
+e-mail, senha, token, segredo ou chave HMAC. Retenção de logs externos exige
+configuração do operador; somente a retenção PostgreSQL é implementada aqui.
+
+O filtro preserva apenas metadados permitidos e nunca serializa exceção Prisma,
+headers ou payload. Fastify de produção continua sem request logger habilitado;
+habilitá-lo exige serializers/redaction que não registrem IP/headers/corpo do
+login. HMAC é pseudonimização. Expurgo técnico não elimina auditoria de negócio
+nem resolve suas pendências jurídicas.
+
+Rotação HMAC **não** deve ser feita em rolling deploy: muda as três chaves e
+fragmenta/perde cotas. Sem armazenar identificadores originais, não há migração
+reversível dos HMACs. Procedimento conservador sem perda de restrições: suspender
+novas admissões no ingresso, drenar requisições, aguardar a maior janela
+configurada desde a última admissão confirmada (padrão 900 s), trocar o segredo
+coordenadamente em todas as instâncias e reabrir somente quando nenhuma janela
+antiga estiver ativa. Manter os registros antigos até o expurgo normal. Não há
+rotação automática; perda emergencial de cotas ou transição sem interrupção
+precisa de deliberação própria, conforme Documento 03 §11.1.
+
+Rotação BFF é independente: bloquear/drenar temporariamente login, atualizar
+frontend/backend juntos e reabrir após verificar comunicação. Não manter
+aceitação indefinida de segredo anterior. Guardar segredos e backups fora do banco.
+
+### Evidências locais e limites das conclusões
+
+Suítes, resultados finais e critérios de aceite são consolidados na entrega da
+#71. `login-rate-limit.spec.ts` cobre identidade/configuração/origem/fail-closed;
+`login-rate-limit.persistence.e2e-spec.ts` cobre contadores, concorrência, reset,
+COMMIT, reinício e privilégios; `login-bff.persistence.e2e-spec.mjs` prova relay
+real→HTTP→PostgreSQL; os testes de sessão anteriores preservam os três perfis,
+revogações e inatividade. No frontend, relay/service e interação cobrem prazo,
+mensagem, ausência de retry/toast e preservação de valores.
+
+Primeira execução completa encontrou um fixture que construía AuthService sem
+suas novas dependências e uma expectativa da antiga mensagem genérica 503.
+Foram adequados à composição real e ao novo contrato neutro, mantendo verificações
+de confidencialidade e acrescentando Retry-After/no-store. Nenhum teste foi
+desabilitado e as cotas permanecem ativas em testes.
+
+Medição local descartável (Windows, Node 24.15.0, Docker 28.5.1, PostgreSQL 18,
+20 admissões sequenciais e 100 simultâneas, pool de 12 conexões, chamadas SQL
+sem scrypt): sequenciais p50 5,08 ms/p95 5,87 ms; simultâneas p50 54,08 ms,
+p95 79,34 ms e máximo 82,98 ms, incluindo fila do pool. Estruturas com
+300 contadores e 100 recibos: 376.832 bytes. Observadas 22 conexões no banco de
+teste e um PID esperando lock controlado. CPU do **processo cliente de teste**:
+78 ms usuário/16 ms sistema; não é CPU de servidor de produção. Expurgo removeu
+303 contadores sinteticamente vencidos em 11,30 ms, preservando janelas ativas
+nos testes específicos. Estes números são uma amostra, não capacidade prometida.
+
+Na mesma execução, cinco erros de conta existente custaram 42,43–44,89 ms;
+inexistente 42,55–44,72 ms; conta bloqueada com senha válida 48,63–52,70 ms. A sexta
+tentativa limitada custou 3,43–3,94 ms. Há diferenças observáveis, inclusive a
+transação adicional de elegibilidade; amostra pequena não prova tempo constante
+nem enumeração explorável. Spies sobre funções reais comprovaram cinco lookups/
+scrypt para cinco admissões e nenhum adicional após 429 ou falha de admissão.
+
+Riscos residuais: negação temporária de conta conhecida por terceiros e cota
+compartilhada de NAT (impacto de disponibilidade); abuso distribuído, rotação
+IPv6 e cardinalidade elevada (impacto de capacidade); comprometimento de segredo
+BFF/runtime (impacto de confiança); perda de métricas antes do flush e resultado
+de sessão incerto se houver perda de comunicação após commit. Não há retry
+automático; a atomicidade cobre o estado confirmado no PostgreSQL, não entrega
+HTTP exatamente uma vez. Prefixo IPv6, limite global, DDoS, nova plataforma de
+observabilidade e medidas adicionais precisam de issues próprias. A topologia
+de produção e a revisão cruzada continuam não verificadas nesta entrega.
+
+
+### Matriz de evidências LOGIN-RL-01
+
+“ATENDIDO” abaixo refere-se ao componente e ao ambiente local descartável.
+Não equivale a homologação da infraestrutura real. Critérios externos estão
+separados explicitamente.
+
+| Critério | Estado | Evidência |
+|---|---|---|
+| CA01 — 60 admissões por IP | ATENDIDO | Rajada de 75 operações com contas distintas: exatamente 60 recibos, 15 rejeições; somas iguais nas três dimensões. |
+| CA02 — 10 por conta | ATENDIDO | 25 operações, IPs distintos: exatamente 10 recibos; rejeição não cria consumo em IP novo. |
+| CA03 — 5 por par | ATENDIDO | 20 operações: exatamente cinco recibos e quinze rejeições. |
+| CA04 — ataque distribuído | ATENDIDO | Cota compartilhada da conta entre IPs e instâncias, sem consumo parcial na rejeição. |
+| CA05 — NAT | ATENDIDO | Contas/pares independentes no mesmo IP, respeitando a cota comum de IP. |
+| CA06 — paridade API/BFF | ATENDIDO | Relay real sobre HTTP local e API direta chegam a cinco admissões no mesmo conjunto de chaves. |
+| CA07 — spoofing | ATENDIDO | XFF/real-IP/headers arbitrários ignorados; duplicatas/listas rejeitadas pelos resolvedores. Nginx externo ainda não homologado. |
+| CA08 — BFF sem autenticação | ATENDIDO | Presença parcial, segredo ausente/inválido e duplicado não alcançam lookup/scrypt; 403 neutro. |
+| CA09 — identidade canônica | ATENDIDO | IPv4/IPv6/mapeado, caixa e trim do e-mail e namespaces HMAC; sem folding novo. |
+| CA10 — atomicidade concorrente | ATENDIDO | Rajadas e rollback por falha intermediária/COMMIT, sem atualizações parciais. |
+| CA11 — reinício | ATENDIDO | Fecha/recria aplicação e pool; mesma cota PostgreSQL continua bloqueada. |
+| CA12 — múltiplas instâncias | ATENDIDO | Duas aplicações/conexões compartilham cota, locks e relógio PostgreSQL. |
+| CA13 — reset seletivo | ATENDIDO | Sucessos fora de ordem, repetição, admissão posterior, concorrência, expiração/recriação e geração UUID. |
+| CA14 — IP preservado | ATENDIDO | Reset de conta/par não modifica saldo/sequência do IP. |
+| CA15 — expiração sem job | ATENDIDO | Expiração lógica, igualdade exata via relógio alterado só no fixture e relógio amostrado após espera em lock real. |
+| CA16 — rejeição não prolonga | ATENDIDO | Snapshot de linhas idêntico após rejeições repetidas; maior Retry-After com ceil. |
+| CA17 — HTTP/UI | ATENDIDO | Relay/service, HTTP real e Testing Library: 429, prazo, envelope, no-store, contagem, preservação de campos e ausência de retry/toast. |
+| CA18 — fail-closed | ATENDIDO | Falha real SQL e trigger de commit impedem credencial/scrypt/sessão; 503/30/no-store, sem erro interno exposto. |
+| CA19 — neutralidade/tempos | ATENDIDO | Mesmos erros/cotas para contas existentes, ausentes e bloqueadas; amostras temporais registradas, sem alegar tempo constante. |
+| CA20 — confidencialidade/retenção | PARCIALMENTE ATENDIDO | Contadores e agregados sem identificadores crus; expurgo de telemetria PostgreSQL testado. Logs e retenção dos provedores externos não verificados. |
+| CA21 — bloqueio antes de scrypt | ATENDIDO | Spies sobre lookup/verificação real: nenhuma chamada adicional após rejeição/falha de admissão. |
+| CA22 — preservar sessões/estado | ATENDIDO | 429 mantém sessão anterior válida e não modifica estado cadastral. |
+| CA23 — regressão de sessões | ATENDIDO | Sessão única, logout, revogações, credencial revisada, inatividade e três perfis nas suítes existentes. |
+| CA24 — expurgo concorrente | ATENDIDO | Lotes limitados, try-lock/SKIP LOCKED, múltiplas chamadas e admissão/reset disputando as mesmas chaves; retenção e preservação de janelas ativas; retomada no ciclo/reinício. |
+| CA25 — privilégios/RLS | ATENDIDO | Roles reais restritas, DML/leitura direta negados, helper privado, PUBLIC sem EXECUTE e FORCE/ENABLE das novas tabelas; regressões RLS preservadas. |
+| CA26 — desempenho/capacidade | PARCIALMENTE ATENDIDO | Latência, pool, locks, bytes, expurgo e chamadas scrypt medidos localmente; CPU do cliente registrada. CPU/limites e capacidade da topologia de produção não medidos. |
+| CA27 — origem indisponível | PARCIALMENTE ATENDIDO | 503 fechado nos resolvedores/BFF; sem fallback e configuração obrigatória. Topologia real Vercel/Nginx/Docker não verificada. |
+
+### Git e integração
+
+Branch `feat/issue-71-login-rate-limit`, criada antes de editar código. Base local
+`9780dec564dc9c4ee52f8ee0b1fd4d9b92e7a6ba` (`origin/main` disponível na inspeção),
+que contém `44083f2` e possui árvore idêntica à especificação documental. Os três
+commits posteriores nessa linha são merges de integração. A branch de anexos
+`feat/issue-66-os-attachments` não foi alterada. Não há dependência de integrar
+separadamente essa branch: sua árvore já está em main. O diff da #71 é somente
+as alterações de trabalho sobre essa base; futura integração deve ser revisada
+contra main atualizada, sem cherry-pick/merge/rebase automático nesta entrega.
+
+Arquivos afetados: auth/backend e seus erros/bootstrap, migration/schema/cliente
+Prisma, fixtures/configuração de testes, relay/serviço/formulário de sessão e
+carregamento de ambiente Next, exemplos de ambiente e Compose candidato, este
+contrato e os dois complementos normativos estritamente aprovados. Mudanças em
+fixtures de OS/estoque/caixa são somente a limpeza das novas tabelas de login;
+nenhum código de negócio desses módulos foi alterado.
+
+Permanecem não rastreados e preservados: `frontend/.21st/DESIGN.md`,
+`frontend/.vercelignore`, `frontend/src/features/session/AUTH-LOGIN-STATUS.md` e
+`korus-issues.json`. `.github/` e `README.md` sem alterações. Não houve instalação
+ou atualização de dependências, migração de banco compartilhado/produção, commit,
+push, merge, rebase, reset, stash, PR ou deploy. Alterações desta entrega ficam
+não staged para revisão do desenvolvedor.
+
+
+### Inventário dos arquivos desta entrega
+
+Além dos quatro arquivos preexistentes preservados, o diff contém os caminhos
+abaixo. O cliente Prisma é gerado; os demais arquivos são código, testes,
+configuração ou documentação diretamente relacionados à #71.
+
+```text
+.env.example
+backend/prisma/schema.prisma
+backend/src/auth/AUTENTICACAO.md
+backend/src/auth/auth-http.ts
+backend/src/auth/auth.controller.ts
+backend/src/auth/auth.module.ts
+backend/src/auth/auth.repository.ts
+backend/src/auth/auth.service.spec.ts
+backend/src/auth/auth.service.ts
+backend/src/auth/prisma-auth.repository.ts
+backend/src/bootstrap.ts
+backend/src/common/errors/application-exception.filter.ts
+backend/src/common/errors/http-error-response.ts
+backend/src/generated/prisma/browser.ts
+backend/src/generated/prisma/client.ts
+backend/src/generated/prisma/commonInputTypes.ts
+backend/src/generated/prisma/internal/class.ts
+backend/src/generated/prisma/internal/prismaNamespace.ts
+backend/src/generated/prisma/internal/prismaNamespaceBrowser.ts
+backend/src/generated/prisma/models.ts
+backend/test/administradores.persistence.e2e-spec.ts
+backend/test/audit.persistence.e2e-spec.ts
+backend/test/auth.persistence.e2e-spec.ts
+backend/test/authorization.persistence.e2e-spec.ts
+backend/test/bootstrap-super-admin.persistence.e2e-spec.ts
+backend/test/caixa.persistence.e2e-spec.ts
+backend/test/catalogo-bff.persistence.e2e-spec.mjs
+backend/test/categorias.persistence.e2e-spec.ts
+backend/test/dev-seed.persistence.e2e-spec.ts
+backend/test/empresa-dashboard.persistence.e2e-spec.ts
+backend/test/empresas-administrativas.persistence.e2e-spec.ts
+backend/test/empresas.persistence.e2e-spec.ts
+backend/test/estoque.persistence.e2e-spec.ts
+backend/test/identidades.persistence.e2e-spec.ts
+backend/test/operacionais.persistence.e2e-spec.ts
+backend/test/ordens-servico.persistence.e2e-spec.ts
+backend/test/produtos.persistence.e2e-spec.ts
+backend/test/rls.persistence.e2e-spec.ts
+backend/test/super-admin-dashboard.persistence.e2e-spec.ts
+backend/test/tenant-transactions.persistence.e2e-spec.ts
+backend/test/unidades-fisicas.persistence.e2e-spec.ts
+backend/vitest.config.e2e.ts
+backend/vitest.config.persistence.ts
+backend/vitest.config.ts
+deploy/production/.env.example
+deploy/production/compose.yaml
+docs/arquitetura/03-arquitetura-tecnica-v1.4.md
+docs/requisitos/02-catalogo-de-requisitos.md
+frontend/next.config.ts
+frontend/src/features/session/components/login-form.tsx
+frontend/src/features/session/services/login-relay.test.mts
+frontend/src/features/session/services/login-relay.ts
+frontend/src/features/session/services/login-service.test.mts
+frontend/src/features/session/services/login-service.ts
+backend/prisma/migrations/20261211010000_login_rate_limit/migration.sql
+backend/src/auth/login-ip.ts
+backend/src/auth/login-origin.ts
+backend/src/auth/login-rate-limit.config.ts
+backend/src/auth/login-rate-limit.repository.ts
+backend/src/auth/login-rate-limit.service.ts
+backend/src/auth/login-rate-limit.spec.ts
+backend/src/auth/login-telemetry.ts
+backend/src/auth/prisma-login-rate-limit.repository.ts
+backend/src/common/errors/login-error.ts
+backend/src/generated/prisma/models/LoginAdmissao.ts
+backend/src/generated/prisma/models/LoginLimite.ts
+backend/src/generated/prisma/models/LoginTelemetria.ts
+backend/test/login-bff.persistence.e2e-spec.mjs
+backend/test/login-rate-limit.persistence.e2e-spec.ts
+backend/test/login-test-environment.ts
+frontend/src/features/session/components/login-rate-limit.interaction.test.tsx
+frontend/src/features/session/services/login-proxy.ts
+```
+
+
+### Resultado das verificações da implementação inicial — 11/12/2026
+
+| Comando / escopo | Aprovados | Reprovados | Não executados | Resultado e observação |
+|---|---:|---:|---:|---|
+| Backend `npm test` | 534 | 0 | 1 | **aprovada**; teste opcional R2 preexistente sem credencial de serviço externo. |
+| Backend `npm run test:e2e` | 32 | 0 | 0 | **aprovada**; HTTP/SMTP local. Primeira execução no sandbox teve EACCES; execução autorizada com sockets locais passou. |
+| Backend `npm run test:persistence:isolated` | 515 | 0 | 1 | **aprovada**; 23 arquivos, 61 migrations reais e roles separadas, 215,08 s. Smoke opcional de navegador preexistente não habilitado. |
+| Frontend `npm test` | 550 | 0 | 0 | **aprovada**; 191 testes Node e 359 de interação. |
+| Frontend relay/service de login (`node --test --test-isolation=none ...login-relay.test.mts ...login-service.test.mts`) | 13 | 0 | 0 | **aprovada**, inclusive confirmação após as últimas mudanças do relay. Subconjunto da suíte frontend. |
+| Frontend `npm run test:interaction -- src/features/session/components` | 24 | 0 | 0 | **aprovada**; inclui três casos novos do formulário limitado. Subconjunto da suíte frontend. |
+| Backend e frontend `npm run lint` | — | — | — | **aprovada** em ambos. |
+| Backend e frontend `npm run typecheck` | — | — | — | **aprovada** em ambos. |
+| Backend e frontend `npm run build` | — | — | — | **aprovada** em ambos; Prisma gerado pelo prebuild existente. |
+| Backend `npm run prisma:validate` | — | — | — | **aprovada**. Validação SQL das migrations também aprovada no banco vazio. |
+| `git diff --check` e `git diff --no-index --check -- NUL <arquivo novo>` | — | — | — | **aprovada**; sem erros também nos 18 arquivos novos. |
+| Homologação Vercel/Nginx/firewall, logs externos e capacidade de produção | — | — | — | **inconclusiva por limitação do ambiente**; configurações reais não acessadas, sem deploy. |
+| QA visual/tecnologia assistiva em navegador real | — | — | — | **não executada**; os testes DOM não substituem essa avaliação. |
+
+A suíte completa teve execuções intermediárias reprovadas: os dois ajustes de
+fixture/contrato relatados acima; um worker Vitest encerrado inesperadamente;
+e um timeout de 5 s em teste de versões de OS. O BFF passou isoladamente; o
+mesmo teste de OS passou em cerca de 1,05 s, sem alteração de expectativa ou
+timeout. A execução completa final, sem outros builds/suítes pesadas em paralelo,
+aprovou todos os testes habilitados. Nenhum teste foi desabilitado e não se usou
+produção, banco de desenvolvimento ou serviço externo para a prova de persistência.
+
+### Critérios de aceite da issue #71
+
+| Critério original | Estado | Evidência |
+|---|---|---|
+| Rajadas acima do limite retornam HTTP 429 + Retry-After tanto em POST /auth/login direto quanto via POST /api/auth/login no Next.js, antes de executar scrypt. | ATENDIDO | Cotas exatas/concorrência SQL, spies de custo e relay real sobre HTTP. O deployment Next/Vercel continua sujeito à homologação. |
+| Tentativas contra e-mails existentes e inexistentes produzem comportamento de limite e mensagens indistinguíveis (sem enumeração). | ATENDIDO | Mesmos 401/429/cotas públicos; diferenças temporais medidas e registradas, sem alegação de tempo constante. |
+| Cabeçalhos X-Forwarded-For / X-Real-IP forjados por clientes não confiáveis são ignorados. | ATENDIDO | Resolvedores e HTTP direto/BFF; confirmação da borda real pendente. |
+| Usuários distintos atrás do mesmo NAT/BFF não bloqueiam uns aos outros prematuramente; ataque distribuído a uma conta específica aciona apenas o limite temporário dessa conta. | ATENDIDO | Conta/par independentes sob teto de IP; conta compartilhada entre origens e instâncias; sem lockout cadastral. |
+| Suítes unitária, E2E e test:persistence:isolated aprovadas sem regressão em login, sessão e logout. | ATENDIDO | 534 unitários, 32 E2E e 515 de persistência aprovados; somente opcionais preexistentes não executados. |
+
+A marcação é de implementação/verificação local; encerramento da issue e
+homologação de produção exigem revisão humana e as evidências de infraestrutura
+listadas neste contrato. Não se encerram integralmente P-06/DC-07.
+
+### Riscos residuais e ações do desenvolvedor
+
+| Risco / classificação | Impacto | Mitigação atual / encaminhamento |
+|---|---|---|
+| Abuso distribuído, cardinalidade e rotação IPv6 — ALTA | Sobrecarga agregada de CPU/banco; crescimento/backlog sem teto global. | Três cotas, admissão antes de scrypt, expurgo e métricas de bytes; avaliar proteção de capacidade em issue própria/#108, sem adicionar limites não aprovados. |
+| Ataque a conta conhecida e NAT — MÉDIA | Indisponibilidade temporária de login legítimo. | Janelas finitas, sem extensão por rejeição, reset seletivo, teto de IP aprovado; acompanhar na homologação, sem exceções administrativas. |
+| Topologia e exposição de segredo — ALTA | Origem incorreta ou falsificada se ingresso/segredos forem comprometidos. | Comparação segura, TLS, peers explícitos, falha fechada e gate do BFF; validar Nginx/Vercel/rede e hardening antes de deploy (#108). |
+| Métricas antes do flush / logs externos — MÉDIA | Lacuna de telemetria e retenção externa não demonstrada. | Agregados PostgreSQL por 30 dias, retry de snapshot e logs sem identificadores; operador valida retenção dos provedores. |
+| Perda de comunicação após commit de sessão — MÉDIA | Cliente não conhece o resultado confirmado; sessão anterior pode ter sido substituída. | Sessão/reset atômicos, sem retry automático; não prometer entrega HTTP exatamente uma vez. |
+
+Passos restantes do desenvolvedor: revisar migration, diff e este contrato;
+provisionar segredos privados e ingresso local conforme as instruções acima;
+repetir smoke funcional no ambiente autorizado; obter revisão cruzada e evidências
+sanitizadas de homologação. Migração de ambiente compartilhado/produção, commit,
+push, PR e deploy dependem de autorização posterior e não foram executados.
+
+**IMPLEMENTAÇÃO CONCLUÍDA COM RESSALVAS.** Componente e verificações locais
+concluídos; homologação real e ressalvas operacionais explicitamente pendentes.
+
+
+Estado anterior à rodada de correções: 54 arquivos rastreados alterados e 18 arquivos novos
+da #71 (72 caminhos), além dos quatro não rastreados preexistentes preservados.
+`git diff --stat` dos rastreados: 54 files changed, 1515 insertions(+), 65 deletions(-). Os arquivos novos ainda não
+rastreados não entram nessa saída; estão incluídos no inventário acima.
+
+## Correções da revisão de engenharia da #71 — 11/12/2026
+
+Escopo autorizado: somente os três achados, suas regressões e documentação.
+Esta seção atualiza a conclusão e as evidências da implementação inicial acima.
+P-06/DC-07 permanecem parcialmente resolvidas. Não houve alteração de limites,
+janelas padrão, admissão atômica, reset seletivo, autorização ou sessões.
+
+### Correção 01 — configuração central (ALTA)
+
+Causa confirmada: `main.ts` não permitia carregar os nove parâmetros novos do
+`.env` central, embora `LoginRateLimitConfig` exigisse os segredos no bootstrap.
+Incluídos os dois segredos, `AUTH_TRUSTED_PROXIES` e os seis overrides já existentes
+na lista de `loadLocalEnv`. A implementação do carregador e sua precedência de
+variáveis do processo foram preservadas; não há novo default ou bypass.
+
+`backend/src/main.spec.ts` executa a entrada real `main.ts` com arquivo temporário,
+remove os nove parâmetros do ambiente (inclusive os segredos do setup Vitest) e
+substitui somente o destino do arquivo e o bootstrap de transporte por uma
+validação real de `LoginRateLimitConfig`, sem abrir sockets ou banco. Seis casos
+comprovam carregamento antes do bootstrap, precedência, ausência e configurações
+inválidas. Não equivale a iniciar uma API real a partir desse fixture.
+
+### Correção 02 — 503 e Retry-After (MÉDIA)
+
+Causa confirmada: `errorResponse` inventava 30 segundos para todo 503 e
+descartava prazos válidos do upstream. O relay agora só emite o prazo explícito
+recebido; a falha local de origem confiável informa explicitamente 30.
+O esclarecimento autorizado está também no Documento 03 §10.1:
+
+| Situação | HTTP | Retry-After |
+|---|---:|---|
+| Limite atingido | 429 | Preserva inteiro válido do backend. |
+| Limitador indisponível, classificado pelo backend | 503 | Preserva 30 do contrato do backend. |
+| Origem confiável indisponível no BFF | 503 | 30. |
+| 503 legítimo do ingresso | 503 | Preserva o prazo válido autorizado, inclusive 600. |
+| Transporte/timeout ou configuração genérica | 503 | Não inventa prazo. |
+| Resposta inválida do upstream | 503 | Não inventa prazo. |
+
+Mantidos envelope neutro, no-store, filtro de cabeçalhos/cookies, autenticação
+válida, ausência de retry automático e de toast. O prazo inteiro aceito continua
+limitado ao intervalo técnico já existente de 1 a 86.400 segundos.
+`login-relay.test.mts` separa origem, limitador, ingresso, transporte, timeout,
+prazo inválido e resposta inválida. `login-route.interaction.test.tsx` acrescenta
+quatro verificações com o route handler POST real e o relay juntos: 429/300,
+503/30, 503/600 e transporte sem prazo seguido de sucesso com cookie. Somente o
+transporte upstream é fixture; esses testes não representam Vercel/Nginx reais.
+
+### Correção 03 — continuidade do expurgo (MÉDIA)
+
+Causa confirmada: menos exclusões que o tamanho do lote eram interpretadas como
+fim de trabalho, inclusive após pular locks de outra instância. A nova migration
+incremental `20261211020000_login_purge_continuation` substitui apenas a função
+de expurgo, sem editar migrations anteriores ou alterar tabelas/RLS/privilégios.
+Mantém os locks, revalidação da expiração, SKIP LOCKED, retenções de 24 h/30 dias
+e o limite de 500 por tabela. Consultas EXISTS apoiadas pelos índices de expiração
+indicam `remaining`; `contended` sinaliza trabalho ocupado por outra transação.
+
+O contrato e o adaptador exigem esses campos. O serviço continua após progresso
+parcial quando há backlog, conclui somente sem trabalho restante, adia contenção
+sem progresso para o próximo ciclo e encerra no máximo após 20 chamadas. Cada
+chamada confirma sua própria transação curta; não existe transação entre lotes.
+Logs distinguem `completed`, `deferred` e `budget_exhausted`, sem identificadores.
+
+Três testes unitários cobrem continuidade, sobreposição/retomada sem spin e
+orçamento. Duas regressões PostgreSQL reais usam roles separadas e a capacidade
+restrita: 1.251 contadores expirados, lock real e dois ciclos concorrentes; e
+10.001 expirados para comprovar exatamente vinte lotes e retomada do último
+registro. Ambos preservam contadores ativos; a migration anterior permanece
+inalterada. As suítes completas também revalidam grants, owner e ENABLE/FORCE RLS.
+
+### Verificações da rodada de correções
+
+As medições e contagens da seção histórica anterior não são reutilizadas como
+evidência de aprovação das correções. Resultados efetivos desta rodada:
+
+| Comando / escopo | Resultado | Contagem / limite |
+|---|---|---|
+| Backend `npm test -- src/main.spec.ts src/auth/login-telemetry.spec.ts src/auth/login-rate-limit.spec.ts` | **aprovada** | 33 aprovados, zero falhas. |
+| Backend `npm run test:persistence:isolated -- --test-file=test/login-rate-limit.persistence.e2e-spec.ts --test-name="backlog\|vinte lotes"` | **aprovada** | 2 aprovados; 21 não selecionados pelo filtro; 62 migrations em PostgreSQL 18 vazio. |
+| Frontend `node --test --test-isolation=none src/features/session/services/login-relay.test.mts src/features/session/services/login-service.test.mts` | **aprovada** | 18 aprovados, zero falhas. |
+| Frontend `npm run test:interaction -- src/features/session/components` | **aprovada** | 28 aprovados, incluindo quatro do route handler. |
+| Backend `npm test` | **aprovada** | 543 aprovados, zero falhas, 1 opcional não executado. |
+| Backend `npm run test:e2e` | **aprovada** | 32 aprovados. Tentativa inicial no sandbox: 25 aprovados/7 falhas por acesso a sockets; repetição autorizada com HTTP/SMTP locais: zero falhas. |
+| Backend `npm run test:persistence:isolated` | **aprovada** | 517 aprovados, zero falhas, 1 smoke opcional não executado; 23 arquivos, 62 migrations, 200,34 s. Contêiner/volume descartáveis removidos ao terminar. |
+| Frontend `npm test` | **aprovada** | 196 Node + 363 interação = 559 aprovados, zero falhas. |
+| Backend/frontend `npm run lint` | **aprovada** | Sem erros. |
+| Backend/frontend `npm run typecheck` | **aprovada** | Sem erros. |
+| Backend `npm run build` | **aprovada** | Prebuild Prisma e compilação Nest concluídos. |
+| Frontend `npm run build` | **aprovada** | Compilação, TypeScript e geração das 34 páginas concluídas na repetição autorizada. |
+| Backend `npm run prisma:validate` | **aprovada** | Schema válido; SQL incremental também aplicado nas duas execuções descartáveis. |
+| Smoke HTTP com Next dev local e upstream HTTP sintético | **aprovada** | 7 cenários em `localhost`: 429/301, 503/30, 503/600, rede sem prazo, resposta inválida sem prazo, sucesso com cookie e origem confiável ausente 503/30. Uma chamada upstream por tentativa encaminhada; nenhuma na falha local de origem. |
+| `git diff --check` e whitespace dos arquivos novos da #71 | **aprovada** | Sem erros. |
+
+O sandbox bloqueou inicialmente o daemon Docker (Access denied); a repetição
+autorizada criou somente projetos/volumes descartáveis. O build frontend também
+encontrou EPERM ao criar um diretório em `.next` no sandbox; sua repetição passou.
+Nenhum teste legítimo
+foi desabilitado ou teve expectativa flexibilizada para contornar esses bloqueios.
+
+O smoke iniciou o CLI Next dev instalado (`node node_modules/next/dist/bin/next
+dev --hostname 127.0.0.1 --port <porta efêmera>`) e um servidor HTTP de fixture
+em loopback, com segredos sintéticos privados somente nesses processos. Exerceu
+o POST por HTTP, sem substituir a implementação do route handler/relay. Upstream
+e sucesso/cookie eram sintéticos; não é autenticação real nem homologação de
+provedores. Os processos criados foram encerrados ao final. A tentativa inicial
+com URL/Origin `127.0.0.1` recebeu `ORIGIN_NOT_ALLOWED`/403 sem atingir upstream;
+o smoke foi repetido com `localhost`, compatível com a origem interna do Next
+dev observado. O controle de Origin não foi alterado; outros hosts e a topologia
+real continuam sujeitos à validação própria.
+
+### Estado do Git e encaminhamento das correções
+
+Branch preservada: `feat/issue-71-login-rate-limit`; base/HEAD
+`9780dec564dc9c4ee52f8ee0b1fd4d9b92e7a6ba`, sem staged changes. Nesta rodada foram
+alterados/adicionados somente os 13 caminhos abaixo:
+
+```text
+backend/src/main.ts
+backend/src/main.spec.ts
+backend/src/auth/login-telemetry.ts
+backend/src/auth/login-telemetry.spec.ts
+backend/src/auth/login-rate-limit.repository.ts
+backend/src/auth/prisma-login-rate-limit.repository.ts
+backend/test/login-rate-limit.persistence.e2e-spec.ts
+backend/prisma/migrations/20261211020000_login_purge_continuation/migration.sql
+frontend/src/features/session/services/login-relay.ts
+frontend/src/features/session/services/login-relay.test.mts
+frontend/src/features/session/components/login-route.interaction.test.tsx
+docs/arquitetura/03-arquitetura-tecnica-v1.4.md
+backend/src/auth/AUTENTICACAO.md
+```
+
+Os quatro arquivos preexistentes não relacionados foram comparados por SHA-256
+com o início da rodada e preservados, assim como a migration original de login.
+Nenhum manifesto/lock de dependências, README ou arquivo `.github/` foi alterado.
+O working tree contém a implementação inicial e estas correções, ainda sem commit.
+Os três achados ficam **CORRIGIDOS E VALIDADOS** no alcance local das evidências
+acima. **PRONTO PARA REVISÃO FINAL**, preservadas as pendências externas abaixo.
+
+### Pendências preservadas
+
+Vercel, Nginx, firewall, rede Docker/peers e logs externos não foram homologados.
+O PostgreSQL das regressões é descartável; não houve migração de ambiente
+compartilhado ou produção. A rotação de HMAC, capacidade de produção, retenção
+jurídica definitiva e revisão humana continuam nos marcos já definidos.
+Não houve commit, push, merge, PR ou deploy.

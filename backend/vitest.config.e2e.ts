@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
+    setupFiles: ['./test/login-test-environment.ts'],
     root: './',
     include: ['**/*.e2e-spec.ts'],
     exclude: ['test/*.persistence.e2e-spec.ts'],

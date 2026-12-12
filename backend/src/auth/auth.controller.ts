@@ -8,18 +8,24 @@ import {
   Req,
   Res,
   UseGuards,
+  ForbiddenException,
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { AuthService } from './auth.service.js';
 import { AuthConfig } from './auth.config.js';
 import { cookieOptions, SESSION_COOKIE } from './auth-http.js';
 import { SessionGuard, type AuthenticatedRequest } from './session.guard.js';
+import { LoginOrigin } from './login-origin.js';
+import { LoginTelemetry } from './login-telemetry.js';
+import { LoginUnavailableException } from '../common/errors/login-error.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly config: AuthConfig,
+    private readonly loginOrigin: LoginOrigin,
+    private readonly telemetry: LoginTelemetry,
   ) {}
 
   @Post('login')
@@ -29,6 +35,7 @@ export class AuthController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
+    reply.header('Cache-Control', 'no-store');
     if (
       !body ||
       typeof body !== 'object' ||
@@ -43,10 +50,28 @@ export class AuthController {
       throw new BadRequestException('Informe e-mail e senha.');
     }
     // Preserve existing exact/global email uniqueness; do not invent case folding.
-    const { token, identidade } = await this.auth.login(
-      body.email.trim(),
-      body.senha,
-    );
+    let ip: string;
+    try {
+      ip = this.loginOrigin.resolve(request);
+    } catch (error) {
+      this.telemetry.record('origin_failure');
+      if (error instanceof LoginUnavailableException)
+        this.telemetry.record('unavailable');
+      if (
+        error instanceof ForbiddenException ||
+        error instanceof LoginUnavailableException
+      )
+        throw error;
+      this.telemetry.record('unavailable');
+      throw new LoginUnavailableException();
+    }
+    const { token, identidade } = await this.auth
+      .login(body.email.trim(), body.senha, ip)
+      .catch((error) => {
+        if (error instanceof LoginUnavailableException)
+          this.telemetry.record('unavailable');
+        throw error;
+      });
     reply.header('Cache-Control', 'no-store');
     reply.setCookie(SESSION_COOKIE, token, cookieOptions(this.config, request));
     return identidade;
