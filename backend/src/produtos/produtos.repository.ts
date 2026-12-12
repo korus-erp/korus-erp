@@ -48,6 +48,8 @@ export type NovoProduto = AlteracaoProduto & {
 };
 
 export type BuscaProdutos = {
+  paraVenda?: boolean;
+  codigoBarras?: string;
   busca?: string;
   categoriaId?: string;
   condicao?: ProdutoCondicao;
@@ -56,7 +58,13 @@ export type BuscaProdutos = {
 };
 
 export type PaginaProdutos = {
-  itens: Produto[];
+  itens: (
+    | Produto
+    | Pick<
+        Produto,
+        'id' | 'nome' | 'codigoBarras' | 'precoVenda' | 'controleEstoque'
+      >
+  )[];
   total: number;
   pagina: number;
   limite: number;

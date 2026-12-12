@@ -1,3 +1,4 @@
+import { filtroVenda } from '../estoque/disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
 import type {
   FilialAuthorizationContext,
@@ -109,8 +110,22 @@ export class UnidadesFisicasService {
   }
 
   listar(context: TenantAuthorizationContext, input: unknown) {
-    const query = objeto(input, ['produtoId', 'pagina', 'limite']);
+    const query = objeto(input, [
+      'produtoId',
+      'pagina',
+      'limite',
+      'paraVenda',
+      'imei',
+    ]);
+    const paraVenda = filtroVenda(query.paraVenda);
+    if (!paraVenda && query.imei !== undefined)
+      throw new ApplicationError(
+        'VALIDATION',
+        'Busca exige disponibilidade para venda.',
+      );
     const busca = {
+      paraVenda,
+      imei: query.imei === undefined ? undefined : Imei.criar(query.imei).valor,
       ...(query.produtoId === undefined
         ? {}
         : { produtoId: uuid(query.produtoId) }),

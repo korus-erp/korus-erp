@@ -1,5 +1,7 @@
 # Unidades físicas e identificadores IMEI — Issue #53
 
+O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção operacional de `GET /unidades-fisicas?paraVenda=true` da #84 com filtro exato de IMEI, identidade primária por UUID e `imeis: string[]` ordenados (`[]` quando a unidade não possui IMEI). A consulta padrão preserva os filtros e campos abaixo.
+
 ## Decisão de validação e rastreabilidade
 
 Em 23/10/2026, a equipe aprovou formalmente a complementação da DC-01 para a

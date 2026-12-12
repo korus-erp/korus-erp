@@ -6463,6 +6463,366 @@
       ]
     },
     {
+      "name": "Vendas",
+      "item": [
+        {
+          "id": "84a1c510-1b2e-4f09-9a11-000000000084",
+          "name": "Iniciar venda",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Iniciar venda. POST /empresas/:empresaId/filiais/:filialId/vendas. Administrador ou Operacional autorizado na filial ativa. Exige caixaId aberto na mesma filial e deriva vendedorId exclusivamente da sessão autenticada. Fonte: backend/src/vendas/vendas.controller.ts (iniciar).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"caixaId\": \"{{caixaId}}\",\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Venda iniciada', () => { const b=pm.response.json(); pm.expect(b.venda.id).to.match(/^[0-9a-f-]{36}$/i); pm.expect(b.venda.estado).to.eql('EM_ANDAMENTO'); });",
+                  "if (pm.response.code === 201) { const b=pm.response.json(); pm.environment.set('vendaId', b.venda.id); pm.environment.set('vendaVersao', String(b.venda.versao)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "84a1c510-1b2e-4f09-9a12-000000000084",
+          "name": "Listar vendas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Listar vendas. GET /empresas/:empresaId/filiais/:filialId/vendas. Administrador ou Operacional autorizado na filial ativa. Suporta filtros opcionais estado, inicio, fim, vendedorId, clienteId, pagina e limite; não aceita CPF em query string. Fonte: backend/src/vendas/vendas.controller.ts (listar)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Página de vendas', () => { const b=pm.response.json(); pm.expect(b.itens).to.be.an('array'); pm.expect(b.total).to.be.a('number'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "84a1c510-1b2e-4f09-9a13-000000000084",
+          "name": "Consultar venda",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas",
+                "{{vendaId}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consultar venda. GET /empresas/:empresaId/filiais/:filialId/vendas/:vendaId. Administrador ou Operacional autorizado na filial ativa. Retorna cabeçalho, cliente com CPF e telefone mascarados e itens (precoCusto somente para Administrador). Fonte: backend/src/vendas/vendas.controller.ts (consultar)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Detalhe da venda', () => { const b=pm.response.json(); pm.expect(b.id).to.match(/^[0-9a-f-]{36}$/i); pm.expect(b.itens).to.be.an('array'); });",
+                  "if (pm.response.code === 200) pm.environment.set('vendaVersao', String(pm.response.json().versao));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "84a1c510-1b2e-4f09-9a14-000000000084",
+          "name": "Vincular cliente à venda",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/cliente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas",
+                "{{vendaId}}",
+                "cliente"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Vincular cliente à venda. PUT /empresas/:empresaId/filiais/:filialId/vendas/:vendaId/cliente. Operacional no próprio carrinho em andamento ou Administrador na filial ativa. Reutiliza cliente da empresa por CPF e completa nome/telefone exclusivamente quando estiverem nulos, sem sobrescrever valores existentes. Fonte: backend/src/vendas/vendas.controller.ts (vincular).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"versaoEsperada\": {{vendaVersao}},\n  \"cpf\": \"52998224725\",\n  \"nome\": \"Cliente Exemplo\",\n  \"telefone\": \"11988887777\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Cliente vinculado', () => { const b=pm.response.json(); pm.expect(b.venda.clienteId).to.match(/^[0-9a-f-]{36}$/i); });",
+                  "if (pm.response.code === 200) pm.environment.set('vendaVersao', String(pm.response.json().venda.versao));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "84a1c510-1b2e-4f09-9a15-000000000084",
+          "name": "Buscar cliente por CPF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/clientes/busca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas",
+                "clientes",
+                "busca"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Buscar cliente por CPF. POST /empresas/:empresaId/filiais/:filialId/vendas/clientes/busca. Administrador ou Operacional autorizado na filial ativa. Consulta sem mutação via corpo JSON para evitar CPF em URL; retorna cliente mascarado ou null. Fonte: backend/src/vendas/vendas.controller.ts (buscar).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"52998224725\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Projeção mascarada ou nula', () => { const b=pm.response.json(); pm.expect(b).to.have.property('cliente'); if (b.cliente) pm.expect(b.cliente.cpf).to.match(/^\\*\\*\\*\\.\\*\\*\\*\\.\\*\\*\\*-\\d{2}$/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "84a1c510-1b2e-4f09-9a16-000000000084",
+          "name": "Consultar histórico da venda",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/historico",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas",
+                "{{vendaId}}",
+                "historico"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consultar histórico da venda. GET /empresas/:empresaId/filiais/:filialId/vendas/:vendaId/historico. Administrador ou Operacional autorizado na filial ativa. Retorna eventos auditáveis de comando em ordem crescente de versão sem expor chaves ou hashes. Fonte: backend/src/vendas/vendas.controller.ts (historico)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Página de histórico', () => { const b=pm.response.json(); pm.expect(b.itens).to.be.an('array'); pm.expect(b.total).to.be.a('number'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Fluxo guiado — OS e autorização de orçamento",
       "description": "Execução manual sequencial. Passos 10A/10B são alternativos; passos 12/13 exigem seus próprios pré-requisitos. Para cada nova operação idempotente, defina novaOperacao=sim antes de enviar; tentativas repetidas usam a chave já criada.",
       "item": [

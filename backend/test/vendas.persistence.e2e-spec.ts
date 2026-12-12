@@ -1,0 +1,1014 @@
+import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
+import { Test } from '@nestjs/testing';
+import {
+  FastifyAdapter,
+  type NestFastifyApplication,
+} from '@nestjs/platform-fastify';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool, type PoolClient } from 'pg';
+import { randomUUID } from 'node:crypto';
+import {
+  PrismaClient,
+  type UsuarioPerfil,
+} from '../src/generated/prisma/client.js';
+import { AppModule } from '../src/app.module.js';
+import { AuthConfig } from '../src/auth/auth.config.js';
+import { configureAuthHttp } from '../src/auth/auth-http.js';
+import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
+import { DatabaseConfig } from '../src/database/database-config.js';
+import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
+
+const origin = 'http://localhost:3000';
+
+describe('vendas HTTP/PostgreSQL', () => {
+  let app: NestFastifyApplication;
+  let database: PrismaClient;
+  let pool: Pool;
+  let runtime: Pool;
+  let senhaHash: string;
+
+  beforeAll(async () => {
+    if (
+      !process.env.TEST_DATABASE_URL ||
+      !process.env.TEST_MIGRATION_DATABASE_URL
+    )
+      throw new Error('Banco descartável obrigatório.');
+    pool = new Pool({
+      connectionString: process.env.TEST_MIGRATION_DATABASE_URL,
+    });
+    runtime = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    database = new PrismaClient({ adapter: new PrismaPg(pool) });
+    senhaHash = await criarHashDeSenha('senha-de-teste');
+    const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(DatabaseConfig)
+      .useValue({ url: process.env.TEST_DATABASE_URL })
+      .overrideProvider(AuthConfig)
+      .useValue(config)
+      .compile();
+    app = module.createNestApplication<NestFastifyApplication>(
+      new FastifyAdapter(),
+      { logger: false },
+    );
+    await configureAuthHttp(app, config);
+    await app.init();
+  });
+
+  beforeEach(async () => {
+    await prepararSemEntregaConcorrente(app, async () => {
+      await database.$executeRaw`TRUNCATE TABLE public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
+        public.caixa_movimentos, public.chaves_caixa, public.caixas,
+        public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
+        public.importacoes_produtos, public.ordens_servico_identificadores,
+        public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos,
+        public.ordens_servico_proposta_itens, public.ordens_servico_propostas,
+        public.ordens_servico_recibo_eventos, public.chaves_os,
+        public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque,
+        public.movimentos_locais, public.saldos_locais, public.locais_estoque,
+        public.recuperacoes_senha, public.convites_administrador,
+        public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao,
+        public.sessoes, public.usuario_filial_historico, public.usuario_credenciais,
+        public.usuarios, public.identificadores_imei, public.unidades_fisicas,
+        public.movimentos_estoque, public.saldos_estoque, public.produtos,
+        public.filiais, public.categorias, public.empresas`;
+    });
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await database?.$disconnect();
+    await pool?.end();
+    await runtime?.end();
+  });
+
+  async function tenant() {
+    return database.$transaction(async (tx) => {
+      const empresa = await tx.empresa.create({
+        data: cadastroPersistidoParaTeste(),
+      });
+      const filiais = await Promise.all(
+        ['Centro', 'Norte', 'Inativa'].map((nome, i) =>
+          tx.filial.create({
+            data: {
+              empresaId: empresa.id,
+              nome,
+              cnpj:
+                i === 0
+                  ? empresa.cnpj
+                  : `${empresa.cnpj.slice(0, 8)}${String(i).padStart(6, '0')}`,
+              endereco: 'Rua teste',
+              contato: 'Teste',
+              ativa: i !== 2,
+            },
+          }),
+        ),
+      );
+      const categoria = await tx.categoria.create({
+        data: { empresaId: empresa.id, nome: 'Catálogo' },
+      });
+      return { empresa, filiais, categoria };
+    });
+  }
+  async function session(
+    perfil: UsuarioPerfil,
+    empresaId: string | null,
+    filialId: string | null = null,
+  ) {
+    const user = await database.usuario.create({
+      data: {
+        nome: 'Teste',
+        email: `${randomUUID()}@test`,
+        perfil,
+        empresaId,
+        filialId,
+        estado: 'ATIVA',
+        habilitada: true,
+        credencial: { create: { senhaHash } },
+      },
+    });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      headers: { origin },
+      payload: { email: user.email, senha: 'senha-de-teste' },
+    });
+    expect(response.statusCode).toBe(200);
+    const cookie = response.cookies.find(
+      (item) => item.name === 'korus_session',
+    );
+    if (!cookie) throw new Error('Cookie obrigatório.');
+    return {
+      user,
+      headers: { origin, cookie: `korus_session=${cookie.value}` },
+    };
+  }
+
+  function contagens(dinheiro: string) {
+    return {
+      DINHEIRO: dinheiro,
+      PIX: '0.00',
+      CARTAO_DEBITO: '0.00',
+      CARTAO_CREDITO: '0.00',
+    };
+  }
+
+  async function post(
+    headers: Record<string, string>,
+    target: string,
+    payload: Record<string, unknown>,
+  ) {
+    return app.inject({ method: 'POST', url: target, headers, payload });
+  }
+
+  async function withRuntimeContext<T>(
+    empresaId: string,
+    filialId: string,
+    usuarioId: string,
+    operation: (client: PoolClient) => Promise<T>,
+    perfil: 'ADMINISTRADOR' | 'OPERACIONAL' = 'ADMINISTRADOR',
+  ): Promise<T> {
+    const client = await runtime.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `SELECT set_config('app.current_usuario_id', $1, true),
+                set_config('app.current_perfil', $4, true),
+                set_config('app.current_empresa_id', $2, true),
+                set_config('app.current_filial_id', $3, true),
+                set_config('app.current_access', 'READ_WRITE', true)`,
+        [usuarioId, empresaId, filialId, perfil],
+      );
+      const result = await operation(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  function entrada(produtoId: string, extra: Record<string, unknown> = {}) {
+    return {
+      tipo: 'ENTRADA',
+      produtoId,
+      classificacao: 'PROPRIO_LOJA',
+      quantidade: 1,
+      custoUnitario: '10.00',
+      origem: 'Compra',
+      chaveIdempotencia: randomUUID(),
+      ...extra,
+    };
+  }
+  async function loja() {
+    const { empresa, filiais, categoria } = await tenant();
+    const empresaId = empresa.id,
+      filialId = filiais[0].id;
+    const admin = await session('ADMINISTRADOR', empresaId);
+    const op = await session('OPERACIONAL', empresaId, filialId);
+    const base = `/empresas/${empresaId}/filiais/${filialId}`;
+    const vendas = base + '/vendas';
+    const caixa = await post(admin.headers, base + '/caixas', {
+      chaveIdempotencia: randomUUID(),
+      fundoInicial: '0.00',
+    });
+    expect(caixa.statusCode, caixa.body).toBe(201);
+    const caixaId: string = caixa.json().caixa.id;
+    const iniciar = () => ({ chaveIdempotencia: randomUUID(), caixaId });
+    const get = (url: string, headers = op.headers) =>
+      app.inject({ method: 'GET', url, headers });
+    const vincular = (
+      id: string,
+      payload: Record<string, unknown>,
+      headers = op.headers,
+    ) =>
+      app.inject({
+        method: 'PUT',
+        url: vendas + '/' + id + '/cliente',
+        payload,
+        headers,
+      });
+    return {
+      empresaId,
+      filialId,
+      filiais,
+      categoria,
+      op,
+      admin,
+      base,
+      vendas,
+      iniciar,
+      caixaId,
+      get,
+      vincular,
+    };
+  }
+
+  const cliente = () => ({
+    cpf: '529.982.247-25',
+    nome: 'Ana',
+    telefone: '(11) 98765-4321',
+    versaoEsperada: 1,
+    chaveIdempotencia: randomUUID(),
+  });
+
+  it('deriva vendedor, rejeita autoridade externa e preserva resultado e histórico sob concorrência', async () => {
+    const f = await loja();
+    const outro = await session('OPERACIONAL', f.empresaId, f.filialId);
+    const superAdmin = await session('SUPER_ADMIN', null);
+    const inicio = f.iniciar();
+    expect((await post(superAdmin.headers, f.vendas, inicio)).statusCode).toBe(
+      403,
+    );
+    expect((await f.get(f.vendas, superAdmin.headers)).statusCode).toBe(403);
+    expect(
+      (
+        await post(f.op.headers, f.vendas, {
+          ...inicio,
+          vendedorId: outro.user.id,
+        })
+      ).statusCode,
+    ).toBe(400);
+    const [a, b] = await Promise.all([
+      post(f.op.headers, f.vendas, inicio),
+      post(f.op.headers, f.vendas, inicio),
+    ]);
+    expect([a.statusCode, b.statusCode], a.body).toEqual([201, 201]);
+    expect(
+      [a.json().repetida, b.json().repetida].sort(
+        (x, y) => Number(x) - Number(y),
+      ),
+    ).toEqual([false, true]);
+    const venda = a.json().venda;
+    expect(venda).toEqual(b.json().venda);
+    expect(venda).toMatchObject({
+      vendedorId: f.op.user.id,
+      clienteId: null,
+      versao: 1,
+      estado: 'EM_ANDAMENTO',
+      expiraEm: null,
+    });
+    expect((await post(outro.headers, f.vendas, inicio)).statusCode).toBe(409);
+    const id: string = venda.id;
+    const body = cliente();
+    expect((await f.vincular(id, body, outro.headers)).statusCode).toBe(403);
+    expect(
+      (await f.vincular(id, { ...body, cpf: '11111111111' })).statusCode,
+    ).toBe(400);
+    const repeticoes = await Promise.all([
+      f.vincular(id, body),
+      f.vincular(id, { ...body, cpf: '52998224725', telefone: '11987654321' }),
+    ]);
+    expect(
+      repeticoes.map((r) => r.statusCode),
+      repeticoes[0].body,
+    ).toEqual([200, 200]);
+    expect(repeticoes[0].json().venda).toEqual(repeticoes[1].json().venda);
+    expect(
+      (await f.vincular(id, { ...body, cpf: '12345678909' })).statusCode,
+    ).toBe(409);
+    const corrida = await Promise.all(
+      ['12345678909', '11144477735'].map((cpf) =>
+        f.vincular(
+          id,
+          { ...cliente(), cpf, versaoEsperada: 2 },
+          f.admin.headers,
+        ),
+      ),
+    );
+    expect(corrida.map((r) => r.statusCode).sort((x, y) => x - y)).toEqual([
+      200, 409,
+    ]);
+    expect((await f.vincular(id, body)).json().venda).toEqual(
+      repeticoes[0].json().venda,
+    );
+    expect((await post(f.op.headers, f.vendas, inicio)).json().venda).toEqual(
+      venda,
+    );
+    const detalhe = await f.get(f.vendas + '/' + id, outro.headers);
+    expect(detalhe.json()).toMatchObject({
+      vendedorId: f.op.user.id,
+      versao: 3,
+      itens: [],
+    });
+    expect(detalhe.body).not.toContain('11987654321');
+    const historico = await f.get(
+      f.vendas + '/' + id + '/historico?limite=1&pagina=3',
+    );
+    expect(historico.json()).toMatchObject({
+      total: 3,
+      itens: [
+        { acao: 'VINCULAR_CLIENTE', atorUsuarioId: f.admin.user.id, versao: 3 },
+      ],
+    });
+    expect(historico.body).not.toMatch(/cpf|telefone|hash|chave/i);
+    const eventos = await database.eventoAuditoria.findMany({
+      where: { entidadeId: id },
+    });
+    expect(eventos).toHaveLength(3);
+    expect(JSON.stringify(eventos)).not.toMatch(
+      /52998224725|11987654321|Ana|hashConteudo/,
+    );
+    expect(
+      (await f.get(f.vendas + '?estado=EM_ANDAMENTO&limite=1')).json(),
+    ).toMatchObject({ total: 1, itens: [{ id }] });
+    expect((await f.get(f.vendas + '?cpf=52998224725')).statusCode).toBe(400);
+    expect(
+      (await f.get(f.vendas + '?inicio=2000-01-01&fim=2000-01-01')).json()
+        .total,
+    ).toBe(0);
+    expect(
+      (await f.get(f.vendas + '?clienteId=' + detalhe.json().cliente.id)).json()
+        .total,
+    ).toBe(1);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: f.vendas,
+          headers: { cookie: f.op.headers.cookie },
+          payload: inicio,
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (await app.inject({ method: 'GET', url: f.vendas })).statusCode,
+    ).toBe(401);
+    expect(
+      (await post(f.op.headers, f.vendas + '/' + id + '/itens', {})).statusCode,
+    ).toBe(404);
+  });
+
+  it('isola filiais, empresas e CPF sob runtime, inclusive sem filtros e na reutilização do cadastro', async () => {
+    const a = await loja(),
+      b = await loja();
+    const busca = (f: typeof a, cpf = '52998224725') =>
+      post(f.op.headers, f.vendas + '/clientes/busca', { cpf });
+    const venda = async (f: typeof a) =>
+      (await post(f.op.headers, f.vendas, f.iniciar())).json().venda
+        .id as string;
+    const id = await venda(a);
+    const ids = [id, await venda(a)];
+    const resultados = await Promise.all(
+      ids.map((v) => a.vincular(v, cliente())),
+    );
+    expect(resultados[0].json().venda.clienteId).toEqual(
+      resultados[1].json().venda.clienteId,
+    );
+    expect((await busca(a, '52998224724')).statusCode).toBe(400);
+    expect((await busca(a)).json().cliente).toMatchObject({
+      nome: 'Ana',
+      cpf: '***.***.***-25',
+    });
+    expect((await busca(b)).json()).toEqual({ cliente: null });
+    expect((await b.get(b.vendas + '/' + id)).statusCode).toBe(404);
+    expect((await b.get(a.vendas)).statusCode).toBe(403);
+    const norte = a.vendas.replace(a.filialId, a.filiais[1].id);
+    expect((await a.get(norte)).statusCode).toBe(403);
+    expect((await a.get(norte, a.admin.headers)).json().total).toBe(0);
+    expect((await post(a.admin.headers, norte, a.iniciar())).statusCode).toBe(
+      409,
+    );
+    expect(
+      (await post(b.admin.headers, b.vendas, a.iniciar())).statusCode,
+    ).toBe(409);
+    await withRuntimeContext(
+      a.empresaId,
+      a.filiais[1].id,
+      a.admin.user.id,
+      async (c) => {
+        expect((await c.query('SELECT * FROM vendas')).rowCount).toBe(0);
+        expect((await c.query('SELECT * FROM chaves_vendas')).rowCount).toBe(0);
+      },
+    );
+    await withRuntimeContext(
+      b.empresaId,
+      b.filialId,
+      b.admin.user.id,
+      async (c) => {
+        expect((await c.query('SELECT * FROM clientes')).rowCount).toBe(0);
+        expect((await c.query('SELECT * FROM vendas')).rowCount).toBe(0);
+      },
+    );
+    const idB = await venda(b);
+    expect((await b.vincular(idB, cliente())).statusCode).toBe(200);
+    expect(await database.cliente.count()).toBe(2);
+    await expect(
+      pool.query('UPDATE vendas SET caixa_id=$1 WHERE id=$2', [b.caixaId, id]),
+    ).rejects.toMatchObject({ code: '23503' });
+    await expect(
+      pool.query('UPDATE vendas SET versao=0 WHERE id=$1', [id]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      pool.query("UPDATE vendas SET estado='CONCLUIDA' WHERE id=$1", [id]),
+    ).rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('serializa abertura de venda com fechamento e recusa novas vendas em caixa fechado', async () => {
+    const f = await loja();
+    const [venda, fechamento] = await Promise.all([
+      post(f.op.headers, f.vendas, f.iniciar()),
+      post(f.admin.headers, f.base + '/caixas/' + f.caixaId + '/fechamento', {
+        chaveIdempotencia: randomUUID(),
+        contagens: contagens('0.00'),
+      }),
+    ]);
+    expect(fechamento.statusCode).toBe(201);
+    expect([201, 409]).toContain(venda.statusCode);
+    expect(
+      (await post(f.admin.headers, f.vendas, f.iniciar())).statusCode,
+    ).toBe(409);
+    expect(await database.venda.count()).toBe(venda.statusCode === 201 ? 1 : 0);
+  });
+
+  it('reverte cliente, versão, chave e criação quando a auditoria falha', async () => {
+    const f = await loja();
+    const id = (await post(f.op.headers, f.vendas, f.iniciar())).json().venda
+      .id as string;
+    await pool.query(`CREATE FUNCTION vendas_falha_auditoria() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'teste'; END $$;
+      CREATE TRIGGER vendas_falha BEFORE INSERT ON eventos_auditoria FOR EACH ROW
+      WHEN (NEW.entidade='VENDA') EXECUTE FUNCTION vendas_falha_auditoria();`);
+    try {
+      expect((await f.vincular(id, cliente())).statusCode).toBe(500);
+      expect((await post(f.op.headers, f.vendas, f.iniciar())).statusCode).toBe(
+        500,
+      );
+      expect(await database.venda.count()).toBe(1);
+      expect(await database.cliente.count()).toBe(0);
+      expect(await database.chaveVenda.count()).toBe(1);
+      expect((await f.get(f.vendas + '/' + id)).json().versao).toBe(1);
+      // Cadastro preexistente vazio deve voltar ao estado anterior se a auditoria falhar.
+      await database.cliente.create({
+        data: { empresaId: f.empresaId, cpf: '52998224725' },
+      });
+      expect((await f.vincular(id, cliente())).statusCode).toBe(500);
+      expect(await database.cliente.findFirstOrThrow()).toMatchObject({
+        nome: null,
+        telefone: null,
+      });
+      expect(await database.chaveVenda.count()).toBe(1);
+      expect((await f.get(f.vendas + '/' + id)).json().versao).toBe(1);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER vendas_falha ON eventos_auditoria; DROP FUNCTION vendas_falha_auditoria()',
+      );
+    }
+  });
+
+  it('usa o mesmo catálogo para quantidades e UUIDs com ou sem identificador', async () => {
+    const f = await loja();
+    const { empresaId, filialId, base } = f;
+    const criar = async (
+      nome: string,
+      controleEstoque = 'QUANTIDADE',
+      codigoBarras?: string,
+    ) => {
+      const r = await post(f.admin.headers, base + '/produtos', {
+        nome,
+        controleEstoque,
+        codigoBarras,
+        precoVenda: '123.45',
+        precoCusto: '100.00',
+        categoriaId: f.categoria.id,
+      });
+      expect(r.statusCode, r.body).toBe(201);
+      return r.json().id as string;
+    };
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: { empresaId, filialId, protegido: true },
+    });
+    const receber = async (
+      produtoId: string,
+      extra: Record<string, unknown> = {},
+    ) => {
+      const r = await post(
+        f.admin.headers,
+        base + '/estoque/movimentos',
+        entrada(produtoId, { localId: local.id, ...extra }),
+      );
+      expect(r.statusCode, r.body).toBe(201);
+    };
+    const buscar = async (path: string) => {
+      const r = await f.get(base + '/' + path);
+      expect(r.statusCode, r.body).toBe(200);
+      return r.json();
+    };
+    const sofa = await criar('Sofá');
+    await receber(sofa, { quantidade: 3 });
+    await receber(await criar('Camiseta'));
+    await receber(await criar('Acessório', 'QUANTIDADE', '001234'));
+    await criar('Sofá sem estoque');
+    await receber(await criar('Em terceiros'), {
+      localId: undefined,
+      classificacao: 'PROPRIO_TERCEIRO',
+    });
+    const lista = 'produtos?paraVenda=true';
+    expect((await buscar(lista + '&busca=sofá')).itens).toEqual([
+      {
+        id: sofa,
+        nome: 'Sofá',
+        controleEstoque: 'QUANTIDADE',
+        codigoBarras: null,
+        precoVenda: '123.45',
+      },
+    ]);
+    expect((await buscar(lista + '&codigoBarras=1234')).total).toBe(0);
+    expect((await buscar(lista + '&codigoBarras=001234')).total).toBe(1);
+    const unidades = 'unidades-fisicas?paraVenda=true';
+    for (const [nome, imeis] of [
+      ['Smartphone', ['490154203237518']],
+      ['Peça individual', []],
+      [
+        'Aparelho com dois identificadores',
+        ['356938035643809', '352099001761481'],
+      ],
+    ] as const) {
+      const produtoId = await criar(nome, 'UNIDADES');
+      const unidade = await post(f.admin.headers, base + '/unidades-fisicas', {
+        produtoId,
+        imeis,
+      });
+      expect(unidade.statusCode, unidade.body).toBe(201);
+      const id = unidade.json().id as string;
+      const filtro = unidades + '&produtoId=' + produtoId;
+      expect((await buscar(filtro)).total).toBe(0);
+      const rota = 'estoque/reconciliacao/' + produtoId;
+      const diagnostico = (
+        await f.get(base + '/' + rota, f.admin.headers)
+      ).json();
+      const confirmado = await post(f.admin.headers, base + '/' + rota, {
+        base: diagnostico.base,
+        chaveIdempotencia: randomUUID(),
+        justificativa: 'Conferência física presencial',
+        naoEncontradas: [],
+        locais: diagnostico.locais
+          .filter((l: { ativo: boolean }) => l.ativo)
+          .map((l: { id: string }) => ({
+            localId: l.id,
+            contagem: l.id === local.id ? 1 : 0,
+            unidadesIds: l.id === local.id ? [id] : [],
+            novas: [],
+          })),
+      });
+      expect(confirmado.statusCode, confirmado.body).toBe(201);
+      // UUID segue como identidade; IMEIs opcionais e ordenados, [] quando ausentes.
+      expect((await buscar(filtro)).itens).toEqual([
+        { id, produtoId, localAtualId: local.id, imeis: [...imeis].sort() },
+      ]);
+    }
+    expect((await buscar(unidades + '&imei=490154203237518')).itens).toEqual([
+      expect.objectContaining({ imeis: ['490154203237518'] }),
+    ]);
+    expect((await buscar(lista + '&limite=2')).total).toBe(6);
+    expect((await buscar('produtos')).total).toBe(8);
+    const outra = await loja();
+    expect(
+      (
+        await outra.get(outra.base + '/' + unidades + '&imei=490154203237518')
+      ).json().total,
+    ).toBe(0);
+    expect(
+      (
+        await outra.get(outra.base + '/' + lista + '&codigoBarras=001234')
+      ).json().total,
+    ).toBe(0);
+    expect((await f.get(base + '/' + unidades + '&imei=123')).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await buscar('locais/saldos?paraVenda=true&produtoId=' + sofa)).itens[0],
+    ).toMatchObject({ quantidade: 3, disponivel: 3, reservado: 0 });
+    expect(
+      (await buscar('estoque/saldos?paraVenda=true&produtoId=' + sofa))
+        .itens[0],
+    ).toMatchObject({ fisico: 3, disponivel: 3, reservado: 0 });
+  });
+
+  it('valida somente o alvo técnico conhecido, sem sessão, leitura geral ou escrita', async () => {
+    const url = process.env.TEST_VENDAS_EXPIRACAO_URL;
+    if (!url) throw new Error('Papel técnico do runner isolado obrigatório.');
+    const f = await loja();
+    const outro = await loja();
+    const id = (await post(f.op.headers, f.vendas, f.iniciar())).json().venda
+      .id as string;
+    await post(f.op.headers, f.vendas, f.iniciar());
+    const tecnico = new Pool({ connectionString: url, max: 1 });
+    const client = await tecnico.connect();
+    const validar = async (empresa: string, filial: string) =>
+      (
+        await client.query(
+          'SELECT public.korus_validar_venda_expiracao($1,$2,$3) AS ok',
+          [empresa, filial, id],
+        )
+      ).rows[0].ok;
+    try {
+      await client.query('SET ROLE korus_vendas_expiracao');
+      expect((await client.query('SELECT id FROM vendas')).rowCount).toBe(0);
+      await client.query('BEGIN');
+      expect(await validar(outro.empresaId, outro.filialId)).toBe(false);
+      expect(await validar(f.empresaId, f.filiais[1].id)).toBe(false);
+      expect(await validar(f.empresaId, f.filialId)).toBe(true);
+      expect((await client.query('SELECT id FROM vendas')).rows).toEqual([
+        { id },
+      ]);
+      await client.query('COMMIT');
+      expect((await client.query('SELECT id FROM vendas')).rowCount).toBe(0);
+      for (const sql of [
+        'SELECT cliente_id FROM vendas',
+        'SELECT * FROM clientes',
+        'SELECT * FROM saldos_estoque',
+        "UPDATE vendas SET estado='EXPIRADA'",
+        'DELETE FROM chaves_vendas',
+        'SELECT * FROM eventos_auditoria',
+      ]) {
+        await expect(client.query(sql)).rejects.toMatchObject({
+          code: '42501',
+        });
+      }
+      await database.filial.update({
+        where: { id: f.filialId },
+        data: { ativa: false },
+      });
+      expect(await validar(f.empresaId, f.filialId)).toBe(false);
+      await database.filial.update({
+        where: { id: f.filialId },
+        data: { ativa: true },
+      });
+      await database.empresa.update({
+        where: { id: f.empresaId },
+        data: { status: 'BLOQUEADA' },
+      });
+      expect(await validar(f.empresaId, f.filialId)).toBe(false);
+    } finally {
+      await client.query('ROLLBACK');
+      client.release();
+      await tecnico.end();
+    }
+  });
+
+  it('exige FORCE RLS, restringe custo e impede inclusão sem reserva pelo runtime', async () => {
+    const f = await loja();
+    const tabelas = [
+      'vendas',
+      'clientes',
+      'itens_venda',
+      'itens_venda_unidades',
+      'custos_itens_venda',
+      'chaves_vendas',
+    ];
+    const meta = await runtime.query(
+      `SELECT relname FROM pg_class WHERE relname=ANY($1)
+      AND relrowsecurity AND relforcerowsecurity AND NOT has_table_privilege(current_user,oid,'DELETE')`,
+      [tabelas],
+    );
+    expect(meta.rowCount).toBe(6);
+    const indices = await runtime.query(
+      "SELECT indexname FROM pg_indexes WHERE schemaname='public' AND tablename='vendas'",
+    );
+    expect(indices.rows.map((row) => row.indexname)).toEqual(
+      expect.arrayContaining([
+        'vendas_empresa_id_filial_id_estado_criada_em_id_idx',
+        'vendas_empresa_id_filial_id_vendedor_id_criada_em_id_idx',
+      ]),
+    );
+    const constraints = await runtime.query(
+      `SELECT conname FROM pg_constraint WHERE contype='c'
+        AND conrelid IN ('public.vendas'::regclass,'public.chaves_vendas'::regclass)`,
+    );
+    expect(constraints.rows.map((row) => row.conname)).toEqual(
+      expect.arrayContaining([
+        'vendas_conclusao_cliente_chk',
+        'vendas_estado_concluida_em_chk',
+        'chaves_vendas_acao_chk',
+      ]),
+    );
+    const custo = await runtime.query(
+      "SELECT qual FROM pg_policies WHERE tablename='custos_itens_venda' AND policyname='leitura'",
+    );
+    expect(custo.rows[0].qual).toContain('ADMINISTRADOR');
+    expect(
+      (
+        await runtime.query(
+          "SELECT current_user, current_setting('server_version_num')::int / 10000 AS versao",
+        )
+      ).rows[0],
+    ).toEqual({ current_user: 'korus_runtime', versao: 18 });
+    const gravar =
+      await runtime.query(`SELECT has_table_privilege(current_user,'itens_venda','INSERT') AS itens,
+      has_table_privilege(current_user,'custos_itens_venda','INSERT') AS custo,
+      has_function_privilege(current_user,'korus_validar_venda_expiracao(uuid,uuid,uuid)','EXECUTE') AS tecnico`);
+    expect(gravar.rows[0]).toEqual({
+      itens: false,
+      custo: false,
+      tecnico: false,
+    });
+    await withRuntimeContext(
+      f.empresaId,
+      f.filialId,
+      f.op.user.id,
+      async (c) => {
+        expect(
+          (await c.query('SELECT * FROM custos_itens_venda')).rowCount,
+        ).toBe(0);
+      },
+      'OPERACIONAL',
+    );
+  });
+
+  it('replay reconstitui o resultado original pelo snapshot do comando, mesmo após mudanças posteriores', async () => {
+    const f = await loja();
+    const inicio = f.iniciar();
+    const criada = await post(f.op.headers, f.vendas, inicio);
+    expect(criada.statusCode, criada.body).toBe(201);
+    const id: string = criada.json().venda.id;
+    const corpo = {
+      cpf: '529.982.247-25',
+      versaoEsperada: 1,
+      chaveIdempotencia: randomUUID(),
+    };
+    const primeiro = await f.vincular(id, corpo);
+    expect(primeiro.statusCode, primeiro.body).toBe(200);
+    expect(primeiro.json().venda).toMatchObject({
+      estado: 'EM_ANDAMENTO',
+      versao: 2,
+      expiraEm: null,
+    });
+    // Simula, somente no banco descartável, o prazo que a #85 fixará na reserva.
+    const prazo = '2030-01-01T12:00:00.000Z';
+    await pool.query('UPDATE vendas SET expira_em=$1 WHERE id=$2', [prazo, id]);
+    const replay = await f.vincular(id, corpo);
+    expect(replay.json()).toEqual({
+      venda: primeiro.json().venda,
+      repetida: true,
+    });
+    const segundo = await f.vincular(id, {
+      cpf: '12345678909',
+      versaoEsperada: 2,
+      chaveIdempotencia: randomUUID(),
+    });
+    expect(segundo.statusCode, segundo.body).toBe(200);
+    expect(segundo.json().venda).toMatchObject({ versao: 3, expiraEm: prazo });
+    await pool.query("UPDATE vendas SET estado='CANCELADA' WHERE id=$1", [id]);
+    expect((await f.vincular(id, corpo)).json().venda).toEqual(
+      primeiro.json().venda,
+    );
+    expect((await post(f.op.headers, f.vendas, inicio)).json().venda).toEqual(
+      criada.json().venda,
+    );
+    const snapshots = await pool.query(
+      `SELECT acao, estado::text, versao, expira_em FROM chaves_vendas
+        WHERE venda_id=$1 ORDER BY versao`,
+      [id],
+    );
+    expect(snapshots.rows).toEqual([
+      {
+        acao: 'INICIAR_VENDA',
+        estado: 'EM_ANDAMENTO',
+        versao: 1,
+        expira_em: null,
+      },
+      {
+        acao: 'VINCULAR_CLIENTE',
+        estado: 'EM_ANDAMENTO',
+        versao: 2,
+        expira_em: null,
+      },
+      {
+        acao: 'VINCULAR_CLIENTE',
+        estado: 'EM_ANDAMENTO',
+        versao: 3,
+        expira_em: new Date(prazo),
+      },
+    ]);
+    expect(
+      await database.eventoAuditoria.count({ where: { entidadeId: id } }),
+    ).toBe(3);
+    const colunas = await pool.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema='public' AND table_name='chaves_vendas'`,
+    );
+    expect(
+      colunas.rows.map((row) => row.column_name as string).join(','),
+    ).not.toMatch(/cpf|nome|telefone|imei/);
+  });
+
+  it('completa apenas nome e telefone nulos, sem sobrescrever nem apagar, inclusive sob concorrência', async () => {
+    const f = await loja();
+    const outra = await loja();
+    const nova = async () =>
+      (await post(f.op.headers, f.vendas, f.iniciar())).json().venda
+        .id as string;
+    const vincular = (id: string, extra: Record<string, unknown> = {}) =>
+      f.vincular(id, {
+        cpf: '529.982.247-25',
+        versaoEsperada: 1,
+        chaveIdempotencia: randomUUID(),
+        ...extra,
+      });
+    const cadastro = () =>
+      database.cliente.findFirstOrThrow({ where: { empresaId: f.empresaId } });
+    expect((await vincular(await nova())).statusCode).toBe(200);
+    expect(await cadastro()).toMatchObject({ nome: null, telefone: null });
+
+    const [a, b] = [await nova(), await nova()];
+    const corrida = await Promise.all([
+      vincular(a, { nome: 'Maria' }),
+      vincular(b, { nome: 'Joana' }),
+    ]);
+    expect(
+      corrida.map((r) => r.statusCode),
+      corrida[0].body,
+    ).toEqual([200, 200]);
+    const vencedor = (await cadastro()).nome;
+    expect(['Maria', 'Joana']).toContain(vencedor);
+
+    expect(
+      (
+        await vincular(await nova(), {
+          nome: 'Outra',
+          telefone: '(11) 91234-5678',
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(await cadastro()).toMatchObject({
+      nome: vencedor,
+      telefone: '11912345678',
+    });
+    expect(
+      (await vincular(await nova(), { telefone: '11999998888' })).statusCode,
+    ).toBe(200);
+    expect((await vincular(await nova())).statusCode).toBe(200);
+    expect(await cadastro()).toMatchObject({
+      nome: vencedor,
+      telefone: '11912345678',
+      cpf: '52998224725',
+    });
+    expect(await database.cliente.count()).toBe(1);
+
+    const eventos = await database.eventoAuditoria.findMany({
+      where: { acao: 'VINCULAR_CLIENTE', empresaId: f.empresaId },
+    });
+    expect(eventos).toHaveLength(6);
+    const depois = eventos.map((e) => e.depois as Record<string, unknown>);
+    const contar = (campo: string) => depois.filter((d) => d[campo]).length;
+    expect([
+      contar('clienteCriado'),
+      contar('nomeAlterado'),
+      contar('telefoneAlterado'),
+    ]).toEqual([1, 1, 1]);
+    expect(JSON.stringify(eventos)).not.toMatch(
+      /52998224725|Maria|Joana|Outra|11912345678|11999998888/,
+    );
+
+    const runtimeSql = (sql: string, empresa = f) =>
+      withRuntimeContext(
+        empresa.empresaId,
+        empresa.filialId,
+        empresa.admin.user.id,
+        (c) => c.query(sql),
+      );
+    await expect(
+      runtimeSql("UPDATE clientes SET nome='Sobrescrito'"),
+    ).rejects.toMatchObject({
+      code: '23514',
+    });
+    for (const sql of [
+      "UPDATE clientes SET cpf='12345678909'",
+      'UPDATE clientes SET empresa_id=empresa_id',
+      'DELETE FROM clientes',
+    ]) {
+      await expect(runtimeSql(sql)).rejects.toMatchObject({ code: '42501' });
+    }
+    expect(
+      (await runtimeSql('UPDATE clientes SET nome=nome', outra)).rowCount,
+    ).toBe(0);
+    expect((await runtimeSql('UPDATE clientes SET nome=nome')).rowCount).toBe(
+      1,
+    );
+  });
+
+  it('nega escrita runtime sem contexto ou com contexto vazio por RLS, sem erro interno de conversão', async () => {
+    const f = await loja();
+    const id = (await post(f.op.headers, f.vendas, f.iniciar())).json().venda
+      .id as string;
+    const tentativas: [string, unknown[]][] = [
+      [
+        'INSERT INTO vendas(id,empresa_id,filial_id,vendedor_id,caixa_id) VALUES (gen_random_uuid(),$1,$2,$3,$4)',
+        [f.empresaId, f.filialId, f.op.user.id, f.caixaId],
+      ],
+      [
+        `INSERT INTO chaves_vendas(empresa_id,filial_id,chave_idempotencia,ator_usuario_id,hash_conteudo,acao,venda_id,estado,versao)
+          VALUES ($1,$2,gen_random_uuid(),$3,repeat('a',64),'INICIAR_VENDA',$4,'EM_ANDAMENTO',1)`,
+        [f.empresaId, f.filialId, f.op.user.id, id],
+      ],
+      [
+        "INSERT INTO clientes(id,empresa_id,cpf) VALUES (gen_random_uuid(),$1,'12345678909')",
+        [f.empresaId],
+      ],
+    ];
+    const isolado = new Pool({
+      connectionString: process.env.TEST_DATABASE_URL,
+      max: 1,
+    });
+    try {
+      for (const contexto of ['ausente', 'vazio']) {
+        const client = await isolado.connect();
+        try {
+          for (const [sql, params] of tentativas) {
+            await client.query('BEGIN');
+            if (contexto === 'vazio')
+              await client.query(`SELECT set_config('app.current_usuario_id','',true),
+                set_config('app.current_perfil','',true), set_config('app.current_empresa_id','',true),
+                set_config('app.current_filial_id','',true), set_config('app.current_access','',true)`);
+            await expect(client.query(sql, params)).rejects.toMatchObject({
+              code: '42501',
+            });
+            await client.query('ROLLBACK');
+          }
+          await client.query('BEGIN');
+          const update = await client.query(
+            'UPDATE vendas SET versao=versao+1 WHERE id=$1',
+            [id],
+          );
+          expect(update.rowCount).toBe(0);
+          await client.query('ROLLBACK');
+        } finally {
+          client.release();
+        }
+      }
+    } finally {
+      await isolado.end();
+    }
+    expect(await database.venda.count()).toBe(1);
+  });
+
+  it('envia Cache-Control no-store também nas respostas de erro das rotas de vendas', async () => {
+    const f = await loja();
+    const superAdmin = await session('SUPER_ADMIN', null);
+    const respostas = [
+      await app.inject({ method: 'GET', url: f.vendas }),
+      await f.get(f.vendas, superAdmin.headers),
+      await f.get(f.vendas + '?cpf=52998224725'),
+      await f.get(f.vendas + '/' + randomUUID()),
+      await post(f.op.headers, f.vendas, {
+        caixaId: randomUUID(),
+        chaveIdempotencia: randomUUID(),
+      }),
+      await app.inject({
+        method: 'POST',
+        url: f.vendas + '/clientes/busca',
+        headers: { cookie: f.op.headers.cookie },
+        payload: { cpf: '52998224725' },
+      }),
+    ];
+    expect(respostas.map((r) => r.statusCode)).toEqual([
+      401, 403, 400, 404, 409, 403,
+    ]);
+    for (const resposta of respostas) {
+      expect(resposta.headers['cache-control']).toBe('no-store');
+      expect(resposta.body).not.toContain('52998224725');
+    }
+  });
+});

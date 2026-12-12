@@ -1,5 +1,9 @@
+import {
+  locaisDisponiveis,
+  paginaDisponivel,
+} from '../estoque/prisma-disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
 import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
@@ -103,6 +107,41 @@ export class PrismaUnidadesFisicasTransaction implements UnidadesFisicasTransact
   }
 
   async listar(busca: BuscaUnidadesFisicas) {
+    if (busca.paraVenda) {
+      return paginaDisponivel<
+        Pick<UnidadeFisica, 'id' | 'produtoId' | 'localAtualId' | 'imeis'>
+      >(
+        this.tx,
+        busca,
+        Prisma.sql`
+        SELECT u.id,u.produto_id AS "produtoId",u.local_atual_id AS "localAtualId",
+          COALESCE(ARRAY(
+            SELECT i.imei FROM public.identificadores_imei i
+            WHERE i.unidade_id=u.id
+              AND i.empresa_id=${this.empresaId}::uuid
+              AND i.filial_id=${this.filialId}::uuid
+            ORDER BY i.imei ASC
+          ), ARRAY[]::text[]) AS imeis
+          FROM public.unidades_fisicas u
+          JOIN (${locaisDisponiveis(this.empresaId, this.filialId)}) d
+            ON d.produto_id=u.produto_id AND d.local_id=u.local_atual_id
+          WHERE u.empresa_id=${this.empresaId}::uuid
+            AND u.filial_id=${this.filialId}::uuid
+            AND d.controle_estoque='UNIDADES' AND u.conferida AND u.classificacao_atual='PROPRIO_LOJA'
+          ${busca.produtoId ? Prisma.sql`AND u.produto_id=${busca.produtoId}::uuid` : Prisma.empty}
+          ${
+            busca.imei
+              ? Prisma.sql`AND EXISTS (SELECT 1 FROM public.identificadores_imei i
+            WHERE i.unidade_id=u.id
+              AND i.empresa_id=${this.empresaId}::uuid
+              AND i.filial_id=${this.filialId}::uuid
+              AND i.imei=${busca.imei})`
+              : Prisma.empty
+          }
+      `,
+        Prisma.sql`id`,
+      );
+    }
     const where = {
       empresaId: this.empresaId,
       filialId: this.filialId,

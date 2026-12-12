@@ -1,5 +1,7 @@
 # Catálogo de produtos por filial — Issue #52
 
+O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção de `GET /produtos?paraVenda=true` da #84 com nome e código de barras exato. A consulta padrão preserva os filtros e campos abaixo.
+
 ## CSV — Issue #59, decisões da solicitação em 25/10/2026
 
 - `GET /exportar`: todos os produtos não excluídos da filial autorizada, com ID

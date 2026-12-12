@@ -1,5 +1,7 @@
 # Locais físicos de estoque — Issue #62
 
+O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção de `GET /locais/saldos?paraVenda=true` da #84 por local ativo. A consulta padrão preserva os filtros e campos abaixo.
+
 Fonte funcional: Documento 02 revisão 1.2, LF-01/RC-01; arquitetura: Documento 03 revisão 1.5, DC-10. Esta entrega implementa a parte da #62 e preserva a composição de unidades/reconciliação para a #55 e os formulários gerais para a #57.
 
 ## API e contexto
@@ -50,3 +52,11 @@ Testes: regras de fronteira em `src/locais/local.spec.ts`; integração em `test
 O campo `responsavel` no histórico entre locais contém o nome atual do autor, inclusive administradores sem filial vinculada. A migration `20261025010000_nome_responsavel_movimento_local` adiciona uma projeção restrita ao movimento da empresa e filial autorizadas, sem ampliar SELECT em usuários. Quando o autor não está mais na empresa, retorna “Responsável indisponível”. UUIDs continuam nos identificadores de rastreabilidade, sem substituir o nome de apresentação.
 
 Movimentos e correções de produtos UNIDADES passam a exigir unidadesIds explícitos e composição coerente após RC-01. A quantidade corresponde à seleção, que deve estar no local de origem. Histórico retorna unidadesIds. Consulte [Integração e reconciliação](../estoque/RECONCILIACAO.md).
+
+## MVP-10 — privacidade no histórico
+
+`GET /movimentos` minimiza dados pessoais incidentais e segredos reconhecíveis
+nas justificativas e observações, preservando IDs, responsáveis, descrições dos
+locais e snapshots quantitativos autorizados. Os movimentos persistidos não são
+reescritos. O isolamento por empresa/filial e a auditoria transacional continuam
+obrigatórios. Regex é defesa adicional, sem garantia absoluta para texto livre.

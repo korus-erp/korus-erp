@@ -47,7 +47,11 @@ Use senhas **diferentes** para administração PostgreSQL, migrations e runtime,
 
 O workflow instala `compose.yaml`, `deploy.sh` e uma cópia de `docker/postgres/init/10-korus-roles.sh` em `/opt/korus` via SSM. O `.env` criado manualmente é preservado e não trafega no pipeline.
 
-**Cuidado:** o script de inicialização do PostgreSQL só executa quando o volume de dados está vazio. Não reinicializar/remover volumes para corrigir senhas; qualquer ajuste posterior de credenciais deve ser controlado e testado.
+**Cuidado:** o script de inicialização do PostgreSQL só executa quando o volume de dados está vazio. Não reinicializar/remover volumes para corrigir senhas; qualquer ajuste posterior de credenciais deve ser controlado e testado. Em ambientes cujo volume PostgreSQL já tenha sido inicializado antes da migration `20261212020000_vendas` (`MVP-15` / `#84`), executar previamente o script administrativo idempotente `docker/postgres/provision-vendas-expiracao-role.sql` com `$POSTGRES_USER` (`korus_migrator` permanece com `NOCREATEROLE`):
+
+```bash
+sudo docker compose --env-file /opt/korus/.env -f /opt/korus/compose.yaml exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/postgres/provision-vendas-expiracao-role.sql
+```
 
 ## IAM do GitHub Actions
 

@@ -14,13 +14,18 @@ export type UnidadeFisica = {
 };
 
 export type BuscaUnidadesFisicas = {
+  paraVenda?: boolean;
+  imei?: string;
   produtoId?: string;
   pagina: number;
   limite: number;
 };
 
 export type PaginaUnidadesFisicas = {
-  itens: UnidadeFisica[];
+  itens: (
+    | UnidadeFisica
+    | Pick<UnidadeFisica, 'id' | 'produtoId' | 'localAtualId' | 'imeis'>
+  )[];
   total: number;
   pagina: number;
   limite: number;

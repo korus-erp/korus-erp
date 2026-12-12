@@ -1,3 +1,4 @@
+import { filtroVenda } from './disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
 import { validarSelecaoUnidades } from './composicao-unidades.js';
 import type {
@@ -69,6 +70,7 @@ function escrita(
 
 function parseBuscaSaldos(input: unknown): BuscaSaldos {
   const query = objeto(input, [
+    'paraVenda',
     'localId',
     'produtoId',
     'classificacao',
@@ -76,6 +78,7 @@ function parseBuscaSaldos(input: unknown): BuscaSaldos {
     'limite',
   ]);
   const busca: BuscaSaldos = {
+    paraVenda: filtroVenda(query.paraVenda),
     pagina: inteiro(query.pagina, 1, 100000),
     limite: inteiro(query.limite, 20, 100),
   };
