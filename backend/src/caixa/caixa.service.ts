@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { minimizeAuditText } from '../audit/audit-text.js';
 import type { AuditValue } from '../audit/audit.repository.js';
 import type {
   FilialAuthorizationContext,
@@ -334,6 +335,7 @@ export class CaixaService {
         fechadoPorNome: detalhe.fechadoPor ? nomes.get(detalhe.fechadoPor) ?? null : null,
         movimentos: detalhe.movimentos.map(movimento => ({
           ...movimento,
+          motivo: movimento.motivo === null ? null : minimizeAuditText(movimento.motivo),
           atorNome: nomes.get(movimento.atorUsuarioId) ?? null,
         })),
         saldoDinheiro: caixa.fechadoEm === null ? await tx.saldoDinheiro(caixaId) : null,

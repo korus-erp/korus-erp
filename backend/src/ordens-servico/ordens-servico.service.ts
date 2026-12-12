@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { minimizeAuditText } from '../audit/audit-text.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type {
   FilialAuthorizationContext,
@@ -14,7 +15,7 @@ import {
 import { normalizarPagamento, hashPagamento } from './pagamento.js';
 import { valorMonetario, formatarCentavos } from '../caixa/caixa.js';
 import { EstoqueService } from '../estoque/estoque.service.js';
-import { Cpf } from './cpf.js';
+import { Cpf } from '../common/cpf.js';
 import { normalizarConclusao, normalizarRetirada } from './encerramento.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
 import { hashDoComando as hashUsoPeca, normalizarUsoPeca } from './peca.js';
@@ -139,7 +140,16 @@ export function ordemServicoPublica(
     retiradaChave: _retiradaChave,
     ...publica
   } = os;
-  return publica;
+  return {
+    ...publica,
+    custodia: publica.custodia.map((evento) => ({
+      tipo: evento.tipo,
+      responsavelUsuarioId: evento.responsavelUsuarioId,
+      ocorridoEm: evento.ocorridoEm,
+      observacao:
+        evento.observacao === null ? null : minimizeAuditText(evento.observacao),
+    })),
+  };
 }
 
 export function propostaPublica(proposta: PropostaPersistida): PropostaPublica {

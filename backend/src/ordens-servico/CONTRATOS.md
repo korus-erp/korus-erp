@@ -1,5 +1,22 @@
 # Núcleo transacional de OS, recepção, propostas e decisões — Issues #88 e #91
 
+## MVP-10 — projeções de histórico e privacidade
+
+AUD-02–04 do Documento 02 preservam o acesso autorizado à OS da própria filial,
+inclusive ao histórico de outros colaboradores, sem conceder autorização para
+executar seus comandos. `custodia` passa a incluir `responsavelUsuarioId`, já
+persistido no evento, sem copiar e-mail ou outros dados cadastrais do responsável.
+As observações da custódia e os motivos/observações no histórico de correções de
+peças recebem minimização de dados pessoais incidentais e segredos reconhecíveis.
+Os registros de negócio originais permanecem intactos. Os históricos têm projeções
+explícitas, sem JSON de auditoria, credenciais, chaves de idempotência ou hashes.
+Cadastros, recibos e documentos operacionais necessários continuam sujeitos aos
+contratos e autorizações existentes; não recebem mascaramento global.
+
+Regex é proteção adicional, sem garantia de identificar todo dado pessoal ou
+segredo em texto arbitrário. Não inserir dados pessoais desnecessários em motivos.
+Não há novas telas, exportação ou consulta genérica de auditoria.
+
 ## S04-14 — conclusão técnica, garantia e retirada
 
 Na rota de filial ativa, `POST /:osId/execucao/concluir` recebe
@@ -106,7 +123,7 @@ resumido de detalhe:
     "identificadores": [{ "tipo": "IMEI", "valor": "490154203237518" }] },
   "defeitoRelatado": "Tela trincada", "checklistEstruturaVersao": 1,
   "checklist": [{ "item": "Tela", "condicao": "Trincada", "observacao": null }],
-  "custodia": [{ "tipo": "RECEBIMENTO_FILIAL", "observacao": null,
+  "custodia": [{ "tipo": "RECEBIMENTO_FILIAL", "responsavelUsuarioId": "uuid", "observacao": null,
     "ocorridoEm": "2026-11-11T12:00:00.000Z" }],
   "propostas": [{ "id": "uuid", "osId": "uuid", "numeroVersao": 1,
     "situacao": "AGUARDANDO_DECISAO", "tipo": "ORCAMENTO",

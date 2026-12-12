@@ -1,6 +1,7 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.6 — política de rate limit de login da MVP-03A, sobre a versão 1.5
+**Versão:** 1.7 — auditoria e privacidade da MVP-10, sobre a versão 1.6
+**Revisão 1.7:** AUD-01 a AUD-06 aprovadas funcionalmente por Matheus Pereira da Silva (@omaatheus) em 11/12/2026. Adequações técnicas e evidências locais registradas no relatório da MVP-10; validação jurídica/de privacidade e revisão cruzada de Pedro Hayashida não presumidas.
 **Revisão 1.6:** política funcional e técnica de login aprovada por Matheus Pereira da Silva (@omaatheus) em 05/12/2026; revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aprovação presumida. P-06 parcialmente resolvida no recorte especificado; implementação e testes na MVP-03B (#71), sem homologação atestada.
 **Revisão 1.5:** VND-01 a VND-09 aprovadas funcionalmente por Matheus Pereira da Silva em 05/12/2026; revisão cruzada de Pedro Hayashida confirmada pelo responsável funcional nesta solicitação. Implementação e testes permanecem nas issues próprias.
 **Revisão 1.4:** recorte de envio e retorno de prestador externo aprovado pelo responsável em 13/11/2026 para a Issue #93; preserva os demais requisitos e decisões funcionais.
@@ -1311,7 +1312,7 @@ Por autorização expressa do responsável, o escopo funcional da [issue #66](ht
 - **RN-214** — Nunca armazenar senhas, tokens e segredos.
 - **RN-215** — Eventos de segurança específicos são login e bloqueio.
 - **RN-216** — Demais alterações continuam auditadas.
-- **RN-217** — Retenção indefinida é decisão solicitada sujeita a validação.
+- **RN-217** — A solicitação histórica de retenção indefinida é substituída pelos prazos funcionais de AUD-01; validação jurídica e de privacidade permanece obrigatória antes da produção (P-01).
 - **RN-218** — MVP oferece consulta e filtros sem exportação.
 - **RN-219** — Venda tem linha do tempo.
 - **RN-220** — Transferência tem linha do tempo.
@@ -1344,6 +1345,87 @@ Por autorização expressa do responsável, o escopo funcional da [issue #66](ht
 - **CA-94** — Retenção depende de validação antes de produção.
 - **CA-95** — Consulta e filtros sem exportação.
 - **CA-96** — Linhas do tempo mostram só eventos autorizados.
+
+#### Adendo normativo AUD-01–AUD-06 — MVP-10 (11/12/2026)
+
+**Aprovação e precedência.** Matheus Pereira da Silva (@omaatheus) aprovou
+expressamente as seis decisões abaixo em 11/12/2026. Este adendo complementa
+RF-166–178, RN-205–221 e RNF-114–125, substituindo somente a solicitação histórica
+de retenção indefinida de RN-217. Não presume revisão cruzada de Pedro Hayashida,
+aprovação jurídica, homologação ou conclusão das issues de implementação.
+
+**AUD-01 — Retenção.** Auditoria de negócio, vendas, caixa, estoque, administração
+e assinaturas SaaS: **5 anos**. Eventos de segurança e autenticação: **12 meses**.
+Logs técnicos: **30 dias**. Registros sujeitos a obrigações legais específicas
+exigem classificação separada; anexos de OS aguardam deliberação própria. Os
+prazos são decisões funcionais aprovadas, ainda sujeitos à validação jurídica e
+de privacidade antes da produção. Esta entrega não implementa expurgo automático
+de auditoria. Antes do vencimento dos prazos, deverá existir procedimento
+específico autorizado de eliminação ou anonimização, incluindo backups, exceções
+legais e rastreabilidade da autorização. Preservar a política técnica própria de
+expurgo da telemetria agregada do limitador de login.
+
+**AUD-02 — Acesso.** SUPER_ADMIN acessa exclusivamente auditoria administrativa e
+comercial autorizada; não acessa vendas, estoque, caixa, clientes finais, OS ou
+outros dados operacionais dos tenants. ADMINISTRADOR acessa a auditoria da própria
+empresa no contexto autorizado, sem auditoria comercial das assinaturas SaaS.
+OPERACIONAL acessa exclusivamente históricos autorizados de sua filial, sem
+auditoria administrativa, comercial SaaS ou eventos de outra filial. As telas
+centrais #99 e #100 permanecem adiadas.
+
+**AUD-03 — Minimização e mascaramento.** Nunca registrar senhas, hashes de
+credenciais, tokens, cookies, credenciais, segredos ou dados sensíveis de
+pagamento. Omitir CPF, telefone, e-mail, endereço e outros dados pessoais quando
+desnecessários; quando indispensáveis à rastreabilidade, mascará-los. Preferir
+IDs internos de clientes e colaboradores, preservando a identificação necessária
+do ator. Nunca gravar IMEI completo na auditoria. Restringir custos nas projeções
+de auditoria e históricos de vendas conforme as permissões aprovadas. Selecionar
+explicitamente os campos por caso de uso e tratar justificativas, motivos e
+observações para reduzir exposição incidental, na gravação e na leitura. Regex e
+listas de exclusão são defesa adicional, sem garantia absoluta de detecção de
+PII ou segredos sob nomes arbitrários. Não mascarar globalmente os cadastros,
+documentos e identificadores necessários às operações autorizadas.
+
+**AUD-04 — Histórico operacional.** OPERACIONAL consulta as vendas autorizadas
+da própria filial, inclusive de outros colaboradores: estados, responsáveis,
+solicitações/decisões de desconto, cancelamentos, devoluções e valores comerciais
+autorizados. Não recebe snapshot de custo, dados pessoais completos, JSON bruto
+de auditoria, histórico administrativo do caixa nem eventos de outra
+empresa/filial. Aplicar princípios equivalentes às OS autorizadas. Consultar um
+evento não concede autorização para executar a operação correspondente.
+
+**AUD-05 — Privacidade.** A contratante é controladora dos dados de seus clientes
+conforme as atividades efetivamente realizadas; Korus é operador desses dados e
+controlador de seus próprios tratamentos administrativos e comerciais. Acesso
+técnico deve ser restrito, justificado e rastreável. Desenvolvimento usa somente
+dados sintéticos. Solicitações de titulares serão atendidas administrativamente,
+sem novo módulo ou portal. Bases legais, responsabilidades contratuais, política
+de privacidade e validação jurídica continuam condicionantes de produção.
+
+**AUD-06 — Imutabilidade.** As APIs não editam nem excluem auditoria; correções
+produzem novos eventos relacionados. Preservar ausência de UPDATE, DELETE,
+TRUNCATE e SELECT irrestrito de eventos_auditoria para korus_runtime, RLS ENABLE +
+FORCE e auditoria na mesma transação da operação. Segregar eventos comerciais
+antes de filtros, contagens, buscas, agregações e paginação. Sem exportação de
+auditoria no MVP. Não modificar destrutivamente eventos históricos nesta entrega;
+qualquer tratamento posterior depende de autorização específica.
+
+**Dependências e aceite.** As issues de implementação de vendas/PDV (#84 e #89,
+conforme o adendo VND) devem nascer aderentes a AUD-02, AUD-03, AUD-04 e AUD-06:
+projeções explícitas por perfil, responsáveis identificáveis, nenhuma PII
+desnecessária, nenhum snapshot de custo para OPERACIONAL ou JSON bruto, isolamento
+de empresa/filial, segregação comercial anterior à contagem e rollback conjunto
+em falha de auditoria. Esta entrega não implementa vendas ou PDV. A frente de
+infraestrutura deverá garantir os 30 dias de logs técnicos na topologia real,
+classificando separadamente registros de acesso sujeitos a obrigações legais;
+limitar tamanho/quantidade de arquivos Docker não comprova retenção temporal.
+Exportação CSV de produtos permanece distinta de exportação de auditoria.
+
+**Estado de P-01/DC-08.** Decisão funcional aprovada; adequações técnicas e testes
+locais são registrados separadamente no [relatório da MVP-10](../testes/mvp-10-auditoria-privacidade.md).
+Validação jurídica/de privacidade permanece pendente e a condicionante de produção
+continua aberta. Não há expurgo automático, procedimento de eliminação aprovado
+ou revisão cruzada presumida.
 
 ### Domínio 11 — Assinaturas SaaS e condições comerciais
 
@@ -1555,7 +1637,7 @@ A sequência é dependência técnica, não cronograma aprovado.
 
 | ID | Pendência | Marco |
 |---|---|---|
-| P-01 | Validar retenção indefinida da auditoria à luz de proteção de dados | Antes da implantação |
+| P-01 | AUD-01–06 aprovadas funcionalmente; implementação/testes locais registrados na MVP-10; validação jurídica/de privacidade e procedimento autorizado de término de tratamento pendentes | Condicionante de produção aberta; antes da implantação |
 | P-02 | Definir fórmula proporcional, arredondamento e vencimento em meses curtos | Antes do cálculo SaaS |
 | P-03 | Definir correspondência de produtos independentes e deduplicação em transferências | Antes de transferências |
 | P-04 | **Resolvida documentalmente em 05/12/2026:** VND-01–VND-09 consolidam estados, reservas, expiração, conclusão, ajustes, pagamentos, cancelamentos e devoluções no adendo do Domínio 08, com aprovação funcional de Matheus Pereira da Silva e revisão cruzada de Pedro Hayashida confirmada pelo responsável. | Implementar e validar na #84 (MVP-15) e integrar interface na #89 (MVP-20A); resolução documental não comprova implementação |
@@ -1586,3 +1668,5 @@ A sequência é dependência técnica, não cronograma aprovado.
 **Controle de mudanças:** preservar esta versão como referência funcional. Registrar decisões sobre pendências e alterações posteriores em revisão versionada, sem sobrescrever silenciosamente requisitos aprovados.
 
 **Revisão 1.6 — MVP-03A/P-06 (05/12/2026):** incorpora LOGIN-RL-01 no Domínio 02, com aprovação funcional e técnica de Matheus Pereira da Silva (@omaatheus) e revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aprovação atribuída. P-06 fica parcialmente resolvida somente no recorte efetivamente especificado. A auditoria estática e as ressalvas estão em [Autenticação — auditoria MVP-03A](../../backend/src/auth/AUTENTICACAO.md#auditoria-mvp-03a--05122026). Meios técnicos no Documento 03 v1.9. Implementação/testes na #71; nenhum código ou ambiente foi alterado por esta atividade, nem implementação ou homologação atestada. Permanecem as resoluções e os adendos anteriores, inclusive MVP-02, S04-01 e anexos privados.
+
+**Revisão 1.7 — MVP-10 (12/12/2026):** consolida AUD-01–06 aprovadas por Matheus em 11/12/2026, sem alterar requisitos alheios. P-01 mantém aberta a validação jurídica/de privacidade e a condicionante de produção. Adequações e testes locais são evidências técnicas, não homologação nem revisão cruzada de Pedro.

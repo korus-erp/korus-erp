@@ -2,6 +2,56 @@ import { redactAuditChanges } from './redact-audit-changes.js';
 import type { AuditValue } from './audit.repository.js';
 
 describe('redactAuditChanges', () => {
+  it('minimiza PII e pagamento aninhados, preservando IDs e indicadores de alteração', () => {
+    expect(
+      redactAuditChanges({
+        usuarioId: 'interno',
+        emailAlterado: true,
+        nomeAlterado: true,
+        quantidadeImeis: 2,
+        custo: '100.00',
+        nested: [
+          {
+            cpf: '52998224725',
+            'e-mail': 'pessoa@empresa.test',
+            telefoneCliente: '11999999999',
+            endereco: { rua: 'Rua privada' },
+            cardNumber: '4111111111111111',
+            cvv: '123',
+            identificadores: [{ tipo: 'IMEI', valor: 490154203237518 }],
+            imeis: ['490154203237518'],
+            usuarioId: 'interno',
+          },
+        ],
+      }),
+    ).toEqual({
+      usuarioId: 'interno',
+      emailAlterado: true,
+      nomeAlterado: true,
+      quantidadeImeis: 2,
+      custo: '100.00',
+      nested: [{ identificadores: [{ tipo: 'IMEI' }], usuarioId: 'interno' }],
+    });
+  });
+
+  it('minimiza dados pessoais incidentais em justificativas sem alterar a origem', () => {
+    const changes = {
+      justificativa:
+        'Correção pessoa@empresa.test CPF 529.982.247-25 IMEI 490154203237518 telefone (11) 99999-9999 token=privado',
+    };
+    const serialized = JSON.stringify(redactAuditChanges(changes));
+    for (const value of [
+      'pessoa@empresa.test',
+      '529.982.247-25',
+      '490154203237518',
+      '99999-9999',
+      'privado',
+    ])
+      expect(serialized).not.toContain(value);
+    expect(serialized).toContain('Correção');
+    expect(changes.justificativa).toContain('privado');
+  });
+
   it.each([
     'session',
     'sessionId',

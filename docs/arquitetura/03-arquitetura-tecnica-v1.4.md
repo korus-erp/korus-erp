@@ -1,17 +1,18 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.9 — rate limit de login e topologia confiável da MVP-03A, sobre a versão 1.8
+**Versão:** 1.10 — auditoria e privacidade da MVP-10, sobre a versão 1.9
+**Revisão 1.10:** AUD-01–06 aprovadas funcionalmente por Matheus Pereira da Silva (@omaatheus) em 11/12/2026. Adequações e testes locais registrados na MVP-10; validação jurídica/de privacidade e revisão cruzada de Pedro Hayashida não presumidas.
 **Revisão 1.9:** política funcional e técnica aprovada por Matheus Pereira da Silva (@omaatheus) em 05/12/2026; revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aceite presumido. DC-07 parcialmente resolvida no recorte especificado; implementação e testes na MVP-03B (#71), sem homologação atestada.
 **Revisão 1.8:** VND-01 a VND-09 aprovadas funcionalmente por Matheus Pereira da Silva em 05/12/2026; revisão cruzada de Pedro Hayashida confirmada pelo responsável funcional nesta solicitação. As adaptações técnicas descritas não foram implementadas ou testadas nesta issue.
 **Revisão 1.7:** permissões de envio e retorno de prestador externo aprovadas pelo responsável em 13/11/2026; preserva as decisões arquiteturais da versão 1.6.
 **Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026.
 **Data de confirmação:** 21/09/2026  
-**Data de revisão normativa:** 05/12/2026
+**Data de revisão normativa:** 12/12/2026
 **Adendo DC-01:** aprovado pela equipe em 23/10/2026, referente à Issue #53
 **Adendo DC-10:** decisões de locais físicos aceitas pela equipe e procedimento de reconciliação confirmado por Pedro em 23/10/2026, referentes às issues #62/#55.
 **Consolidação S04-01 (DC-06):** especificação funcional de OS aprovada por Matheus Pereira da Silva em 04/11/2026, com readequação do rito de aceite e aprovação expressa dos cinco parâmetros residuais em 05/11/2026 (dispensada nova aprovação de Moretto e Hayashida; revisão técnica nas issues de implementação).
 **Equipe:** LTD.2026.2-031  
-**Status:** arquitetura aprovada pela equipe; DC-01 complementada; DC-10 incorporada conforme LF-01/RC-01; DC-06 e DC-05 resolvidas documentalmente; DC-07 parcialmente resolvida documentalmente pela MVP-03A; sem implementação atestada nesta revisão; demais pendências controladas
+**Status:** arquitetura aprovada pela equipe; DC-01 complementada; DC-10 incorporada conforme LF-01/RC-01; DC-06 e DC-05 resolvidas documentalmente; DC-07 parcialmente resolvida documentalmente pela MVP-03A; DC-08 com decisão funcional aprovada e evidências técnicas locais na MVP-10, sem homologação de produção; demais pendências controladas
 
 > Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementação nem encerra pendências não relacionadas. A revisão 1.5 complementa a 1.4 com DC-10, preservando o Documento 02 como fonte funcional e os IDs anteriores. O nome histórico do arquivo é mantido para preservar os links existentes; a versão normativa é a declarada neste cabeçalho.
 
@@ -300,7 +301,54 @@ Eventos de auditoria incluem identificador, ator, data/hora, ação, entidade, r
 
 **Eventos comerciais de assinaturas são exclusivos do Super Admin**: não aparecem para administradores ou operacionais em listagens, detalhes, filtros, buscas, contagens, agregações ou APIs. A restrição é aplicada no servidor antes de paginação e contagem. Super Admin acessa somente auditoria administrativa/comercial permitida, não a auditoria operacional de tenants. Não há exportação de auditoria no MVP.
 
-Retenção definitiva está pendente de validação jurídica e de privacidade (DC-08/P-01) antes da produção; o documento não declara retenção indefinida juridicamente aprovada.
+**DC-08/P-01 — AUD-01–06 (MVP-10).** A decisão funcional aprovada por Matheus
+Pereira da Silva em 11/12/2026 estabelece 5 anos para auditoria de negócio
+(inclusive administração e comercial SaaS), 12 meses para segurança/autenticação
+e 30 dias para logs técnicos. Classificar separadamente registros com obrigações
+legais próprias; anexos de OS dependem de deliberação específica. A validação
+jurídica e de privacidade permanece pendente e bloqueia produção, sem impedir
+adequações técnicas locais. Não implementar expurgo automático de auditoria;
+preparar procedimento autorizado de eliminação/anonimização antes dos vencimentos,
+com backups e exceções legais. O expurgo técnico de contadores/telemetria agregada
+do rate limiter mantém sua especificação independente.
+
+**Gravação e projeções.** Selecionar campos por caso de uso, preferindo IDs internos
+e indicadores de alteração em lugar de dados pessoais completos. Nunca registrar
+IMEI completo, segredos, credenciais, hashes de credenciais ou dados sensíveis de
+pagamento. Tratar textos livres e aplicar proteção também em projeções de leitura,
+inclusive de eventos legados, sem sobrescrevê-los. O redator TypeScript é defesa
+adicional; revisar igualmente os produtores SQL que não o utilizam. Regex/denylist
+não garantem detecção absoluta. Preservar contratos cadastrais e documentos
+operacionais legitimamente necessários; custos de produtos/estoque e CSV não
+recebem restrição global nesta entrega.
+
+**Históricos autorizados.** OPERACIONAL pode ler históricos de operações de outros
+colaboradores da própria filial, conforme AUD-04, sem dados pessoais completos,
+JSON bruto, snapshot de custo de vendas ou histórico administrativo do caixa.
+Identificar os responsáveis de OS com os IDs já persistidos. A autorização de
+consulta não permite executar operações. SUPER_ADMIN não lê operações tenant;
+ADMINISTRADOR não lê auditoria comercial SaaS. Segregar antes de filtros,
+contagens, buscas e paginação; #99/#100 ficam adiadas.
+
+**Persistência e provas.** Preservar RLS ENABLE + FORCE, sessões opacas,
+AuthorizedTenantTransactionExecutor e auditoria na mesma transação/conexão da
+mutação. korus_runtime continua sem UPDATE/DELETE/TRUNCATE/SELECT genérico em
+eventos_auditoria; correções são novos eventos relacionados. SQL alterado exige
+migration incremental, preservando funções de contexto, grants e atomicidade.
+Nenhum registro histórico é alterado destrutivamente. O
+[relatório MVP-10](../testes/mvp-10-auditoria-privacidade.md) distingue decisões,
+implementação, testes efetivamente executados e limitações.
+
+**Privacidade e produção.** A contratante controla os tratamentos de dados de seus
+clientes; Korus atua como operador e como controlador dos próprios tratamentos
+administrativos/comerciais, conforme atividades efetivas. Restringir, justificar
+e rastrear acesso técnico; usar dados sintéticos em desenvolvimento e tratar
+solicitações de titulares por procedimento administrativo, sem novo módulo.
+Bases legais, contratos, política de privacidade e validação jurídica são
+condicionantes abertas de produção. Encaminhar retenção temporal dos logs à
+infraestrutura na topologia real: rotação Docker por tamanho/quantidade não
+comprova 30 dias. Vendas/PDV (#84/#89) devem comprovar AUD-02/03/04/06 antes do aceite,
+sem implementação antecipada nesta issue.
 
 ## 10. APIs, arquivos e integrações
 
@@ -415,7 +463,7 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-05 | **Resolvida documentalmente em 05/12/2026:** VND-01–VND-09 e fronteiras técnicas consolidadas; aprovação funcional de Matheus e revisão cruzada de Pedro confirmada pelo responsável. Não há implementação ou testes atestados. | Implementar, migrar e validar na #84; integrar interface na #89 |
 | DC-06 | **Resolvida documentalmente em 05/11/2026:** invariantes arquiteturais, estados e fronteiras transacionais de OS consolidados; Matheus Pereira da Silva aprovou expressamente os cinco parâmetros residuais de P-05. S04-01 concluída em especificação, sem implementação atestada; revisão técnica nas issues de implementação, sem atribuir aprovação a Moretto ou Hayashida. | Implementar e validar nas issues de OS; regra de bloqueio financeiro após integração com caixa será decidida na issue específica |
 | DC-07 | **Parcialmente resolvida documentalmente em 05/12/2026:** LOGIN-RL-01 e topologia confiável aprovadas por Matheus, com revisão cruzada de Pedro prevista; inspeção estática compatível com a arquitetura. Preservadas as resoluções anteriores de auth/convites/recuperação/Minha Conta; demais políticas de segurança não são encerradas. | #71 implementa e testa; deliberar contrato de falha de IP antes da parte afetada; validar topologia e produção conforme §§6.1/11.1; demais parâmetros mantêm seus marcos (P-06) |
-| DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
+| DC-08 | AUD-01–06 aprovadas funcionalmente; implementação e testes locais na MVP-10; validação jurídica/de privacidade pendente | Condicionante de produção aberta (P-01); procedimento autorizado de eliminação ainda pendente |
 | DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Marco histórico: a fundação de persistência foi implementada e validada posteriormente, conforme backend/README.md |
 | DC-10 | Locais e saldos por local aceitos pela equipe; reconciliação confirmada por Pedro em 23/10/2026, conforme LF-01/RC-01 | Aplicar na #62/#55/#57; P-11 resolvida documentalmente, implementação e validação ainda necessárias |
 
@@ -493,3 +541,5 @@ A inspeção PDF usa o grafo JSON do qpdf, incluindo trailer e dicionários XRef
 **Segregação de desenvolvimento.** O bucket `korus-os-production-private` pode ser compartilhado por autorização expressa. `OS_STORAGE_NAMESPACE` é um UUID v4 exclusivo e estável gerado no backend para o ambiente; a chave recebe `development/<namespace>/` antes da hierarquia de tenant. O adapter rejeita qualquer chave fora desse prefixo, e o reconciliador filtra o mesmo prefixo no PostgreSQL. Não se listam/apagam prefixos inteiros. Testes usam conteúdo sintético e removem somente suas chaves exatas. O compartilhamento ainda tem risco residual de credenciais com alcance de bucket e de falhas administrativas; não equivale a isolamento físico. Objetos legados sem o prefixo ficam inacessíveis pelo adapter de desenvolvimento até revisão autorizada de procedência, sem mudança ou remoção automática.
 
 A aplicação inicia com anexos desabilitados. O modo de produção recusa habilitação enquanto persistirem os bloqueios de infraestrutura, segurança e privacidade. Os contratos e procedimentos de homologação estão no [contrato de Ordens de Serviço](../../backend/src/ordens-servico/CONTRATOS.md#anexos-privados-da-issue-66).
+
+**Revisão 1.10 — MVP-10 (12/12/2026):** complementa §9 e DC-08 com AUD-01–06 aprovadas por Matheus em 11/12/2026. Distingue decisão funcional, evidências técnicas e validação jurídica/de privacidade pendente. Preserva demais decisões, RLS e transações; não presume revisão cruzada de Pedro nem homologação de produção.

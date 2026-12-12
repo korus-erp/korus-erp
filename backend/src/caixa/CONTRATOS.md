@@ -254,3 +254,13 @@ Após as duas migrations de 13/11/2026, o comando é habilitado exclusivamente p
 fluxo da OS, com autorização vigente, teto do saldo, idempotência e auditoria
 atômica. Consulte ../ordens-servico/CONTRATOS.md para o contrato HTTP e a decisão
 financeira autorizada. Não se disponibiliza pagamento avulso pelo caixa.
+
+## MVP-10 — privacidade no histórico administrativo
+
+O detalhe administrativo do caixa projeta os motivos dos movimentos com
+minimização de dados pessoais incidentais e segredos reconhecíveis. Os motivos
+persistidos permanecem intactos, assim como valores e responsáveis autorizados.
+OPERACIONAL continua sem acesso ao histórico administrativo; a consulta resumida
+de caixas abertos não amplia essa permissão. Não há nova funcionalidade de caixa,
+exportação ou consulta genérica de auditoria. Regex é proteção adicional, sem
+garantia absoluta de detecção em texto arbitrário.
