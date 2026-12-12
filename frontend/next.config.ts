@@ -8,6 +8,9 @@ loadCentralEnv(new URL("../.env", import.meta.url), [
   "OS_ATTACHMENTS_ENABLED",
   "KORUS_PUBLIC_BACKEND_URL",
   "AUTH_TRUSTED_ORIGINS",
+  "BFF_PROXY_SECRET",
+  "BFF_IP_SOURCE",
+  "BFF_IP_TOPOLOGY_VERIFIED",
 ]);
 
 const nextConfig: NextConfig = {

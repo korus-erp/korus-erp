@@ -33,6 +33,7 @@ export abstract class AuthRepository {
   abstract criarSessao(
     credencial: CredencialVerificada,
     tokenHash: string,
+    recibo: string,
   ): Promise<IdentidadeAutenticada | null>;
   abstract validarSessao(
     tokenHash: string,

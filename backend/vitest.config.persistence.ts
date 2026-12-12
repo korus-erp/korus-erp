@@ -5,9 +5,12 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
+    setupFiles: ['./test/login-test-environment.ts'],
     root: './',
     fileParallelism: false,
     include: [
+      'test/login-bff.persistence.e2e-spec.mjs',
+      'test/login-rate-limit.persistence.e2e-spec.ts',
       'test/caixa.persistence.e2e-spec.ts',
       'test/operacionais.persistence.e2e-spec.ts',
       'test/smtp-configuration.persistence.e2e-spec.ts',

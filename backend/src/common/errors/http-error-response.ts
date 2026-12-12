@@ -1,5 +1,11 @@
 import { HttpException } from '@nestjs/common';
 import {
+  LoginLimitedException,
+  LoginUnavailableException,
+  LOGIN_LIMIT_MESSAGE,
+  LOGIN_UNAVAILABLE_MESSAGE,
+} from './login-error.js';
+import {
   StorageUnavailableException,
   STORAGE_UNAVAILABLE_MESSAGE,
 } from './storage-unavailable.js';
@@ -52,11 +58,15 @@ export function httpErrorResponse(error: unknown, requestId: string) {
     statusCode,
     code: error instanceof SaldoDinheiroInsuficienteError ? 'SALDO_INSUFICIENTE' : code,
     message:
-      error instanceof StorageUnavailableException
-        ? STORAGE_UNAVAILABLE_MESSAGE
-        : error instanceof SaldoDinheiroInsuficienteError
-          ? 'Saldo em dinheiro insuficiente.'
-          : messages[code],
+      error instanceof LoginLimitedException
+        ? LOGIN_LIMIT_MESSAGE
+        : error instanceof LoginUnavailableException
+          ? LOGIN_UNAVAILABLE_MESSAGE
+          : error instanceof StorageUnavailableException
+            ? STORAGE_UNAVAILABLE_MESSAGE
+            : error instanceof SaldoDinheiroInsuficienteError
+              ? 'Saldo em dinheiro insuficiente.'
+              : messages[code],
     requestId,
   };
 }

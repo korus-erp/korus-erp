@@ -1,13 +1,21 @@
 import { isIdentidadeAutenticada } from "../model/session.ts";
 import { resolveBackendBaseUrl } from "./session-service.ts";
 import { isActiveSessionSetCookie } from "./session-cookie.ts";
+import { loginProxyHeaders } from "./login-proxy.ts";
 
 export const LOGIN_RELAY_TIMEOUT_MS = 5_000;
 
-function errorResponse(status: number, code: string): Response {
+function errorResponse(status: number, code: string, retryAfter?: string, requestId?: string): Response {
+  if (status === 503) console.warn({ event: "login_bff_unavailable", statusCode: 503 });
+  const headers = new Headers({ "Cache-Control": "no-store" });
+  if ((status === 429 || status === 503) && retryAfter) headers.set("Retry-After", retryAfter);
   return Response.json(
-    { code },
-    { status, headers: { "Cache-Control": "no-store" } },
+    status === 429 || status === 503 ? {
+      statusCode: status, code: status === 429 ? "VALIDATION" : "INTERNAL",
+      message: status === 429 ? "Muitas tentativas de acesso. Tente novamente mais tarde." : "Autenticação temporariamente indisponível. Tente novamente mais tarde.",
+      requestId: requestId ?? crypto.randomUUID(),
+    } : { code },
+    { status, headers },
   );
 }
 
@@ -16,6 +24,7 @@ export async function relayLogin(
   backendUrl: string | undefined,
   backendRequest: typeof fetch = fetch,
   timeoutMs = LOGIN_RELAY_TIMEOUT_MS,
+  environment: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<Response> {
   const requestOrigin = new URL(request.url).origin;
   const origin = request.headers.get("origin");
@@ -29,6 +38,9 @@ export async function relayLogin(
 
   const baseUrl = resolveBackendBaseUrl(backendUrl);
   if (!baseUrl) return errorResponse(503, "SERVICE_UNAVAILABLE");
+  if (environment.NODE_ENV === "production" && new URL(baseUrl).protocol !== "https:") return errorResponse(503, "SERVICE_UNAVAILABLE");
+  const proxyHeaders = loginProxyHeaders(request, environment);
+  if (!proxyHeaders) return errorResponse(503, "SERVICE_UNAVAILABLE", "30");
 
   let response: Response;
   try {
@@ -37,6 +49,7 @@ export async function relayLogin(
       headers: {
         "Content-Type": "application/json",
         Origin: origin,
+        ...proxyHeaders,
       },
       body: await request.text(),
       cache: "no-store",
@@ -50,6 +63,17 @@ export async function relayLogin(
   if (response.status === 400) return errorResponse(400, "INVALID_REQUEST");
   if (response.status === 401) {
     return errorResponse(401, "INVALID_CREDENTIALS");
+  }
+  if (response.status === 403) return errorResponse(403, "AUTHORIZATION");
+  if (response.status === 429 || response.status === 503) {
+    const raw = response.headers.get("Retry-After");
+    const retry = raw && /^[1-9][0-9]{0,4}$/.test(raw) && Number(raw) <= 86400 ? raw : undefined;
+    let requestId: string | undefined;
+    try {
+      const body: unknown = await response.json();
+      if (body && typeof body === "object" && "requestId" in body && typeof body.requestId === "string" && /^[a-zA-Z0-9-]{1,100}$/.test(body.requestId)) requestId = body.requestId;
+    } catch { /* Discard arbitrary upstream error payloads. */ }
+    return errorResponse(response.status, "", retry, requestId);
   }
   if (!response.ok) return errorResponse(503, "SERVICE_UNAVAILABLE");
 

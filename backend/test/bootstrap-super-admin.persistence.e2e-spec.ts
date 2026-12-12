@@ -9,6 +9,10 @@ import {
 } from '../src/bootstrap-super-admin/bootstrap-super-admin.errors.js';
 import { PrismaBootstrapSuperAdminRepository } from '../src/bootstrap-super-admin/infrastructure/prisma-bootstrap-super-admin.repository.js';
 import { AuthService } from '../src/auth/auth.service.js';
+import { LoginRateLimitService } from '../src/auth/login-rate-limit.service.js';
+import { LoginRateLimitConfig } from '../src/auth/login-rate-limit.config.js';
+import { PrismaLoginRateLimitRepository } from '../src/auth/prisma-login-rate-limit.repository.js';
+import { LoginTelemetry } from '../src/auth/login-telemetry.js';
 import { PrismaAuthRepository } from '../src/auth/prisma-auth.repository.js';
 import {
   PrismaGlobalTransactionExecutor,
@@ -40,7 +44,7 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -156,13 +160,17 @@ describe('bootstrap inicial do Super Admin em PostgreSQL real', () => {
 
     try {
       await runtime.onModuleInit();
+      const limiterRepository = new PrismaLoginRateLimitRepository(new PrismaGlobalTransactionExecutor(runtime));
+      const telemetry = new LoginTelemetry(limiterRepository);
       const auth = new AuthService(
         new PrismaAuthRepository(
           new PrismaGlobalTransactionExecutor(runtime),
           new PrismaTenantTransactionExecutor(runtime),
         ),
+        new LoginRateLimitService(new LoginRateLimitConfig(), limiterRepository, telemetry),
+        telemetry,
       );
-      const login = await auth.login(input.email, input.senha);
+      const login = await auth.login(input.email, input.senha, '127.0.0.1');
 
       expect(login.identidade).toMatchObject({
         perfil: 'SUPER_ADMIN',

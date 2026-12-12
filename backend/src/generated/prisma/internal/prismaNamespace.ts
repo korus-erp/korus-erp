@@ -470,6 +470,9 @@ export const ModelName = {
   OrdemServicoDecisao: 'OrdemServicoDecisao',
   OrdemServicoLinkDecisao: 'OrdemServicoLinkDecisao',
   ChaveOs: 'ChaveOs',
+  LoginLimite: 'LoginLimite',
+  LoginAdmissao: 'LoginAdmissao',
+  LoginTelemetria: 'LoginTelemetria',
   TrocaEmail: 'TrocaEmail',
   OrdemServicoAnexo: 'OrdemServicoAnexo',
 } as const;
@@ -537,6 +540,9 @@ export type TypeMap<
       | 'ordemServicoDecisao'
       | 'ordemServicoLinkDecisao'
       | 'chaveOs'
+      | 'loginLimite'
+      | 'loginAdmissao'
+      | 'loginTelemetria'
       | 'trocaEmail'
       | 'ordemServicoAnexo';
     txIsolationLevel: TransactionIsolationLevel;
@@ -3810,6 +3816,234 @@ export type TypeMap<
         };
       };
     };
+    LoginLimite: {
+      payload: Prisma.$LoginLimitePayload<ExtArgs>;
+      fields: Prisma.LoginLimiteFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.LoginLimiteFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.LoginLimiteFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload>;
+        };
+        findFirst: {
+          args: Prisma.LoginLimiteFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.LoginLimiteFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload>;
+        };
+        findMany: {
+          args: Prisma.LoginLimiteFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload>[];
+        };
+        create: {
+          args: Prisma.LoginLimiteCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload>;
+        };
+        createMany: {
+          args: Prisma.LoginLimiteCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.LoginLimiteCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload>[];
+        };
+        delete: {
+          args: Prisma.LoginLimiteDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload>;
+        };
+        update: {
+          args: Prisma.LoginLimiteUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload>;
+        };
+        deleteMany: {
+          args: Prisma.LoginLimiteDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.LoginLimiteUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.LoginLimiteUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload>[];
+        };
+        upsert: {
+          args: Prisma.LoginLimiteUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginLimitePayload>;
+        };
+        aggregate: {
+          args: Prisma.LoginLimiteAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLoginLimite>;
+        };
+        groupBy: {
+          args: Prisma.LoginLimiteGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.LoginLimiteGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.LoginLimiteCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.LoginLimiteCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    LoginAdmissao: {
+      payload: Prisma.$LoginAdmissaoPayload<ExtArgs>;
+      fields: Prisma.LoginAdmissaoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.LoginAdmissaoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.LoginAdmissaoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload>;
+        };
+        findFirst: {
+          args: Prisma.LoginAdmissaoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.LoginAdmissaoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload>;
+        };
+        findMany: {
+          args: Prisma.LoginAdmissaoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload>[];
+        };
+        create: {
+          args: Prisma.LoginAdmissaoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload>;
+        };
+        createMany: {
+          args: Prisma.LoginAdmissaoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.LoginAdmissaoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload>[];
+        };
+        delete: {
+          args: Prisma.LoginAdmissaoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload>;
+        };
+        update: {
+          args: Prisma.LoginAdmissaoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.LoginAdmissaoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.LoginAdmissaoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.LoginAdmissaoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload>[];
+        };
+        upsert: {
+          args: Prisma.LoginAdmissaoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginAdmissaoPayload>;
+        };
+        aggregate: {
+          args: Prisma.LoginAdmissaoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLoginAdmissao>;
+        };
+        groupBy: {
+          args: Prisma.LoginAdmissaoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.LoginAdmissaoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.LoginAdmissaoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.LoginAdmissaoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    LoginTelemetria: {
+      payload: Prisma.$LoginTelemetriaPayload<ExtArgs>;
+      fields: Prisma.LoginTelemetriaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.LoginTelemetriaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.LoginTelemetriaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload>;
+        };
+        findFirst: {
+          args: Prisma.LoginTelemetriaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.LoginTelemetriaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload>;
+        };
+        findMany: {
+          args: Prisma.LoginTelemetriaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload>[];
+        };
+        create: {
+          args: Prisma.LoginTelemetriaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload>;
+        };
+        createMany: {
+          args: Prisma.LoginTelemetriaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.LoginTelemetriaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload>[];
+        };
+        delete: {
+          args: Prisma.LoginTelemetriaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload>;
+        };
+        update: {
+          args: Prisma.LoginTelemetriaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.LoginTelemetriaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.LoginTelemetriaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.LoginTelemetriaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload>[];
+        };
+        upsert: {
+          args: Prisma.LoginTelemetriaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LoginTelemetriaPayload>;
+        };
+        aggregate: {
+          args: Prisma.LoginTelemetriaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLoginTelemetria>;
+        };
+        groupBy: {
+          args: Prisma.LoginTelemetriaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.LoginTelemetriaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.LoginTelemetriaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.LoginTelemetriaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
     TrocaEmail: {
       payload: Prisma.$TrocaEmailPayload<ExtArgs>;
       fields: Prisma.TrocaEmailFieldRefs;
@@ -4681,6 +4915,47 @@ export const ChaveOsScalarFieldEnum = {
 export type ChaveOsScalarFieldEnum =
   (typeof ChaveOsScalarFieldEnum)[keyof typeof ChaveOsScalarFieldEnum];
 
+export const LoginLimiteScalarFieldEnum = {
+  dimensao: 'dimensao',
+  chave: 'chave',
+  geracao: 'geracao',
+  inicio: 'inicio',
+  expiraEm: 'expiraEm',
+  sequencia: 'sequencia',
+  resetAte: 'resetAte',
+  admissoes: 'admissoes',
+} as const;
+
+export type LoginLimiteScalarFieldEnum =
+  (typeof LoginLimiteScalarFieldEnum)[keyof typeof LoginLimiteScalarFieldEnum];
+
+export const LoginAdmissaoScalarFieldEnum = {
+  id: 'id',
+  contaChave: 'contaChave',
+  parChave: 'parChave',
+  contaGeracao: 'contaGeracao',
+  parGeracao: 'parGeracao',
+  contaSequencia: 'contaSequencia',
+  parSequencia: 'parSequencia',
+  expiraEm: 'expiraEm',
+} as const;
+
+export type LoginAdmissaoScalarFieldEnum =
+  (typeof LoginAdmissaoScalarFieldEnum)[keyof typeof LoginAdmissaoScalarFieldEnum];
+
+export const LoginTelemetriaScalarFieldEnum = {
+  hora: 'hora',
+  evento: 'evento',
+  quantidade: 'quantidade',
+  totalMs: 'totalMs',
+  maxMs: 'maxMs',
+  armazenamentoBytes: 'armazenamentoBytes',
+  linhasEstimadas: 'linhasEstimadas',
+} as const;
+
+export type LoginTelemetriaScalarFieldEnum =
+  (typeof LoginTelemetriaScalarFieldEnum)[keyof typeof LoginTelemetriaScalarFieldEnum];
+
 export const TrocaEmailScalarFieldEnum = {
   usuarioId: 'usuarioId',
   novoEmail: 'novoEmail',
@@ -5090,6 +5365,22 @@ export type ListEnumPropostaTipoFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
+ * Reference to a field of type 'BigInt'
+ */
+export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'BigInt'
+>;
+
+/**
+ * Reference to a field of type 'BigInt[]'
+ */
+export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'BigInt[]'
+>;
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<
@@ -5305,6 +5596,9 @@ export type GlobalOmitConfig = {
   ordemServicoDecisao?: Prisma.OrdemServicoDecisaoOmit;
   ordemServicoLinkDecisao?: Prisma.OrdemServicoLinkDecisaoOmit;
   chaveOs?: Prisma.ChaveOsOmit;
+  loginLimite?: Prisma.LoginLimiteOmit;
+  loginAdmissao?: Prisma.LoginAdmissaoOmit;
+  loginTelemetria?: Prisma.LoginTelemetriaOmit;
   trocaEmail?: Prisma.TrocaEmailOmit;
   ordemServicoAnexo?: Prisma.OrdemServicoAnexoOmit;
 };

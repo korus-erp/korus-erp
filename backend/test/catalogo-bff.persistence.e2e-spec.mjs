@@ -16,7 +16,7 @@ import { AuthConfig } from '../src/auth/auth.config.js';
 import { configureAuthHttp } from '../src/auth/auth-http.js';
 import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
-import { relayLogin } from '../../frontend/src/features/session/services/login-relay.ts';
+import { relayLogin as actualRelayLogin } from '../../frontend/src/features/session/services/login-relay.ts';
 import { relayOperacionais } from '../../frontend/src/features/empresa/usuarios/services/operacionais-relay.ts';
 import { listarOperacionais, consultarOperacional, salvarOperacional, transferirOperacional, solicitarConviteOperacional } from '../../frontend/src/features/empresa/usuarios/services/operacionais-http.ts';
 import { relayEstoque } from '../../frontend/src/features/empresa/estoque/services/estoque-relay.ts';
@@ -47,6 +47,11 @@ import {
   CatalogoRequestError,
 } from '../../frontend/src/features/empresa/produtos/services/catalogo-service.ts';
 const origin = process.env.KORUS_BROWSER_ORIGIN ?? 'http://localhost:3000';
+const relayLogin = (request, url) => {
+  request.headers.set('x-korus-local-ip', '127.0.0.1');
+  request.headers.set('x-korus-local-secret', process.env.BFF_PROXY_SECRET);
+  return actualRelayLogin(request, url, fetch, 5000, { NODE_ENV:'test',BFF_IP_SOURCE:'local-proxy',BFF_PROXY_SECRET:process.env.BFF_PROXY_SECRET });
+};
 const browserFile = new URL('../../.catalogo-browser.log', import.meta.url);
 const browserDone = new URL(
   '../../.catalogo-browser.done.log',
@@ -91,7 +96,7 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     });
     database = new PrismaClient({ adapter: new PrismaPg(pool) });
     // Mesmo isolamento das demais suítes: o runner exige banco descartável.
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ObjectStorage).useValue(storageSintetico)

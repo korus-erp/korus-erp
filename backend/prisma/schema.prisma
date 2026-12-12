@@ -1099,6 +1099,45 @@ model ChaveOs {
   @@map("chaves_os")
 }
 
+model LoginLimite {
+  dimensao Int @db.SmallInt
+  chave String @db.Char(64)
+  geracao String @db.Uuid
+  inicio DateTime @db.Timestamptz(3)
+  expiraEm DateTime @map("expira_em") @db.Timestamptz(3)
+  sequencia BigInt
+  resetAte BigInt @default(0) @map("reset_ate")
+  admissoes Int
+  @@id([dimensao, chave])
+  @@index([expiraEm], map: "login_limites_expiracao_idx")
+  @@map("login_limites")
+}
+
+model LoginAdmissao {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contaChave String @map("conta_chave") @db.Char(64)
+  parChave String @map("par_chave") @db.Char(64)
+  contaGeracao String @map("conta_geracao") @db.Uuid
+  parGeracao String @map("par_geracao") @db.Uuid
+  contaSequencia BigInt @map("conta_sequencia")
+  parSequencia BigInt @map("par_sequencia")
+  expiraEm DateTime @map("expira_em") @db.Timestamptz(3)
+  @@index([expiraEm], map: "login_admissoes_expiracao_idx")
+  @@map("login_admissoes")
+}
+
+model LoginTelemetria {
+  hora DateTime @db.Timestamptz(3)
+  evento String
+  quantidade BigInt
+  totalMs Float @map("total_ms")
+  maxMs Float @map("max_ms")
+  armazenamentoBytes BigInt? @map("armazenamento_bytes")
+  linhasEstimadas BigInt? @map("linhas_estimadas")
+  @@id([hora, evento])
+  @@map("login_telemetria")
+}
+
 model TrocaEmail {
   usuarioId String @id @map("usuario_id") @db.Uuid
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: NoAction, onUpdate: NoAction)

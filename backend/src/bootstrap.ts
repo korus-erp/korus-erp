@@ -8,6 +8,7 @@ import { AppModule } from './app.module.js';
 import { AppConfig } from './config/app-config.js';
 import { AuthConfig } from './auth/auth.config.js';
 import { configureAuthHttp } from './auth/auth-http.js';
+import { LoginRateLimitConfig } from './auth/login-rate-limit.config.js';
 
 type ApplicationLifecycle = {
   enableShutdownHooks(): unknown;
@@ -20,7 +21,7 @@ type ApplicationFactory = () => Promise<ApplicationLifecycle>;
 const createNestApplication: ApplicationFactory = async () => {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter(),
+    new FastifyAdapter({ trustProxy: new LoginRateLimitConfig().trustProxy }),
   );
   try {
     await configureAuthHttp(app, app.get(AuthConfig));

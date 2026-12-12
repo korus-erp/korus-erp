@@ -234,6 +234,21 @@ export type OrdemServicoLinkDecisao = Prisma.OrdemServicoLinkDecisaoModel;
  */
 export type ChaveOs = Prisma.ChaveOsModel;
 /**
+ * Model LoginLimite
+ *
+ */
+export type LoginLimite = Prisma.LoginLimiteModel;
+/**
+ * Model LoginAdmissao
+ *
+ */
+export type LoginAdmissao = Prisma.LoginAdmissaoModel;
+/**
+ * Model LoginTelemetria
+ *
+ */
+export type LoginTelemetria = Prisma.LoginTelemetriaModel;
+/**
  * Model TrocaEmail
  *
  */
