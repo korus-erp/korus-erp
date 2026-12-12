@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,9 @@ import { validateLoginFields, type LoginFieldErrors } from "../model/login";
 import { login, LoginError } from "../services/login-service";
 
 const loginErrorMessage = (error: unknown): string => {
+  if (error instanceof LoginError && error.kind === "rate-limited") {
+    return "Muitas tentativas de acesso. Tente novamente mais tarde.";
+  }
   if (error instanceof LoginError && error.kind === "invalid-credentials") {
     return "E-mail ou senha inválidos.";
   }
@@ -30,10 +33,18 @@ export function LoginForm() {
   const [errors, setErrors] = useState<LoginFieldErrors>({});
   const [submissionError, setSubmissionError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
+  const [retryUntil, setRetryUntil] = useState(0);
+  const [remaining, setRemaining] = useState(0);
+  useEffect(() => {
+    if (!retryUntil) return;
+    const update = () => setRemaining(Math.max(0, Math.ceil((retryUntil - Date.now()) / 1000)));
+    const timer = setInterval(update, 250);
+    return () => clearInterval(timer);
+  }, [retryUntil]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || Date.now() < retryUntil) return;
 
     const formData = new FormData(event.currentTarget);
     const validation = validateLoginFields(
@@ -57,6 +68,10 @@ export function LoginForm() {
       router.refresh();
     } catch (error) {
       setSubmissionError(loginErrorMessage(error));
+      if (error instanceof LoginError && error.kind === "rate-limited" && error.retryAfter) {
+        setRetryUntil(Date.now() + error.retryAfter * 1000);
+        setRemaining(error.retryAfter);
+      }
     } finally {
       pending.current = false;
       setSubmitting(false);
@@ -140,12 +155,14 @@ export function LoginForm() {
                 role="alert"
               >
                 {submissionError}
+                {remaining > 0 && <span className="mt-1 block">Tente novamente em {remaining} segundos.</span>}
               </p>
             )}
 
             <Button
               className="auth-submit min-h-12 w-full text-sm"
               loading={submitting}
+              disabled={remaining > 0}
               type="submit"
             >
               {submitting ? "Entrando..." : "Entrar na plataforma"}
