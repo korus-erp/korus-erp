@@ -31,6 +31,8 @@ export type SaldoComProduto = SaldoEstoque & {
 };
 
 export type MovimentoEstoque = {
+  reservadoPosterior?: number | null;
+  transitoPosterior?: number | null;
   local?: string | null;
   unidadesIds?: string[];
   localId?: string | null;
@@ -64,7 +66,10 @@ export type MovimentoEstoquePublico = Omit<
 
 export type ResultadoMovimento = {
   movimento: MovimentoEstoquePublico;
-  saldo: SaldoEstoque;
+  saldo: Omit<SaldoEstoque, 'reservado' | 'emTransito'> & {
+    reservado: number | null;
+    emTransito: number | null;
+  };
   repetido: boolean;
 };
 

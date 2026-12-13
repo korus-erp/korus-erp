@@ -1,9 +1,12 @@
+import { exigirVigencia } from '../estoque/prisma-reservas-venda.js';
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client.js';
 import { valoresHistoricos } from './prisma-vendas.repository.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import {
   buscaCpf,
+  configurarPrazo,
+  editarItem,
   clientePublico,
   filtroVendas,
   hashComando,
@@ -12,6 +15,50 @@ import {
 } from './venda.js';
 
 describe('Contratos de venda', () => {
+  it('MVP-16 exige prazo estritamente futuro e preserva carrinho nunca reservado', () => {
+    const agora = new Date();
+    expect(() => exigirVigencia(null, agora)).not.toThrow();
+    expect(() => exigirVigencia(agora, agora)).toThrow(ApplicationError);
+    expect(() =>
+      exigirVigencia(new Date(agora.getTime() + 1), agora),
+    ).not.toThrow();
+  });
+  it.each([4, 121, 5.1, '15', null])(
+    'MVP-16 rejeita prazo inválido %s',
+    (prazoReservaMinutos) => {
+      expect(() =>
+        configurarPrazo({
+          escopo: 'EMPRESA',
+          prazoReservaMinutos,
+          versaoEsperada: 0,
+          chaveIdempotencia: randomUUID(),
+        }),
+      ).toThrow(ApplicationError);
+    },
+  );
+  it('MVP-16 normaliza UUIDs antes do hash e rejeita unidade repetida', () => {
+    const unidadesIds = [randomUUID(), randomUUID()];
+    const item = {
+      produtoId: randomUUID(),
+      localId: randomUUID(),
+      quantidade: 2,
+      unidadesIds,
+      versaoEsperada: 1,
+      chaveIdempotencia: randomUUID(),
+    };
+    const id = randomUUID();
+    expect(hashComando(editarItem(id, item))).toBe(
+      hashComando(
+        editarItem(id, { ...item, unidadesIds: [...unidadesIds].reverse() }),
+      ),
+    );
+    expect(() =>
+      editarItem(id, {
+        ...item,
+        unidadesIds: [unidadesIds[0], unidadesIds[0]],
+      }),
+    ).toThrow(ApplicationError);
+  });
   it('omite custo para operacional e distingue custo ausente de custo zero', () => {
     const preco = new Prisma.Decimal('23.445');
     const zero = { precoCusto: new Prisma.Decimal('0') };

@@ -1,5 +1,8 @@
 import {
   Body,
+  Delete,
+  Patch,
+  Headers,
   Controller,
   Get,
   Header,
@@ -36,6 +39,68 @@ export class VendasController {
   @Header('Cache-Control', 'no-store')
   listar(@Req() req: RequestFilial, @Query() input: unknown) {
     return this.vendas.listar(req.authorizationContext, input);
+  }
+
+  @Get('politica')
+  @Header('Cache-Control', 'no-store')
+  politica(@Req() req: RequestFilial) {
+    return this.vendas.politica(req.authorizationContext);
+  }
+
+  @Put('politica')
+  @Header('Cache-Control', 'no-store')
+  configurar(@Req() req: RequestFilial, @Body() input: unknown) {
+    return this.vendas.configurar(req.authorizationContext, input);
+  }
+
+  @Post(':vendaId/itens')
+  @Header('Cache-Control', 'no-store')
+  incluir(
+    @Req() req: RequestFilial,
+    @Param('vendaId') venda: string,
+    @Body() input: unknown,
+  ) {
+    return this.vendas.editar(req.authorizationContext, venda, input);
+  }
+
+  @Patch(':vendaId/itens/:itemId')
+  @Header('Cache-Control', 'no-store')
+  editar(
+    @Req() req: RequestFilial,
+    @Param('vendaId') venda: string,
+    @Param('itemId') item: string,
+    @Body() input: unknown,
+  ) {
+    return this.vendas.editar(req.authorizationContext, venda, input, item);
+  }
+
+  @Delete(':vendaId/itens/:itemId')
+  @Header('Cache-Control', 'no-store')
+  remover(
+    @Req() req: RequestFilial,
+    @Param('vendaId') venda: string,
+    @Param('itemId') item: string,
+    @Headers('idempotency-key') chave: string,
+    @Headers('x-versao-esperada') versao: string,
+  ) {
+    return this.vendas.remover(
+      req.authorizationContext,
+      venda,
+      item,
+      chave,
+      versao,
+    );
+  }
+
+  @Post(':vendaId/cancelamento')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  cancelar(
+    @Req() req: RequestFilial,
+    @Param('vendaId') venda: string,
+    @Body() input: unknown,
+  ) {
+    return this.vendas.cancelar(req.authorizationContext, venda, input);
   }
 
   @Get(':vendaId')

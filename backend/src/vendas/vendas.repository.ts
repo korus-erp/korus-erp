@@ -4,6 +4,8 @@ import type { CaixaTransaction } from '../caixa/caixa.repository.js';
 import type { VendaEstado } from '../generated/prisma/enums.js';
 import type {
   Comando,
+  ComandoItem,
+  configurarPrazo,
   filtroVendas,
   paginaHistorico,
   vincularCliente,
@@ -37,6 +39,7 @@ export type Registro = {
   acao: string;
   atorUsuarioId: string;
   hashConteudo: string;
+  resultado?: unknown;
 };
 export type Pagina = ReturnType<typeof paginaHistorico>;
 export type Filtro = ReturnType<typeof filtroVendas>;
@@ -49,14 +52,50 @@ export type Item = {
   quantidade: number;
   precoUnitario: string;
   unidadesIds: string[];
+  reservas: {
+    id: string;
+    unidadeId: string | null;
+    estado: string;
+    quantidade: number;
+    criadaEm: Date;
+    expiraEm: Date;
+    resolvidaEm: Date | null;
+    origemId: string | null;
+  }[];
   precoCusto?: string | null;
 };
-export type Evento = Pick<Registro, 'acao' | 'versao' | 'atorUsuarioId'> & {
+export type Evento = Pick<Registro, 'acao' | 'versao'> & {
+  atorUsuarioId: string | null;
   ocorridoEm: Date;
 };
 
 export interface VendasTransaction {
   auditoria: AuditRepository;
+  politica(): Promise<{
+    empresa: { versao: number; minutos: number };
+    filial: { versao: number; minutos: number } | null;
+    prazoReservaMinutos: number;
+  }>;
+  configurar(
+    comando: ReturnType<typeof configurarPrazo>,
+    hash: string,
+  ): Promise<{ versao: number; minutos: number; repetida: boolean }>;
+  alterarItem(
+    venda: Venda,
+    comando: ComandoItem,
+  ): Promise<{
+    venda: Venda;
+    resultado: unknown;
+    itemId: string;
+    anterior: number;
+    posterior: number;
+  }>;
+  cancelar(venda: Venda): Promise<{ venda: Venda; liberadas: number }>;
+  validarVigencia(venda: Venda): Promise<void>;
+  prepararConsumo(
+    vendaId: string,
+    versao: number,
+  ): Promise<{ id: string; quantidade: number; unidadeId: string | null }[]>;
   caixa: Pick<CaixaTransaction, 'bloquearCaixaAberto'>;
   buscarChave(chave: string): Promise<Registro | null>;
   registrar(comando: Comando, registro: Registro): Promise<void>;
@@ -70,7 +109,7 @@ export interface VendasTransaction {
     filtro: { cpf: string } | { id: string },
   ): Promise<Cliente | null>;
   listar(filtro: Filtro): Promise<{ itens: Venda[]; total: number }>;
-  itens(id: string): Promise<Item[]>;
+  carrinho(id: string): Promise<{ itens: Item[]; subtotal: string }>;
   historico(
     id: string,
     pagina: Pagina,

@@ -1,5 +1,6 @@
 import {
   locaisDisponiveis,
+  reservaLocal,
   paginaDisponivel,
 } from '../estoque/prisma-disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
@@ -116,7 +117,7 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
         busca,
         Prisma.sql`
         SELECT local_id AS "localId", produto_id AS "produtoId", nome AS produto, descricao AS local,
-          quantidade, quantidade AS disponivel, 0 AS reservado
+          quantidade, disponivel, reservado
         FROM (${locaisDisponiveis(this.empresaId, this.filialId)}) d WHERE true
         ${busca.produtoId ? Prisma.sql`AND produto_id=${busca.produtoId}::uuid` : Prisma.empty}
         ${busca.localId ? Prisma.sql`AND local_id=${busca.localId}::uuid` : Prisma.empty}
@@ -124,19 +125,19 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
         Prisma.sql`produto,"produtoId","localId"`,
       );
     }
-    const where = Prisma.sql`s.empresa_id = ${this.empresaId}::uuid AND s.filial_id = ${this.filialId}::uuid
-      ${busca.produtoId ? Prisma.sql`AND s.produto_id = ${busca.produtoId}::uuid` : Prisma.empty}
-      ${busca.localId ? Prisma.sql`AND s.local_id = ${busca.localId}::uuid` : Prisma.empty}`;
+    const where = Prisma.sql`sl.empresa_id = ${this.empresaId}::uuid AND sl.filial_id = ${this.filialId}::uuid
+      ${busca.produtoId ? Prisma.sql`AND sl.produto_id = ${busca.produtoId}::uuid` : Prisma.empty}
+      ${busca.localId ? Prisma.sql`AND sl.local_id = ${busca.localId}::uuid` : Prisma.empty}`;
     const itens = await this.tx.$queryRaw<
       SaldoLocal[]
-    >`SELECT s.local_id AS "localId", s.produto_id AS "produtoId",
-      s.quantidade, l.descricao AS local, p.nome AS produto
-      FROM public.saldos_locais s JOIN public.locais_estoque l ON l.id = s.local_id
-      JOIN public.produtos p ON p.id = s.produto_id WHERE ${where}
-      ORDER BY p.nome, s.produto_id, s.local_id LIMIT ${busca.limite} OFFSET ${(busca.pagina - 1) * busca.limite}`;
+    >`SELECT sl.local_id AS "localId", sl.produto_id AS "produtoId",
+      sl.quantidade, comprometido.reservado, sl.quantidade-comprometido.reservado AS disponivel, l.descricao AS local, p.nome AS produto
+      FROM public.saldos_locais sl ${reservaLocal} JOIN public.locais_estoque l ON l.id = sl.local_id
+      JOIN public.produtos p ON p.id = sl.produto_id WHERE ${where}
+      ORDER BY p.nome, sl.produto_id, sl.local_id LIMIT ${busca.limite} OFFSET ${(busca.pagina - 1) * busca.limite}`;
     const [total] = await this.tx.$queryRaw<
       { total: number }[]
-    >`SELECT count(*)::int AS total FROM public.saldos_locais s WHERE ${where}`;
+    >`SELECT count(*)::int AS total FROM public.saldos_locais sl WHERE ${where}`;
     return {
       itens,
       total: total.total,
@@ -217,6 +218,18 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
     return row.quantidade;
   }
   async atualizarSaldo(produtoId: string, localId: string, quantidade: number) {
+    const reservas = await this.tx.reservaVenda.aggregate({
+      where: {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        produtoId,
+        localId,
+        estado: 'ATIVA',
+      },
+      _sum: { quantidade: true },
+    });
+    if (quantidade < (reservas._sum.quantidade ?? 0))
+      throw new ApplicationError('CONFLICT', 'Saldo local comprometido.');
     await this.tx
       .$executeRaw`UPDATE public.saldos_locais SET quantidade = ${quantidade}
       WHERE empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid

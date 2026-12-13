@@ -1,20 +1,28 @@
 import { Prisma } from '../generated/prisma/client.js';
 import { composicaoCoerente } from './prisma-composicao-unidades.js';
 
-// RC-01 já exige correspondência das unidades por classificação e local.
-// Até a #85 não existe atribuição de reserva a local. Falhar fechado se o
-// agregado indicar comprometimento que não possa ser atribuído com segurança.
-export function locaisDisponiveis(empresaId: string, filialId: string) {
-  return Prisma.sql`SELECT p.id AS produto_id, sl.local_id, sl.quantidade,
+export const reservaLocal = Prisma.sql`CROSS JOIN LATERAL (
+  SELECT coalesce(sum(r.quantidade),0)::integer AS reservado FROM public.reservas_venda r
+  WHERE r.produto_id=sl.produto_id AND r.local_id=sl.local_id AND r.estado='ATIVA'
+) comprometido`;
+
+export function locaisDisponiveis(
+  empresaId: string,
+  filialId: string,
+  incluirEsgotados = false,
+) {
+  return Prisma.sql`SELECT p.id AS produto_id, sl.local_id, sl.quantidade, comprometido.reservado, sl.quantidade-comprometido.reservado AS disponivel,
     p.nome, p.codigo_barras, p.preco_venda, p.controle_estoque, l.descricao
     FROM public.produtos p
     JOIN public.saldos_estoque se ON se.produto_id=p.id AND se.classificacao='PROPRIO_LOJA'
     JOIN public.saldos_locais sl ON sl.produto_id=p.id
     JOIN public.locais_estoque l ON l.id=sl.local_id
+    ${reservaLocal}
     WHERE p.empresa_id=${empresaId}::uuid AND p.filial_id=${filialId}::uuid
       AND p.excluido_em IS NULL AND l.ativo AND sl.quantidade>0
-      AND se.quantidade_reservada=0 AND se.quantidade_disponivel>0
-      AND se.quantidade_disponivel=(SELECT sum(f.quantidade) FROM public.saldos_locais f WHERE f.produto_id=p.id)
+      AND se.quantidade_disponivel>0
+      ${incluirEsgotados ? Prisma.empty : Prisma.sql`AND sl.quantidade>comprometido.reservado`}
+      AND se.quantidade_disponivel::bigint+se.quantidade_reservada=(SELECT sum(f.quantidade) FROM public.saldos_locais f WHERE f.produto_id=p.id)
       AND (p.controle_estoque='QUANTIDADE' OR (p.controle_estoque='UNIDADES'
         AND ${composicaoCoerente(Prisma.sql`p.id`)}
         AND EXISTS (SELECT 1 FROM public.unidades_fisicas unidade
