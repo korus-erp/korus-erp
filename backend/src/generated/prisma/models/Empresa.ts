@@ -202,6 +202,7 @@ export type EmpresaWhereInput = {
   status?: Prisma.EnumEmpresaStatusFilter<'Empresa'> | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
   updatedAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaListRelationFilter;
   clientes?: Prisma.ClienteListRelationFilter;
   chavesCaixa?: Prisma.ChaveCaixaListRelationFilter;
   caixas?: Prisma.CaixaListRelationFilter;
@@ -229,6 +230,7 @@ export type EmpresaOrderByWithRelationInput = {
   status?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   updatedAt?: Prisma.SortOrder;
+  politicasReserva?: Prisma.PoliticaReservaOrderByRelationAggregateInput;
   clientes?: Prisma.ClienteOrderByRelationAggregateInput;
   chavesCaixa?: Prisma.ChaveCaixaOrderByRelationAggregateInput;
   caixas?: Prisma.CaixaOrderByRelationAggregateInput;
@@ -260,6 +262,7 @@ export type EmpresaWhereUniqueInput = Prisma.AtLeast<
     status?: Prisma.EnumEmpresaStatusFilter<'Empresa'> | $Enums.EmpresaStatus;
     createdAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<'Empresa'> | Date | string;
+    politicasReserva?: Prisma.PoliticaReservaListRelationFilter;
     clientes?: Prisma.ClienteListRelationFilter;
     chavesCaixa?: Prisma.ChaveCaixaListRelationFilter;
     caixas?: Prisma.CaixaListRelationFilter;
@@ -321,6 +324,7 @@ export type EmpresaCreateInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -348,6 +352,7 @@ export type EmpresaUncheckedCreateInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -376,6 +381,7 @@ export type EmpresaUpdateInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -404,6 +410,7 @@ export type EmpresaUncheckedUpdateInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -945,6 +952,32 @@ export type EmpresaUpdateOneRequiredWithoutClientesNestedInput = {
   >;
 };
 
+export type EmpresaCreateNestedOneWithoutPoliticasReservaInput = {
+  create?: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutPoliticasReservaInput,
+    Prisma.EmpresaUncheckedCreateWithoutPoliticasReservaInput
+  >;
+  connectOrCreate?: Prisma.EmpresaCreateOrConnectWithoutPoliticasReservaInput;
+  connect?: Prisma.EmpresaWhereUniqueInput;
+};
+
+export type EmpresaUpdateOneRequiredWithoutPoliticasReservaNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutPoliticasReservaInput,
+    Prisma.EmpresaUncheckedCreateWithoutPoliticasReservaInput
+  >;
+  connectOrCreate?: Prisma.EmpresaCreateOrConnectWithoutPoliticasReservaInput;
+  upsert?: Prisma.EmpresaUpsertWithoutPoliticasReservaInput;
+  connect?: Prisma.EmpresaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.EmpresaUpdateToOneWithWhereWithoutPoliticasReservaInput,
+      Prisma.EmpresaUpdateWithoutPoliticasReservaInput
+    >,
+    Prisma.EmpresaUncheckedUpdateWithoutPoliticasReservaInput
+  >;
+};
+
 export type EmpresaCreateWithoutFiliaisInput = {
   razaoSocial: string;
   nomeFantasia: string;
@@ -953,6 +986,7 @@ export type EmpresaCreateWithoutFiliaisInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -979,6 +1013,7 @@ export type EmpresaUncheckedCreateWithoutFiliaisInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1034,6 +1069,7 @@ export type EmpresaUpdateWithoutFiliaisInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -1061,6 +1097,7 @@ export type EmpresaUncheckedUpdateWithoutFiliaisInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1087,6 +1124,7 @@ export type EmpresaCreateWithoutCategoriasInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -1113,6 +1151,7 @@ export type EmpresaUncheckedCreateWithoutCategoriasInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1168,6 +1207,7 @@ export type EmpresaUpdateWithoutCategoriasInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -1195,6 +1235,7 @@ export type EmpresaUncheckedUpdateWithoutCategoriasInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1221,6 +1262,7 @@ export type EmpresaCreateWithoutProdutosInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -1247,6 +1289,7 @@ export type EmpresaUncheckedCreateWithoutProdutosInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1302,6 +1345,7 @@ export type EmpresaUpdateWithoutProdutosInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -1329,6 +1373,7 @@ export type EmpresaUncheckedUpdateWithoutProdutosInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1355,6 +1400,7 @@ export type EmpresaCreateWithoutUnidadesFisicasInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -1381,6 +1427,7 @@ export type EmpresaUncheckedCreateWithoutUnidadesFisicasInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1436,6 +1483,7 @@ export type EmpresaUpdateWithoutUnidadesFisicasInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -1463,6 +1511,7 @@ export type EmpresaUncheckedUpdateWithoutUnidadesFisicasInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1489,6 +1538,7 @@ export type EmpresaCreateWithoutUsuariosInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -1515,6 +1565,7 @@ export type EmpresaUncheckedCreateWithoutUsuariosInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1570,6 +1621,7 @@ export type EmpresaUpdateWithoutUsuariosInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -1597,6 +1649,7 @@ export type EmpresaUncheckedUpdateWithoutUsuariosInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1623,6 +1676,7 @@ export type EmpresaCreateWithoutEventosAuditoriaInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -1649,6 +1703,7 @@ export type EmpresaUncheckedCreateWithoutEventosAuditoriaInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1704,6 +1759,7 @@ export type EmpresaUpdateWithoutEventosAuditoriaInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -1731,6 +1787,7 @@ export type EmpresaUncheckedUpdateWithoutEventosAuditoriaInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1757,6 +1814,7 @@ export type EmpresaCreateWithoutSaldosEstoqueInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -1783,6 +1841,7 @@ export type EmpresaUncheckedCreateWithoutSaldosEstoqueInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1838,6 +1897,7 @@ export type EmpresaUpdateWithoutSaldosEstoqueInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -1865,6 +1925,7 @@ export type EmpresaUncheckedUpdateWithoutSaldosEstoqueInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1891,6 +1952,7 @@ export type EmpresaCreateWithoutMovimentosEstoqueInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -1917,6 +1979,7 @@ export type EmpresaUncheckedCreateWithoutMovimentosEstoqueInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1972,6 +2035,7 @@ export type EmpresaUpdateWithoutMovimentosEstoqueInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -1999,6 +2063,7 @@ export type EmpresaUncheckedUpdateWithoutMovimentosEstoqueInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2025,6 +2090,7 @@ export type EmpresaCreateWithoutChavesEstoqueInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -2051,6 +2117,7 @@ export type EmpresaUncheckedCreateWithoutChavesEstoqueInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2106,6 +2173,7 @@ export type EmpresaUpdateWithoutChavesEstoqueInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -2133,6 +2201,7 @@ export type EmpresaUncheckedUpdateWithoutChavesEstoqueInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2159,6 +2228,7 @@ export type EmpresaCreateWithoutOrdensServicoInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -2185,6 +2255,7 @@ export type EmpresaUncheckedCreateWithoutOrdensServicoInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2240,6 +2311,7 @@ export type EmpresaUpdateWithoutOrdensServicoInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -2267,6 +2339,7 @@ export type EmpresaUncheckedUpdateWithoutOrdensServicoInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2293,6 +2366,7 @@ export type EmpresaCreateWithoutCaixasInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutEmpresaInput;
@@ -2319,6 +2393,7 @@ export type EmpresaUncheckedCreateWithoutCaixasInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2374,6 +2449,7 @@ export type EmpresaUpdateWithoutCaixasInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutEmpresaNestedInput;
@@ -2401,6 +2477,7 @@ export type EmpresaUncheckedUpdateWithoutCaixasInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2427,6 +2504,7 @@ export type EmpresaCreateWithoutChavesCaixaInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutEmpresaInput;
@@ -2453,6 +2531,7 @@ export type EmpresaUncheckedCreateWithoutChavesCaixaInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2508,6 +2587,7 @@ export type EmpresaUpdateWithoutChavesCaixaInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutEmpresaNestedInput;
@@ -2535,6 +2615,7 @@ export type EmpresaUncheckedUpdateWithoutChavesCaixaInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2561,6 +2642,7 @@ export type EmpresaCreateWithoutMovimentosCaixaInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -2587,6 +2669,7 @@ export type EmpresaUncheckedCreateWithoutMovimentosCaixaInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2642,6 +2725,7 @@ export type EmpresaUpdateWithoutMovimentosCaixaInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -2669,6 +2753,7 @@ export type EmpresaUncheckedUpdateWithoutMovimentosCaixaInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2695,6 +2780,7 @@ export type EmpresaCreateWithoutFechamentosCaixaInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -2721,6 +2807,7 @@ export type EmpresaUncheckedCreateWithoutFechamentosCaixaInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2776,6 +2863,7 @@ export type EmpresaUpdateWithoutFechamentosCaixaInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -2803,6 +2891,7 @@ export type EmpresaUncheckedUpdateWithoutFechamentosCaixaInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2829,6 +2918,7 @@ export type EmpresaCreateWithoutPecasUtilizadasInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -2855,6 +2945,7 @@ export type EmpresaUncheckedCreateWithoutPecasUtilizadasInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2910,6 +3001,7 @@ export type EmpresaUpdateWithoutPecasUtilizadasInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -2937,6 +3029,7 @@ export type EmpresaUncheckedUpdateWithoutPecasUtilizadasInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2963,6 +3056,7 @@ export type EmpresaCreateWithoutChavesOsInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
@@ -2989,6 +3083,7 @@ export type EmpresaUncheckedCreateWithoutChavesOsInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -3044,6 +3139,7 @@ export type EmpresaUpdateWithoutChavesOsInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
@@ -3071,6 +3167,7 @@ export type EmpresaUncheckedUpdateWithoutChavesOsInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -3097,6 +3194,7 @@ export type EmpresaCreateWithoutClientesInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
   movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutEmpresaInput;
@@ -3123,6 +3221,7 @@ export type EmpresaUncheckedCreateWithoutClientesInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -3178,6 +3277,7 @@ export type EmpresaUpdateWithoutClientesInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutEmpresaNestedInput;
@@ -3205,6 +3305,145 @@ export type EmpresaUncheckedUpdateWithoutClientesInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  chavesEstoque?: Prisma.ChaveEstoqueUncheckedUpdateManyWithoutEmpresaNestedInput;
+  chavesOs?: Prisma.ChaveOsUncheckedUpdateManyWithoutEmpresaNestedInput;
+  ordensServico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  filiais?: Prisma.FilialUncheckedUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutEmpresaNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutEmpresaNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutEmpresaNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
+};
+
+export type EmpresaCreateWithoutPoliticasReservaInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
+  id?: string;
+  status?: $Enums.EmpresaStatus;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
+  caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutEmpresaInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutEmpresaInput;
+  chavesEstoque?: Prisma.ChaveEstoqueCreateNestedManyWithoutEmpresaInput;
+  chavesOs?: Prisma.ChaveOsCreateNestedManyWithoutEmpresaInput;
+  ordensServico?: Prisma.OrdemServicoCreateNestedManyWithoutEmpresaInput;
+  filiais?: Prisma.FilialCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaCreateNestedManyWithoutEmpresaInput;
+  produtos?: Prisma.ProdutoCreateNestedManyWithoutEmpresaInput;
+  saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutEmpresaInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutEmpresaInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutEmpresaInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutEmpresaInput;
+  usuarios?: Prisma.UsuarioCreateNestedManyWithoutEmpresaInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutEmpresaInput;
+};
+
+export type EmpresaUncheckedCreateWithoutPoliticasReservaInput = {
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
+  id?: string;
+  status?: $Enums.EmpresaStatus;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
+  caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutEmpresaInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutEmpresaInput;
+  chavesEstoque?: Prisma.ChaveEstoqueUncheckedCreateNestedManyWithoutEmpresaInput;
+  chavesOs?: Prisma.ChaveOsUncheckedCreateNestedManyWithoutEmpresaInput;
+  ordensServico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutEmpresaInput;
+  filiais?: Prisma.FilialUncheckedCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaUncheckedCreateNestedManyWithoutEmpresaInput;
+  produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutEmpresaInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutEmpresaInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutEmpresaInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutEmpresaInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutEmpresaInput;
+  usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutEmpresaInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutEmpresaInput;
+};
+
+export type EmpresaCreateOrConnectWithoutPoliticasReservaInput = {
+  where: Prisma.EmpresaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutPoliticasReservaInput,
+    Prisma.EmpresaUncheckedCreateWithoutPoliticasReservaInput
+  >;
+};
+
+export type EmpresaUpsertWithoutPoliticasReservaInput = {
+  update: Prisma.XOR<
+    Prisma.EmpresaUpdateWithoutPoliticasReservaInput,
+    Prisma.EmpresaUncheckedUpdateWithoutPoliticasReservaInput
+  >;
+  create: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutPoliticasReservaInput,
+    Prisma.EmpresaUncheckedCreateWithoutPoliticasReservaInput
+  >;
+  where?: Prisma.EmpresaWhereInput;
+};
+
+export type EmpresaUpdateToOneWithWhereWithoutPoliticasReservaInput = {
+  where?: Prisma.EmpresaWhereInput;
+  data: Prisma.XOR<
+    Prisma.EmpresaUpdateWithoutPoliticasReservaInput,
+    Prisma.EmpresaUncheckedUpdateWithoutPoliticasReservaInput
+  >;
+};
+
+export type EmpresaUpdateWithoutPoliticasReservaInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  status?:
+    Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
+  caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutEmpresaNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutEmpresaNestedInput;
+  chavesEstoque?: Prisma.ChaveEstoqueUpdateManyWithoutEmpresaNestedInput;
+  chavesOs?: Prisma.ChaveOsUpdateManyWithoutEmpresaNestedInput;
+  ordensServico?: Prisma.OrdemServicoUpdateManyWithoutEmpresaNestedInput;
+  filiais?: Prisma.FilialUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUpdateManyWithoutEmpresaNestedInput;
+  produtos?: Prisma.ProdutoUpdateManyWithoutEmpresaNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutEmpresaNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutEmpresaNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutEmpresaNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutEmpresaNestedInput;
+  usuarios?: Prisma.UsuarioUpdateManyWithoutEmpresaNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutEmpresaNestedInput;
+};
+
+export type EmpresaUncheckedUpdateWithoutPoliticasReservaInput = {
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  status?:
+    Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
   movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -3228,6 +3467,7 @@ export type EmpresaUncheckedUpdateWithoutClientesInput = {
  */
 
 export type EmpresaCountOutputType = {
+  politicasReserva: number;
   clientes: number;
   chavesCaixa: number;
   caixas: number;
@@ -3251,6 +3491,7 @@ export type EmpresaCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  politicasReserva?: boolean | EmpresaCountOutputTypeCountPoliticasReservaArgs;
   clientes?: boolean | EmpresaCountOutputTypeCountClientesArgs;
   chavesCaixa?: boolean | EmpresaCountOutputTypeCountChavesCaixaArgs;
   caixas?: boolean | EmpresaCountOutputTypeCountCaixasArgs;
@@ -3282,6 +3523,16 @@ export type EmpresaCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the EmpresaCountOutputType
    */
   select?: Prisma.EmpresaCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * EmpresaCountOutputType without action
+ */
+export type EmpresaCountOutputTypeCountPoliticasReservaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.PoliticaReservaWhereInput;
 };
 
 /**
@@ -3466,6 +3717,7 @@ export type EmpresaSelect<
     status?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
+    politicasReserva?: boolean | Prisma.Empresa$politicasReservaArgs<ExtArgs>;
     clientes?: boolean | Prisma.Empresa$clientesArgs<ExtArgs>;
     chavesCaixa?: boolean | Prisma.Empresa$chavesCaixaArgs<ExtArgs>;
     caixas?: boolean | Prisma.Empresa$caixasArgs<ExtArgs>;
@@ -3547,6 +3799,7 @@ export type EmpresaInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  politicasReserva?: boolean | Prisma.Empresa$politicasReservaArgs<ExtArgs>;
   clientes?: boolean | Prisma.Empresa$clientesArgs<ExtArgs>;
   chavesCaixa?: boolean | Prisma.Empresa$chavesCaixaArgs<ExtArgs>;
   caixas?: boolean | Prisma.Empresa$caixasArgs<ExtArgs>;
@@ -3581,6 +3834,7 @@ export type $EmpresaPayload<
 > = {
   name: 'Empresa';
   objects: {
+    politicasReserva: Prisma.$PoliticaReservaPayload<ExtArgs>[];
     clientes: Prisma.$ClientePayload<ExtArgs>[];
     chavesCaixa: Prisma.$ChaveCaixaPayload<ExtArgs>[];
     caixas: Prisma.$CaixaPayload<ExtArgs>[];
@@ -4158,6 +4412,17 @@ export interface Prisma__EmpresaClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  politicasReserva<T extends Prisma.Empresa$politicasReservaArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Empresa$politicasReservaArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$PoliticaReservaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   clientes<T extends Prisma.Empresa$clientesArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.Empresa$clientesArgs<ExtArgs>>,
   ): Prisma.PrismaPromise<
@@ -4845,6 +5110,37 @@ export type EmpresaDeleteManyArgs<
    * Limit how many Empresas to delete.
    */
   limit?: number;
+};
+
+/**
+ * Empresa.politicasReserva
+ */
+export type Empresa$politicasReservaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the PoliticaReserva
+   */
+  select?: Prisma.PoliticaReservaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the PoliticaReserva
+   */
+  omit?: Prisma.PoliticaReservaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PoliticaReservaInclude<ExtArgs> | null;
+  where?: Prisma.PoliticaReservaWhereInput;
+  orderBy?:
+    | Prisma.PoliticaReservaOrderByWithRelationInput
+    | Prisma.PoliticaReservaOrderByWithRelationInput[];
+  cursor?: Prisma.PoliticaReservaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.PoliticaReservaScalarFieldEnum
+    | Prisma.PoliticaReservaScalarFieldEnum[];
 };
 
 /**

@@ -65,6 +65,7 @@ export type ChaveVendaMaxAggregateOutputType = {
 };
 
 export type ChaveVendaCountAggregateOutputType = {
+  resultado: number;
   empresaId: number;
   filialId: number;
   chaveIdempotencia: number;
@@ -119,6 +120,7 @@ export type ChaveVendaMaxAggregateInputType = {
 };
 
 export type ChaveVendaCountAggregateInputType = {
+  resultado?: true;
   empresaId?: true;
   filialId?: true;
   chaveIdempotencia?: true;
@@ -228,6 +230,7 @@ export type ChaveVendaGroupByArgs<
 };
 
 export type ChaveVendaGroupByOutputType = {
+  resultado: runtime.JsonValue | null;
   empresaId: string;
   filialId: string;
   chaveIdempotencia: string;
@@ -264,6 +267,7 @@ export type ChaveVendaWhereInput = {
   AND?: Prisma.ChaveVendaWhereInput | Prisma.ChaveVendaWhereInput[];
   OR?: Prisma.ChaveVendaWhereInput[];
   NOT?: Prisma.ChaveVendaWhereInput | Prisma.ChaveVendaWhereInput[];
+  resultado?: Prisma.JsonNullableFilter<'ChaveVenda'>;
   empresaId?: Prisma.UuidFilter<'ChaveVenda'> | string;
   filialId?: Prisma.UuidFilter<'ChaveVenda'> | string;
   chaveIdempotencia?: Prisma.UuidFilter<'ChaveVenda'> | string;
@@ -288,6 +292,7 @@ export type ChaveVendaWhereInput = {
 };
 
 export type ChaveVendaOrderByWithRelationInput = {
+  resultado?: Prisma.SortOrderInput | Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
   chaveIdempotencia?: Prisma.SortOrder;
@@ -312,6 +317,7 @@ export type ChaveVendaWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.ChaveVendaWhereInput | Prisma.ChaveVendaWhereInput[];
     OR?: Prisma.ChaveVendaWhereInput[];
     NOT?: Prisma.ChaveVendaWhereInput | Prisma.ChaveVendaWhereInput[];
+    resultado?: Prisma.JsonNullableFilter<'ChaveVenda'>;
     empresaId?: Prisma.UuidFilter<'ChaveVenda'> | string;
     filialId?: Prisma.UuidFilter<'ChaveVenda'> | string;
     chaveIdempotencia?: Prisma.UuidFilter<'ChaveVenda'> | string;
@@ -342,6 +348,7 @@ export type ChaveVendaWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type ChaveVendaOrderByWithAggregationInput = {
+  resultado?: Prisma.SortOrderInput | Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
   chaveIdempotencia?: Prisma.SortOrder;
@@ -369,6 +376,7 @@ export type ChaveVendaScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.ChaveVendaScalarWhereWithAggregatesInput
     | Prisma.ChaveVendaScalarWhereWithAggregatesInput[];
+  resultado?: Prisma.JsonNullableWithAggregatesFilter<'ChaveVenda'>;
   empresaId?: Prisma.UuidWithAggregatesFilter<'ChaveVenda'> | string;
   filialId?: Prisma.UuidWithAggregatesFilter<'ChaveVenda'> | string;
   chaveIdempotencia?: Prisma.UuidWithAggregatesFilter<'ChaveVenda'> | string;
@@ -392,6 +400,7 @@ export type ChaveVendaScalarWhereWithAggregatesInput = {
 };
 
 export type ChaveVendaCreateInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia: string;
   hashConteudo: string;
   acao: string;
@@ -405,6 +414,7 @@ export type ChaveVendaCreateInput = {
 };
 
 export type ChaveVendaUncheckedCreateInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   empresaId: string;
   filialId: string;
   chaveIdempotencia: string;
@@ -420,6 +430,7 @@ export type ChaveVendaUncheckedCreateInput = {
 };
 
 export type ChaveVendaUpdateInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -435,6 +446,7 @@ export type ChaveVendaUpdateInput = {
 };
 
 export type ChaveVendaUncheckedUpdateInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -452,6 +464,7 @@ export type ChaveVendaUncheckedUpdateInput = {
 };
 
 export type ChaveVendaCreateManyInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   empresaId: string;
   filialId: string;
   chaveIdempotencia: string;
@@ -467,6 +480,7 @@ export type ChaveVendaCreateManyInput = {
 };
 
 export type ChaveVendaUpdateManyMutationInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -479,6 +493,7 @@ export type ChaveVendaUpdateManyMutationInput = {
 };
 
 export type ChaveVendaUncheckedUpdateManyInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -516,6 +531,7 @@ export type ChaveVendaEmpresaIdChaveIdempotenciaCompoundUniqueInput = {
 };
 
 export type ChaveVendaCountOrderByAggregateInput = {
+  resultado?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
   chaveIdempotencia?: Prisma.SortOrder;
@@ -857,6 +873,7 @@ export type ChaveVendaUncheckedUpdateManyWithoutVendaNestedInput = {
 };
 
 export type ChaveVendaCreateWithoutAtorInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia: string;
   hashConteudo: string;
   acao: string;
@@ -869,6 +886,7 @@ export type ChaveVendaCreateWithoutAtorInput = {
 };
 
 export type ChaveVendaUncheckedCreateWithoutAtorInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   filialId: string;
   chaveIdempotencia: string;
   hashConteudo: string;
@@ -928,6 +946,7 @@ export type ChaveVendaScalarWhereInput = {
   AND?: Prisma.ChaveVendaScalarWhereInput | Prisma.ChaveVendaScalarWhereInput[];
   OR?: Prisma.ChaveVendaScalarWhereInput[];
   NOT?: Prisma.ChaveVendaScalarWhereInput | Prisma.ChaveVendaScalarWhereInput[];
+  resultado?: Prisma.JsonNullableFilter<'ChaveVenda'>;
   empresaId?: Prisma.UuidFilter<'ChaveVenda'> | string;
   filialId?: Prisma.UuidFilter<'ChaveVenda'> | string;
   chaveIdempotencia?: Prisma.UuidFilter<'ChaveVenda'> | string;
@@ -943,6 +962,7 @@ export type ChaveVendaScalarWhereInput = {
 };
 
 export type ChaveVendaCreateWithoutClienteInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia: string;
   hashConteudo: string;
   acao: string;
@@ -955,6 +975,7 @@ export type ChaveVendaCreateWithoutClienteInput = {
 };
 
 export type ChaveVendaUncheckedCreateWithoutClienteInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   filialId: string;
   chaveIdempotencia: string;
   atorUsuarioId: string;
@@ -1011,6 +1032,7 @@ export type ChaveVendaUpdateManyWithWhereWithoutClienteInput = {
 };
 
 export type ChaveVendaCreateWithoutVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia: string;
   hashConteudo: string;
   acao: string;
@@ -1023,6 +1045,7 @@ export type ChaveVendaCreateWithoutVendaInput = {
 };
 
 export type ChaveVendaUncheckedCreateWithoutVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia: string;
   atorUsuarioId: string;
   hashConteudo: string;
@@ -1078,6 +1101,7 @@ export type ChaveVendaUpdateManyWithWhereWithoutVendaInput = {
 };
 
 export type ChaveVendaCreateManyAtorInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   filialId: string;
   chaveIdempotencia: string;
   hashConteudo: string;
@@ -1091,6 +1115,7 @@ export type ChaveVendaCreateManyAtorInput = {
 };
 
 export type ChaveVendaUpdateWithoutAtorInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1105,6 +1130,7 @@ export type ChaveVendaUpdateWithoutAtorInput = {
 };
 
 export type ChaveVendaUncheckedUpdateWithoutAtorInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1120,6 +1146,7 @@ export type ChaveVendaUncheckedUpdateWithoutAtorInput = {
 };
 
 export type ChaveVendaUncheckedUpdateManyWithoutAtorInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1135,6 +1162,7 @@ export type ChaveVendaUncheckedUpdateManyWithoutAtorInput = {
 };
 
 export type ChaveVendaCreateManyClienteInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   filialId: string;
   chaveIdempotencia: string;
   atorUsuarioId: string;
@@ -1148,6 +1176,7 @@ export type ChaveVendaCreateManyClienteInput = {
 };
 
 export type ChaveVendaUpdateWithoutClienteInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1162,6 +1191,7 @@ export type ChaveVendaUpdateWithoutClienteInput = {
 };
 
 export type ChaveVendaUncheckedUpdateWithoutClienteInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1177,6 +1207,7 @@ export type ChaveVendaUncheckedUpdateWithoutClienteInput = {
 };
 
 export type ChaveVendaUncheckedUpdateManyWithoutClienteInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1192,6 +1223,7 @@ export type ChaveVendaUncheckedUpdateManyWithoutClienteInput = {
 };
 
 export type ChaveVendaCreateManyVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia: string;
   atorUsuarioId: string;
   hashConteudo: string;
@@ -1204,6 +1236,7 @@ export type ChaveVendaCreateManyVendaInput = {
 };
 
 export type ChaveVendaUpdateWithoutVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1218,6 +1251,7 @@ export type ChaveVendaUpdateWithoutVendaInput = {
 };
 
 export type ChaveVendaUncheckedUpdateWithoutVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1232,6 +1266,7 @@ export type ChaveVendaUncheckedUpdateWithoutVendaInput = {
 };
 
 export type ChaveVendaUncheckedUpdateManyWithoutVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
   atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1250,6 +1285,7 @@ export type ChaveVendaSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    resultado?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
     chaveIdempotencia?: boolean;
@@ -1274,6 +1310,7 @@ export type ChaveVendaSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    resultado?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
     chaveIdempotencia?: boolean;
@@ -1298,6 +1335,7 @@ export type ChaveVendaSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    resultado?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
     chaveIdempotencia?: boolean;
@@ -1318,6 +1356,7 @@ export type ChaveVendaSelectUpdateManyAndReturn<
 >;
 
 export type ChaveVendaSelectScalar = {
+  resultado?: boolean;
   empresaId?: boolean;
   filialId?: boolean;
   chaveIdempotencia?: boolean;
@@ -1336,6 +1375,7 @@ export type ChaveVendaOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'resultado'
   | 'empresaId'
   | 'filialId'
   | 'chaveIdempotencia'
@@ -1387,6 +1427,7 @@ export type $ChaveVendaPayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      resultado: runtime.JsonValue | null;
       empresaId: string;
       filialId: string;
       chaveIdempotencia: string;
@@ -1543,8 +1584,8 @@ export interface ChaveVendaDelegate<
    * // Get first 10 ChaveVendas
    * const chaveVendas = await prisma.chaveVenda.findMany({ take: 10 })
    *
-   * // Only select the `empresaId`
-   * const chaveVendaWithEmpresaIdOnly = await prisma.chaveVenda.findMany({ select: { empresaId: true } })
+   * // Only select the `resultado`
+   * const chaveVendaWithResultadoOnly = await prisma.chaveVenda.findMany({ select: { resultado: true } })
    *
    */
   findMany<T extends ChaveVendaFindManyArgs>(
@@ -1611,9 +1652,9 @@ export interface ChaveVendaDelegate<
    *   ]
    * })
    *
-   * // Create many ChaveVendas and only return the `empresaId`
-   * const chaveVendaWithEmpresaIdOnly = await prisma.chaveVenda.createManyAndReturn({
-   *   select: { empresaId: true },
+   * // Create many ChaveVendas and only return the `resultado`
+   * const chaveVendaWithResultadoOnly = await prisma.chaveVenda.createManyAndReturn({
+   *   select: { resultado: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -1739,9 +1780,9 @@ export interface ChaveVendaDelegate<
    *   ]
    * })
    *
-   * // Update zero or more ChaveVendas and only return the `empresaId`
-   * const chaveVendaWithEmpresaIdOnly = await prisma.chaveVenda.updateManyAndReturn({
-   *   select: { empresaId: true },
+   * // Update zero or more ChaveVendas and only return the `resultado`
+   * const chaveVendaWithResultadoOnly = await prisma.chaveVenda.updateManyAndReturn({
+   *   select: { resultado: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -2026,6 +2067,7 @@ export interface Prisma__ChaveVendaClient<
  * Fields of the ChaveVenda model
  */
 export interface ChaveVendaFieldRefs {
+  readonly resultado: Prisma.FieldRef<'ChaveVenda', 'Json'>;
   readonly empresaId: Prisma.FieldRef<'ChaveVenda', 'String'>;
   readonly filialId: Prisma.FieldRef<'ChaveVenda', 'String'>;
   readonly chaveIdempotencia: Prisma.FieldRef<'ChaveVenda', 'String'>;

@@ -108,6 +108,8 @@ export const ModelName = {
   ItemVenda: 'ItemVenda',
   ItemVendaUnidade: 'ItemVendaUnidade',
   CustoItemVenda: 'CustoItemVenda',
+  ReservaVenda: 'ReservaVenda',
+  PoliticaReserva: 'PoliticaReserva',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -374,6 +376,8 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  reservadoPosterior: 'reservadoPosterior',
+  transitoPosterior: 'transitoPosterior',
   unidadesIds: 'unidadesIds',
   localId: 'localId',
   id: 'id',
@@ -910,6 +914,7 @@ export type ClienteScalarFieldEnum =
   (typeof ClienteScalarFieldEnum)[keyof typeof ClienteScalarFieldEnum];
 
 export const VendaScalarFieldEnum = {
+  expiradaEm: 'expiradaEm',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -927,6 +932,7 @@ export type VendaScalarFieldEnum =
   (typeof VendaScalarFieldEnum)[keyof typeof VendaScalarFieldEnum];
 
 export const ChaveVendaScalarFieldEnum = {
+  resultado: 'resultado',
   empresaId: 'empresaId',
   filialId: 'filialId',
   chaveIdempotencia: 'chaveIdempotencia',
@@ -945,6 +951,7 @@ export type ChaveVendaScalarFieldEnum =
   (typeof ChaveVendaScalarFieldEnum)[keyof typeof ChaveVendaScalarFieldEnum];
 
 export const ItemVendaScalarFieldEnum = {
+  removidoEm: 'removidoEm',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -981,6 +988,39 @@ export const CustoItemVendaScalarFieldEnum = {
 
 export type CustoItemVendaScalarFieldEnum =
   (typeof CustoItemVendaScalarFieldEnum)[keyof typeof CustoItemVendaScalarFieldEnum];
+
+export const ReservaVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  itemId: 'itemId',
+  produtoId: 'produtoId',
+  localId: 'localId',
+  unidadeId: 'unidadeId',
+  origemId: 'origemId',
+  quantidade: 'quantidade',
+  estado: 'estado',
+  criadaEm: 'criadaEm',
+  expiraEm: 'expiraEm',
+  resolvidaEm: 'resolvidaEm',
+} as const;
+
+export type ReservaVendaScalarFieldEnum =
+  (typeof ReservaVendaScalarFieldEnum)[keyof typeof ReservaVendaScalarFieldEnum];
+
+export const PoliticaReservaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  chave: 'chave',
+  hash: 'hash',
+  usuarioId: 'usuarioId',
+  minutos: 'minutos',
+  versao: 'versao',
+} as const;
+
+export type PoliticaReservaScalarFieldEnum =
+  (typeof PoliticaReservaScalarFieldEnum)[keyof typeof PoliticaReservaScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

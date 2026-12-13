@@ -481,6 +481,8 @@ export const ModelName = {
   ItemVenda: 'ItemVenda',
   ItemVendaUnidade: 'ItemVendaUnidade',
   CustoItemVenda: 'CustoItemVenda',
+  ReservaVenda: 'ReservaVenda',
+  PoliticaReserva: 'PoliticaReserva',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -556,7 +558,9 @@ export type TypeMap<
       | 'chaveVenda'
       | 'itemVenda'
       | 'itemVendaUnidade'
-      | 'custoItemVenda';
+      | 'custoItemVenda'
+      | 'reservaVenda'
+      | 'politicaReserva';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -4664,6 +4668,158 @@ export type TypeMap<
         };
       };
     };
+    ReservaVenda: {
+      payload: Prisma.$ReservaVendaPayload<ExtArgs>;
+      fields: Prisma.ReservaVendaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ReservaVendaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ReservaVendaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload>;
+        };
+        findFirst: {
+          args: Prisma.ReservaVendaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ReservaVendaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload>;
+        };
+        findMany: {
+          args: Prisma.ReservaVendaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload>[];
+        };
+        create: {
+          args: Prisma.ReservaVendaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload>;
+        };
+        createMany: {
+          args: Prisma.ReservaVendaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ReservaVendaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload>[];
+        };
+        delete: {
+          args: Prisma.ReservaVendaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload>;
+        };
+        update: {
+          args: Prisma.ReservaVendaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ReservaVendaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ReservaVendaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ReservaVendaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload>[];
+        };
+        upsert: {
+          args: Prisma.ReservaVendaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReservaVendaPayload>;
+        };
+        aggregate: {
+          args: Prisma.ReservaVendaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateReservaVenda>;
+        };
+        groupBy: {
+          args: Prisma.ReservaVendaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ReservaVendaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ReservaVendaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ReservaVendaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    PoliticaReserva: {
+      payload: Prisma.$PoliticaReservaPayload<ExtArgs>;
+      fields: Prisma.PoliticaReservaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.PoliticaReservaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.PoliticaReservaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload>;
+        };
+        findFirst: {
+          args: Prisma.PoliticaReservaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.PoliticaReservaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload>;
+        };
+        findMany: {
+          args: Prisma.PoliticaReservaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload>[];
+        };
+        create: {
+          args: Prisma.PoliticaReservaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload>;
+        };
+        createMany: {
+          args: Prisma.PoliticaReservaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.PoliticaReservaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload>[];
+        };
+        delete: {
+          args: Prisma.PoliticaReservaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload>;
+        };
+        update: {
+          args: Prisma.PoliticaReservaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.PoliticaReservaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.PoliticaReservaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.PoliticaReservaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload>[];
+        };
+        upsert: {
+          args: Prisma.PoliticaReservaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaReservaPayload>;
+        };
+        aggregate: {
+          args: Prisma.PoliticaReservaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePoliticaReserva>;
+        };
+        groupBy: {
+          args: Prisma.PoliticaReservaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.PoliticaReservaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.PoliticaReservaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.PoliticaReservaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -4951,6 +5107,8 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  reservadoPosterior: 'reservadoPosterior',
+  transitoPosterior: 'transitoPosterior',
   unidadesIds: 'unidadesIds',
   localId: 'localId',
   id: 'id',
@@ -5487,6 +5645,7 @@ export type ClienteScalarFieldEnum =
   (typeof ClienteScalarFieldEnum)[keyof typeof ClienteScalarFieldEnum];
 
 export const VendaScalarFieldEnum = {
+  expiradaEm: 'expiradaEm',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -5504,6 +5663,7 @@ export type VendaScalarFieldEnum =
   (typeof VendaScalarFieldEnum)[keyof typeof VendaScalarFieldEnum];
 
 export const ChaveVendaScalarFieldEnum = {
+  resultado: 'resultado',
   empresaId: 'empresaId',
   filialId: 'filialId',
   chaveIdempotencia: 'chaveIdempotencia',
@@ -5522,6 +5682,7 @@ export type ChaveVendaScalarFieldEnum =
   (typeof ChaveVendaScalarFieldEnum)[keyof typeof ChaveVendaScalarFieldEnum];
 
 export const ItemVendaScalarFieldEnum = {
+  removidoEm: 'removidoEm',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -5558,6 +5719,39 @@ export const CustoItemVendaScalarFieldEnum = {
 
 export type CustoItemVendaScalarFieldEnum =
   (typeof CustoItemVendaScalarFieldEnum)[keyof typeof CustoItemVendaScalarFieldEnum];
+
+export const ReservaVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  itemId: 'itemId',
+  produtoId: 'produtoId',
+  localId: 'localId',
+  unidadeId: 'unidadeId',
+  origemId: 'origemId',
+  quantidade: 'quantidade',
+  estado: 'estado',
+  criadaEm: 'criadaEm',
+  expiraEm: 'expiraEm',
+  resolvidaEm: 'resolvidaEm',
+} as const;
+
+export type ReservaVendaScalarFieldEnum =
+  (typeof ReservaVendaScalarFieldEnum)[keyof typeof ReservaVendaScalarFieldEnum];
+
+export const PoliticaReservaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  chave: 'chave',
+  hash: 'hash',
+  usuarioId: 'usuarioId',
+  minutos: 'minutos',
+  versao: 'versao',
+} as const;
+
+export type PoliticaReservaScalarFieldEnum =
+  (typeof PoliticaReservaScalarFieldEnum)[keyof typeof PoliticaReservaScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',
@@ -5965,6 +6159,20 @@ export type ListEnumVendaEstadoFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
+ * Reference to a field of type 'EstadoReserva'
+ */
+export type EnumEstadoReservaFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'EstadoReserva'
+>;
+
+/**
+ * Reference to a field of type 'EstadoReserva[]'
+ */
+export type ListEnumEstadoReservaFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'EstadoReserva[]'>;
+
+/**
  * Batch Payload for updateMany & deleteMany & createMany
  */
 export type BatchPayload = {
@@ -6175,6 +6383,8 @@ export type GlobalOmitConfig = {
   itemVenda?: Prisma.ItemVendaOmit;
   itemVendaUnidade?: Prisma.ItemVendaUnidadeOmit;
   custoItemVenda?: Prisma.CustoItemVendaOmit;
+  reservaVenda?: Prisma.ReservaVendaOmit;
+  politicaReserva?: Prisma.PoliticaReservaOmit;
 };
 
 /* Types for Logging */

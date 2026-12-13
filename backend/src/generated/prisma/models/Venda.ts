@@ -35,6 +35,7 @@ export type VendaSumAggregateOutputType = {
 };
 
 export type VendaMinAggregateOutputType = {
+  expiradaEm: Date | null;
   id: string | null;
   empresaId: string | null;
   filialId: string | null;
@@ -49,6 +50,7 @@ export type VendaMinAggregateOutputType = {
 };
 
 export type VendaMaxAggregateOutputType = {
+  expiradaEm: Date | null;
   id: string | null;
   empresaId: string | null;
   filialId: string | null;
@@ -63,6 +65,7 @@ export type VendaMaxAggregateOutputType = {
 };
 
 export type VendaCountAggregateOutputType = {
+  expiradaEm: number;
   id: number;
   empresaId: number;
   filialId: number;
@@ -86,6 +89,7 @@ export type VendaSumAggregateInputType = {
 };
 
 export type VendaMinAggregateInputType = {
+  expiradaEm?: true;
   id?: true;
   empresaId?: true;
   filialId?: true;
@@ -100,6 +104,7 @@ export type VendaMinAggregateInputType = {
 };
 
 export type VendaMaxAggregateInputType = {
+  expiradaEm?: true;
   id?: true;
   empresaId?: true;
   filialId?: true;
@@ -114,6 +119,7 @@ export type VendaMaxAggregateInputType = {
 };
 
 export type VendaCountAggregateInputType = {
+  expiradaEm?: true;
   id?: true;
   empresaId?: true;
   filialId?: true;
@@ -222,6 +228,7 @@ export type VendaGroupByArgs<
 };
 
 export type VendaGroupByOutputType = {
+  expiradaEm: Date | null;
   id: string;
   empresaId: string;
   filialId: string;
@@ -257,6 +264,7 @@ export type VendaWhereInput = {
   AND?: Prisma.VendaWhereInput | Prisma.VendaWhereInput[];
   OR?: Prisma.VendaWhereInput[];
   NOT?: Prisma.VendaWhereInput | Prisma.VendaWhereInput[];
+  expiradaEm?: Prisma.DateTimeNullableFilter<'Venda'> | Date | string | null;
   id?: Prisma.UuidFilter<'Venda'> | string;
   empresaId?: Prisma.UuidFilter<'Venda'> | string;
   filialId?: Prisma.UuidFilter<'Venda'> | string;
@@ -286,6 +294,7 @@ export type VendaWhereInput = {
 };
 
 export type VendaOrderByWithRelationInput = {
+  expiradaEm?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -312,6 +321,7 @@ export type VendaWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.VendaWhereInput | Prisma.VendaWhereInput[];
     OR?: Prisma.VendaWhereInput[];
     NOT?: Prisma.VendaWhereInput | Prisma.VendaWhereInput[];
+    expiradaEm?: Prisma.DateTimeNullableFilter<'Venda'> | Date | string | null;
     empresaId?: Prisma.UuidFilter<'Venda'> | string;
     filialId?: Prisma.UuidFilter<'Venda'> | string;
     vendedorId?: Prisma.UuidFilter<'Venda'> | string;
@@ -345,6 +355,7 @@ export type VendaWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type VendaOrderByWithAggregationInput = {
+  expiradaEm?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -371,6 +382,8 @@ export type VendaScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.VendaScalarWhereWithAggregatesInput
     | Prisma.VendaScalarWhereWithAggregatesInput[];
+  expiradaEm?:
+    Prisma.DateTimeNullableWithAggregatesFilter<'Venda'> | Date | string | null;
   id?: Prisma.UuidWithAggregatesFilter<'Venda'> | string;
   empresaId?: Prisma.UuidWithAggregatesFilter<'Venda'> | string;
   filialId?: Prisma.UuidWithAggregatesFilter<'Venda'> | string;
@@ -388,6 +401,7 @@ export type VendaScalarWhereWithAggregatesInput = {
 };
 
 export type VendaCreateInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   estado?: $Enums.VendaEstado;
   versao?: number;
@@ -403,6 +417,7 @@ export type VendaCreateInput = {
 };
 
 export type VendaUncheckedCreateInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -419,6 +434,8 @@ export type VendaUncheckedCreateInput = {
 };
 
 export type VendaUpdateInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   estado?:
     Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
@@ -437,6 +454,8 @@ export type VendaUpdateInput = {
 };
 
 export type VendaUncheckedUpdateInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -456,6 +475,7 @@ export type VendaUncheckedUpdateInput = {
 };
 
 export type VendaCreateManyInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -470,6 +490,8 @@ export type VendaCreateManyInput = {
 };
 
 export type VendaUpdateManyMutationInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   estado?:
     Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
@@ -482,6 +504,8 @@ export type VendaUpdateManyMutationInput = {
 };
 
 export type VendaUncheckedUpdateManyInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -515,6 +539,7 @@ export type VendaIdEmpresaIdFilialIdCompoundUniqueInput = {
 };
 
 export type VendaCountOrderByAggregateInput = {
+  expiradaEm?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -533,6 +558,7 @@ export type VendaAvgOrderByAggregateInput = {
 };
 
 export type VendaMaxOrderByAggregateInput = {
+  expiradaEm?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -547,6 +573,7 @@ export type VendaMaxOrderByAggregateInput = {
 };
 
 export type VendaMinOrderByAggregateInput = {
+  expiradaEm?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -970,6 +997,7 @@ export type VendaUpdateOneRequiredWithoutItensNestedInput = {
 };
 
 export type VendaCreateWithoutFilialInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   estado?: $Enums.VendaEstado;
   versao?: number;
@@ -984,6 +1012,7 @@ export type VendaCreateWithoutFilialInput = {
 };
 
 export type VendaUncheckedCreateWithoutFilialInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   vendedorId: string;
   caixaId: string;
@@ -1042,6 +1071,7 @@ export type VendaScalarWhereInput = {
   AND?: Prisma.VendaScalarWhereInput | Prisma.VendaScalarWhereInput[];
   OR?: Prisma.VendaScalarWhereInput[];
   NOT?: Prisma.VendaScalarWhereInput | Prisma.VendaScalarWhereInput[];
+  expiradaEm?: Prisma.DateTimeNullableFilter<'Venda'> | Date | string | null;
   id?: Prisma.UuidFilter<'Venda'> | string;
   empresaId?: Prisma.UuidFilter<'Venda'> | string;
   filialId?: Prisma.UuidFilter<'Venda'> | string;
@@ -1056,6 +1086,7 @@ export type VendaScalarWhereInput = {
 };
 
 export type VendaCreateWithoutVendedorInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   estado?: $Enums.VendaEstado;
   versao?: number;
@@ -1070,6 +1101,7 @@ export type VendaCreateWithoutVendedorInput = {
 };
 
 export type VendaUncheckedCreateWithoutVendedorInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   filialId: string;
   caixaId: string;
@@ -1126,6 +1158,7 @@ export type VendaUpdateManyWithWhereWithoutVendedorInput = {
 };
 
 export type VendaCreateWithoutCaixaInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   estado?: $Enums.VendaEstado;
   versao?: number;
@@ -1140,6 +1173,7 @@ export type VendaCreateWithoutCaixaInput = {
 };
 
 export type VendaUncheckedCreateWithoutCaixaInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   vendedorId: string;
   clienteId?: string | null;
@@ -1194,6 +1228,7 @@ export type VendaUpdateManyWithWhereWithoutCaixaInput = {
 };
 
 export type VendaCreateWithoutClienteInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   estado?: $Enums.VendaEstado;
   versao?: number;
@@ -1208,6 +1243,7 @@ export type VendaCreateWithoutClienteInput = {
 };
 
 export type VendaUncheckedCreateWithoutClienteInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   filialId: string;
   vendedorId: string;
@@ -1264,6 +1300,7 @@ export type VendaUpdateManyWithWhereWithoutClienteInput = {
 };
 
 export type VendaCreateWithoutComandosInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   estado?: $Enums.VendaEstado;
   versao?: number;
@@ -1278,6 +1315,7 @@ export type VendaCreateWithoutComandosInput = {
 };
 
 export type VendaUncheckedCreateWithoutComandosInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1321,6 +1359,8 @@ export type VendaUpdateToOneWithWhereWithoutComandosInput = {
 };
 
 export type VendaUpdateWithoutComandosInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   estado?:
     Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
@@ -1338,6 +1378,8 @@ export type VendaUpdateWithoutComandosInput = {
 };
 
 export type VendaUncheckedUpdateWithoutComandosInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1356,6 +1398,7 @@ export type VendaUncheckedUpdateWithoutComandosInput = {
 };
 
 export type VendaCreateWithoutItensInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   estado?: $Enums.VendaEstado;
   versao?: number;
@@ -1370,6 +1413,7 @@ export type VendaCreateWithoutItensInput = {
 };
 
 export type VendaUncheckedCreateWithoutItensInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   empresaId: string;
   filialId: string;
@@ -1413,6 +1457,8 @@ export type VendaUpdateToOneWithWhereWithoutItensInput = {
 };
 
 export type VendaUpdateWithoutItensInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   estado?:
     Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
@@ -1430,6 +1476,8 @@ export type VendaUpdateWithoutItensInput = {
 };
 
 export type VendaUncheckedUpdateWithoutItensInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1448,6 +1496,7 @@ export type VendaUncheckedUpdateWithoutItensInput = {
 };
 
 export type VendaCreateManyFilialInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   vendedorId: string;
   caixaId: string;
@@ -1460,6 +1509,8 @@ export type VendaCreateManyFilialInput = {
 };
 
 export type VendaUpdateWithoutFilialInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   estado?:
     Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
@@ -1477,6 +1528,8 @@ export type VendaUpdateWithoutFilialInput = {
 };
 
 export type VendaUncheckedUpdateWithoutFilialInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   vendedorId?: Prisma.StringFieldUpdateOperationsInput | string;
   caixaId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1494,6 +1547,8 @@ export type VendaUncheckedUpdateWithoutFilialInput = {
 };
 
 export type VendaUncheckedUpdateManyWithoutFilialInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   vendedorId?: Prisma.StringFieldUpdateOperationsInput | string;
   caixaId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1509,6 +1564,7 @@ export type VendaUncheckedUpdateManyWithoutFilialInput = {
 };
 
 export type VendaCreateManyVendedorInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   filialId: string;
   caixaId: string;
@@ -1521,6 +1577,8 @@ export type VendaCreateManyVendedorInput = {
 };
 
 export type VendaUpdateWithoutVendedorInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   estado?:
     Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
@@ -1538,6 +1596,8 @@ export type VendaUpdateWithoutVendedorInput = {
 };
 
 export type VendaUncheckedUpdateWithoutVendedorInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   caixaId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1555,6 +1615,8 @@ export type VendaUncheckedUpdateWithoutVendedorInput = {
 };
 
 export type VendaUncheckedUpdateManyWithoutVendedorInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   caixaId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1570,6 +1632,7 @@ export type VendaUncheckedUpdateManyWithoutVendedorInput = {
 };
 
 export type VendaCreateManyCaixaInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   vendedorId: string;
   clienteId?: string | null;
@@ -1581,6 +1644,8 @@ export type VendaCreateManyCaixaInput = {
 };
 
 export type VendaUpdateWithoutCaixaInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   estado?:
     Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
@@ -1598,6 +1663,8 @@ export type VendaUpdateWithoutCaixaInput = {
 };
 
 export type VendaUncheckedUpdateWithoutCaixaInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   vendedorId?: Prisma.StringFieldUpdateOperationsInput | string;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1614,6 +1681,8 @@ export type VendaUncheckedUpdateWithoutCaixaInput = {
 };
 
 export type VendaUncheckedUpdateManyWithoutCaixaInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   vendedorId?: Prisma.StringFieldUpdateOperationsInput | string;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1628,6 +1697,7 @@ export type VendaUncheckedUpdateManyWithoutCaixaInput = {
 };
 
 export type VendaCreateManyClienteInput = {
+  expiradaEm?: Date | string | null;
   id?: string;
   filialId: string;
   vendedorId: string;
@@ -1640,6 +1710,8 @@ export type VendaCreateManyClienteInput = {
 };
 
 export type VendaUpdateWithoutClienteInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   estado?:
     Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
@@ -1657,6 +1729,8 @@ export type VendaUpdateWithoutClienteInput = {
 };
 
 export type VendaUncheckedUpdateWithoutClienteInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   vendedorId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1674,6 +1748,8 @@ export type VendaUncheckedUpdateWithoutClienteInput = {
 };
 
 export type VendaUncheckedUpdateManyWithoutClienteInput = {
+  expiradaEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   vendedorId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1743,6 +1819,7 @@ export type VendaSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    expiradaEm?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -1770,6 +1847,7 @@ export type VendaSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    expiradaEm?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -1794,6 +1872,7 @@ export type VendaSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    expiradaEm?: boolean;
     id?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -1814,6 +1893,7 @@ export type VendaSelectUpdateManyAndReturn<
 >;
 
 export type VendaSelectScalar = {
+  expiradaEm?: boolean;
   id?: boolean;
   empresaId?: boolean;
   filialId?: boolean;
@@ -1831,6 +1911,7 @@ export type VendaOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'expiradaEm'
   | 'id'
   | 'empresaId'
   | 'filialId'
@@ -1890,6 +1971,7 @@ export type $VendaPayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      expiradaEm: Date | null;
       id: string;
       empresaId: string;
       filialId: string;
@@ -2045,8 +2127,8 @@ export interface VendaDelegate<
    * // Get first 10 Vendas
    * const vendas = await prisma.venda.findMany({ take: 10 })
    *
-   * // Only select the `id`
-   * const vendaWithIdOnly = await prisma.venda.findMany({ select: { id: true } })
+   * // Only select the `expiradaEm`
+   * const vendaWithExpiradaEmOnly = await prisma.venda.findMany({ select: { expiradaEm: true } })
    *
    */
   findMany<T extends VendaFindManyArgs>(
@@ -2113,9 +2195,9 @@ export interface VendaDelegate<
    *   ]
    * })
    *
-   * // Create many Vendas and only return the `id`
-   * const vendaWithIdOnly = await prisma.venda.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many Vendas and only return the `expiradaEm`
+   * const vendaWithExpiradaEmOnly = await prisma.venda.createManyAndReturn({
+   *   select: { expiradaEm: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -2241,9 +2323,9 @@ export interface VendaDelegate<
    *   ]
    * })
    *
-   * // Update zero or more Vendas and only return the `id`
-   * const vendaWithIdOnly = await prisma.venda.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more Vendas and only return the `expiradaEm`
+   * const vendaWithExpiradaEmOnly = await prisma.venda.updateManyAndReturn({
+   *   select: { expiradaEm: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -2564,6 +2646,7 @@ export interface Prisma__VendaClient<
  * Fields of the Venda model
  */
 export interface VendaFieldRefs {
+  readonly expiradaEm: Prisma.FieldRef<'Venda', 'DateTime'>;
   readonly id: Prisma.FieldRef<'Venda', 'String'>;
   readonly empresaId: Prisma.FieldRef<'Venda', 'String'>;
   readonly filialId: Prisma.FieldRef<'Venda', 'String'>;

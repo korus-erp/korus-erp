@@ -61,4 +61,6 @@ export type * from './models/ChaveVenda.js';
 export type * from './models/ItemVenda.js';
 export type * from './models/ItemVendaUnidade.js';
 export type * from './models/CustoItemVenda.js';
+export type * from './models/ReservaVenda.js';
+export type * from './models/PoliticaReserva.js';
 export type * from './commonInputTypes.js';

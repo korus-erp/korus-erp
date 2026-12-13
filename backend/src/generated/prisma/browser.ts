@@ -288,3 +288,13 @@ export type ItemVendaUnidade = Prisma.ItemVendaUnidadeModel;
  *
  */
 export type CustoItemVenda = Prisma.CustoItemVendaModel;
+/**
+ * Model ReservaVenda
+ *
+ */
+export type ReservaVenda = Prisma.ReservaVendaModel;
+/**
+ * Model PoliticaReserva
+ *
+ */
+export type PoliticaReserva = Prisma.PoliticaReservaModel;
