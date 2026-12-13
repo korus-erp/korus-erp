@@ -11,7 +11,7 @@ export class LoginOrigin {
 
   resolve(
     request: Pick<FastifyRequest, 'headers' | 'raw' | 'socket' | 'protocol'>,
-  ): string {
+  ): string | null {
     const single = (name: string) => {
       const value = request.headers[name];
       const occurrences = request.raw.rawHeaders.filter(
@@ -25,6 +25,13 @@ export class LoginOrigin {
       'x-korus-bff-secret',
       'x-korus-client-ip',
     ].some((name) => request.headers[name] !== undefined);
+    if (!this.config.enabled) {
+      if (claimsBff) throw new ForbiddenException();
+      const peer = canonicalIp(request.socket.remoteAddress);
+      if (peer !== '127.0.0.1' && peer !== '::1')
+        throw new LoginUnavailableException();
+      return null;
+    }
     if (claimsBff) {
       const secret = single('x-korus-bff-secret');
       const validFormat = /^[a-fA-F0-9]{64}$/.test(secret ?? '');

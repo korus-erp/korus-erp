@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { POST } from "@/app/api/auth/login/route";
+import { POST as logoutPOST } from "@/app/api/auth/logout/route";
 
 const secret = "ab".repeat(32);
 const cookie = `korus_session=${"a".repeat(43)}; Path=/; HttpOnly; SameSite=Lax`;
@@ -8,6 +9,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 function request() {
   vi.stubEnv("NODE_ENV", "test");
+  vi.stubEnv("LOGIN_RATE_LIMIT_ENABLED", "true");
   vi.stubEnv("KORUS_BACKEND_URL", "http://127.0.0.1:3333");
   vi.stubEnv("BFF_IP_SOURCE", "local-proxy");
   vi.stubEnv("BFF_PROXY_SECRET", secret);
@@ -53,4 +55,62 @@ test("route handler real mantém falha de transporte sem prazo e sucesso com coo
   expect(success.headers.get("Set-Cookie")).toBe(cookie);
   expect(await success.json()).toEqual(identity);
   expect(upstream).toHaveBeenCalledTimes(2);
+});
+
+test("route handlers reais permitem login e logout em desenvolvimento local isolado sem proxy externo e rejeitam em ambiente não autorizado", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("LOGIN_RATE_LIMIT_ENABLED", "false");
+  vi.stubEnv("KORUS_BACKEND_URL", "http://127.0.0.1:3333");
+  vi.stubEnv("KORUS_PUBLIC_BACKEND_URL", "http://127.0.0.1:3333");
+  vi.stubEnv("AUTH_TRUSTED_ORIGINS", "http://localhost:3000");
+  vi.stubEnv("AUTH_COOKIE_SECURE", "false");
+  vi.stubEnv("BFF_IP_SOURCE", "");
+  vi.stubEnv("BFF_PROXY_SECRET", "");
+
+  const identity = { usuarioId: "user-dev", perfil: "SUPER_ADMIN", empresaId: null, filialId: null };
+  const clearedCookie = "korus_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
+  const upstream = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    .mockResolvedValueOnce(Response.json(identity, { headers: { "Set-Cookie": cookie } }))
+    .mockResolvedValueOnce(new Response(null, { status: 204, headers: { "Set-Cookie": clearedCookie } }));
+  vi.stubGlobal("fetch", upstream);
+
+  const directLoginRequest = () =>
+    new Request("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      headers: { origin: "http://localhost:3000", "content-type": "application/json" },
+      body: JSON.stringify({ email: "dev@korus.local", senha: "Senha123" }),
+    });
+
+  const invalid = await POST(directLoginRequest());
+  expect(invalid.status).toBe(401);
+  expect(await invalid.json()).toEqual({ code: "INVALID_CREDENTIALS" });
+
+  const valid = await POST(directLoginRequest());
+  expect(valid.status).toBe(200);
+  expect(valid.headers.get("Set-Cookie")).toBe(cookie);
+  expect(await valid.json()).toEqual(identity);
+  const forwardedHeaders = new Headers(upstream.mock.calls[1][1]?.headers);
+  expect(forwardedHeaders.get("x-korus-bff")).toBeNull();
+  expect(forwardedHeaders.get("x-korus-bff-secret")).toBeNull();
+  expect(forwardedHeaders.get("x-korus-client-ip")).toBeNull();
+
+  const logoutResponse = await logoutPOST(
+    new Request("http://localhost:3000/api/auth/logout", {
+      method: "POST",
+      headers: {
+        origin: "http://localhost:3000",
+        cookie: `korus_session=${"a".repeat(43)}`,
+      },
+    }),
+  );
+  expect(logoutResponse.status).toBe(204);
+  expect(logoutResponse.headers.get("Set-Cookie")).toBe(clearedCookie);
+
+  vi.stubEnv("VERCEL", "1");
+  const rejected = await POST(directLoginRequest());
+  expect(rejected.status).toBe(503);
+  expect(rejected.headers.get("Retry-After")).toBe("30");
+  expect(upstream).toHaveBeenCalledTimes(3);
 });

@@ -11,6 +11,9 @@ import {
 } from '../common/errors/login-error.js';
 
 export function loginKeys(secret: Buffer, email: string, ip: string): string[] {
+  if (secret.length !== 32) {
+    throw new Error('Segredo HMAC do rate limit indisponível.');
+  }
   // JSON arrays provide unambiguous component boundaries and separate namespaces.
   return [
     ['ip', ip],
@@ -30,8 +33,9 @@ export class LoginRateLimitService {
     private readonly repository: LoginRateLimitRepository,
     private readonly telemetry: LoginTelemetry,
   ) {}
-  async admit(email: string, ip: string): Promise<string> {
-    const canonical = canonicalIp(ip);
+  async admit(email: string, ip: string | null): Promise<string | null> {
+    if (!this.config.enabled) return null;
+    const canonical = canonicalIp(ip ?? undefined);
     if (!canonical) throw new LoginUnavailableException();
     const start = performance.now();
     try {

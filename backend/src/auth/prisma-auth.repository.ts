@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import {
   GlobalTransactionExecutor,
   TenantTransactionExecutor,
@@ -13,6 +13,7 @@ import {
   type CredencialVerificada,
   type IdentidadeAutenticada,
 } from './auth.repository.js';
+import { LoginRateLimitConfig } from './login-rate-limit.config.js';
 
 type IdentidadePersistida = {
   usuario_id: string;
@@ -39,11 +40,15 @@ function identidade(
 
 @Injectable()
 export class PrismaAuthRepository extends AuthRepository {
+  private readonly rateLimitConfig: LoginRateLimitConfig;
+
   constructor(
     private readonly transactions: GlobalTransactionExecutor,
     private readonly tenantTransactions: TenantTransactionExecutor,
+    @Optional() rateLimitConfig?: LoginRateLimitConfig,
   ) {
     super();
+    this.rateLimitConfig = rateLimitConfig ?? new LoginRateLimitConfig();
   }
 
   apresentacaoEmpresa(
@@ -114,8 +119,25 @@ export class PrismaAuthRepository extends AuthRepository {
   criarSessao(
     credencial: CredencialVerificada,
     tokenHash: string,
-    recibo: string,
+    recibo: string | null,
   ): Promise<IdentidadeAutenticada | null> {
+    if (recibo === null) {
+      if (this.rateLimitConfig.enabled) {
+        return Promise.reject(
+          new Error(
+            'Recibo de admissão obrigatório quando o rate limit está habilitado.',
+          ),
+        );
+      }
+      return this.transactions.execute(
+        prismaTransactionOperation(async (tx) => {
+          const rows = await tx.$queryRaw<IdentidadePersistida[]>`
+          SELECT * FROM public.korus_auth_login(${credencial.usuarioId}::uuid, ${credencial.versao}::uuid, ${tokenHash})
+        `;
+          return identidade(rows[0]);
+        }),
+      );
+    }
     return this.transactions.execute(
       prismaTransactionOperation(async (tx) => {
         const rows = await tx.$queryRaw<IdentidadePersistida[]>`

@@ -224,25 +224,41 @@ a próxima admissão dessa dimensão inicia nova janela.
 
 `LoginRateLimitConfig` valida na inicialização limites inteiros de 1 a 100.000 e
 janelas inteiras de 1 a 86.400 segundos. São faixas técnicas de validação, não
-novos limites adicionais de tráfego. Não existe opção de desativação. Aplicar
-mudanças de política de forma coordenada entre instâncias. A expiração persistida
+novos limites adicionais de tráfego. A proteção fica habilitada por padrão
+(`LOGIN_RATE_LIMIT_ENABLED=true` ou omitida) e é obrigatoriamente ativa em
+testes da política de segurança, ambientes compartilhados, homologação e
+produção; conforme revisão autorizada em 12/12/2026, `LOGIN_RATE_LIMIT_ENABLED=false`
+é aceito exclusivamente em desenvolvimento local isolado validado pelo servidor
+(ver [revisão de 12/12/2026](#revisão-de-desenvolvimento-local-isolado--issue-71-12122026)).
+Aplicar mudanças de política de forma coordenada entre instâncias. A expiração persistida
 da janela vigente não é reescrita por uma mudança de duração; novos limites de
 admissão passam a ser usados pelo servidor reiniciado.
 
 | Variável | Escopo e contrato |
 |---|---|
-| `LOGIN_RATE_LIMIT_HMAC_SECRET` | Exclusiva do backend; 32 bytes aleatórios codificados em 64 hexadecimais. Obrigatória em todos os ambientes. |
-| `BFF_PROXY_SECRET` | 32 bytes aleatórios em hexadecimal, distintos do HMAC; mesmo valor no servidor frontend e backend. Nunca `NEXT_PUBLIC_`. |
-| `AUTH_TRUSTED_PROXIES` | Backend: lista separada por vírgula dos IPs **exatos dos peers observados**, não redes, curingas ou nomes. Obrigatória em produção. |
-| `BFF_IP_SOURCE` | Frontend servidor: `vercel` ou `local-proxy`; ausente/desconhecida fecha o login com 503. |
-| `BFF_IP_TOPOLOGY_VERIFIED` | `true` somente após conferir o projeto/ingresso Vercel; exigida no modo `vercel`, junto de `VERCEL=1` fornecido pela plataforma. |
+| `LOGIN_RATE_LIMIT_ENABLED` | Servidor backend e frontend (nunca `NEXT_PUBLIC_`): `true` (padrão quando omitida) ou `false` exclusivamente em desenvolvimento local isolado validado por múltiplos sinais de ambiente, serviços HTTP locais e banco `korus_dev` local. Rejeitada fora desse escopo. |
+| `LOGIN_RATE_LIMIT_HMAC_SECRET` | Exclusiva do backend; 32 bytes aleatórios codificados em 64 hexadecimais. Obrigatória sempre que `LOGIN_RATE_LIMIT_ENABLED` estiver ativa (`true` ou omitida). |
+| `BFF_PROXY_SECRET` | 32 bytes aleatórios em hexadecimal, distintos do HMAC; mesmo valor no servidor frontend e backend. Nunca `NEXT_PUBLIC_`. Obrigatória sempre que `LOGIN_RATE_LIMIT_ENABLED` estiver ativa. |
+| `AUTH_TRUSTED_PROXIES` | Backend: lista separada por vírgula dos IPs **exatos dos peers observados**, não redes, curingas ou nomes. Obrigatória em produção; deve permanecer vazia no modo local simplificado (`LOGIN_RATE_LIMIT_ENABLED=false`). |
+| `BFF_IP_SOURCE` | Frontend servidor quando `LOGIN_RATE_LIMIT_ENABLED` está ativa: `vercel` (homologação/produção Vercel) ou `local-proxy` (ensaio local do limitador com proxy reverso); ausente/desconhecida fecha o login com 503. Deve permanecer vazia quando `LOGIN_RATE_LIMIT_ENABLED=false`. |
+| `BFF_IP_TOPOLOGY_VERIFIED` | `true` somente após conferir o projeto/ingresso Vercel; exigida no modo `vercel`, junto de `VERCEL=1` fornecido pela plataforma. Deve ser `false`/vazia no modo local simplificado. |
 
-Segredos não têm defaults e não são gerados pelo runtime. Usar gerenciador de
-segredos ou gerador criptográfico para produzir cada valor independentemente;
-não usar senhas humanas ou exemplos de teste. Ausência, formato inválido ou
-igualdade entre segredos impede a inicialização do backend. O BFF falha fechado
-por requisição se sua configuração não permitir estabelecer a origem. Não copiar
-URLs de banco nem valores reais aos exemplos ou ao histórico do shell.
+Segredos não têm defaults e não são gerados pelo runtime. Gerar cada segredo de
+forma independente e portável (Windows, Linux e macOS) com:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+# ou, onde OpenSSL estiver instalado:
+openssl rand -hex 32
+```
+
+Não usar senhas humanas ou exemplos de teste. Quando o limitador está ativo
+(padrão), ausência, formato inválido ou igualdade entre segredos impede a
+inicialização do backend com mensagem objetiva indicando a variável ausente ou
+inválida (`StartupConfigurationError`, sem expor valores, URLs, credenciais ou
+stack traces), e o BFF falha fechado por requisição (`503` + `Retry-After: 30`)
+com diagnóstico server-side sem segredos. Não copiar URLs de banco nem valores
+reais aos exemplos ou ao histórico do shell.
 
 ### Modelo, transações, locks e privilégios
 
@@ -321,26 +337,53 @@ cabeçalhos de origem não autenticados. IPv4 mapeado em IPv6 converge ao IPv4;
 IPv6 equivalente converge à forma comprimida. Listas, portas, zone IDs e IP
 inválido são recusados no contrato autenticado. E-mail continua sensível a caixa.
 
-`Request` do Next não fornece um peer de socket confiável. Portanto Next dev
-isolado não inventa localhost nem aceita XFF do navegador: retorna 503 sem
-configuração de ingresso. Para usar o BFF local:
+`Request` do Next não fornece um peer de socket confiável. Por autorização de
+12/12/2026, o procedimento cotidiano de desenvolvimento local **não exige proxy
+externo** (`local-login-proxy.mjs` removido do fluxo da equipe):
 
-1. Prover os dois segredos independentes no `.env` central; usar
-   `BFF_IP_SOURCE=local-proxy`, fora de produção.
-2. Colocar um proxy local na frente do Next, sobrescrevendo
-   `X-Korus-Local-Ip` com `$remote_addr` e `X-Korus-Local-Secret` com o segredo BFF
-   privado. Protegê-lo em arquivo privado sem versionar o segredo. O relay valida
-   esse segredo com `timingSafeEqual` antes de aceitar o IP.
-3. Configurar Origin e URL do navegador para esse ingresso. Restringir a porta
-   direta do Next à rede local de desenvolvimento. O caminho backend pode usar
-   HTTP em loopback neste ambiente; produção exige HTTPS.
-4. Alternativamente, testar a API diretamente por cliente autorizado com Origin
-   permitido. Não desabilitar o limitador para desenvolver.
+1. **Desenvolvimento local cotidiano (`http://localhost:3000/login` sem proxy):**
+   definir no `.env` único da raiz `DATABASE_URL` com `korus_runtime` apontando
+   para `korus_dev` local (`localhost`, `127.0.0.1` ou `[::1]`), `PORT=3333`,
+   `KORUS_BACKEND_URL=http://127.0.0.1:3333`,
+   `KORUS_PUBLIC_BACKEND_URL=http://127.0.0.1:3333`,
+   `AUTH_TRUSTED_ORIGINS=http://localhost:3000`, `AUTH_COOKIE_SECURE=false` e
+   `LOGIN_RATE_LIMIT_ENABLED=false` (mantendo `AUTH_TRUSTED_PROXIES=`,
+   `BFF_IP_SOURCE=` e `BFF_IP_TOPOLOGY_VERIFIED=false`). O Next.js encaminha
+   `POST /auth/login` apenas com `Content-Type` e `Origin`, sem inventar IP; o
+   backend valida peer loopback, rejeita cabeçalhos `X-Korus-Bff*` não
+   autenticados com 403 e cria a sessão real via `public.korus_auth_login`.
+2. **Testes locais específicos do rate limit:** manter ou definir
+   `LOGIN_RATE_LIMIT_ENABLED=true` (ou omitir a variável), gerar
+   `LOGIN_RATE_LIMIT_HMAC_SECRET` e `BFF_PROXY_SECRET` independentes (64 hex
+   cada) e testar (a) diretamente a API com `Origin` autorizado usando o peer
+   real do socket, ou (b) pelo BFF com `BFF_IP_SOURCE=local-proxy` atrás de um
+   ingresso HTTP local de teste que sobrescreva `X-Korus-Local-Ip` e
+   `X-Korus-Local-Secret` validado por `timingSafeEqual`.
+3. **Homologação (Vercel Preview/Staging + API HTTPS atrás de Nginx):**
+   `LOGIN_RATE_LIMIT_ENABLED=true` obrigatório (`false` é rejeitado pelo servidor
+   diante de `VERCEL`/`VERCEL_ENV`, `NODE_ENV`, `AUTH_COOKIE_SECURE=true`,
+   `AUTH_TRUSTED_PROXIES`, URLs HTTPS ou banco não local). Exige segredos HMAC e
+   BFF independentes, `AUTH_TRUSTED_ORIGINS` com a origem HTTPS exata do ambiente,
+   `AUTH_TRUSTED_PROXIES` com os peers exatos do Nginx, `BFF_IP_SOURCE=vercel` e
+   `BFF_IP_TOPOLOGY_VERIFIED=true` após conferência do ingresso.
+4. **Produção (Vercel Production + EC2/Docker/Nginx):** mesmas exigências
+   obrigatórias de homologação, com `NODE_ENV=production`, `DATABASE_URL` com
+   `korus_runtime` no banco produtivo (`korus_prod`), `AUTH_COOKIE_SECURE=true`,
+   origens e `KORUS_BACKEND_URL` exclusivamente HTTPS e segredos exclusivos de
+   produção fora do repositório.
 
-Testes unitários têm segredos aleatórios definidos exclusivamente no setup do
-Vitest. Testes de persistência criam PostgreSQL 18 vazio via script isolado e
-separam roles. O teste BFF usa relay real sobre um servidor HTTP de teste que
-sobrescreve a origem pelo socket; não é prova de deployment Next/Vercel/Nginx.
+| Ambiente | `LOGIN_RATE_LIMIT_ENABLED` | Variáveis obrigatórias de autenticação/BFF | Comportamento em ausência/invalidez |
+|---|---|---|---|
+| Desenvolvimento local isolado | `false` | `DATABASE_URL` (`korus_runtime` em loopback/`korus_dev`), `AUTH_TRUSTED_ORIGINS` (`http://localhost:3000`), `KORUS_BACKEND_URL` (`http://127.0.0.1:3333`), `AUTH_COOKIE_SECURE=false`; `AUTH_TRUSTED_PROXIES` e `BFF_IP_SOURCE` vazios | Qualquer sinal de ambiente compartilhado/remoto/HTTPS/proxy impede subida do backend e fecha o BFF com 503/30 |
+| Testes do rate limit | `true` (ou omitida) | `LOGIN_RATE_LIMIT_HMAC_SECRET` (64 hex), `BFF_PROXY_SECRET` (64 hex distinto), `AUTH_TRUSTED_ORIGINS`; no BFF, `BFF_IP_SOURCE=local-proxy` com ingresso local autenticado | Segredo ausente/inválido/igual impede subida do backend; BFF sem origem autenticada retorna 503/30 |
+| Homologação | `true` (obrigatório) | Segredos HMAC e BFF independentes (64 hex), `AUTH_TRUSTED_ORIGINS` (HTTPS), `AUTH_COOKIE_SECURE=true`, `AUTH_TRUSTED_PROXIES` (IPs exatos), `KORUS_BACKEND_URL` (HTTPS), `BFF_IP_SOURCE=vercel`, `BFF_IP_TOPOLOGY_VERIFIED=true` | Backend recusa iniciar; BFF retorna 503/30 fail-closed |
+| Produção | `true` (obrigatório) | Mesmas de homologação + `NODE_ENV=production` e `KORUS_PUBLIC_BACKEND_URL` (HTTPS) | Backend recusa iniciar; BFF retorna 503 fail-closed |
+
+Testes unitários e de persistência da suíte oficial removem eventual
+`LOGIN_RATE_LIMIT_ENABLED` do ambiente do processo em `login-test-environment.ts`
+e definem segredos aleatórios exclusivamente no setup do Vitest, garantindo que
+toda a suíte de segurança execute com a proteção habilitada por padrão. Testes
+de persistência criam PostgreSQL 18 vazio via script isolado e separam roles.
 Mocks e spies de teste não representam integração externa ou homologação.
 
 ### Produção e homologação obrigatória
@@ -845,3 +888,45 @@ O PostgreSQL das regressões é descartável; não houve migração de ambiente
 compartilhado ou produção. A rotação de HMAC, capacidade de produção, retenção
 jurídica definitiva e revisão humana continuam nos marcos já definidos.
 Não houve commit, push, merge, PR ou deploy.
+
+## Revisão de desenvolvimento local isolado — Issue #71 (12/12/2026)
+
+Autorização técnica expressa de Matheus Pereira da Silva (@omaatheus) para
+remover a dependência de proxy reverso externo (`local-login-proxy.mjs`,
+mantido fora do repositório) no desenvolvimento local cotidiano, preservando
+integralmente os controles da #71 em testes de segurança, homologação e produção.
+
+### Decisão, restrições e garantias preservadas
+
+- **Configuração privada `LOGIN_RATE_LIMIT_ENABLED`:** `true` por padrão quando
+  omitida; nunca exposta com `NEXT_PUBLIC_` nem em `next.config.env`; jamais
+  controlável por parâmetros HTTP, cabeçalhos, cookies ou payload do navegador,
+  sem desativação dinâmica por requisição.
+- **Isolamento multicamadas (além de `NODE_ENV`):** `LOGIN_RATE_LIMIT_ENABLED=false`
+  só é aceito quando backend e BFF comprovam simultaneamente:
+  1. `NODE_ENV` ausente, `development` ou `test`, sem variáveis de runtime
+     gerenciado (`VERCEL`, `VERCEL_ENV`, `AWS_*`, `ECS_*`, `KUBERNETES_*`);
+  2. ausência de `AUTH_TRUSTED_PROXIES`, `BFF_IP_SOURCE`,
+     `BFF_IP_TOPOLOGY_VERIFIED=true` e `AUTH_COOKIE_SECURE=true`;
+  3. no backend, `DATABASE_URL` (e `MIGRATION_DATABASE_URL`, se definida no
+     processo) apontando para loopback (`localhost`, `127.0.0.1` ou `[::1]`) e
+     banco local `korus_dev` (ou `korus_test*`) com `korus_runtime`;
+  4. `AUTH_TRUSTED_ORIGINS` não vazia e composta exclusivamente por origens
+     `http://` em loopback, `KORUS_BACKEND_URL`/`KORUS_PUBLIC_BACKEND_URL` (e
+     `CONVITE_ACTIVATION_URL`, se definida) em `http://` loopback, origem da
+     requisição do BFF em `http://` loopback e peer TCP do backend em loopback
+     (`127.0.0.1` ou `::1`).
+- **Desacoplamento seguro do recibo de admissão:** quando `enabled=false` nesse
+  ambiente isolado, o BFF não envia cabeçalhos `X-Korus-Bff*` nem inventa IP;
+  `LoginOrigin` continua rejeitando reivindicações `X-Korus-Bff*` com 403 e
+  peers externos com 503; `LoginRateLimitService.admit` retorna `null` sem tocar
+  em `login_limites`/`login_admissoes`; e `PrismaAuthRepository.criarSessao`
+  utiliza `public.korus_auth_login(UUID, UUID, TEXT)` já existente e concedida a
+  `korus_runtime` (`NOBYPASSRLS`), sem migration complementar. Quando
+  `enabled=true`, `PrismaAuthRepository` recusa recibo nulo e exige
+  `public.korus_auth_login_limitado`.
+- **Diagnóstico de inicialização:** `StartupConfigurationError` e
+  `{ abortOnError: false }` no bootstrap do backend exibem mensagens objetivas
+  indicando qual variável obrigatória está ausente ou inválida, sem revelar
+  valores, URLs privadas, credenciais ou stack traces; falhas inesperadas
+  continuam mascaradas. P-06 e DC-07 permanecem parcialmente resolvidas.

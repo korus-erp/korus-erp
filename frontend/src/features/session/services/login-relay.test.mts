@@ -211,3 +211,149 @@ test("recusa sucesso sem identidade válida ou cookie protegido", async () => {
     assert.equal(result.headers.get("Retry-After"), null);
   }
 });
+
+test("desenvolvimento local isolado com LOGIN_RATE_LIMIT_ENABLED=false funciona sem proxy externo, sem segredos e sem inventar IP", async () => {
+  const localEnv = {
+    NODE_ENV: "development",
+    LOGIN_RATE_LIMIT_ENABLED: "false",
+    AUTH_TRUSTED_ORIGINS: frontendOrigin,
+    KORUS_BACKEND_URL: backendUrl,
+    KORUS_PUBLIC_BACKEND_URL: backendUrl,
+    AUTH_COOKIE_SECURE: "false",
+    BFF_PROXY_SECRET: "",
+    BFF_IP_SOURCE: "",
+    BFF_IP_TOPOLOGY_VERIFIED: "false",
+  };
+  const directBrowserRequest = new Request(`${frontendOrigin}/api/auth/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: frontendOrigin,
+      "X-Forwarded-For": "203.0.113.55",
+      "X-Real-Ip": "203.0.113.56",
+      "X-Korus-Client-Ip": "203.0.113.57",
+      Cookie: "qualquer=valor",
+    },
+    body: payload,
+  });
+
+  const response = await actualRelayLogin(
+    directBrowserRequest,
+    backendUrl,
+    async (input, init) => {
+      assert.equal(String(input), `${backendUrl}/auth/login`);
+      const headers = new Headers(init?.headers);
+      assert.equal(headers.get("origin"), frontendOrigin);
+      assert.equal(headers.get("content-type"), "application/json");
+      assert.equal(headers.get("x-korus-bff"), null);
+      assert.equal(headers.get("x-korus-bff-secret"), null);
+      assert.equal(headers.get("x-korus-client-ip"), null);
+      assert.equal(headers.get("x-forwarded-for"), null);
+      assert.equal(headers.get("cookie"), null);
+      assert.equal([...headers].length, 2);
+      return Response.json(identity, { headers: { "Set-Cookie": cookie } });
+    },
+    5000,
+    localEnv,
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Set-Cookie"), cookie);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), identity);
+});
+
+test("rejeita LOGIN_RATE_LIMIT_ENABLED inválida ou false fora de desenvolvimento local isolado sem depender apenas de NODE_ENV", async () => {
+  const baseLocalEnv = {
+    NODE_ENV: "development",
+    LOGIN_RATE_LIMIT_ENABLED: "false",
+    AUTH_TRUSTED_ORIGINS: frontendOrigin,
+    KORUS_BACKEND_URL: backendUrl,
+    KORUS_PUBLIC_BACKEND_URL: backendUrl,
+    AUTH_COOKIE_SECURE: "false",
+  };
+  const directRequest = () =>
+    new Request(`${frontendOrigin}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: frontendOrigin },
+      body: payload,
+    });
+  const neverCall: typeof fetch = async () => {
+    throw new Error("não deve chamar upstream");
+  };
+
+  for (const [overrideEnv, urlOverride, reqOverride] of [
+    [{ ...baseLocalEnv, LOGIN_RATE_LIMIT_ENABLED: "" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, LOGIN_RATE_LIMIT_ENABLED: "0" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, LOGIN_RATE_LIMIT_ENABLED: "no" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, NODE_ENV: "production" }, "https://api.korus.test", undefined],
+    [{ ...baseLocalEnv, NODE_ENV: "staging" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, NODE_ENV: "homologation" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, VERCEL: "1" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, VERCEL_ENV: "preview" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, AWS_EXECUTION_ENV: "AWS_ECS_EC2" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, KUBERNETES_SERVICE_HOST: "10.0.0.1" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, BFF_IP_SOURCE: "vercel" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, BFF_IP_SOURCE: "local-proxy" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, BFF_IP_TOPOLOGY_VERIFIED: "true" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, AUTH_TRUSTED_PROXIES: "127.0.0.1" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, AUTH_COOKIE_SECURE: "true" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, AUTH_TRUSTED_ORIGINS: "" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, AUTH_TRUSTED_ORIGINS: "https://app.korus.test" }, backendUrl, undefined],
+    [{ ...baseLocalEnv, AUTH_TRUSTED_ORIGINS: "http://192.168.1.25:3000" }, backendUrl, undefined],
+    [baseLocalEnv, "https://api.korus.test", undefined],
+    [baseLocalEnv, "http://192.168.1.25:3333", undefined],
+    [{ ...baseLocalEnv, KORUS_PUBLIC_BACKEND_URL: "https://api.korus.test" }, backendUrl, undefined],
+    [
+      baseLocalEnv,
+      backendUrl,
+      new Request("https://app.korus.test/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Origin: "https://app.korus.test" },
+        body: payload,
+      }),
+    ],
+  ] as const) {
+    const result = await actualRelayLogin(
+      reqOverride ?? directRequest(),
+      urlOverride,
+      neverCall,
+      5000,
+      overrideEnv,
+    );
+    assert.equal(result.status, 503);
+    assert.equal(result.headers.get("Retry-After"), "30");
+  }
+});
+
+test("navegador nunca desativa a proteção por parâmetros HTTP, cabeçalhos ou cookies", async () => {
+  const maliciousRequest = new Request(
+    `${frontendOrigin}/api/auth/login?LOGIN_RATE_LIMIT_ENABLED=false`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: frontendOrigin,
+        "LOGIN_RATE_LIMIT_ENABLED": "false",
+        "X-Login-Rate-Limit-Enabled": "false",
+        "X-Forwarded-For": "127.0.0.1",
+        Cookie: "LOGIN_RATE_LIMIT_ENABLED=false",
+      },
+      body: payload,
+    },
+  );
+  let called = false;
+  const result = await actualRelayLogin(
+    maliciousRequest,
+    backendUrl,
+    async () => {
+      called = true;
+      throw new Error("não deve chamar upstream sem origem confiável");
+    },
+    5000,
+    { NODE_ENV: "development", AUTH_TRUSTED_ORIGINS: frontendOrigin },
+  );
+  assert.equal(result.status, 503);
+  assert.equal(result.headers.get("Retry-After"), "30");
+  assert.equal(called, false);
+});
