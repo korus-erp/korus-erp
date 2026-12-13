@@ -81,6 +81,65 @@ export async function proveVendasMigration(migrationUrl, provisionar) {
         'Privilégios inesperados após provisionamento idempotente.',
       );
     await client.query(sql(target));
+    const reservas = sql('20261213010000_reservas_venda');
+    const categoria = randomUUID();
+    const produto = randomUUID();
+    await client.query(
+      "INSERT INTO categorias(id,empresa_id,nome,updated_at) VALUES($1,$2,'Teste',now())",
+      [categoria, ctx.empresaId],
+    );
+    await client.query(
+      `INSERT INTO produtos(id,empresa_id,filial_id,categoria_id,nome,preco_venda,controle_estoque,updated_at)
+      VALUES($1,$2,$3,$4,'Produto legado',10,'UNIDADES',now())`,
+      [produto, ctx.empresaId, ctx.filialId, categoria],
+    );
+    await client.query(
+      `INSERT INTO saldos_estoque(empresa_id,filial_id,produto_id,classificacao,quantidade_reservada)
+      VALUES($1,$2,$3,'PROPRIO_LOJA',1)`,
+      [ctx.empresaId, ctx.filialId, produto],
+    );
+    async function exigirRecusa() {
+      try {
+        await client.query(reservas);
+        throw new Error('A migration aceitou reserva sem lastro.');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        if (!error.message.includes('Estoque legado')) throw error;
+      }
+    }
+    await exigirRecusa();
+    const legado = await client.query(
+      'SELECT quantidade_reservada FROM saldos_estoque WHERE produto_id=$1',
+      [produto],
+    );
+    if (legado.rows[0]?.quantidade_reservada !== 1)
+      throw new Error('Saldo legado alterado.');
+    // Remove somente a fixture inconsistente do shadow descartável.
+    await client.query('DELETE FROM saldos_estoque WHERE produto_id=$1', [
+      produto,
+    ]);
+    await client.query(
+      `INSERT INTO saldos_estoque(empresa_id,filial_id,produto_id,classificacao,quantidade_disponivel)
+    VALUES($1,$2,$3,'PROPRIO_LOJA',1)`,
+      [ctx.empresaId, ctx.filialId, produto],
+    );
+    await exigirRecusa();
+    await client.query(
+      `INSERT INTO saldos_locais(empresa_id,filial_id,produto_id,local_id,quantidade)
+     SELECT empresa_id,filial_id,$1,id,1 FROM locais_estoque WHERE filial_id=$2 AND protegido`,
+      [produto, ctx.filialId],
+    );
+    await client.query(
+      `INSERT INTO reconciliacoes_estoque(empresa_id,filial_id,produto_id,chave_idempotencia,ator_usuario_id,hash_conteudo,resultado)
+      VALUES($1,$2,$3,gen_random_uuid(),$4,repeat('a',64),'{}')`,
+      [ctx.empresaId, ctx.filialId, produto, ctx.usuarioId],
+    );
+    await exigirRecusa();
+    await client.query(
+      'DELETE FROM reconciliacoes_estoque WHERE produto_id=$1',
+      [produto],
+    );
+    await client.query(reservas);
     if (JSON.stringify(await snapshot()) !== JSON.stringify(antes))
       throw new Error('Migração alterou o histórico existente.');
     console.log(

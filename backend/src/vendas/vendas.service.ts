@@ -3,6 +3,10 @@ import type { FilialAuthorizationContext } from '../authorization/authorization-
 import { ApplicationError } from '../common/errors/application-error.js';
 import {
   buscaCpf,
+  cancelarVenda,
+  configurarPrazo,
+  editarItem,
+  removerItem,
   clientePublico,
   filtroVendas,
   hashComando,
@@ -36,6 +40,7 @@ function resultado(venda: Venda, registro: Registro, repetida: boolean) {
       expiraEm: registro.expiraEm,
       criadaEm: venda.criadaEm,
     },
+    ...(registro.resultado ? { carrinho: registro.resultado } : {}),
     repetida,
   };
 }
@@ -50,6 +55,48 @@ export class VendasService {
 
   vincular(ctx: FilialAuthorizationContext, id: string, body: unknown) {
     return this.executar(ctx, vincularCliente(id, body));
+  }
+
+  editar(
+    ctx: FilialAuthorizationContext,
+    id: string,
+    input: unknown,
+    itemId?: string,
+  ) {
+    return this.executar(ctx, editarItem(id, input, itemId));
+  }
+  remover(
+    ctx: FilialAuthorizationContext,
+    id: string,
+    itemId: string,
+    chave: string,
+    versao: string,
+  ) {
+    return this.executar(ctx, removerItem(id, itemId, chave, versao));
+  }
+  cancelar(ctx: FilialAuthorizationContext, id: string, input: unknown) {
+    return this.executar(ctx, cancelarVenda(id, input));
+  }
+  politica(ctx: FilialAuthorizationContext) {
+    this.exigirAdmin(ctx);
+    return this.repo.transaction(ctx, 'leitura', (tx) => tx.politica());
+  }
+  configurar(ctx: FilialAuthorizationContext, input: unknown) {
+    this.exigirAdmin(ctx);
+    const comando = configurarPrazo(input);
+    return this.repo.transaction(ctx, 'escrita', (tx) =>
+      tx.configurar(
+        comando,
+        hashComando({ ...comando, filialId: ctx.filialId }),
+      ),
+    );
+  }
+  private exigirAdmin(ctx: FilialAuthorizationContext) {
+    if (ctx.perfil !== 'ADMINISTRADOR')
+      throw new ApplicationError(
+        'AUTHORIZATION',
+        'Configuração restrita ao administrador.',
+      );
   }
 
   private executar(ctx: FilialAuthorizationContext, comando: Comando) {
@@ -69,7 +116,12 @@ export class VendasService {
 
       let venda: Venda;
       let antes = null;
-      let alteracao: AlteracaoCliente | null = null;
+      let alteracao:
+        | AlteracaoCliente
+        | { liberadas: number }
+        | { itemId: string; quantidade: number }
+        | null = null;
+      let snapshot: unknown;
       if (comando.acao === 'INICIAR_VENDA') {
         await tx.caixa.bloquearCaixaAberto(comando.caixaId);
         venda = await tx.criar(comando.caixaId);
@@ -77,19 +129,42 @@ export class VendasService {
         const atual = await tx.consultar(comando.vendaId, true);
         autorizarEdicao(ctx, atual);
         if (
-          atual.estado !== 'EM_ANDAMENTO' ||
+          (atual.estado !== 'EM_ANDAMENTO' &&
+            !(
+              comando.acao === 'CANCELAR_VENDA' &&
+              atual.estado === 'AGUARDANDO_APROVACAO_DESCONTO'
+            )) ||
           atual.versao !== comando.versaoEsperada
         )
           throw new ApplicationError(
             'CONFLICT',
             'Estado ou versão incompatível.',
           );
-        antes = { versao: atual.versao, clienteId: atual.clienteId };
-        const vinculo = await tx.vincular(atual, comando.cliente);
-        venda = vinculo.venda;
-        alteracao = vinculo.alteracao;
+        await tx.validarVigencia(atual);
+        antes = {
+          versao: atual.versao,
+          clienteId: atual.clienteId,
+          estado: atual.estado,
+        };
+        if (comando.acao === 'VINCULAR_CLIENTE') {
+          const vinculo = await tx.vincular(atual, comando.cliente);
+          venda = vinculo.venda;
+          alteracao = vinculo.alteracao;
+        } else if (comando.acao === 'CANCELAR_VENDA') {
+          const cancelamento = await tx.cancelar(atual);
+          venda = cancelamento.venda;
+          alteracao = { liberadas: cancelamento.liberadas };
+        } else {
+          const item = await tx.alterarItem(atual, comando);
+          venda = item.venda;
+          snapshot = item.resultado;
+          antes = { ...antes, itemId: item.itemId, quantidade: item.anterior };
+          alteracao = { itemId: item.itemId, quantidade: item.posterior };
+        }
+        await tx.validarVigencia(venda);
       }
       const registro: Registro = {
+        resultado: snapshot,
         acao: comando.acao,
         hashConteudo,
         atorUsuarioId: ctx.usuarioId,
@@ -142,7 +217,7 @@ export class VendasService {
       return {
         ...venda,
         cliente: clientePublico(cliente),
-        itens: await tx.itens(vendaId),
+        ...(await tx.carrinho(vendaId)),
       };
     });
   }

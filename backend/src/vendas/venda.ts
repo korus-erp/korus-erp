@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { selecaoUnidades } from '../estoque/composicao-unidades.js';
 import { Cpf } from '../common/cpf.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
@@ -88,8 +89,108 @@ export function vincularCliente(id: string, input: unknown) {
   };
 }
 
-export type Comando = ReturnType<typeof iniciarVenda | typeof vincularCliente>;
-export function hashComando(comando: Comando) {
+function controle(body: Record<string, unknown>, minimo = 1) {
+  const versao = body.versaoEsperada;
+  if (
+    typeof versao !== 'number' ||
+    !Number.isInteger(versao) ||
+    versao < minimo ||
+    versao >= 2147483647
+  )
+    invalido();
+  return {
+    versaoEsperada: versao,
+    chaveIdempotencia: uuid(body.chaveIdempotencia),
+  };
+}
+
+const comuns = ['versaoEsperada', 'chaveIdempotencia'];
+export function editarItem(id: string, input: unknown, itemId?: string) {
+  const body = campos(input, [
+    ...comuns,
+    'quantidade',
+    'unidadesIds',
+    ...(itemId === undefined ? ['produtoId', 'localId'] : []),
+  ]);
+  const quantidade = body.quantidade;
+  if (
+    typeof quantidade !== 'number' ||
+    !Number.isInteger(quantidade) ||
+    quantidade < 1 ||
+    quantidade > 2147483647
+  )
+    invalido();
+  const dados = {
+    ...controle(body),
+    vendaId: uuid(id),
+    quantidade,
+    unidadesIds: selecaoUnidades(body.unidadesIds),
+  };
+  return itemId === undefined
+    ? {
+        ...dados,
+        acao: 'INCLUIR_ITEM' as const,
+        produtoId: uuid(body.produtoId),
+        localId: uuid(body.localId),
+      }
+    : { ...dados, acao: 'ALTERAR_ITEM' as const, itemId: uuid(itemId) };
+}
+
+export function removerItem(
+  id: string,
+  itemId: string,
+  chave: unknown,
+  versao: unknown,
+) {
+  if (typeof versao !== 'string' || !/^[1-9]\d*$/.test(versao)) invalido();
+  return {
+    ...controle({ versaoEsperada: Number(versao), chaveIdempotencia: chave }),
+    acao: 'REMOVER_ITEM' as const,
+    vendaId: uuid(id),
+    itemId: uuid(itemId),
+  };
+}
+
+export function cancelarVenda(id: string, input: unknown) {
+  const body = campos(input, [...comuns, 'justificativa']);
+  if (
+    body.justificativa !== undefined &&
+    (typeof body.justificativa !== 'string' || !body.justificativa.trim())
+  )
+    invalido();
+  return {
+    ...controle(body),
+    acao: 'CANCELAR_VENDA' as const,
+    vendaId: uuid(id),
+    justificativa: body.justificativa?.trim(),
+  };
+}
+
+export function configurarPrazo(input: unknown) {
+  const body = campos(input, [...comuns, 'escopo', 'prazoReservaMinutos']);
+  const minutos = body.prazoReservaMinutos;
+  if (
+    typeof minutos !== 'number' ||
+    !Number.isInteger(minutos) ||
+    minutos < 5 ||
+    minutos > 120
+  )
+    invalido();
+  const escopo = body.escopo;
+  if (escopo !== 'EMPRESA' && escopo !== 'FILIAL') invalido();
+  return { ...controle(body, 0), escopo, minutos };
+}
+
+export type ComandoItem = ReturnType<typeof editarItem | typeof removerItem>;
+export type Comando =
+  | ComandoItem
+  | ReturnType<
+      typeof iniciarVenda | typeof vincularCliente | typeof cancelarVenda
+    >;
+export function hashComando(
+  comando:
+    Comando | (ReturnType<typeof configurarPrazo> & { filialId: string }),
+) {
   return createHash('sha256').update(JSON.stringify(comando)).digest('hex');
 }
 

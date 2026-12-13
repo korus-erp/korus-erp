@@ -1,3 +1,4 @@
+import { ExpirarVendasService } from './expirar-vendas.service.js';
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthorizationModule } from '../authorization/authorization.module.js';
@@ -11,6 +12,7 @@ import { VendasService } from './vendas.service.js';
   controllers: [VendasController],
   providers: [
     VendasService,
+    ExpirarVendasService,
     { provide: VendasRepository, useClass: PrismaVendasRepository },
   ],
 })

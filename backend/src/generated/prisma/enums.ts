@@ -173,3 +173,12 @@ export const VendaEstado = {
 } as const;
 
 export type VendaEstado = (typeof VendaEstado)[keyof typeof VendaEstado];
+
+export const EstadoReserva = {
+  ATIVA: 'ATIVA',
+  CONSUMIDA: 'CONSUMIDA',
+  LIBERADA: 'LIBERADA',
+  EXPIRADA: 'EXPIRADA',
+} as const;
+
+export type EstadoReserva = (typeof EstadoReserva)[keyof typeof EstadoReserva];

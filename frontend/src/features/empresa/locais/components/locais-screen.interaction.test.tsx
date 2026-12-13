@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
+import { DistributionTable } from "./distribution-table";
 import { LocaisScreen } from "./locais-screen";
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -33,7 +34,9 @@ const saldo = {
   localId: protegido.id,
   produto: "Cabo",
   local: "Não alocado",
-  quantidade: 8,
+  quantidade: 10,
+  disponivel: 8,
+  reservado: 2,
 };
 const movimento = {
   id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
@@ -637,3 +640,11 @@ test("link de distribuição preenche produto e origem sem enviar movimento", as
 function render(ui: ReactElement) {
   return renderView(ui, { wrapper: ToastProvider });
 }
+
+
+test("separa o físico do saldo livre e impede movimento sem disponibilidade", () => {
+  renderView(<DistributionTable items={[{ ...saldo, reservado: 10, disponivel: 0 }]} onMove={vi.fn()} canMove={() => true} />);
+  expect(screen.getAllByText("10")).toHaveLength(2);
+  expect(screen.getByText("0")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Movimentar" }).hasAttribute("disabled")).toBe(true);
+});

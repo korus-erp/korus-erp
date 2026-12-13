@@ -1,6 +1,6 @@
 # Motor de estoque e movimentações — Issue #54
 
-O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção de `GET /estoque/saldos?paraVenda=true` da #84 com físico, disponível e reservado. A consulta padrão preserva os filtros e campos abaixo.
+O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção de `GET /estoque/saldos?paraVenda=true` das #84 e #85 com físico, disponível e reservado. A consulta padrão preserva os filtros e campos abaixo.
 
 Autenticação usa a sessão existente; mutações mantêm a proteção de Origin.
 Rotas-base: `/empresas/:empresaId/filiais/:filialId/estoque`. Erros seguem
@@ -82,7 +82,8 @@ destino, justificativa, observação e operação vinculada.
 - Mesma chave + mesmo conteúdo + mesmo ator: retorna 201 com o movimento
   original, `repetido: true`, sem novo saldo, movimento ou auditoria. O saldo
   retornado é o snapshot do movimento original; `reservado` e `emTransito`
-  permanecem zero nesta entrega.
+  são capturados pelo banco na inclusão. Em movimentos anteriores à #85 sem
+  captura, ambos retornam `null` no replay.
 - Mesma chave + conteúdo diferente ou outro ator: 409, sem alterações.
 - A transação é revertida por inteiro em falha de saldo, movimento ou
   auditoria; a mesma chave pode ser reutilizada em nova tentativa.
@@ -104,8 +105,9 @@ empresa/filial. O saldo é criado com `ON CONFLICT DO NOTHING`, lido com
 `CHECK` reforçam a invariante.
 
 `disponivel` é o saldo pronto para movimentação; `reservado` e `emTransito`
-existem separados, mas permanecem zerados nesta entrega porque vendas e
-transferências estão fora do escopo. `PROPRIO_LOJA` e `PROPRIO_TERCEIRO` são
+são independentes. Para `PROPRIO_LOJA`, a soma física local é o disponível
+mais o reservado. `GET /saldos` traz `fisico`. Reserva não produz movimento de
+baixa. Em locais o disponível exclui a soma das reservas ativas da origem. `PROPRIO_LOJA` e `PROPRIO_TERCEIRO` são
 saldos independentes.
 
 Movimento, saldo e auditoria usam a mesma `TransactionClient`; o evento
@@ -200,3 +202,19 @@ permanece intacto; ator, valores, custos e campos operacionais autorizados segue
 o contrato vigente. A auditoria transacional usa projeções e redação adicionais.
 Não há exportação ou SELECT genérico de auditoria. Padrões de texto são defesa
 adicional, sem garantia absoluta de detectar dados pessoais arbitrários.
+
+
+## Participante de vendas (#85)
+
+`PrismaReservasVenda` recebe a conexão da operação autorizada e compõe
+`PrismaEstoqueTransaction`. O lock do produto serializa a reserva com saídas,
+ajustes, consumo da OS, movimentações, correções e RC-01. A retirada é limitada
+ao livre na origem e no agregado. Unidades exigem UUID conferido, presente no
+local e livre ou já vinculado ao mesmo item na edição.
+
+O trigger de reserva transfere a diferença entre disponível e reservado.
+A composição usa o total físico e a conferência inclui reservas e UUIDs na base
+de concorrência. A conferência mantém os vínculos e rejeita remoção ou
+realocação de unidades comprometidas. A preparação de consumo exige cobertura
+integral e vigência após locks. Baixa definitiva fica a cargo da #87.
+Ver [contratos de Vendas](../vendas/CONTRATOS.md).

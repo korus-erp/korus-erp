@@ -161,6 +161,7 @@ enum CaixaComandoTipo {
 }
 
 model Empresa {
+  politicasReserva PoliticaReserva[]
   clientes Cliente[]
   chavesCaixa       ChaveCaixa[]
   caixas            Caixa[]
@@ -190,6 +191,7 @@ model Empresa {
 }
 
 model Filial {
+  politicasReserva PoliticaReserva[]
   vendas Venda[]
   caixas            Caixa[]
   chavesCaixa       ChaveCaixa[]
@@ -286,6 +288,7 @@ model Produto {
 }
 
 model UnidadeFisica {
+  reservas ReservaVenda[]
   itensVenda ItemVendaUnidade[]
   @@unique([id, empresaId, filialId, produtoId])
   localAtual         LocalEstoque?         @relation(fields: [localAtualId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "unidade_local_atual_fkey")
@@ -508,6 +511,8 @@ model SaldoEstoque {
 }
 
 model MovimentoEstoque {
+  reservadoPosterior Int? @map("reservado_posterior")
+  transitoPosterior Int? @map("transito_posterior")
   unidadesIds         String[]                @default([]) @map("unidades_ids") @db.Uuid
   localId             String?                 @map("local_id") @db.Uuid
   local               LocalEstoque?           @relation(fields: [localId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "movimentos_estoque_local_fkey")
@@ -1231,6 +1236,7 @@ model Cliente {
 }
 
 model Venda {
+  expiradaEm DateTime? @map("expirada_em") @db.Timestamptz(3)
   id String @id @default(uuid()) @db.Uuid
   empresaId String @map("empresa_id") @db.Uuid
   filialId String @map("filial_id") @db.Uuid
@@ -1258,6 +1264,7 @@ model Venda {
 }
 
 model ChaveVenda {
+  resultado Json?
   empresaId String @map("empresa_id") @db.Uuid
   filialId String @map("filial_id") @db.Uuid
   chaveIdempotencia String @map("chave_idempotencia") @db.Uuid
@@ -1280,6 +1287,9 @@ model ChaveVenda {
 }
 
 model ItemVenda {
+  removidoEm DateTime? @map("removido_em") @db.Timestamptz(3)
+  reservas ReservaVenda[]
+  @@unique([id, empresaId, filialId, vendaId, produtoId, localId], map: "item_reserva_escopo")
   id String @id @default(uuid()) @db.Uuid
   empresaId String @map("empresa_id") @db.Uuid
   filialId String @map("filial_id") @db.Uuid
@@ -1325,4 +1335,50 @@ model CustoItemVenda {
 
   @@unique([itemId, empresaId, filialId])
   @@map("custos_itens_venda")
+}
+
+enum EstadoReserva {
+  ATIVA
+  CONSUMIDA
+  LIBERADA
+  EXPIRADA
+  @@map("estado_reserva")
+}
+
+model ReservaVenda {
+  id String @id @default(uuid()) @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  vendaId String @map("venda_id") @db.Uuid
+  itemId String @map("item_id") @db.Uuid
+  produtoId String @map("produto_id") @db.Uuid
+  localId String @map("local_id") @db.Uuid
+  unidadeId String? @map("unidade_id") @db.Uuid
+  origemId String? @map("origem_id") @db.Uuid
+  quantidade Int
+  estado EstadoReserva @default(ATIVA)
+  criadaEm DateTime @default(dbgenerated("clock_timestamp()")) @map("criada_em") @db.Timestamptz(3)
+  expiraEm DateTime @map("expira_em") @db.Timestamptz(3)
+  resolvidaEm DateTime? @map("resolvida_em") @db.Timestamptz(3)
+  item ItemVenda @relation(fields: [itemId, empresaId, filialId, vendaId, produtoId, localId], references: [id, empresaId, filialId, vendaId, produtoId, localId], onDelete: Restrict, onUpdate: Restrict)
+  unidade UnidadeFisica? @relation(fields: [unidadeId, empresaId, filialId, produtoId], references: [id, empresaId, filialId, produtoId], onDelete: Restrict, onUpdate: Restrict)
+  origem ReservaVenda? @relation("Fracoes", fields: [origemId, itemId], references: [id, itemId], onDelete: Restrict, onUpdate: Restrict)
+  fracoes ReservaVenda[] @relation("Fracoes")
+  @@unique([id, itemId])
+  @@index([vendaId, itemId, estado])
+  @@map("reservas_venda")
+}
+
+model PoliticaReserva {
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String? @map("filial_id") @db.Uuid
+  chave String @db.Uuid
+  hash String @db.Char(64)
+  usuarioId String @map("usuario_id") @db.Uuid
+  minutos Int
+  versao Int
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial Filial? @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  @@id([empresaId, chave])
+  @@map("politicas_reserva")
 }

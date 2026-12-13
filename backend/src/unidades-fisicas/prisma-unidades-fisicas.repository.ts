@@ -127,6 +127,7 @@ export class PrismaUnidadesFisicasTransaction implements UnidadesFisicasTransact
             ON d.produto_id=u.produto_id AND d.local_id=u.local_atual_id
           WHERE u.empresa_id=${this.empresaId}::uuid
             AND u.filial_id=${this.filialId}::uuid
+            AND NOT EXISTS (SELECT FROM public.reservas_venda r WHERE r.unidade_id=u.id AND r.estado='ATIVA')
             AND d.controle_estoque='UNIDADES' AND u.conferida AND u.classificacao_atual='PROPRIO_LOJA'
           ${busca.produtoId ? Prisma.sql`AND u.produto_id=${busca.produtoId}::uuid` : Prisma.empty}
           ${
@@ -149,14 +150,20 @@ export class PrismaUnidadesFisicasTransaction implements UnidadesFisicasTransact
     };
     const itens = await this.tx.unidadeFisica.findMany({
       where,
-      include: { identificadores },
+      include: {
+        identificadores,
+        reservas: { where: { estado: 'ATIVA' }, select: { id: true } },
+      },
       orderBy: { id: 'asc' },
       skip: (busca.pagina - 1) * busca.limite,
       take: busca.limite,
     });
     const total = await this.tx.unidadeFisica.count({ where });
     return {
-      itens: itens.map(contrato),
+      itens: itens.map((u) => ({
+        ...contrato(u),
+        ...(u.reservas.length ? { reservada: true } : {}),
+      })),
       total,
       pagina: busca.pagina,
       limite: busca.limite,

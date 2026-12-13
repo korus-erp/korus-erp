@@ -455,7 +455,7 @@ export function LocaisScreen({
       !Number.isInteger(Number(quantidade)) ||
       Number(quantidade) <= 0 ||
       Number(quantidade) >
-        (distribuicao.find((s) => s.localId === origem)?.quantidade ?? 0)
+        (distribuicao.find((s) => s.localId === origem)?.disponivel ?? 0)
     ) {
       setErro(
         "Informe locais distintos e quantidade positiva dentro do saldo disponível na origem.",
@@ -525,14 +525,14 @@ export function LocaisScreen({
   const blocked = loading || busy;
   const saldoOrigem =
     distribuicao && origem
-      ? (distribuicao.find((s) => s.localId === origem)?.quantidade ?? 0)
+      ? (distribuicao.find((s) => s.localId === origem)?.disponivel ?? 0)
       : null;
   const saldoDestino =
     distribuicao && destino
-      ? (distribuicao.find((s) => s.localId === destino)?.quantidade ?? 0)
+      ? (distribuicao.find((s) => s.localId === destino)?.disponivel ?? 0)
       : null;
   const totalFilial = distribuicao?.reduce(
-    (total, item) => total + item.quantidade,
+    (total, item) => total + item.disponivel,
     0,
   );
   return (

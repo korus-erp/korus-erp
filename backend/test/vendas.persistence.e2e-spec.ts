@@ -1,3 +1,6 @@
+import { ExpirarVendasService } from '../src/vendas/expirar-vendas.service.js';
+import { VendasRepository } from '../src/vendas/vendas.repository.js';
+import type { FilialAuthorizationContext } from '../src/authorization/authorization-context.js';
 import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
 import { Test } from '@nestjs/testing';
 import {
@@ -56,7 +59,7 @@ describe('vendas HTTP/PostgreSQL', () => {
 
   beforeEach(async () => {
     await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
+      await database.$executeRaw`TRUNCATE TABLE public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
         public.caixa_movimentos, public.chaves_caixa, public.caixas,
         public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
         public.importacoes_produtos, public.ordens_servico_identificadores,
@@ -126,6 +129,11 @@ describe('vendas HTTP/PostgreSQL', () => {
         credencial: { create: { senhaHash } },
       },
     });
+    return autenticar(user);
+  }
+  async function autenticar(
+    user: Awaited<ReturnType<typeof database.usuario.create>>,
+  ) {
     const response = await app.inject({
       method: 'POST',
       url: '/auth/login',
@@ -377,7 +385,555 @@ describe('vendas HTTP/PostgreSQL', () => {
     ).toBe(401);
     expect(
       (await post(f.op.headers, f.vendas + '/' + id + '/itens', {})).statusCode,
-    ).toBe(404);
+    ).toBe(400);
+  });
+
+  async function carrinho(quantidade = 3) {
+    const f = await loja();
+    const produto = await post(f.admin.headers, f.base + '/produtos', {
+      nome: 'Capa',
+      precoVenda: '12.35',
+      categoriaId: f.categoria.id,
+      controleEstoque: 'QUANTIDADE',
+    });
+    expect(produto.statusCode, produto.body).toBe(201);
+    const produtoId = produto.json().id as string;
+    const local = await database.localEstoque.findFirstOrThrow({
+      where: { filialId: f.filialId, protegido: true },
+    });
+    const localId = local.id;
+    const receber = await post(
+      f.admin.headers,
+      f.base + '/estoque/movimentos',
+      entrada(produtoId, { localId, quantidade }),
+    );
+    expect(receber.statusCode, receber.body).toBe(201);
+    const abrir = async () =>
+      (await post(f.op.headers, f.vendas, f.iniciar())).json().venda
+        .id as string;
+    const id = await abrir();
+    const url = f.vendas + '/' + id;
+    const item = {
+      versaoEsperada: 1,
+      chaveIdempotencia: randomUUID(),
+      produtoId,
+      localId,
+      quantidade: 1,
+    };
+    const adicionar = (venda = id, body: Record<string, unknown> = item) =>
+      post(f.op.headers, f.vendas + '/' + venda + '/itens', body);
+    const cancelar = (headers = f.op.headers) =>
+      post(headers, url + '/cancelamento', {
+        chaveIdempotencia: randomUUID(),
+        versaoEsperada: 2,
+      });
+    const saldo = async (livre: number, reservado: number) => {
+      expect(
+        await database.saldoEstoque.findFirstOrThrow({ where: { produtoId } }),
+      ).toMatchObject({
+        quantidadeDisponivel: livre,
+        quantidadeReservada: reservado,
+      });
+      expect(
+        (
+          await database.saldoLocal.aggregate({
+            where: { produtoId },
+            _sum: { quantidade: true },
+          })
+        )._sum.quantidade,
+      ).toBe(livre + reservado);
+    };
+    const vencer = async () => {
+      await pool.query(
+        "UPDATE vendas SET expira_em=clock_timestamp()-interval '1 second' WHERE id=$1",
+        [id],
+      );
+      await pool.query(
+        'UPDATE reservas_venda SET expira_em=v.expira_em FROM vendas v WHERE v.id=venda_id AND v.id=$1',
+        [id],
+      );
+    };
+    return {
+      ...f,
+      id,
+      url,
+      abrir,
+      produtoId,
+      localId,
+      item,
+      adicionar,
+      cancelar,
+      saldo,
+      vencer,
+    };
+  }
+
+  function processador() {
+    const job = new ExpirarVendasService();
+    job.conectar(process.env.TEST_VENDAS_EXPIRACAO_URL!);
+    return job;
+  }
+
+  it('MVP-16 serializa a última quantidade e recupera o resultado após cancelamento', async () => {
+    const f = await carrinho(1);
+    const outro = await f.abrir();
+    const segundo = { ...f.item, chaveIdempotencia: randomUUID() };
+    const respostas = await Promise.all([
+      f.adicionar(),
+      f.adicionar(outro, segundo),
+    ]);
+    expect(
+      respostas.map((r) => r.statusCode).sort((a, b) => a - b),
+      respostas.map((r) => r.body).join(),
+    ).toEqual([201, 409]);
+    const indice = respostas.findIndex((r) => r.statusCode === 201);
+    const id = indice ? outro : f.id;
+    const item = indice ? segundo : f.item;
+    await f.saldo(0, 1);
+    const terceiro = await session('OPERACIONAL', f.empresaId, f.filialId);
+    const cancelar = { chaveIdempotencia: randomUUID(), versaoEsperada: 2 };
+    const rota = f.vendas + '/' + id + '/cancelamento';
+    expect((await post(terceiro.headers, rota, cancelar)).statusCode).toBe(403);
+    const r = await post(f.admin.headers, rota, cancelar);
+    expect(r.statusCode, r.body).toBe(200);
+    expect((await post(f.admin.headers, rota, cancelar)).json().repetida).toBe(
+      true,
+    );
+    expect((await f.adicionar(id, item)).json()).toEqual({
+      ...respostas[indice].json(),
+      repetida: true,
+    });
+    expect((await f.adicionar(id, { ...item, quantidade: 2 })).statusCode).toBe(
+      409,
+    );
+    expect(
+      await database.reservaVenda.count({ where: { estado: 'LIBERADA' } }),
+    ).toBe(1);
+    await f.saldo(1, 0);
+  });
+
+  it('MVP-16 aplica política, preserva preço e prazo, fraciona e remove sem renovar', async () => {
+    const f = await carrinho(6);
+    const politica = f.vendas + '/politica';
+    const get = () => f.get(politica, f.admin.headers);
+    const alterar = (
+      escopo: string,
+      prazoReservaMinutos: number,
+      versaoEsperada = 0,
+    ) =>
+      app.inject({
+        method: 'PUT',
+        url: politica,
+        headers: f.admin.headers,
+        payload: {
+          escopo,
+          prazoReservaMinutos,
+          versaoEsperada,
+          chaveIdempotencia: randomUUID(),
+        },
+      });
+    expect((await f.get(politica)).statusCode).toBe(403);
+    expect((await get()).json().prazoReservaMinutos).toBe(15);
+    expect((await alterar('EMPRESA', 120)).statusCode).toBe(200);
+    expect((await alterar('EMPRESA', 15)).statusCode).toBe(409);
+    expect((await get()).json().prazoReservaMinutos).toBe(120);
+    expect((await alterar('FILIAL', 5)).statusCode).toBe(200);
+    expect((await get()).json().prazoReservaMinutos).toBe(5);
+    const primeiro = await f.adicionar(f.id, { ...f.item, quantidade: 3 });
+    expect(primeiro.statusCode, primeiro.body).toBe(201);
+    const { venda, carrinho: itensVenda } = primeiro.json();
+    expect(
+      Math.abs(Date.parse(venda.expiraEm) - Date.now() - 300000),
+    ).toBeLessThan(10000);
+    await alterar('FILIAL', 30, 1);
+    await database.produto.update({
+      where: { id: f.produtoId },
+      data: { nome: 'Novo nome', precoVenda: '99.00' },
+    });
+    const url = f.url + '/itens/' + itensVenda.itemId;
+    const editar = (versaoEsperada: number, quantidade: number) =>
+      app.inject({
+        method: 'PATCH',
+        url,
+        headers: f.op.headers,
+        payload: {
+          versaoEsperada,
+          quantidade,
+          chaveIdempotencia: randomUUID(),
+        },
+      });
+    const aumento = await editar(2, 5);
+    expect(aumento.statusCode, aumento.body).toBe(200);
+    expect(aumento.json().carrinho.itens[0]).toMatchObject({
+      nomeProduto: 'Capa',
+      precoUnitario: '12.35',
+      quantidade: 5,
+    });
+    expect(aumento.json().carrinho.subtotal).toBe('61.75');
+    await f.saldo(1, 5);
+    expect((await editar(3, 4)).statusCode).toBe(200);
+    await f.saldo(2, 4);
+    expect(
+      await database.reservaVenda.count({
+        where: { estado: 'LIBERADA', quantidade: 1, origemId: { not: null } },
+      }),
+    ).toBe(1);
+    const remover = () =>
+      app.inject({
+        method: 'DELETE',
+        url,
+        headers: {
+          ...f.op.headers,
+          'idempotency-key': f.item.chaveIdempotencia,
+          'x-versao-esperada': '4',
+        },
+      });
+    expect((await remover()).statusCode).toBe(409);
+    const resposta = await app.inject({
+      method: 'DELETE',
+      url,
+      headers: {
+        ...f.op.headers,
+        'idempotency-key': randomUUID(),
+        'x-versao-esperada': '4',
+      },
+    });
+    expect(resposta.statusCode, resposta.body).toBe(200);
+    expect(resposta.json().venda.expiraEm).toBe(venda.expiraEm);
+    expect(resposta.json().carrinho.itens).toEqual([]);
+    await f.saldo(6, 0);
+    expect(
+      (
+        await f.adicionar(f.id, {
+          ...f.item,
+          versaoEsperada: 5,
+          chaveIdempotencia: randomUUID(),
+        })
+      ).json().venda.expiraEm,
+    ).toBe(venda.expiraEm);
+  });
+
+  it('MVP-16 isola reservas e políticas, protege o produto e mantém o saldo histórico do movimento', async () => {
+    const f = await carrinho(1);
+    const outra = await loja();
+    const config = {
+      escopo: 'FILIAL',
+      prazoReservaMinutos: 12,
+      versaoEsperada: 0,
+      chaveIdempotencia: randomUUID(),
+    };
+    const configurar = (headers = f.admin.headers) =>
+      app.inject({
+        method: 'PUT',
+        url: f.vendas + '/politica',
+        headers,
+        payload: config,
+      });
+    expect((await configurar(f.op.headers)).statusCode).toBe(403);
+    expect((await configurar()).json()).toMatchObject({
+      versao: 1,
+      repetida: false,
+    });
+    expect((await configurar()).json()).toMatchObject({
+      versao: 1,
+      repetida: true,
+    });
+    expect((await f.adicionar()).statusCode).toBe(201);
+    expect(
+      (await post(f.admin.headers, f.url + '/itens', f.item)).statusCode,
+    ).toBe(409);
+    expect((await f.get(f.url)).json()).toMatchObject({
+      subtotal: '12.35',
+      itens: [{ reservas: [{ estado: 'ATIVA' }] }],
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: f.base + '/produtos/' + f.produtoId,
+          headers: f.admin.headers,
+        })
+      ).statusCode,
+    ).toBe(409);
+    for (const [empresa, filial, ator] of [
+      [f.empresaId, f.filiais[1].id, f.admin.user.id],
+      [outra.empresaId, outra.filialId, outra.admin.user.id],
+    ]) {
+      await withRuntimeContext(empresa, filial, ator, async (c) => {
+        expect((await c.query('SELECT id FROM reservas_venda')).rowCount).toBe(
+          0,
+        );
+        expect(
+          (await c.query('SELECT versao FROM politicas_reserva')).rowCount,
+        ).toBe(0);
+      });
+    }
+    const entradaNova = entrada(f.produtoId, { localId: f.localId });
+    const receber = () =>
+      post(f.admin.headers, f.base + '/estoque/movimentos', entradaNova);
+    expect((await receber()).json().saldo).toMatchObject({
+      disponivel: 1,
+      reservado: 1,
+      emTransito: 0,
+    });
+    expect((await f.cancelar()).statusCode).toBe(200);
+    expect((await receber()).json()).toMatchObject({
+      repetido: true,
+      saldo: { disponivel: 1, reservado: 1, emTransito: 0 },
+    });
+    await f.saldo(2, 0);
+  });
+
+  it('MVP-16 protege origem, correção, saída e ajuste mesmo havendo saldo na filial', async () => {
+    const f = await carrinho(4);
+    const destino = (
+      await post(f.admin.headers, f.base + '/locais', {
+        codigo: 'D',
+        descricao: 'Depósito',
+      })
+    ).json().id as string;
+    const mover = (extra: Record<string, unknown> = {}) =>
+      post(f.admin.headers, f.base + '/locais/movimentos', {
+        origemLocalId: f.localId,
+        destinoLocalId: destino,
+        produtoId: f.produtoId,
+        quantidade: 1,
+        chaveIdempotencia: randomUUID(),
+        ...extra,
+      });
+    const mov = await mover({ quantidade: 2 });
+    expect(mov.statusCode, mov.body).toBe(201);
+    expect(
+      (await f.adicionar(f.id, { ...f.item, quantidade: 2 })).statusCode,
+    ).toBe(201);
+    await f.saldo(2, 2);
+    expect(
+      (
+        await f.adicionar(await f.abrir(), {
+          ...f.item,
+          chaveIdempotencia: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect((await mover()).statusCode).toBe(409);
+    expect(
+      (
+        await mover({
+          movimentoOriginalId: mov.json().movimento.id,
+          justificativa: 'Correção',
+        })
+      ).statusCode,
+    ).toBe(409);
+    for (const dados of [
+      { tipo: 'SAIDA', destino: 'Retirada' },
+      { tipo: 'AJUSTE', sentido: 'REDUCAO', justificativa: 'Contagem' },
+    ]) {
+      const r = await post(f.admin.headers, f.base + '/estoque/movimentos', {
+        ...dados,
+        chaveIdempotencia: randomUUID(),
+        produtoId: f.produtoId,
+        localId: f.localId,
+        quantidade: 1,
+        classificacao: 'PROPRIO_LOJA',
+      });
+      expect(r.statusCode, r.body).toBe(409);
+    }
+    expect(
+      (await f.get(f.base + '/estoque/saldos?paraVenda=true')).json().itens[0],
+    ).toMatchObject({ fisico: 4, disponivel: 2, reservado: 2 });
+    expect(
+      (await f.get(f.base + '/locais/saldos?localId=' + f.localId)).json()
+        .itens[0],
+    ).toMatchObject({ quantidade: 2, disponivel: 0, reservado: 2 });
+    const reservaDestino = await f.adicionar(await f.abrir(), {
+      ...f.item,
+      chaveIdempotencia: randomUUID(),
+      localId: destino,
+      quantidade: 2,
+    });
+    expect(reservaDestino.statusCode, reservaDestino.body).toBe(201);
+    await f.saldo(0, 4);
+    const inativar = await app.inject({
+      method: 'PATCH',
+      url: f.base + '/locais/' + destino,
+      headers: f.admin.headers,
+      payload: { ativo: false },
+    });
+    expect(inativar.statusCode, inativar.body).toBe(409);
+    await f.saldo(0, 4);
+  });
+
+  it('MVP-16 congela e retoma após reinício, com expiração única contra edição e cancelamento', async () => {
+    const f = await carrinho();
+    const primeiro = await f.adicionar();
+    expect(primeiro.statusCode, primeiro.body).toBe(201);
+    await f.vencer();
+    const job = processador();
+    try {
+      await database.filial.update({
+        where: { id: f.filialId },
+        data: { ativa: false },
+      });
+      expect(await job.executar()).toBe(0);
+      await database.filial.update({
+        where: { id: f.filialId },
+        data: { ativa: true },
+      });
+      await database.empresa.update({
+        where: { id: f.empresaId },
+        data: { status: 'BLOQUEADA' },
+      });
+      expect(await job.executar()).toBe(0);
+      await f.saldo(2, 1);
+    } finally {
+      await job.onModuleDestroy();
+    }
+    await database.empresa.update({
+      where: { id: f.empresaId },
+      data: { status: 'ATIVA' },
+    });
+    Object.assign(f.op.headers, (await autenticar(f.op.user)).headers);
+    expect(
+      (await f.vincular(f.id, { ...cliente(), versaoEsperada: 2 })).statusCode,
+    ).toBe(409);
+    const a = processador(),
+      b = processador();
+    try {
+      const [n, m, cancelamento, edicao] = await Promise.all([
+        a.executar(),
+        b.executar(),
+        f.cancelar(),
+        f.adicionar(f.id, {
+          ...f.item,
+          versaoEsperada: 2,
+          chaveIdempotencia: randomUUID(),
+        }),
+      ]);
+      // SKIP LOCKED permite que ambas as instâncias encontrem o comando humano
+      // ainda sob lock. O ciclo seguinte deve recuperar exatamente essa pendência.
+      const retomada = await Promise.all([a.executar(), b.executar()]);
+      expect(n + m + retomada[0] + retomada[1]).toBe(1);
+      expect(await Promise.all([a.executar(), b.executar()])).toEqual([0, 0]);
+      expect(
+        await database.reservaVenda.count({
+          where: { vendaId: f.id, estado: 'EXPIRADA' },
+        }),
+      ).toBe(1);
+      expect(cancelamento.statusCode).toBe(409);
+      expect(edicao.statusCode).toBe(409);
+      expect((await f.get(f.url)).json()).toMatchObject({
+        estado: 'EXPIRADA',
+        versao: 3,
+      });
+      expect((await f.adicionar()).json()).toEqual({
+        ...primeiro.json(),
+        repetida: true,
+      });
+      expect(
+        (await f.get(f.url + '/historico')).json().itens.at(-1),
+      ).toMatchObject({ acao: 'EXPIRAR_VENDA', atorUsuarioId: null });
+      expect(
+        await database.eventoAuditoria.count({
+          where: { entidadeId: f.id, atorTipo: 'SISTEMA' },
+        }),
+      ).toBe(1);
+      await f.saldo(3, 0);
+    } finally {
+      await a.onModuleDestroy();
+      await b.onModuleDestroy();
+    }
+  });
+
+  it('MVP-16 reverte reserva e expiração com falha de auditoria e permite retomada', async () => {
+    const f = await carrinho();
+    const job = processador();
+    async function falhar() {
+      await pool.query(`CREATE FUNCTION falha_reserva() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'teste'; END $$;
+      CREATE TRIGGER falha_reserva BEFORE INSERT ON eventos_auditoria FOR EACH ROW
+      WHEN (NEW.entidade='VENDA') EXECUTE FUNCTION falha_reserva();`);
+    }
+    async function restaurar() {
+      await pool.query(
+        'DROP TRIGGER falha_reserva ON eventos_auditoria; DROP FUNCTION falha_reserva()',
+      );
+    }
+    try {
+      await falhar();
+      try {
+        expect((await f.adicionar()).statusCode).toBe(500);
+      } finally {
+        await restaurar();
+      }
+      expect(await database.itemVenda.count()).toBe(0);
+      await f.saldo(3, 0);
+      const r = await f.adicionar();
+      expect(r.statusCode, r.body).toBe(201);
+      await f.vencer();
+      await falhar();
+      try {
+        await expect(job.executar()).rejects.toThrow();
+      } finally {
+        await restaurar();
+      }
+      await f.saldo(2, 1);
+      expect(
+        await database.reservaVenda.count({ where: { estado: 'ATIVA' } }),
+      ).toBe(1);
+      expect(await job.executar()).toBe(1);
+      await f.saldo(3, 0);
+    } finally {
+      await job.onModuleDestroy();
+    }
+  });
+
+  it('MVP-16 disputa a fronteira de consumo sob lock e rejeita o vencimento após espera', async () => {
+    const f = await carrinho();
+    const r = await f.adicionar();
+    expect(r.statusCode, r.body).toBe(201);
+    const repo = app.get(VendasRepository);
+    const ctx = {
+      scope: 'FILIAL',
+      access: 'READ_WRITE',
+      perfil: 'OPERACIONAL',
+      usuarioId: f.op.user.id,
+      empresaId: f.empresaId,
+      filialId: f.filialId,
+      state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'ATIVA' },
+    } as FilialAuthorizationContext;
+    const job = processador();
+    const trava = await pool.connect();
+    try {
+      await repo.transaction(ctx, 'escrita', async (tx) => {
+        expect(await tx.prepararConsumo(f.id, 2)).toHaveLength(1);
+      });
+      await pool.query(
+        "UPDATE vendas SET expira_em=date_trunc('milliseconds',clock_timestamp())+interval '700 milliseconds' WHERE id=$1",
+        [f.id],
+      );
+      await pool.query(
+        'UPDATE reservas_venda SET expira_em=v.expira_em FROM vendas v WHERE v.id=venda_id AND v.id=$1',
+        [f.id],
+      );
+      await trava.query('BEGIN');
+      await trava.query('SELECT id FROM produtos WHERE id=$1 FOR UPDATE', [
+        f.produtoId,
+      ]);
+      const final = repo.transaction(ctx, 'escrita', (tx) =>
+        tx.prepararConsumo(f.id, 2),
+      );
+      const rejeitada = expect(final).rejects.toThrow('Prazo da venda vencido');
+      await trava.query('SELECT pg_sleep(0.8)');
+      expect(await job.executar()).toBe(0);
+      await trava.query('COMMIT');
+      await rejeitada;
+      expect(await job.executar()).toBe(1);
+      await f.saldo(3, 0);
+    } finally {
+      await trava.query('ROLLBACK');
+      trava.release();
+      await job.onModuleDestroy();
+    }
   });
 
   it('isola filiais, empresas e CPF sob runtime, inclusive sem filtros e na reutilização do cadastro', async () => {
@@ -597,6 +1153,127 @@ describe('vendas HTTP/PostgreSQL', () => {
       expect((await buscar(filtro)).itens).toEqual([
         { id, produtoId, localAtualId: local.id, imeis: [...imeis].sort() },
       ]);
+      if (imeis.length === 2) {
+        const vendas = await Promise.all(
+          imeis.map(async (imei) => {
+            const u = (await buscar(unidades + '&imei=' + imei)).itens[0];
+            expect(u.id).toBe(id);
+            const v = await post(f.op.headers, f.vendas, f.iniciar());
+            return { url: f.vendas + '/' + v.json().venda.id, unidadeId: u.id };
+          }),
+        );
+        const respostas = await Promise.all(
+          vendas.map((v) =>
+            post(f.op.headers, v.url + '/itens', {
+              chaveIdempotencia: randomUUID(),
+              versaoEsperada: 1,
+              produtoId,
+              localId: local.id,
+              quantidade: 1,
+              unidadesIds: [v.unidadeId],
+            }),
+          ),
+        );
+        expect(
+          respostas.map((r) => r.statusCode).sort((a, b) => a - b),
+          respostas.map((r) => r.body).join(),
+        ).toEqual([201, 409]);
+        expect((await buscar(filtro)).total).toBe(0);
+        const conferir = async (presente: boolean) => {
+          const d = (await f.get(base + '/' + rota, f.admin.headers)).json();
+          return post(f.admin.headers, base + '/' + rota, {
+            base: d.base,
+            chaveIdempotencia: randomUUID(),
+            justificativa: 'Conferência com unidade reservada',
+            naoEncontradas: presente ? [] : [id],
+            locais: d.locais
+              .filter((l: { ativo: boolean }) => l.ativo)
+              .map((l: { id: string }) => ({
+                localId: l.id,
+                contagem: presente && l.id === local.id ? 1 : 0,
+                unidadesIds: presente && l.id === local.id ? [id] : [],
+                novas: [],
+              })),
+          });
+        };
+        const retirada = await conferir(false);
+        expect(retirada.statusCode, retirada.body).toBe(409);
+        const ok = await conferir(true);
+        expect(ok.statusCode, ok.body).toBe(201);
+        expect(
+          await database.saldoEstoque.findFirstOrThrow({
+            where: { produtoId, classificacao: 'PROPRIO_LOJA' },
+          }),
+        ).toMatchObject({ quantidadeReservada: 1, quantidadeDisponivel: 0 });
+        const vencedor =
+          vendas[respostas.findIndex((r) => r.statusCode === 201)];
+        const criarUnidade = async () =>
+          (
+            await post(f.admin.headers, base + '/unidades-fisicas', {
+              produtoId,
+              imeis: [],
+            })
+          ).json().id as string;
+        const segunda = await criarUnidade(),
+          terceira = await criarUnidade();
+        const d = (await f.get(base + '/' + rota, f.admin.headers)).json();
+        const incluir = await post(f.admin.headers, base + '/' + rota, {
+          base: d.base,
+          chaveIdempotencia: randomUUID(),
+          justificativa: 'Conferência de mais duas unidades',
+          naoEncontradas: [],
+          locais: d.locais
+            .filter((l: { ativo: boolean }) => l.ativo)
+            .map((l: { id: string }) => ({
+              localId: l.id,
+              contagem: l.id === local.id ? 3 : 0,
+              unidadesIds: l.id === local.id ? [id, segunda, terceira] : [],
+              novas: [],
+            })),
+        });
+        expect(incluir.statusCode, incluir.body).toBe(201);
+        const original = respostas
+          .find((r) => r.statusCode === 201)!
+          .json().carrinho;
+        const editar = (versaoEsperada: number, outra: string) =>
+          app.inject({
+            method: 'PATCH',
+            url: vencedor.url + '/itens/' + original.itemId,
+            headers: f.op.headers,
+            payload: {
+              versaoEsperada,
+              chaveIdempotencia: randomUUID(),
+              quantidade: 2,
+              unidadesIds: [id, outra],
+            },
+          });
+        const aumentar = await editar(2, segunda);
+        expect(aumentar.statusCode, aumentar.body).toBe(200);
+        const troca = await editar(3, terceira);
+        expect(troca.statusCode, troca.body).toBe(200);
+        expect(troca.json().carrinho.itens[0].reservas).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              id: original.itens[0].reservas[0].id,
+              estado: 'ATIVA',
+            }),
+            expect.objectContaining({ unidadeId: segunda, estado: 'LIBERADA' }),
+            expect.objectContaining({ unidadeId: terceira, estado: 'ATIVA' }),
+          ]),
+        );
+        expect((await buscar(filtro)).itens).toEqual([
+          expect.objectContaining({ id: segunda }),
+        ]);
+        expect(
+          (
+            await post(f.op.headers, vencedor.url + '/cancelamento', {
+              versaoEsperada: 4,
+              chaveIdempotencia: randomUUID(),
+            })
+          ).statusCode,
+        ).toBe(200);
+        expect((await buscar(filtro)).total).toBe(3);
+      }
     }
     expect((await buscar(unidades + '&imei=490154203237518')).itens).toEqual([
       expect.objectContaining({ imeis: ['490154203237518'] }),
@@ -659,6 +1336,8 @@ describe('vendas HTTP/PostgreSQL', () => {
         'SELECT cliente_id FROM vendas',
         'SELECT * FROM clientes',
         'SELECT * FROM saldos_estoque',
+        'SELECT * FROM reservas_venda',
+        'SELECT * FROM politicas_reserva',
         "UPDATE vendas SET estado='EXPIRADA'",
         'DELETE FROM chaves_vendas',
         'SELECT * FROM eventos_auditoria',
@@ -697,13 +1376,15 @@ describe('vendas HTTP/PostgreSQL', () => {
       'itens_venda_unidades',
       'custos_itens_venda',
       'chaves_vendas',
+      'reservas_venda',
+      'politicas_reserva',
     ];
     const meta = await runtime.query(
       `SELECT relname FROM pg_class WHERE relname=ANY($1)
       AND relrowsecurity AND relforcerowsecurity AND NOT has_table_privilege(current_user,oid,'DELETE')`,
       [tabelas],
     );
-    expect(meta.rowCount).toBe(6);
+    expect(meta.rowCount).toBe(8);
     const indices = await runtime.query(
       "SELECT indexname FROM pg_indexes WHERE schemaname='public' AND tablename='vendas'",
     );
@@ -738,11 +1419,13 @@ describe('vendas HTTP/PostgreSQL', () => {
     const gravar =
       await runtime.query(`SELECT has_table_privilege(current_user,'itens_venda','INSERT') AS itens,
       has_table_privilege(current_user,'custos_itens_venda','INSERT') AS custo,
-      has_function_privilege(current_user,'korus_validar_venda_expiracao(uuid,uuid,uuid)','EXECUTE') AS tecnico`);
+      has_function_privilege(current_user,'korus_validar_venda_expiracao(uuid,uuid,uuid)','EXECUTE') AS tecnico,
+      has_function_privilege(current_user,'korus_expirar_proxima_venda()','EXECUTE') AS processar`);
     expect(gravar.rows[0]).toEqual({
       itens: false,
       custo: false,
       tecnico: false,
+      processar: false,
     });
     await withRuntimeContext(
       f.empresaId,

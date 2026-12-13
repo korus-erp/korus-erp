@@ -911,7 +911,9 @@ test("distribuição oferece link de movimentação com produto e origem preench
               localId: local.id,
               produto: produto.nome,
               local: local.descricao,
-              quantidade: 7,
+              quantidade: 9,
+              reservado: 2,
+              disponivel: 7,
             },
           ]),
         )
