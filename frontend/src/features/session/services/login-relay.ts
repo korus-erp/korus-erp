@@ -1,12 +1,24 @@
 import { isIdentidadeAutenticada } from "../model/session.ts";
 import { resolveBackendBaseUrl } from "./session-service.ts";
 import { isActiveSessionSetCookie } from "./session-cookie.ts";
-import { loginProxyHeaders } from "./login-proxy.ts";
+import { resolveLoginProxy } from "./login-proxy.ts";
 
 export const LOGIN_RELAY_TIMEOUT_MS = 5_000;
 
-function errorResponse(status: number, code: string, retryAfter?: string, requestId?: string): Response {
-  if (status === 503) console.warn({ event: "login_bff_unavailable", statusCode: 503 });
+function errorResponse(
+  status: number,
+  code: string,
+  retryAfter?: string,
+  requestId?: string,
+  diagnosticReason?: string,
+): Response {
+  if (status === 503) {
+    console.warn({
+      event: "login_bff_unavailable",
+      statusCode: 503,
+      ...(diagnosticReason ? { reason: diagnosticReason } : {}),
+    });
+  }
   const headers = new Headers({ "Cache-Control": "no-store" });
   if ((status === 429 || status === 503) && retryAfter) headers.set("Retry-After", retryAfter);
   return Response.json(
@@ -37,10 +49,12 @@ export async function relayLogin(
   }
 
   const baseUrl = resolveBackendBaseUrl(backendUrl);
-  if (!baseUrl) return errorResponse(503, "SERVICE_UNAVAILABLE");
-  if (environment.NODE_ENV === "production" && new URL(baseUrl).protocol !== "https:") return errorResponse(503, "SERVICE_UNAVAILABLE");
-  const proxyHeaders = loginProxyHeaders(request, environment);
-  if (!proxyHeaders) return errorResponse(503, "SERVICE_UNAVAILABLE", "30");
+  if (!baseUrl) return errorResponse(503, "SERVICE_UNAVAILABLE", undefined, undefined, "invalid_backend_url");
+  if (environment.NODE_ENV === "production" && new URL(baseUrl).protocol !== "https:") {
+    return errorResponse(503, "SERVICE_UNAVAILABLE", undefined, undefined, "insecure_production_backend_url");
+  }
+  const proxy = resolveLoginProxy(request, requestOrigin, baseUrl.origin, environment);
+  if (!proxy.ok) return errorResponse(503, "SERVICE_UNAVAILABLE", "30", undefined, proxy.reason);
 
   let response: Response;
   try {
@@ -49,7 +63,7 @@ export async function relayLogin(
       headers: {
         "Content-Type": "application/json",
         Origin: origin,
-        ...proxyHeaders,
+        ...proxy.headers,
       },
       body: await request.text(),
       cache: "no-store",
@@ -57,7 +71,7 @@ export async function relayLogin(
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
-    return errorResponse(503, "SERVICE_UNAVAILABLE");
+    return errorResponse(503, "SERVICE_UNAVAILABLE", undefined, undefined, "upstream_transport_failed");
   }
 
   if (response.status === 400) return errorResponse(400, "INVALID_REQUEST");
