@@ -50,7 +50,7 @@ export class AuthController {
       throw new BadRequestException('Informe e-mail e senha.');
     }
     // Preserve existing exact/global email uniqueness; do not invent case folding.
-    let ip: string;
+    let ip: string | null;
     try {
       ip = this.loginOrigin.resolve(request);
     } catch (error) {

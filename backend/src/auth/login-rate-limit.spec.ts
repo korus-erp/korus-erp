@@ -10,6 +10,11 @@ import {
 } from './login-rate-limit.service.js';
 import { LoginTelemetry } from './login-telemetry.js';
 import { AuthService } from './auth.service.js';
+import { PrismaAuthRepository } from './prisma-auth.repository.js';
+import type {
+  GlobalTransactionExecutor,
+  TenantTransactionExecutor,
+} from '../database/transaction-executors.js';
 import * as passwords from '../identidades/domain/senha.js';
 import {
   LoginLimitedException,
@@ -175,6 +180,117 @@ describe('origem confiável e configuração do login', () => {
       LoginUnavailableException,
     );
   });
+  it('mantém proteção habilitada por padrão e aceita LOGIN_RATE_LIMIT_ENABLED=false somente em desenvolvimento local isolado', () => {
+    expect(config.enabled).toBe(true);
+    expect(
+      new LoginRateLimitConfig({ ...secrets, LOGIN_RATE_LIMIT_ENABLED: 'true' })
+        .enabled,
+    ).toBe(true);
+    const localDevEnv: NodeJS.ProcessEnv = {
+      NODE_ENV: 'development',
+      LOGIN_RATE_LIMIT_ENABLED: 'false',
+      DATABASE_URL:
+        'postgresql://korus_runtime:dev-pass@localhost:5432/korus_dev',
+      AUTH_TRUSTED_ORIGINS: 'http://localhost:3000, http://127.0.0.1:3000',
+      KORUS_BACKEND_URL: 'http://127.0.0.1:3333',
+      KORUS_PUBLIC_BACKEND_URL: 'http://127.0.0.1:3333',
+      AUTH_COOKIE_SECURE: 'false',
+      AUTH_TRUSTED_PROXIES: '',
+      BFF_IP_SOURCE: '',
+      BFF_IP_TOPOLOGY_VERIFIED: 'false',
+    };
+    const localConfig = new LoginRateLimitConfig(localDevEnv);
+    expect(localConfig.enabled).toBe(false);
+    expect(localConfig.hmacSecret.length).toBe(0);
+    expect(localConfig.bffSecret.length).toBe(0);
+
+    for (const invalid of [
+      { ...secrets, LOGIN_RATE_LIMIT_ENABLED: '' },
+      { ...secrets, LOGIN_RATE_LIMIT_ENABLED: '0' },
+      { ...secrets, LOGIN_RATE_LIMIT_ENABLED: 'no' },
+      { ...localDevEnv, NODE_ENV: 'production' },
+      { ...localDevEnv, NODE_ENV: 'staging' },
+      { ...localDevEnv, NODE_ENV: 'homologation' },
+      { ...localDevEnv, VERCEL: '1' },
+      { ...localDevEnv, VERCEL_ENV: 'preview' },
+      { ...localDevEnv, AWS_EXECUTION_ENV: 'AWS_ECS_EC2' },
+      { ...localDevEnv, KUBERNETES_SERVICE_HOST: '10.0.0.1' },
+      { ...localDevEnv, AUTH_TRUSTED_PROXIES: '127.0.0.1' },
+      { ...localDevEnv, AUTH_COOKIE_SECURE: 'true' },
+      { ...localDevEnv, BFF_IP_SOURCE: 'vercel' },
+      { ...localDevEnv, BFF_IP_SOURCE: 'local-proxy' },
+      { ...localDevEnv, BFF_IP_TOPOLOGY_VERIFIED: 'true' },
+      { ...localDevEnv, DATABASE_URL: '' },
+      {
+        ...localDevEnv,
+        DATABASE_URL:
+          'postgresql://korus_runtime:dev-pass@postgres:5432/korus_dev',
+      },
+      {
+        ...localDevEnv,
+        DATABASE_URL:
+          'postgresql://korus_runtime:dev-pass@localhost:5432/korus_prod',
+      },
+      {
+        ...localDevEnv,
+        DATABASE_URL:
+          'postgresql://korus_migrator:dev-pass@localhost:5432/korus_dev',
+      },
+      {
+        ...localDevEnv,
+        MIGRATION_DATABASE_URL:
+          'postgresql://korus_migrator:dev-pass@db.remoto.test:5432/korus_dev',
+      },
+      { ...localDevEnv, AUTH_TRUSTED_ORIGINS: '' },
+      { ...localDevEnv, AUTH_TRUSTED_ORIGINS: 'https://localhost:3000' },
+      { ...localDevEnv, AUTH_TRUSTED_ORIGINS: 'http://192.168.1.10:3000' },
+      { ...localDevEnv, KORUS_BACKEND_URL: 'https://api.korus.test' },
+      { ...localDevEnv, KORUS_PUBLIC_BACKEND_URL: 'https://api.korus.test' },
+      {
+        ...localDevEnv,
+        CONVITE_ACTIVATION_URL: 'https://app.korus.test/ativar',
+      },
+    ]) {
+      expect(() => new LoginRateLimitConfig(invalid)).toThrow();
+    }
+  });
+  it('modo local isolado não inventa IP, exige peer loopback e rejeita cabeçalhos BFF forjados', () => {
+    const localConfig = new LoginRateLimitConfig({
+      NODE_ENV: 'development',
+      LOGIN_RATE_LIMIT_ENABLED: 'false',
+      DATABASE_URL:
+        'postgresql://korus_runtime:dev-pass@127.0.0.1:5432/korus_dev',
+      AUTH_TRUSTED_ORIGINS: 'http://localhost:3000',
+    });
+    const origin = new LoginOrigin(localConfig);
+    expect(
+      origin.resolve(
+        request(
+          {
+            'x-forwarded-for': '203.0.113.9',
+            'x-real-ip': '203.0.113.8',
+            'x-login-rate-limit-enabled': 'true',
+          },
+          '127.0.0.1',
+        ),
+      ),
+    ).toBeNull();
+    expect(origin.resolve(request({}, '::ffff:127.0.0.1'))).toBeNull();
+    expect(origin.resolve(request({}, '::1'))).toBeNull();
+    expect(() => origin.resolve(request({}, '192.0.2.1'))).toThrow(
+      LoginUnavailableException,
+    );
+    const forgedHeaders: Array<Record<string, string>> = [
+      { 'x-korus-bff': '1' },
+      { 'x-korus-bff-secret': secrets.BFF_PROXY_SECRET },
+      { 'x-korus-client-ip': '127.0.0.1' },
+    ];
+    for (const forged of forgedHeaders) {
+      expect(() => origin.resolve(request(forged, '127.0.0.1'))).toThrow(
+        ForbiddenException,
+      );
+    }
+  });
 });
 
 describe('admissão antes do custo de autenticação', () => {
@@ -276,5 +392,61 @@ describe('admissão antes do custo de autenticação', () => {
         { event: 'latency', count: 2, totalMs: 4, maxMs: 3 },
       ]),
     );
+  });
+  it('modo local isolado autentica sem admissão/HMAC, mas PrismaAuthRepository bloqueia recibo nulo quando habilitado', async () => {
+    const localConfig = new LoginRateLimitConfig({
+      NODE_ENV: 'development',
+      LOGIN_RATE_LIMIT_ENABLED: 'false',
+      DATABASE_URL:
+        'postgresql://korus_runtime:dev-pass@localhost:5432/korus_dev',
+      AUTH_TRUSTED_ORIGINS: 'http://localhost:3000',
+    });
+    const localLimiter = new LoginRateLimitService(
+      localConfig,
+      repository,
+      telemetry,
+    );
+    const localAuth = new AuthService(authRepository, localLimiter, telemetry);
+    const senhaHash = await passwords.criarHashDeSenha('SenhaLocal123');
+    authRepository.credencial.mockResolvedValue({
+      usuarioId: 'user-local',
+      algoritmo: 'scrypt',
+      senhaHash,
+      versao: 'versao-1',
+    });
+    authRepository.criarSessao.mockResolvedValue({
+      usuarioId: 'user-local',
+      perfil: 'SUPER_ADMIN',
+      empresaId: null,
+      filialId: null,
+    });
+
+    const result = await localAuth.login(' dev@korus.local ', 'SenhaLocal123', null);
+    expect(result.identidade.usuarioId).toBe('user-local');
+    expect(result.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(repository.admit).not.toHaveBeenCalled();
+    expect(authRepository.criarSessao).toHaveBeenCalledWith(
+      { usuarioId: 'user-local', versao: 'versao-1' },
+      expect.stringMatching(/^[0-9a-f]{64}$/),
+      null,
+    );
+    expect(() =>
+      loginKeys(localConfig.hmacSecret, 'dev@korus.local', '127.0.0.1'),
+    ).toThrow();
+
+    const execute = vi.fn();
+    const protectedPrismaRepo = new PrismaAuthRepository(
+      { execute } as unknown as GlobalTransactionExecutor,
+      {} as unknown as TenantTransactionExecutor,
+      config,
+    );
+    await expect(
+      protectedPrismaRepo.criarSessao(
+        { usuarioId: 'user-local', versao: 'versao-1' },
+        '0'.repeat(64),
+        null,
+      ),
+    ).rejects.toThrow();
+    expect(execute).not.toHaveBeenCalled();
   });
 });

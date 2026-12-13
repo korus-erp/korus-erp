@@ -42,7 +42,7 @@ export class AuthService {
     return { ...identity, ...apresentacao };
   }
 
-  async login(email: string, senha: string, ip: string) {
+  async login(email: string, senha: string, ip: string | null) {
     email = email.trim();
     const recibo = await this.rateLimit.admit(email, ip);
     try {
@@ -56,7 +56,11 @@ export class AuthService {
     }
   }
 
-  private async autenticar(email: string, senha: string, recibo: string) {
+  private async autenticar(
+    email: string,
+    senha: string,
+    recibo: string | null,
+  ) {
     const credencial = await this.persistir(() =>
       this.repository.credencial(email),
     );
