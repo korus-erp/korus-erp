@@ -89,7 +89,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   beforeEach(async () => {
     objetos.clear();
     await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+      await database.$executeRaw`TRUNCATE TABLE public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
         public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     });
   });
@@ -1348,6 +1348,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(corpo.ordemServico.custodia).toEqual([
       {
         tipo: 'RECEBIMENTO_FILIAL',
+        responsavelUsuarioId: admin.user.id,
         observacao: null,
         ocorridoEm: expect.any(String),
       },
@@ -2051,7 +2052,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(semConferencia.statusCode).toBe(400);
     expect(await database.ordemServicoCustodiaTerceiroEvento.count({ where: { osId } })).toBe(1);
 
-    const conferencia = 'Aparelho e acessórios conferidos na filial';
+    const conferencia = 'Aparelho conferido: pessoa@empresa.test CPF 529.982.247-25 IMEI 490154203237518';
     const retorno = await post(
       tecnico.headers,
       `${target}/${osId}/custodia/retorno-filial`,
@@ -2101,7 +2102,15 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(detalhe.json().custodia.map((evento: { tipo: string }) => evento.tipo))
       .toEqual(['RECEBIMENTO_FILIAL', 'SAIDA_TERCEIRO', 'RETORNO_FILIAL']);
     expect(detalhe.json().custodia[1].observacao).toBe(nomePrestador);
-    expect(detalhe.json().custodia[2].observacao).toBe(conferencia);
+    expect(detalhe.json().custodia[2].observacao).toContain('Aparelho conferido');
+    expect(detalhe.json().custodia.map((evento: { responsavelUsuarioId: string }) => evento.responsavelUsuarioId))
+      .toEqual([admin.user.id, tecnico.user.id, tecnico.user.id]);
+    for (const value of ['pessoa@empresa.test', '529.982.247-25', IMEI]) expect(JSON.stringify(detalhe.json().custodia)).not.toContain(value);
+    expect((await database.ordemServicoCustodiaTerceiroEvento.findFirstOrThrow({ where: { osId, tipo: 'RETORNO_FILIAL' } })).observacao).toBe(conferencia);
+    const colega = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
+    const historicoColega = await app.inject({ method: 'GET', url: `${target}/${osId}`, headers: colega.headers });
+    expect(historicoColega.statusCode).toBe(200);
+    expect(historicoColega.json().custodia).toEqual(detalhe.json().custodia);
     const consolidado = await app.inject({
       method: 'GET',
       url: `/empresas/${dados.empresa.id}/ordens-servico/${osId}`,
@@ -3516,7 +3525,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(detalhe.json().recibos).toHaveLength(2);
     expect(detalhe.json().custodia).toHaveLength(1);
     expect(JSON.stringify(detalhe.json())).not.toMatch(
-      /chaveIdempotencia|hashConteudo|abertaPor|publicadaPor|geradoPor|responsavelUsuarioId/,
+      /chaveIdempotencia|hashConteudo|abertaPor|publicadaPor|geradoPor/,
     );
     const detalheFilial = await app.inject({
       method: 'GET',

@@ -288,3 +288,33 @@ export type TrocaEmail = Prisma.TrocaEmailModel;
  *
  */
 export type OrdemServicoAnexo = Prisma.OrdemServicoAnexoModel;
+/**
+ * Model Cliente
+ *
+ */
+export type Cliente = Prisma.ClienteModel;
+/**
+ * Model Venda
+ *
+ */
+export type Venda = Prisma.VendaModel;
+/**
+ * Model ChaveVenda
+ *
+ */
+export type ChaveVenda = Prisma.ChaveVendaModel;
+/**
+ * Model ItemVenda
+ *
+ */
+export type ItemVenda = Prisma.ItemVendaModel;
+/**
+ * Model ItemVendaUnidade
+ *
+ */
+export type ItemVendaUnidade = Prisma.ItemVendaUnidadeModel;
+/**
+ * Model CustoItemVenda
+ *
+ */
+export type CustoItemVenda = Prisma.CustoItemVendaModel;

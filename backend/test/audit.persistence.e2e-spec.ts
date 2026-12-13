@@ -19,6 +19,7 @@ import type { AuditActor, AuditEvent } from '../src/audit/audit.repository.js';
 import { CriarEmpresaService } from '../src/empresas/application/criar-empresa.service.js';
 import { PrismaEmpresasRepository } from '../src/empresas/infrastructure/prisma-empresas.repository.js';
 import { Cnpj } from '../src/empresas/domain/cnpj.js';
+import { minimizeAuditText } from '../src/audit/audit-text.js';
 
 const filial = {
   nome: 'Loja Centro',
@@ -63,7 +64,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -267,6 +268,10 @@ describe('auditoria transacional em PostgreSQL real', () => {
             {
               token: 'SECRET_TOKEN',
               credentials: { value: 'SECRET_CREDENTIAL' },
+              email: 'privado@empresa.test',
+              cpf: '52998224725',
+              imei: '490154203237518',
+              cardNumber: '4111111111111111',
               ativa: true,
             },
           ],
@@ -283,6 +288,7 @@ describe('auditoria transacional em PostgreSQL real', () => {
       nested: [{ credentials: {}, ativa: true }],
     });
     expect(JSON.stringify(persisted)).not.toContain('SECRET');
+    for (const value of ['privado@empresa.test', '52998224725', '490154203237518', '4111111111111111']) expect(JSON.stringify(persisted)).not.toContain(value);
   });
 
   it('runtime não pode consultar, editar, excluir ou truncar eventos', async () => {
@@ -318,6 +324,16 @@ describe('auditoria transacional em PostgreSQL real', () => {
         })
       ).resultado,
     ).toBe('SUCESSO');
+  });
+
+  it.each([
+    'Motivo pessoa@empresa.test', 'CPF 529.982.247-25', 'CPF 52998224725',
+    'Contato (11) 99999-9999', 'Contato +55 11 99999-9999', 'Contato 11999999999',
+    'IMEI 490154203237518', 'token=privado senha:privada cvv=123',
+    '11111111-1111-4111-8111-111111111111', 'Ator ab123456-1234-4abc-8abc-123456789abc', '11222333000181',
+  ])('MVP-10: SQL e TypeScript protegem o mesmo texto: %s', async (texto) => {
+    const { rows } = await pool.query<{ texto: string }>('SELECT public.korus_auditoria_texto($1) AS texto', [texto]);
+    expect(rows[0]?.texto).toBe(minimizeAuditText(texto));
   });
 
   it('rejeita gravação sem contexto e com empresa adulterada', async () => {

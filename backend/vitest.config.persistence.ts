@@ -9,6 +9,7 @@ export default defineConfig({
     root: './',
     fileParallelism: false,
     include: [
+      'test/vendas.persistence.e2e-spec.ts',
       'test/login-bff.persistence.e2e-spec.mjs',
       'test/login-rate-limit.persistence.e2e-spec.ts',
       'test/caixa.persistence.e2e-spec.ts',

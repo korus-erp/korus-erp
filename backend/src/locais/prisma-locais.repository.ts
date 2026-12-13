@@ -1,3 +1,7 @@
+import {
+  locaisDisponiveis,
+  paginaDisponivel,
+} from '../estoque/prisma-disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
 import { PrismaComposicaoUnidades } from '../estoque/prisma-composicao-unidades.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -106,6 +110,20 @@ export class PrismaLocaisTransaction implements LocaisTransaction {
     return row.existe;
   }
   async listarSaldos(busca: BuscaLocalEstoque) {
+    if (busca.paraVenda) {
+      return paginaDisponivel<SaldoLocal>(
+        this.tx,
+        busca,
+        Prisma.sql`
+        SELECT local_id AS "localId", produto_id AS "produtoId", nome AS produto, descricao AS local,
+          quantidade, quantidade AS disponivel, 0 AS reservado
+        FROM (${locaisDisponiveis(this.empresaId, this.filialId)}) d WHERE true
+        ${busca.produtoId ? Prisma.sql`AND produto_id=${busca.produtoId}::uuid` : Prisma.empty}
+        ${busca.localId ? Prisma.sql`AND local_id=${busca.localId}::uuid` : Prisma.empty}
+      `,
+        Prisma.sql`produto,"produtoId","localId"`,
+      );
+    }
     const where = Prisma.sql`s.empresa_id = ${this.empresaId}::uuid AND s.filial_id = ${this.filialId}::uuid
       ${busca.produtoId ? Prisma.sql`AND s.produto_id = ${busca.produtoId}::uuid` : Prisma.empty}
       ${busca.localId ? Prisma.sql`AND s.local_id = ${busca.localId}::uuid` : Prisma.empty}`;

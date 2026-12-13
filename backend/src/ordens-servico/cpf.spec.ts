@@ -1,4 +1,4 @@
-import { Cpf } from './cpf.js';
+import { Cpf } from '../common/cpf.js';
 
 describe('Cpf', () => {
   it('normaliza e aceita CPF válido com máscara', () => {

@@ -1,6 +1,6 @@
 # Cobertura das rotas HTTP
 
-Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. Contagem: **107 rotas únicas**, **107 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, total **124 requisições**. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
+Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. Contagem: **113 rotas únicas**, **113 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, total **130 requisições**. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
 
 | Controller | Método | Caminho completo | Pasta / requisição | Autenticação | Perfil ou permissão relevante | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -111,6 +111,12 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `AnexosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/anexos` | Anexos privados de OS / Enviar anexo privado | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. Escrita em OS elegível. | Coberta |
 | `AnexosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/anexos/:id/:modo` | Anexos privados de OS / Visualizar ou baixar anexo privado | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. | Coberta |
 | `AnexosController` | `DELETE` | `/empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/anexos/:id` | Anexos privados de OS / Excluir anexo privado | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. Em OS encerrada, somente Administrador com justificativa. | Coberta |
+| `VendasController` | `POST` | `/empresas/:empresaId/filiais/:filialId/vendas` | Vendas / Iniciar venda | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa; exige caixa aberto e deriva vendedor da sessão. | Coberta |
+| `VendasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/vendas` | Vendas / Listar vendas | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. | Coberta |
+| `VendasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId` | Vendas / Consultar venda | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa; precoCusto somente para Administrador. | Coberta |
+| `VendasController` | `PUT` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/cliente` | Vendas / Vincular cliente à venda | Cookie korus_session | Operacional no próprio carrinho em andamento ou Administrador na filial ativa. | Coberta |
+| `VendasController` | `POST` | `/empresas/:empresaId/filiais/:filialId/vendas/clientes/busca` | Vendas / Buscar cliente por CPF | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. | Coberta |
+| `VendasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/historico` | Vendas / Consultar histórico da venda | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. | Coberta |
 
 ## Limites da cobertura
 

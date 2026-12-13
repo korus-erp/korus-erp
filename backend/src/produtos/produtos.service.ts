@@ -1,3 +1,4 @@
+import { filtroVenda } from '../estoque/disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
 import type {
   FilialAuthorizationContext,
@@ -201,13 +202,30 @@ export class ProdutosService {
 
   listar(context: TenantAuthorizationContext, input: unknown) {
     const query = objeto(input, [
+      'paraVenda',
+      'codigoBarras',
       'busca',
       'categoriaId',
       'condicao',
       'pagina',
       'limite',
     ]);
+    const paraVenda = filtroVenda(query.paraVenda);
+    if (
+      (paraVenda &&
+        (query.categoriaId !== undefined || query.condicao !== undefined)) ||
+      (!paraVenda && query.codigoBarras !== undefined)
+    )
+      throw new ApplicationError(
+        'VALIDATION',
+        'Combinação de filtros inválida.',
+      );
     const busca: BuscaProdutos = {
+      paraVenda,
+      codigoBarras:
+        query.codigoBarras === undefined
+          ? undefined
+          : texto(query.codigoBarras, 'Código de barras'),
       pagina: inteiro(query.pagina, 1, 100000),
       limite: inteiro(query.limite, 20, 100),
     };

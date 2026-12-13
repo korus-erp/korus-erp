@@ -161,3 +161,15 @@ export const CaixaComandoTipo = {
 
 export type CaixaComandoTipo =
   (typeof CaixaComandoTipo)[keyof typeof CaixaComandoTipo];
+
+export const VendaEstado = {
+  EM_ANDAMENTO: 'EM_ANDAMENTO',
+  AGUARDANDO_APROVACAO_DESCONTO: 'AGUARDANDO_APROVACAO_DESCONTO',
+  CONCLUIDA: 'CONCLUIDA',
+  CANCELADA: 'CANCELADA',
+  EXPIRADA: 'EXPIRADA',
+  DEVOLVIDA_PARCIAL: 'DEVOLVIDA_PARCIAL',
+  DEVOLVIDA_INTEGRAL: 'DEVOLVIDA_INTEGRAL',
+} as const;
+
+export type VendaEstado = (typeof VendaEstado)[keyof typeof VendaEstado];

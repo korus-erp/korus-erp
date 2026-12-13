@@ -1,4 +1,9 @@
+import {
+  locaisDisponiveis,
+  paginaDisponivel,
+} from './prisma-disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
+import { minimizeAuditText } from '../audit/audit-text.js';
 import { PrismaComposicaoUnidades } from './prisma-composicao-unidades.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
@@ -406,6 +411,31 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
   }
 
   async listarSaldos(busca: BuscaSaldos): Promise<PaginaSaldos> {
+    if (busca.paraVenda) {
+      if (busca.classificacao === 'PROPRIO_TERCEIRO')
+        return {
+          itens: [],
+          total: 0,
+          pagina: busca.pagina,
+          limite: busca.limite,
+        };
+      return paginaDisponivel<PaginaSaldos['itens'][number]>(
+        this.tx,
+        busca,
+        Prisma.sql`
+        SELECT produto_id AS "produtoId",jsonb_build_object('id',produto_id,'nome',nome,'codigoBarras',codigo_barras) AS produto,
+          'PROPRIO_LOJA' AS classificacao, sum(quantidade) AS disponivel, sum(quantidade) AS fisico,
+          0 AS reservado,0 AS "emTransito",NULL AS "atualizadoEm"
+          ${busca.localId ? Prisma.sql`,local_id AS "localId",descricao AS local` : Prisma.empty}
+        FROM (${locaisDisponiveis(this.empresaId, this.filialId)}) d WHERE true
+        ${busca.produtoId ? Prisma.sql`AND produto_id=${busca.produtoId}::uuid` : Prisma.empty}
+        ${busca.localId ? Prisma.sql`AND local_id=${busca.localId}::uuid` : Prisma.empty}
+        GROUP BY produto_id,nome,codigo_barras
+        ${busca.localId ? Prisma.sql`,local_id,descricao` : Prisma.empty}
+      `,
+        Prisma.sql`produto->>'nome',"produtoId"`,
+      );
+    }
     if (busca.localId) {
       const where: Prisma.SaldoLocalWhereInput = {
         empresaId: this.empresaId,
@@ -515,6 +545,8 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     return {
       itens: itens.map((item) => ({
         ...movimentoPublico(contratoMovimento(item)),
+        justificativa: item.justificativa === null ? null : minimizeAuditText(item.justificativa),
+        observacao: item.observacao === null ? null : minimizeAuditText(item.observacao),
         local: item.local?.descricao ?? null,
         responsavel: nomes.get(item.id) ?? 'Responsável indisponível',
       })),

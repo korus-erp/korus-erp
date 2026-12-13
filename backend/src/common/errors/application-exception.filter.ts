@@ -61,7 +61,8 @@ export class ApplicationExceptionFilter implements ExceptionFilter {
       ? request.id
       : randomUUID();
     const response = httpErrorResponse(error, requestId);
-    if (request.url.split('?')[0] === '/auth/login')
+    const pathname = request.url.split('?')[0] ?? '';
+    if (pathname === '/auth/login')
       reply.header('Cache-Control', 'no-store');
     if (
       error instanceof LoginLimitedException ||
@@ -71,10 +72,11 @@ export class ApplicationExceptionFilter implements ExceptionFilter {
       reply.header('Cache-Control', 'no-store');
     }
     if (
-      request.method === 'GET' &&
-      /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?ordens-servico(?:\/[^/]+)?$/.test(
-        request.url.split('?')[0] ?? '',
-      )
+      (request.method === 'GET' &&
+        /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?ordens-servico(?:\/[^/]+)?$/.test(
+          pathname,
+        )) ||
+      /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?vendas(?:\/.*)?$/.test(pathname)
     ) {
       reply.header('Cache-Control', 'no-store');
     }

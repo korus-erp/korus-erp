@@ -1,5 +1,7 @@
 # Motor de estoque e movimentações — Issue #54
 
+O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção de `GET /estoque/saldos?paraVenda=true` da #84 com físico, disponível e reservado. A consulta padrão preserva os filtros e campos abaixo.
+
 Autenticação usa a sessão existente; mutações mantêm a proteção de Origin.
 Rotas-base: `/empresas/:empresaId/filiais/:filialId/estoque`. Erros seguem
 `{ statusCode, code, message, requestId }`.
@@ -189,3 +191,12 @@ Tentativas de resultado incerto conservam a chave por conteúdo/filial durante
 a permanência na tela; alterar conteúdo gera outra chave. Recarregar ou sair
 da tela encerra esse estado local. Cadastro de identidades e reconciliação não
 são presumidos nem executados pelos formulários de movimentação.
+
+## MVP-10 — privacidade no histórico
+
+`GET /movimentos` minimiza dados pessoais incidentais e segredos reconhecíveis
+nas justificativas e observações projetadas. O movimento de negócio original
+permanece intacto; ator, valores, custos e campos operacionais autorizados seguem
+o contrato vigente. A auditoria transacional usa projeções e redação adicionais.
+Não há exportação ou SELECT genérico de auditoria. Padrões de texto são defesa
+adicional, sem garantia absoluta de detectar dados pessoais arbitrários.

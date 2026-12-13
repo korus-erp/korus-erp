@@ -17,6 +17,7 @@ export type BuscaLocais = {
   limite: number;
 };
 export type BuscaLocalEstoque = {
+  paraVenda?: boolean;
   produtoId?: string;
   localId?: string;
   pagina: number;
@@ -41,6 +42,8 @@ export type MovimentoLocal = {
   hashConteudo: string;
 };
 export type SaldoLocal = {
+  disponivel?: number;
+  reservado?: number;
   localId: string;
   produtoId: string;
   quantidade: number;

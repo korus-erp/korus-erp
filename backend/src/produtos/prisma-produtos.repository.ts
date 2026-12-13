@@ -1,3 +1,7 @@
+import {
+  locaisDisponiveis,
+  paginaDisponivel,
+} from '../estoque/prisma-disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { AuditEvent } from '../audit/audit.repository.js';
@@ -241,6 +245,26 @@ class PrismaProdutosTransaction implements ProdutosTransaction {
   }
 
   async listar(busca: BuscaProdutos) {
+    if (busca.paraVenda) {
+      return paginaDisponivel<
+        Pick<
+          Produto,
+          'id' | 'nome' | 'codigoBarras' | 'precoVenda' | 'controleEstoque'
+        >
+      >(
+        this.tx,
+        busca,
+        Prisma.sql`
+        SELECT DISTINCT d.produto_id AS id, d.nome, d.codigo_barras AS "codigoBarras",
+            d.preco_venda::text AS "precoVenda", d.controle_estoque AS "controleEstoque"
+          FROM (${locaisDisponiveis(this.empresaId, this.filialId)}) d
+          WHERE true
+          ${busca.busca ? Prisma.sql`AND strpos(lower(d.nome),lower(${busca.busca}))>0` : Prisma.empty}
+          ${busca.codigoBarras ? Prisma.sql`AND d.codigo_barras=${busca.codigoBarras}` : Prisma.empty}
+      `,
+        Prisma.sql`nome,id`,
+      );
+    }
     const where: Prisma.ProdutoWhereInput = {
       empresaId: this.empresaId,
       filialId: this.filialId,

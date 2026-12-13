@@ -1378,6 +1378,35 @@ export type BigIntNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedBigIntNullableFilter<$PrismaModel>;
 };
 
+export type EnumVendaEstadoFilter<$PrismaModel = never> = {
+  equals?:
+    $Enums.VendaEstado | Prisma.EnumVendaEstadoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.VendaEstado[]
+    | Prisma.ListEnumVendaEstadoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.VendaEstado[]
+    | Prisma.ListEnumVendaEstadoFieldRefInput<$PrismaModel>;
+  not?: Prisma.NestedEnumVendaEstadoFilter<$PrismaModel> | $Enums.VendaEstado;
+};
+
+export type EnumVendaEstadoWithAggregatesFilter<$PrismaModel = never> = {
+  equals?:
+    $Enums.VendaEstado | Prisma.EnumVendaEstadoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.VendaEstado[]
+    | Prisma.ListEnumVendaEstadoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.VendaEstado[]
+    | Prisma.ListEnumVendaEstadoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumVendaEstadoWithAggregatesFilter<$PrismaModel>
+    | $Enums.VendaEstado;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumVendaEstadoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumVendaEstadoFilter<$PrismaModel>;
+};
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>;
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>;
@@ -2679,4 +2708,33 @@ export type NestedBigIntNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedBigIntNullableFilter<$PrismaModel>;
   _min?: Prisma.NestedBigIntNullableFilter<$PrismaModel>;
   _max?: Prisma.NestedBigIntNullableFilter<$PrismaModel>;
+};
+
+export type NestedEnumVendaEstadoFilter<$PrismaModel = never> = {
+  equals?:
+    $Enums.VendaEstado | Prisma.EnumVendaEstadoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.VendaEstado[]
+    | Prisma.ListEnumVendaEstadoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.VendaEstado[]
+    | Prisma.ListEnumVendaEstadoFieldRefInput<$PrismaModel>;
+  not?: Prisma.NestedEnumVendaEstadoFilter<$PrismaModel> | $Enums.VendaEstado;
+};
+
+export type NestedEnumVendaEstadoWithAggregatesFilter<$PrismaModel = never> = {
+  equals?:
+    $Enums.VendaEstado | Prisma.EnumVendaEstadoFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.VendaEstado[]
+    | Prisma.ListEnumVendaEstadoFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.VendaEstado[]
+    | Prisma.ListEnumVendaEstadoFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumVendaEstadoWithAggregatesFilter<$PrismaModel>
+    | $Enums.VendaEstado;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumVendaEstadoFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumVendaEstadoFilter<$PrismaModel>;
 };

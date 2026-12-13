@@ -102,6 +102,12 @@ export const ModelName = {
   LoginTelemetria: 'LoginTelemetria',
   TrocaEmail: 'TrocaEmail',
   OrdemServicoAnexo: 'OrdemServicoAnexo',
+  Cliente: 'Cliente',
+  Venda: 'Venda',
+  ChaveVenda: 'ChaveVenda',
+  ItemVenda: 'ItemVenda',
+  ItemVendaUnidade: 'ItemVendaUnidade',
+  CustoItemVenda: 'CustoItemVenda',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -891,6 +897,90 @@ export const OrdemServicoAnexoScalarFieldEnum = {
 
 export type OrdemServicoAnexoScalarFieldEnum =
   (typeof OrdemServicoAnexoScalarFieldEnum)[keyof typeof OrdemServicoAnexoScalarFieldEnum];
+
+export const ClienteScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  cpf: 'cpf',
+  nome: 'nome',
+  telefone: 'telefone',
+} as const;
+
+export type ClienteScalarFieldEnum =
+  (typeof ClienteScalarFieldEnum)[keyof typeof ClienteScalarFieldEnum];
+
+export const VendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendedorId: 'vendedorId',
+  caixaId: 'caixaId',
+  clienteId: 'clienteId',
+  estado: 'estado',
+  versao: 'versao',
+  criadaEm: 'criadaEm',
+  expiraEm: 'expiraEm',
+  concluidaEm: 'concluidaEm',
+} as const;
+
+export type VendaScalarFieldEnum =
+  (typeof VendaScalarFieldEnum)[keyof typeof VendaScalarFieldEnum];
+
+export const ChaveVendaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  atorUsuarioId: 'atorUsuarioId',
+  hashConteudo: 'hashConteudo',
+  acao: 'acao',
+  vendaId: 'vendaId',
+  estado: 'estado',
+  versao: 'versao',
+  clienteId: 'clienteId',
+  expiraEm: 'expiraEm',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type ChaveVendaScalarFieldEnum =
+  (typeof ChaveVendaScalarFieldEnum)[keyof typeof ChaveVendaScalarFieldEnum];
+
+export const ItemVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  produtoId: 'produtoId',
+  localId: 'localId',
+  controleEstoque: 'controleEstoque',
+  nomeProduto: 'nomeProduto',
+  precoUnitario: 'precoUnitario',
+  quantidade: 'quantidade',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type ItemVendaScalarFieldEnum =
+  (typeof ItemVendaScalarFieldEnum)[keyof typeof ItemVendaScalarFieldEnum];
+
+export const ItemVendaUnidadeScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  itemId: 'itemId',
+  produtoId: 'produtoId',
+  unidadeId: 'unidadeId',
+} as const;
+
+export type ItemVendaUnidadeScalarFieldEnum =
+  (typeof ItemVendaUnidadeScalarFieldEnum)[keyof typeof ItemVendaUnidadeScalarFieldEnum];
+
+export const CustoItemVendaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  itemId: 'itemId',
+  precoCusto: 'precoCusto',
+} as const;
+
+export type CustoItemVendaScalarFieldEnum =
+  (typeof CustoItemVendaScalarFieldEnum)[keyof typeof CustoItemVendaScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

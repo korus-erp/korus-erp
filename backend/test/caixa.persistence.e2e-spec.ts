@@ -56,7 +56,7 @@ describe('caixa HTTP/PostgreSQL', () => {
 
   beforeEach(async () => {
     await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
+      await database.$executeRaw`TRUNCATE TABLE public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
         public.caixa_movimentos, public.chaves_caixa, public.caixas,
         public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
         public.importacoes_produtos, public.ordens_servico_identificadores,
@@ -144,6 +144,24 @@ describe('caixa HTTP/PostgreSQL', () => {
       ...(motivoFundoInicial ? { motivoFundoInicial } : {}),
     };
   }
+
+  it('MVP-10: histórico administrativo de caixa minimiza motivo e continua vedado ao operacional', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operacional = await session('OPERACIONAL', dados.empresa.id, dados.filial.id);
+    const base = url(dados.empresa.id, dados.filial.id);
+    const motivo = 'Troco pessoa@empresa.test CPF 529.982.247-25';
+    const aberta = await post(admin.headers, base, abrir('10.00', motivo));
+    expect(aberta.statusCode).toBe(201);
+    const id: string = aberta.json().caixa.id;
+    const history = await app.inject({ method: 'GET', url: `${base}/${id}`, headers: admin.headers });
+    expect(history.statusCode).toBe(200);
+    expect(history.json().movimentos[0].motivo).toContain('Troco');
+    expect(JSON.stringify(history.json().movimentos)).not.toContain('pessoa@empresa.test');
+    expect(JSON.stringify(history.json().movimentos)).not.toContain('529.982.247-25');
+    expect((await database.caixaMovimento.findFirstOrThrow({ where: { caixaId: id } })).motivo).toBe(motivo);
+    expect((await app.inject({ method: 'GET', url: `${base}/${id}`, headers: operacional.headers })).statusCode).toBe(403);
+  });
 
   function contagens(dinheiro: string) {
     return {
