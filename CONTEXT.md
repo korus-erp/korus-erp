@@ -1,6 +1,6 @@
 # Korus
 
-Vocabulário de domínio definido durante o levantamento de locais físicos de estoque da issue #62.
+Vocabulário de domínio definido nos levantamentos de estoque da issue #62 e de ordens de serviço da issue #75.
 
 ## Linguagem
 
@@ -39,3 +39,35 @@ Unidade física cadastrada que não foi encontrada na contagem confirmada e não
 
 **Movimentação corretiva entre locais**:
 Nova movimentação que corrige um deslocamento registrado por engano, com justificativa e referência ao movimento original, preservando ambos no histórico.
+
+### Ordens de serviço
+
+**Taxa de diagnóstico**:
+Valor exato expressamente autorizado pelo cliente antes da avaliação do aparelho, cobrável somente quando houver recusa do orçamento.
+
+**Retirada com saldo pendente**:
+Entrega do aparelho autorizada excepcionalmente pelo Administrador, com justificativa, preservando o valor devido pelo cliente.
+_Evitar_: quitação, perdão da dívida.
+
+**Estorno de recebimento de OS**:
+Compensação parcial ou total de um pagamento da ordem de serviço, preservando o recebimento original e seu histórico.
+_Evitar_: estorno de peça, exclusão do pagamento.
+
+**Prazo individual de garantia**:
+Quantidade de dias corridos definida para a garantia de uma ordem de serviço, contada da entrega efetiva do aparelho ao cliente.
+
+**Dispensa da taxa de diagnóstico**:
+Decisão da loja de deixar de exigir a **Taxa de diagnóstico**, assumindo o custo da avaliação. Quando há valor recebido a devolver, sua devolução é registrada separadamente pelo **Estorno de recebimento de OS**.
+
+**Solicitação de atendimento em garantia**:
+Pedido de análise de um aparelho após reparo anterior, registrado em nova ordem de serviço vinculada à original. Seu registro não representa reconhecimento de cobertura nem autorização automática de reparo gratuito.
+
+**Retificação de recebimento de OS**:
+Correção vinculada a um recebimento registrado por engano, preservando o lançamento original. Não representa devolução de dinheiro ao cliente.
+_Evitar_: devolução efetiva.
+
+**Devolução pendente de OS**:
+Valor recebido que a loja deve restituir ao cliente e cuja devolução efetiva ainda não foi confirmada.
+
+**Redução comercial do reparo**:
+Redução justificada do preço devido pelo cliente, preservando os serviços e as condições de garantia acordados. Não representa, por si, devolução de pagamento.
