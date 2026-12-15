@@ -162,6 +162,7 @@ enum CaixaComandoTipo {
 
 model Empresa {
   politicasReserva PoliticaReserva[]
+  politicasComerciais PoliticaComercialVenda[]
   clientes Cliente[]
   chavesCaixa       ChaveCaixa[]
   caixas            Caixa[]
@@ -192,6 +193,7 @@ model Empresa {
 
 model Filial {
   politicasReserva PoliticaReserva[]
+  politicasComerciais PoliticaComercialVenda[]
   vendas Venda[]
   caixas            Caixa[]
   chavesCaixa       ChaveCaixa[]
@@ -328,6 +330,9 @@ model IdentificadorImei {
 }
 
 model Usuario {
+  politicasComerciais PoliticaComercialVenda[]
+  solicitacoesComerciais AprovacaoComercialVenda[] @relation("Solicitante")
+  decisoesComerciais AprovacaoComercialVenda[] @relation("Decisor")
   vendas Venda[]
   comandosVenda ChaveVenda[]
   @@unique([id, empresaId])
@@ -1236,6 +1241,12 @@ model Cliente {
 }
 
 model Venda {
+  versaoComercial Int @default(0) @map("versao_comercial")
+  tipoAjuste String? @map("tipo_ajuste")
+  modalidade String?
+  valorAjuste Decimal? @map("valor_ajuste") @db.Decimal(30,2)
+  ajusteRejeitado Boolean @default(false) @map("ajuste_rejeitado")
+  aprovacoes AprovacaoComercialVenda[]
   expiradaEm DateTime? @map("expirada_em") @db.Timestamptz(3)
   id String @id @default(uuid()) @db.Uuid
   empresaId String @map("empresa_id") @db.Uuid
@@ -1381,4 +1392,62 @@ model PoliticaReserva {
   filial Filial? @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
   @@id([empresaId, chave])
   @@map("politicas_reserva")
+}
+
+model PoliticaComercialVenda {
+  id String @id @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String? @map("filial_id") @db.Uuid
+  chave String @db.Uuid
+  hash String @db.Char(64)
+  usuarioId String @map("usuario_id") @db.Uuid
+  versao Int
+  limiteDescontoPercentual Decimal @map("limite_desconto") @db.Decimal(5,2)
+  limiteAcrescimoPercentual Decimal @map("limite_acrescimo") @db.Decimal(5,2)
+  criadaEm DateTime @map("criada_em") @db.Timestamptz(3) @default(dbgenerated("clock_timestamp()"))
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  filial Filial? @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  administrador Usuario @relation(fields: [usuarioId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  aprovacoes AprovacaoComercialVenda[]
+  @@unique([empresaId,chave])
+  @@unique([id,empresaId,versao])
+  @@map("politicas_comerciais_venda")
+}
+
+model AprovacaoComercialVenda {
+  id String @id @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  vendaId String @map("venda_id") @db.Uuid
+  versaoComercial Int @map("versao_comercial")
+  versaoVenda Int @map("versao_venda")
+  fotografia Json
+  hash String @db.Char(64)
+  politicaId String? @map("politica_id") @db.Uuid
+  versaoPolitica Int @map("versao_politica")
+  limite Decimal @db.Decimal(5,2)
+  subtotal Decimal @db.Decimal(30,2)
+  tipo String
+  modalidade String
+  valor Decimal @db.Decimal(30,2)
+  valorMonetario Decimal @map("valor_monetario") @db.Decimal(30,2)
+  totalLiquido Decimal @map("total_liquido") @db.Decimal(30,2)
+  solicitanteId String @map("solicitante_id") @db.Uuid
+  justificativa String
+  solicitadaEm DateTime @map("solicitada_em") @db.Timestamptz(3) @default(dbgenerated("clock_timestamp()"))
+  estado String @default("PENDENTE")
+  decisorId String? @map("decisor_id") @db.Uuid
+  decisao String?
+  justificativaDecisao String? @map("justificativa_decisao")
+  autoaprovacao Boolean @default(false)
+  decididaEm DateTime? @map("decidida_em") @db.Timestamptz(3)
+  invalidadaEm DateTime? @map("invalidada_em") @db.Timestamptz(3)
+  motivoInvalidacao String? @map("motivo_invalidacao")
+  venda Venda @relation(fields: [vendaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
+  politica PoliticaComercialVenda? @relation(fields: [politicaId,empresaId,versaoPolitica], references: [id,empresaId,versao], onDelete: Restrict, onUpdate: Restrict)
+  solicitante Usuario @relation("Solicitante", fields: [solicitanteId,empresaId], references: [id,empresaId], onDelete: Restrict, onUpdate: Restrict)
+  decisor Usuario? @relation("Decisor", fields: [decisorId,empresaId], references: [id,empresaId], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([vendaId,versaoVenda])
+  @@index([empresaId,filialId,solicitadaEm,id])
+  @@map("aprovacoes_comerciais_venda")
 }

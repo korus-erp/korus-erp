@@ -110,6 +110,8 @@ export const ModelName = {
   CustoItemVenda: 'CustoItemVenda',
   ReservaVenda: 'ReservaVenda',
   PoliticaReserva: 'PoliticaReserva',
+  PoliticaComercialVenda: 'PoliticaComercialVenda',
+  AprovacaoComercialVenda: 'AprovacaoComercialVenda',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -914,6 +916,11 @@ export type ClienteScalarFieldEnum =
   (typeof ClienteScalarFieldEnum)[keyof typeof ClienteScalarFieldEnum];
 
 export const VendaScalarFieldEnum = {
+  versaoComercial: 'versaoComercial',
+  tipoAjuste: 'tipoAjuste',
+  modalidade: 'modalidade',
+  valorAjuste: 'valorAjuste',
+  ajusteRejeitado: 'ajusteRejeitado',
   expiradaEm: 'expiradaEm',
   id: 'id',
   empresaId: 'empresaId',
@@ -1021,6 +1028,56 @@ export const PoliticaReservaScalarFieldEnum = {
 
 export type PoliticaReservaScalarFieldEnum =
   (typeof PoliticaReservaScalarFieldEnum)[keyof typeof PoliticaReservaScalarFieldEnum];
+
+export const PoliticaComercialVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  chave: 'chave',
+  hash: 'hash',
+  usuarioId: 'usuarioId',
+  versao: 'versao',
+  limiteDescontoPercentual: 'limiteDescontoPercentual',
+  limiteAcrescimoPercentual: 'limiteAcrescimoPercentual',
+  criadaEm: 'criadaEm',
+} as const;
+
+export type PoliticaComercialVendaScalarFieldEnum =
+  (typeof PoliticaComercialVendaScalarFieldEnum)[keyof typeof PoliticaComercialVendaScalarFieldEnum];
+
+export const AprovacaoComercialVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  versaoComercial: 'versaoComercial',
+  versaoVenda: 'versaoVenda',
+  fotografia: 'fotografia',
+  hash: 'hash',
+  politicaId: 'politicaId',
+  versaoPolitica: 'versaoPolitica',
+  limite: 'limite',
+  subtotal: 'subtotal',
+  tipo: 'tipo',
+  modalidade: 'modalidade',
+  valor: 'valor',
+  valorMonetario: 'valorMonetario',
+  totalLiquido: 'totalLiquido',
+  solicitanteId: 'solicitanteId',
+  justificativa: 'justificativa',
+  solicitadaEm: 'solicitadaEm',
+  estado: 'estado',
+  decisorId: 'decisorId',
+  decisao: 'decisao',
+  justificativaDecisao: 'justificativaDecisao',
+  autoaprovacao: 'autoaprovacao',
+  decididaEm: 'decididaEm',
+  invalidadaEm: 'invalidadaEm',
+  motivoInvalidacao: 'motivoInvalidacao',
+} as const;
+
+export type AprovacaoComercialVendaScalarFieldEnum =
+  (typeof AprovacaoComercialVendaScalarFieldEnum)[keyof typeof AprovacaoComercialVendaScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',
