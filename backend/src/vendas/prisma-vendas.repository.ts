@@ -1,3 +1,5 @@
+import { Cpf } from '../common/cpf.js';
+import { chaveFilha, liquidar, ratear, type Conclusao } from './conclusao.js';
 import { PrismaComercial } from './prisma-comercial.js';
 import { subtotal } from './calculo-comercial.js';
 import type { Item } from './vendas.repository.js';
@@ -7,6 +9,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
 import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
 import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
+import type { CaixaPagamentoVendaParticipant } from '../caixa/caixa.repository.js';
 import { PrismaCaixaTransaction } from '../caixa/prisma-caixa.repository.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
@@ -60,7 +63,7 @@ function paginar({ pagina, limite }: Pagina) {
 
 class PrismaVendasTransaction implements VendasTransaction {
   readonly auditoria;
-  readonly caixa;
+  readonly caixa: CaixaPagamentoVendaParticipant;
   private readonly escopo;
   private readonly comercial: PrismaComercial;
   private readonly reservas: PrismaReservasVenda;
@@ -285,6 +288,126 @@ class PrismaVendasTransaction implements VendasTransaction {
       depois: { escopo: comando.escopo, versao, minutos },
     });
     return { versao, minutos, repetida: false };
+  }
+
+  async concluir(atual: Venda, comando: Conclusao, hashConteudo: string) {
+    const { id: vendaId, caixaId, clienteId } = atual;
+    const cliente = clienteId && (await this.buscarCliente({ id: clienteId }));
+    if (!cliente)
+      throw new ApplicationError('CONFLICT', 'Cliente obrigatório.');
+    Cpf.from(cliente.cpf);
+    await this.comercial.bloquearPolitica();
+    const { itens } = await this.carrinho(vendaId, false);
+    const comercial = await this.comercial.paraConclusao(atual, itens);
+    if (!comercial.elegivelComercialmente)
+      throw new ApplicationError(
+        'CONFLICT',
+        'Venda comercialmente inelegível.',
+      );
+
+    // Os outros comandos de estoque e caixa também disputam a chave antes do recurso.
+    const estoque = new Map(
+      itens.map((i) => [
+        i.id,
+        chaveFilha(comando.chaveIdempotencia, 'estoque', i.id),
+      ]),
+    );
+    const caixa = comando.pagamentos.map((_, i) =>
+      chaveFilha(comando.chaveIdempotencia, 'caixa', i + 1),
+    );
+    for (const chave of [...estoque.values(), ...caixa].sort())
+      await this.caixa.bloquearChaveIdempotencia(chave);
+    const reservas = await this.prepararConsumo(vendaId, atual.versao);
+    await this.caixa.bloquearCaixaAberto(caixaId);
+    const concluidaEm = await this.reservas.agora();
+    exigirVigencia(atual.expiraEm, concluidaEm);
+    const { dinheiroRecebido, troco, pagamentos } = liquidar(
+      comercial.totalLiquido,
+      comando.pagamentos,
+    );
+    const rateios = ratear(itens, comercial);
+    const movimentosEstoque = await this.reservas.consumir(
+      reservas,
+      concluidaEm,
+      estoque,
+      hashConteudo,
+    );
+    const linhas = [];
+    for (const p of pagamentos) {
+      const id = randomUUID();
+      const movimentoId =
+        p.liquido === '0.00'
+          ? null
+          : await this.caixa.registrarPagamentoVenda({
+              vendaId,
+              caixaId,
+              pagamentoId: id,
+              meio: p.meio,
+              valor: p.liquido,
+              hashConteudo,
+              chaveIdempotencia: caixa[p.ordem - 1],
+            });
+      linhas.push({ ...p, id, movimentoId });
+    }
+    if (linhas.length)
+      await this.tx.pagamentoVenda.createMany({
+        data: linhas.map((p) => ({ ...this.escopo, vendaId, caixaId, ...p })),
+      });
+    for (const { itemId, ajusteRateado, liquido, unidades } of rateios) {
+      await this.tx.itemVenda.update({
+        where: { ...this.escopo, id: itemId, vendaId },
+        data: { ajusteRateado, liquido },
+        select: { id: true },
+      });
+      for (const u of unidades) {
+        await this.tx.itemVendaUnidade.update({
+          where: { itemId_unidadeId: { itemId, unidadeId: u.unidadeId } },
+          data: { liquido: u.liquido },
+          select: { unidadeId: true },
+        });
+      }
+    }
+    await this.validarVigencia(atual);
+    const concluidaPor = this.ctx.usuarioId;
+    const [venda] = await this.tx.venda.updateManyAndReturn({
+      where: {
+        ...this.escopo,
+        id: vendaId,
+        versao: atual.versao,
+        estado: 'EM_ANDAMENTO',
+      },
+      data: {
+        estado: 'CONCLUIDA',
+        versao: { increment: 1 },
+        concluidaEm,
+        concluidaPor,
+        comercial,
+        dinheiroRecebido,
+        troco,
+      },
+      select: cabecalho,
+    });
+    if (!venda) throw new ApplicationError('CONFLICT', 'Venda sem reserva vigente.');
+    return {
+      venda,
+      resultado: {
+        comercial,
+        concluidaPor,
+        concluidaEm: concluidaEm.toISOString(),
+        dinheiroRecebido,
+        troco,
+        pagamentos: linhas,
+        rateios,
+      },
+      efeitos: {
+        aprovacaoId: comercial.aprovacaoId,
+        totalLiquido: comercial.totalLiquido,
+        dinheiroRecebido,
+        troco,
+        movimentosEstoque,
+        pagamentos: linhas.map((p) => p.id),
+      },
+    };
   }
 
   async cancelar(venda: Venda) {
@@ -544,7 +667,10 @@ class PrismaVendasTransaction implements VendasTransaction {
       ),
       reservas,
       unidadesIds: reservas
-        .filter((r) => r.unidadeId && r.estado === 'ATIVA')
+        .filter(
+          (r) =>
+            r.unidadeId && (r.estado === 'ATIVA' || r.estado === 'CONSUMIDA'),
+        )
         .map((r) => r.unidadeId!)
         .sort(),
     }));
@@ -573,6 +699,8 @@ class PrismaVendasTransaction implements VendasTransaction {
     const { skip, take } = paginar(pagina);
     const eventos: import('./vendas.repository.js').Evento[] = itens.map(
       ({ resultado, ...evento }) => {
+        if (evento.acao === 'CONCLUIR_VENDA')
+          return { ...evento, conclusao: resultado };
         if (
           ![
             'SOLICITAR_APROVACAO',

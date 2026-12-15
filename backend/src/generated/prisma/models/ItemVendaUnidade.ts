@@ -20,11 +20,22 @@ export type ItemVendaUnidadeModel =
 
 export type AggregateItemVendaUnidade = {
   _count: ItemVendaUnidadeCountAggregateOutputType | null;
+  _avg: ItemVendaUnidadeAvgAggregateOutputType | null;
+  _sum: ItemVendaUnidadeSumAggregateOutputType | null;
   _min: ItemVendaUnidadeMinAggregateOutputType | null;
   _max: ItemVendaUnidadeMaxAggregateOutputType | null;
 };
 
+export type ItemVendaUnidadeAvgAggregateOutputType = {
+  liquido: runtime.Decimal | null;
+};
+
+export type ItemVendaUnidadeSumAggregateOutputType = {
+  liquido: runtime.Decimal | null;
+};
+
 export type ItemVendaUnidadeMinAggregateOutputType = {
+  liquido: runtime.Decimal | null;
   empresaId: string | null;
   filialId: string | null;
   itemId: string | null;
@@ -33,6 +44,7 @@ export type ItemVendaUnidadeMinAggregateOutputType = {
 };
 
 export type ItemVendaUnidadeMaxAggregateOutputType = {
+  liquido: runtime.Decimal | null;
   empresaId: string | null;
   filialId: string | null;
   itemId: string | null;
@@ -41,6 +53,7 @@ export type ItemVendaUnidadeMaxAggregateOutputType = {
 };
 
 export type ItemVendaUnidadeCountAggregateOutputType = {
+  liquido: number;
   empresaId: number;
   filialId: number;
   itemId: number;
@@ -49,7 +62,16 @@ export type ItemVendaUnidadeCountAggregateOutputType = {
   _all: number;
 };
 
+export type ItemVendaUnidadeAvgAggregateInputType = {
+  liquido?: true;
+};
+
+export type ItemVendaUnidadeSumAggregateInputType = {
+  liquido?: true;
+};
+
 export type ItemVendaUnidadeMinAggregateInputType = {
+  liquido?: true;
   empresaId?: true;
   filialId?: true;
   itemId?: true;
@@ -58,6 +80,7 @@ export type ItemVendaUnidadeMinAggregateInputType = {
 };
 
 export type ItemVendaUnidadeMaxAggregateInputType = {
+  liquido?: true;
   empresaId?: true;
   filialId?: true;
   itemId?: true;
@@ -66,6 +89,7 @@ export type ItemVendaUnidadeMaxAggregateInputType = {
 };
 
 export type ItemVendaUnidadeCountAggregateInputType = {
+  liquido?: true;
   empresaId?: true;
   filialId?: true;
   itemId?: true;
@@ -117,6 +141,18 @@ export type ItemVendaUnidadeAggregateArgs<
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    *
+   * Select which fields to average
+   **/
+  _avg?: ItemVendaUnidadeAvgAggregateInputType;
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to sum
+   **/
+  _sum?: ItemVendaUnidadeSumAggregateInputType;
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
    * Select which fields to find the minimum value
    **/
   _min?: ItemVendaUnidadeMinAggregateInputType;
@@ -153,17 +189,22 @@ export type ItemVendaUnidadeGroupByArgs<
   take?: number;
   skip?: number;
   _count?: ItemVendaUnidadeCountAggregateInputType | true;
+  _avg?: ItemVendaUnidadeAvgAggregateInputType;
+  _sum?: ItemVendaUnidadeSumAggregateInputType;
   _min?: ItemVendaUnidadeMinAggregateInputType;
   _max?: ItemVendaUnidadeMaxAggregateInputType;
 };
 
 export type ItemVendaUnidadeGroupByOutputType = {
+  liquido: runtime.Decimal | null;
   empresaId: string;
   filialId: string;
   itemId: string;
   produtoId: string;
   unidadeId: string;
   _count: ItemVendaUnidadeCountAggregateOutputType | null;
+  _avg: ItemVendaUnidadeAvgAggregateOutputType | null;
+  _sum: ItemVendaUnidadeSumAggregateOutputType | null;
   _min: ItemVendaUnidadeMinAggregateOutputType | null;
   _max: ItemVendaUnidadeMaxAggregateOutputType | null;
 };
@@ -188,6 +229,13 @@ export type ItemVendaUnidadeWhereInput = {
   AND?: Prisma.ItemVendaUnidadeWhereInput | Prisma.ItemVendaUnidadeWhereInput[];
   OR?: Prisma.ItemVendaUnidadeWhereInput[];
   NOT?: Prisma.ItemVendaUnidadeWhereInput | Prisma.ItemVendaUnidadeWhereInput[];
+  liquido?:
+    | Prisma.DecimalNullableFilter<'ItemVendaUnidade'>
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   empresaId?: Prisma.UuidFilter<'ItemVendaUnidade'> | string;
   filialId?: Prisma.UuidFilter<'ItemVendaUnidade'> | string;
   itemId?: Prisma.UuidFilter<'ItemVendaUnidade'> | string;
@@ -204,6 +252,7 @@ export type ItemVendaUnidadeWhereInput = {
 };
 
 export type ItemVendaUnidadeOrderByWithRelationInput = {
+  liquido?: Prisma.SortOrderInput | Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
   itemId?: Prisma.SortOrder;
@@ -221,6 +270,13 @@ export type ItemVendaUnidadeWhereUniqueInput = Prisma.AtLeast<
     OR?: Prisma.ItemVendaUnidadeWhereInput[];
     NOT?:
       Prisma.ItemVendaUnidadeWhereInput | Prisma.ItemVendaUnidadeWhereInput[];
+    liquido?:
+      | Prisma.DecimalNullableFilter<'ItemVendaUnidade'>
+      | runtime.Decimal
+      | runtime.DecimalJsLike
+      | number
+      | string
+      | null;
     empresaId?: Prisma.UuidFilter<'ItemVendaUnidade'> | string;
     filialId?: Prisma.UuidFilter<'ItemVendaUnidade'> | string;
     itemId?: Prisma.UuidFilter<'ItemVendaUnidade'> | string;
@@ -239,14 +295,17 @@ export type ItemVendaUnidadeWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type ItemVendaUnidadeOrderByWithAggregationInput = {
+  liquido?: Prisma.SortOrderInput | Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
   itemId?: Prisma.SortOrder;
   produtoId?: Prisma.SortOrder;
   unidadeId?: Prisma.SortOrder;
   _count?: Prisma.ItemVendaUnidadeCountOrderByAggregateInput;
+  _avg?: Prisma.ItemVendaUnidadeAvgOrderByAggregateInput;
   _max?: Prisma.ItemVendaUnidadeMaxOrderByAggregateInput;
   _min?: Prisma.ItemVendaUnidadeMinOrderByAggregateInput;
+  _sum?: Prisma.ItemVendaUnidadeSumOrderByAggregateInput;
 };
 
 export type ItemVendaUnidadeScalarWhereWithAggregatesInput = {
@@ -257,6 +316,13 @@ export type ItemVendaUnidadeScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.ItemVendaUnidadeScalarWhereWithAggregatesInput
     | Prisma.ItemVendaUnidadeScalarWhereWithAggregatesInput[];
+  liquido?:
+    | Prisma.DecimalNullableWithAggregatesFilter<'ItemVendaUnidade'>
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   empresaId?: Prisma.UuidWithAggregatesFilter<'ItemVendaUnidade'> | string;
   filialId?: Prisma.UuidWithAggregatesFilter<'ItemVendaUnidade'> | string;
   itemId?: Prisma.UuidWithAggregatesFilter<'ItemVendaUnidade'> | string;
@@ -265,11 +331,13 @@ export type ItemVendaUnidadeScalarWhereWithAggregatesInput = {
 };
 
 export type ItemVendaUnidadeCreateInput = {
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   item: Prisma.ItemVendaCreateNestedOneWithoutUnidadesInput;
   unidade: Prisma.UnidadeFisicaCreateNestedOneWithoutItensVendaInput;
 };
 
 export type ItemVendaUnidadeUncheckedCreateInput = {
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   empresaId: string;
   filialId: string;
   itemId: string;
@@ -278,11 +346,25 @@ export type ItemVendaUnidadeUncheckedCreateInput = {
 };
 
 export type ItemVendaUnidadeUpdateInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   item?: Prisma.ItemVendaUpdateOneRequiredWithoutUnidadesNestedInput;
   unidade?: Prisma.UnidadeFisicaUpdateOneRequiredWithoutItensVendaNestedInput;
 };
 
 export type ItemVendaUnidadeUncheckedUpdateInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   itemId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -291,6 +373,7 @@ export type ItemVendaUnidadeUncheckedUpdateInput = {
 };
 
 export type ItemVendaUnidadeCreateManyInput = {
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   empresaId: string;
   filialId: string;
   itemId: string;
@@ -298,9 +381,24 @@ export type ItemVendaUnidadeCreateManyInput = {
   unidadeId: string;
 };
 
-export type ItemVendaUnidadeUpdateManyMutationInput = {};
+export type ItemVendaUnidadeUpdateManyMutationInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+};
 
 export type ItemVendaUnidadeUncheckedUpdateManyInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   itemId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -324,6 +422,7 @@ export type ItemVendaUnidadeItemIdUnidadeIdCompoundUniqueInput = {
 };
 
 export type ItemVendaUnidadeCountOrderByAggregateInput = {
+  liquido?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
   itemId?: Prisma.SortOrder;
@@ -331,7 +430,12 @@ export type ItemVendaUnidadeCountOrderByAggregateInput = {
   unidadeId?: Prisma.SortOrder;
 };
 
+export type ItemVendaUnidadeAvgOrderByAggregateInput = {
+  liquido?: Prisma.SortOrder;
+};
+
 export type ItemVendaUnidadeMaxOrderByAggregateInput = {
+  liquido?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
   itemId?: Prisma.SortOrder;
@@ -340,11 +444,16 @@ export type ItemVendaUnidadeMaxOrderByAggregateInput = {
 };
 
 export type ItemVendaUnidadeMinOrderByAggregateInput = {
+  liquido?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
   itemId?: Prisma.SortOrder;
   produtoId?: Prisma.SortOrder;
   unidadeId?: Prisma.SortOrder;
+};
+
+export type ItemVendaUnidadeSumOrderByAggregateInput = {
+  liquido?: Prisma.SortOrder;
 };
 
 export type ItemVendaUnidadeCreateNestedManyWithoutUnidadeInput = {
@@ -568,10 +677,12 @@ export type ItemVendaUnidadeUncheckedUpdateManyWithoutItemNestedInput = {
 };
 
 export type ItemVendaUnidadeCreateWithoutUnidadeInput = {
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   item: Prisma.ItemVendaCreateNestedOneWithoutUnidadesInput;
 };
 
 export type ItemVendaUnidadeUncheckedCreateWithoutUnidadeInput = {
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   itemId: string;
 };
 
@@ -626,6 +737,13 @@ export type ItemVendaUnidadeScalarWhereInput = {
   NOT?:
     | Prisma.ItemVendaUnidadeScalarWhereInput
     | Prisma.ItemVendaUnidadeScalarWhereInput[];
+  liquido?:
+    | Prisma.DecimalNullableFilter<'ItemVendaUnidade'>
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   empresaId?: Prisma.UuidFilter<'ItemVendaUnidade'> | string;
   filialId?: Prisma.UuidFilter<'ItemVendaUnidade'> | string;
   itemId?: Prisma.UuidFilter<'ItemVendaUnidade'> | string;
@@ -634,10 +752,12 @@ export type ItemVendaUnidadeScalarWhereInput = {
 };
 
 export type ItemVendaUnidadeCreateWithoutItemInput = {
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   unidade: Prisma.UnidadeFisicaCreateNestedOneWithoutItensVendaInput;
 };
 
 export type ItemVendaUnidadeUncheckedCreateWithoutItemInput = {
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   unidadeId: string;
 };
 
@@ -685,34 +805,78 @@ export type ItemVendaUnidadeUpdateManyWithWhereWithoutItemInput = {
 };
 
 export type ItemVendaUnidadeCreateManyUnidadeInput = {
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   itemId: string;
 };
 
 export type ItemVendaUnidadeUpdateWithoutUnidadeInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   item?: Prisma.ItemVendaUpdateOneRequiredWithoutUnidadesNestedInput;
 };
 
 export type ItemVendaUnidadeUncheckedUpdateWithoutUnidadeInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   itemId?: Prisma.StringFieldUpdateOperationsInput | string;
 };
 
 export type ItemVendaUnidadeUncheckedUpdateManyWithoutUnidadeInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   itemId?: Prisma.StringFieldUpdateOperationsInput | string;
 };
 
 export type ItemVendaUnidadeCreateManyItemInput = {
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   unidadeId: string;
 };
 
 export type ItemVendaUnidadeUpdateWithoutItemInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   unidade?: Prisma.UnidadeFisicaUpdateOneRequiredWithoutItensVendaNestedInput;
 };
 
 export type ItemVendaUnidadeUncheckedUpdateWithoutItemInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   unidadeId?: Prisma.StringFieldUpdateOperationsInput | string;
 };
 
 export type ItemVendaUnidadeUncheckedUpdateManyWithoutItemInput = {
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   unidadeId?: Prisma.StringFieldUpdateOperationsInput | string;
 };
 
@@ -721,6 +885,7 @@ export type ItemVendaUnidadeSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    liquido?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
     itemId?: boolean;
@@ -737,6 +902,7 @@ export type ItemVendaUnidadeSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    liquido?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
     itemId?: boolean;
@@ -753,6 +919,7 @@ export type ItemVendaUnidadeSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    liquido?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
     itemId?: boolean;
@@ -765,6 +932,7 @@ export type ItemVendaUnidadeSelectUpdateManyAndReturn<
 >;
 
 export type ItemVendaUnidadeSelectScalar = {
+  liquido?: boolean;
   empresaId?: boolean;
   filialId?: boolean;
   itemId?: boolean;
@@ -776,7 +944,7 @@ export type ItemVendaUnidadeOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-  'empresaId' | 'filialId' | 'itemId' | 'produtoId' | 'unidadeId',
+  'liquido' | 'empresaId' | 'filialId' | 'itemId' | 'produtoId' | 'unidadeId',
   ExtArgs['result']['itemVendaUnidade']
 >;
 export type ItemVendaUnidadeInclude<
@@ -812,6 +980,7 @@ export type $ItemVendaUnidadePayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      liquido: runtime.Decimal | null;
       empresaId: string;
       filialId: string;
       itemId: string;
@@ -970,8 +1139,8 @@ export interface ItemVendaUnidadeDelegate<
    * // Get first 10 ItemVendaUnidades
    * const itemVendaUnidades = await prisma.itemVendaUnidade.findMany({ take: 10 })
    *
-   * // Only select the `empresaId`
-   * const itemVendaUnidadeWithEmpresaIdOnly = await prisma.itemVendaUnidade.findMany({ select: { empresaId: true } })
+   * // Only select the `liquido`
+   * const itemVendaUnidadeWithLiquidoOnly = await prisma.itemVendaUnidade.findMany({ select: { liquido: true } })
    *
    */
   findMany<T extends ItemVendaUnidadeFindManyArgs>(
@@ -1038,9 +1207,9 @@ export interface ItemVendaUnidadeDelegate<
    *   ]
    * })
    *
-   * // Create many ItemVendaUnidades and only return the `empresaId`
-   * const itemVendaUnidadeWithEmpresaIdOnly = await prisma.itemVendaUnidade.createManyAndReturn({
-   *   select: { empresaId: true },
+   * // Create many ItemVendaUnidades and only return the `liquido`
+   * const itemVendaUnidadeWithLiquidoOnly = await prisma.itemVendaUnidade.createManyAndReturn({
+   *   select: { liquido: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -1169,9 +1338,9 @@ export interface ItemVendaUnidadeDelegate<
    *   ]
    * })
    *
-   * // Update zero or more ItemVendaUnidades and only return the `empresaId`
-   * const itemVendaUnidadeWithEmpresaIdOnly = await prisma.itemVendaUnidade.updateManyAndReturn({
-   *   select: { empresaId: true },
+   * // Update zero or more ItemVendaUnidades and only return the `liquido`
+   * const itemVendaUnidadeWithLiquidoOnly = await prisma.itemVendaUnidade.updateManyAndReturn({
+   *   select: { liquido: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -1453,6 +1622,7 @@ export interface Prisma__ItemVendaUnidadeClient<
  * Fields of the ItemVendaUnidade model
  */
 export interface ItemVendaUnidadeFieldRefs {
+  readonly liquido: Prisma.FieldRef<'ItemVendaUnidade', 'Decimal'>;
   readonly empresaId: Prisma.FieldRef<'ItemVendaUnidade', 'String'>;
   readonly filialId: Prisma.FieldRef<'ItemVendaUnidade', 'String'>;
   readonly itemId: Prisma.FieldRef<'ItemVendaUnidade', 'String'>;

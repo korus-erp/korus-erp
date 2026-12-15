@@ -477,6 +477,7 @@ export const ModelName = {
   OrdemServicoAnexo: 'OrdemServicoAnexo',
   Cliente: 'Cliente',
   Venda: 'Venda',
+  PagamentoVenda: 'PagamentoVenda',
   ChaveVenda: 'ChaveVenda',
   ItemVenda: 'ItemVenda',
   ItemVendaUnidade: 'ItemVendaUnidade',
@@ -557,6 +558,7 @@ export type TypeMap<
       | 'ordemServicoAnexo'
       | 'cliente'
       | 'venda'
+      | 'pagamentoVenda'
       | 'chaveVenda'
       | 'itemVenda'
       | 'itemVendaUnidade'
@@ -4368,6 +4370,82 @@ export type TypeMap<
         };
       };
     };
+    PagamentoVenda: {
+      payload: Prisma.$PagamentoVendaPayload<ExtArgs>;
+      fields: Prisma.PagamentoVendaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.PagamentoVendaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.PagamentoVendaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload>;
+        };
+        findFirst: {
+          args: Prisma.PagamentoVendaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.PagamentoVendaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload>;
+        };
+        findMany: {
+          args: Prisma.PagamentoVendaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload>[];
+        };
+        create: {
+          args: Prisma.PagamentoVendaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload>;
+        };
+        createMany: {
+          args: Prisma.PagamentoVendaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.PagamentoVendaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload>[];
+        };
+        delete: {
+          args: Prisma.PagamentoVendaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload>;
+        };
+        update: {
+          args: Prisma.PagamentoVendaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.PagamentoVendaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.PagamentoVendaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.PagamentoVendaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload>[];
+        };
+        upsert: {
+          args: Prisma.PagamentoVendaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PagamentoVendaPayload>;
+        };
+        aggregate: {
+          args: Prisma.PagamentoVendaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePagamentoVenda>;
+        };
+        groupBy: {
+          args: Prisma.PagamentoVendaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.PagamentoVendaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.PagamentoVendaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.PagamentoVendaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
     ChaveVenda: {
       payload: Prisma.$ChaveVendaPayload<ExtArgs>;
       fields: Prisma.ChaveVendaFieldRefs;
@@ -5263,6 +5341,8 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  vendaId: 'vendaId',
+  itemVendaId: 'itemVendaId',
   reservadoPosterior: 'reservadoPosterior',
   transitoPosterior: 'transitoPosterior',
   unidadesIds: 'unidadesIds',
@@ -5433,6 +5513,7 @@ export type ChaveCaixaScalarFieldEnum =
   (typeof ChaveCaixaScalarFieldEnum)[keyof typeof ChaveCaixaScalarFieldEnum];
 
 export const CaixaMovimentoScalarFieldEnum = {
+  vendaId: 'vendaId',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -5801,6 +5882,10 @@ export type ClienteScalarFieldEnum =
   (typeof ClienteScalarFieldEnum)[keyof typeof ClienteScalarFieldEnum];
 
 export const VendaScalarFieldEnum = {
+  concluidaPor: 'concluidaPor',
+  comercial: 'comercial',
+  dinheiroRecebido: 'dinheiroRecebido',
+  troco: 'troco',
   versaoComercial: 'versaoComercial',
   tipoAjuste: 'tipoAjuste',
   modalidade: 'modalidade',
@@ -5823,6 +5908,24 @@ export const VendaScalarFieldEnum = {
 export type VendaScalarFieldEnum =
   (typeof VendaScalarFieldEnum)[keyof typeof VendaScalarFieldEnum];
 
+export const PagamentoVendaScalarFieldEnum = {
+  id: 'id',
+  vendaId: 'vendaId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  ordem: 'ordem',
+  meio: 'meio',
+  confirmadoManualmente: 'confirmadoManualmente',
+  parcelas: 'parcelas',
+  recebido: 'recebido',
+  liquido: 'liquido',
+  movimentoId: 'movimentoId',
+} as const;
+
+export type PagamentoVendaScalarFieldEnum =
+  (typeof PagamentoVendaScalarFieldEnum)[keyof typeof PagamentoVendaScalarFieldEnum];
+
 export const ChaveVendaScalarFieldEnum = {
   resultado: 'resultado',
   empresaId: 'empresaId',
@@ -5843,6 +5946,8 @@ export type ChaveVendaScalarFieldEnum =
   (typeof ChaveVendaScalarFieldEnum)[keyof typeof ChaveVendaScalarFieldEnum];
 
 export const ItemVendaScalarFieldEnum = {
+  ajusteRateado: 'ajusteRateado',
+  liquido: 'liquido',
   removidoEm: 'removidoEm',
   id: 'id',
   empresaId: 'empresaId',
@@ -5861,6 +5966,7 @@ export type ItemVendaScalarFieldEnum =
   (typeof ItemVendaScalarFieldEnum)[keyof typeof ItemVendaScalarFieldEnum];
 
 export const ItemVendaUnidadeScalarFieldEnum = {
+  liquido: 'liquido',
   empresaId: 'empresaId',
   filialId: 'filialId',
   itemId: 'itemId',
@@ -6590,6 +6696,7 @@ export type GlobalOmitConfig = {
   ordemServicoAnexo?: Prisma.OrdemServicoAnexoOmit;
   cliente?: Prisma.ClienteOmit;
   venda?: Prisma.VendaOmit;
+  pagamentoVenda?: Prisma.PagamentoVendaOmit;
   chaveVenda?: Prisma.ChaveVendaOmit;
   itemVenda?: Prisma.ItemVendaOmit;
   itemVendaUnidade?: Prisma.ItemVendaUnidadeOmit;

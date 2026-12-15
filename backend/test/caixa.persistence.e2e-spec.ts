@@ -56,7 +56,7 @@ describe('caixa HTTP/PostgreSQL', () => {
 
   beforeEach(async () => {
     await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
+      await database.$executeRaw`TRUNCATE TABLE public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
         public.caixa_movimentos, public.chaves_caixa, public.caixas,
         public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
         public.importacoes_produtos, public.ordens_servico_identificadores,

@@ -18,7 +18,9 @@ import {
   type CaixaPersistido,
   type CaixaTransaction,
   type CaixaPagamentoOsParticipant,
+  type CaixaPagamentoVendaParticipant,
   type DadosPagamentoOsCaixa,
+  type DadosPagamentoVendaCaixa,
   type ComandoCaixaPersistido,
   type DadosChaveCaixa,
   type DadosCriacaoCaixa,
@@ -60,6 +62,7 @@ function mapearMovimento(movimento: MovimentoRow): CaixaMovimentoPersistido {
     filialId: movimento.filialId,
     caixaId: movimento.caixaId,
     osId: movimento.osId,
+    ...(movimento.vendaId ? { vendaId: movimento.vendaId } : {}),
     tipo: movimento.tipo,
     meio: movimento.meio,
     valor: movimento.valor.toFixed(2),
@@ -179,7 +182,7 @@ function mapearResultado(value: Prisma.JsonValue): {
   );
 }
 
-export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant {
+export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, CaixaPagamentoVendaParticipant {
   readonly auditoria;
 
   constructor(
@@ -289,6 +292,27 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant {
     return mapearMovimento(movimento);
   }
 
+  async registrarPagamentoVenda(dados: DadosPagamentoVendaCaixa) {
+    const { pagamentoId, hashConteudo, ...movimento } = dados;
+    const { chaveIdempotencia, caixaId, vendaId } = movimento;
+    const tipo = 'PAGAMENTO_VENDA';
+    await this.criarChave({
+      tipo, chaveIdempotencia, hashConteudo, caixaId, filialId: this.filialId,
+    });
+    const { id: movimentoId } = await this.tx.caixaMovimento.create({
+      data: {
+        ...movimento,
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        atorUsuarioId: this.usuarioId,
+        tipo,
+      },
+      select: { id: true },
+    });
+    await this.gravarResultado(chaveIdempotencia, { pagamentoId, movimentoId, vendaId });
+    return movimentoId;
+  }
+
   async registrarPagamentoOs(dados: DadosPagamentoOsCaixa) {
     const movimento = await this.tx.caixaMovimento.create({
       data: {
@@ -307,7 +331,7 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant {
     const [row] = await this.tx.$queryRaw<Array<{ saldo: string }>>`
       SELECT COALESCE(SUM(
         CASE
-          WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS') AND meio = 'DINHEIRO' THEN valor
+          WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS', 'PAGAMENTO_VENDA') AND meio = 'DINHEIRO' THEN valor
           WHEN tipo = 'SANGRIA' AND meio = 'DINHEIRO' THEN -valor
           ELSE 0
         END
@@ -332,7 +356,7 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant {
       SELECT meio::TEXT AS meio,
         COALESCE(SUM(
           CASE
-            WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS') THEN valor
+            WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS', 'PAGAMENTO_VENDA') THEN valor
             WHEN tipo = 'SANGRIA' THEN -valor
             ELSE 0
           END

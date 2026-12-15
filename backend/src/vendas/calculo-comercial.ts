@@ -21,7 +21,7 @@ export const padrao: Politica = {
   limiteAcrescimoPercentual: '0.00',
 };
 
-function centavos(valor: unknown) {
+export function centavos(valor: unknown) {
   if (
     typeof valor !== 'string' ||
     !/^(0|[1-9]\d{0,27})(\.\d{1,2})?$/.test(valor)
@@ -31,7 +31,7 @@ function centavos(valor: unknown) {
   return BigInt(inteiro + fracao.padEnd(2, '0'));
 }
 
-function decimal(n: bigint) {
+export function decimal(n: bigint) {
   if (n < 0n || n >= 10n ** 30n)
     throw new ApplicationError(
       'CONFLICT',

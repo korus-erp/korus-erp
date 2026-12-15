@@ -176,11 +176,59 @@ export async function proveVendasMigration(migrationUrl, provisionar) {
     await client.query('COMMIT');
     const antesComercial = await snapshot();
     await client.query(sql('20261214010000_comercial_venda'));
+    // Estado anterior à #87 com uma reserva e uma revisão de política reais.
+    await client.query('BEGIN');
+    const item = randomUUID();
+    const avulso = randomUUID();
+    await client.query(
+      `INSERT INTO produtos(id,empresa_id,filial_id,categoria_id,nome,preco_venda,controle_estoque,updated_at)
+       VALUES($1,$2,$3,$4,'Produto por quantidade',10,'QUANTIDADE',now())`,
+      [avulso, ctx.empresaId, ctx.filialId, categoria],
+    );
+    await client.query(
+      `INSERT INTO saldos_estoque(empresa_id,filial_id,produto_id,classificacao,quantidade_disponivel)
+       VALUES($1,$2,$3,'PROPRIO_LOJA',1)`,
+      [ctx.empresaId, ctx.filialId, avulso],
+    );
+    await client.query(
+      `INSERT INTO saldos_locais(empresa_id,filial_id,produto_id,local_id,quantidade)
+       SELECT empresa_id,filial_id,$1,id,1 FROM locais_estoque WHERE filial_id=$2 AND protegido`,
+      [avulso, ctx.filialId],
+    );
+    await client.query(
+      "UPDATE vendas SET expira_em=now()+interval '15 minutes' WHERE id=$1",
+      [venda],
+    );
+    await client.query(
+      `INSERT INTO itens_venda(id,empresa_id,filial_id,venda_id,produto_id,local_id,controle_estoque,nome_produto,preco_unitario,quantidade)
+       SELECT $1,empresa_id,filial_id,$2,produto_id,local_id,'QUANTIDADE','Produto por quantidade',10,1 FROM saldos_locais WHERE produto_id=$3`,
+      [item, venda, avulso],
+    );
+    await client.query(
+      `INSERT INTO reservas_venda(id,empresa_id,filial_id,venda_id,item_id,produto_id,local_id,quantidade,expira_em)
+       SELECT gen_random_uuid(),i.empresa_id,i.filial_id,i.venda_id,i.id,i.produto_id,i.local_id,1,v.expira_em
+       FROM itens_venda i JOIN vendas v ON v.id=i.venda_id WHERE i.id=$1`,
+      [item],
+    );
+    await client.query(
+      `INSERT INTO politicas_comerciais_venda(id,empresa_id,filial_id,chave,hash,usuario_id,versao,limite_desconto,limite_acrescimo)
+       VALUES(gen_random_uuid(),$1,$2,gen_random_uuid(),repeat('b',64),$3,1,5,10)`,
+      [ctx.empresaId, ctx.filialId, ctx.usuarioId],
+    );
+    await client.query('COMMIT');
+    await client.query(sql('20261215010000_pagamento_venda'));
+    await client.query(sql('20261215020000_conclusao_venda'));
     const preservada = await client.query(
       `SELECT id FROM vendas WHERE id=$1 AND versao=1 AND versao_comercial=0
         AND tipo_ajuste IS NULL AND modalidade IS NULL AND valor_ajuste IS NULL
+        AND comercial IS NULL AND concluida_por IS NULL AND dinheiro_recebido IS NULL AND troco IS NULL
+        AND NOT EXISTS(SELECT FROM pagamentos_venda)
         AND NOT ajuste_rejeitado AND NOT EXISTS(SELECT FROM aprovacoes_comerciais_venda)
-        AND NOT EXISTS(SELECT FROM politicas_comerciais_venda)`,
+        AND EXISTS(SELECT FROM politicas_comerciais_venda WHERE versao=1 AND limite_desconto=5)
+        AND EXISTS(SELECT FROM reservas_venda r JOIN itens_venda i ON i.id=r.item_id
+          JOIN saldos_estoque s ON s.produto_id=i.produto_id
+          WHERE r.venda_id=$1 AND r.estado='ATIVA' AND i.liquido IS NULL
+          AND s.quantidade_reservada=1 AND s.quantidade_disponivel=0)`,
       [venda],
     );
     if (preservada.rowCount !== 1) throw new Error('Venda legada alterada.');

@@ -92,6 +92,7 @@ function movimentoPublico(movimento: CaixaMovimentoPersistido) {
     valor: movimento.valor,
     motivo: movimento.motivo,
     ordemServicoId: movimento.osId,
+    ...(movimento.vendaId ? { vendaId: movimento.vendaId } : {}),
     atorUsuarioId: movimento.atorUsuarioId,
     ocorridoEm: movimento.ocorridoEm.toISOString(),
   };

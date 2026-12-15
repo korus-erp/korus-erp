@@ -1,4 +1,9 @@
-import { normalizar, type Ajuste } from './calculo-comercial.js';
+import {
+  centavos,
+  decimal,
+  normalizar,
+  type Ajuste,
+} from './calculo-comercial.js';
 import { createHash } from 'node:crypto';
 import { selecaoUnidades } from '../estoque/composicao-unidades.js';
 import { Cpf } from '../common/cpf.js';
@@ -152,6 +157,71 @@ export function removerItem(
   };
 }
 
+function valorPagamento(valor: unknown) {
+  const n = centavos(valor);
+  if (n === 0n || n >= 10n ** 11n) invalido();
+  return decimal(n);
+}
+
+function pagamento(input: unknown) {
+  const p = campos(input, [
+    'meio',
+    'valor',
+    'confirmadoManualmente',
+    'parcelas',
+    'valorRecebido',
+  ]);
+  const meio = p.meio;
+  if (meio === 'DINHEIRO') {
+    campos(p, ['meio', 'valorRecebido']);
+    return {
+      meio,
+      recebido: valorPagamento(p.valorRecebido),
+      confirmadoManualmente: false,
+      parcelas: null,
+    } as const;
+  }
+  if (
+    (meio !== 'PIX' && meio !== 'CARTAO_DEBITO' && meio !== 'CARTAO_CREDITO') ||
+    p.confirmadoManualmente !== true
+  )
+    invalido();
+  let parcelas: number | null = null;
+  if (meio === 'CARTAO_CREDITO') {
+    if (
+      typeof p.parcelas !== 'number' ||
+      !Number.isInteger(p.parcelas) ||
+      p.parcelas < 1 ||
+      p.parcelas > 99
+    )
+      invalido();
+    parcelas = p.parcelas;
+  } else if ('parcelas' in p) invalido();
+  if ('valorRecebido' in p) invalido();
+  return {
+    meio,
+    recebido: valorPagamento(p.valor),
+    confirmadoManualmente: true,
+    parcelas,
+  } as const;
+}
+
+export function concluirVenda(id: string, input: unknown) {
+  const body = campos(input, [
+    'versaoEsperada',
+    'chaveIdempotencia',
+    'pagamentos',
+  ]);
+  if (!Array.isArray(body.pagamentos) || body.pagamentos.length > 50)
+    invalido();
+  return {
+    acao: 'CONCLUIR_VENDA' as const,
+    vendaId: uuid(id),
+    ...controle(body),
+    pagamentos: body.pagamentos.map(pagamento),
+  };
+}
+
 export function cancelarVenda(id: string, input: unknown) {
   const body = campos(input, [...comuns, 'justificativa']);
   if (
@@ -186,6 +256,7 @@ export type ComandoItem = ReturnType<typeof editarItem | typeof removerItem>;
 export type Comando =
   | ComandoComercial
   | ComandoItem
+  | ReturnType<typeof concluirVenda>
   | ReturnType<
       typeof iniciarVenda | typeof vincularCliente | typeof cancelarVenda
     >;

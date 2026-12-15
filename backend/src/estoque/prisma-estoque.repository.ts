@@ -42,6 +42,8 @@ type SaldoRow = {
 };
 
 type MovimentoRow = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds: string[];
@@ -113,6 +115,9 @@ function contratoMovimento(movimento: MovimentoRow): MovimentoEstoque {
     destino: movimento.destino,
     justificativa: movimento.justificativa,
     observacao: movimento.observacao,
+    ...(movimento.vendaId && movimento.itemVendaId
+      ? { vendaId: movimento.vendaId, itemVendaId: movimento.itemVendaId }
+      : {}),
     operacaoVinculadaId: movimento.operacaoVinculadaId,
     chaveIdempotencia: movimento.chaveIdempotencia,
     hashConteudo: movimento.hashConteudo,
@@ -359,6 +364,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     try {
       const movimento = await this.tx.movimentoEstoque.create({
         data: {
+          ...dados.baixaVenda,
           unidadesIds: dados.unidadesIds ?? [],
           empresaId: this.empresaId,
           filialId: this.filialId,

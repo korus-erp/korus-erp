@@ -104,6 +104,7 @@ export const ModelName = {
   OrdemServicoAnexo: 'OrdemServicoAnexo',
   Cliente: 'Cliente',
   Venda: 'Venda',
+  PagamentoVenda: 'PagamentoVenda',
   ChaveVenda: 'ChaveVenda',
   ItemVenda: 'ItemVenda',
   ItemVendaUnidade: 'ItemVendaUnidade',
@@ -378,6 +379,8 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  vendaId: 'vendaId',
+  itemVendaId: 'itemVendaId',
   reservadoPosterior: 'reservadoPosterior',
   transitoPosterior: 'transitoPosterior',
   unidadesIds: 'unidadesIds',
@@ -548,6 +551,7 @@ export type ChaveCaixaScalarFieldEnum =
   (typeof ChaveCaixaScalarFieldEnum)[keyof typeof ChaveCaixaScalarFieldEnum];
 
 export const CaixaMovimentoScalarFieldEnum = {
+  vendaId: 'vendaId',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -916,6 +920,10 @@ export type ClienteScalarFieldEnum =
   (typeof ClienteScalarFieldEnum)[keyof typeof ClienteScalarFieldEnum];
 
 export const VendaScalarFieldEnum = {
+  concluidaPor: 'concluidaPor',
+  comercial: 'comercial',
+  dinheiroRecebido: 'dinheiroRecebido',
+  troco: 'troco',
   versaoComercial: 'versaoComercial',
   tipoAjuste: 'tipoAjuste',
   modalidade: 'modalidade',
@@ -938,6 +946,24 @@ export const VendaScalarFieldEnum = {
 export type VendaScalarFieldEnum =
   (typeof VendaScalarFieldEnum)[keyof typeof VendaScalarFieldEnum];
 
+export const PagamentoVendaScalarFieldEnum = {
+  id: 'id',
+  vendaId: 'vendaId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  ordem: 'ordem',
+  meio: 'meio',
+  confirmadoManualmente: 'confirmadoManualmente',
+  parcelas: 'parcelas',
+  recebido: 'recebido',
+  liquido: 'liquido',
+  movimentoId: 'movimentoId',
+} as const;
+
+export type PagamentoVendaScalarFieldEnum =
+  (typeof PagamentoVendaScalarFieldEnum)[keyof typeof PagamentoVendaScalarFieldEnum];
+
 export const ChaveVendaScalarFieldEnum = {
   resultado: 'resultado',
   empresaId: 'empresaId',
@@ -958,6 +984,8 @@ export type ChaveVendaScalarFieldEnum =
   (typeof ChaveVendaScalarFieldEnum)[keyof typeof ChaveVendaScalarFieldEnum];
 
 export const ItemVendaScalarFieldEnum = {
+  ajusteRateado: 'ajusteRateado',
+  liquido: 'liquido',
   removidoEm: 'removidoEm',
   id: 'id',
   empresaId: 'empresaId',
@@ -976,6 +1004,7 @@ export type ItemVendaScalarFieldEnum =
   (typeof ItemVendaScalarFieldEnum)[keyof typeof ItemVendaScalarFieldEnum];
 
 export const ItemVendaUnidadeScalarFieldEnum = {
+  liquido: 'liquido',
   empresaId: 'empresaId',
   filialId: 'filialId',
   itemId: 'itemId',

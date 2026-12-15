@@ -258,7 +258,25 @@ export class PrismaComercial {
   }
 
   async detalhe(venda: Venda, itens: Item[]) {
+    if (venda.concluidaEm) {
+      const { comercial } = await this.tx.venda.findFirstOrThrow({
+        where: { ...this.escopo, id: venda.id },
+        select: { comercial: true },
+      });
+      return {
+        ...(comercial as unknown as Comercial),
+        elegivelComercialmente: false,
+      };
+    }
     return (await this.avaliar(venda, itens)).resultado;
+  }
+
+  async paraConclusao(venda: Venda, itens: Item[]) {
+    const { resultado, obsoleta } = await this.avaliar(venda, itens);
+    if (obsoleta && resultado.elegivelComercialmente) {
+      await this.invalidar(venda.id, 'FOTOGRAFIA_OU_POLITICA');
+    }
+    return resultado;
   }
 
   async preparar(venda: Venda, itens: Item[]) {
@@ -378,14 +396,23 @@ export class PrismaComercial {
     if (estado === 'INVALIDADA')
       where.OR = [
         { estado },
-        { estado: { in: ativas }, OR: [...anterior, vencida] },
+        {
+          estado: { in: ativas },
+          venda: { concluidaEm: null },
+          OR: [...anterior, vencida],
+        },
       ];
     else {
       where.estado = estado;
       if (ativas.includes(estado)) {
-        where.politicaId = efetiva.id;
-        where.versaoPolitica = efetiva.versao;
-        where.venda = { expiraEm: { gt: agora } };
+        where.OR = [
+          {
+            politicaId: efetiva.id,
+            versaoPolitica: efetiva.versao,
+            venda: { expiraEm: { gt: agora }, concluidaEm: null },
+          },
+          { venda: { concluidaEm: { not: null } } },
+        ];
       }
     }
     const rows = await this.tx.aprovacaoComercialVenda.findMany({

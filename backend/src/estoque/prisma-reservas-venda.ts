@@ -205,29 +205,150 @@ export class PrismaReservasVenda {
       throw new ApplicationError('CONFLICT', 'Venda sem reserva vigente.');
     const itens = await this.tx.itemVenda.findMany({
       where: { ...this.escopo, vendaId, removidoEm: null },
-      orderBy: [{ produtoId: 'asc' }, { localId: 'asc' }],
+      orderBy: [{ produtoId: 'asc' }, { localId: 'asc' }, { id: 'asc' }],
       include: { reservas: { where: { estado: 'ATIVA' } } },
     });
     if (!itens.length)
       throw new ApplicationError('CONFLICT', 'Carrinho vazio.');
     const produtos = new Set(itens.map((i) => i.produtoId));
     for (const produto of produtos) await this.estoque.validarProduto(produto);
-    for (const item of [...itens].sort((a, b) =>
+    const locais = new Set<string>();
+    for (const { produtoId, localId } of [...itens].sort((a, b) =>
       a.localId.localeCompare(b.localId),
     )) {
-      await this.bloquearLocal(item.produtoId, item.localId);
-      if (
-        item.reservas.reduce((total, r) => total + r.quantidade, 0) !==
-          item.quantidade ||
-        item.reservas.some(
-          (r) => r.expiraEm.getTime() !== venda.prazo?.getTime(),
-        )
-      )
-        throw new ApplicationError('CONFLICT', 'Reserva incompleta.');
+      const chave = produtoId + ':' + localId;
+      if (locais.has(chave)) continue;
+      locais.add(chave);
+      const fisico = await this.bloquearLocal(produtoId, localId);
+      const reservas = await this.tx.reservaVenda.aggregate({
+        where: { ...this.escopo, produtoId, localId, estado: 'ATIVA' },
+        _sum: { quantidade: true },
+      });
+      if (fisico < (reservas._sum.quantidade ?? 0))
+        throw new ApplicationError('CONFLICT', 'Estoque local insuficiente.');
     }
-    for (const produto of produtos)
-      await this.estoque.garantirSaldoParaAtualizacao(produto, 'PROPRIO_LOJA');
+    const disponiveis = new Map<string, number>();
+    for (const produtoId of produtos) {
+      const saldo = await this.estoque.garantirSaldoParaAtualizacao(
+        produtoId,
+        'PROPRIO_LOJA',
+      );
+      const reservas = await this.tx.reservaVenda.aggregate({
+        where: { ...this.escopo, produtoId, estado: 'ATIVA' },
+        _sum: { quantidade: true },
+      });
+      const fisico = await this.tx.saldoLocal.aggregate({
+        where: { ...this.escopo, produtoId },
+        _sum: { quantidade: true },
+      });
+      if (
+        saldo.reservado !== reservas._sum.quantidade ||
+        saldo.reservado + saldo.disponivel !== fisico._sum.quantidade
+      )
+        throw new ApplicationError('CONFLICT', 'Saldo reservado incompatível.');
+      disponiveis.set(produtoId, saldo.disponivel);
+    }
+    const reservas = itens.flatMap((i) => i.reservas);
+    const ids = reservas.flatMap((r) => (r.unidadeId ? [r.unidadeId] : []));
+    if (ids.length)
+      await this.tx.$queryRaw`SELECT id FROM public.unidades_fisicas
+      WHERE empresa_id=${empresaId}::uuid AND filial_id=${filialId}::uuid AND id=ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
+    const bloqueadas = await this.tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM public.reservas_venda
+      WHERE venda_id=${vendaId}::uuid AND estado='ATIVA' ORDER BY id FOR UPDATE`;
+    const ativas = new Set(bloqueadas.map((r) => r.id));
+    if (
+      ativas.size !== reservas.length ||
+      reservas.some((r) => !ativas.has(r.id))
+    )
+      throw new ApplicationError('CONFLICT', 'Reservas alteradas.');
+    for (const produto of produtos) {
+      const base = await this.estoque.unidades.consultarBase(produto);
+      for (const item of itens.filter((i) => i.produtoId === produto)) {
+        if (
+          base.controle !== item.controleEstoque ||
+          item.reservas.reduce((total, r) => total + r.quantidade, 0) !==
+            item.quantidade ||
+          item.reservas.some(
+            (r) =>
+              r.expiraEm.getTime() !== venda.prazo?.getTime() ||
+              !!r.unidadeId !== (base.controle === 'UNIDADES'),
+          )
+        )
+          throw new ApplicationError('CONFLICT', 'Reserva incompleta.');
+        const unidades = item.reservas.flatMap((r) =>
+          r.unidadeId ? [r.unidadeId] : [],
+        );
+        validarSelecaoUnidades(
+          base,
+          unidades.length ? unidades : undefined,
+          item.quantidade,
+          { classificacao: 'PROPRIO_LOJA', localId: item.localId },
+          item.id,
+        );
+      }
+    }
     exigirVigencia(venda.prazo, await this.agora());
-    return itens.flatMap((i) => i.reservas);
+    return reservas.map((r) => ({
+      ...r,
+      disponivel: disponiveis.get(r.produtoId)!,
+    }));
+  }
+
+  async consumir(
+    reservas: Awaited<ReturnType<PrismaReservasVenda['prepararConsumo']>>,
+    agora: Date,
+    chaves: Map<string, string>,
+    hashConteudo: string,
+  ) {
+    const movimentos: string[] = [];
+    for (const [itemId, chaveIdempotencia] of chaves) {
+      const grupo = reservas.filter((r) => r.itemId === itemId);
+      const { vendaId, produtoId, localId, disponivel } = grupo[0];
+      const { count } = await this.tx.reservaVenda.updateMany({
+        where: {
+          ...this.escopo,
+          vendaId,
+          itemId,
+          estado: 'ATIVA',
+          id: { in: grupo.map((r) => r.id) },
+        },
+        data: { estado: 'CONSUMIDA', resolvidaEm: agora },
+      });
+      if (count !== grupo.length)
+        throw new ApplicationError('CONFLICT', 'Consumo incompleto.');
+      const unidadesIds = grupo
+        .flatMap((r) => (r.unidadeId ? [r.unidadeId] : []))
+        .sort();
+      await this.estoque.unidades.posicionar(
+        produtoId,
+        unidadesIds,
+        null,
+        null,
+      );
+      const movimento = await this.estoque.registrarMovimento({
+        baixaVenda: { vendaId, itemVendaId: itemId, ocorridoEm: agora },
+        produtoId,
+        localId,
+        unidadesIds,
+        tipo: 'SAIDA',
+        sentido: 'REDUCAO',
+        classificacao: 'PROPRIO_LOJA',
+        quantidade: grupo.reduce((s, r) => s + r.quantidade, 0),
+        custoUnitario: null,
+        origem: null,
+        destino: 'Venda',
+        justificativa: null,
+        observacao: null,
+        operacaoVinculadaId: null,
+        chaveIdempotencia,
+        hashConteudo,
+        disponivelAnterior: disponivel,
+        disponivelPosterior: disponivel,
+      });
+      movimentos.push(movimento.id);
+    }
+    return movimentos;
   }
 }

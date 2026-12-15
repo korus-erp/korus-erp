@@ -27,16 +27,22 @@ export type AggregateItemVenda = {
 };
 
 export type ItemVendaAvgAggregateOutputType = {
+  ajusteRateado: runtime.Decimal | null;
+  liquido: runtime.Decimal | null;
   precoUnitario: runtime.Decimal | null;
   quantidade: number | null;
 };
 
 export type ItemVendaSumAggregateOutputType = {
+  ajusteRateado: runtime.Decimal | null;
+  liquido: runtime.Decimal | null;
   precoUnitario: runtime.Decimal | null;
   quantidade: number | null;
 };
 
 export type ItemVendaMinAggregateOutputType = {
+  ajusteRateado: runtime.Decimal | null;
+  liquido: runtime.Decimal | null;
   removidoEm: Date | null;
   id: string | null;
   empresaId: string | null;
@@ -52,6 +58,8 @@ export type ItemVendaMinAggregateOutputType = {
 };
 
 export type ItemVendaMaxAggregateOutputType = {
+  ajusteRateado: runtime.Decimal | null;
+  liquido: runtime.Decimal | null;
   removidoEm: Date | null;
   id: string | null;
   empresaId: string | null;
@@ -67,6 +75,8 @@ export type ItemVendaMaxAggregateOutputType = {
 };
 
 export type ItemVendaCountAggregateOutputType = {
+  ajusteRateado: number;
+  liquido: number;
   removidoEm: number;
   id: number;
   empresaId: number;
@@ -83,16 +93,22 @@ export type ItemVendaCountAggregateOutputType = {
 };
 
 export type ItemVendaAvgAggregateInputType = {
+  ajusteRateado?: true;
+  liquido?: true;
   precoUnitario?: true;
   quantidade?: true;
 };
 
 export type ItemVendaSumAggregateInputType = {
+  ajusteRateado?: true;
+  liquido?: true;
   precoUnitario?: true;
   quantidade?: true;
 };
 
 export type ItemVendaMinAggregateInputType = {
+  ajusteRateado?: true;
+  liquido?: true;
   removidoEm?: true;
   id?: true;
   empresaId?: true;
@@ -108,6 +124,8 @@ export type ItemVendaMinAggregateInputType = {
 };
 
 export type ItemVendaMaxAggregateInputType = {
+  ajusteRateado?: true;
+  liquido?: true;
   removidoEm?: true;
   id?: true;
   empresaId?: true;
@@ -123,6 +141,8 @@ export type ItemVendaMaxAggregateInputType = {
 };
 
 export type ItemVendaCountAggregateInputType = {
+  ajusteRateado?: true;
+  liquido?: true;
   removidoEm?: true;
   id?: true;
   empresaId?: true;
@@ -232,6 +252,8 @@ export type ItemVendaGroupByArgs<
 };
 
 export type ItemVendaGroupByOutputType = {
+  ajusteRateado: runtime.Decimal | null;
+  liquido: runtime.Decimal | null;
   removidoEm: Date | null;
   id: string;
   empresaId: string;
@@ -268,6 +290,20 @@ export type ItemVendaWhereInput = {
   AND?: Prisma.ItemVendaWhereInput | Prisma.ItemVendaWhereInput[];
   OR?: Prisma.ItemVendaWhereInput[];
   NOT?: Prisma.ItemVendaWhereInput | Prisma.ItemVendaWhereInput[];
+  ajusteRateado?:
+    | Prisma.DecimalNullableFilter<'ItemVenda'>
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.DecimalNullableFilter<'ItemVenda'>
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.DateTimeNullableFilter<'ItemVenda'> | Date | string | null;
   id?: Prisma.UuidFilter<'ItemVenda'> | string;
@@ -304,6 +340,8 @@ export type ItemVendaWhereInput = {
 };
 
 export type ItemVendaOrderByWithRelationInput = {
+  ajusteRateado?: Prisma.SortOrderInput | Prisma.SortOrder;
+  liquido?: Prisma.SortOrderInput | Prisma.SortOrder;
   removidoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
@@ -333,6 +371,20 @@ export type ItemVendaWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.ItemVendaWhereInput | Prisma.ItemVendaWhereInput[];
     OR?: Prisma.ItemVendaWhereInput[];
     NOT?: Prisma.ItemVendaWhereInput | Prisma.ItemVendaWhereInput[];
+    ajusteRateado?:
+      | Prisma.DecimalNullableFilter<'ItemVenda'>
+      | runtime.Decimal
+      | runtime.DecimalJsLike
+      | number
+      | string
+      | null;
+    liquido?:
+      | Prisma.DecimalNullableFilter<'ItemVenda'>
+      | runtime.Decimal
+      | runtime.DecimalJsLike
+      | number
+      | string
+      | null;
     removidoEm?:
       Prisma.DateTimeNullableFilter<'ItemVenda'> | Date | string | null;
     empresaId?: Prisma.UuidFilter<'ItemVenda'> | string;
@@ -376,6 +428,8 @@ export type ItemVendaWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type ItemVendaOrderByWithAggregationInput = {
+  ajusteRateado?: Prisma.SortOrderInput | Prisma.SortOrder;
+  liquido?: Prisma.SortOrderInput | Prisma.SortOrder;
   removidoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
@@ -403,6 +457,20 @@ export type ItemVendaScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.ItemVendaScalarWhereWithAggregatesInput
     | Prisma.ItemVendaScalarWhereWithAggregatesInput[];
+  ajusteRateado?:
+    | Prisma.DecimalNullableWithAggregatesFilter<'ItemVenda'>
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.DecimalNullableWithAggregatesFilter<'ItemVenda'>
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     | Prisma.DateTimeNullableWithAggregatesFilter<'ItemVenda'>
     | Date
@@ -427,6 +495,9 @@ export type ItemVendaScalarWhereWithAggregatesInput = {
 };
 
 export type ItemVendaCreateInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   controleEstoque: string;
@@ -443,6 +514,9 @@ export type ItemVendaCreateInput = {
 };
 
 export type ItemVendaUncheckedCreateInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   empresaId: string;
@@ -461,6 +535,20 @@ export type ItemVendaUncheckedCreateInput = {
 };
 
 export type ItemVendaUpdateInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -483,6 +571,20 @@ export type ItemVendaUpdateInput = {
 };
 
 export type ItemVendaUncheckedUpdateInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -507,6 +609,9 @@ export type ItemVendaUncheckedUpdateInput = {
 };
 
 export type ItemVendaCreateManyInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   empresaId: string;
@@ -522,6 +627,20 @@ export type ItemVendaCreateManyInput = {
 };
 
 export type ItemVendaUpdateManyMutationInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -538,6 +657,20 @@ export type ItemVendaUpdateManyMutationInput = {
 };
 
 export type ItemVendaUncheckedUpdateManyInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -592,6 +725,8 @@ export type ItemVendaIdEmpresaIdFilialIdCompoundUniqueInput = {
 };
 
 export type ItemVendaCountOrderByAggregateInput = {
+  ajusteRateado?: Prisma.SortOrder;
+  liquido?: Prisma.SortOrder;
   removidoEm?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
@@ -607,11 +742,15 @@ export type ItemVendaCountOrderByAggregateInput = {
 };
 
 export type ItemVendaAvgOrderByAggregateInput = {
+  ajusteRateado?: Prisma.SortOrder;
+  liquido?: Prisma.SortOrder;
   precoUnitario?: Prisma.SortOrder;
   quantidade?: Prisma.SortOrder;
 };
 
 export type ItemVendaMaxOrderByAggregateInput = {
+  ajusteRateado?: Prisma.SortOrder;
+  liquido?: Prisma.SortOrder;
   removidoEm?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
@@ -627,6 +766,8 @@ export type ItemVendaMaxOrderByAggregateInput = {
 };
 
 export type ItemVendaMinOrderByAggregateInput = {
+  ajusteRateado?: Prisma.SortOrder;
+  liquido?: Prisma.SortOrder;
   removidoEm?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
@@ -642,6 +783,8 @@ export type ItemVendaMinOrderByAggregateInput = {
 };
 
 export type ItemVendaSumOrderByAggregateInput = {
+  ajusteRateado?: Prisma.SortOrder;
+  liquido?: Prisma.SortOrder;
   precoUnitario?: Prisma.SortOrder;
   quantidade?: Prisma.SortOrder;
 };
@@ -1018,6 +1161,9 @@ export type ItemVendaUpdateOneRequiredWithoutReservasNestedInput = {
 };
 
 export type ItemVendaCreateWithoutProdutoInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   controleEstoque: string;
@@ -1033,6 +1179,9 @@ export type ItemVendaCreateWithoutProdutoInput = {
 };
 
 export type ItemVendaUncheckedCreateWithoutProdutoInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   vendaId: string;
@@ -1094,6 +1243,20 @@ export type ItemVendaScalarWhereInput = {
   AND?: Prisma.ItemVendaScalarWhereInput | Prisma.ItemVendaScalarWhereInput[];
   OR?: Prisma.ItemVendaScalarWhereInput[];
   NOT?: Prisma.ItemVendaScalarWhereInput | Prisma.ItemVendaScalarWhereInput[];
+  ajusteRateado?:
+    | Prisma.DecimalNullableFilter<'ItemVenda'>
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.DecimalNullableFilter<'ItemVenda'>
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.DateTimeNullableFilter<'ItemVenda'> | Date | string | null;
   id?: Prisma.UuidFilter<'ItemVenda'> | string;
@@ -1115,6 +1278,9 @@ export type ItemVendaScalarWhereInput = {
 };
 
 export type ItemVendaCreateWithoutLocalInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   controleEstoque: string;
@@ -1130,6 +1296,9 @@ export type ItemVendaCreateWithoutLocalInput = {
 };
 
 export type ItemVendaUncheckedCreateWithoutLocalInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   vendaId: string;
@@ -1188,6 +1357,9 @@ export type ItemVendaUpdateManyWithWhereWithoutLocalInput = {
 };
 
 export type ItemVendaCreateWithoutVendaInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   controleEstoque: string;
@@ -1203,6 +1375,9 @@ export type ItemVendaCreateWithoutVendaInput = {
 };
 
 export type ItemVendaUncheckedCreateWithoutVendaInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   produtoId: string;
@@ -1261,6 +1436,9 @@ export type ItemVendaUpdateManyWithWhereWithoutVendaInput = {
 };
 
 export type ItemVendaCreateWithoutUnidadesInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   controleEstoque: string;
@@ -1276,6 +1454,9 @@ export type ItemVendaCreateWithoutUnidadesInput = {
 };
 
 export type ItemVendaUncheckedCreateWithoutUnidadesInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   empresaId: string;
@@ -1321,6 +1502,20 @@ export type ItemVendaUpdateToOneWithWhereWithoutUnidadesInput = {
 };
 
 export type ItemVendaUpdateWithoutUnidadesInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1342,6 +1537,20 @@ export type ItemVendaUpdateWithoutUnidadesInput = {
 };
 
 export type ItemVendaUncheckedUpdateWithoutUnidadesInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1365,6 +1574,9 @@ export type ItemVendaUncheckedUpdateWithoutUnidadesInput = {
 };
 
 export type ItemVendaCreateWithoutCustoInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   controleEstoque: string;
@@ -1380,6 +1592,9 @@ export type ItemVendaCreateWithoutCustoInput = {
 };
 
 export type ItemVendaUncheckedCreateWithoutCustoInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   empresaId: string;
@@ -1425,6 +1640,20 @@ export type ItemVendaUpdateToOneWithWhereWithoutCustoInput = {
 };
 
 export type ItemVendaUpdateWithoutCustoInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1446,6 +1675,20 @@ export type ItemVendaUpdateWithoutCustoInput = {
 };
 
 export type ItemVendaUncheckedUpdateWithoutCustoInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1469,6 +1712,9 @@ export type ItemVendaUncheckedUpdateWithoutCustoInput = {
 };
 
 export type ItemVendaCreateWithoutReservasInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   controleEstoque: string;
@@ -1484,6 +1730,9 @@ export type ItemVendaCreateWithoutReservasInput = {
 };
 
 export type ItemVendaUncheckedCreateWithoutReservasInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   empresaId: string;
@@ -1529,6 +1778,20 @@ export type ItemVendaUpdateToOneWithWhereWithoutReservasInput = {
 };
 
 export type ItemVendaUpdateWithoutReservasInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1550,6 +1813,20 @@ export type ItemVendaUpdateWithoutReservasInput = {
 };
 
 export type ItemVendaUncheckedUpdateWithoutReservasInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1573,6 +1850,9 @@ export type ItemVendaUncheckedUpdateWithoutReservasInput = {
 };
 
 export type ItemVendaCreateManyProdutoInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   vendaId: string;
@@ -1585,6 +1865,20 @@ export type ItemVendaCreateManyProdutoInput = {
 };
 
 export type ItemVendaUpdateWithoutProdutoInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1606,6 +1900,20 @@ export type ItemVendaUpdateWithoutProdutoInput = {
 };
 
 export type ItemVendaUncheckedUpdateWithoutProdutoInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1627,6 +1935,20 @@ export type ItemVendaUncheckedUpdateWithoutProdutoInput = {
 };
 
 export type ItemVendaUncheckedUpdateManyWithoutProdutoInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1645,6 +1967,9 @@ export type ItemVendaUncheckedUpdateManyWithoutProdutoInput = {
 };
 
 export type ItemVendaCreateManyLocalInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   vendaId: string;
@@ -1657,6 +1982,20 @@ export type ItemVendaCreateManyLocalInput = {
 };
 
 export type ItemVendaUpdateWithoutLocalInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1678,6 +2017,20 @@ export type ItemVendaUpdateWithoutLocalInput = {
 };
 
 export type ItemVendaUncheckedUpdateWithoutLocalInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1699,6 +2052,20 @@ export type ItemVendaUncheckedUpdateWithoutLocalInput = {
 };
 
 export type ItemVendaUncheckedUpdateManyWithoutLocalInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1717,6 +2084,9 @@ export type ItemVendaUncheckedUpdateManyWithoutLocalInput = {
 };
 
 export type ItemVendaCreateManyVendaInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
   removidoEm?: Date | string | null;
   id?: string;
   produtoId: string;
@@ -1729,6 +2099,20 @@ export type ItemVendaCreateManyVendaInput = {
 };
 
 export type ItemVendaUpdateWithoutVendaInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1750,6 +2134,20 @@ export type ItemVendaUpdateWithoutVendaInput = {
 };
 
 export type ItemVendaUncheckedUpdateWithoutVendaInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1771,6 +2169,20 @@ export type ItemVendaUncheckedUpdateWithoutVendaInput = {
 };
 
 export type ItemVendaUncheckedUpdateManyWithoutVendaInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
   removidoEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1843,6 +2255,8 @@ export type ItemVendaSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    ajusteRateado?: boolean;
+    liquido?: boolean;
     removidoEm?: boolean;
     id?: boolean;
     empresaId?: boolean;
@@ -1871,6 +2285,8 @@ export type ItemVendaSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    ajusteRateado?: boolean;
+    liquido?: boolean;
     removidoEm?: boolean;
     id?: boolean;
     empresaId?: boolean;
@@ -1895,6 +2311,8 @@ export type ItemVendaSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    ajusteRateado?: boolean;
+    liquido?: boolean;
     removidoEm?: boolean;
     id?: boolean;
     empresaId?: boolean;
@@ -1915,6 +2333,8 @@ export type ItemVendaSelectUpdateManyAndReturn<
 >;
 
 export type ItemVendaSelectScalar = {
+  ajusteRateado?: boolean;
+  liquido?: boolean;
   removidoEm?: boolean;
   id?: boolean;
   empresaId?: boolean;
@@ -1933,6 +2353,8 @@ export type ItemVendaOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'ajusteRateado'
+  | 'liquido'
   | 'removidoEm'
   | 'id'
   | 'empresaId'
@@ -1991,6 +2413,8 @@ export type $ItemVendaPayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      ajusteRateado: runtime.Decimal | null;
+      liquido: runtime.Decimal | null;
       removidoEm: Date | null;
       id: string;
       empresaId: string;
@@ -2147,8 +2571,8 @@ export interface ItemVendaDelegate<
    * // Get first 10 ItemVendas
    * const itemVendas = await prisma.itemVenda.findMany({ take: 10 })
    *
-   * // Only select the `removidoEm`
-   * const itemVendaWithRemovidoEmOnly = await prisma.itemVenda.findMany({ select: { removidoEm: true } })
+   * // Only select the `ajusteRateado`
+   * const itemVendaWithAjusteRateadoOnly = await prisma.itemVenda.findMany({ select: { ajusteRateado: true } })
    *
    */
   findMany<T extends ItemVendaFindManyArgs>(
@@ -2215,9 +2639,9 @@ export interface ItemVendaDelegate<
    *   ]
    * })
    *
-   * // Create many ItemVendas and only return the `removidoEm`
-   * const itemVendaWithRemovidoEmOnly = await prisma.itemVenda.createManyAndReturn({
-   *   select: { removidoEm: true },
+   * // Create many ItemVendas and only return the `ajusteRateado`
+   * const itemVendaWithAjusteRateadoOnly = await prisma.itemVenda.createManyAndReturn({
+   *   select: { ajusteRateado: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -2343,9 +2767,9 @@ export interface ItemVendaDelegate<
    *   ]
    * })
    *
-   * // Update zero or more ItemVendas and only return the `removidoEm`
-   * const itemVendaWithRemovidoEmOnly = await prisma.itemVenda.updateManyAndReturn({
-   *   select: { removidoEm: true },
+   * // Update zero or more ItemVendas and only return the `ajusteRateado`
+   * const itemVendaWithAjusteRateadoOnly = await prisma.itemVenda.updateManyAndReturn({
+   *   select: { ajusteRateado: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -2666,6 +3090,8 @@ export interface Prisma__ItemVendaClient<
  * Fields of the ItemVenda model
  */
 export interface ItemVendaFieldRefs {
+  readonly ajusteRateado: Prisma.FieldRef<'ItemVenda', 'Decimal'>;
+  readonly liquido: Prisma.FieldRef<'ItemVenda', 'Decimal'>;
   readonly removidoEm: Prisma.FieldRef<'ItemVenda', 'DateTime'>;
   readonly id: Prisma.FieldRef<'ItemVenda', 'String'>;
   readonly empresaId: Prisma.FieldRef<'ItemVenda', 'String'>;

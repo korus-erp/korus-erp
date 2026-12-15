@@ -146,12 +146,14 @@ enum CaixaMovimentoTipo {
   FUNDO
   SANGRIA
   PAGAMENTO_OS
+  PAGAMENTO_VENDA
 
   @@map("caixa_movimento_tipo")
 }
 
 enum CaixaComandoTipo {
   PAGAMENTO_OS
+  PAGAMENTO_VENDA
   ABRIR
   FUNDO
   SANGRIA
@@ -516,6 +518,8 @@ model SaldoEstoque {
 }
 
 model MovimentoEstoque {
+  vendaId String? @map("venda_id") @db.Uuid
+  itemVendaId String? @unique @map("item_venda_id") @db.Uuid
   reservadoPosterior Int? @map("reservado_posterior")
   transitoPosterior Int? @map("transito_posterior")
   unidadesIds         String[]                @default([]) @map("unidades_ids") @db.Uuid
@@ -768,6 +772,9 @@ model ChaveCaixa {
 }
 
 model CaixaMovimento {
+  vendaId String? @map("venda_id") @db.Uuid
+  pagamentosVenda PagamentoVenda[]
+  @@unique([id, vendaId, empresaId, filialId, caixaId, meio, valor], map: "movimento_pagamento_escopo")
   id                 String             @id @default(uuid()) @db.Uuid
   empresaId          String             @map("empresa_id") @db.Uuid
   filialId           String             @map("filial_id") @db.Uuid
@@ -1241,6 +1248,12 @@ model Cliente {
 }
 
 model Venda {
+  concluidaPor String? @map("concluida_por") @db.Uuid
+  comercial Json?
+  dinheiroRecebido Decimal? @map("dinheiro_recebido") @db.Decimal(13,2)
+  troco Decimal? @db.Decimal(13,2)
+  pagamentos PagamentoVenda[]
+  @@unique([id, empresaId, filialId, caixaId], map: "venda_caixa_escopo")
   versaoComercial Int @default(0) @map("versao_comercial")
   tipoAjuste String? @map("tipo_ajuste")
   modalidade String?
@@ -1274,6 +1287,26 @@ model Venda {
   @@map("vendas")
 }
 
+model PagamentoVenda {
+  id String @id @default(uuid()) @db.Uuid
+  vendaId String @map("venda_id") @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  caixaId String @map("caixa_id") @db.Uuid
+  ordem Int
+  meio CaixaMeioPagamento
+  confirmadoManualmente Boolean @map("confirmado_manualmente")
+  parcelas Int?
+  recebido Decimal @db.Decimal(11,2)
+  liquido Decimal @db.Decimal(11,2)
+  movimentoId String? @unique @map("movimento_id") @db.Uuid
+  venda Venda @relation(fields: [vendaId, empresaId, filialId, caixaId], references: [id, empresaId, filialId, caixaId], onDelete: Restrict, onUpdate: Restrict)
+  movimento CaixaMovimento? @relation(fields: [movimentoId, vendaId, empresaId, filialId, caixaId, meio, liquido], references: [id, vendaId, empresaId, filialId, caixaId, meio, valor], onDelete: Restrict, onUpdate: Restrict, map: "pagamento_movimento_fk")
+
+  @@unique([vendaId, ordem])
+  @@map("pagamentos_venda")
+}
+
 model ChaveVenda {
   resultado Json?
   empresaId String @map("empresa_id") @db.Uuid
@@ -1298,6 +1331,8 @@ model ChaveVenda {
 }
 
 model ItemVenda {
+  ajusteRateado Decimal? @map("ajuste_rateado") @db.Decimal(30,2)
+  liquido Decimal? @db.Decimal(30,2)
   removidoEm DateTime? @map("removido_em") @db.Timestamptz(3)
   reservas ReservaVenda[]
   @@unique([id, empresaId, filialId, vendaId, produtoId, localId], map: "item_reserva_escopo")
@@ -1325,6 +1360,7 @@ model ItemVenda {
 }
 
 model ItemVendaUnidade {
+  liquido Decimal? @db.Decimal(30,2)
   empresaId String @map("empresa_id") @db.Uuid
   filialId String @map("filial_id") @db.Uuid
   itemId String @map("item_id") @db.Uuid
