@@ -16,6 +16,7 @@ export type CaixaMovimentoPersistido = {
   filialId: string;
   caixaId: string;
   osId: string | null;
+  vendaId?: string;
   tipo: TipoMovimentoCaixa;
   meio: MeioPagamento;
   valor: string;
@@ -79,6 +80,16 @@ export type DadosFechamentoCaixa = ComandoFecharCaixa & {
   contagensCalculadas: ContagemCaixa;
 };
 
+export type DadosPagamentoVendaCaixa = {
+  chaveIdempotencia: string;
+  caixaId: string;
+  vendaId: string;
+  pagamentoId: string;
+  hashConteudo: string;
+  meio: MeioPagamento;
+  valor: string;
+};
+
 export type DadosPagamentoOsCaixa = {
   id: string;
   chaveIdempotencia: string;
@@ -125,6 +136,12 @@ export type CaixaPagamentoOsParticipant = CaixaTransaction & {
   registrarPagamentoOs(
     dados: DadosPagamentoOsCaixa,
   ): Promise<CaixaMovimentoPersistido>;
+};
+
+export type CaixaPagamentoVendaParticipant = Pick<
+  CaixaTransaction, 'bloquearChaveIdempotencia' | 'bloquearCaixaAberto'
+> & {
+  registrarPagamentoVenda(dados: DadosPagamentoVendaCaixa): Promise<string>;
 };
 
 export abstract class CaixaRepository {

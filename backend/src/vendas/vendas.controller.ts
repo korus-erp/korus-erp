@@ -97,6 +97,17 @@ export class VendasController {
     );
   }
 
+  @Post(':vendaId/conclusao')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  concluir(
+    @Req() req: RequestFilial,
+    @Param('vendaId') venda: string,
+    @Body() input: unknown,
+  ) {
+    return this.vendas.concluir(req.authorizationContext, venda, input);
+  }
+
   @Post(':vendaId/cancelamento')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

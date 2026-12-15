@@ -49,6 +49,8 @@ export type MovimentoEstoque = {
   destino: string | null;
   justificativa: string | null;
   observacao: string | null;
+  vendaId?: string;
+  itemVendaId?: string;
   operacaoVinculadaId: string | null;
   chaveIdempotencia: string;
   hashConteudo: string;
@@ -106,6 +108,7 @@ export type PaginaMovimentos = {
 };
 
 export type DadosMovimento = ComandoMovimento & {
+  baixaVenda?: { vendaId: string; itemVendaId: string; ocorridoEm: Date };
   disponivelAnterior: number;
   disponivelPosterior: number;
   hashConteudo: string;

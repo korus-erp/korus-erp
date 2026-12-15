@@ -1,3 +1,4 @@
+import type { Conclusao } from './conclusao.js';
 import type { calcular, Politica } from './calculo-comercial.js';
 import type {
   ComandoComercial,
@@ -84,6 +85,22 @@ export type Comercial = ReturnType<typeof calcular> & {
 };
 
 export interface VendasTransaction {
+  concluir(
+    venda: Venda,
+    comando: Conclusao,
+    hashConteudo: string,
+  ): Promise<{
+    venda: Venda;
+    resultado: unknown;
+    efeitos: {
+      totalLiquido: string;
+      dinheiroRecebido: string;
+      troco: string;
+      aprovacaoId: string | null;
+      movimentosEstoque: string[];
+      pagamentos: string[];
+    };
+  }>;
   prepararEdicao(venda: Venda, comando: Comando): Promise<Venda>;
   validarElegibilidadeComercial(vendaId: string): Promise<Comercial>;
   detalheComercial(venda: Venda, itens: Item[]): Promise<Comercial>;

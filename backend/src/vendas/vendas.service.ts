@@ -4,6 +4,7 @@ import { ApplicationError } from '../common/errors/application-error.js';
 import {
   buscaCpf,
   cancelarVenda,
+  concluirVenda,
   configurarPolitica,
   ajustar,
   solicitar,
@@ -78,6 +79,9 @@ export class VendasService {
   ) {
     return this.executar(ctx, removerItem(id, itemId, chave, versao));
   }
+  concluir(ctx: FilialAuthorizationContext, id: string, input: unknown) {
+    return this.executar(ctx, concluirVenda(id, input));
+  }
   cancelar(ctx: FilialAuthorizationContext, id: string, input: unknown) {
     return this.executar(ctx, cancelarVenda(id, input));
   }
@@ -145,6 +149,7 @@ export class VendasService {
       let venda: Venda;
       let antes = null;
       let alteracao:
+        | Awaited<ReturnType<typeof tx.concluir>>['efeitos']
         | AlteracaoCliente
         | {
             aprovacaoId: string | null;
@@ -165,7 +170,10 @@ export class VendasService {
       } else {
         const original = await tx.consultar(comando.vendaId, true);
         autorizarEdicao(ctx, original);
-        const atual = await tx.prepararEdicao(original, comando);
+        const atual =
+          comando.acao === 'CONCLUIR_VENDA'
+            ? original
+            : await tx.prepararEdicao(original, comando);
         if (
           (atual.estado !== 'EM_ANDAMENTO' &&
             !(
@@ -188,7 +196,12 @@ export class VendasService {
           clienteId: atual.clienteId,
           estado: atual.estado,
         };
-        if (comando.acao === 'VINCULAR_CLIENTE') {
+        if (comando.acao === 'CONCLUIR_VENDA') {
+          const conclusao = await tx.concluir(atual, comando, hashConteudo);
+          venda = conclusao.venda;
+          snapshot = conclusao.resultado;
+          alteracao = conclusao.efeitos;
+        } else if (comando.acao === 'VINCULAR_CLIENTE') {
           const vinculo = await tx.vincular(atual, comando.cliente);
           venda = vinculo.venda;
           alteracao = vinculo.alteracao;
