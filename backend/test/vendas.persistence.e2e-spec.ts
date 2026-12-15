@@ -59,7 +59,7 @@ describe('vendas HTTP/PostgreSQL', () => {
 
   beforeEach(async () => {
     await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
+      await database.$executeRaw`TRUNCATE TABLE public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
         public.caixa_movimentos, public.chaves_caixa, public.caixas,
         public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
         public.importacoes_produtos, public.ordens_servico_identificadores,
@@ -575,6 +575,761 @@ describe('vendas HTTP/PostgreSQL', () => {
       validar,
     };
   }
+
+  async function pronta() {
+    const f = await comercial();
+    const vinculo = await f.vincular(f.id, { ...cliente(), ...controle(2) });
+    expect(vinculo.statusCode, vinculo.body).toBe(200);
+    const cmd = {
+      ...controle(3),
+      pagamentos: [{ meio: 'DINHEIRO', valorRecebido: '30.00' }],
+    };
+    const concluir = (
+      payload: Record<string, unknown> = cmd,
+      headers = f.op.headers,
+    ) => post(headers, f.url + '/conclusao', payload);
+    const fechar = () =>
+      post(f.admin.headers, f.base + '/caixas/' + f.caixaId + '/fechamento', {
+        chaveIdempotencia: randomUUID(),
+        contagens: contagens('24.70'),
+      });
+    return { ...f, cmd, concluir, fechar };
+  }
+
+  it('MVP-18 baixa, troco, fechamento e replay do operador sem custo', async () => {
+    const f = await pronta();
+    const r = await f.concluir();
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json()).toMatchObject({
+      venda: { versao: 4, estado: 'CONCLUIDA' },
+      carrinho: { dinheiroRecebido: '30.00', troco: '5.30' },
+      repetida: false,
+    });
+    await f.saldo(6, 0);
+    const fechado = await f.fechar();
+    expect(fechado.statusCode, fechado.body).toBe(201);
+    expect((await f.concluir()).json()).toEqual({
+      ...r.json(),
+      repetida: true,
+    });
+    expect(
+      (
+        await database.caixaFechamentoContagem.findFirstOrThrow({
+          where: { meio: 'DINHEIRO' },
+        })
+      ).esperado.toFixed(2),
+    ).toBe('24.70');
+    expect(
+      await database.movimentoEstoque.count({ where: { vendaId: f.id } }),
+    ).toBe(1);
+    expect(
+      await database.caixaMovimento.count({ where: { vendaId: f.id } }),
+    ).toBe(1);
+    expect(
+      await database.eventoAuditoria.count({
+        where: { acao: 'CONCLUIR_VENDA' },
+      }),
+    ).toBe(1);
+  });
+
+  it('MVP-18 segrega OS, venda, fundo e sangria e fecha pelos líquidos', async () => {
+    const f = await pronta();
+    const caixa = f.base + '/caixas/' + f.caixaId;
+    const os = await post(f.op.headers, f.base + '/ordens-servico', {
+      chaveIdempotencia: randomUUID(),
+      cliente: { cpf: '52998224725', nome: 'Ana', telefone: '11987654321' },
+      aparelho: {
+        marca: 'Teste',
+        modelo: 'Modelo',
+        identificadores: [{ tipo: 'IMEI', valor: '490154203237518' }],
+      },
+      defeitoRelatado: 'Tela',
+      checklist: [{ item: 'Tela', condicao: 'Trincada' }],
+    });
+    expect(os.statusCode, os.body).toBe(201);
+    const url = f.base + '/ordens-servico/' + os.json().ordemServico.id;
+    const receber = async (
+      path: string,
+      data: Record<string, unknown>,
+      headers = f.admin.headers,
+    ) => {
+      const r = await post(headers, path, {
+        chaveIdempotencia: randomUUID(),
+        ...data,
+      });
+      expect(r.statusCode, r.body).toBe(201);
+    };
+    await receber(url + '/propostas', {
+      tipo: 'PRECO_ACORDADO',
+      diagnostico: 'Substituição',
+      valorTotal: '10.00',
+    });
+    await receber(
+      url + '/decisoes/presencial',
+      {
+        numeroVersao: 1,
+        tipo: 'AUTORIZADA',
+        clienteIdentificacao: 'Ana',
+        referenciaManifestacao: 'Presencial',
+      },
+      f.op.headers,
+    );
+    await receber(
+      url + '/pagamentos',
+      { caixaId: f.caixaId, meio: 'DINHEIRO', valor: '2.00', numeroVersao: 1 },
+      f.op.headers,
+    );
+    await receber(caixa + '/fundos', { valor: '1.00', motivo: 'Troco' });
+    const cartao = {
+      meio: 'CARTAO_CREDITO',
+      valor: '5.00',
+      confirmadoManualmente: true,
+    };
+    const r = await f.concluir({
+      ...f.cmd,
+      pagamentos: [
+        { meio: 'PIX', valor: '4.70', confirmadoManualmente: true },
+        { ...cartao, parcelas: 2 },
+        { ...cartao, parcelas: 3 },
+        { meio: 'DINHEIRO', valorRecebido: '8.00' },
+        { meio: 'DINHEIRO', valorRecebido: '4.00' },
+        { meio: 'DINHEIRO', valorRecebido: '1.00' },
+      ],
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().carrinho).toMatchObject({
+      dinheiroRecebido: '13.00',
+      troco: '3.00',
+      pagamentos: [
+        { liquido: '4.70' },
+        { parcelas: 2 },
+        { parcelas: 3 },
+        { liquido: '8.00' },
+        { liquido: '2.00' },
+        { liquido: '0.00', movimentoId: null },
+      ],
+    });
+    expect(await database.pagamentoVenda.count()).toBe(6);
+    await receber(caixa + '/sangrias', { valor: '12.00', motivo: 'Retirada' });
+    const detalhe = (await f.get(caixa, f.admin.headers)).json();
+    expect(detalhe.saldoDinheiro).toBe('1.00');
+    await receber(caixa + '/fechamento', {
+      contagens: { ...contagens('1.00'), PIX: '4.70', CARTAO_CREDITO: '10.00' },
+    });
+    const linhas = await database.caixaFechamentoContagem.findMany();
+    expect(linhas).toHaveLength(4);
+    expect(linhas.every((l) => l.diferenca.isZero())).toBe(true);
+    expect(
+      await database.caixaMovimento.count({
+        where: { tipo: 'PAGAMENTO_VENDA' },
+      }),
+    ).toBe(5);
+  });
+
+  it('MVP-18 vários itens no mesmo saldo e custo histórico exclusivo do administrador', async () => {
+    const f = await pronta();
+    await database.produto.update({
+      where: { id: f.produtoId },
+      data: { precoCusto: '7.12' },
+    });
+    const incluir = await f.adicionar(f.id, { ...f.item, ...controle(3) });
+    expect(incluir.statusCode, incluir.body).toBe(201);
+    const cmd = {
+      ...controle(4),
+      pagamentos: [
+        { meio: 'CARTAO_DEBITO', confirmadoManualmente: true, valor: '37.05' },
+      ],
+    };
+    const r = await f.concluir(cmd);
+    expect(r.statusCode, r.body).toBe(200);
+    await f.saldo(5, 0);
+    expect(
+      await database.movimentoEstoque.count({ where: { vendaId: f.id } }),
+    ).toBe(2);
+    await database.produto.update({
+      where: { id: f.produtoId },
+      data: { precoCusto: '8.00' },
+    });
+    expect((await f.get(f.url, f.admin.headers)).json().itens).toMatchObject([
+      { precoCusto: '7.12' },
+      { precoCusto: '7.12' },
+    ]);
+    for (const res of [
+      r,
+      await f.concluir(cmd),
+      await f.get(f.url),
+      await f.get(f.url + '/historico'),
+    ]) {
+      expect(res.statusCode).toBe(200);
+      expect(res.body).not.toMatch(/precoCusto|7\.12|52998224725/);
+    }
+    await withRuntimeContext(
+      f.empresaId,
+      f.filialId,
+      f.op.user.id,
+      async (c) => {
+        expect(
+          (await c.query('SELECT * FROM custos_itens_venda')).rowCount,
+        ).toBe(0);
+        expect(
+          (await c.query('UPDATE vendas SET versao=versao+1')).rowCount,
+        ).toBe(0);
+        expect(
+          (await c.query('UPDATE itens_venda SET liquido=0')).rowCount,
+        ).toBe(0);
+        expect(
+          (await c.query('UPDATE reservas_venda SET quantidade=1')).rowCount,
+        ).toBe(0);
+      },
+      'OPERACIONAL',
+    );
+    await withRuntimeContext(
+      f.empresaId,
+      f.filialId,
+      f.admin.user.id,
+      async (c) => {
+        await c.query(
+          "SELECT set_config('app.current_access','READ_ONLY',true),set_config('app.current_filial_id','',true)",
+        );
+        expect((await c.query('SELECT * FROM pagamentos_venda')).rowCount).toBe(
+          1,
+        );
+        expect(
+          (await c.query('SELECT * FROM custos_itens_venda')).rowCount,
+        ).toBe(2);
+      },
+    );
+  });
+
+  it('MVP-18 desconto integral aprovado conclui sem movimentos e preserva decisão após revisão', async () => {
+    const f = await comercial();
+    expect(
+      (await f.ajustar({ ...f.ajuste(), valor: '100.00' })).statusCode,
+    ).toBe(200);
+    const id = (await f.solicitar()).json().carrinho.aprovacaoId;
+    expect((await f.decidir(id)).statusCode).toBe(200);
+    expect(
+      (await f.vincular(f.id, { ...cliente(), ...controle(5) })).statusCode,
+    ).toBe(200);
+    const cmd = { ...controle(6), pagamentos: [] };
+    const r = await post(f.op.headers, f.url + '/conclusao', cmd);
+    expect(r.statusCode, r.body).toBe(200);
+    expect(await database.pagamentoVenda.count()).toBe(0);
+    expect(await database.caixaMovimento.count()).toBe(0);
+    await f.saldo(6, 0);
+    expect((await f.politica(f.limites())).statusCode).toBe(200);
+    expect((await f.detalhe()).comercial).toMatchObject({
+      aprovacaoId: id,
+      estadoAprovacao: 'APROVADA',
+      totalLiquido: '0.00',
+      politica: { versao: 0 },
+    });
+    expect((await f.fila('?estado=APROVADA')).json().total).toBe(1);
+    expect((await f.fila('?estado=INVALIDADA')).json().total).toBe(0);
+  });
+
+  it('MVP-18 consome apenas UUIDs reservados e conserva IMEIs e rateio histórico', async () => {
+    const f = await pronta();
+    const produto = await post(f.admin.headers, f.base + '/produtos', {
+      nome: 'Aparelho',
+      precoVenda: '1.00',
+      controleEstoque: 'UNIDADES',
+      categoriaId: f.categoria.id,
+    });
+    const produtoId = produto.json().id;
+    const imeis = ['490154203237518', '356938035643809'];
+    const ids: string[] = [];
+    for (const imei of imeis) {
+      const r = await post(f.admin.headers, f.base + '/unidades-fisicas', {
+        produtoId,
+        imeis: [imei],
+      });
+      expect(r.statusCode, r.body).toBe(201);
+      ids.push(r.json().id);
+    }
+    const url = f.base + '/estoque/reconciliacao/' + produtoId;
+    const diagnostico = (await f.get(url, f.admin.headers)).json();
+    const rc = await post(f.admin.headers, url, {
+      base: diagnostico.base,
+      chaveIdempotencia: randomUUID(),
+      justificativa: 'Conferência',
+      naoEncontradas: [],
+      locais: [
+        { localId: f.localId, contagem: 2, unidadesIds: ids, novas: [] },
+      ],
+    });
+    expect(rc.statusCode, rc.body).toBe(201);
+    const incluir = await f.adicionar(f.id, {
+      ...f.item,
+      ...controle(3),
+      produtoId,
+      quantidade: 2,
+      unidadesIds: ids,
+    });
+    expect(incluir.statusCode, incluir.body).toBe(201);
+    const r = await f.concluir({ ...f.cmd, versaoEsperada: 4 });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.body).not.toContain(imeis[0]);
+    expect((await f.detalhe()).itens[1].unidadesIds).toEqual([...ids].sort());
+    expect(
+      await database.itemVendaUnidade.count({ where: { liquido: 1 } }),
+    ).toBe(2);
+    expect(
+      await database.unidadeFisica.count({
+        where: {
+          id: { in: ids },
+          classificacaoAtual: null,
+          localAtualId: null,
+        },
+      }),
+    ).toBe(2);
+    expect(
+      (
+        await database.movimentoEstoque.findFirstOrThrow({
+          where: { vendaId: f.id, produtoId },
+        })
+      ).unidadesIds,
+    ).toEqual([...ids].sort());
+    expect(
+      await database.identificadorImei.count({
+        where: { imei: { in: imeis } },
+      }),
+    ).toBe(2);
+  });
+
+  // A conexão de controle mantém uma barreira até observar a cadeia de
+  // bloqueios no servidor. Nenhum sleep determina a ordem dos concorrentes.
+  async function esperarBloqueio(pid: number) {
+    const fim = Date.now() + 3000;
+    do {
+      const r = await pool.query<{ pid: number }>(
+        'SELECT pid FROM pg_stat_activity WHERE $1::int=ANY(pg_blocking_pids(pid))',
+        [pid],
+      );
+      if (r.rows.length) return r.rows[0].pid;
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    } while (Date.now() < fim);
+    throw new Error('Espera de lock não observada no PostgreSQL');
+  }
+  async function barreira<T>(
+    consulta: string,
+    id: string,
+    disputar: (pid: number, conexao: PoolClient) => Promise<T>,
+  ) {
+    const conexao = await pool.connect();
+    try {
+      await conexao.query('BEGIN');
+      const pid = (await conexao.query('SELECT pg_backend_pid() pid')).rows[0]
+        .pid as number;
+      await conexao.query(consulta, [id]);
+      return await disputar(pid, conexao);
+    } finally {
+      await conexao.query('ROLLBACK');
+      conexao.release();
+    }
+  }
+  const travarCaixa = 'SELECT id FROM caixas WHERE id=$1 FOR UPDATE';
+  it.each(['replay', 'nova chave', 'cancelamento', 'política', 'fechamento'])(
+    'MVP-18 conclusão detém a venda contra %s',
+    async (caso) => {
+      const f = await pronta();
+      await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+        const primeira = f.concluir();
+        const dono = await esperarBloqueio(pid);
+        const outra =
+          caso === 'replay'
+            ? f.concluir()
+            : caso === 'nova chave'
+              ? f.concluir({ ...f.cmd, ...controle(3) })
+              : caso === 'cancelamento'
+                ? f.cancelarVenda(3)
+                : caso === 'política'
+                  ? f.politica(f.limites())
+                  : f.fechar();
+        await esperarBloqueio(dono);
+        await c.query('COMMIT');
+        const [a, b] = await Promise.all([primeira, outra]);
+        expect(a.statusCode, a.body).toBe(200);
+        expect(b.statusCode, b.body).toBe(
+          caso === 'fechamento'
+            ? 201
+            : caso === 'replay' || caso === 'política'
+              ? 200
+              : 409,
+        );
+        if (caso === 'replay')
+          expect(b.json()).toEqual({ ...a.json(), repetida: true });
+        if (caso === 'política')
+          expect((await f.detalhe()).comercial.politica.versao).toBe(0);
+        if (caso === 'fechamento')
+          expect(
+            (
+              await database.caixaFechamentoContagem.findFirstOrThrow({
+                where: { meio: 'DINHEIRO' },
+              })
+            ).diferenca.isZero(),
+          ).toBe(true);
+      });
+      await f.saldo(6, 0);
+      expect(await database.pagamentoVenda.count()).toBe(1);
+      expect(
+        await database.movimentoEstoque.count({ where: { vendaId: f.id } }),
+      ).toBe(1);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { acao: 'CONCLUIR_VENDA' },
+        }),
+      ).toBe(1);
+    },
+  );
+
+  it.each(['fechamento', 'cancelamento', 'política', 'expiração'])(
+    'MVP-18 %s obtém o lock antes da conclusão',
+    async (caso) => {
+      const f = await pronta();
+      const job = processador();
+      if (caso === 'expiração') await f.vencer();
+      const [sql, id] =
+        caso === 'fechamento'
+          ? [travarCaixa, f.caixaId]
+          : caso === 'política'
+            ? [
+                "SELECT pg_advisory_xact_lock_shared(hashtext($1),hashtext('politica-comercial'))",
+                f.empresaId,
+              ]
+            : ['SELECT id FROM produtos WHERE id=$1 FOR UPDATE', f.produtoId];
+      try {
+        await barreira(sql, id, async (pid, c) => {
+          const primeira =
+            caso === 'fechamento'
+              ? f.fechar()
+              : caso === 'cancelamento'
+                ? f.cancelarVenda(3)
+                : caso === 'política'
+                  ? f.politica(f.limites())
+                  : job.executar();
+          const dono = await esperarBloqueio(pid);
+          const concluir = f.concluir();
+          await esperarBloqueio(dono);
+          await c.query('COMMIT');
+          const a = await primeira;
+          expect(typeof a === 'number' ? a : a.statusCode).toBe(
+            caso === 'expiração' ? 1 : caso === 'fechamento' ? 201 : 200,
+          );
+          const r = await concluir;
+          expect(r.statusCode, r.body).toBe(caso === 'política' ? 200 : 409);
+          if (caso === 'política')
+            expect(r.json().carrinho.comercial.politica.versao).toBe(1);
+        });
+      } finally {
+        await job.onModuleDestroy();
+      }
+      expect(await database.pagamentoVenda.count()).toBe(
+        caso === 'política' ? 1 : 0,
+      );
+      if (caso === 'fechamento') await f.saldo(6, 2);
+      else if (caso !== 'política') await f.saldo(8, 0);
+    },
+  );
+
+  async function prazoCurto(id: string) {
+    await pool.query(
+      "UPDATE vendas SET expira_em=date_trunc('milliseconds',clock_timestamp())+interval '1.5 seconds' WHERE id=$1",
+      [id],
+    );
+    await pool.query(
+      'UPDATE reservas_venda SET expira_em=v.expira_em FROM vendas v WHERE v.id=venda_id AND v.id=$1',
+      [id],
+    );
+  }
+  async function esperarPrazo(id: string) {
+    await pool.query(
+      'SELECT pg_sleep(greatest(0,extract(epoch from expira_em-clock_timestamp()))+0.05) FROM vendas WHERE id=$1',
+      [id],
+    );
+  }
+
+  it('MVP-18 expira durante espera do caixa, SKIP LOCKED e retomada após rollback', async () => {
+    const f = await pronta();
+    const job = processador();
+    try {
+      await prazoCurto(f.id);
+      await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+        const r = f.concluir();
+        await esperarBloqueio(pid);
+        await esperarPrazo(f.id);
+        expect(await job.executar()).toBe(0);
+        await c.query('COMMIT');
+        expect((await r).statusCode).toBe(409);
+      });
+      await f.saldo(6, 2);
+      expect(await database.pagamentoVenda.count()).toBe(0);
+      expect(await job.executar()).toBe(1);
+      await f.saldo(8, 0);
+    } finally {
+      await job.onModuleDestroy();
+    }
+  });
+
+  it('MVP-18 replay após prazo e fechamento revalida ator, chave e sessão', async () => {
+    const f = await pronta();
+    await prazoCurto(f.id);
+    const primeira = await f.concluir();
+    expect(primeira.statusCode, primeira.body).toBe(200);
+    expect((await f.fechar()).statusCode).toBe(201);
+    await esperarPrazo(f.id);
+    expect((await f.concluir()).json()).toEqual({
+      ...primeira.json(),
+      repetida: true,
+    });
+    expect((await f.concluir(f.cmd, f.admin.headers)).statusCode).toBe(409);
+    expect((await f.concluir({ ...f.cmd, pagamentos: [] })).statusCode).toBe(
+      409,
+    );
+    await database.sessao.updateMany({
+      where: { usuarioId: f.op.user.id },
+      data: { revokedAt: new Date() },
+    });
+    expect((await f.concluir()).statusCode).toBe(401);
+  });
+
+  it.each(['estoque', 'caixa', 'auditoria', 'commit'])(
+    'MVP-18 rollback de todos os efeitos por falha em %s',
+    async (etapa) => {
+      const f = await pronta();
+      const tabela =
+        etapa === 'estoque'
+          ? 'movimentos_estoque'
+          : etapa === 'caixa'
+            ? 'caixa_movimentos'
+            : 'eventos_auditoria';
+      const momento =
+        etapa === 'commit'
+          ? 'CONSTRAINT TRIGGER falha18 AFTER'
+          : 'TRIGGER falha18 BEFORE';
+      await pool.query(`CREATE FUNCTION falha18() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'falha solicitada' USING ERRCODE='23514'; END $$;
+      CREATE ${momento} INSERT ON ${tabela} ${etapa === 'commit' ? 'DEFERRABLE INITIALLY DEFERRED' : ''} FOR EACH ROW EXECUTE FUNCTION falha18()`);
+      try {
+        const r = await f.concluir();
+        expect(r.statusCode, r.body).toBe(500);
+      } finally {
+        await pool.query(
+          `DROP TRIGGER falha18 ON ${tabela}; DROP FUNCTION falha18()`,
+        );
+      }
+      await f.saldo(6, 2);
+      expect((await f.detalhe()).estado).toBe('EM_ANDAMENTO');
+      expect(
+        await database.reservaVenda.count({ where: { estado: 'ATIVA' } }),
+      ).toBe(1);
+      expect(await database.pagamentoVenda.count()).toBe(0);
+      expect(await database.caixaMovimento.count()).toBe(0);
+      expect(
+        await database.chaveCaixa.count({ where: { tipo: 'PAGAMENTO_VENDA' } }),
+      ).toBe(0);
+      expect(
+        await database.movimentoEstoque.count({ where: { vendaId: f.id } }),
+      ).toBe(0);
+      expect(
+        await database.chaveVenda.count({ where: { acao: 'CONCLUIR_VENDA' } }),
+      ).toBe(0);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { acao: 'CONCLUIR_VENDA' },
+        }),
+      ).toBe(0);
+      expect((await f.concluir()).statusCode).toBe(200);
+    },
+  );
+
+  it('MVP-18 recusa consumo isolado no commit e vínculo financeiro cruzado na mesma filial', async () => {
+    const f = await pronta();
+    const direto = (fn: (c: PoolClient) => Promise<unknown>) =>
+      withRuntimeContext(
+        f.empresaId,
+        f.filialId,
+        f.op.user.id,
+        fn,
+        'OPERACIONAL',
+      );
+    await expect(
+      direto((c) =>
+        c.query(
+          "UPDATE reservas_venda SET estado='CONSUMIDA',resolvida_em=clock_timestamp() WHERE venda_id=$1",
+          [f.id],
+        ),
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await f.saldo(6, 2);
+    const segunda = await f.abrir();
+    expect((await f.concluir()).statusCode).toBe(200);
+    const pagamento = await database.pagamentoVenda.findFirstOrThrow();
+    await expect(
+      direto((c) =>
+        c.query(
+          `INSERT INTO pagamentos_venda
+      (id,venda_id,empresa_id,filial_id,caixa_id,ordem,meio,recebido,liquido,confirmado_manualmente,movimento_id)
+      VALUES(gen_random_uuid(),$1,$2,$3,$4,1,'DINHEIRO',30,24.70,false,$5)`,
+          [segunda, f.empresaId, f.filialId, f.caixaId, pagamento.movimentoId],
+        ),
+      ),
+    ).rejects.toMatchObject({ code: '23505' });
+    // Testa a FK composta independentemente do índice único que também protege a operação.
+    await expect(
+      pool.query('UPDATE pagamentos_venda SET venda_id=$1 WHERE id=$2', [
+        segunda,
+        pagamento.id,
+      ]),
+    ).rejects.toMatchObject({
+      code: '23503',
+      constraint: 'pagamento_movimento_fk',
+    });
+    for (const tabela of [
+      'pagamentos_venda',
+      'caixa_movimentos',
+      'movimentos_estoque',
+      'chaves_vendas',
+      'custos_itens_venda',
+    ]) {
+      await expect(
+        direto((c) => c.query('DELETE FROM ' + tabela)),
+      ).rejects.toMatchObject({ code: '42501' });
+    }
+    await expect(
+      direto((c) => c.query('UPDATE pagamentos_venda SET liquido=0')),
+    ).rejects.toMatchObject({ code: '42501' });
+  });
+
+  it('MVP-18 valida entrada, CPF, escopo, proprietário, versão, caixa e divergência de saldo', async () => {
+    const f = await comercial();
+    const cmd = {
+      ...controle(2),
+      pagamentos: [{ meio: 'DINHEIRO', valorRecebido: '30.00' }],
+    };
+    const url = f.url + '/conclusao';
+    const enviar = (body: Record<string, unknown>) =>
+      post(f.op.headers, url, body);
+    expect((await enviar(cmd)).statusCode).toBe(409);
+    await f.vincular(f.id, { ...cliente(), ...controle(2) });
+    expect((await enviar(cmd)).statusCode).toBe(409);
+    cmd.versaoEsperada = 3;
+    for (const body of [
+      { ...cmd, troco: '5.30' },
+      { ...cmd, pagamentos: [{ meio: 'PIX', valor: '24.70', cvv: '1' }] },
+      {
+        ...cmd,
+        pagamentos: [{ meio: 'DINHEIRO', valorRecebido: '1000000000.00' }],
+      },
+    ]) {
+      expect((await enviar(body)).statusCode).toBe(400);
+    }
+    expect((await enviar({ ...cmd, pagamentos: [] })).statusCode).toBe(409);
+    for (const sessao of [
+      await session('OPERACIONAL', f.empresaId, f.filialId),
+      await session('SUPER_ADMIN', null),
+      (await loja()).admin,
+    ]) {
+      expect((await post(sessao.headers, url, cmd)).statusCode).toBe(403);
+    }
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          url.replace(f.filialId, f.filiais[1].id),
+          cmd,
+        )
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          url.replace('/filiais/' + f.filialId, ''),
+          cmd,
+        )
+      ).statusCode,
+    ).toBe(404);
+    await pool.query(
+      'UPDATE saldos_locais SET quantidade=1 WHERE produto_id=$1',
+      [f.produtoId],
+    );
+    expect((await enviar(cmd)).statusCode).toBe(409);
+    expect(await database.pagamentoVenda.count()).toBe(0);
+  });
+
+  it('MVP-18 mantém 50 entradas máximas sem criar movimentos de valor zero', async () => {
+    const f = await pronta();
+    const r = await f.concluir({
+      ...f.cmd,
+      pagamentos: Array.from({ length: 50 }, () => ({
+        meio: 'DINHEIRO',
+        valorRecebido: '999999999.99',
+      })),
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json().carrinho).toMatchObject({
+      dinheiroRecebido: '49999999999.50',
+      troco: '49999999974.80',
+    });
+    expect(await database.pagamentoVenda.count()).toBe(50);
+    expect(await database.caixaMovimento.count()).toBe(1);
+  });
+
+  it.each([true, false])(
+    'MVP-18 administrador conclui pelo vendedor apenas com aprovação vigente (%s)',
+    async (vigente) => {
+      const f = await comercial();
+      const id = await f.pendente();
+      await f.decidir(id);
+      await f.vincular(f.id, { ...cliente(), ...controle(5) });
+      if (!vigente) await f.politica(f.limites());
+      const cmd = {
+        ...controle(6),
+        pagamentos: [
+          { meio: 'PIX', valor: '22.23', confirmadoManualmente: true },
+        ],
+      };
+      const r = await post(f.admin.headers, f.url + '/conclusao', cmd);
+      expect(r.statusCode, r.body).toBe(vigente ? 200 : 409);
+      if (vigente) {
+        expect(r.json()).toMatchObject({
+          venda: { vendedorId: f.op.user.id },
+          carrinho: {
+            comercial: { aprovacaoId: id },
+            concluidaPor: f.admin.user.id,
+          },
+        });
+        expect(
+          (await database.caixaMovimento.findFirstOrThrow()).atorUsuarioId,
+        ).toBe(f.admin.user.id);
+      } else {
+        await f.saldo(6, 2);
+        expect(await database.caixaMovimento.count()).toBe(0);
+      }
+    },
+  );
+
+  it('MVP-18 confirma 50 pagamentos eletrônicos separados sem arredondar o agregado', async () => {
+    const f = await pronta();
+    const pagamentos = Array.from({ length: 50 }, (_, i) => ({
+      meio: 'PIX',
+      valor: i === 49 ? '0.69' : '0.49',
+      confirmadoManualmente: true,
+    }));
+    const r = await f.concluir({ ...f.cmd, pagamentos });
+    expect(r.statusCode, r.body).toBe(200);
+    const movimentos = await database.caixaMovimento.findMany({
+      where: { vendaId: f.id },
+    });
+    expect(movimentos).toHaveLength(50);
+    expect(new Set(movimentos.map((m) => m.chaveIdempotencia)).size).toBe(50);
+    expect(await database.pagamentoVenda.count()).toBe(50);
+    expect((await f.concluir({ ...f.cmd, pagamentos })).json()).toEqual({
+      ...r.json(),
+      repetida: true,
+    });
+  });
 
   it('MVP-17 exige decisão explícita, revalida a foto, preserva cliente, replay e histórico', async () => {
     const f = await comercial();
@@ -2051,6 +2806,10 @@ describe('vendas HTTP/PostgreSQL', () => {
       'politicas_reserva',
       'politicas_comerciais_venda',
       'aprovacoes_comerciais_venda',
+      'pagamentos_venda',
+      'caixa_movimentos',
+      'chaves_caixa',
+      'movimentos_estoque',
     ];
     const meta = await runtime.query(
       `SELECT relname FROM pg_class WHERE relname=ANY($1)
