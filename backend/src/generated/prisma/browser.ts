@@ -269,6 +269,11 @@ export type Cliente = Prisma.ClienteModel;
  */
 export type Venda = Prisma.VendaModel;
 /**
+ * Model PagamentoVenda
+ *
+ */
+export type PagamentoVenda = Prisma.PagamentoVendaModel;
+/**
  * Model ChaveVenda
  *
  */

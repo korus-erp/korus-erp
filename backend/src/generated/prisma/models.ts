@@ -57,6 +57,7 @@ export type * from './models/TrocaEmail.js';
 export type * from './models/OrdemServicoAnexo.js';
 export type * from './models/Cliente.js';
 export type * from './models/Venda.js';
+export type * from './models/PagamentoVenda.js';
 export type * from './models/ChaveVenda.js';
 export type * from './models/ItemVenda.js';
 export type * from './models/ItemVendaUnidade.js';

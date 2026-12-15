@@ -45,6 +45,8 @@ export type MovimentoEstoqueSumAggregateOutputType = {
 };
 
 export type MovimentoEstoqueMinAggregateOutputType = {
+  vendaId: string | null;
+  itemVendaId: string | null;
   reservadoPosterior: number | null;
   transitoPosterior: number | null;
   localId: string | null;
@@ -71,6 +73,8 @@ export type MovimentoEstoqueMinAggregateOutputType = {
 };
 
 export type MovimentoEstoqueMaxAggregateOutputType = {
+  vendaId: string | null;
+  itemVendaId: string | null;
   reservadoPosterior: number | null;
   transitoPosterior: number | null;
   localId: string | null;
@@ -97,6 +101,8 @@ export type MovimentoEstoqueMaxAggregateOutputType = {
 };
 
 export type MovimentoEstoqueCountAggregateOutputType = {
+  vendaId: number;
+  itemVendaId: number;
   reservadoPosterior: number;
   transitoPosterior: number;
   unidadesIds: number;
@@ -143,6 +149,8 @@ export type MovimentoEstoqueSumAggregateInputType = {
 };
 
 export type MovimentoEstoqueMinAggregateInputType = {
+  vendaId?: true;
+  itemVendaId?: true;
   reservadoPosterior?: true;
   transitoPosterior?: true;
   localId?: true;
@@ -169,6 +177,8 @@ export type MovimentoEstoqueMinAggregateInputType = {
 };
 
 export type MovimentoEstoqueMaxAggregateInputType = {
+  vendaId?: true;
+  itemVendaId?: true;
   reservadoPosterior?: true;
   transitoPosterior?: true;
   localId?: true;
@@ -195,6 +205,8 @@ export type MovimentoEstoqueMaxAggregateInputType = {
 };
 
 export type MovimentoEstoqueCountAggregateInputType = {
+  vendaId?: true;
+  itemVendaId?: true;
   reservadoPosterior?: true;
   transitoPosterior?: true;
   unidadesIds?: true;
@@ -320,6 +332,8 @@ export type MovimentoEstoqueGroupByArgs<
 };
 
 export type MovimentoEstoqueGroupByOutputType = {
+  vendaId: string | null;
+  itemVendaId: string | null;
   reservadoPosterior: number | null;
   transitoPosterior: number | null;
   unidadesIds: string[];
@@ -371,6 +385,8 @@ export type MovimentoEstoqueWhereInput = {
   AND?: Prisma.MovimentoEstoqueWhereInput | Prisma.MovimentoEstoqueWhereInput[];
   OR?: Prisma.MovimentoEstoqueWhereInput[];
   NOT?: Prisma.MovimentoEstoqueWhereInput | Prisma.MovimentoEstoqueWhereInput[];
+  vendaId?: Prisma.UuidNullableFilter<'MovimentoEstoque'> | string | null;
+  itemVendaId?: Prisma.UuidNullableFilter<'MovimentoEstoque'> | string | null;
   reservadoPosterior?:
     Prisma.IntNullableFilter<'MovimentoEstoque'> | number | null;
   transitoPosterior?:
@@ -440,6 +456,8 @@ export type MovimentoEstoqueWhereInput = {
 };
 
 export type MovimentoEstoqueOrderByWithRelationInput = {
+  vendaId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  itemVendaId?: Prisma.SortOrderInput | Prisma.SortOrder;
   reservadoPosterior?: Prisma.SortOrderInput | Prisma.SortOrder;
   transitoPosterior?: Prisma.SortOrderInput | Prisma.SortOrder;
   unidadesIds?: Prisma.SortOrder;
@@ -476,6 +494,7 @@ export type MovimentoEstoqueOrderByWithRelationInput = {
 
 export type MovimentoEstoqueWhereUniqueInput = Prisma.AtLeast<
   {
+    itemVendaId?: string;
     id?: string;
     empresaId_chaveIdempotencia?: Prisma.MovimentoEstoqueEmpresaIdChaveIdempotenciaCompoundUniqueInput;
     id_empresaId_filialId?: Prisma.MovimentoEstoqueIdEmpresaIdFilialIdCompoundUniqueInput;
@@ -484,6 +503,7 @@ export type MovimentoEstoqueWhereUniqueInput = Prisma.AtLeast<
     OR?: Prisma.MovimentoEstoqueWhereInput[];
     NOT?:
       Prisma.MovimentoEstoqueWhereInput | Prisma.MovimentoEstoqueWhereInput[];
+    vendaId?: Prisma.UuidNullableFilter<'MovimentoEstoque'> | string | null;
     reservadoPosterior?:
       Prisma.IntNullableFilter<'MovimentoEstoque'> | number | null;
     transitoPosterior?:
@@ -551,10 +571,12 @@ export type MovimentoEstoqueWhereUniqueInput = Prisma.AtLeast<
     estornosPecaSaida?: Prisma.OrdemServicoPecaEstornoListRelationFilter;
     conferenciasPecaEntrada?: Prisma.OrdemServicoPecaConferenciaListRelationFilter;
   },
-  'id' | 'empresaId_chaveIdempotencia' | 'id_empresaId_filialId'
+  'id' | 'itemVendaId' | 'empresaId_chaveIdempotencia' | 'id_empresaId_filialId'
 >;
 
 export type MovimentoEstoqueOrderByWithAggregationInput = {
+  vendaId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  itemVendaId?: Prisma.SortOrderInput | Prisma.SortOrder;
   reservadoPosterior?: Prisma.SortOrderInput | Prisma.SortOrder;
   transitoPosterior?: Prisma.SortOrderInput | Prisma.SortOrder;
   unidadesIds?: Prisma.SortOrder;
@@ -594,6 +616,10 @@ export type MovimentoEstoqueScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.MovimentoEstoqueScalarWhereWithAggregatesInput
     | Prisma.MovimentoEstoqueScalarWhereWithAggregatesInput[];
+  vendaId?:
+    Prisma.UuidNullableWithAggregatesFilter<'MovimentoEstoque'> | string | null;
+  itemVendaId?:
+    Prisma.UuidNullableWithAggregatesFilter<'MovimentoEstoque'> | string | null;
   reservadoPosterior?:
     Prisma.IntNullableWithAggregatesFilter<'MovimentoEstoque'> | number | null;
   transitoPosterior?:
@@ -653,6 +679,8 @@ export type MovimentoEstoqueScalarWhereWithAggregatesInput = {
 };
 
 export type MovimentoEstoqueCreateInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -684,6 +712,8 @@ export type MovimentoEstoqueCreateInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -715,6 +745,8 @@ export type MovimentoEstoqueUncheckedCreateInput = {
 };
 
 export type MovimentoEstoqueUpdateInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -761,6 +793,8 @@ export type MovimentoEstoqueUpdateInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -807,6 +841,8 @@ export type MovimentoEstoqueUncheckedUpdateInput = {
 };
 
 export type MovimentoEstoqueCreateManyInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -835,6 +871,8 @@ export type MovimentoEstoqueCreateManyInput = {
 };
 
 export type MovimentoEstoqueUpdateManyMutationInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -873,6 +911,8 @@ export type MovimentoEstoqueUpdateManyMutationInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -945,6 +985,8 @@ export type MovimentoEstoqueIdEmpresaIdFilialIdCompoundUniqueInput = {
 };
 
 export type MovimentoEstoqueCountOrderByAggregateInput = {
+  vendaId?: Prisma.SortOrder;
+  itemVendaId?: Prisma.SortOrder;
   reservadoPosterior?: Prisma.SortOrder;
   transitoPosterior?: Prisma.SortOrder;
   unidadesIds?: Prisma.SortOrder;
@@ -981,6 +1023,8 @@ export type MovimentoEstoqueAvgOrderByAggregateInput = {
 };
 
 export type MovimentoEstoqueMaxOrderByAggregateInput = {
+  vendaId?: Prisma.SortOrder;
+  itemVendaId?: Prisma.SortOrder;
   reservadoPosterior?: Prisma.SortOrder;
   transitoPosterior?: Prisma.SortOrder;
   localId?: Prisma.SortOrder;
@@ -1007,6 +1051,8 @@ export type MovimentoEstoqueMaxOrderByAggregateInput = {
 };
 
 export type MovimentoEstoqueMinOrderByAggregateInput = {
+  vendaId?: Prisma.SortOrder;
+  itemVendaId?: Prisma.SortOrder;
   reservadoPosterior?: Prisma.SortOrder;
   transitoPosterior?: Prisma.SortOrder;
   localId?: Prisma.SortOrder;
@@ -1710,6 +1756,8 @@ export type MovimentoEstoqueUpdateOneWithoutConferenciasPecaEntradaNestedInput =
   };
 
 export type MovimentoEstoqueCreateWithoutEmpresaInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -1740,6 +1788,8 @@ export type MovimentoEstoqueCreateWithoutEmpresaInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutEmpresaInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -1820,6 +1870,8 @@ export type MovimentoEstoqueScalarWhereInput = {
   NOT?:
     | Prisma.MovimentoEstoqueScalarWhereInput
     | Prisma.MovimentoEstoqueScalarWhereInput[];
+  vendaId?: Prisma.UuidNullableFilter<'MovimentoEstoque'> | string | null;
+  itemVendaId?: Prisma.UuidNullableFilter<'MovimentoEstoque'> | string | null;
   reservadoPosterior?:
     Prisma.IntNullableFilter<'MovimentoEstoque'> | number | null;
   transitoPosterior?:
@@ -1863,6 +1915,8 @@ export type MovimentoEstoqueScalarWhereInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutFilialInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -1893,6 +1947,8 @@ export type MovimentoEstoqueCreateWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutFilialInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -1965,6 +2021,8 @@ export type MovimentoEstoqueUpdateManyWithWhereWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutProdutoInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -1995,6 +2053,8 @@ export type MovimentoEstoqueCreateWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutProdutoInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2066,6 +2126,8 @@ export type MovimentoEstoqueUpdateManyWithWhereWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutAtorUsuarioInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2096,6 +2158,8 @@ export type MovimentoEstoqueCreateWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutAtorUsuarioInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2169,6 +2233,8 @@ export type MovimentoEstoqueUpdateManyWithWhereWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutLocalInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2199,6 +2265,8 @@ export type MovimentoEstoqueCreateWithoutLocalInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutLocalInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2270,6 +2338,8 @@ export type MovimentoEstoqueUpdateManyWithWhereWithoutLocalInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutPecaUtilizadaInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2300,6 +2370,8 @@ export type MovimentoEstoqueCreateWithoutPecaUtilizadaInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutPecaUtilizadaInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2358,6 +2430,8 @@ export type MovimentoEstoqueUpdateToOneWithWhereWithoutPecaUtilizadaInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutPecaUtilizadaInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -2403,6 +2477,8 @@ export type MovimentoEstoqueUpdateWithoutPecaUtilizadaInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutPecaUtilizadaInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -2448,6 +2524,8 @@ export type MovimentoEstoqueUncheckedUpdateWithoutPecaUtilizadaInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutEstornosPecaSaidaInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2478,6 +2556,8 @@ export type MovimentoEstoqueCreateWithoutEstornosPecaSaidaInput = {
 };
 
 export type MovimentoEstoqueUncheckedCreateWithoutEstornosPecaSaidaInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2537,6 +2617,8 @@ export type MovimentoEstoqueUpdateToOneWithWhereWithoutEstornosPecaSaidaInput =
   };
 
 export type MovimentoEstoqueUpdateWithoutEstornosPecaSaidaInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -2582,6 +2664,8 @@ export type MovimentoEstoqueUpdateWithoutEstornosPecaSaidaInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutEstornosPecaSaidaInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -2627,6 +2711,8 @@ export type MovimentoEstoqueUncheckedUpdateWithoutEstornosPecaSaidaInput = {
 };
 
 export type MovimentoEstoqueCreateWithoutConferenciasPecaEntradaInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2658,6 +2744,8 @@ export type MovimentoEstoqueCreateWithoutConferenciasPecaEntradaInput = {
 
 export type MovimentoEstoqueUncheckedCreateWithoutConferenciasPecaEntradaInput =
   {
+    vendaId?: string | null;
+    itemVendaId?: string | null;
     reservadoPosterior?: number | null;
     transitoPosterior?: number | null;
     unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2718,6 +2806,8 @@ export type MovimentoEstoqueUpdateToOneWithWhereWithoutConferenciasPecaEntradaIn
   };
 
 export type MovimentoEstoqueUpdateWithoutConferenciasPecaEntradaInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -2764,6 +2854,9 @@ export type MovimentoEstoqueUpdateWithoutConferenciasPecaEntradaInput = {
 
 export type MovimentoEstoqueUncheckedUpdateWithoutConferenciasPecaEntradaInput =
   {
+    vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+    itemVendaId?:
+      Prisma.NullableStringFieldUpdateOperationsInput | string | null;
     reservadoPosterior?:
       Prisma.NullableIntFieldUpdateOperationsInput | number | null;
     transitoPosterior?:
@@ -2810,6 +2903,8 @@ export type MovimentoEstoqueUncheckedUpdateWithoutConferenciasPecaEntradaInput =
   };
 
 export type MovimentoEstoqueCreateManyEmpresaInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2837,6 +2932,8 @@ export type MovimentoEstoqueCreateManyEmpresaInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutEmpresaInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -2882,6 +2979,8 @@ export type MovimentoEstoqueUpdateWithoutEmpresaInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutEmpresaInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -2927,6 +3026,8 @@ export type MovimentoEstoqueUncheckedUpdateWithoutEmpresaInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutEmpresaInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -2969,6 +3070,8 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutEmpresaInput = {
 };
 
 export type MovimentoEstoqueCreateManyFilialInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -2995,6 +3098,8 @@ export type MovimentoEstoqueCreateManyFilialInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutFilialInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3040,6 +3145,8 @@ export type MovimentoEstoqueUpdateWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutFilialInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3084,6 +3191,8 @@ export type MovimentoEstoqueUncheckedUpdateWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutFilialInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3125,6 +3234,8 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutFilialInput = {
 };
 
 export type MovimentoEstoqueCreateManyProdutoInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -3150,6 +3261,8 @@ export type MovimentoEstoqueCreateManyProdutoInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutProdutoInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3195,6 +3308,8 @@ export type MovimentoEstoqueUpdateWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutProdutoInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3238,6 +3353,8 @@ export type MovimentoEstoqueUncheckedUpdateWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutProdutoInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3278,6 +3395,8 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutProdutoInput = {
 };
 
 export type MovimentoEstoqueCreateManyAtorUsuarioInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -3305,6 +3424,8 @@ export type MovimentoEstoqueCreateManyAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutAtorUsuarioInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3350,6 +3471,8 @@ export type MovimentoEstoqueUpdateWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutAtorUsuarioInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3395,6 +3518,8 @@ export type MovimentoEstoqueUncheckedUpdateWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3437,6 +3562,8 @@ export type MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioInput = {
 };
 
 export type MovimentoEstoqueCreateManyLocalInput = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
   reservadoPosterior?: number | null;
   transitoPosterior?: number | null;
   unidadesIds?: Prisma.MovimentoEstoqueCreateunidadesIdsInput | string[];
@@ -3462,6 +3589,8 @@ export type MovimentoEstoqueCreateManyLocalInput = {
 };
 
 export type MovimentoEstoqueUpdateWithoutLocalInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3507,6 +3636,8 @@ export type MovimentoEstoqueUpdateWithoutLocalInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateWithoutLocalInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3550,6 +3681,8 @@ export type MovimentoEstoqueUncheckedUpdateWithoutLocalInput = {
 };
 
 export type MovimentoEstoqueUncheckedUpdateManyWithoutLocalInput = {
+  vendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itemVendaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   reservadoPosterior?:
     Prisma.NullableIntFieldUpdateOperationsInput | number | null;
   transitoPosterior?:
@@ -3646,6 +3779,8 @@ export type MovimentoEstoqueSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    vendaId?: boolean;
+    itemVendaId?: boolean;
     reservadoPosterior?: boolean;
     transitoPosterior?: boolean;
     unidadesIds?: boolean;
@@ -3692,6 +3827,8 @@ export type MovimentoEstoqueSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    vendaId?: boolean;
+    itemVendaId?: boolean;
     reservadoPosterior?: boolean;
     transitoPosterior?: boolean;
     unidadesIds?: boolean;
@@ -3730,6 +3867,8 @@ export type MovimentoEstoqueSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    vendaId?: boolean;
+    itemVendaId?: boolean;
     reservadoPosterior?: boolean;
     transitoPosterior?: boolean;
     unidadesIds?: boolean;
@@ -3764,6 +3903,8 @@ export type MovimentoEstoqueSelectUpdateManyAndReturn<
 >;
 
 export type MovimentoEstoqueSelectScalar = {
+  vendaId?: boolean;
+  itemVendaId?: boolean;
   reservadoPosterior?: boolean;
   transitoPosterior?: boolean;
   unidadesIds?: boolean;
@@ -3794,6 +3935,8 @@ export type MovimentoEstoqueOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'vendaId'
+  | 'itemVendaId'
   | 'reservadoPosterior'
   | 'transitoPosterior'
   | 'unidadesIds'
@@ -3874,6 +4017,8 @@ export type $MovimentoEstoquePayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      vendaId: string | null;
+      itemVendaId: string | null;
       reservadoPosterior: number | null;
       transitoPosterior: number | null;
       unidadesIds: string[];
@@ -4051,8 +4196,8 @@ export interface MovimentoEstoqueDelegate<
    * // Get first 10 MovimentoEstoques
    * const movimentoEstoques = await prisma.movimentoEstoque.findMany({ take: 10 })
    *
-   * // Only select the `reservadoPosterior`
-   * const movimentoEstoqueWithReservadoPosteriorOnly = await prisma.movimentoEstoque.findMany({ select: { reservadoPosterior: true } })
+   * // Only select the `vendaId`
+   * const movimentoEstoqueWithVendaIdOnly = await prisma.movimentoEstoque.findMany({ select: { vendaId: true } })
    *
    */
   findMany<T extends MovimentoEstoqueFindManyArgs>(
@@ -4119,9 +4264,9 @@ export interface MovimentoEstoqueDelegate<
    *   ]
    * })
    *
-   * // Create many MovimentoEstoques and only return the `reservadoPosterior`
-   * const movimentoEstoqueWithReservadoPosteriorOnly = await prisma.movimentoEstoque.createManyAndReturn({
-   *   select: { reservadoPosterior: true },
+   * // Create many MovimentoEstoques and only return the `vendaId`
+   * const movimentoEstoqueWithVendaIdOnly = await prisma.movimentoEstoque.createManyAndReturn({
+   *   select: { vendaId: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -4250,9 +4395,9 @@ export interface MovimentoEstoqueDelegate<
    *   ]
    * })
    *
-   * // Update zero or more MovimentoEstoques and only return the `reservadoPosterior`
-   * const movimentoEstoqueWithReservadoPosteriorOnly = await prisma.movimentoEstoque.updateManyAndReturn({
-   *   select: { reservadoPosterior: true },
+   * // Update zero or more MovimentoEstoques and only return the `vendaId`
+   * const movimentoEstoqueWithVendaIdOnly = await prisma.movimentoEstoque.updateManyAndReturn({
+   *   select: { vendaId: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -4622,6 +4767,8 @@ export interface Prisma__MovimentoEstoqueClient<
  * Fields of the MovimentoEstoque model
  */
 export interface MovimentoEstoqueFieldRefs {
+  readonly vendaId: Prisma.FieldRef<'MovimentoEstoque', 'String'>;
+  readonly itemVendaId: Prisma.FieldRef<'MovimentoEstoque', 'String'>;
   readonly reservadoPosterior: Prisma.FieldRef<'MovimentoEstoque', 'Int'>;
   readonly transitoPosterior: Prisma.FieldRef<'MovimentoEstoque', 'Int'>;
   readonly unidadesIds: Prisma.FieldRef<'MovimentoEstoque', 'String[]'>;
