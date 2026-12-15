@@ -4,7 +4,11 @@ import { ApplicationError } from '../common/errors/application-error.js';
 import {
   buscaCpf,
   cancelarVenda,
-  configurarPrazo,
+  configurarPolitica,
+  ajustar,
+  solicitar,
+  decidir,
+  filtroFila,
   editarItem,
   removerItem,
   clientePublico,
@@ -83,13 +87,37 @@ export class VendasService {
   }
   configurar(ctx: FilialAuthorizationContext, input: unknown) {
     this.exigirAdmin(ctx);
-    const comando = configurarPrazo(input);
+    const comando = configurarPolitica(input);
     return this.repo.transaction(ctx, 'escrita', (tx) =>
       tx.configurar(
         comando,
         hashComando({ ...comando, filialId: ctx.filialId }),
       ),
     );
+  }
+  ajustar(ctx: FilialAuthorizationContext, id: string, input: unknown) {
+    return this.executar(ctx, ajustar(id, input));
+  }
+  solicitar(ctx: FilialAuthorizationContext, id: string, input: unknown) {
+    return this.executar(ctx, solicitar(id, input));
+  }
+  decidir(
+    ctx: FilialAuthorizationContext,
+    id: string,
+    aprovacaoId: string,
+    input: unknown,
+  ) {
+    this.exigirAdmin(ctx);
+    return this.executar(ctx, decidir(id, aprovacaoId, input));
+  }
+  fila(ctx: FilialAuthorizationContext, input: unknown) {
+    this.exigirAdmin(ctx);
+    const filtro = filtroFila(input);
+    return this.repo.transaction(ctx, 'leitura', async (tx) => ({
+      ...(await tx.fila(filtro)),
+      pagina: filtro.pagina,
+      limite: filtro.limite,
+    }));
   }
   private exigirAdmin(ctx: FilialAuthorizationContext) {
     if (ctx.perfil !== 'ADMINISTRADOR')
@@ -118,6 +146,15 @@ export class VendasService {
       let antes = null;
       let alteracao:
         | AlteracaoCliente
+        | {
+            aprovacaoId: string | null;
+            versaoComercial: number;
+            autoaprovacao: boolean;
+            totalLiquido: string;
+            tipo: string | null;
+            modalidade: string | null;
+            valor: string | null;
+          }
         | { liberadas: number }
         | { itemId: string; quantidade: number }
         | null = null;
@@ -126,12 +163,18 @@ export class VendasService {
         await tx.caixa.bloquearCaixaAberto(comando.caixaId);
         venda = await tx.criar(comando.caixaId);
       } else {
-        const atual = await tx.consultar(comando.vendaId, true);
-        autorizarEdicao(ctx, atual);
+        const original = await tx.consultar(comando.vendaId, true);
+        autorizarEdicao(ctx, original);
+        const atual = await tx.prepararEdicao(original, comando);
         if (
           (atual.estado !== 'EM_ANDAMENTO' &&
             !(
-              comando.acao === 'CANCELAR_VENDA' &&
+              [
+                'CANCELAR_VENDA',
+                'AJUSTAR_VENDA',
+                'APROVAR_AJUSTE',
+                'REJEITAR_AJUSTE',
+              ].includes(comando.acao) &&
               atual.estado === 'AGUARDANDO_APROVACAO_DESCONTO'
             )) ||
           atual.versao !== comando.versaoEsperada
@@ -140,7 +183,6 @@ export class VendasService {
             'CONFLICT',
             'Estado ou versão incompatível.',
           );
-        await tx.validarVigencia(atual);
         antes = {
           versao: atual.versao,
           clienteId: atual.clienteId,
@@ -154,6 +196,30 @@ export class VendasService {
           const cancelamento = await tx.cancelar(atual);
           venda = cancelamento.venda;
           alteracao = { liberadas: cancelamento.liberadas };
+        } else if (
+          comando.acao === 'AJUSTAR_VENDA' ||
+          comando.acao === 'SOLICITAR_APROVACAO' ||
+          'aprovacaoId' in comando
+        ) {
+          const operacao = await tx.executarComercial(atual, comando);
+          venda = operacao.venda;
+          const { aprovacaoId, versaoComercial, totalLiquido, ajuste } =
+            operacao.resultado;
+          alteracao = {
+            aprovacaoId:
+              'aprovacaoId' in comando ? comando.aprovacaoId : aprovacaoId,
+            versaoComercial,
+            autoaprovacao: operacao.autoaprovacao,
+            totalLiquido,
+            tipo: ajuste?.tipo ?? null,
+            modalidade: ajuste?.modalidade ?? null,
+            valor: ajuste?.valor ?? null,
+          };
+          snapshot = {
+            ...operacao.resultado,
+            aprovacaoId: alteracao.aprovacaoId,
+            autoaprovacao: operacao.autoaprovacao,
+          };
         } else {
           const item = await tx.alterarItem(atual, comando);
           venda = item.venda;
@@ -161,7 +227,6 @@ export class VendasService {
           antes = { ...antes, itemId: item.itemId, quantidade: item.anterior };
           alteracao = { itemId: item.itemId, quantidade: item.posterior };
         }
-        await tx.validarVigencia(venda);
       }
       const registro: Registro = {
         resultado: snapshot,
@@ -194,6 +259,7 @@ export class VendasService {
           ...alteracao,
         },
       });
+      await tx.validarVigencia(venda);
       return resultado(venda, registro, false);
     });
   }
@@ -214,10 +280,18 @@ export class VendasService {
       const cliente = venda.clienteId
         ? await tx.buscarCliente({ id: venda.clienteId })
         : null;
+      const carrinho = await tx.carrinho(vendaId);
+      const comercial = await tx.detalheComercial(venda, carrinho.itens);
       return {
         ...venda,
+        estado:
+          venda.estado === 'AGUARDANDO_APROVACAO_DESCONTO' &&
+          comercial.estadoAprovacao === 'INVALIDADA'
+            ? 'EM_ANDAMENTO'
+            : venda.estado,
         cliente: clientePublico(cliente),
-        ...(await tx.carrinho(vendaId)),
+        ...carrinho,
+        comercial,
       };
     });
   }

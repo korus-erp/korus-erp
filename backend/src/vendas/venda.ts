@@ -1,3 +1,4 @@
+import { normalizar, type Ajuste } from './calculo-comercial.js';
 import { createHash } from 'node:crypto';
 import { selecaoUnidades } from '../estoque/composicao-unidades.js';
 import { Cpf } from '../common/cpf.js';
@@ -183,13 +184,14 @@ export function configurarPrazo(input: unknown) {
 
 export type ComandoItem = ReturnType<typeof editarItem | typeof removerItem>;
 export type Comando =
+  | ComandoComercial
   | ComandoItem
   | ReturnType<
       typeof iniciarVenda | typeof vincularCliente | typeof cancelarVenda
     >;
 export function hashComando(
   comando:
-    Comando | (ReturnType<typeof configurarPrazo> & { filialId: string }),
+    Comando | (ReturnType<typeof configurarPolitica> & { filialId: string }),
 ) {
   return createHash('sha256').update(JSON.stringify(comando)).digest('hex');
 }
@@ -275,4 +277,101 @@ export function clientePublico(
     cpf: '***.***.***-' + cliente.cpf.slice(-2),
     telefone: cliente.telefone ? '*******' + cliente.telefone.slice(-2) : null,
   };
+}
+
+export function configurarPolitica(input: unknown) {
+  if (input && typeof input === 'object' && 'prazoReservaMinutos' in input)
+    return configurarPrazo(input);
+  const body = campos(input, [
+    ...comuns,
+    'escopo',
+    'limiteDescontoPercentual',
+    'limiteAcrescimoPercentual',
+  ]);
+  const escopo = body.escopo;
+  if (escopo !== 'EMPRESA' && escopo !== 'FILIAL') invalido();
+  return {
+    ...controle(body, 0),
+    escopo,
+    limiteDescontoPercentual: normalizar(body.limiteDescontoPercentual, true),
+    limiteAcrescimoPercentual: normalizar(body.limiteAcrescimoPercentual, true),
+  };
+}
+
+export function ajustar(id: string, input: unknown) {
+  const body = campos(input, [...comuns, 'tipo', 'modalidade', 'valor']);
+  const { tipo, modalidade } = body;
+  let ajuste: Ajuste | null = null;
+  if (tipo === 'SEM_AJUSTE') {
+    if ('modalidade' in body || 'valor' in body) invalido();
+  } else {
+    if (
+      (tipo !== 'DESCONTO' && tipo !== 'ACRESCIMO') ||
+      (modalidade !== 'FIXO' && modalidade !== 'PERCENTUAL')
+    )
+      invalido();
+    ajuste = {
+      tipo,
+      modalidade,
+      valor: normalizar(body.valor, modalidade === 'PERCENTUAL'),
+    };
+  }
+  return {
+    ...controle(body),
+    vendaId: uuid(id),
+    acao: 'AJUSTAR_VENDA' as const,
+    ajuste,
+  };
+}
+
+function motivo(valor: unknown) {
+  if (
+    typeof valor !== 'string' ||
+    !valor.trim() ||
+    valor.trim().length > 500 ||
+    /[\p{Cc}\p{Cs}]/u.test(valor)
+  )
+    invalido();
+  return valor.trim();
+}
+
+export function solicitar(id: string, input: unknown) {
+  const body = campos(input, [...comuns, 'justificativa']);
+  return {
+    ...controle(body),
+    vendaId: uuid(id),
+    acao: 'SOLICITAR_APROVACAO' as const,
+    justificativa: motivo(body.justificativa),
+  };
+}
+
+export function decidir(id: string, aprovacaoId: string, input: unknown) {
+  const body = campos(input, [...comuns, 'decisao', 'justificativa']);
+  if (body.decisao !== 'APROVAR' && body.decisao !== 'REJEITAR') invalido();
+  const aprovar = body.decisao === 'APROVAR';
+  return {
+    ...controle(body),
+    vendaId: uuid(id),
+    aprovacaoId: uuid(aprovacaoId),
+    acao: aprovar ? ('APROVAR_AJUSTE' as const) : ('REJEITAR_AJUSTE' as const),
+    justificativa:
+      aprovar && body.justificativa === undefined
+        ? null
+        : motivo(body.justificativa),
+  };
+}
+
+export type ComandoComercial = ReturnType<
+  typeof ajustar | typeof solicitar | typeof decidir
+>;
+
+export function filtroFila(input: unknown) {
+  const query = campos(input, ['estado', 'pagina', 'limite']);
+  const estado = query.estado === undefined ? 'PENDENTE' : query.estado;
+  if (
+    typeof estado !== 'string' ||
+    !['PENDENTE', 'APROVADA', 'REJEITADA', 'INVALIDADA'].includes(estado)
+  )
+    invalido();
+  return { ...paginar(query), estado };
 }

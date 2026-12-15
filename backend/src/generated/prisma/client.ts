@@ -328,3 +328,13 @@ export type ReservaVenda = Prisma.ReservaVendaModel;
  *
  */
 export type PoliticaReserva = Prisma.PoliticaReservaModel;
+/**
+ * Model PoliticaComercialVenda
+ *
+ */
+export type PoliticaComercialVenda = Prisma.PoliticaComercialVendaModel;
+/**
+ * Model AprovacaoComercialVenda
+ *
+ */
+export type AprovacaoComercialVenda = Prisma.AprovacaoComercialVendaModel;

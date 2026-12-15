@@ -59,7 +59,7 @@ describe('vendas HTTP/PostgreSQL', () => {
 
   beforeEach(async () => {
     await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
+      await database.$executeRaw`TRUNCATE TABLE public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
         public.caixa_movimentos, public.chaves_caixa, public.caixas,
         public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
         public.importacoes_produtos, public.ordens_servico_identificadores,
@@ -473,6 +473,639 @@ describe('vendas HTTP/PostgreSQL', () => {
     job.conectar(process.env.TEST_VENDAS_EXPIRACAO_URL!);
     return job;
   }
+
+  function controle(versaoEsperada: number) {
+    return { versaoEsperada, chaveIdempotencia: randomUUID() };
+  }
+
+  async function comercial() {
+    const f = await carrinho(8);
+    const inicial = await f.adicionar(f.id, { ...f.item, quantidade: 2 });
+    expect(inicial.statusCode, inicial.body).toBe(201);
+    const itemId = inicial.json().carrinho.itemId as string;
+    const put = (
+      url: string,
+      payload: Record<string, unknown>,
+      headers = f.op.headers,
+    ) => app.inject({ method: 'PUT', url, payload, headers });
+    const politica = (
+      payload: Record<string, unknown>,
+      headers = f.admin.headers,
+    ) => put(f.vendas + '/politica', payload, headers);
+    const limites = (escopo = 'EMPRESA', versao = 0, valor = '5.00') => ({
+      ...controle(versao),
+      escopo,
+      limiteDescontoPercentual: valor,
+      limiteAcrescimoPercentual: valor,
+    });
+    const ajuste = (versao = 2) => ({
+      ...controle(versao),
+      tipo: 'DESCONTO',
+      modalidade: 'PERCENTUAL',
+      valor: '10.00',
+    });
+    const ajustar = (
+      payload: Record<string, unknown> = ajuste(),
+      headers = f.op.headers,
+    ) => put(f.url + '/ajuste-comercial', payload, headers);
+    const solicitar = (versao = 3, headers = f.op.headers) =>
+      post(headers, f.url + '/aprovacoes', {
+        ...controle(versao),
+        justificativa: 'Cotação exclusiva',
+      });
+    const pendente = async () => {
+      const a = await ajustar();
+      expect(a.statusCode, a.body).toBe(200);
+      const s = await solicitar();
+      expect(s.statusCode, s.body).toBe(201);
+      return s.json().carrinho.aprovacaoId as string;
+    };
+    const decidir = (
+      id: string,
+      decisao = 'APROVAR',
+      versao = 4,
+      headers = f.admin.headers,
+      cmd = controle(versao),
+    ) =>
+      post(headers, f.url + '/aprovacoes/' + id + '/decisao', {
+        ...cmd,
+        decisao,
+        justificativa: 'Análise interna',
+      });
+    const editar = (versao: number, quantidade: number) =>
+      app.inject({
+        method: 'PATCH',
+        url: f.url + '/itens/' + itemId,
+        headers: f.op.headers,
+        payload: { ...controle(versao), quantidade },
+      });
+    const cancelarVenda = (versao: number) =>
+      post(f.op.headers, f.url + '/cancelamento', controle(versao));
+    const fila = (query = '', headers = f.admin.headers) =>
+      f.get(f.vendas + '/aprovacoes' + query, headers);
+    const detalhe = async () => (await f.get(f.url)).json();
+    const validar = () =>
+      app.get(VendasRepository).transaction(
+        {
+          scope: 'FILIAL',
+          access: 'READ_WRITE',
+          perfil: 'OPERACIONAL',
+          usuarioId: f.op.user.id,
+          empresaId: f.empresaId,
+          filialId: f.filialId,
+          state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'ATIVA' },
+        } as FilialAuthorizationContext,
+        'escrita',
+        (tx) => tx.validarElegibilidadeComercial(f.id),
+      );
+    return {
+      ...f,
+      itemId,
+      politica,
+      limites,
+      ajuste,
+      ajustar,
+      solicitar,
+      pendente,
+      decidir,
+      editar,
+      cancelarVenda,
+      fila,
+      detalhe,
+      validar,
+    };
+  }
+
+  it('MVP-17 exige decisão explícita, revalida a foto, preserva cliente, replay e histórico', async () => {
+    const f = await comercial();
+    const prazo = (await f.detalhe()).expiraEm;
+    const id = await f.pendente();
+    const fila = await f.fila();
+    expect(fila.statusCode, fila.body).toBe(200);
+    expect(fila.headers['cache-control']).toBe('no-store');
+    expect(fila.json()).toMatchObject({
+      total: 1,
+      itens: [
+        {
+          id,
+          vendaId: f.id,
+          versaoAtual: 4,
+          solicitanteId: f.op.user.id,
+          justificativa: 'Cotação exclusiva',
+          fotografia: {
+            subtotal: '24.70',
+            valorMonetario: '2.47',
+            totalLiquido: '22.23',
+            politica: { versao: 0 },
+          },
+        },
+      ],
+    });
+    expect(fila.body).not.toMatch(/cpf|telefone|precoCusto|hash|chave|imei/i);
+    await expect(f.validar()).rejects.toThrow();
+    expect((await f.editar(4, 1)).statusCode).toBe(409);
+    expect(
+      (await f.adicionar(f.id, { ...f.item, ...controle(4) })).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: f.url + '/itens/' + f.itemId,
+          headers: {
+            ...f.op.headers,
+            'idempotency-key': randomUUID(),
+            'x-versao-esperada': '4',
+          },
+        })
+      ).statusCode,
+    ).toBe(409);
+    const cmd = controle(4);
+    const aprovar = () => f.decidir(id, 'APROVAR', 4, f.admin.headers, cmd);
+    const a = await aprovar();
+    expect(a.statusCode, a.body).toBe(200);
+    expect(await f.validar()).toMatchObject({
+      aprovacaoId: id,
+      versaoComercial: 2,
+      totalLiquido: '22.23',
+    });
+    expect(
+      (await f.vincular(f.id, { ...cliente(), versaoEsperada: 5 })).statusCode,
+    ).toBe(200);
+    expect(await f.validar()).toMatchObject({ aprovacaoId: id });
+    expect((await f.editar(6, 1)).statusCode).toBe(200);
+    expect((await f.editar(7, 2)).statusCode).toBe(200);
+    await expect(f.validar()).rejects.toThrow();
+    expect(await f.detalhe()).toMatchObject({
+      expiraEm: prazo,
+      comercial: {
+        elegivelComercialmente: false,
+        versaoComercial: 4,
+        estadoAprovacao: 'INVALIDADA',
+      },
+    });
+    expect((await aprovar()).json()).toEqual({ ...a.json(), repetida: true });
+    expect(
+      await database.aprovacaoComercialVenda.findUnique({ where: { id } }),
+    ).toMatchObject({
+      estado: 'INVALIDADA',
+      decisao: 'APROVAR',
+      decisorId: f.admin.user.id,
+    });
+    const eventos = await database.eventoAuditoria.findMany({
+      where: { entidadeId: f.id },
+    });
+    expect(eventos.filter((e) => e.acao === 'APROVAR_AJUSTE')).toHaveLength(1);
+    expect(eventos.map((e) => e.acao)).toEqual(
+      expect.arrayContaining(['SOLICITAR_APROVACAO', 'INVALIDAR_APROVACAO']),
+    );
+    expect(JSON.stringify(eventos)).not.toMatch(
+      /Cotação exclusiva|Análise interna/,
+    );
+    expect(
+      (await f.get(f.url + '/historico')).json().itens[4].comercial.aprovacaoId,
+    ).toBe(id);
+  });
+
+  it('MVP-17 revalida sessão inclusive em replay e impede escrita consolidada', async () => {
+    const f = await comercial();
+    const cmd = f.ajuste();
+    expect((await f.ajustar(cmd)).statusCode).toBe(200);
+    await database.sessao.updateMany({
+      where: { usuarioId: f.op.user.id },
+      data: { revokedAt: new Date() },
+    });
+    expect((await f.ajustar(cmd)).statusCode).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: 'PUT',
+          url: '/empresas/' + f.empresaId + '/vendas/politica',
+          headers: f.admin.headers,
+          payload: f.limites(),
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(await database.politicaComercialVenda.count()).toBe(0);
+  });
+
+  it('MVP-17 aplica acréscimo fixo no teto e exige aprovação um centavo acima do limite', async () => {
+    const f = await comercial();
+    expect((await f.politica(f.limites('EMPRESA', 0, '10'))).statusCode).toBe(
+      200,
+    );
+    const fixo = (versao: number, valor: string) =>
+      f.ajustar({
+        ...controle(versao),
+        tipo: 'ACRESCIMO',
+        modalidade: 'FIXO',
+        valor,
+      });
+    expect((await fixo(2, '24.71')).statusCode).toBe(409);
+    expect((await fixo(2, '2.47')).json().carrinho).toMatchObject({
+      elegivelComercialmente: true,
+      totalLiquido: '27.17',
+    });
+    expect((await fixo(3, '2.48')).json().carrinho).toMatchObject({
+      elegivelComercialmente: false,
+      totalLiquido: '27.18',
+    });
+    expect((await f.solicitar(4)).statusCode).toBe(201);
+    expect((await f.cancelarVenda(5)).statusCode).toBe(200);
+    expect((await f.fila('?estado=INVALIDADA')).json().total).toBe(1);
+  });
+
+  it('MVP-17 PATCH sem alteração material mantém a aprovação e a versão comercial', async () => {
+    const f = await comercial();
+    const id = await f.pendente();
+    expect((await f.decidir(id)).statusCode).toBe(200);
+    expect((await f.editar(5, 2)).statusCode).toBe(200);
+    expect(await f.validar()).toMatchObject({
+      versaoComercial: 2,
+      aprovacaoId: id,
+    });
+  });
+
+  it('MVP-17 política herdada obsoleta sai da fila antes da paginação e permite nova solicitação', async () => {
+    const f = await comercial();
+    const id = await f.pendente();
+    const p = f.limites();
+    expect((await f.politica(p)).statusCode).toBe(200);
+    expect((await f.politica(p)).json().repetida).toBe(true);
+    expect((await f.politica(f.limites())).statusCode).toBe(409);
+    expect(
+      (await f.politica({ ...p, prazoReservaMinutos: 10 })).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await f.politica({
+          ...controle(0),
+          escopo: 'EMPRESA',
+          prazoReservaMinutos: 10,
+          chaveIdempotencia: p.chaveIdempotencia,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await f.ajustar({
+          ...f.ajuste(4),
+          chaveIdempotencia: p.chaveIdempotencia,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect((await f.fila('?limite=1')).json()).toMatchObject({
+      total: 0,
+      itens: [],
+    });
+    expect((await f.fila('?estado=INVALIDADA&limite=1')).json()).toMatchObject({
+      total: 1,
+      itens: [{ id }],
+    });
+    expect(
+      (await f.fila('?estado=INVALIDADA&limite=1&pagina=2')).json(),
+    ).toMatchObject({ total: 1, itens: [] });
+    expect(await f.detalhe()).toMatchObject({
+      estado: 'EM_ANDAMENTO',
+      comercial: {
+        estadoAprovacao: 'INVALIDADA',
+        elegivelComercialmente: false,
+      },
+    });
+    expect((await f.decidir(id)).statusCode).toBe(409);
+    expect(
+      await database.aprovacaoComercialVenda.count({
+        where: { estado: 'PENDENTE' },
+      }),
+    ).toBe(1);
+    expect(
+      (await f.get(f.vendas + '?estado=AGUARDANDO_APROVACAO_DESCONTO')).json()
+        .total,
+    ).toBe(0);
+    expect(
+      (await f.get(f.vendas + '?estado=EM_ANDAMENTO')).json(),
+    ).toMatchObject({ total: 1, itens: [{ estado: 'EM_ANDAMENTO' }] });
+    const nova = await f.solicitar(4);
+    expect(nova.statusCode, nova.body).toBe(201);
+    expect((await f.fila()).json().total).toBe(1);
+    expect(
+      await database.aprovacaoComercialVenda.count({
+        where: { estado: 'INVALIDADA' },
+      }),
+    ).toBe(1);
+    expect(
+      (await f.decidir(nova.json().carrinho.aprovacaoId, 'APROVAR', 5))
+        .statusCode,
+    ).toBe(200);
+    expect((await f.politica(f.limites('EMPRESA', 1))).statusCode).toBe(200);
+    await expect(f.validar()).rejects.toThrow();
+  });
+
+  it('MVP-17 sobrescrita mantém hash após mudança de empresa e prazo, autoaprovação explícita', async () => {
+    const f = await comercial();
+    const filial = await f.politica(f.limites('FILIAL'));
+    expect(filial.statusCode, filial.body).toBe(200);
+    expect(
+      (await f.ajustar(f.ajuste(), f.admin.headers)).json().carrinho
+        .elegivelComercialmente,
+    ).toBe(false);
+    const id = (await f.solicitar(3, f.admin.headers)).json().carrinho
+      .aprovacaoId;
+    const antes = await database.aprovacaoComercialVenda.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(
+      (await f.politica(f.limites('EMPRESA', 0, '100.00'))).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await f.politica({
+          ...controle(0),
+          escopo: 'FILIAL',
+          prazoReservaMinutos: 30,
+        })
+      ).statusCode,
+    ).toBe(200);
+    const politica = (
+      await f.get(f.vendas + '/politica', f.admin.headers)
+    ).json();
+    expect(politica.comercial.efetiva.id).toBe(filial.json().id);
+    expect(politica.prazoReservaMinutos).toBe(30);
+    expect((await f.decidir(id)).json().carrinho.autoaprovacao).toBe(true);
+    expect((await f.validar()).aprovacaoId).toBe(id);
+    expect(
+      (
+        await database.aprovacaoComercialVenda.findUniqueOrThrow({
+          where: { id },
+        })
+      ).hash,
+    ).toBe(antes.hash);
+    expect(
+      (
+        await database.eventoAuditoria.findFirstOrThrow({
+          where: { acao: 'APROVAR_AJUSTE' },
+        })
+      ).depois,
+    ).toMatchObject({ autoaprovacao: true });
+    expect((await f.politica(f.limites('FILIAL', 1))).statusCode).toBe(200);
+    await expect(f.validar()).rejects.toThrow();
+  });
+
+  it('MVP-17 rejeição persiste após flexibilização até revisão explícita', async () => {
+    const f = await comercial();
+    const id = await f.pendente();
+    expect((await f.decidir(id, 'REJEITAR')).statusCode).toBe(200);
+    expect((await f.politica(f.limites('EMPRESA', 0, '100'))).statusCode).toBe(
+      200,
+    );
+    await expect(f.validar()).rejects.toThrow();
+    expect(
+      (await f.ajustar({ ...f.ajuste(5), valor: '100' })).json().carrinho,
+    ).toMatchObject({ totalLiquido: '0.00', elegivelComercialmente: true });
+    expect((await f.solicitar(6)).statusCode).toBe(409);
+    expect((await f.validar()).totalLiquido).toBe('0.00');
+    expect(
+      await database.eventoAuditoria.count({
+        where: { acao: 'REJEITAR_AJUSTE' },
+      }),
+    ).toBe(1);
+  });
+
+  it('MVP-17 revisão invalida pendência e redução incompatível reverte item e saldo', async () => {
+    const f = await comercial();
+    await f.pendente();
+    expect(
+      (await f.ajustar({ ...f.ajuste(4), modalidade: 'FIXO', valor: '20' }))
+        .statusCode,
+    ).toBe(200);
+    const erro = await f.editar(5, 1);
+    expect(erro.statusCode).toBe(409);
+    expect(erro.json().message).toContain('Revise');
+    await f.saldo(6, 2);
+    expect(await f.detalhe()).toMatchObject({
+      estado: 'EM_ANDAMENTO',
+      versao: 5,
+      comercial: { totalLiquido: '4.70', estadoAprovacao: 'INVALIDADA' },
+    });
+    expect(
+      (await f.ajustar({ ...controle(5), tipo: 'SEM_AJUSTE' })).statusCode,
+    ).toBe(200);
+    expect((await f.editar(6, 1)).statusCode).toBe(200);
+  });
+
+  it('MVP-17 restringe ações administrativas, origem, filial, empresa, perfil e proprietário', async () => {
+    const f = await comercial();
+    const outro = await session('OPERACIONAL', f.empresaId, f.filialId);
+    const global = await session('SUPER_ADMIN', null);
+    expect((await f.ajustar(f.ajuste(), outro.headers)).statusCode).toBe(403);
+    expect(
+      (
+        await f.ajustar(f.ajuste(), {
+          ...f.op.headers,
+          origin: 'https://invalido.test',
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect((await f.politica(f.limites(), f.op.headers)).statusCode).toBe(403);
+    expect((await f.fila('', global.headers)).statusCode).toBe(403);
+    expect((await f.fila('', f.op.headers)).statusCode).toBe(403);
+    const id = await f.pendente();
+    expect((await f.decidir(id, 'APROVAR', 4, f.op.headers)).statusCode).toBe(
+      403,
+    );
+    const b = await loja();
+    expect((await f.fila('', b.admin.headers)).statusCode).toBe(403);
+    expect(
+      (
+        await f.get(
+          f.vendas.replace(f.filialId, f.filiais[1].id) + '/aprovacoes',
+          f.admin.headers,
+        )
+      ).json().total,
+    ).toBe(0);
+    expect(
+      (
+        await f.get(
+          f.vendas.replace(f.filialId, f.filiais[2].id) + '/aprovacoes',
+          f.admin.headers,
+        )
+      ).statusCode,
+    ).toBe(403);
+    for (const [empresa, filial, ator] of [
+      [b.empresaId, b.filialId, b.admin.user.id],
+      [f.empresaId, f.filiais[1].id, f.admin.user.id],
+    ]) {
+      await withRuntimeContext(empresa, filial, ator, async (c) => {
+        expect(
+          (await c.query('SELECT id FROM aprovacoes_comerciais_venda'))
+            .rowCount,
+        ).toBe(0);
+      });
+    }
+    const tentar = (sql: string) =>
+      withRuntimeContext(
+        f.empresaId,
+        f.filialId,
+        f.op.user.id,
+        (c) => c.query(sql),
+        'OPERACIONAL',
+      );
+    expect(
+      (await tentar('SELECT * FROM justificativas_fila_comercial')).rowCount,
+    ).toBe(0);
+    await expect(
+      tentar('SELECT justificativa FROM aprovacoes_comerciais_venda'),
+    ).rejects.toMatchObject({ code: '42501' });
+    await expect(
+      tentar(
+        "UPDATE aprovacoes_comerciais_venda SET estado='APROVADA',decisao='APROVAR',decidida_em=now(),decisor_id=solicitante_id,autoaprovacao=true",
+      ),
+    ).rejects.toMatchObject({ code: '42501' });
+    await expect(
+      tentar("UPDATE aprovacoes_comerciais_venda SET fotografia='{}'"),
+    ).rejects.toMatchObject({ code: '42501' });
+    await expect(
+      tentar('UPDATE politicas_comerciais_venda SET versao=1'),
+    ).rejects.toMatchObject({ code: '42501' });
+    await expect(
+      pool.query("UPDATE aprovacoes_comerciais_venda SET hash=repeat('a',64)"),
+    ).rejects.toMatchObject({ code: '23514' });
+    await database.empresa.update({
+      where: { id: f.empresaId },
+      data: { status: 'BLOQUEADA' },
+    });
+    expect([401, 403]).toContain((await f.fila()).statusCode);
+  });
+
+  it.each(['cancelar', 'expirar'] as const)(
+    'MVP-17 %s preserva decisão e impede reativação',
+    async (acao) => {
+      const f = await comercial();
+      const id = await f.pendente();
+      expect((await f.decidir(id)).statusCode).toBe(200);
+      if (acao === 'cancelar')
+        expect((await f.cancelarVenda(5)).statusCode).toBe(200);
+      else {
+        await f.vencer();
+        const job = processador();
+        try {
+          expect(await job.executar()).toBe(1);
+        } finally {
+          await job.onModuleDestroy();
+        }
+      }
+      expect(
+        await database.aprovacaoComercialVenda.findUnique({ where: { id } }),
+      ).toMatchObject({ estado: 'INVALIDADA', decisao: 'APROVAR' });
+      await expect(
+        pool.query(
+          "UPDATE aprovacoes_comerciais_venda SET estado='APROVADA',invalidada_em=null,motivo_invalidacao=null",
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
+      await f.saldo(8, 0);
+      expect(
+        await database.eventoAuditoria.count({
+          where: { acao: 'INVALIDAR_APROVACAO' },
+        }),
+      ).toBe(1);
+    },
+  );
+
+  it('MVP-17 rollback da decisão por falha de auditoria e repetição após perda da resposta', async () => {
+    const f = await comercial();
+    const id = await f.pendente();
+    const cmd = controle(4);
+    const confirmar = () => f.decidir(id, 'APROVAR', 4, f.admin.headers, cmd);
+    await pool.query(`CREATE FUNCTION falha_comercial() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'teste'; END $$;
+      CREATE TRIGGER falha_comercial BEFORE INSERT ON eventos_auditoria FOR EACH ROW
+      WHEN (NEW.acao='APROVAR_AJUSTE') EXECUTE FUNCTION falha_comercial();`);
+    try {
+      expect((await confirmar()).statusCode).toBe(500);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER falha_comercial ON eventos_auditoria; DROP FUNCTION falha_comercial()',
+      );
+    }
+    expect((await f.fila()).json().total).toBe(1);
+    expect((await f.detalhe()).versao).toBe(4);
+    const respostas = await Promise.all([confirmar(), confirmar()]);
+    expect(
+      respostas
+        .map((r) => r.json().repetida)
+        .sort((a, b) => Number(a) - Number(b)),
+    ).toEqual([false, true]);
+    expect(
+      (await f.decidir(id, 'REJEITAR', 4, f.admin.headers, cmd)).statusCode,
+    ).toBe(409);
+  });
+
+  it.each([
+    'rejeicao',
+    'aprovacao',
+    'ajuste',
+    'cancelamento',
+    'politica',
+    'expiracao',
+  ] as const)(
+    'MVP-17 disputa solicitação e decisão versus %s',
+    async (disputa) => {
+      const f = await comercial();
+      expect((await f.ajustar()).statusCode).toBe(200);
+      const pedidos = await Promise.all([f.solicitar(), f.solicitar()]);
+      expect(pedidos.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([
+        201, 409,
+      ]);
+      const id = pedidos.find((r) => r.statusCode === 201)!.json()
+        .carrinho.aprovacaoId;
+      if (disputa === 'expiracao') {
+        await f.vencer();
+        const job = processador();
+        try {
+          const [r, n] = await Promise.all([f.decidir(id), job.executar()]);
+          expect(r.statusCode).toBe(409);
+          if (!n) expect(await job.executar()).toBe(1);
+          expect(
+            await database.aprovacaoComercialVenda.count({
+              where: { estado: 'INVALIDADA' },
+            }),
+          ).toBe(1);
+        } finally {
+          await job.onModuleDestroy();
+        }
+        return;
+      }
+      if (disputa === 'politica') {
+        const [r, a, b] = await Promise.all([
+          f.decidir(id),
+          f.politica(f.limites()),
+          f.politica(f.limites()),
+        ]);
+        expect([a.statusCode, b.statusCode].sort((a, b) => a - b)).toEqual([
+          200, 409,
+        ]);
+        expect([200, 409]).toContain(r.statusCode);
+        await expect(f.validar()).rejects.toThrow();
+        return;
+      }
+      const [a, b] = await Promise.all([
+        f.decidir(id),
+        disputa === 'ajuste'
+          ? f.ajustar(f.ajuste(4))
+          : disputa === 'cancelamento'
+            ? f.cancelarVenda(4)
+            : f.decidir(id, disputa === 'rejeicao' ? 'REJEITAR' : 'APROVAR'),
+      ]);
+      expect([a.statusCode, b.statusCode].sort((a, b) => a - b)).toEqual([
+        200, 409,
+      ]);
+      expect(
+        await database.aprovacaoComercialVenda.count({
+          where: { estado: 'PENDENTE' },
+        }),
+      ).toBe(0);
+    },
+  );
 
   it('MVP-16 serializa a última quantidade e recupera o resultado após cancelamento', async () => {
     const f = await carrinho(1);
@@ -1264,10 +1897,45 @@ describe('vendas HTTP/PostgreSQL', () => {
         expect((await buscar(filtro)).itens).toEqual([
           expect.objectContaining({ id: segunda }),
         ]);
+        const ajuste = await app.inject({
+          method: 'PUT',
+          url: vencedor.url + '/ajuste-comercial',
+          headers: f.op.headers,
+          payload: {
+            ...controle(4),
+            tipo: 'DESCONTO',
+            modalidade: 'PERCENTUAL',
+            valor: '1.00',
+          },
+        });
+        expect(ajuste.statusCode, ajuste.body).toBe(200);
+        const pedido = await post(f.op.headers, vencedor.url + '/aprovacoes', {
+          ...controle(5),
+          justificativa: 'Unidades',
+        });
+        const aprovacaoId = pedido.json().carrinho.aprovacaoId;
+        const fila = (
+          await f.get(f.vendas + '/aprovacoes', f.admin.headers)
+        ).json();
+        expect(fila.itens[0].fotografia.itens[0].unidadesIds).toEqual(
+          [id, terceira].sort(),
+        );
+        expect(
+          (
+            await post(
+              f.admin.headers,
+              vencedor.url + '/aprovacoes/' + aprovacaoId + '/decisao',
+              { ...controle(6), decisao: 'APROVAR' },
+            )
+          ).statusCode,
+        ).toBe(200);
+        expect(
+          (await editar(7, segunda)).json().carrinho.comercial.estadoAprovacao,
+        ).toBe('INVALIDADA');
         expect(
           (
             await post(f.op.headers, vencedor.url + '/cancelamento', {
-              versaoEsperada: 4,
+              versaoEsperada: 8,
               chaveIdempotencia: randomUUID(),
             })
           ).statusCode,
@@ -1338,6 +2006,9 @@ describe('vendas HTTP/PostgreSQL', () => {
         'SELECT * FROM saldos_estoque',
         'SELECT * FROM reservas_venda',
         'SELECT * FROM politicas_reserva',
+        'SELECT * FROM politicas_comerciais_venda',
+        'SELECT * FROM aprovacoes_comerciais_venda',
+        'SELECT * FROM justificativas_fila_comercial',
         "UPDATE vendas SET estado='EXPIRADA'",
         'DELETE FROM chaves_vendas',
         'SELECT * FROM eventos_auditoria',
@@ -1378,13 +2049,15 @@ describe('vendas HTTP/PostgreSQL', () => {
       'chaves_vendas',
       'reservas_venda',
       'politicas_reserva',
+      'politicas_comerciais_venda',
+      'aprovacoes_comerciais_venda',
     ];
     const meta = await runtime.query(
       `SELECT relname FROM pg_class WHERE relname=ANY($1)
       AND relrowsecurity AND relforcerowsecurity AND NOT has_table_privilege(current_user,oid,'DELETE')`,
       [tabelas],
     );
-    expect(meta.rowCount).toBe(8);
+    expect(meta.rowCount).toBe(tabelas.length);
     const indices = await runtime.query(
       "SELECT indexname FROM pg_indexes WHERE schemaname='public' AND tablename='vendas'",
     );

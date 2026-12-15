@@ -483,6 +483,8 @@ export const ModelName = {
   CustoItemVenda: 'CustoItemVenda',
   ReservaVenda: 'ReservaVenda',
   PoliticaReserva: 'PoliticaReserva',
+  PoliticaComercialVenda: 'PoliticaComercialVenda',
+  AprovacaoComercialVenda: 'AprovacaoComercialVenda',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -560,7 +562,9 @@ export type TypeMap<
       | 'itemVendaUnidade'
       | 'custoItemVenda'
       | 'reservaVenda'
-      | 'politicaReserva';
+      | 'politicaReserva'
+      | 'politicaComercialVenda'
+      | 'aprovacaoComercialVenda';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -4820,6 +4824,158 @@ export type TypeMap<
         };
       };
     };
+    PoliticaComercialVenda: {
+      payload: Prisma.$PoliticaComercialVendaPayload<ExtArgs>;
+      fields: Prisma.PoliticaComercialVendaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.PoliticaComercialVendaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.PoliticaComercialVendaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload>;
+        };
+        findFirst: {
+          args: Prisma.PoliticaComercialVendaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.PoliticaComercialVendaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload>;
+        };
+        findMany: {
+          args: Prisma.PoliticaComercialVendaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload>[];
+        };
+        create: {
+          args: Prisma.PoliticaComercialVendaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload>;
+        };
+        createMany: {
+          args: Prisma.PoliticaComercialVendaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.PoliticaComercialVendaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload>[];
+        };
+        delete: {
+          args: Prisma.PoliticaComercialVendaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload>;
+        };
+        update: {
+          args: Prisma.PoliticaComercialVendaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.PoliticaComercialVendaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.PoliticaComercialVendaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.PoliticaComercialVendaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload>[];
+        };
+        upsert: {
+          args: Prisma.PoliticaComercialVendaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PoliticaComercialVendaPayload>;
+        };
+        aggregate: {
+          args: Prisma.PoliticaComercialVendaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePoliticaComercialVenda>;
+        };
+        groupBy: {
+          args: Prisma.PoliticaComercialVendaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.PoliticaComercialVendaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.PoliticaComercialVendaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.PoliticaComercialVendaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    AprovacaoComercialVenda: {
+      payload: Prisma.$AprovacaoComercialVendaPayload<ExtArgs>;
+      fields: Prisma.AprovacaoComercialVendaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.AprovacaoComercialVendaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.AprovacaoComercialVendaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload>;
+        };
+        findFirst: {
+          args: Prisma.AprovacaoComercialVendaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.AprovacaoComercialVendaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload>;
+        };
+        findMany: {
+          args: Prisma.AprovacaoComercialVendaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload>[];
+        };
+        create: {
+          args: Prisma.AprovacaoComercialVendaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload>;
+        };
+        createMany: {
+          args: Prisma.AprovacaoComercialVendaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.AprovacaoComercialVendaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload>[];
+        };
+        delete: {
+          args: Prisma.AprovacaoComercialVendaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload>;
+        };
+        update: {
+          args: Prisma.AprovacaoComercialVendaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.AprovacaoComercialVendaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.AprovacaoComercialVendaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.AprovacaoComercialVendaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload>[];
+        };
+        upsert: {
+          args: Prisma.AprovacaoComercialVendaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AprovacaoComercialVendaPayload>;
+        };
+        aggregate: {
+          args: Prisma.AprovacaoComercialVendaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAprovacaoComercialVenda>;
+        };
+        groupBy: {
+          args: Prisma.AprovacaoComercialVendaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AprovacaoComercialVendaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.AprovacaoComercialVendaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.AprovacaoComercialVendaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -5645,6 +5801,11 @@ export type ClienteScalarFieldEnum =
   (typeof ClienteScalarFieldEnum)[keyof typeof ClienteScalarFieldEnum];
 
 export const VendaScalarFieldEnum = {
+  versaoComercial: 'versaoComercial',
+  tipoAjuste: 'tipoAjuste',
+  modalidade: 'modalidade',
+  valorAjuste: 'valorAjuste',
+  ajusteRejeitado: 'ajusteRejeitado',
   expiradaEm: 'expiradaEm',
   id: 'id',
   empresaId: 'empresaId',
@@ -5752,6 +5913,56 @@ export const PoliticaReservaScalarFieldEnum = {
 
 export type PoliticaReservaScalarFieldEnum =
   (typeof PoliticaReservaScalarFieldEnum)[keyof typeof PoliticaReservaScalarFieldEnum];
+
+export const PoliticaComercialVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  chave: 'chave',
+  hash: 'hash',
+  usuarioId: 'usuarioId',
+  versao: 'versao',
+  limiteDescontoPercentual: 'limiteDescontoPercentual',
+  limiteAcrescimoPercentual: 'limiteAcrescimoPercentual',
+  criadaEm: 'criadaEm',
+} as const;
+
+export type PoliticaComercialVendaScalarFieldEnum =
+  (typeof PoliticaComercialVendaScalarFieldEnum)[keyof typeof PoliticaComercialVendaScalarFieldEnum];
+
+export const AprovacaoComercialVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  versaoComercial: 'versaoComercial',
+  versaoVenda: 'versaoVenda',
+  fotografia: 'fotografia',
+  hash: 'hash',
+  politicaId: 'politicaId',
+  versaoPolitica: 'versaoPolitica',
+  limite: 'limite',
+  subtotal: 'subtotal',
+  tipo: 'tipo',
+  modalidade: 'modalidade',
+  valor: 'valor',
+  valorMonetario: 'valorMonetario',
+  totalLiquido: 'totalLiquido',
+  solicitanteId: 'solicitanteId',
+  justificativa: 'justificativa',
+  solicitadaEm: 'solicitadaEm',
+  estado: 'estado',
+  decisorId: 'decisorId',
+  decisao: 'decisao',
+  justificativaDecisao: 'justificativaDecisao',
+  autoaprovacao: 'autoaprovacao',
+  decididaEm: 'decididaEm',
+  invalidadaEm: 'invalidadaEm',
+  motivoInvalidacao: 'motivoInvalidacao',
+} as const;
+
+export type AprovacaoComercialVendaScalarFieldEnum =
+  (typeof AprovacaoComercialVendaScalarFieldEnum)[keyof typeof AprovacaoComercialVendaScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',
@@ -6385,6 +6596,8 @@ export type GlobalOmitConfig = {
   custoItemVenda?: Prisma.CustoItemVendaOmit;
   reservaVenda?: Prisma.ReservaVendaOmit;
   politicaReserva?: Prisma.PoliticaReservaOmit;
+  politicaComercialVenda?: Prisma.PoliticaComercialVendaOmit;
+  aprovacaoComercialVenda?: Prisma.AprovacaoComercialVendaOmit;
 };
 
 /* Types for Logging */

@@ -142,6 +142,50 @@ export async function proveVendasMigration(migrationUrl, provisionar) {
     await client.query(reservas);
     if (JSON.stringify(await snapshot()) !== JSON.stringify(antes))
       throw new Error('Migração alterou o histórico existente.');
+    const caixa = randomUUID();
+    await client.query('BEGIN');
+    await client.query(
+      `SELECT set_config('app.current_usuario_id',$1,true),set_config('app.current_empresa_id',$2,true),
+       set_config('app.current_filial_id',$3,true),set_config('app.current_perfil','ADMINISTRADOR',true),
+       set_config('app.current_access','READ_WRITE',true)`,
+      [ctx.usuarioId, ctx.empresaId, ctx.filialId],
+    );
+    await client.query(
+      `INSERT INTO chaves_caixa(empresa_id,filial_id,caixa_id,ator_usuario_id,chave_idempotencia,tipo,hash_conteudo)
+       VALUES($1,$2,$3,$4,gen_random_uuid(),'ABRIR',repeat('a',64))`,
+      [ctx.empresaId, ctx.filialId, caixa, ctx.usuarioId],
+    );
+    const venda = randomUUID();
+    await client.query(
+      'INSERT INTO caixas(id,empresa_id,filial_id,aberta_por) VALUES($1,$2,$3,$4)',
+      [caixa, ctx.empresaId, ctx.filialId, ctx.usuarioId],
+    );
+    await client.query(
+      'INSERT INTO vendas(id,empresa_id,filial_id,vendedor_id,caixa_id) VALUES($1,$2,$3,$4,$5)',
+      [venda, ctx.empresaId, ctx.filialId, ctx.usuarioId, caixa],
+    );
+    await client.query(
+      "UPDATE chaves_caixa SET resultado='{}' WHERE caixa_id=$1",
+      [caixa],
+    );
+    await client.query(
+      `INSERT INTO eventos_auditoria(id,empresa_id,filial_id,ator_tipo,ator_usuario_id,acao,entidade,entidade_id,escopo,resultado)
+       VALUES(gen_random_uuid(),$1,$2,'USUARIO',$3,'ABRIR_CAIXA','CAIXA',$4,'OPERACIONAL','SUCESSO')`,
+      [ctx.empresaId, ctx.filialId, ctx.usuarioId, caixa],
+    );
+    await client.query('COMMIT');
+    const antesComercial = await snapshot();
+    await client.query(sql('20261214010000_comercial_venda'));
+    const preservada = await client.query(
+      `SELECT id FROM vendas WHERE id=$1 AND versao=1 AND versao_comercial=0
+        AND tipo_ajuste IS NULL AND modalidade IS NULL AND valor_ajuste IS NULL
+        AND NOT ajuste_rejeitado AND NOT EXISTS(SELECT FROM aprovacoes_comerciais_venda)
+        AND NOT EXISTS(SELECT FROM politicas_comerciais_venda)`,
+      [venda],
+    );
+    if (preservada.rowCount !== 1) throw new Error('Venda legada alterada.');
+    if (JSON.stringify(await snapshot()) !== JSON.stringify(antesComercial))
+      throw new Error('Migração alterou o histórico existente.');
     console.log(
       '[Vendas] Migração incremental preservou usuário, filial, OS, proposta e auditoria.',
     );

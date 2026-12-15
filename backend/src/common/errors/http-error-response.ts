@@ -1,3 +1,4 @@
+import { RevisarAjusteError } from './revisar-ajuste.js';
 import { HttpException } from '@nestjs/common';
 import {
   LoginLimitedException,
@@ -66,7 +67,9 @@ export function httpErrorResponse(error: unknown, requestId: string) {
             ? STORAGE_UNAVAILABLE_MESSAGE
             : error instanceof SaldoDinheiroInsuficienteError
               ? 'Saldo em dinheiro insuficiente.'
-              : messages[code],
+              : error instanceof RevisarAjusteError
+                ? 'Revise o ajuste comercial. O valor supera o subtotal do carrinho.'
+                : messages[code],
     requestId,
   };
 }

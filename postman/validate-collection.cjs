@@ -19,6 +19,7 @@ const allowedMethods = new Map([
   ['Delete', 'DELETE'], ['Options', 'OPTIONS'], ['Head', 'HEAD'],
 ]);
 const routeVariables = {
+  VendasController: { id: 'aprovacaoId' },
   AnexosController: { id: 'anexoId', modo: 'modoAnexo' },
   EmpresasAdministrativasController: { id: 'empresaId' },
   ContasAdministrativasController: { id: 'usuarioId' },
