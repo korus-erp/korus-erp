@@ -264,3 +264,11 @@ OPERACIONAL continua sem acesso ao histórico administrativo; a consulta resumid
 de caixas abertos não amplia essa permissão. Não há nova funcionalidade de caixa,
 exportação ou consulta genérica de auditoria. Regex é proteção adicional, sem
 garantia absoluta de detecção em texto arbitrário.
+
+## Pagamentos de vendas · MVP-18 (#87)
+
+O participante `registrarPagamentoVenda` só integra a transação de conclusão de [Vendas](../vendas/CONTRATOS.md). O caixa aberto da abertura da venda é bloqueado pela mesma função usada no fechamento. Não há rota avulsa. Cada entrada de líquido positivo gera uma chave filha e um movimento imutável `PAGAMENTO_VENDA`, com `vendaId`, `ordemServicoId` nulo, meio e líquido. O vínculo composto confere venda, empresa, filial, caixa, movimento, meio e valor. O commit exige a referência inversa e o recibo da chave. O caixa não recebe troco como sangria.
+
+O saldo disponível para sangria e o esperado em dinheiro somam fundo, recebimentos de OS e líquido das vendas em espécie, descontando sangrias. Os demais meios somam os recebimentos do respectivo meio. O cálculo do participante e a conferência SQL de fechamento usam a mesma regra. Os tipos distinguem receitas de serviço e venda dos movimentos de fundo. O fechamento anterior permanece imutável.
+
+**Pendência obrigatória da MVP-20B (#90).** Em `frontend/src/features/empresa/caixas/model/caixa.ts`, `extratoCaixa` pode classificar `PAGAMENTO_VENDA` como “Reforço de fundo” e somar seu valor aos reforços. Corrigir a tipagem, o título e a totalização antes da disponibilização integrada das vendas aos clientes. A #87 não altera o frontend.

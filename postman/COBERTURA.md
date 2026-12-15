@@ -1,6 +1,6 @@
 # Cobertura das rotas HTTP
 
-Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. Contagem: **123 rotas únicas**, **123 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, total **140 requisições**. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
+Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. Contagem: **124 rotas únicas**, **124 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, total **141 requisições**. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
 
 | Controller | Método | Caminho completo | Pasta / requisição | Autenticação | Perfil ou permissão relevante | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -120,6 +120,7 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `VendasController` | `POST` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/itens` | Vendas / Incluir item da venda | Cookie korus_session | Vendedor do carrinho ou Administrador da filial ativa. | Coberta |
 | `VendasController` | `PATCH` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/itens/:itemId` | Vendas / Alterar item da venda | Cookie korus_session | Vendedor do carrinho ou Administrador da filial ativa. | Coberta |
 | `VendasController` | `DELETE` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/itens/:itemId` | Vendas / Remover item da venda | Cookie korus_session | Vendedor do carrinho ou Administrador da filial ativa. | Coberta |
+| `VendasController` | `POST` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/conclusao` | Vendas / Concluir venda | Cookie korus_session | Vendedor do carrinho ou Administrador da filial ativa. | Coberta |
 | `VendasController` | `POST` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/cancelamento` | Vendas / Cancelar venda | Cookie korus_session | Vendedor do carrinho ou Administrador da filial ativa. | Coberta |
 | `VendasController` | `POST` | `/empresas/:empresaId/filiais/:filialId/vendas` | Vendas / Iniciar venda | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa; exige caixa aberto e deriva vendedor da sessão. | Coberta |
 | `VendasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/vendas` | Vendas / Listar vendas | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. | Coberta |

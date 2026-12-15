@@ -218,3 +218,9 @@ de concorrência. A conferência mantém os vínculos e rejeita remoção ou
 realocação de unidades comprometidas. A preparação de consumo exige cobertura
 integral e vigência após locks. Baixa definitiva fica a cargo da #87.
 Ver [contratos de Vendas](../vendas/CONTRATOS.md).
+
+## Consumo na conclusão de venda · MVP-18 (#87)
+
+O participante `PrismaReservasVenda` usa a conexão autorizada da venda. O produto deve permanecer elegível, o local ativo, o saldo reservado lastreado nas reservas e o físico reconciliado. Para UNIDADES são obrigatórias a coerência RC-01, a conferência e a posição na origem de cada UUID reservado. O consumo conserva o cadastro e os IMEIs, deixando classificação e local atuais nulos.
+
+A transição ATIVA → CONSUMIDA preserva a quantidade histórica e reduz reservado agregado e físico local na própria função de saldo. Disponível agregado e trânsito permanecem iguais. Liberação e expiração devolvem ao disponível sem saída física. Não se chama a saída comum sobre o disponível. Cada item consumido gera uma única SAIDA/REDUCAO em PROPRIO_LOJA com `vendaId`, `itemVendaId`, origem física, UUIDs e chave derivada do comando. A exceção de saldo disponível inalterado é restrita a esse vínculo. A baixa, a venda, o caixa e a auditoria confirmam ou revertem juntos. A expiração recuperável permanece em outra transação.

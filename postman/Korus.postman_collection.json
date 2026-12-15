@@ -6808,6 +6808,82 @@
           ]
         },
         {
+          "id": "a1123f2b-573e-48c2-9c08-e594570e5d37",
+          "name": "Concluir venda",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/conclusao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas",
+                "{{vendaId}}",
+                "conclusao"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Concluir venda com CPF vinculado, reservas vigentes e caixa original aberto. Exemplo de total 3000.00. Ajuste os valores antes de enviar e confirme o débito externamente. Em caso de dúvida repita a mesma chave e corpo antes de cobrar novamente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versaoEsperada\": {{vendaVersao}},\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"pagamentos\": [\n    { \"meio\": \"CARTAO_DEBITO\", \"valor\": \"2200.00\", \"confirmadoManualmente\": true },\n    { \"meio\": \"DINHEIRO\", \"valorRecebido\": \"1000.00\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Venda concluída', () => pm.expect(pm.response.json().venda.estado).to.eql('CONCLUIDA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "id": "85a1c510-1b2e-4f09-9a11-000000000086",
           "name": "Cancelar venda",
           "request": {
