@@ -1,3 +1,7 @@
+import { PrismaComercial } from './prisma-comercial.js';
+import { subtotal } from './calculo-comercial.js';
+import type { Item } from './vendas.repository.js';
+import type { ComandoComercial, filtroFila } from './venda.js';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
@@ -12,7 +16,7 @@ import {
   PrismaReservasVenda,
   exigirVigencia,
 } from '../estoque/prisma-reservas-venda.js';
-import type { Comando, ComandoItem, configurarPrazo } from './venda.js';
+import type { Comando, ComandoItem, configurarPolitica } from './venda.js';
 import {
   VendasRepository,
   type AlteracaoCliente,
@@ -50,16 +54,6 @@ export function valoresHistoricos(
   };
 }
 
-function subtotal(itens: { quantidade: number; precoUnitario: string }[]) {
-  return itens
-    .reduce(
-      (total, item) =>
-        total.plus(new Prisma.Decimal(item.precoUnitario).mul(item.quantidade)),
-      new Prisma.Decimal(0),
-    )
-    .toFixed(2);
-}
-
 function paginar({ pagina, limite }: Pagina) {
   return { skip: (pagina - 1) * limite, take: limite };
 }
@@ -68,6 +62,7 @@ class PrismaVendasTransaction implements VendasTransaction {
   readonly auditoria;
   readonly caixa;
   private readonly escopo;
+  private readonly comercial: PrismaComercial;
   private readonly reservas: PrismaReservasVenda;
 
   constructor(
@@ -83,6 +78,7 @@ class PrismaVendasTransaction implements VendasTransaction {
       new PrismaEstoqueTransaction(tx, empresaId, filialId, usuarioId, audit),
     );
     this.auditoria = audit.forTransaction(tx);
+    this.comercial = new PrismaComercial(tx, ctx, this.auditoria);
     this.caixa = new PrismaCaixaTransaction(
       tx,
       empresaId,
@@ -93,8 +89,7 @@ class PrismaVendasTransaction implements VendasTransaction {
   }
 
   async buscarChave(chaveIdempotencia: string) {
-    await this.tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(
-      hashtext(${this.ctx.empresaId}), hashtext(${'venda:' + chaveIdempotencia}))) AS lock`;
+    await this.comercial.bloquearChave(chaveIdempotencia, 'VENDA');
     return this.tx.chaveVenda.findFirst({
       where: { ...this.escopo, chaveIdempotencia },
       select: {
@@ -176,6 +171,52 @@ class PrismaVendasTransaction implements VendasTransaction {
     return this.reservas.prepararConsumo(id, versao);
   }
 
+  async prepararEdicao(venda: Venda, comando: Comando) {
+    await this.comercial.bloquearPolitica();
+    await this.validarVigencia(venda);
+    // Uma decisão obsoleta é rejeitada sem iniciar uma invalidação que seria revertida.
+    if ('aprovacaoId' in comando) return venda;
+    return this.comercial.preparar(
+      venda,
+      (await this.carrinho(venda.id, false)).itens,
+    );
+  }
+
+  detalheComercial(venda: Venda, itens: Item[]) {
+    return this.comercial.detalhe(venda, itens);
+  }
+
+  async validarElegibilidadeComercial(id: string) {
+    const venda = await this.consultar(id, true);
+    await this.comercial.bloquearPolitica();
+    const resultado = await this.detalheComercial(
+      venda,
+      (await this.carrinho(id, false)).itens,
+    );
+    await this.validarVigencia(venda);
+    if (venda.estado !== 'EM_ANDAMENTO' || !resultado.elegivelComercialmente)
+      throw new ApplicationError(
+        'CONFLICT',
+        'Venda comercialmente inelegível.',
+      );
+    return resultado;
+  }
+
+  fila(filtro: ReturnType<typeof filtroFila>) {
+    return this.comercial.fila(filtro);
+  }
+
+  async executarComercial(atual: Venda, comando: ComandoComercial) {
+    const { itens } = await this.carrinho(atual.id, false);
+    const autoaprovacao = await this.comercial.executar(atual, itens, comando);
+    const venda = await this.consultar(atual.id);
+    return {
+      venda,
+      resultado: await this.detalheComercial(venda, itens),
+      autoaprovacao,
+    };
+  }
+
   async politica() {
     const ultima = (filialId: string | null) =>
       this.tx.politicaReserva.findFirst({
@@ -188,11 +229,21 @@ class PrismaVendasTransaction implements VendasTransaction {
     return {
       empresa,
       filial,
+      comercial: await this.comercial.politicas(),
       prazoReservaMinutos: filial?.minutos ?? empresa.minutos,
     };
   }
 
-  async configurar(comando: ReturnType<typeof configurarPrazo>, hash: string) {
+  async configurar(
+    comando: ReturnType<typeof configurarPolitica>,
+    hash: string,
+  ) {
+    const reserva = 'minutos' in comando;
+    await this.comercial.bloquearChave(
+      comando.chaveIdempotencia,
+      reserva ? 'RESERVA' : 'COMERCIAL',
+    );
+    if (!reserva) return this.comercial.configurar(comando, hash);
     const { empresaId, usuarioId } = this.ctx;
     const filialId = comando.escopo === 'FILIAL' ? this.ctx.filialId : null;
     const { minutos, chaveIdempotencia: chave } = comando;
@@ -237,6 +288,7 @@ class PrismaVendasTransaction implements VendasTransaction {
   }
 
   async cancelar(venda: Venda) {
+    await this.comercial.invalidar(venda.id, 'CANCELAMENTO');
     const liberadas = await this.reservas.liberarVenda(
       venda.id,
       venda.expiraEm,
@@ -256,6 +308,7 @@ class PrismaVendasTransaction implements VendasTransaction {
       comando.acao === 'REMOVER_ITEM' ? undefined : comando.unidadesIds;
     let item;
     let anterior = 0;
+    let material = true;
     if (comando.acao === 'INCLUIR_ITEM') {
       const { produtoId, localId } = comando;
       const produto = await this.reservas.produto(produtoId);
@@ -290,6 +343,22 @@ class PrismaVendasTransaction implements VendasTransaction {
       if (!item)
         throw new ApplicationError('NOT_FOUND', 'Item não encontrado.');
       anterior = item.quantidade;
+      if (quantidade === anterior) {
+        const reservadas = await this.tx.reservaVenda.findMany({
+          where: {
+            ...this.escopo,
+            vendaId,
+            itemId: item.id,
+            estado: 'ATIVA',
+            unidadeId: { not: null },
+          },
+          select: { unidadeId: true },
+        });
+        const selecao = new Set(unidadesIds);
+        material =
+          selecao.size !== reservadas.length ||
+          reservadas.some((r) => !selecao.has(r.unidadeId!));
+      }
       await this.reservas.produto(item.produtoId);
       await this.tx.itemVenda.update({
         where: { ...this.escopo, id: item.id, vendaId },
@@ -305,16 +374,22 @@ class PrismaVendasTransaction implements VendasTransaction {
     );
     const atualizada = await this.tx.venda.update({
       where: { ...this.escopo, id: vendaId, versao: venda.versao },
-      data: { versao: { increment: 1 }, expiraEm },
+      data: {
+        versao: { increment: 1 },
+        versaoComercial: material ? { increment: 1 } : undefined,
+        expiraEm,
+      },
       select: cabecalho,
     });
     const carrinho = await this.carrinho(vendaId, false);
+    if (material) await this.comercial.invalidar(vendaId, 'ALTERACAO_ITEM');
+    const comercial = await this.detalheComercial(atualizada, carrinho.itens);
     return {
       venda: atualizada,
       itemId: item.id,
       anterior,
       posterior: quantidade,
-      resultado: { itemId: item.id, ...carrinho },
+      resultado: { itemId: item.id, ...carrinho, comercial },
     };
   }
 
@@ -386,20 +461,49 @@ class PrismaVendasTransaction implements VendasTransaction {
 
   async listar(filtro: Filtro) {
     const { inicio, fim, estado, vendedorId, clienteId } = filtro;
+    const espera = 'AGUARDANDO_APROVACAO_DESCONTO';
+    const { efetiva } = await this.comercial.politicas();
+    const agora = await this.reservas.agora();
+    const pendencia = {
+      estado: 'PENDENTE',
+      politicaId: efetiva.id,
+      versaoPolitica: efetiva.versao,
+    };
+    const obsoleta: Prisma.VendaWhereInput = {
+      estado: espera,
+      OR: [{ expiraEm: { lte: agora } }, { aprovacoes: { none: pendencia } }],
+    };
+    const situacao: Prisma.VendaWhereInput =
+      estado === espera
+        ? { estado, NOT: obsoleta }
+        : estado === 'EM_ANDAMENTO'
+          ? { OR: [{ estado }, obsoleta] }
+          : { estado };
     const where = {
       ...this.escopo,
-      estado,
+      ...situacao,
       vendedorId,
       clienteId,
       criadaEm: { gte: inicio, lt: fim },
     };
     const itens = await this.tx.venda.findMany({
       where,
-      select: cabecalho,
+      select: {
+        ...cabecalho,
+        aprovacoes: { where: pendencia, select: { id: true } },
+      },
       orderBy: [{ criadaEm: 'desc' }, { id: 'desc' }],
       ...paginar(filtro),
     });
-    return { itens, total: await this.tx.venda.count({ where }) };
+    return {
+      itens: itens.map(({ aprovacoes, ...venda }) =>
+        venda.estado === espera &&
+        (!aprovacoes.length || !venda.expiraEm || venda.expiraEm <= agora)
+          ? { ...venda, estado: 'EM_ANDAMENTO' as const }
+          : venda,
+      ),
+      total: await this.tx.venda.count({ where }),
+    };
   }
 
   async carrinho(vendaId: string, comCusto = true) {
@@ -457,6 +561,7 @@ class PrismaVendasTransaction implements VendasTransaction {
         versao: true,
         atorUsuarioId: true,
         ocorridoEm: true,
+        resultado: true,
       },
       ...paginar(pagina),
     });
@@ -466,7 +571,20 @@ class PrismaVendasTransaction implements VendasTransaction {
       select: { expiradaEm: true, versao: true },
     });
     const { skip, take } = paginar(pagina);
-    const eventos: import('./vendas.repository.js').Evento[] = [...itens];
+    const eventos: import('./vendas.repository.js').Evento[] = itens.map(
+      ({ resultado, ...evento }) => {
+        if (
+          ![
+            'SOLICITAR_APROVACAO',
+            'AJUSTAR_VENDA',
+            'APROVAR_AJUSTE',
+            'REJEITAR_AJUSTE',
+          ].includes(evento.acao)
+        )
+          return evento;
+        return { ...evento, comercial: resultado };
+      },
+    );
     if (venda.expiradaEm && skip <= total && total < skip + take)
       eventos.push({
         acao: 'EXPIRAR_VENDA',

@@ -1,3 +1,9 @@
+import type { calcular, Politica } from './calculo-comercial.js';
+import type {
+  ComandoComercial,
+  filtroFila,
+  configurarPolitica,
+} from './venda.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
 import type { CaixaTransaction } from '../caixa/caixa.repository.js';
@@ -5,7 +11,6 @@ import type { VendaEstado } from '../generated/prisma/enums.js';
 import type {
   Comando,
   ComandoItem,
-  configurarPrazo,
   filtroVendas,
   paginaHistorico,
   vincularCliente,
@@ -69,17 +74,43 @@ export type Evento = Pick<Registro, 'acao' | 'versao'> & {
   ocorridoEm: Date;
 };
 
+export type Comercial = ReturnType<typeof calcular> & {
+  politica: Politica;
+  versaoComercial: number;
+  aprovacaoId: string | null;
+  estadoAprovacao: string | null;
+  elegivelComercialmente: boolean;
+  ajusteRejeitado: boolean;
+};
+
 export interface VendasTransaction {
+  prepararEdicao(venda: Venda, comando: Comando): Promise<Venda>;
+  validarElegibilidadeComercial(vendaId: string): Promise<Comercial>;
+  detalheComercial(venda: Venda, itens: Item[]): Promise<Comercial>;
+  fila(
+    filtro: ReturnType<typeof filtroFila>,
+  ): Promise<{ itens: unknown[]; total: number }>;
+  executarComercial(
+    venda: Venda,
+    comando: ComandoComercial,
+  ): Promise<{ venda: Venda; resultado: Comercial; autoaprovacao: boolean }>;
   auditoria: AuditRepository;
   politica(): Promise<{
     empresa: { versao: number; minutos: number };
     filial: { versao: number; minutos: number } | null;
     prazoReservaMinutos: number;
+    comercial: {
+      empresa: Politica;
+      filial: Politica | null;
+      efetiva: Politica;
+    };
   }>;
   configurar(
-    comando: ReturnType<typeof configurarPrazo>,
+    comando: ReturnType<typeof configurarPolitica>,
     hash: string,
-  ): Promise<{ versao: number; minutos: number; repetida: boolean }>;
+  ): Promise<
+    ({ versao: number; minutos: number } | Politica) & { repetida: boolean }
+  >;
   alterarItem(
     venda: Venda,
     comando: ComandoItem,

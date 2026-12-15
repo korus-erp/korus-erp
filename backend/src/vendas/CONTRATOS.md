@@ -1,4 +1,4 @@
-# Vendas da filial · MVP-15 e MVP-16 (#84 e #85)
+# Vendas da filial · MVP-15 a MVP-17 (#84–86)
 
 A #69 está encerrada. VND-04 do Documento 02 v1.8 permite iniciar sem CPF e exige CPF válido na conclusão. VND-01 define sete estados e trata reserva como vínculo do item. A #84 e o recorte #111 adiam o consolidado administrativo de VND-08/09. A seleção do caixa usa a consulta existente `GET /empresas/:empresaId/filiais/:filialId/caixas?estado=ABERTO`.
 
@@ -10,7 +10,7 @@ Base `/empresas/:empresaId/filiais/:filialId/vendas`. Sessão opaca, guards de e
 |---|---|---|
 | POST na base | JSON com `caixaId`, `chaveIdempotencia` | 201 com `{ venda, repetida }` |
 | GET na base | `estado`, `inicio`, `fim`, `clienteId`, `vendedorId`, paginação | 200 com página de cabeçalhos, criação e UUID em ordem decrescente |
-| GET `/:vendaId` | UUID | 200 com cabeçalho, `cliente`, `itens` e `subtotal` |
+| GET `/:vendaId` | UUID | 200 com cabeçalho, `cliente`, `itens`, `subtotal` e `comercial` |
 | PUT `/:vendaId/cliente` | JSON com `cpf`, `nome?`, `telefone?`, `versaoEsperada`, `chaveIdempotencia` | 200 com `{ venda, repetida }` |
 | POST `/clientes/busca` | JSON com `cpf` | 200 com `{ cliente }`, nulo quando ausente |
 | GET `/:vendaId/historico` | paginação | 200 com eventos em ordem crescente de versão |
@@ -18,8 +18,8 @@ Base `/empresas/:empresaId/filiais/:filialId/vendas`. Sessão opaca, guards de e
 | PATCH `/:vendaId/itens/:itemId` | quantidade final, seleção final para UNIDADES, chave e versão | 200 com o mesmo formato do POST de itens |
 | DELETE `/:vendaId/itens/:itemId` | headers `Idempotency-Key` (UUID) e `X-Versao-Esperada` (inteiro positivo), sem corpo | 200 com o carrinho após liberação |
 | POST `/:vendaId/cancelamento` | chave, versão e `justificativa` opcional, texto não vazio | 200 com `{ venda, repetida }` |
-| GET `/politica` | administrador | 200 com `{ empresa, filial, prazoReservaMinutos }` |
-| PUT `/politica` | administrador, `escopo` EMPRESA ou FILIAL, `prazoReservaMinutos`, chave e versão do escopo | 200 com `{ minutos, versao, repetida }` |
+| GET `/politica` | administrador | 200 com `{ empresa, filial, prazoReservaMinutos, comercial }` |
+| PUT `/politica` | administrador, `escopo` EMPRESA ou FILIAL, prazo ou par de limites, chave e versão do escopo | 200 com `{ minutos, versao, repetida }` ou revisão comercial com `repetida` |
 
 Nas mutações JSON, chave e versão correspondem a `chaveIdempotencia` e `versaoEsperada`. Quantidade inteira positiva até 2147483647. Cada POST inclui uma linha. PATCH preserva produto, local, nome e preço da inclusão. Para mudar de local, remova a linha e inclua outra. O UUID identifica a unidade mesmo com múltiplos IMEIs. A seleção não aceita repetições e precisa conter tantos UUIDs quanto a quantidade. Produto QUANTIDADE omite o campo. Falta de saldo livre na origem, unidade já comprometida e prazo vencido dão 409.
 
@@ -32,6 +32,50 @@ Cada escopo de política tem `{ minutos, versao }`, com empresa inicialmente em 
 - Páginas `{ itens, total, pagina, limite }` com `pagina` de 1 a 100000 e `limite` de 1 a 100, padrões 1 e 20. Período inclusivo de criação em dias UTC no formato `AAAA-MM-DD`. Histórico projeta `acao`, `versao`, `atorUsuarioId`, `ocorridoEm` do registro imutável de comandos, sem chaves ou hashes. A expiração acrescenta `EXPIRAR_VENDA` com `atorUsuarioId` nulo e instante persistido em `expirada_em`.
 - Carrinhos nascem com `itens: []`. A leitura usa `id`, `produtoId`, `localId`, `controleEstoque`, `nomeProduto`, `quantidade`, `precoUnitario`, `unidadesIds` e, exclusivamente para administrador, `precoCusto` ou nulo. Preços decimais em strings com duas casas e HALF_UP. A #85 captura nome e preço ao reservar. A #87 consolida o histórico e captura o custo opcional ao concluir.
 - Envelope de erro `{ statusCode, code, message, requestId }`. Entrada inválida ou campo extra 400, sessão inválida 401, acesso negado 403, venda ausente no escopo 404, caixa ausente ou fechado, versão, estado ou chave incompatível 409, falha interna 500. O backend registra a rota parametrizada. Configurar proxies e consumidores para omitir query strings de IMEI, corpos, cookies e respostas nos logs.
+
+## Ajustes e aprovações · MVP-17 (#86)
+
+O GET de política acrescenta `comercial: { empresa, filial, efetiva }`. Cada revisão tem `id`, `versao`, `limiteDescontoPercentual` e `limiteAcrescimoPercentual`. Na ausência de revisão, a empresa usa ID nulo, versão 0 e limites de 0,00%. Filial nula indica herança. No PUT, informe a versão do escopo que será gravado, inicialmente zero. O comando de prazo mantém seu formato. O comando comercial substitui os dois limites e devolve a revisão com `repetida`. Combinar as duas configurações no mesmo corpo dá 400.
+
+Exemplo de PUT `/politica` por administrador com filial ativa
+
+```json
+{"escopo":"EMPRESA","limiteDescontoPercentual":"10.00","limiteAcrescimoPercentual":"5.00","versaoEsperada":0,"chaveIdempotencia":"0294093a-2565-4051-a74f-aeb2604ac812"}
+```
+
+As mutações seguintes usam a versão geral da venda e retornam `{ venda, carrinho, repetida }`. O operacional atua no próprio carrinho. Administradores podem gerenciar os carrinhos da filial. A decisão exige perfil administrativo mesmo quando o solicitante é o próprio administrador.
+
+| Método e rota | Campos além da versão e da chave | Resultado |
+|---|---|---|
+| PUT `/:vendaId/ajuste-comercial` | `tipo` DESCONTO ou ACRESCIMO, `modalidade` FIXO ou PERCENTUAL e `valor`. Para retirar, envie apenas `tipo: "SEM_AJUSTE"` | 200 com cálculo comercial |
+| POST `/:vendaId/aprovacoes` | `justificativa` obrigatória | 201 com `carrinho.aprovacaoId` e venda em AGUARDANDO_APROVACAO_DESCONTO |
+| GET `/aprovacoes` | Consulta administrativa sem chave. Filtros `estado`, `pagina` e `limite` | 200 com página da filial, ordenada por solicitação e UUID crescentes |
+| POST `/:vendaId/aprovacoes/:id/decisao` | `decisao` APROVAR ou REJEITAR, `justificativa` obrigatória na rejeição e opcional na aprovação | 200 com resultado, indicador de autoaprovação e venda em EM_ANDAMENTO |
+
+Exemplos de ajuste, solicitação e decisão em sequência. Substitua os IDs da rota e as versões pelos valores da operação.
+
+```json
+{"tipo":"DESCONTO","modalidade":"PERCENTUAL","valor":"15.00","versaoEsperada":2,"chaveIdempotencia":"393cd91a-f689-443a-8e51-c3653fea302b"}
+```
+
+```json
+{"justificativa":"Condição negociada com a loja","versaoEsperada":3,"chaveIdempotencia":"fea5a16a-a0a8-4474-ad73-94b23652e484"}
+```
+
+```json
+{"decisao":"APROVAR","versaoEsperada":4,"chaveIdempotencia":"c186eec9-33b2-4bd1-baad-c33a3b6b3757"}
+```
+
+Justificativas têm de 1 a 500 caracteres sem controles. A fila usa PENDENTE por padrão e aceita APROVADA, REJEITADA ou INVALIDADA. Cada linha inclui venda, versão na solicitação, versão atual para a decisão, solicitante, justificativa, fotografia, política atual, decisão e dados de invalidação física quando existentes. O runtime lê as justificativas pela view `justificativas_fila_comercial`, restrita ao administrador autenticado da empresa e filial selecionadas. A leitura direta dessas colunas é vedada. A auditoria e os recibos de replay omitem o texto livre.
+
+`GET /:vendaId` inclui `comercial`. Comandos de item incluem `carrinho.comercial`. Nos comandos comerciais, o próprio `carrinho` contém o cálculo. O histórico acrescenta `comercial` aos eventos de ajuste, solicitação e decisão. O histórico e a repetição preservam a resposta da época. Consulte o detalhe para a situação atual.
+
+- Valores decimais de entrada são strings não negativas com até duas casas. A saída usa duas. O cálculo opera em centavos e centésimos de percentual com inteiros de precisão arbitrária, limitado a 28 dígitos inteiros no resultado monetário. O limite fixo usa HALF_UP e o percentual é comparado antes do arredondamento. Acima de 100% é inválido. Valor fixo acima do subtotal gera 409, inclusive se uma edição de item reduzir o subtotal.
+- `exigeAprovacao` indica excesso sobre o limite. `elegivelComercialmente` considera também a reserva, a decisão e a validade da fotografia. Não atesta caixa, pagamento, cadastro ou consumo. A rejeição continua bloqueando o ajuste até revisão explícita ou nova aprovação válida. Na espera, a revisão substitui o ajuste e encerra a solicitação. Itens ficam bloqueados. Cancelamento e expiração invalidam pendências e aprovações sem alterar a decisão registrada.
+- A fotografia usa UUIDs ordenados dos itens ativos e das unidades com reserva ATIVA, preços históricos, quantidades, escopo, valores, versão comercial e apenas a política efetiva. O servidor compara sua estrutura e SHA-256. O vínculo de cliente e a política de prazo não participam do cálculo. Cada revisão explícita do ajuste e alteração material dos itens avança a versão comercial. Nenhuma delas renova o prazo.
+- Mudança da política efetiva invalida logicamente os registros anteriores na leitura e antes da paginação da fila. O GET não grava. Uma decisão obsoleta recebe 409. A próxima edição autorizada bem-sucedida materializa a invalidação com auditoria. O administrador não precisa escrever nas demais filiais. A versão da empresa não interfere na fotografia de uma filial com sobrescrita.
+- Após autorização, a chave é serializada por empresa entre vendas e políticas. O lock da venda precede o lock compartilhado da política comercial e, quando aplicável, os locks de estoque. A revisão comercial usa lock exclusivo por empresa e dispensa lock de vendas. O relógio do banco é conferido depois das esperas. A abertura mantém a ordem da MVP-16.
+- `VendasTransaction.validarElegibilidadeComercial(vendaId)` usa a mesma transação autorizada de escrita. Bloqueia a venda e a política, recalcula e retorna versão comercial, subtotal, ajuste, valor monetário, total líquido, política e ID da aprovação válida quando exigida. Falhas de estado, vigência ou autorização comercial impedem o prosseguimento. O consumidor deve preservar a transação, usar `prepararConsumo` e revalidar a vigência após outros locks. Não há operação financeira nesta entrega.
 
 ## Consultas do PDV
 
@@ -55,7 +99,7 @@ Ordem de locks utilizada após autorização e chave de venda:
 - Abertura bloqueia a linha de caixa pela função compartilhada com fechamento e insere a venda. O fechamento usa a chave de caixa antes da mesma linha e dispensa lock de venda.
 - Vínculo bloqueia a venda, verifica propriedade e versão e disputa a chave única do cliente por empresa e CPF. Cada comando registra resultado e auditoria antes do commit.
 - O comando de item bloqueia a venda, o produto, o local e os saldos local e agregado. O produto também serializa a composição de unidades, as correções, a OS e a reconciliação. Cancelamento e expiração bloqueiam a venda, os produtos ordenados por UUID e os agregados correspondentes. Cada operação usa o relógio do PostgreSQL após os locks. A igualdade com o prazo já impede edição ou consumo.
-- `VendasTransaction.prepararConsumo(id, versao)` bloqueia venda, produtos, locais e saldos, valida a cobertura e entrega as reservas ativas dentro da mesma transação. A #87 precisa serializar venda e caixa com o fechamento, adaptar o ledger para pagamento e estorno por venda, chaves filhas para vários movimentos, apuração de sinal e esperado eletrônico negativo. Ajustes e aprovações pertencem à #86. Cancelamento pós-conclusão e devoluções à #88. PDV e histórico visual pertencem às #89 e #91.
+- `VendasTransaction.prepararConsumo(id, versao)` bloqueia venda, produtos, locais e saldos, valida a cobertura e entrega as reservas ativas dentro da mesma transação. A #87 precisa serializar venda e caixa com o fechamento, adaptar o ledger para pagamento e estorno por venda, chaves filhas para vários movimentos, apuração de sinal e esperado eletrônico negativo. Cancelamento pós-conclusão e devoluções à #88. PDV e histórico visual pertencem às #89 e #91.
 
 ## PostgreSQL 18 e DC-05
 

@@ -17,7 +17,10 @@ import type {
   AuthorizationRequest,
   FilialAuthorizationContext,
 } from '../authorization/authorization-context.js';
-import { RequireFilialAccess } from '../authorization/authorization.decorators.js';
+import {
+  RequireFilialAccess,
+  RequireProfiles,
+} from '../authorization/authorization.decorators.js';
 import { VendasService } from './vendas.service.js';
 
 type RequestFilial = AuthorizationRequest & {
@@ -42,12 +45,14 @@ export class VendasController {
   }
 
   @Get('politica')
+  @RequireProfiles('ADMINISTRADOR')
   @Header('Cache-Control', 'no-store')
   politica(@Req() req: RequestFilial) {
     return this.vendas.politica(req.authorizationContext);
   }
 
   @Put('politica')
+  @RequireProfiles('ADMINISTRADOR')
   @Header('Cache-Control', 'no-store')
   configurar(@Req() req: RequestFilial, @Body() input: unknown) {
     return this.vendas.configurar(req.authorizationContext, input);
@@ -101,6 +106,46 @@ export class VendasController {
     @Body() input: unknown,
   ) {
     return this.vendas.cancelar(req.authorizationContext, venda, input);
+  }
+
+  @Get('aprovacoes')
+  @RequireProfiles('ADMINISTRADOR')
+  @Header('Cache-Control', 'no-store')
+  fila(@Req() req: RequestFilial, @Query() query: unknown) {
+    return this.vendas.fila(req.authorizationContext, query);
+  }
+
+  @Put(':vendaId/ajuste-comercial')
+  @Header('Cache-Control', 'no-store')
+  ajustar(
+    @Req() req: RequestFilial,
+    @Param('vendaId') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.vendas.ajustar(req.authorizationContext, id, body);
+  }
+
+  @Post(':vendaId/aprovacoes')
+  @Header('Cache-Control', 'no-store')
+  solicitar(
+    @Req() req: RequestFilial,
+    @Param('vendaId') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.vendas.solicitar(req.authorizationContext, id, body);
+  }
+
+  @Post(':vendaId/aprovacoes/:id/decisao')
+  @RequireProfiles('ADMINISTRADOR')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  decidir(
+    @Req() req: RequestFilial,
+    @Param('vendaId') vendaId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.vendas.decidir(req.authorizationContext, vendaId, id, body);
   }
 
   @Get(':vendaId')
