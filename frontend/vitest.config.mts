@@ -8,6 +8,8 @@ export default defineConfig({
     environment: "jsdom",
     include: [
       "src/features/empresa/caixas/**/*.interaction.test.tsx",
+      "src/features/empresa/vendas/**/*.interaction.test.tsx",
+      "src/features/empresa/vendas/**/*.test.ts",
       "src/features/empresa/caixas/model/*.test.ts",
       "src/features/empresa/usuarios/**/*.test.ts",
       "src/features/empresa/usuarios/**/*.interaction.test.tsx",
