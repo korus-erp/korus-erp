@@ -305,6 +305,7 @@ export type PagamentoVendaWhereInput = {
     | number
     | string;
   movimentoId?: Prisma.UuidNullableFilter<'PagamentoVenda'> | string | null;
+  estornos?: Prisma.EstornoVendaListRelationFilter;
   venda?: Prisma.XOR<Prisma.VendaScalarRelationFilter, Prisma.VendaWhereInput>;
   movimento?: Prisma.XOR<
     Prisma.CaixaMovimentoNullableScalarRelationFilter,
@@ -325,6 +326,7 @@ export type PagamentoVendaOrderByWithRelationInput = {
   recebido?: Prisma.SortOrder;
   liquido?: Prisma.SortOrder;
   movimentoId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  estornos?: Prisma.EstornoVendaOrderByRelationAggregateInput;
   venda?: Prisma.VendaOrderByWithRelationInput;
   movimento?: Prisma.CaixaMovimentoOrderByWithRelationInput;
 };
@@ -333,6 +335,7 @@ export type PagamentoVendaWhereUniqueInput = Prisma.AtLeast<
   {
     id?: string;
     movimentoId?: string;
+    id_vendaId_empresaId_filialId_movimentoId_meio?: Prisma.PagamentoVendaIdVendaIdEmpresaIdFilialIdMovimentoIdMeioCompoundUniqueInput;
     vendaId_ordem?: Prisma.PagamentoVendaVendaIdOrdemCompoundUniqueInput;
     AND?: Prisma.PagamentoVendaWhereInput | Prisma.PagamentoVendaWhereInput[];
     OR?: Prisma.PagamentoVendaWhereInput[];
@@ -359,6 +362,7 @@ export type PagamentoVendaWhereUniqueInput = Prisma.AtLeast<
       | runtime.DecimalJsLike
       | number
       | string;
+    estornos?: Prisma.EstornoVendaListRelationFilter;
     venda?: Prisma.XOR<
       Prisma.VendaScalarRelationFilter,
       Prisma.VendaWhereInput
@@ -368,7 +372,10 @@ export type PagamentoVendaWhereUniqueInput = Prisma.AtLeast<
       Prisma.CaixaMovimentoWhereInput
     > | null;
   },
-  'id' | 'movimentoId' | 'vendaId_ordem'
+  | 'id'
+  | 'movimentoId'
+  | 'id_vendaId_empresaId_filialId_movimentoId_meio'
+  | 'vendaId_ordem'
 >;
 
 export type PagamentoVendaOrderByWithAggregationInput = {
@@ -434,6 +441,7 @@ export type PagamentoVendaCreateInput = {
   confirmadoManualmente: boolean;
   parcelas?: number | null;
   recebido: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  estornos?: Prisma.EstornoVendaCreateNestedManyWithoutPagamentoInput;
   venda: Prisma.VendaCreateNestedOneWithoutPagamentosInput;
   movimento?: Prisma.CaixaMovimentoCreateNestedOneWithoutPagamentosVendaInput;
 };
@@ -451,6 +459,7 @@ export type PagamentoVendaUncheckedCreateInput = {
   recebido: runtime.Decimal | runtime.DecimalJsLike | number | string;
   liquido: runtime.Decimal | runtime.DecimalJsLike | number | string;
   movimentoId?: string | null;
+  estornos?: Prisma.EstornoVendaUncheckedCreateNestedManyWithoutPagamentoInput;
 };
 
 export type PagamentoVendaUpdateInput = {
@@ -464,6 +473,7 @@ export type PagamentoVendaUpdateInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  estornos?: Prisma.EstornoVendaUpdateManyWithoutPagamentoNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutPagamentosNestedInput;
   movimento?: Prisma.CaixaMovimentoUpdateOneWithoutPagamentosVendaNestedInput;
 };
@@ -493,6 +503,7 @@ export type PagamentoVendaUncheckedUpdateInput = {
     | number
     | string;
   movimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  estornos?: Prisma.EstornoVendaUncheckedUpdateManyWithoutPagamentoNestedInput;
 };
 
 export type PagamentoVendaCreateManyInput = {
@@ -560,6 +571,16 @@ export type PagamentoVendaOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
 };
 
+export type PagamentoVendaIdVendaIdEmpresaIdFilialIdMovimentoIdMeioCompoundUniqueInput =
+  {
+    id: string;
+    vendaId: string;
+    empresaId: string;
+    filialId: string;
+    movimentoId: string;
+    meio: $Enums.CaixaMeioPagamento;
+  };
+
 export type PagamentoVendaVendaIdOrdemCompoundUniqueInput = {
   vendaId: string;
   ordem: number;
@@ -622,6 +643,11 @@ export type PagamentoVendaSumOrderByAggregateInput = {
   parcelas?: Prisma.SortOrder;
   recebido?: Prisma.SortOrder;
   liquido?: Prisma.SortOrder;
+};
+
+export type PagamentoVendaScalarRelationFilter = {
+  is?: Prisma.PagamentoVendaWhereInput;
+  isNot?: Prisma.PagamentoVendaWhereInput;
 };
 
 export type PagamentoVendaCreateNestedManyWithoutMovimentoInput = {
@@ -844,12 +870,39 @@ export type PagamentoVendaUncheckedUpdateManyWithoutVendaNestedInput = {
     | Prisma.PagamentoVendaScalarWhereInput[];
 };
 
+export type PagamentoVendaCreateNestedOneWithoutEstornosInput = {
+  create?: Prisma.XOR<
+    Prisma.PagamentoVendaCreateWithoutEstornosInput,
+    Prisma.PagamentoVendaUncheckedCreateWithoutEstornosInput
+  >;
+  connectOrCreate?: Prisma.PagamentoVendaCreateOrConnectWithoutEstornosInput;
+  connect?: Prisma.PagamentoVendaWhereUniqueInput;
+};
+
+export type PagamentoVendaUpdateOneRequiredWithoutEstornosNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.PagamentoVendaCreateWithoutEstornosInput,
+    Prisma.PagamentoVendaUncheckedCreateWithoutEstornosInput
+  >;
+  connectOrCreate?: Prisma.PagamentoVendaCreateOrConnectWithoutEstornosInput;
+  upsert?: Prisma.PagamentoVendaUpsertWithoutEstornosInput;
+  connect?: Prisma.PagamentoVendaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.PagamentoVendaUpdateToOneWithWhereWithoutEstornosInput,
+      Prisma.PagamentoVendaUpdateWithoutEstornosInput
+    >,
+    Prisma.PagamentoVendaUncheckedUpdateWithoutEstornosInput
+  >;
+};
+
 export type PagamentoVendaCreateWithoutMovimentoInput = {
   id?: string;
   ordem: number;
   confirmadoManualmente: boolean;
   parcelas?: number | null;
   recebido: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  estornos?: Prisma.EstornoVendaCreateNestedManyWithoutPagamentoInput;
   venda: Prisma.VendaCreateNestedOneWithoutPagamentosInput;
 };
 
@@ -859,6 +912,7 @@ export type PagamentoVendaUncheckedCreateWithoutMovimentoInput = {
   confirmadoManualmente: boolean;
   parcelas?: number | null;
   recebido: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  estornos?: Prisma.EstornoVendaUncheckedCreateNestedManyWithoutPagamentoInput;
 };
 
 export type PagamentoVendaCreateOrConnectWithoutMovimentoInput = {
@@ -944,6 +998,7 @@ export type PagamentoVendaCreateWithoutVendaInput = {
   confirmadoManualmente: boolean;
   parcelas?: number | null;
   recebido: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  estornos?: Prisma.EstornoVendaCreateNestedManyWithoutPagamentoInput;
   movimento?: Prisma.CaixaMovimentoCreateNestedOneWithoutPagamentosVendaInput;
 };
 
@@ -956,6 +1011,7 @@ export type PagamentoVendaUncheckedCreateWithoutVendaInput = {
   recebido: runtime.Decimal | runtime.DecimalJsLike | number | string;
   liquido: runtime.Decimal | runtime.DecimalJsLike | number | string;
   movimentoId?: string | null;
+  estornos?: Prisma.EstornoVendaUncheckedCreateNestedManyWithoutPagamentoInput;
 };
 
 export type PagamentoVendaCreateOrConnectWithoutVendaInput = {
@@ -1001,6 +1057,101 @@ export type PagamentoVendaUpdateManyWithWhereWithoutVendaInput = {
   >;
 };
 
+export type PagamentoVendaCreateWithoutEstornosInput = {
+  id?: string;
+  ordem: number;
+  confirmadoManualmente: boolean;
+  parcelas?: number | null;
+  recebido: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  venda: Prisma.VendaCreateNestedOneWithoutPagamentosInput;
+  movimento?: Prisma.CaixaMovimentoCreateNestedOneWithoutPagamentosVendaInput;
+};
+
+export type PagamentoVendaUncheckedCreateWithoutEstornosInput = {
+  id?: string;
+  vendaId: string;
+  empresaId: string;
+  filialId: string;
+  caixaId: string;
+  ordem: number;
+  meio: $Enums.CaixaMeioPagamento;
+  confirmadoManualmente: boolean;
+  parcelas?: number | null;
+  recebido: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  liquido: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  movimentoId?: string | null;
+};
+
+export type PagamentoVendaCreateOrConnectWithoutEstornosInput = {
+  where: Prisma.PagamentoVendaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.PagamentoVendaCreateWithoutEstornosInput,
+    Prisma.PagamentoVendaUncheckedCreateWithoutEstornosInput
+  >;
+};
+
+export type PagamentoVendaUpsertWithoutEstornosInput = {
+  update: Prisma.XOR<
+    Prisma.PagamentoVendaUpdateWithoutEstornosInput,
+    Prisma.PagamentoVendaUncheckedUpdateWithoutEstornosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.PagamentoVendaCreateWithoutEstornosInput,
+    Prisma.PagamentoVendaUncheckedCreateWithoutEstornosInput
+  >;
+  where?: Prisma.PagamentoVendaWhereInput;
+};
+
+export type PagamentoVendaUpdateToOneWithWhereWithoutEstornosInput = {
+  where?: Prisma.PagamentoVendaWhereInput;
+  data: Prisma.XOR<
+    Prisma.PagamentoVendaUpdateWithoutEstornosInput,
+    Prisma.PagamentoVendaUncheckedUpdateWithoutEstornosInput
+  >;
+};
+
+export type PagamentoVendaUpdateWithoutEstornosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  ordem?: Prisma.IntFieldUpdateOperationsInput | number;
+  confirmadoManualmente?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  parcelas?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  recebido?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  venda?: Prisma.VendaUpdateOneRequiredWithoutPagamentosNestedInput;
+  movimento?: Prisma.CaixaMovimentoUpdateOneWithoutPagamentosVendaNestedInput;
+};
+
+export type PagamentoVendaUncheckedUpdateWithoutEstornosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  vendaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  caixaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  ordem?: Prisma.IntFieldUpdateOperationsInput | number;
+  meio?:
+    | Prisma.EnumCaixaMeioPagamentoFieldUpdateOperationsInput
+    | $Enums.CaixaMeioPagamento;
+  confirmadoManualmente?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  parcelas?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+  recebido?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  liquido?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  movimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+};
+
 export type PagamentoVendaCreateManyMovimentoInput = {
   id?: string;
   ordem: number;
@@ -1020,6 +1171,7 @@ export type PagamentoVendaUpdateWithoutMovimentoInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  estornos?: Prisma.EstornoVendaUpdateManyWithoutPagamentoNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutPagamentosNestedInput;
 };
 
@@ -1034,6 +1186,7 @@ export type PagamentoVendaUncheckedUpdateWithoutMovimentoInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  estornos?: Prisma.EstornoVendaUncheckedUpdateManyWithoutPagamentoNestedInput;
 };
 
 export type PagamentoVendaUncheckedUpdateManyWithoutMovimentoInput = {
@@ -1071,6 +1224,7 @@ export type PagamentoVendaUpdateWithoutVendaInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  estornos?: Prisma.EstornoVendaUpdateManyWithoutPagamentoNestedInput;
   movimento?: Prisma.CaixaMovimentoUpdateOneWithoutPagamentosVendaNestedInput;
 };
 
@@ -1095,6 +1249,7 @@ export type PagamentoVendaUncheckedUpdateWithoutVendaInput = {
     | number
     | string;
   movimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  estornos?: Prisma.EstornoVendaUncheckedUpdateManyWithoutPagamentoNestedInput;
 };
 
 export type PagamentoVendaUncheckedUpdateManyWithoutVendaInput = {
@@ -1120,6 +1275,44 @@ export type PagamentoVendaUncheckedUpdateManyWithoutVendaInput = {
   movimentoId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
+/**
+ * Count Type PagamentoVendaCountOutputType
+ */
+
+export type PagamentoVendaCountOutputType = {
+  estornos: number;
+};
+
+export type PagamentoVendaCountOutputTypeSelect<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  estornos?: boolean | PagamentoVendaCountOutputTypeCountEstornosArgs;
+};
+
+/**
+ * PagamentoVendaCountOutputType without action
+ */
+export type PagamentoVendaCountOutputTypeDefaultArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the PagamentoVendaCountOutputType
+   */
+  select?: Prisma.PagamentoVendaCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * PagamentoVendaCountOutputType without action
+ */
+export type PagamentoVendaCountOutputTypeCountEstornosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.EstornoVendaWhereInput;
+};
+
 export type PagamentoVendaSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -1137,8 +1330,10 @@ export type PagamentoVendaSelect<
     recebido?: boolean;
     liquido?: boolean;
     movimentoId?: boolean;
+    estornos?: boolean | Prisma.PagamentoVenda$estornosArgs<ExtArgs>;
     venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
     movimento?: boolean | Prisma.PagamentoVenda$movimentoArgs<ExtArgs>;
+    _count?: boolean | Prisma.PagamentoVendaCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['pagamentoVenda']
 >;
@@ -1226,8 +1421,10 @@ export type PagamentoVendaInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  estornos?: boolean | Prisma.PagamentoVenda$estornosArgs<ExtArgs>;
   venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
   movimento?: boolean | Prisma.PagamentoVenda$movimentoArgs<ExtArgs>;
+  _count?: boolean | Prisma.PagamentoVendaCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type PagamentoVendaIncludeCreateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
@@ -1250,6 +1447,7 @@ export type $PagamentoVendaPayload<
 > = {
   name: 'PagamentoVenda';
   objects: {
+    estornos: Prisma.$EstornoVendaPayload<ExtArgs>[];
     venda: Prisma.$VendaPayload<ExtArgs>;
     movimento: Prisma.$CaixaMovimentoPayload<ExtArgs> | null;
   };
@@ -1829,6 +2027,17 @@ export interface Prisma__PagamentoVendaClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  estornos<T extends Prisma.PagamentoVenda$estornosArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.PagamentoVenda$estornosArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$EstornoVendaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   venda<T extends Prisma.VendaDefaultArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.VendaDefaultArgs<ExtArgs>>,
   ): Prisma.Prisma__VendaClient<
@@ -2377,6 +2586,36 @@ export type PagamentoVendaDeleteManyArgs<
    * Limit how many PagamentoVendas to delete.
    */
   limit?: number;
+};
+
+/**
+ * PagamentoVenda.estornos
+ */
+export type PagamentoVenda$estornosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the EstornoVenda
+   */
+  select?: Prisma.EstornoVendaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the EstornoVenda
+   */
+  omit?: Prisma.EstornoVendaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EstornoVendaInclude<ExtArgs> | null;
+  where?: Prisma.EstornoVendaWhereInput;
+  orderBy?:
+    | Prisma.EstornoVendaOrderByWithRelationInput
+    | Prisma.EstornoVendaOrderByWithRelationInput[];
+  cursor?: Prisma.EstornoVendaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.EstornoVendaScalarFieldEnum | Prisma.EstornoVendaScalarFieldEnum[];
 };
 
 /**

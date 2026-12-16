@@ -30,6 +30,7 @@ export interface ComposicaoUnidadesTransaction {
     coerente: boolean;
     unidades: PosicaoUnidade[];
   }>;
+  validarRetornoVenda(ids: string[]): Promise<void>;
   possuiConsumoOsPendente(produtoId: string, ids: string[]): Promise<boolean>;
   posicionar(
     produtoId: string,

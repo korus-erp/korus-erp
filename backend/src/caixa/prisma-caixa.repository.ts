@@ -31,7 +31,14 @@ import {
 } from './caixa.repository.js';
 
 const CAIXA_INCLUDE = {
-  movimentos: { orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }] },
+  movimentos: {
+    include: {
+      estornos: {
+        select: { operacaoId: true, pagamentoId: true, movimentoOriginalId: true },
+      },
+    },
+    orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+  },
   fechamento: { include: { contagens: true } },
 } satisfies Prisma.CaixaInclude;
 
@@ -39,7 +46,9 @@ const FECHAMENTO_INCLUDE = {
   contagens: true,
 } satisfies Prisma.CaixaFechamentoInclude;
 
-type MovimentoRow = Prisma.CaixaMovimentoGetPayload<object>;
+type MovimentoRow = Prisma.CaixaMovimentoGetPayload<object> & {
+  estornos?: NonNullable<CaixaMovimentoPersistido['estorno']>[];
+};
 type FechamentoRow = Prisma.CaixaFechamentoGetPayload<{
   include: typeof FECHAMENTO_INCLUDE;
 }>;
@@ -62,6 +71,7 @@ function mapearMovimento(movimento: MovimentoRow): CaixaMovimentoPersistido {
     filialId: movimento.filialId,
     caixaId: movimento.caixaId,
     osId: movimento.osId,
+    ...(movimento.estornos?.[0] ? { estorno: movimento.estornos[0] } : {}),
     ...(movimento.vendaId ? { vendaId: movimento.vendaId } : {}),
     tipo: movimento.tipo,
     meio: movimento.meio,
@@ -292,10 +302,18 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
     return mapearMovimento(movimento);
   }
 
-  async registrarPagamentoVenda(dados: DadosPagamentoVendaCaixa) {
+  registrarPagamentoVenda(dados: DadosPagamentoVendaCaixa) {
+    return this.movimentarVenda(dados);
+  }
+
+  registrarEstornoVenda(dados: DadosPagamentoVendaCaixa, operacaoId: string) {
+    return this.movimentarVenda(dados, operacaoId);
+  }
+
+  private async movimentarVenda(dados: DadosPagamentoVendaCaixa, operacaoId?: string) {
     const { pagamentoId, hashConteudo, ...movimento } = dados;
     const { chaveIdempotencia, caixaId, vendaId } = movimento;
-    const tipo = 'PAGAMENTO_VENDA';
+    const tipo = operacaoId ? 'ESTORNO_VENDA' : 'PAGAMENTO_VENDA';
     await this.criarChave({
       tipo, chaveIdempotencia, hashConteudo, caixaId, filialId: this.filialId,
     });
@@ -309,7 +327,10 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
       },
       select: { id: true },
     });
-    await this.gravarResultado(chaveIdempotencia, { pagamentoId, movimentoId, vendaId });
+    await this.gravarResultado(chaveIdempotencia, {
+      pagamentoId, movimentoId, vendaId,
+      ...(operacaoId ? { operacaoId } : {}),
+    });
     return movimentoId;
   }
 
@@ -332,7 +353,7 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
       SELECT COALESCE(SUM(
         CASE
           WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS', 'PAGAMENTO_VENDA') AND meio = 'DINHEIRO' THEN valor
-          WHEN tipo = 'SANGRIA' AND meio = 'DINHEIRO' THEN -valor
+          WHEN tipo IN ('SANGRIA', 'ESTORNO_VENDA') AND meio = 'DINHEIRO' THEN -valor
           ELSE 0
         END
       ), 0)::TEXT AS saldo
@@ -357,7 +378,7 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
         COALESCE(SUM(
           CASE
             WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS', 'PAGAMENTO_VENDA') THEN valor
-            WHEN tipo = 'SANGRIA' THEN -valor
+            WHEN tipo IN ('SANGRIA', 'ESTORNO_VENDA') THEN -valor
             ELSE 0
           END
         ), 0)::TEXT AS esperado
@@ -430,7 +451,19 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
       }),
       this.tx.caixa.count({ where }),
     ]);
-    return { itens: caixas.map(mapearCaixa), total };
+    const receitas = await this.tx.$queryRaw<{ id: string; total: Prisma.Decimal }[]>`
+      SELECT caixa_id AS id, sum(CASE WHEN tipo='ESTORNO_VENDA' THEN -valor ELSE valor END) AS total
+      FROM public.caixa_movimentos WHERE empresa_id=${this.empresaId}::uuid AND filial_id=${this.filialId}::uuid
+      AND caixa_id=ANY(${caixas.map((c) => c.id)}::uuid[]) AND tipo IN ('PAGAMENTO_VENDA','ESTORNO_VENDA')
+      GROUP BY caixa_id`;
+    const liquidos = new Map(receitas.map((r) => [r.id, r.total.toFixed(2)]));
+    return {
+      itens: caixas.map((c) => ({
+        ...mapearCaixa(c),
+        vendasLiquidas: liquidos.get(c.id) ?? '0.00',
+      })),
+      total,
+    };
   }
 
   async consultar(caixaId: string) {

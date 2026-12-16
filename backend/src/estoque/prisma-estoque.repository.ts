@@ -217,10 +217,39 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       throw new ApplicationError('NOT_FOUND', 'Produto não encontrado.');
   }
 
+  async referenciaDeVenda(id: string) {
+    const [r] = await this.tx.$queryRaw<
+      { vinculada: boolean }[]
+    >`SELECT public.korus_referencia_venda(${id}::uuid) AS vinculada`;
+    return r.vinculada;
+  }
+
   async referenciaDeOs(id: string) {
     const [row] = await this.tx.$queryRaw<{ vinculada: boolean }[]>`
       SELECT public.korus_estoque_operacao_vinculada_os(${id}::uuid) AS vinculada`;
     return row.vinculada;
+  }
+
+  async bloquearDestino(produtoId: string, localId: string) {
+    await this.tx
+      .$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${this.empresaId}), hashtext(${'local:' + localId}))) AS lock`;
+    const [local] = await this.tx.$queryRaw<
+      { ativo: boolean }[]
+    >`SELECT ativo FROM public.locais_estoque
+      WHERE id = ${localId}::uuid AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid`;
+    if (!local)
+      throw new ApplicationError('NOT_FOUND', 'Local não encontrado.');
+    if (!local.ativo) throw new ApplicationError('CONFLICT', 'Local inativo.');
+    await this.tx
+      .$executeRaw`INSERT INTO public.saldos_locais (empresa_id, filial_id, produto_id, local_id, quantidade)
+      VALUES (${this.empresaId}::uuid, ${this.filialId}::uuid, ${produtoId}::uuid, ${localId}::uuid, 0)
+      ON CONFLICT (empresa_id, filial_id, produto_id, local_id) DO NOTHING`;
+    const [saldo] = await this.tx.$queryRaw<
+      { quantidade: number }[]
+    >`SELECT quantidade FROM public.saldos_locais
+      WHERE empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid AND produto_id = ${produtoId}::uuid
+      AND local_id = ${localId}::uuid FOR UPDATE`;
+    return saldo;
   }
 
   async atualizarLocal(comando: ComandoMovimento) {
@@ -234,24 +263,10 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
         'Produto exige integração de unidades e reconciliação.',
       );
     if (comando.localId === null) return;
-    await this.tx
-      .$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${this.empresaId}), hashtext(${'local:' + comando.localId}))) AS lock`;
-    const [local] = await this.tx.$queryRaw<
-      { ativo: boolean }[]
-    >`SELECT ativo FROM public.locais_estoque
-      WHERE id = ${comando.localId}::uuid AND empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid`;
-    if (!local)
-      throw new ApplicationError('NOT_FOUND', 'Local não encontrado.');
-    if (!local.ativo) throw new ApplicationError('CONFLICT', 'Local inativo.');
-    await this.tx
-      .$executeRaw`INSERT INTO public.saldos_locais (empresa_id, filial_id, produto_id, local_id, quantidade)
-      VALUES (${this.empresaId}::uuid, ${this.filialId}::uuid, ${comando.produtoId}::uuid, ${comando.localId}::uuid, 0)
-      ON CONFLICT (empresa_id, filial_id, produto_id, local_id) DO NOTHING`;
-    const [saldo] = await this.tx.$queryRaw<
-      { quantidade: number }[]
-    >`SELECT quantidade FROM public.saldos_locais
-      WHERE empresa_id = ${this.empresaId}::uuid AND filial_id = ${this.filialId}::uuid AND produto_id = ${comando.produtoId}::uuid
-      AND local_id = ${comando.localId}::uuid FOR UPDATE`;
+    const saldo = await this.bloquearDestino(
+      comando.produtoId,
+      comando.localId,
+    );
     const quantidade =
       saldo.quantidade +
       (comando.sentido === 'AUMENTO'
@@ -365,6 +380,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       const movimento = await this.tx.movimentoEstoque.create({
         data: {
           ...dados.baixaVenda,
+          inspecaoVendaId: dados.inspecaoVendaId,
           unidadesIds: dados.unidadesIds ?? [],
           empresaId: this.empresaId,
           filialId: this.filialId,

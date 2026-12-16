@@ -262,7 +262,9 @@ export type Comando =
     >;
 export function hashComando(
   comando:
-    Comando | (ReturnType<typeof configurarPolitica> & { filialId: string }),
+    | Comando
+    | PosVenda
+    | (ReturnType<typeof configurarPolitica> & { filialId: string }),
 ) {
   return createHash('sha256').update(JSON.stringify(comando)).digest('hex');
 }
@@ -446,3 +448,100 @@ export function filtroFila(input: unknown) {
     invalido();
   return { ...paginar(query), estado };
 }
+
+function destino(input: unknown, posterior: boolean) {
+  const d = campos(input, [
+    'itemVendaId',
+    'quantidade',
+    'unidadesIds',
+    'resultado',
+    'condicao',
+    'destinacao',
+    'localId',
+  ]);
+  const { quantidade, resultado } = d;
+  if (
+    typeof quantidade !== 'number' ||
+    !Number.isInteger(quantidade) ||
+    quantidade < 1 ||
+    quantidade > 2147483647
+  )
+    invalido();
+  const unidadesIds = selecaoUnidades(d.unidadesIds);
+  if (unidadesIds && unidadesIds.length !== quantidade) invalido();
+  const base = { itemVendaId: uuid(d.itemVendaId), quantidade, unidadesIds };
+  if (resultado !== 'APTO_REVENDA' && d.localId !== undefined) invalido();
+  if (resultado === 'PENDENTE_INSPECAO') {
+    if (posterior || d.condicao !== undefined || d.destinacao !== undefined)
+      invalido();
+    return { ...base, resultado: 'PENDENTE_INSPECAO' as const };
+  }
+  if (resultado !== 'APTO_REVENDA' && resultado !== 'NAO_APTO_REVENDA')
+    invalido();
+  return {
+    ...base,
+    resultado: resultado as 'APTO_REVENDA' | 'NAO_APTO_REVENDA',
+    condicao: motivo(d.condicao),
+    destinacao: motivo(d.destinacao),
+    localId: resultado === 'APTO_REVENDA' ? uuid(d.localId) : null,
+  };
+}
+
+function estorno(input: unknown) {
+  const e = campos(input, [
+    'pagamentoOriginalId',
+    'valor',
+    'confirmadoManualmente',
+  ]);
+  if (e.confirmadoManualmente !== undefined && e.confirmadoManualmente !== true)
+    invalido();
+  return {
+    pagamentoOriginalId: uuid(e.pagamentoOriginalId),
+    valor: valorPagamento(e.valor),
+    confirmadoManualmente: e.confirmadoManualmente === true,
+  };
+}
+
+export function posVenda(
+  id: string,
+  input: unknown,
+  acao: 'DEVOLVER_VENDA' | 'CANCELAR_CONCLUIDA' | 'INSPECIONAR_VENDA',
+  origemId?: string,
+) {
+  const posterior = acao === 'INSPECIONAR_VENDA';
+  const campo = acao === 'CANCELAR_CONCLUIDA' ? 'destinacoes' : 'itens';
+  const body = campos(input, [
+    ...comuns,
+    campo,
+    ...(posterior ? [] : ['caixaId', 'justificativa', 'estornos']),
+  ]);
+  const itens = body[campo];
+  if (!Array.isArray(itens) || !itens.length) invalido();
+  const base = {
+    ...controle(body),
+    vendaId: uuid(id),
+    itens: itens.map((i: unknown) => destino(i, posterior)),
+  };
+  if (acao === 'INSPECIONAR_VENDA')
+    return {
+      ...base,
+      acao,
+      origemId: origemId === undefined ? null : uuid(origemId),
+    };
+  if (!Array.isArray(body.estornos) || body.estornos.length > 50) invalido();
+  const estornos = body.estornos
+    .map(estorno)
+    .sort((a, b) => a.pagamentoOriginalId.localeCompare(b.pagamentoOriginalId));
+  if (
+    new Set(estornos.map((e) => e.pagamentoOriginalId)).size !== estornos.length
+  )
+    invalido();
+  return {
+    ...base,
+    acao,
+    caixaId: uuid(body.caixaId),
+    justificativa: motivo(body.justificativa),
+    estornos,
+  };
+}
+export type PosVenda = ReturnType<typeof posVenda>;
