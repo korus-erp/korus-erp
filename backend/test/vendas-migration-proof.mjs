@@ -234,6 +234,70 @@ export async function proveVendasMigration(migrationUrl, provisionar) {
     if (preservada.rowCount !== 1) throw new Error('Venda legada alterada.');
     if (JSON.stringify(await snapshot()) !== JSON.stringify(antesComercial))
       throw new Error('Migração alterou o histórico existente.');
+    // Concluir a reserva da #87 com as validações diferidas e a auditoria ativas.
+    await client.query('BEGIN');
+    await client.query(
+      `SELECT set_config('app.current_usuario_id',$1,true),set_config('app.current_empresa_id',$2,true),
+       set_config('app.current_filial_id',$3,true),set_config('app.current_perfil','ADMINISTRADOR',true),
+       set_config('app.current_access','READ_WRITE',true)`,
+      [ctx.usuarioId, ctx.empresaId, ctx.filialId],
+    );
+    await client.query(`
+      INSERT INTO clientes(id,empresa_id,cpf) SELECT gen_random_uuid(),empresa_id,'52998224725' FROM vendas;
+      UPDATE vendas SET cliente_id=(SELECT id FROM clientes);
+      UPDATE reservas_venda SET estado='CONSUMIDA',resolvida_em=now();
+      UPDATE itens_venda SET liquido=10,ajuste_rateado=0;
+      INSERT INTO movimentos_estoque(id,empresa_id,filial_id,produto_id,local_id,venda_id,item_venda_id,
+        classificacao,tipo,sentido,quantidade,destino,chave_idempotencia,hash_conteudo,
+        disponivel_anterior,disponivel_posterior,ator_usuario_id)
+      SELECT gen_random_uuid(),i.empresa_id,i.filial_id,i.produto_id,i.local_id,v.id,i.id,
+        'PROPRIO_LOJA','SAIDA','REDUCAO',1,'Venda',gen_random_uuid(),repeat('c',64),0,0,v.vendedor_id
+        FROM itens_venda i JOIN vendas v ON v.id=i.venda_id;
+      INSERT INTO chaves_caixa(empresa_id,filial_id,caixa_id,ator_usuario_id,chave_idempotencia,tipo,hash_conteudo)
+        SELECT empresa_id,filial_id,caixa_id,vendedor_id,gen_random_uuid(),'PAGAMENTO_VENDA',repeat('c',64) FROM vendas;
+      INSERT INTO caixa_movimentos(id,empresa_id,filial_id,caixa_id,ator_usuario_id,chave_idempotencia,tipo,meio,valor,venda_id)
+        SELECT gen_random_uuid(),c.empresa_id,c.filial_id,c.caixa_id,c.ator_usuario_id,c.chave_idempotencia,
+          'PAGAMENTO_VENDA','DINHEIRO',10,v.id FROM chaves_caixa c JOIN vendas v USING(caixa_id) WHERE c.tipo='PAGAMENTO_VENDA';
+      INSERT INTO pagamentos_venda(id,empresa_id,filial_id,venda_id,caixa_id,ordem,meio,confirmado_manualmente,recebido,liquido,movimento_id)
+        SELECT gen_random_uuid(),empresa_id,filial_id,venda_id,caixa_id,1,meio,false,15,10,id FROM caixa_movimentos;
+      UPDATE chaves_caixa SET resultado=(SELECT jsonb_build_object('pagamentoId',id,'movimentoId',movimento_id,'vendaId',venda_id)
+        FROM pagamentos_venda) WHERE tipo='PAGAMENTO_VENDA';
+      UPDATE vendas SET versao=2,estado='CONCLUIDA',concluida_por=vendedor_id,concluida_em=now(),dinheiro_recebido=15,troco=5,
+        comercial=(SELECT jsonb_build_object('subtotal','10.00','totalLiquido','10.00','valorMonetario','0.00',
+          'versaoComercial',0,'exigeAprovacao',false,'ajusteRejeitado',false,'elegivelComercialmente',true,
+          'limite','0.00','limiteMonetario','0.00','ajuste',null,'aprovacaoId',null,'estadoAprovacao',null,
+          'politica',jsonb_build_object('id',id,'versao',1,'limiteDescontoPercentual','5.00','limiteAcrescimoPercentual','10.00'))
+          FROM politicas_comerciais_venda);
+      INSERT INTO chaves_vendas(empresa_id,filial_id,chave_idempotencia,ator_usuario_id,hash_conteudo,acao,
+        venda_id,estado,versao,cliente_id,expira_em,resultado)
+        SELECT empresa_id,filial_id,gen_random_uuid(),vendedor_id,repeat('c',64),'CONCLUIR_VENDA',id,estado,versao,
+          cliente_id,expira_em,jsonb_build_object('comercial',comercial) FROM vendas;
+      INSERT INTO eventos_auditoria(id,empresa_id,filial_id,ator_tipo,ator_usuario_id,acao,entidade,entidade_id,escopo,resultado)
+        SELECT gen_random_uuid(),empresa_id,filial_id,'USUARIO',vendedor_id,'CONCLUIR_VENDA','VENDA',id,'OPERACIONAL','SUCESSO' FROM vendas;
+      COMMIT;
+    `);
+    const obterConclusao = async () =>
+      (
+        await client.query(`
+      SELECT jsonb_build_array(to_jsonb(v),to_jsonb(i),to_jsonb(p),to_jsonb(c),to_jsonb(m)-'inspecao_venda_id',
+        to_jsonb(r),to_jsonb(k))::text AS dados FROM vendas v
+      JOIN itens_venda i ON i.venda_id=v.id JOIN pagamentos_venda p ON p.venda_id=v.id
+      JOIN caixa_movimentos c ON c.id=p.movimento_id JOIN movimentos_estoque m ON m.item_venda_id=i.id
+      JOIN reservas_venda r ON r.item_id=i.id JOIN chaves_vendas k ON k.venda_id=v.id
+      WHERE v.estado='CONCLUIDA' AND v.troco=5 AND p.liquido=10 AND i.liquido=10`)
+      ).rows;
+    const concluida = await obterConclusao();
+    await client.query(sql('20261215030000_estorno_venda'));
+    await client.query(sql('20261215040000_pos_venda'));
+    if (
+      concluida.length !== 1 ||
+      JSON.stringify(await obterConclusao()) !== JSON.stringify(concluida) ||
+      (await client.query('SELECT FROM operacoes_pos_venda')).rowCount
+    )
+      throw new Error('Pós-venda alterou a conclusão preexistente.');
+    console.log(
+      '[Vendas] MVP-19 preservou conclusão, rateio, pagamento, troco, reserva e movimentos.',
+    );
     console.log(
       '[Vendas] Migração incremental preservou usuário, filial, OS, proposta e auditoria.',
     );

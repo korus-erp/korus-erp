@@ -59,7 +59,7 @@ describe('vendas HTTP/PostgreSQL', () => {
 
   beforeEach(async () => {
     await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
+      await database.$executeRaw`TRUNCATE TABLE public.inspecoes_venda, public.estornos_venda, public.itens_pos_venda, public.operacoes_pos_venda, public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
         public.caixa_movimentos, public.chaves_caixa, public.caixas,
         public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
         public.importacoes_produtos, public.ordens_servico_identificadores,
@@ -899,6 +899,886 @@ describe('vendas HTTP/PostgreSQL', () => {
 
   // A conexão de controle mantém uma barreira até observar a cadeia de
   // bloqueios no servidor. Nenhum sleep determina a ordem dos concorrentes.
+
+  async function vendida() {
+    const f = await pronta();
+    const r = await f.concluir();
+    expect(r.statusCode, r.body).toBe(200);
+    const pagamentoOriginalId = r.json().carrinho.pagamentos[0].id as string;
+    const item = {
+      itemVendaId: f.itemId,
+      quantidade: 1,
+      resultado: 'PENDENTE_INSPECAO',
+    };
+    const apta = {
+      ...item,
+      resultado: 'APTO_REVENDA',
+      condicao: 'Íntegra',
+      destinacao: 'Loja',
+      localId: f.localId,
+    };
+    const devolucao = (v = 4) => ({
+      ...controle(v),
+      caixaId: f.caixaId,
+      justificativa: 'Revisão',
+      itens: [item],
+      estornos: [{ pagamentoOriginalId, valor: '12.35' }],
+    });
+    const cancelamento = {
+      ...controle(4),
+      caixaId: f.caixaId,
+      justificativa: 'Correção',
+      destinacoes: [{ ...item, quantidade: 2 }],
+      estornos: [{ pagamentoOriginalId, valor: '24.70' }],
+    };
+    const enviar = (
+      rota: string,
+      payload: Record<string, unknown>,
+      headers = f.admin.headers,
+    ) => post(headers, f.url + '/' + rota, payload);
+    return {
+      ...f,
+      itemPos: item,
+      apta,
+      devolucao,
+      cancelamento,
+      enviar,
+      pagamentoOriginalId,
+    };
+  }
+
+  it('MVP-19 devoluções sucessivas, pendência, inspeção única e replay após fechamento', async () => {
+    const f = await vendida();
+    const d = f.devolucao();
+    const a = await f.enviar('devolucoes', d);
+    expect(a.statusCode, a.body).toBe(201);
+    expect(a.json().venda).toMatchObject({
+      estado: 'DEVOLVIDA_PARCIAL',
+      versao: 5,
+    });
+    await f.saldo(6, 0);
+    expect(
+      (await f.enviar('cancelamento', { ...f.cancelamento, ...controle(5) }))
+        .statusCode,
+    ).toBe(409);
+    const b = await f.enviar('devolucoes', {
+      ...f.devolucao(5),
+      itens: [f.apta],
+    });
+    expect(b.statusCode, b.body).toBe(201);
+    await f.saldo(7, 0);
+    const rota = 'devolucoes/' + a.json().posVenda.operacaoId + '/inspecoes';
+    const comando = { ...controle(6), itens: [f.apta] };
+    const c = await f.enviar(rota, comando);
+    expect(c.statusCode, c.body).toBe(201);
+    expect(c.json().venda).toMatchObject({
+      estado: 'DEVOLVIDA_INTEGRAL',
+      versao: 7,
+    });
+    expect(
+      (await f.enviar(rota, { ...comando, ...controle(7) })).statusCode,
+    ).toBe(409);
+    await f.saldo(8, 0);
+    const detalhe = await f.detalhe();
+    expect(detalhe).toMatchObject({
+      troco: '5.30',
+      dinheiroRecebido: '30.00',
+      pagamentos: [{ estornado: '24.70', remanescente: '0.00' }],
+      rateios: [{ devolvida: 2, remanescente: 0 }],
+    });
+    expect(JSON.stringify(detalhe)).not.toContain('precoCusto');
+    expect((await f.get(f.url + '/devolucoes?limite=1')).json()).toMatchObject({
+      total: 2,
+      itens: [{ itens: [{ pendente: 0 }] }],
+    });
+    expect((await f.fechar()).statusCode).toBe(201);
+    expect((await f.enviar('devolucoes', d)).json()).toEqual({
+      ...a.json(),
+      repetida: true,
+    });
+    expect((await f.enviar(rota, comando)).json()).toEqual({
+      ...c.json(),
+      repetida: true,
+    });
+    expect(
+      (await f.enviar('devolucoes', { ...d, justificativa: 'Outra' }))
+        .statusCode,
+    ).toBe(409);
+    expect(await database.estornoVenda.count()).toBe(2);
+  });
+
+  it('MVP-19 cancela integralmente e resolve inspeção inapta sem nova saída financeira', async () => {
+    const f = await vendida();
+    expect(
+      (
+        await f.enviar('cancelamento', {
+          ...f.cancelamento,
+          justificativa: ' ',
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (await f.enviar('cancelamento', f.cancelamento, f.op.headers)).statusCode,
+    ).toBe(403);
+    const r = await f.enviar('cancelamento', f.cancelamento);
+    expect(r.statusCode, r.body).toBe(200);
+    const ins = await f.enviar('cancelamento/inspecoes', {
+      ...controle(5),
+      itens: [
+        {
+          ...f.itemPos,
+          quantidade: 2,
+          resultado: 'NAO_APTO_REVENDA',
+          condicao: 'Dano',
+          destinacao: 'Separada',
+        },
+      ],
+    });
+    expect(ins.statusCode, ins.body).toBe(201);
+    expect(ins.json().venda).toMatchObject({ estado: 'CANCELADA', versao: 6 });
+    await f.saldo(6, 0);
+    expect(await database.estornoVenda.count()).toBe(1);
+  });
+
+  it('MVP-19 separa meios, troco, saldo físico e esperado negativo em outro caixa após expiração', async () => {
+    const f = await pronta();
+    await prazoCurto(f.id);
+    const r = await f.concluir({
+      ...controle(3),
+      pagamentos: [
+        { meio: 'PIX', valor: '12.35', confirmadoManualmente: true },
+        { meio: 'DINHEIRO', valorRecebido: '20.00' },
+        { meio: 'DINHEIRO', valorRecebido: '1.00' },
+      ],
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    const [pix, dinheiro, zero] = r.json().carrinho.pagamentos;
+    expect(zero.liquido).toBe('0.00');
+    await esperarPrazo(f.id);
+    const fechar = await f.fechar();
+    expect(fechar.statusCode, fechar.body).toBe(201);
+    const antes = await database.caixaFechamentoContagem.findMany({
+      where: { caixaId: f.caixaId },
+      orderBy: { meio: 'asc' },
+    });
+    const caixaId = (
+      await post(f.admin.headers, f.base + '/caixas', {
+        chaveIdempotencia: randomUUID(),
+        fundoInicial: '0.00',
+      })
+    ).json().caixa.id;
+    const devolver = (p: string, confirmado = false) =>
+      post(f.admin.headers, f.url + '/devolucoes', {
+        ...controle(4),
+        caixaId,
+        justificativa: 'Retorno',
+        itens: [
+          {
+            itemVendaId: f.itemId,
+            quantidade: 1,
+            resultado: 'PENDENTE_INSPECAO',
+          },
+        ],
+        estornos: [
+          {
+            pagamentoOriginalId: p,
+            valor: '12.35',
+            ...(confirmado ? { confirmadoManualmente: true } : {}),
+          },
+        ],
+      });
+    expect((await devolver(zero.id)).statusCode).toBe(409);
+    expect((await devolver(dinheiro.id)).statusCode).toBe(409);
+    expect((await devolver(pix.id)).statusCode).toBe(400);
+    const ok = await devolver(pix.id, true);
+    expect(ok.statusCode, ok.body).toBe(201);
+    const url = f.base + '/caixas/' + caixaId;
+    expect((await f.get(url, f.admin.headers)).json()).toMatchObject({
+      saldoDinheiro: '0.00',
+      vendasLiquidas: '-12.35',
+    });
+    const pagina = (
+      await f.get(f.base + '/caixas?pagina=1', f.admin.headers)
+    ).json();
+    expect(
+      pagina.itens.find((i: { id: string }) => i.id === caixaId).vendasLiquidas,
+    ).toBe('-12.35');
+    const fim = await post(f.admin.headers, url + '/fechamento', {
+      chaveIdempotencia: randomUUID(),
+      contagens: contagens('0.00'),
+    });
+    expect(fim.statusCode, fim.body).toBe(201);
+    expect(
+      (await f.get(url, f.admin.headers)).json().fechamento.contagens.PIX,
+    ).toMatchObject({ esperado: '-12.35', diferenca: '12.35' });
+    expect(
+      await database.caixaFechamentoContagem.findMany({
+        where: { caixaId: f.caixaId },
+        orderBy: { meio: 'asc' },
+      }),
+    ).toEqual(antes);
+  }, 15000);
+
+  it('MVP-19 líquido zero exige caixa aberto sem criar pagamento ou movimento', async () => {
+    const f = await comercial();
+    await f.ajustar({ ...f.ajuste(), valor: '100.00' });
+    const id = (await f.solicitar()).json().carrinho.aprovacaoId;
+    await f.decidir(id);
+    await f.vincular(f.id, { ...cliente(), ...controle(5) });
+    expect(
+      (
+        await post(f.op.headers, f.url + '/conclusao', {
+          ...controle(6),
+          pagamentos: [],
+        })
+      ).statusCode,
+    ).toBe(200);
+    const enviar = (caixaId: string) =>
+      post(f.admin.headers, f.url + '/cancelamento', {
+        ...controle(7),
+        caixaId,
+        justificativa: 'Sem cobrança',
+        destinacoes: [
+          {
+            itemVendaId: f.itemId,
+            quantidade: 2,
+            resultado: 'PENDENTE_INSPECAO',
+          },
+        ],
+        estornos: [],
+      });
+    expect((await enviar(randomUUID())).statusCode).toBe(409);
+    const ok = await enviar(f.caixaId);
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect(await database.caixaMovimento.count()).toBe(0);
+    expect(await database.pagamentoVenda.count()).toBe(0);
+    expect(await database.estornoVenda.count()).toBe(0);
+  });
+
+  it.each(['devolucao', 'cancelamento', 'replay', 'fechamento', 'sangria'])(
+    'MVP-19 serializa devolução com %s',
+    async (caso) => {
+      const f = await vendida(),
+        d = f.devolucao();
+      await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+        const primeira = f.enviar('devolucoes', d);
+        const dono = await esperarBloqueio(pid);
+        const segunda =
+          caso === 'cancelamento'
+            ? f.enviar('cancelamento', f.cancelamento)
+            : caso === 'fechamento'
+              ? f.fechar()
+              : caso === 'sangria'
+                ? post(
+                    f.admin.headers,
+                    f.base + '/caixas/' + f.caixaId + '/sangrias',
+                    {
+                      chaveIdempotencia: randomUUID(),
+                      valor: '15.00',
+                      motivo: 'Retirada',
+                    },
+                  )
+                : f.enviar('devolucoes', caso === 'replay' ? d : f.devolucao());
+        await esperarBloqueio(dono);
+        await c.query('COMMIT');
+        const [a, b] = await Promise.all([primeira, segunda]);
+        expect(a.statusCode, a.body).toBe(201);
+        expect(b.statusCode, b.body).toBe(
+          caso === 'fechamento' || caso === 'replay' ? 201 : 409,
+        );
+        expect(await database.estornoVenda.count()).toBe(1);
+      });
+    },
+  );
+
+  it('MVP-19 inspeções concorrentes não duplicam a entrada', async () => {
+    const f = await vendida();
+    await f.enviar('cancelamento', f.cancelamento);
+    const resolver = () =>
+      f.enviar('cancelamento/inspecoes', {
+        ...controle(5),
+        itens: [{ ...f.apta, quantidade: 2 }],
+      });
+    await barreira(
+      'SELECT id FROM produtos WHERE id=$1 FOR UPDATE',
+      f.produtoId,
+      async (pid, c) => {
+        const primeira = resolver();
+        const dono = await esperarBloqueio(pid);
+        const segunda = resolver();
+        await esperarBloqueio(dono);
+        await c.query('COMMIT');
+        expect((await primeira).statusCode).toBe(201);
+        expect((await segunda).statusCode).toBe(409);
+      },
+    );
+    await f.saldo(8, 0);
+    expect(await database.inspecaoVenda.count()).toBe(1);
+  });
+
+  it.each([
+    'vendas',
+    'itens_pos_venda',
+    'movimentos_estoque',
+    'caixa_movimentos',
+    'eventos_auditoria',
+    'commit',
+  ])('MVP-19 rollback e retry após falha em %s', async (etapa) => {
+    const f = await vendida();
+    const d = { ...f.devolucao(), itens: [f.apta] };
+    const tabela = etapa === 'commit' ? 'chaves_vendas' : etapa;
+    const auditorias = await database.eventoAuditoria.count();
+    await pool.query(`CREATE FUNCTION falha19() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'falha solicitada' USING ERRCODE='23514'; END $$;
+        CREATE ${etapa === 'commit' ? 'CONSTRAINT TRIGGER falha19 AFTER' : 'TRIGGER falha19 BEFORE'}
+        ${etapa === 'vendas' ? 'UPDATE' : 'INSERT'} ON ${tabela} ${etapa === 'commit' ? 'DEFERRABLE INITIALLY DEFERRED' : ''}
+        FOR EACH ROW EXECUTE FUNCTION falha19()`);
+    try {
+      expect((await f.enviar('devolucoes', d)).statusCode).toBe(500);
+    } finally {
+      await pool.query(
+        `DROP TRIGGER falha19 ON ${tabela}; DROP FUNCTION falha19()`,
+      );
+    }
+    await f.saldo(6, 0);
+    expect(await database.eventoAuditoria.count()).toBe(auditorias);
+    expect(await database.operacaoPosVenda.count()).toBe(0);
+    expect(await database.inspecaoVenda.count()).toBe(0);
+    expect(await database.caixaMovimento.count()).toBe(1);
+    expect(
+      await database.movimentoEstoque.count({
+        where: { inspecaoVendaId: { not: null } },
+      }),
+    ).toBe(0);
+    expect((await f.detalhe()).versao).toBe(4);
+    const ok = await f.enviar('devolucoes', d);
+    expect(ok.statusCode, ok.body).toBe(201);
+    await f.saldo(7, 0);
+  });
+
+  it('MVP-19 impede contorno manual, RC-01 e uso de inspeção de outro ciclo, com zero, um ou dois IMEIs', async () => {
+    const f = await pronta();
+    const produtoId = (
+      await post(f.admin.headers, f.base + '/produtos', {
+        nome: 'Aparelho',
+        precoVenda: '1.00',
+        controleEstoque: 'UNIDADES',
+        categoriaId: f.categoria.id,
+      })
+    ).json().id as string;
+    const ids: string[] = [];
+    for (const imeis of [
+      [],
+      ['490154203237518'],
+      ['356938035643809', '352099001761481'],
+      [],
+    ]) {
+      const u = await post(f.admin.headers, f.base + '/unidades-fisicas', {
+        produtoId,
+        imeis,
+      });
+      expect(u.statusCode, u.body).toBe(201);
+      ids.push(u.json().id);
+    }
+    const rc = f.base + '/estoque/reconciliacao/' + produtoId;
+    const reconciliar = async () =>
+      post(f.admin.headers, rc, {
+        base: (await f.get(rc, f.admin.headers)).json().base,
+        chaveIdempotencia: randomUUID(),
+        justificativa: 'Inventário',
+        naoEncontradas: [],
+        locais: [
+          { localId: f.localId, contagem: 4, unidadesIds: ids, novas: [] },
+        ],
+      });
+    expect((await reconciliar()).statusCode).toBe(201);
+    const inc = await f.adicionar(f.id, {
+      ...f.item,
+      ...controle(3),
+      produtoId,
+      quantidade: 4,
+      unidadesIds: ids,
+    });
+    const itemVendaId = inc.json().carrinho.itemId;
+    const vendidas = ids.slice(0, 3);
+    const patch = await app.inject({
+      method: 'PATCH',
+      headers: f.op.headers,
+      url: f.url + '/itens/' + itemVendaId,
+      payload: { ...controle(4), quantidade: 3, unidadesIds: vendidas },
+    });
+    expect(patch.statusCode, patch.body).toBe(200);
+    const concluir = await f.concluir({ ...f.cmd, versaoEsperada: 5 });
+    expect(concluir.statusCode, concluir.body).toBe(200);
+    const pagamentoOriginalId = concluir.json().carrinho.pagamentos[0].id;
+    const apta = {
+      itemVendaId,
+      resultado: 'APTO_REVENDA',
+      quantidade: 3,
+      unidadesIds: vendidas,
+      condicao: 'Testada',
+      destinacao: 'Loja',
+      localId: f.localId,
+    };
+    const d = {
+      ...controle(6),
+      caixaId: f.caixaId,
+      justificativa: 'Devolução',
+      itens: [apta],
+      estornos: [{ pagamentoOriginalId, valor: '3.00' }],
+    };
+    const devolver = (payload: Record<string, unknown>) =>
+      post(f.admin.headers, f.url + '/devolucoes', payload);
+    for (const id of [ids[3], randomUUID()]) {
+      expect(
+        (
+          await devolver({
+            ...d,
+            itens: [{ ...apta, unidadesIds: [ids[0], ids[1], id] }],
+          })
+        ).statusCode,
+      ).toBe(409);
+    }
+    const manual = (extra: Record<string, unknown> = {}) =>
+      post(
+        f.admin.headers,
+        f.base + '/estoque/movimentos',
+        entrada(produtoId, {
+          unidadesIds: [ids[0]],
+          localId: f.localId,
+          ...extra,
+        }),
+      );
+    expect((await manual()).statusCode).toBe(409);
+    expect(
+      (
+        await manual({
+          tipo: 'AJUSTE',
+          sentido: 'AUMENTO',
+          justificativa: 'Correção',
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect((await reconciliar()).statusCode).toBe(409);
+    await expect(
+      withRuntimeContext(f.empresaId, f.filialId, f.admin.user.id, (c) =>
+        c.query(
+          "UPDATE unidades_fisicas SET classificacao_atual='PROPRIO_LOJA',local_atual_id=$2 WHERE id=$1",
+          [ids[0], f.localId],
+        ),
+      ),
+    ).rejects.toMatchObject({ code: '23514' });
+    await pool.query(`CREATE FUNCTION falha_unidade19() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'falha solicitada' USING ERRCODE='23514'; END $$;
+      CREATE TRIGGER falha_unidade19 BEFORE UPDATE ON unidades_fisicas FOR EACH ROW EXECUTE FUNCTION falha_unidade19()`);
+    try {
+      expect((await devolver(d)).statusCode).toBe(500);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER falha_unidade19 ON unidades_fisicas; DROP FUNCTION falha_unidade19()',
+      );
+    }
+    expect(await database.operacaoPosVenda.count()).toBe(0);
+    const a = await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+      const reposicao = devolver(d);
+      const dono = await esperarBloqueio(pid);
+      const outra = manual();
+      await esperarBloqueio(dono);
+      await c.query('COMMIT');
+      const [retorno, duplicada] = await Promise.all([reposicao, outra]);
+      expect(duplicada.statusCode, duplicada.body).toBe(409);
+      return retorno;
+    });
+    expect(a.statusCode, a.body).toBe(201);
+    expect(
+      await database.unidadeFisica.count({
+        where: { produtoId, localAtualId: f.localId },
+      }),
+    ).toBe(4);
+    expect(await database.identificadorImei.count()).toBe(3);
+    expect((await devolver({ ...d, ...controle(7) })).statusCode).toBe(409);
+    const nova = await f.abrir();
+    const inc2 = await f.adicionar(nova, {
+      ...f.item,
+      ...controle(1),
+      produtoId,
+      unidadesIds: [ids[0]],
+    });
+    expect(inc2.statusCode, inc2.body).toBe(201);
+    await f.vincular(nova, { ...cliente(), ...controle(2) });
+    const url = f.vendas + '/' + nova;
+    const r = await post(f.op.headers, url + '/conclusao', {
+      ...f.cmd,
+      ...controle(3),
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    expect((await manual()).statusCode).toBe(409);
+    expect(
+      (await manual({ operacaoVinculadaId: a.json().posVenda.inspecoes[0].id }))
+        .statusCode,
+    ).toBe(409);
+    const b = await post(f.admin.headers, url + '/devolucoes', {
+      ...d,
+      ...controle(4),
+      itens: [
+        {
+          ...apta,
+          itemVendaId: inc2.json().carrinho.itemId,
+          quantidade: 1,
+          unidadesIds: [ids[0]],
+        },
+      ],
+      estornos: [
+        {
+          pagamentoOriginalId: r.json().carrinho.pagamentos[0].id,
+          valor: '1.00',
+        },
+      ],
+    });
+    expect(b.statusCode, b.body).toBe(201);
+    expect(
+      await database.unidadeFisica.count({
+        where: { produtoId, localAtualId: f.localId },
+      }),
+    ).toBe(4);
+  }, 30000);
+
+  it.each(['excluído', 'pendência', 'reposição'])(
+    'MVP-19 exclusão de produto em disputa com pós-venda — %s',
+    async (caso) => {
+      const f = await vendida();
+      const saida = await post(
+        f.admin.headers,
+        f.base + '/estoque/movimentos',
+        {
+          produtoId: f.produtoId,
+          localId: f.localId,
+          quantidade: 6,
+          tipo: 'SAIDA',
+          destino: 'Transferido',
+          classificacao: 'PROPRIO_LOJA',
+          chaveIdempotencia: randomUUID(),
+        },
+      );
+      expect(saida.statusCode, saida.body).toBe(201);
+      const excluir = () =>
+        app.inject({
+          method: 'DELETE',
+          headers: f.admin.headers,
+          url: f.base + '/produtos/' + f.produtoId,
+        });
+      const d = f.devolucao();
+      if (caso === 'excluído') {
+        const excluido = await excluir();
+        expect(excluido.statusCode, excluido.body).toBeLessThan(300);
+        expect(
+          (await f.enviar('devolucoes', { ...d, itens: [f.apta] })).statusCode,
+        ).toBe(409);
+        expect(await database.estornoVenda.count()).toBe(0);
+        const ok = await f.enviar('devolucoes', d);
+        expect(ok.statusCode, ok.body).toBe(201);
+        const url =
+          'devolucoes/' + ok.json().posVenda.operacaoId + '/inspecoes';
+        expect(
+          (await f.enviar(url, { ...controle(5), itens: [f.apta] })).statusCode,
+        ).toBe(409);
+        expect(
+          (
+            await f.enviar(url, {
+              ...controle(5),
+              itens: [
+                {
+                  ...f.itemPos,
+                  resultado: 'NAO_APTO_REVENDA',
+                  condicao: 'Danificado',
+                  destinacao: 'Separado',
+                },
+              ],
+            })
+          ).statusCode,
+        ).toBe(201);
+        await f.saldo(0, 0);
+      } else {
+        await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+          const primeira = f.enviar(
+            'devolucoes',
+            caso === 'pendência' ? d : { ...d, itens: [f.apta] },
+          );
+          const dono = await esperarBloqueio(pid);
+          const segunda = excluir().then((r) => r);
+          await esperarBloqueio(dono);
+          await c.query('COMMIT');
+          const [a, b] = await Promise.all([primeira, segunda]);
+          expect(a.statusCode, a.body).toBe(201);
+          expect(b.statusCode, b.body).toBe(409);
+        });
+      }
+    },
+  );
+
+  it('MVP-19 serializa entrada e inativação, rejeita destino já inativo', async () => {
+    const f = await vendida();
+    const local = async (codigo: string) =>
+      (
+        await post(f.admin.headers, f.base + '/locais', {
+          codigo,
+          descricao: 'Depósito ' + codigo,
+        })
+      ).json().id as string;
+    const inativar = (id: string) =>
+      app
+        .inject({
+          method: 'PATCH',
+          url: f.base + '/locais/' + id,
+          headers: f.admin.headers,
+          payload: { ativo: false },
+        })
+        .then((r) => r);
+    const a = await local('A1'),
+      b = await local('B1');
+    expect((await inativar(a)).statusCode).toBe(200);
+    const repor = (localId: string) =>
+      f.enviar('devolucoes', {
+        ...f.devolucao(),
+        itens: [{ ...f.apta, localId }],
+      });
+    expect((await repor(a)).statusCode).toBe(409);
+    await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+      const entrada = repor(b);
+      const dono = await esperarBloqueio(pid);
+      const outra = inativar(b);
+      await esperarBloqueio(dono);
+      await c.query('COMMIT');
+      expect((await entrada).statusCode).toBe(201);
+      expect((await outra).statusCode).toBe(409);
+    });
+  });
+
+  it('MVP-19 protege snapshots, histórico, RLS e replay após rebaixamento de perfil', async () => {
+    const f = await vendida();
+    const cmd = {
+      ...f.devolucao(),
+      justificativa: 'CPF 529.982.247-25',
+      itens: [f.apta],
+    };
+    const superAdmin = await session('SUPER_ADMIN', null);
+    for (const u of [superAdmin, f.op]) {
+      expect((await f.enviar('devolucoes', cmd, u.headers)).statusCode).toBe(
+        403,
+      );
+    }
+    const r = await f.enviar('devolucoes', cmd);
+    expect(r.statusCode, r.body).toBe(201);
+    const historico = await f.get(f.url + '/historico');
+    expect(historico.body).toContain('DEVOLVER_VENDA');
+    expect(historico.body).not.toMatch(
+      /529\.982|precoCusto|hashConteudo|chaveIdempotencia/,
+    );
+    expect((await f.get(f.url + '/devolucoes')).body).not.toContain('529.982');
+    const outras = await loja();
+    for (const [empresa, filial, ator] of [
+      [outras.empresaId, outras.filialId, outras.admin.user.id],
+      [f.empresaId, f.filiais[1].id, f.admin.user.id],
+    ]) {
+      await withRuntimeContext(empresa, filial, ator, async (c) => {
+        for (const tabela of [
+          'operacoes_pos_venda',
+          'itens_pos_venda',
+          'inspecoes_venda',
+          'estornos_venda',
+        ])
+          expect((await c.query('SELECT * FROM ' + tabela)).rowCount).toBe(0);
+      });
+    }
+    const runtimeLocal = (sql: string) =>
+      withRuntimeContext(f.empresaId, f.filialId, f.admin.user.id, (c) =>
+        c.query(sql),
+      );
+    for (const sql of [
+      "UPDATE vendas SET estado='DEVOLVIDA_INTEGRAL',versao=versao+1",
+      'UPDATE vendas SET troco=0',
+      "UPDATE vendas SET comercial='{}'",
+      'UPDATE vendas SET cliente_id=NULL',
+    ]) {
+      await expect(runtimeLocal(sql)).rejects.toBeDefined();
+    }
+    await withRuntimeContext(
+      f.empresaId,
+      f.filialId,
+      f.admin.user.id,
+      async (c) => {
+        const tabelas =
+          await c.query(`SELECT relrowsecurity,relforcerowsecurity,has_table_privilege(oid,'UPDATE,DELETE') AS edita
+        FROM pg_class WHERE relname IN ('operacoes_pos_venda','itens_pos_venda','inspecoes_venda','estornos_venda')`);
+        expect(tabelas.rowCount).toBe(4);
+        for (const t of tabelas.rows)
+          expect(t).toEqual({
+            relrowsecurity: true,
+            relforcerowsecurity: true,
+            edita: false,
+          });
+        await c.query(
+          "SELECT set_config('app.current_access','READ_ONLY',true),set_config('app.current_filial_id','',true)",
+        );
+        expect(
+          (await c.query('SELECT * FROM operacoes_pos_venda')).rowCount,
+        ).toBe(1);
+        expect(
+          (await c.query('UPDATE vendas SET versao=versao+1')).rowCount,
+        ).toBe(0);
+      },
+    );
+    await database.usuario.update({
+      where: { id: f.admin.user.id },
+      data: { perfil: 'OPERACIONAL', filialId: f.filialId },
+    });
+    const atual = await autenticar(f.admin.user);
+    expect((await f.enviar('devolucoes', cmd, atual.headers)).statusCode).toBe(
+      403,
+    );
+  }, 15000);
+
+  it('MVP-19 mantém os tetos de quantidade e pagamento na devolução mista e rejeita item removido', async () => {
+    const f = await pronta();
+    const adicional = await f.adicionar(f.id, { ...f.item, ...controle(3) });
+    const removido = adicional.json().carrinho.itemId;
+    const remocao = await app.inject({
+      method: 'DELETE',
+      url: f.url + '/itens/' + removido,
+      headers: {
+        ...f.op.headers,
+        'idempotency-key': randomUUID(),
+        'x-versao-esperada': '4',
+      },
+    });
+    expect(remocao.statusCode, remocao.body).toBe(200);
+    const r = await f.concluir({
+      ...controle(5),
+      pagamentos: [
+        { meio: 'DINHEIRO', valorRecebido: '30.00' },
+        { meio: 'PIX', valor: '12.00', confirmadoManualmente: true },
+      ],
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    const [dinheiro, pix] = r.json().carrinho.pagamentos;
+    const devolver = (payload: Record<string, unknown>) =>
+      post(f.admin.headers, f.url + '/devolucoes', payload);
+    const item = {
+      itemVendaId: f.itemId,
+      quantidade: 1,
+      resultado: 'PENDENTE_INSPECAO',
+    };
+    const d = {
+      ...controle(6),
+      justificativa: 'Devolução',
+      caixaId: f.caixaId,
+      itens: [item],
+      estornos: [
+        { pagamentoOriginalId: dinheiro.id, valor: '0.35' },
+        {
+          pagamentoOriginalId: pix.id,
+          valor: '12.00',
+          confirmadoManualmente: true,
+        },
+      ],
+    };
+    expect(
+      (await devolver({ ...d, itens: [{ ...item, itemVendaId: removido }] }))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (await devolver({ ...d, itens: [{ ...item, quantidade: 3 }] }))
+        .statusCode,
+    ).toBe(409);
+    const ok = await devolver(d);
+    expect(ok.statusCode, ok.body).toBe(201);
+    expect(
+      (await devolver({ ...d, estornos: [...d.estornos].reverse() })).json()
+        .repetida,
+    ).toBe(true);
+    expect((await devolver({ ...d, ...controle(7) })).statusCode).toBe(409);
+    const fim = {
+      ...d,
+      ...controle(7),
+      estornos: [{ pagamentoOriginalId: dinheiro.id, valor: '12.35' }],
+    };
+    expect(
+      (await devolver({ ...fim, itens: [{ ...item, quantidade: 2 }] }))
+        .statusCode,
+    ).toBe(409);
+    expect((await devolver(fim)).statusCode).toBe(201);
+    expect(await database.estornoVenda.count()).toBe(3);
+    expect((await f.detalhe()).pagamentos).toMatchObject([
+      { remanescente: '0.00' },
+      { remanescente: '0.00' },
+    ]);
+  });
+
+  it('MVP-19 fraciona a inspeção após o prazo, sem estornar de novo nem alterar o reservado', async () => {
+    const f = await pronta();
+    await prazoCurto(f.id);
+    const r = await f.concluir();
+    expect(r.statusCode, r.body).toBe(200);
+    const id = await f.abrir();
+    expect(
+      (await f.adicionar(id, { ...f.item, ...controle(1) })).statusCode,
+    ).toBe(201);
+    await esperarPrazo(f.id);
+    const item = {
+      itemVendaId: f.itemId,
+      quantidade: 2,
+      resultado: 'PENDENTE_INSPECAO',
+    };
+    const cancelamento = {
+      ...controle(4),
+      caixaId: f.caixaId,
+      justificativa: 'Correção',
+      destinacoes: [item],
+      estornos: [
+        {
+          pagamentoOriginalId: r.json().carrinho.pagamentos[0].id,
+          valor: '24.70',
+        },
+      ],
+    };
+    const url = f.url + '/cancelamento';
+    const retorno = await post(f.admin.headers, url, cancelamento);
+    expect(retorno.statusCode, retorno.body).toBe(200);
+    await f.saldo(5, 1);
+    expect((await f.fechar()).statusCode).toBe(201);
+    const resolver = (v: number, linha: object) =>
+      post(f.admin.headers, url + '/inspecoes', {
+        ...controle(v),
+        itens: [linha],
+      });
+    const primeira = await resolver(5, {
+      ...item,
+      quantidade: 1,
+      resultado: 'APTO_REVENDA',
+      localId: f.localId,
+      condicao: 'Boa',
+      destinacao: 'Revenda',
+    });
+    expect(primeira.statusCode, primeira.body).toBe(201);
+    await f.saldo(6, 1);
+    const inapta = {
+      ...item,
+      resultado: 'NAO_APTO_REVENDA',
+      condicao: 'Dano',
+      destinacao: 'Separada',
+    };
+    expect((await resolver(6, inapta)).statusCode).toBe(409);
+    expect((await resolver(6, { ...inapta, quantidade: 1 })).statusCode).toBe(
+      201,
+    );
+    expect((await f.detalhe()).posVenda[0].itens[0]).toMatchObject({
+      pendente: 0,
+      quantidade: 2,
+    });
+    expect(await database.estornoVenda.count()).toBe(1);
+    await f.saldo(6, 1);
+  }, 15000);
+
   async function esperarBloqueio(pid: number) {
     const fim = Date.now() + 3000;
     do {
