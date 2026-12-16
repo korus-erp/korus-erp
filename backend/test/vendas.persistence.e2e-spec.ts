@@ -67,7 +67,7 @@ describe('vendas HTTP/PostgreSQL', () => {
         public.ordens_servico_proposta_itens, public.ordens_servico_propostas,
         public.ordens_servico_recibo_eventos, public.chaves_os,
         public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque,
-        public.movimentos_locais, public.saldos_locais, public.locais_estoque,
+        public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.escritas_saldo_estoque,
         public.recuperacoes_senha, public.convites_administrador,
         public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao,
         public.sessoes, public.usuario_filial_historico, public.usuario_credenciais,
@@ -947,6 +947,61 @@ describe('vendas HTTP/PostgreSQL', () => {
     };
   }
 
+  function auditarPosVendaSql(
+    c: PoolClient,
+    f: Awaited<ReturnType<typeof vendida>>,
+    acao: string,
+    entidade: string,
+    id: string,
+    depois: object = {},
+  ) {
+    return c.query(
+      `INSERT INTO eventos_auditoria (id, ator_tipo, ator_usuario_id, empresa_id, filial_id,
+        acao, entidade, entidade_id, resultado, escopo, depois)
+      VALUES ($1,'USUARIO',$2,$3,$4,$5,$6,$7,'SUCESSO','OPERACIONAL',$8)`,
+      [
+        randomUUID(),
+        f.admin.user.id,
+        f.empresaId,
+        f.filialId,
+        acao,
+        entidade,
+        id,
+        depois,
+      ],
+    );
+  }
+
+  function gravarReciboPosVendaSql(
+    c: PoolClient,
+    f: Awaited<ReturnType<typeof vendida>>,
+    vendaId: string,
+    versao: number,
+    acao: string,
+    hash: string,
+    operacaoId: string,
+    alteracoes = {},
+  ) {
+    return c.query(
+      `INSERT INTO chaves_vendas (empresa_id, filial_id, ator_usuario_id, venda_id,
+        chave_idempotencia, hash_conteudo, acao, versao, estado, cliente_id, expira_em, resultado)
+      SELECT $1,$2,$3,$4,$5,$6,$7,$8,estado,cliente_id,expira_em,public.korus_recibo_pos_venda($9) || $10::jsonb
+      FROM vendas WHERE id=$4`,
+      [
+        f.empresaId,
+        f.filialId,
+        f.admin.user.id,
+        vendaId,
+        randomUUID(),
+        hash,
+        acao,
+        versao,
+        operacaoId,
+        alteracoes,
+      ],
+    );
+  }
+
   it('MVP-19 devoluções sucessivas, pendência, inspeção única e replay após fechamento', async () => {
     const f = await vendida();
     const d = f.devolucao();
@@ -1191,6 +1246,134 @@ describe('vendas HTTP/PostgreSQL', () => {
     },
   );
 
+  it('MVP-19 SQL e HTTP bloqueiam produto antes do caixa em vendas distintas', async () => {
+    const f = await vendida();
+    const vendaId = await f.abrir();
+    const item = await f.adicionar(vendaId, {
+      ...f.item,
+      ...controle(1),
+      quantidade: 2,
+    });
+    expect(item.statusCode, item.body).toBe(201);
+    expect(
+      (await f.vincular(vendaId, { ...cliente(), ...controle(2) })).statusCode,
+    ).toBe(200);
+    const concluida = await post(
+      f.op.headers,
+      f.vendas + '/' + vendaId + '/conclusao',
+      { ...f.cmd, ...controle(3) },
+    );
+    expect(concluida.statusCode, concluida.body).toBe(200);
+    const pagamentoId = concluida.json().carrinho.pagamentos[0].id as string;
+    const original = await database.pagamentoVenda.findUniqueOrThrow({
+      where: { id: pagamentoId },
+    });
+    const operacaoId = randomUUID(),
+      estornoId = randomUUID(),
+      movimentoId = randomUUID();
+    const chave = randomUUID(),
+      hash = 'b'.repeat(64),
+      acao = 'DEVOLVER_VENDA';
+
+    await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+      const sql = withRuntimeContext(
+        f.empresaId,
+        f.filialId,
+        f.admin.user.id,
+        async (tx) => {
+          const escopo = [f.empresaId, f.filialId, vendaId, operacaoId];
+          const financeiro = [
+            f.empresaId,
+            f.filialId,
+            f.caixaId,
+            f.admin.user.id,
+            chave,
+          ];
+          await tx.query(
+            `INSERT INTO operacoes_pos_venda
+          (empresa_id, filial_id, venda_id, id, ator_usuario_id, caixa_id, acao, versao, justificativa)
+          VALUES ($1,$2,$3,$4,$5,$6,'DEVOLVER_VENDA',5,'Devolução')`,
+            [...escopo, f.admin.user.id, f.caixaId],
+          );
+          await tx.query(
+            `INSERT INTO itens_pos_venda (empresa_id, filial_id, venda_id, operacao_id,
+          id, item_venda_id, produto_id, quantidade, valor) VALUES ($1,$2,$3,$4,$5,$6,$7,1,12.35)`,
+            [...escopo, randomUUID(), item.json().carrinho.itemId, f.produtoId],
+          );
+          await tx.query(
+            `INSERT INTO chaves_caixa (empresa_id, filial_id, caixa_id, ator_usuario_id,
+          chave_idempotencia, tipo, hash_conteudo) VALUES ($1,$2,$3,$4,$5,'ESTORNO_VENDA',$6)`,
+            [...financeiro, hash],
+          );
+          await tx.query(
+            `INSERT INTO caixa_movimentos (empresa_id, filial_id, caixa_id, ator_usuario_id,
+          chave_idempotencia, tipo, id, venda_id, meio, valor) VALUES ($1,$2,$3,$4,$5,'ESTORNO_VENDA',$6,$7,'DINHEIRO',12.35)`,
+            [...financeiro, movimentoId, vendaId],
+          );
+          await tx.query(
+            `UPDATE chaves_caixa SET resultado=$2 WHERE chave_idempotencia=$1`,
+            [chave, { pagamentoId, movimentoId, vendaId, operacaoId }],
+          );
+          await tx.query(
+            `INSERT INTO estornos_venda (empresa_id, filial_id, venda_id, operacao_id, id,
+          pagamento_id, movimento_original_id, movimento_id, caixa_id, meio, valor, confirmado_manualmente)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'DINHEIRO',12.35,false)`,
+            [
+              ...escopo,
+              estornoId,
+              pagamentoId,
+              original.movimentoId,
+              movimentoId,
+              f.caixaId,
+            ],
+          );
+          await auditarPosVendaSql(
+            tx,
+            f,
+            'ESTORNO_VENDA',
+            'ESTORNO_VENDA',
+            estornoId,
+          );
+          await tx.query(
+            "UPDATE vendas SET versao=5, estado='DEVOLVIDA_PARCIAL' WHERE id=$1",
+            [vendaId],
+          );
+          await gravarReciboPosVendaSql(
+            tx,
+            f,
+            vendaId,
+            5,
+            acao,
+            hash,
+            operacaoId,
+          );
+          await auditarPosVendaSql(tx, f, acao, 'VENDA', vendaId, {
+            operacaoId,
+          });
+        },
+      );
+      const resultadoSql = Promise.allSettled([sql]);
+      let http: ReturnType<typeof f.enviar> | undefined;
+      try {
+        const dono = await esperarBloqueio(pid);
+        http = f.enviar('devolucoes', { ...f.devolucao(), itens: [f.apta] });
+        await esperarBloqueio(dono);
+      } finally {
+        await c.query('COMMIT');
+        await resultadoSql;
+        if (http) await http;
+      }
+      await sql;
+      const resposta = await http!;
+      expect(resposta.statusCode, resposta.body).toBe(201);
+    });
+    expect(await database.estornoVenda.count()).toBe(2);
+    expect(
+      await database.venda.findUniqueOrThrow({ where: { id: vendaId } }),
+    ).toMatchObject({ versao: 5 });
+    await f.saldo(5, 0);
+  });
+
   it('MVP-19 inspeções concorrentes não duplicam a entrada', async () => {
     const f = await vendida();
     await f.enviar('cancelamento', f.cancelamento);
@@ -1214,6 +1397,206 @@ describe('vendas HTTP/PostgreSQL', () => {
     );
     await f.saldo(8, 0);
     expect(await database.inspecaoVenda.count()).toBe(1);
+  });
+
+  it.each([
+    'sem entrada',
+    'entrada incorreta',
+    'parcial antes',
+    'parcial depois',
+    'crédito manual duplicado',
+    'entrada duplicada',
+    'recibo com valores divergentes',
+    'recibo com inspeção adulterada',
+    'recibo com campos extras',
+    'rollback',
+    'legítima',
+  ])('MVP-19 reposição quantitativa pelo runtime: %s', async (caso) => {
+    const f = await vendida();
+    const reserva = await f.abrir();
+    expect(
+      (await f.adicionar(reserva, { ...f.item, ...controle(1) })).statusCode,
+    ).toBe(201);
+    const cancelada = await f.enviar('cancelamento', f.cancelamento);
+    expect(cancelada.statusCode, cancelada.body).toBe(200);
+    const origemId = cancelada.json().posVenda.operacaoId as string;
+    const item = await database.itemPosVenda.findFirstOrThrow({
+      where: { operacaoId: origemId },
+    });
+    const operacao = randomUUID(),
+      inspecao = randomUUID(),
+      movimento = randomUUID();
+    const hash = 'a'.repeat(64);
+    const antes = await database.eventoAuditoria.count();
+    const escrever = withRuntimeContext(
+      f.empresaId,
+      f.filialId,
+      f.admin.user.id,
+      async (c) => {
+        const escopo = [f.empresaId, f.filialId, f.admin.user.id, f.id];
+        if (caso === 'legítima') {
+          const banco = await c.query(
+            "SELECT current_user, current_setting('server_version_num')::int / 10000 AS versao",
+          );
+          expect(banco.rows).toEqual([
+            { current_user: 'korus_runtime', versao: 18 },
+          ]);
+        }
+        const auditar = (
+          acao: string,
+          entidade: string,
+          id: string,
+          depois?: object,
+        ) => auditarPosVendaSql(c, f, acao, entidade, id, depois);
+        const creditoLocal = () =>
+          c.query(
+            'UPDATE saldos_locais SET quantidade=quantidade+1 WHERE produto_id=$1 AND local_id=$2',
+            [f.produtoId, f.localId],
+          );
+        const creditoAgregado = () =>
+          c.query(
+            "UPDATE saldos_estoque SET quantidade_disponivel=quantidade_disponivel+1 WHERE produto_id=$1 AND classificacao='PROPRIO_LOJA'",
+            [f.produtoId],
+          );
+        const entradaSql = (
+          id: string,
+          quantidade: number,
+          ignorarDuplicata = false,
+        ) =>
+          c.query(
+            `INSERT INTO movimentos_estoque (empresa_id, filial_id, ator_usuario_id, id,
+             inspecao_venda_id, operacao_vinculada_id, produto_id, local_id, tipo, classificacao,
+             sentido, quantidade, origem, chave_idempotencia, hash_conteudo, disponivel_anterior, disponivel_posterior)
+           VALUES ($1,$2,$3,$4,$5,$5,$6,$7,'ENTRADA','PROPRIO_LOJA','AUMENTO',$8,'Pós-venda',$9,$10,0,$8)
+           ${ignorarDuplicata ? 'ON CONFLICT (inspecao_venda_id) DO NOTHING' : ''}`,
+            [
+              ...escopo.slice(0, 3),
+              id,
+              inspecao,
+              f.produtoId,
+              f.localId,
+              quantidade,
+              randomUUID(),
+              hash,
+            ],
+          );
+        await c.query(
+          `INSERT INTO operacoes_pos_venda
+          (empresa_id, filial_id, ator_usuario_id, venda_id, id, origem_id, acao, versao)
+          VALUES ($1,$2,$3,$4,$5,$6,'INSPECIONAR_VENDA',6)`,
+          [...escopo, operacao, origemId],
+        );
+        await c.query(
+          `INSERT INTO inspecoes_venda (empresa_id, filial_id, venda_id, id, operacao_id,
+          item_pos_venda_id, local_id, quantidade, resultado, condicao, destinacao)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,1,'APTO_REVENDA','Íntegra','Loja')`,
+          [
+            f.empresaId,
+            f.filialId,
+            f.id,
+            inspecao,
+            operacao,
+            item.id,
+            f.localId,
+          ],
+        );
+        if (caso === 'parcial antes' || caso === 'crédito manual duplicado')
+          await creditoLocal();
+        if (caso === 'crédito manual duplicado') await creditoAgregado();
+        if (caso !== 'sem entrada') {
+          await entradaSql(movimento, caso === 'entrada incorreta' ? 2 : 1);
+          await auditar(
+            'REGISTRAR_ENTRADA_ESTOQUE',
+            'MOVIMENTO_ESTOQUE',
+            movimento,
+          );
+        }
+        if (caso === 'parcial depois') await creditoAgregado();
+        if (caso === 'entrada duplicada') await entradaSql(randomUUID(), 1);
+        if (caso === 'legítima')
+          expect((await entradaSql(randomUUID(), 1, true)).rowCount).toBe(0);
+        await auditar('INSPECIONAR_ITEM_VENDA', 'INSPECAO_VENDA', inspecao);
+        await c.query('UPDATE vendas SET versao=6 WHERE id=$1', [f.id]);
+        const alteracoes: Record<string, object> = {
+          'recibo com valores divergentes': { total: '9.99', caixaId: f.caixaId },
+          'recibo com inspeção adulterada': { inspecoes: [{ id: inspecao, quantidade: 99, movimentoId: randomUUID() }] },
+          'recibo com campos extras': { versao: 99, estado: 'CONCLUIDA', observacao: 'texto arbitrário' },
+        };
+        await gravarReciboPosVendaSql(
+          c,
+          f,
+          f.id,
+          6,
+          'INSPECIONAR_VENDA',
+          hash,
+          operacao,
+          alteracoes[caso],
+        );
+        if (caso === 'rollback') {
+          const saldos = await c.query(
+            `SELECT l.quantidade, e.quantidade_disponivel, e.quantidade_reservada
+            FROM saldos_locais l JOIN saldos_estoque e USING (empresa_id, filial_id, produto_id)
+            WHERE l.produto_id=$1 AND l.local_id=$2 AND e.classificacao='PROPRIO_LOJA'`,
+            [f.produtoId, f.localId],
+          );
+          expect(saldos.rows).toEqual([
+            {
+              quantidade: 7,
+              quantidade_disponivel: 6,
+              quantidade_reservada: 1,
+            },
+          ]);
+        } else {
+          await auditar('INSPECIONAR_VENDA', 'VENDA', f.id, {
+            operacaoId: operacao,
+          });
+        }
+      },
+    );
+
+    if (caso === 'legítima') {
+      await escrever;
+      await f.saldo(6, 1);
+      expect(
+        await database.saldoLocal.findFirstOrThrow({
+          where: { localId: f.localId, produtoId: f.produtoId },
+        }),
+      ).toMatchObject({ quantidade: 7 });
+      expect(
+        await database.movimentoEstoque.findUniqueOrThrow({
+          where: { id: movimento },
+        }),
+      ).toMatchObject({
+        disponivelAnterior: 5,
+        disponivelPosterior: 6,
+        reservadoPosterior: 1,
+      });
+      expect((await f.detalhe()).posVenda[0].itens[0].pendente).toBe(1);
+    } else {
+      await expect(escrever).rejects.toMatchObject({
+        code: caso === 'entrada duplicada' ? '23505' : '23514',
+        ...(caso.startsWith('recibo') ? { message: 'Recibo incompatível com efeitos do pós-venda' } : {}),
+      });
+      await f.saldo(5, 1);
+      expect(await database.eventoAuditoria.count()).toBe(antes);
+      expect(
+        await database.movimentoEstoque.count({
+          where: { inspecaoVendaId: inspecao },
+        }),
+      ).toBe(0);
+      expect(
+        await database.inspecaoVenda.count({ where: { id: inspecao } }),
+      ).toBe(0);
+      expect(
+        await database.operacaoPosVenda.count({ where: { id: operacao } }),
+      ).toBe(0);
+      expect(
+        await database.chaveVenda.count({
+          where: { vendaId: f.id, versao: 6 },
+        }),
+      ).toBe(0);
+      expect((await f.detalhe()).versao).toBe(5);
+    }
   });
 
   it.each([
@@ -1551,6 +1934,169 @@ describe('vendas HTTP/PostgreSQL', () => {
       await c.query('COMMIT');
       expect((await entrada).statusCode).toBe(201);
       expect((await outra).statusCode).toBe(409);
+    });
+  });
+
+  it('MVP-19 referências externas e inexistentes têm o mesmo tratamento no SQL e HTTP', async () => {
+    const f = await vendida();
+    const outra = await carrinho();
+    const inexistente = randomUUID();
+    const inserir = (
+      referencia: string,
+      empresa = f.empresaId,
+      filial = f.filialId,
+    ) =>
+      withRuntimeContext(f.empresaId, f.filialId, f.admin.user.id, (c) =>
+        c.query(
+          `
+        INSERT INTO movimentos_estoque (id,empresa_id,filial_id,ator_usuario_id,produto_id,local_id,
+          tipo,classificacao,sentido,quantidade,origem,operacao_vinculada_id,chave_idempotencia,hash_conteudo,
+          disponivel_anterior,disponivel_posterior)
+        VALUES (gen_random_uuid(),$1,$2,$3,$4,$5,'ENTRADA','PROPRIO_LOJA','AUMENTO',1,'Compra',$6,$7,$8,6,7)`,
+          [
+            empresa,
+            filial,
+            f.admin.user.id,
+            f.produtoId,
+            f.localId,
+            referencia,
+            randomUUID(),
+            'c'.repeat(64),
+          ],
+        ),
+      );
+    for (const referencia of [outra.id, inexistente]) {
+      expect((await inserir(referencia)).rowCount).toBe(1);
+      const resposta = await post(
+        f.admin.headers,
+        f.base + '/estoque/movimentos',
+        entrada(f.produtoId, {
+          localId: f.localId,
+          operacaoVinculadaId: referencia,
+        }),
+      );
+      expect(resposta.statusCode, resposta.body).toBe(201);
+      await expect(
+        inserir(referencia, outra.empresaId, outra.filialId),
+      ).rejects.toMatchObject({
+        code: '42501',
+        message:
+          'new row violates row-level security policy for table "movimentos_estoque"',
+      });
+    }
+    await expect(inserir(f.id)).rejects.toMatchObject({ code: '23514' });
+    expect(
+      (
+        await post(
+          f.admin.headers,
+          f.base + '/estoque/movimentos',
+          entrada(f.produtoId, {
+            localId: f.localId,
+            operacaoVinculadaId: f.id,
+          }),
+        )
+      ).statusCode,
+    ).toBe(409);
+  });
+
+  it('MVP-19 textos protegidos no SQL e destinação minimizada na auditoria posterior', async () => {
+    const f = await vendida();
+    const justificativa = 'Atendimento pessoa@example.test';
+    const condicao = 'Íntegra';
+    const destinacao = 'Revenda token=privado';
+    const devolvida = await f.enviar('devolucoes', {
+      ...f.devolucao(),
+      justificativa,
+    });
+    expect(devolvida.statusCode, devolvida.body).toBe(201);
+    const origemId = devolvida.json().posVenda.operacaoId as string;
+    const inspecao = await f.enviar('devolucoes/' + origemId + '/inspecoes', {
+      ...controle(5),
+      itens: [{ ...f.apta, condicao, destinacao }],
+    });
+    expect(inspecao.statusCode, inspecao.body).toBe(201);
+    const inspecaoId = inspecao.json().posVenda.inspecoes[0].id as string;
+    const eventos = await database.eventoAuditoria.findMany({
+      where: {
+        acao: { in: ['INSPECIONAR_ITEM_VENDA', 'INSPECIONAR_VENDA'] },
+        entidadeId: { in: [f.id, inspecaoId] },
+      },
+    });
+    const destinoMinimo = 'Revenda [SEGREDO OMITIDO]';
+    expect(
+      eventos.find((e) => e.acao === 'INSPECIONAR_ITEM_VENDA')?.depois,
+    ).toMatchObject({ destinacao: destinoMinimo });
+    expect(
+      eventos.find((e) => e.acao === 'INSPECIONAR_VENDA')?.depois,
+    ).toMatchObject({ inspecoes: [{ destinacao: destinoMinimo }] });
+    expect(JSON.stringify(eventos)).not.toContain('token=privado');
+
+    const operacional = (sql: string) =>
+      withRuntimeContext(
+        f.empresaId,
+        f.filialId,
+        f.op.user.id,
+        (c) => c.query(sql),
+        'OPERACIONAL',
+      );
+    for (const sql of [
+      'SELECT justificativa FROM operacoes_pos_venda',
+      'SELECT condicao FROM inspecoes_venda',
+      'SELECT destinacao FROM inspecoes_venda',
+    ])
+      await expect(operacional(sql)).rejects.toMatchObject({ code: '42501' });
+    expect(
+      (await operacional('SELECT quantidade,resultado FROM inspecoes_venda'))
+        .rows,
+    ).toEqual([{ quantidade: 1, resultado: 'APTO_REVENDA' }]);
+    const textos = (c: PoolClient) =>
+      c.query('SELECT * FROM public.korus_pos_venda_textos($1)', [f.id]);
+    expect(
+      (
+        await withRuntimeContext(
+          f.empresaId,
+          f.filialId,
+          f.op.user.id,
+          textos,
+          'OPERACIONAL',
+        )
+      ).rows,
+    ).toEqual([]);
+    expect(
+      (
+        await withRuntimeContext(
+          f.empresaId,
+          f.filialId,
+          f.admin.user.id,
+          textos,
+        )
+      ).rows,
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: origemId, justificativa }),
+        expect.objectContaining({ id: inspecaoId, condicao, destinacao }),
+      ]),
+    );
+    const admin = await f.get(f.url, f.admin.headers);
+    expect(admin.json().posVenda[0]).toMatchObject({
+      justificativa: 'Atendimento [EMAIL OMITIDO]',
+      itens: [{ inspecoes: [{ destinacao: destinoMinimo }] }],
+    });
+    const operador = await f.get(f.url, f.op.headers);
+    expect(operador.json().posVenda[0]).toMatchObject({
+      justificativa: null,
+      itens: [
+        {
+          inspecoes: [
+            {
+              resultado: 'APTO_REVENDA',
+              quantidade: 1,
+              condicao: null,
+              destinacao: null,
+            },
+          ],
+        },
+      ],
     });
   });
 

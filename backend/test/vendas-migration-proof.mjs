@@ -1,8 +1,36 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { Pool } from 'pg';
 import { inserirRecepcaoSql, inserirPropostaSql } from './os-sql.fixture.ts';
+
+async function conferirFksPosVenda(client, migrationUrl) {
+  const { rows } = await client.query(`
+    SELECT condeferrable, condeferred FROM pg_constraint
+    WHERE contype='f' AND conrelid='public.operacoes_pos_venda'::regclass
+      AND confrelid='public.chaves_vendas'::regclass`);
+  if (rows.length !== 1 || !rows[0].condeferrable || !rows[0].condeferred)
+    throw new Error('A FK da chave de pós-venda deve ser inicialmente diferida.');
+
+  const diff = execFileSync(process.execPath, [
+    'node_modules/prisma/build/index.js', 'migrate', 'diff',
+    '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--script',
+  ], {
+    cwd: fileURLToPath(new URL('../', import.meta.url)),
+    env: { ...process.env, MIGRATION_DATABASE_URL: migrationUrl, SHADOW_DATABASE_URL: '' },
+    encoding: 'utf8',
+  });
+  const alteracoes = diff.split(';').filter((sql) => {
+    if (!/\b(?:FOREIGN KEY|DROP CONSTRAINT|RENAME CONSTRAINT)\b/i.test(sql)) return false;
+    const tabela = sql.match(/ALTER TABLE\s+(?:"public"\.)?"([a-z_]+)"/i)?.[1];
+    return ['operacoes_pos_venda', 'itens_pos_venda', 'inspecoes_venda', 'estornos_venda'].includes(tabela)
+      || (tabela === 'movimentos_estoque' && /entrada_inspecao_fk|inspecao_venda_id/i.test(sql));
+  });
+  if (alteracoes.length)
+    throw new Error(`O diff Prisma alteraria FKs de pós-venda:\n${alteracoes.join(';\n')}`);
+  console.log('[Vendas] Diff Prisma preservou as FKs de pós-venda e o catálogo confirmou a FK diferida.');
+}
 
 // Executado somente no shadow descartável criado pelo runner, antes do deploy
 // no banco principal vazio. Migrações e fixtures são confirmadas de verdade.
@@ -289,6 +317,9 @@ export async function proveVendasMigration(migrationUrl, provisionar) {
     const concluida = await obterConclusao();
     await client.query(sql('20261215030000_estorno_venda'));
     await client.query(sql('20261215040000_pos_venda'));
+    await client.query(sql('20261215050000_pos_venda_reposicao'));
+    await client.query(sql('20261215060000_pos_venda_privacidade_recibos'));
+    await conferirFksPosVenda(client, migrationUrl);
     if (
       concluida.length !== 1 ||
       JSON.stringify(await obterConclusao()) !== JSON.stringify(concluida) ||
