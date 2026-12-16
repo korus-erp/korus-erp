@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -62,15 +62,4 @@ test("não sobrescreve configuração fornecida pelo ambiente de execução", ()
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
-});
-
-test("next.config carrega LOGIN_RATE_LIMIT_ENABLED apenas no servidor, sem NEXT_PUBLIC_ ou nextConfig.env", () => {
-  const nextConfigSource = readFileSync(
-    new URL("../../next.config.ts", import.meta.url),
-    "utf8",
-  );
-  assert.match(nextConfigSource, /"LOGIN_RATE_LIMIT_ENABLED"/);
-  assert.doesNotMatch(nextConfigSource, /NEXT_PUBLIC_/);
-  assert.doesNotMatch(nextConfigSource, /\benv\s*:/);
-  assert.doesNotMatch(nextConfigSource, /DATABASE_URL|LOGIN_RATE_LIMIT_HMAC_SECRET/);
 });

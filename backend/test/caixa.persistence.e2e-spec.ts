@@ -1,4 +1,3 @@
-import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -55,23 +54,21 @@ describe('caixa HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
-        public.caixa_movimentos, public.chaves_caixa, public.caixas,
-        public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
-        public.importacoes_produtos, public.ordens_servico_identificadores,
-        public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos,
-        public.ordens_servico_proposta_itens, public.ordens_servico_propostas,
-        public.ordens_servico_recibo_eventos, public.chaves_os,
-        public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque,
-        public.movimentos_locais, public.saldos_locais, public.locais_estoque,
-        public.recuperacoes_senha, public.convites_administrador,
-        public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao,
-        public.sessoes, public.usuario_filial_historico, public.usuario_credenciais,
-        public.usuarios, public.identificadores_imei, public.unidades_fisicas,
-        public.movimentos_estoque, public.saldos_estoque, public.produtos,
-        public.filiais, public.categorias, public.empresas`;
-    });
+    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
+      public.caixa_movimentos, public.chaves_caixa, public.caixas,
+      public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
+      public.importacoes_produtos, public.ordens_servico_identificadores,
+      public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos,
+      public.ordens_servico_proposta_itens, public.ordens_servico_propostas,
+      public.ordens_servico_recibo_eventos, public.chaves_os,
+      public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque,
+      public.movimentos_locais, public.saldos_locais, public.locais_estoque,
+      public.recuperacoes_senha, public.convites_administrador,
+      public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao,
+      public.sessoes, public.usuario_filial_historico, public.usuario_credenciais,
+      public.usuarios, public.identificadores_imei, public.unidades_fisicas,
+      public.movimentos_estoque, public.saldos_estoque, public.produtos,
+      public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -145,24 +142,6 @@ describe('caixa HTTP/PostgreSQL', () => {
     };
   }
 
-  it('MVP-10: histórico administrativo de caixa minimiza motivo e continua vedado ao operacional', async () => {
-    const dados = await tenant();
-    const admin = await session('ADMINISTRADOR', dados.empresa.id);
-    const operacional = await session('OPERACIONAL', dados.empresa.id, dados.filial.id);
-    const base = url(dados.empresa.id, dados.filial.id);
-    const motivo = 'Troco pessoa@empresa.test CPF 529.982.247-25';
-    const aberta = await post(admin.headers, base, abrir('10.00', motivo));
-    expect(aberta.statusCode).toBe(201);
-    const id: string = aberta.json().caixa.id;
-    const history = await app.inject({ method: 'GET', url: `${base}/${id}`, headers: admin.headers });
-    expect(history.statusCode).toBe(200);
-    expect(history.json().movimentos[0].motivo).toContain('Troco');
-    expect(JSON.stringify(history.json().movimentos)).not.toContain('pessoa@empresa.test');
-    expect(JSON.stringify(history.json().movimentos)).not.toContain('529.982.247-25');
-    expect((await database.caixaMovimento.findFirstOrThrow({ where: { caixaId: id } })).motivo).toBe(motivo);
-    expect((await app.inject({ method: 'GET', url: `${base}/${id}`, headers: operacional.headers })).statusCode).toBe(403);
-  });
-
   function contagens(dinheiro: string) {
     return {
       DINHEIRO: dinheiro,
@@ -185,18 +164,17 @@ describe('caixa HTTP/PostgreSQL', () => {
     filialId: string,
     usuarioId: string,
     operation: (client: PoolClient) => Promise<T>,
-    perfil: 'ADMINISTRADOR' | 'OPERACIONAL' = 'ADMINISTRADOR',
   ): Promise<T> {
     const client = await runtime.connect();
     try {
       await client.query('BEGIN');
       await client.query(
         `SELECT set_config('app.current_usuario_id', $1, true),
-                set_config('app.current_perfil', $4, true),
+                set_config('app.current_perfil', 'ADMINISTRADOR', true),
                 set_config('app.current_empresa_id', $2, true),
                 set_config('app.current_filial_id', $3, true),
                 set_config('app.current_access', 'READ_WRITE', true)`,
-        [usuarioId, empresaId, filialId, perfil],
+        [usuarioId, empresaId, filialId],
       );
       const result = await operation(client);
       await client.query('COMMIT');
@@ -243,15 +221,6 @@ describe('caixa HTTP/PostgreSQL', () => {
     });
     expect(caixasAbertos.statusCode).toBe(200);
     expect(caixasAbertos.json()).toHaveLength(2);
-    const paginaAbertos = await app.inject({
-      method: 'GET',
-      url: `${base}?estado=ABERTO&pagina=2&limite=1`,
-      headers: admin.headers,
-    });
-    expect(paginaAbertos.statusCode).toBe(200);
-    expect(paginaAbertos.json()).toMatchObject({
-      total: 2, pagina: 2, limite: 1, itens: [{ estado: 'ABERTO' }],
-    });
 
     expect(
       (await post(operacional.headers, base, abrir('0.00'))).statusCode,
@@ -307,21 +276,15 @@ describe('caixa HTTP/PostgreSQL', () => {
         })
       ).statusCode,
     ).toBe(409);
-    const sangriaRejeitada = await post(admin.headers, `${base}/${caixaId}/sangrias`, {
-      chaveIdempotencia: randomUUID(),
-      valor: '60.01',
-      motivo: 'Valor acima do disponível',
-    });
-    expect(sangriaRejeitada.statusCode).toBe(409);
-    expect(sangriaRejeitada.json()).toMatchObject({ code: 'SALDO_INSUFICIENTE' });
-    const detalheAberto = await app.inject({
-      method: 'GET', url: `${base}/${caixaId}`, headers: admin.headers,
-    });
-    expect(detalheAberto.json()).toMatchObject({ saldoDinheiro: '60.00', estado: 'ABERTO' });
-    expect(detalheAberto.json().movimentos).toEqual([
-      expect.objectContaining({ atorUsuarioId: admin.user.id, atorNome: admin.user.nome }),
-      expect.objectContaining({ atorUsuarioId: admin.user.id, atorNome: admin.user.nome }),
-    ]);
+    expect(
+      (
+        await post(admin.headers, `${base}/${caixaId}/sangrias`, {
+          chaveIdempotencia: randomUUID(),
+          valor: '60.01',
+          motivo: 'Valor acima do disponível',
+        })
+      ).statusCode,
+    ).toBe(409);
 
     const fechamento = {
       chaveIdempotencia: randomUUID(),
@@ -350,31 +313,8 @@ describe('caixa HTTP/PostgreSQL', () => {
       headers: admin.headers,
     });
     expect(detalhe.statusCode).toBe(200);
-    expect(detalhe.json()).toMatchObject({
-      estado: 'FECHADO',
-      abertaPorNome: admin.user.nome,
-      fechadoPorNome: admin.user.nome,
-      fechamento: fechada.json().fechamento,
-    });
-    expect(detalhe.json().saldoDinheiro).toBeNull();
+    expect(detalhe.json().estado).toBe('FECHADO');
     expect(detalhe.json().movimentos).toHaveLength(2);
-    const historicoOperacional = await app.inject({
-      method: 'GET',
-      url: `${base}/${caixaId}`,
-      headers: operacional.headers,
-    });
-    expect(historicoOperacional.statusCode).toBe(403);
-    expect(historicoOperacional.json()).not.toHaveProperty('movimentos');
-    const listarFechados = (headers: typeof admin.headers) => app.inject({
-      method: 'GET', url: `${base}?estado=FECHADO&pagina=1`, headers,
-    });
-    const fechados = await listarFechados(admin.headers);
-    expect(fechados.statusCode).toBe(200);
-    expect(fechados.json()).toMatchObject({ total: 1, itens: [{ id: caixaId, estado: 'FECHADO' }] });
-    expect((await listarFechados(operacional.headers)).statusCode).toBe(403);
-    const outraEmpresa = await tenant();
-    const outroAdmin = await session('ADMINISTRADOR', outraEmpresa.empresa.id);
-    expect((await listarFechados(outroAdmin.headers)).statusCode).toBe(403);
     expect(
       (
         await post(admin.headers, `${base}/${caixaId}/fundos`, {
@@ -408,24 +348,6 @@ describe('caixa HTTP/PostgreSQL', () => {
           ),
       ),
     ).rejects.toMatchObject({ code: '42501' });
-  });
-
-  it('identifica quem abriu o caixa sem fundo mesmo na ausência de movimentos', async () => {
-    const dados = await tenant();
-    const admin = await session('ADMINISTRADOR', dados.empresa.id);
-    const base = url(dados.empresa.id, dados.filial.id);
-    const abertura = await post(admin.headers, base, abrir('0.00'));
-    expect(abertura.statusCode).toBe(201);
-    const caixaId = abertura.json().caixa.id as string;
-    const detalhe = await app.inject({
-      method: 'GET', url: `${base}/${caixaId}`, headers: admin.headers,
-    });
-    expect(detalhe.statusCode).toBe(200);
-    expect(detalhe.json()).toMatchObject({
-      abertaPorNome: admin.user.nome,
-      fechadoPorNome: null,
-      movimentos: [],
-    });
   });
 
   it('serializa movimento e fechamento concorrentes sem gravação parcial', async () => {
@@ -906,17 +828,6 @@ describe('caixa HTTP/PostgreSQL', () => {
         client.query('SELECT id FROM public.caixas WHERE id = $1', [caixaId]),
     );
     expect(invisivelEmOutraFilial.rowCount).toBe(0);
-    const nomes = (client: PoolClient) =>
-      client.query('SELECT * FROM public.korus_caixa_nomes_responsaveis($1)', [caixaId]);
-    expect((await withRuntimeContext(tenantA.empresa.id, tenantA.filial.id, adminA.user.id, nomes)).rows)
-      .toEqual([{ atorUsuarioId: adminA.user.id, nome: adminA.user.nome }]);
-    expect((await withRuntimeContext(tenantA.empresa.id, filialAlternativa.id, adminA.user.id, nomes)).rows)
-      .toEqual([]);
-    expect((await withRuntimeContext(tenantB.empresa.id, tenantB.filial.id, adminB.user.id, nomes)).rows)
-      .toEqual([]);
-    const operacional = await session('OPERACIONAL', tenantA.empresa.id, tenantA.filial.id);
-    await expect(withRuntimeContext(tenantA.empresa.id, tenantA.filial.id, operacional.user.id, nomes, 'OPERACIONAL'))
-      .rejects.toMatchObject({ code: '42501' });
     expect(
       (
         await post(adminB.headers, `${baseB}/${caixaId}/fundos`, {

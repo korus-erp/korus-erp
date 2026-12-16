@@ -9,10 +9,6 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { httpErrorResponse } from './http-error-response.js';
 import { ApplicationError } from './application-error.js';
-import {
-  LoginLimitedException,
-  LoginUnavailableException,
-} from './login-error.js';
 
 export function unexpectedDiagnostic(error: Error) {
   const exceptionType = [
@@ -61,22 +57,11 @@ export class ApplicationExceptionFilter implements ExceptionFilter {
       ? request.id
       : randomUUID();
     const response = httpErrorResponse(error, requestId);
-    const pathname = request.url.split('?')[0] ?? '';
-    if (pathname === '/auth/login')
-      reply.header('Cache-Control', 'no-store');
     if (
-      error instanceof LoginLimitedException ||
-      error instanceof LoginUnavailableException
-    ) {
-      reply.header('Retry-After', String(error.retryAfter));
-      reply.header('Cache-Control', 'no-store');
-    }
-    if (
-      (request.method === 'GET' &&
-        /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?ordens-servico(?:\/[^/]+)?$/.test(
-          pathname,
-        )) ||
-      /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?vendas(?:\/.*)?$/.test(pathname)
+      request.method === 'GET' &&
+      /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?ordens-servico(?:\/[^/]+)?$/.test(
+        request.url.split('?')[0] ?? '',
+      )
     ) {
       reply.header('Cache-Control', 'no-store');
     }

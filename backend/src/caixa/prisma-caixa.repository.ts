@@ -18,15 +18,12 @@ import {
   type CaixaPersistido,
   type CaixaTransaction,
   type CaixaPagamentoOsParticipant,
-  type CaixaPagamentoVendaParticipant,
   type DadosPagamentoOsCaixa,
-  type DadosPagamentoVendaCaixa,
   type ComandoCaixaPersistido,
   type DadosChaveCaixa,
   type DadosCriacaoCaixa,
   type DadosFechamentoCaixa,
   type DadosMovimentoCaixa,
-  type FiltroCaixas,
   type TotaisEsperadosCaixa,
 } from './caixa.repository.js';
 
@@ -62,7 +59,6 @@ function mapearMovimento(movimento: MovimentoRow): CaixaMovimentoPersistido {
     filialId: movimento.filialId,
     caixaId: movimento.caixaId,
     osId: movimento.osId,
-    ...(movimento.vendaId ? { vendaId: movimento.vendaId } : {}),
     tipo: movimento.tipo,
     meio: movimento.meio,
     valor: movimento.valor.toFixed(2),
@@ -182,7 +178,7 @@ function mapearResultado(value: Prisma.JsonValue): {
   );
 }
 
-export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, CaixaPagamentoVendaParticipant {
+export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant {
   readonly auditoria;
 
   constructor(
@@ -292,27 +288,6 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
     return mapearMovimento(movimento);
   }
 
-  async registrarPagamentoVenda(dados: DadosPagamentoVendaCaixa) {
-    const { pagamentoId, hashConteudo, ...movimento } = dados;
-    const { chaveIdempotencia, caixaId, vendaId } = movimento;
-    const tipo = 'PAGAMENTO_VENDA';
-    await this.criarChave({
-      tipo, chaveIdempotencia, hashConteudo, caixaId, filialId: this.filialId,
-    });
-    const { id: movimentoId } = await this.tx.caixaMovimento.create({
-      data: {
-        ...movimento,
-        empresaId: this.empresaId,
-        filialId: this.filialId,
-        atorUsuarioId: this.usuarioId,
-        tipo,
-      },
-      select: { id: true },
-    });
-    await this.gravarResultado(chaveIdempotencia, { pagamentoId, movimentoId, vendaId });
-    return movimentoId;
-  }
-
   async registrarPagamentoOs(dados: DadosPagamentoOsCaixa) {
     const movimento = await this.tx.caixaMovimento.create({
       data: {
@@ -331,7 +306,7 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
     const [row] = await this.tx.$queryRaw<Array<{ saldo: string }>>`
       SELECT COALESCE(SUM(
         CASE
-          WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS', 'PAGAMENTO_VENDA') AND meio = 'DINHEIRO' THEN valor
+          WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS') AND meio = 'DINHEIRO' THEN valor
           WHEN tipo = 'SANGRIA' AND meio = 'DINHEIRO' THEN -valor
           ELSE 0
         END
@@ -356,7 +331,7 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
       SELECT meio::TEXT AS meio,
         COALESCE(SUM(
           CASE
-            WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS', 'PAGAMENTO_VENDA') THEN valor
+            WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS') THEN valor
             WHEN tipo = 'SANGRIA' THEN -valor
             ELSE 0
           END
@@ -414,25 +389,6 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
     return caixas.map(mapearCaixa);
   }
 
-  async listarPagina({ estado, pagina, limite }: FiltroCaixas) {
-    const where: Prisma.CaixaWhereInput = {
-      empresaId: this.empresaId,
-      filialId: this.filialId,
-      ...(estado === 'ABERTO' ? { fechadoEm: null } : {}),
-      ...(estado === 'FECHADO' ? { fechadoEm: { not: null } } : {}),
-    };
-    const [caixas, total] = await Promise.all([
-      this.tx.caixa.findMany({
-        where,
-        orderBy: [{ abertaEm: 'desc' }, { id: 'desc' }],
-        skip: (pagina - 1) * limite,
-        take: limite,
-      }),
-      this.tx.caixa.count({ where }),
-    ]);
-    return { itens: caixas.map(mapearCaixa), total };
-  }
-
   async consultar(caixaId: string) {
     const caixa = await this.tx.caixa.findFirst({
       where: {
@@ -445,14 +401,6 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
     if (!caixa)
       throw new ApplicationError('NOT_FOUND', 'Caixa não encontrado.');
     return mapearCaixa(caixa);
-  }
-
-  async nomesResponsaveis(caixaId: string) {
-    const atores = await this.tx.$queryRaw<Array<{ atorUsuarioId: string; nome: string }>>`
-      SELECT "atorUsuarioId", nome
-      FROM public.korus_caixa_nomes_responsaveis(${caixaId}::UUID)
-    `;
-    return new Map(atores.map(({ atorUsuarioId, nome }) => [atorUsuarioId, nome]));
   }
 
   async criarFechamento(dados: DadosFechamentoCaixa) {
@@ -497,7 +445,6 @@ export class PrismaCaixaRepository extends CaixaRepository {
   transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: CaixaTransaction) => Promise<T>,
-    options?: { consistentSnapshot: true },
   ) {
     if (context.scope !== 'FILIAL') {
       throw new ApplicationError(
@@ -516,8 +463,6 @@ export class PrismaCaixaRepository extends CaixaRepository {
         ),
       ),
     );
-    if (options?.consistentSnapshot)
-      return this.transactions.read(context, op, { sqlReadOnly: true, consistentSnapshot: true });
     return context.access === 'READ_WRITE'
       ? this.transactions.write(context, op)
       : this.transactions.read(context, op);

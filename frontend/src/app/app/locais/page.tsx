@@ -13,7 +13,6 @@ export default async function LocaisPage({
   const inicial: Record<string, string> = {};
   for (const key of [
     "filialId",
-    "contextoFiliais",
     "busca",
     "ativo",
     "pagina",

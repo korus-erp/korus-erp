@@ -6,11 +6,8 @@ import {
 } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module.js';
 import { AppConfig } from './config/app-config.js';
-import { StartupConfigurationError } from './config/startup-configuration.error.js';
-import { DatabaseConfig } from './database/database-config.js';
 import { AuthConfig } from './auth/auth.config.js';
 import { configureAuthHttp } from './auth/auth-http.js';
-import { LoginRateLimitConfig } from './auth/login-rate-limit.config.js';
 
 type ApplicationLifecycle = {
   enableShutdownHooks(): unknown;
@@ -21,13 +18,9 @@ type ApplicationLifecycle = {
 type ApplicationFactory = () => Promise<ApplicationLifecycle>;
 
 const createNestApplication: ApplicationFactory = async () => {
-  const rateLimitConfig = new LoginRateLimitConfig();
-  new AuthConfig();
-  new DatabaseConfig();
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ trustProxy: rateLimitConfig.trustProxy }),
-    { abortOnError: false },
+    new FastifyAdapter(),
   );
   try {
     await configureAuthHttp(app, app.get(AuthConfig));
@@ -53,30 +46,9 @@ const hasErrorCode = (error: unknown, code: string): boolean => {
   return false;
 };
 
-const findStartupConfigurationError = (
-  error: unknown,
-): StartupConfigurationError | undefined => {
-  let currentError = error;
-
-  while (currentError instanceof Error) {
-    if (currentError instanceof StartupConfigurationError) {
-      return currentError;
-    }
-
-    currentError = currentError.cause;
-  }
-
-  return undefined;
-};
-
 export const getStartupErrorMessage = (error: unknown): string => {
   if (hasErrorCode(error, 'EADDRINUSE')) {
     return 'a porta configurada já está em uso; defina outra porta em PORT';
-  }
-
-  const configurationError = findStartupConfigurationError(error);
-  if (configurationError) {
-    return configurationError.message;
   }
 
   if (error instanceof Error && error.message.startsWith('PORT inválida:')) {

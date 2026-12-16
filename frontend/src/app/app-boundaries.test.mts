@@ -54,9 +54,7 @@ test("reutiliza o núcleo responsivo sem duplicar os shells por ambiente", async
   assert.match(empresaNavigation, /\/app\/produtos/);
   assert.match(empresaNavigation, /\/app\/categorias/);
   assert.match(empresaNavigation, /\/app\/estoque/);
-  assert.match(empresaNavigation, /href:\s*"\/app\/caixas"/);
-  assert.match(empresaNavigation, /href:\s*"\/app\/vendas\/nova"/);
-  assert.doesNotMatch(empresaNavigation, /Manutenção|protótipo/);
+  assert.doesNotMatch(empresaNavigation, /Vendas|Caixa|Manutenção/);
 });
 
 test("mantém categorias no ambiente da empresa sem acesso operacional do Super Admin", async () => {

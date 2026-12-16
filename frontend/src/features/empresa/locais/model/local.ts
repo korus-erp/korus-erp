@@ -14,8 +14,6 @@ export type SaldoLocal = {
   localId: string;
   produtoId: string;
   quantidade: number;
-  disponivel: number;
-  reservado: number;
   local: string;
   produto: string;
 };

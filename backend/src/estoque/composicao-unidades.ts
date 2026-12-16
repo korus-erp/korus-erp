@@ -18,14 +18,15 @@ export function selecaoUnidades(input: unknown): string[] | undefined {
 export type PosicaoUnidade = {
   id: string;
   conferida: boolean;
-  reservaItemId?: string | null;
   classificacao: 'PROPRIO_LOJA' | 'PROPRIO_TERCEIRO' | null;
   localId: string | null;
 };
 
 /** Participante na conexão do motor: valida antes de alterar saldos. */
 export interface ComposicaoUnidadesTransaction {
-  consultarBase(produtoId: string): Promise<{
+  consultarBase(
+    produtoId: string,
+  ): Promise<{
     controle: string;
     coerente: boolean;
     unidades: PosicaoUnidade[];
@@ -47,7 +48,6 @@ export function validarSelecaoUnidades(
     classificacao: 'PROPRIO_LOJA' | 'PROPRIO_TERCEIRO';
     localId: string | null;
   } | null,
-  itemAtual?: string,
 ) {
   if (base.controle === 'QUANTIDADE') {
     if (ids !== undefined)
@@ -67,8 +67,6 @@ export function validarSelecaoUnidades(
     const u = porId.get(id);
     if (
       !u ||
-      (u.reservaItemId && u.reservaItemId !== itemAtual) ||
-      (origem && !u.conferida) ||
       (origem
         ? u.classificacao !== origem.classificacao ||
           u.localId !== origem.localId

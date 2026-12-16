@@ -121,7 +121,7 @@ Tecnologias confirmadas ou declaradas:
 - Frontend existente com Next.js 16.3.5 (App Router), React 19.2.8, Tailwind CSS 4 e ESLint 9.
 - Codex como ferramenta de IA.
 
-O Documento 03 é a fonte normativa dos meios técnicos; a versão vigente é a declarada no cabeçalho, preservado o caminho histórico com sufixo v1.4. Não substitua NestJS/Fastify, Prisma, PostgreSQL ou RLS sem decisão documentada. Autenticação, convites, contratos HTTP e testes já têm implementações e contratos locais: examine-os antes de cada alteração. Parâmetros ainda pendentes em P-06/DC-07 continuam pendentes. Ao alterar Next.js, consulte a documentação local indicada por `frontend/AGENTS.md`.
+O Documento 03 é a fonte normativa dos meios técnicos; seu conteúdo declara v1.6 no caminho histórico com sufixo v1.4. Não substitua NestJS/Fastify, Prisma, PostgreSQL ou RLS sem decisão documentada. Autenticação, convites, contratos HTTP e testes já têm implementações e contratos locais: examine-os antes de cada alteração. Parâmetros ainda pendentes em P-06/DC-07 continuam pendentes. Ao alterar Next.js, consulte a documentação local indicada por `frontend/AGENTS.md`.
 
 A inspeção DC-09 foi concluída historicamente. O repositório contém hoje migrações, RLS e testes de persistência posteriores; a existência de testes não valida automaticamente cada fluxo novo.
 
@@ -209,21 +209,7 @@ Não decida estes itens por inferência; obtenha definição documental ou autor
 
 - detalhes de modelagem, migrações e consultas específicas de cada módulo, respeitando PostgreSQL, Prisma e RLS aprovados;
 - parâmetros de segurança ainda abertos em P-06/DC-07, sem ignorar fluxos e contratos já implementados;
-- validação jurídica/de privacidade e procedimento autorizado de eliminação/anonimização de auditoria (P-01/DC-08); AUD-01–06 já aprovam funcionalmente retenção e matriz de acesso no adendo MVP-10 do Documento 02;
+- retenção e acesso futuro aos registros de auditoria (P-01/DC-08);
 - origem e regra da inadimplência;
 - implantação de produção e observabilidade ainda não validadas; o pacote de deploy em `deploy/production/` é candidato para revisão;
 - identidade visual definitiva.
-
-## Agent skills
-
-### Issue tracker
-
-As issues do Korus ficam em `korus-erp/korus-erp` no GitHub. Consulte [o fluxo de issues](docs/agents/issue-tracker.md).
-
-### Triage labels
-
-Consulte [o mapeamento local de etiquetas](docs/agents/triage-labels.md).
-
-### Domain docs
-
-As skills usam o vocabulário em `CONTEXT.md` e as decisões em `docs/adr/`. Consulte [as referências de domínio](docs/agents/domain.md).

@@ -1,4 +1,3 @@
-import { cpfValido } from "../../../../lib/documentos-br";
 import { isUuid } from "../../model/identifiers";
 
 export const situacoes = ["RECEBIDA", "EM_DIAGNOSTICO", "AGUARDANDO_DECISAO", "AUTORIZADA", "EM_EXECUCAO", "EM_TERCEIRO", "PRONTA_PARA_RETIRADA", "RECUSADA_AGUARDANDO_RETIRADA", "ENCERRADA"] as const;
@@ -63,7 +62,12 @@ export function isDetalhe(v: unknown): v is Detalhe {
 }
 export type Recepcao = { chaveIdempotencia: string; cliente: { cpf: string; nome: string; telefone: string }; aparelho: { marca: string | null; modelo: string | null; cor: string | null; identificadores: { tipo: "IMEI" | "SERIAL"; valor: string }[] }; defeitoRelatado: string; checklist: { item: string; condicao: string; observacao: string | null }[] };
 export type PropostaInput = { terceirizacoes?: { id: string; escopo: string; prestadorAcordado?: string | null }[]; chaveIdempotencia: string; tipo: "ORCAMENTO" | "PRECO_ACORDADO"; diagnostico: string; condicoes?: string; condicoesGarantia?: string; itens?: { descricao: string; quantidade: number; valorUnitario: string }[]; valorTotal?: string };
-export { cpfValido };
+export function cpfValido(value: string): boolean {
+  const d = value.replace(/\D/g, "");
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+  for (const n of [9, 10]) { const sum = [...d.slice(0, n)].reduce((s, digit, i) => s + Number(digit) * (n + 1 - i), 0); if (Number(d[n]) !== ((sum * 10) % 11) % 10) return false; }
+  return true;
+}
 export const telefoneValido = (v: string) => /^[1-9]\d{9,10}$/.test(v.replace(/\D/g, ""));
 export const dinheiroValido = (v: string) => /^(?:0|[1-9]\d{0,8})(?:\.\d{1,2})?$/.test(v);
 export function imeiValido(value: string): boolean {

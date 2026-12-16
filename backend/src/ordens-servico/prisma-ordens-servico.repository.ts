@@ -6,7 +6,6 @@ import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
 import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
-import { minimizeAuditText } from '../audit/audit-text.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
 import { GlobalTransactionExecutor } from '../database/transaction-executors.js';
@@ -96,17 +95,11 @@ const DETALHE_SELECT = {
   },
   custodiaEventos: {
     orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
-    select: {
-      id: true, tipo: true, observacao: true, ocorridoEm: true,
-      responsavelUsuarioId: true,
-    },
+    select: { id: true, tipo: true, observacao: true, ocorridoEm: true },
   },
   custodiaTerceiroEventos: {
     orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
-    select: {
-      id: true, tipo: true, observacao: true, ocorridoEm: true,
-      responsavelUsuarioId: true,
-    },
+    select: { id: true, tipo: true, observacao: true, ocorridoEm: true },
   },
   propostas: {
     orderBy: { numeroVersao: 'asc' },
@@ -249,11 +242,7 @@ function mapearDetalhe(os: DetalheRow): OrdemServicoDetalhePublico {
     custodia: custodiaOrdenada(
       os.custodiaEventos,
       os.custodiaTerceiroEventos,
-    ).map((evento) => ({
-      ...evento,
-      observacao:
-        evento.observacao === null ? null : minimizeAuditText(evento.observacao),
-    })),
+    ),
     recibo: recibos.at(-1) ?? null,
     recibos,
     propostas,
@@ -301,14 +290,12 @@ function custodiaOrdenada(
   recebimentos: {
     id: string;
     tipo: OrdemServicoPersistida['custodia'][number]['tipo'];
-    responsavelUsuarioId: string;
     observacao: string | null;
     ocorridoEm: Date;
   }[],
   eventosTerceirizados: {
     id: string;
     tipo: OrdemServicoPersistida['custodia'][number]['tipo'];
-    responsavelUsuarioId: string;
     observacao: string | null;
     ocorridoEm: Date;
   }[],
@@ -319,9 +306,8 @@ function custodiaOrdenada(
         a.ocorridoEm.getTime() - b.ocorridoEm.getTime() ||
         a.id.localeCompare(b.id),
     )
-    .map(({ tipo, observacao, ocorridoEm, responsavelUsuarioId }) => ({
+    .map(({ tipo, observacao, ocorridoEm }) => ({
       tipo,
-      responsavelUsuarioId,
       observacao,
       ocorridoEm,
     }));
@@ -488,13 +474,7 @@ type EstornoRow = {
 };
 
 function mapearEstorno(row: EstornoRow): EstornoPecaPersistido {
-  return {
-    id: row.id, osId: row.osId, usoId: row.usoId,
-    movimentoSaidaId: row.movimentoSaidaId, quantidade: row.quantidade,
-    unidadesIds: row.unidadesIds, motivo: row.motivo,
-    chaveIdempotencia: row.chaveIdempotencia, hashConteudo: row.hashConteudo,
-    atorUsuarioId: row.atorUsuarioId, ocorridoEm: row.ocorridoEm,
-  };
+  return { ...row };
 }
 
 type ConferenciaRow = {
@@ -506,15 +486,7 @@ type ConferenciaRow = {
 };
 
 function mapearConferencia(row: ConferenciaRow): ConferenciaPecaPersistida {
-  return {
-    id: row.id, osId: row.osId, usoId: row.usoId, estornoId: row.estornoId,
-    condicao: row.condicao === 'APTA' ? 'APTA' : 'INAPTA',
-    quantidade: row.quantidade, unidadesIds: row.unidadesIds,
-    localId: row.localId, movimentoEntradaId: row.movimentoEntradaId,
-    observacao: row.observacao, chaveIdempotencia: row.chaveIdempotencia,
-    hashConteudo: row.hashConteudo, atorUsuarioId: row.atorUsuarioId,
-    ocorridoEm: row.ocorridoEm,
-  };
+  return { ...row, condicao: row.condicao === 'APTA' ? 'APTA' : 'INAPTA' };
 }
 
 function chaveIdempotenciaDuplicada(error: unknown): boolean {
@@ -1410,11 +1382,7 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
                   hashConteudo: _hash,
                   ...publica
                 } = mapearConferencia(c);
-                return {
-                  ...publica,
-                  observacao: publica.observacao === null
-                    ? null : minimizeAuditText(publica.observacao),
-                };
+                return publica;
               });
               const consolidadoEstorno = mapaConfEstorno.get(row.id) ?? {
                 total: 0,
@@ -1428,7 +1396,6 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
               } = mapearEstorno(row);
               return {
                 ...publico,
-                motivo: minimizeAuditText(publico.motivo),
                 conferencias,
                 totalConferencias: consolidadoEstorno.total,
                 quantidadeDevolvida: consolidadoEstorno.apta,

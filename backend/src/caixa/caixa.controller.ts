@@ -35,8 +35,8 @@ export class CaixaController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  listar(@Req() req: AuthorizationRequest, @Query() query: unknown) {
-    return this.caixas.listar(
+  listarAbertos(@Req() req: AuthorizationRequest, @Query() query: unknown) {
+    return this.caixas.listarAbertos(
       req.authorizationContext as TenantAuthorizationContext,
       query,
     );

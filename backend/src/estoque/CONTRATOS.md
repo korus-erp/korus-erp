@@ -1,7 +1,5 @@
 # Motor de estoque e movimentações — Issue #54
 
-O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção de `GET /estoque/saldos?paraVenda=true` das #84 e #85 com físico, disponível e reservado. A consulta padrão preserva os filtros e campos abaixo.
-
 Autenticação usa a sessão existente; mutações mantêm a proteção de Origin.
 Rotas-base: `/empresas/:empresaId/filiais/:filialId/estoque`. Erros seguem
 `{ statusCode, code, message, requestId }`.
@@ -82,8 +80,7 @@ destino, justificativa, observação e operação vinculada.
 - Mesma chave + mesmo conteúdo + mesmo ator: retorna 201 com o movimento
   original, `repetido: true`, sem novo saldo, movimento ou auditoria. O saldo
   retornado é o snapshot do movimento original; `reservado` e `emTransito`
-  são capturados pelo banco na inclusão. Em movimentos anteriores à #85 sem
-  captura, ambos retornam `null` no replay.
+  permanecem zero nesta entrega.
 - Mesma chave + conteúdo diferente ou outro ator: 409, sem alterações.
 - A transação é revertida por inteiro em falha de saldo, movimento ou
   auditoria; a mesma chave pode ser reutilizada em nova tentativa.
@@ -105,9 +102,8 @@ empresa/filial. O saldo é criado com `ON CONFLICT DO NOTHING`, lido com
 `CHECK` reforçam a invariante.
 
 `disponivel` é o saldo pronto para movimentação; `reservado` e `emTransito`
-são independentes. Para `PROPRIO_LOJA`, a soma física local é o disponível
-mais o reservado. `GET /saldos` traz `fisico`. Reserva não produz movimento de
-baixa. Em locais o disponível exclui a soma das reservas ativas da origem. `PROPRIO_LOJA` e `PROPRIO_TERCEIRO` são
+existem separados, mas permanecem zerados nesta entrega porque vendas e
+transferências estão fora do escopo. `PROPRIO_LOJA` e `PROPRIO_TERCEIRO` são
 saldos independentes.
 
 Movimento, saldo e auditoria usam a mesma `TransactionClient`; o evento
@@ -193,34 +189,3 @@ Tentativas de resultado incerto conservam a chave por conteúdo/filial durante
 a permanência na tela; alterar conteúdo gera outra chave. Recarregar ou sair
 da tela encerra esse estado local. Cadastro de identidades e reconciliação não
 são presumidos nem executados pelos formulários de movimentação.
-
-## MVP-10 — privacidade no histórico
-
-`GET /movimentos` minimiza dados pessoais incidentais e segredos reconhecíveis
-nas justificativas e observações projetadas. O movimento de negócio original
-permanece intacto; ator, valores, custos e campos operacionais autorizados seguem
-o contrato vigente. A auditoria transacional usa projeções e redação adicionais.
-Não há exportação ou SELECT genérico de auditoria. Padrões de texto são defesa
-adicional, sem garantia absoluta de detectar dados pessoais arbitrários.
-
-
-## Participante de vendas (#85)
-
-`PrismaReservasVenda` recebe a conexão da operação autorizada e compõe
-`PrismaEstoqueTransaction`. O lock do produto serializa a reserva com saídas,
-ajustes, consumo da OS, movimentações, correções e RC-01. A retirada é limitada
-ao livre na origem e no agregado. Unidades exigem UUID conferido, presente no
-local e livre ou já vinculado ao mesmo item na edição.
-
-O trigger de reserva transfere a diferença entre disponível e reservado.
-A composição usa o total físico e a conferência inclui reservas e UUIDs na base
-de concorrência. A conferência mantém os vínculos e rejeita remoção ou
-realocação de unidades comprometidas. A preparação de consumo exige cobertura
-integral e vigência após locks. Baixa definitiva fica a cargo da #87.
-Ver [contratos de Vendas](../vendas/CONTRATOS.md).
-
-## Consumo na conclusão de venda · MVP-18 (#87)
-
-O participante `PrismaReservasVenda` usa a conexão autorizada da venda. O produto deve permanecer elegível, o local ativo, o saldo reservado lastreado nas reservas e o físico reconciliado. Para UNIDADES são obrigatórias a coerência RC-01, a conferência e a posição na origem de cada UUID reservado. O consumo conserva o cadastro e os IMEIs, deixando classificação e local atuais nulos.
-
-A transição ATIVA → CONSUMIDA preserva a quantidade histórica e reduz reservado agregado e físico local na própria função de saldo. Disponível agregado e trânsito permanecem iguais. Liberação e expiração devolvem ao disponível sem saída física. Não se chama a saída comum sobre o disponível. Cada item consumido gera uma única SAIDA/REDUCAO em PROPRIO_LOJA com `vendaId`, `itemVendaId`, origem física, UUIDs e chave derivada do comando. A exceção de saldo disponível inalterado é restrita a esse vínculo. A baixa, a venda, o caixa e a auditoria confirmam ou revertem juntos. A expiração recuperável permanece em outra transação.

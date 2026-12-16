@@ -65,7 +65,6 @@ export type OrdemServicoPublica = {
   checklist: ChecklistItemPublico[];
   custodia: {
     tipo: OsCustodiaEventoTipo;
-    responsavelUsuarioId: string;
     observacao: string | null;
     ocorridoEm: Date;
   }[];
@@ -275,7 +274,6 @@ export type OrdemServicoPersistida = {
   checklist: ChecklistItemPublico[];
   custodia: {
     tipo: OsCustodiaEventoTipo;
-    responsavelUsuarioId: string;
     observacao: string | null;
     ocorridoEm: Date;
   }[];

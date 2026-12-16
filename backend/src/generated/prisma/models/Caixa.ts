@@ -241,7 +241,6 @@ export type CaixaWhereInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaListRelationFilter;
   empresa?: Prisma.XOR<
     Prisma.EmpresaScalarRelationFilter,
     Prisma.EmpresaWhereInput
@@ -270,7 +269,6 @@ export type CaixaOrderByWithRelationInput = {
   abertaEm?: Prisma.SortOrder;
   fechadoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
   fundoInicial?: Prisma.SortOrder;
-  vendas?: Prisma.VendaOrderByRelationAggregateInput;
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
   filial?: Prisma.FilialOrderByWithRelationInput;
   administrador?: Prisma.UsuarioOrderByWithRelationInput;
@@ -297,7 +295,6 @@ export type CaixaWhereUniqueInput = Prisma.AtLeast<
       | runtime.DecimalJsLike
       | number
       | string;
-    vendas?: Prisma.VendaListRelationFilter;
     empresa?: Prisma.XOR<
       Prisma.EmpresaScalarRelationFilter,
       Prisma.EmpresaWhereInput
@@ -363,7 +360,6 @@ export type CaixaCreateInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaCreateNestedManyWithoutCaixaInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutCaixasInput;
   filial: Prisma.FilialCreateNestedOneWithoutCaixasInput;
   administrador: Prisma.UsuarioCreateNestedOneWithoutCaixasAbertosInput;
@@ -380,7 +376,6 @@ export type CaixaUncheckedCreateInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutCaixaInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutCaixaInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedCreateNestedOneWithoutCaixaInput;
   comandos?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutCaixaInput;
@@ -397,7 +392,6 @@ export type CaixaUpdateInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUpdateManyWithoutCaixaNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutCaixasNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutCaixasNestedInput;
   administrador?: Prisma.UsuarioUpdateOneRequiredWithoutCaixasAbertosNestedInput;
@@ -420,7 +414,6 @@ export type CaixaUncheckedUpdateInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUncheckedUpdateManyWithoutCaixaNestedInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutCaixaNestedInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedUpdateOneWithoutCaixaNestedInput;
   comandos?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutCaixaNestedInput;
@@ -860,38 +853,11 @@ export type CaixaUpdateOneRequiredWithoutFechamentoNestedInput = {
   >;
 };
 
-export type CaixaCreateNestedOneWithoutVendasInput = {
-  create?: Prisma.XOR<
-    Prisma.CaixaCreateWithoutVendasInput,
-    Prisma.CaixaUncheckedCreateWithoutVendasInput
-  >;
-  connectOrCreate?: Prisma.CaixaCreateOrConnectWithoutVendasInput;
-  connect?: Prisma.CaixaWhereUniqueInput;
-};
-
-export type CaixaUpdateOneRequiredWithoutVendasNestedInput = {
-  create?: Prisma.XOR<
-    Prisma.CaixaCreateWithoutVendasInput,
-    Prisma.CaixaUncheckedCreateWithoutVendasInput
-  >;
-  connectOrCreate?: Prisma.CaixaCreateOrConnectWithoutVendasInput;
-  upsert?: Prisma.CaixaUpsertWithoutVendasInput;
-  connect?: Prisma.CaixaWhereUniqueInput;
-  update?: Prisma.XOR<
-    Prisma.XOR<
-      Prisma.CaixaUpdateToOneWithWhereWithoutVendasInput,
-      Prisma.CaixaUpdateWithoutVendasInput
-    >,
-    Prisma.CaixaUncheckedUpdateWithoutVendasInput
-  >;
-};
-
 export type CaixaCreateWithoutEmpresaInput = {
   id?: string;
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaCreateNestedManyWithoutCaixaInput;
   filial: Prisma.FilialCreateNestedOneWithoutCaixasInput;
   administrador: Prisma.UsuarioCreateNestedOneWithoutCaixasAbertosInput;
   movimentos?: Prisma.CaixaMovimentoCreateNestedManyWithoutCaixaInput;
@@ -906,7 +872,6 @@ export type CaixaUncheckedCreateWithoutEmpresaInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutCaixaInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutCaixaInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedCreateNestedOneWithoutCaixaInput;
   comandos?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutCaixaInput;
@@ -977,7 +942,6 @@ export type CaixaCreateWithoutFilialInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaCreateNestedManyWithoutCaixaInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutCaixasInput;
   administrador: Prisma.UsuarioCreateNestedOneWithoutCaixasAbertosInput;
   movimentos?: Prisma.CaixaMovimentoCreateNestedManyWithoutCaixaInput;
@@ -991,7 +955,6 @@ export type CaixaUncheckedCreateWithoutFilialInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutCaixaInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutCaixaInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedCreateNestedOneWithoutCaixaInput;
   comandos?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutCaixaInput;
@@ -1043,7 +1006,6 @@ export type CaixaCreateWithoutAdministradorInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaCreateNestedManyWithoutCaixaInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutCaixasInput;
   filial: Prisma.FilialCreateNestedOneWithoutCaixasInput;
   movimentos?: Prisma.CaixaMovimentoCreateNestedManyWithoutCaixaInput;
@@ -1058,7 +1020,6 @@ export type CaixaUncheckedCreateWithoutAdministradorInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutCaixaInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutCaixaInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedCreateNestedOneWithoutCaixaInput;
   comandos?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutCaixaInput;
@@ -1112,7 +1073,6 @@ export type CaixaCreateWithoutComandosInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaCreateNestedManyWithoutCaixaInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutCaixasInput;
   filial: Prisma.FilialCreateNestedOneWithoutCaixasInput;
   administrador: Prisma.UsuarioCreateNestedOneWithoutCaixasAbertosInput;
@@ -1128,7 +1088,6 @@ export type CaixaUncheckedCreateWithoutComandosInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutCaixaInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutCaixaInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedCreateNestedOneWithoutCaixaInput;
 };
@@ -1172,7 +1131,6 @@ export type CaixaUpdateWithoutComandosInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUpdateManyWithoutCaixaNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutCaixasNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutCaixasNestedInput;
   administrador?: Prisma.UsuarioUpdateOneRequiredWithoutCaixasAbertosNestedInput;
@@ -1194,7 +1152,6 @@ export type CaixaUncheckedUpdateWithoutComandosInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUncheckedUpdateManyWithoutCaixaNestedInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutCaixaNestedInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedUpdateOneWithoutCaixaNestedInput;
 };
@@ -1204,7 +1161,6 @@ export type CaixaCreateWithoutMovimentosInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaCreateNestedManyWithoutCaixaInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutCaixasInput;
   filial: Prisma.FilialCreateNestedOneWithoutCaixasInput;
   administrador: Prisma.UsuarioCreateNestedOneWithoutCaixasAbertosInput;
@@ -1220,7 +1176,6 @@ export type CaixaUncheckedCreateWithoutMovimentosInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutCaixaInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedCreateNestedOneWithoutCaixaInput;
   comandos?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutCaixaInput;
 };
@@ -1264,7 +1219,6 @@ export type CaixaUpdateWithoutMovimentosInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUpdateManyWithoutCaixaNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutCaixasNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutCaixasNestedInput;
   administrador?: Prisma.UsuarioUpdateOneRequiredWithoutCaixasAbertosNestedInput;
@@ -1286,7 +1240,6 @@ export type CaixaUncheckedUpdateWithoutMovimentosInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUncheckedUpdateManyWithoutCaixaNestedInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedUpdateOneWithoutCaixaNestedInput;
   comandos?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutCaixaNestedInput;
 };
@@ -1296,7 +1249,6 @@ export type CaixaCreateWithoutFechamentoInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaCreateNestedManyWithoutCaixaInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutCaixasInput;
   filial: Prisma.FilialCreateNestedOneWithoutCaixasInput;
   administrador: Prisma.UsuarioCreateNestedOneWithoutCaixasAbertosInput;
@@ -1312,7 +1264,6 @@ export type CaixaUncheckedCreateWithoutFechamentoInput = {
   abertaEm?: Date | string;
   fechadoEm?: Date | string | null;
   fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutCaixaInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutCaixaInput;
   comandos?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutCaixaInput;
 };
@@ -1356,7 +1307,6 @@ export type CaixaUpdateWithoutFechamentoInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUpdateManyWithoutCaixaNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutCaixasNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutCaixasNestedInput;
   administrador?: Prisma.UsuarioUpdateOneRequiredWithoutCaixasAbertosNestedInput;
@@ -1378,100 +1328,7 @@ export type CaixaUncheckedUpdateWithoutFechamentoInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUncheckedUpdateManyWithoutCaixaNestedInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutCaixaNestedInput;
-  comandos?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutCaixaNestedInput;
-};
-
-export type CaixaCreateWithoutVendasInput = {
-  id?: string;
-  abertaEm?: Date | string;
-  fechadoEm?: Date | string | null;
-  fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  empresa: Prisma.EmpresaCreateNestedOneWithoutCaixasInput;
-  filial: Prisma.FilialCreateNestedOneWithoutCaixasInput;
-  administrador: Prisma.UsuarioCreateNestedOneWithoutCaixasAbertosInput;
-  movimentos?: Prisma.CaixaMovimentoCreateNestedManyWithoutCaixaInput;
-  fechamento?: Prisma.CaixaFechamentoCreateNestedOneWithoutCaixaInput;
-  comandos?: Prisma.ChaveCaixaCreateNestedManyWithoutCaixaInput;
-};
-
-export type CaixaUncheckedCreateWithoutVendasInput = {
-  id?: string;
-  empresaId: string;
-  filialId: string;
-  abertaPor: string;
-  abertaEm?: Date | string;
-  fechadoEm?: Date | string | null;
-  fundoInicial?: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  movimentos?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutCaixaInput;
-  fechamento?: Prisma.CaixaFechamentoUncheckedCreateNestedOneWithoutCaixaInput;
-  comandos?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutCaixaInput;
-};
-
-export type CaixaCreateOrConnectWithoutVendasInput = {
-  where: Prisma.CaixaWhereUniqueInput;
-  create: Prisma.XOR<
-    Prisma.CaixaCreateWithoutVendasInput,
-    Prisma.CaixaUncheckedCreateWithoutVendasInput
-  >;
-};
-
-export type CaixaUpsertWithoutVendasInput = {
-  update: Prisma.XOR<
-    Prisma.CaixaUpdateWithoutVendasInput,
-    Prisma.CaixaUncheckedUpdateWithoutVendasInput
-  >;
-  create: Prisma.XOR<
-    Prisma.CaixaCreateWithoutVendasInput,
-    Prisma.CaixaUncheckedCreateWithoutVendasInput
-  >;
-  where?: Prisma.CaixaWhereInput;
-};
-
-export type CaixaUpdateToOneWithWhereWithoutVendasInput = {
-  where?: Prisma.CaixaWhereInput;
-  data: Prisma.XOR<
-    Prisma.CaixaUpdateWithoutVendasInput,
-    Prisma.CaixaUncheckedUpdateWithoutVendasInput
-  >;
-};
-
-export type CaixaUpdateWithoutVendasInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string;
-  abertaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  fechadoEm?:
-    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
-  fundoInicial?:
-    | Prisma.DecimalFieldUpdateOperationsInput
-    | runtime.Decimal
-    | runtime.DecimalJsLike
-    | number
-    | string;
-  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutCaixasNestedInput;
-  filial?: Prisma.FilialUpdateOneRequiredWithoutCaixasNestedInput;
-  administrador?: Prisma.UsuarioUpdateOneRequiredWithoutCaixasAbertosNestedInput;
-  movimentos?: Prisma.CaixaMovimentoUpdateManyWithoutCaixaNestedInput;
-  fechamento?: Prisma.CaixaFechamentoUpdateOneWithoutCaixaNestedInput;
-  comandos?: Prisma.ChaveCaixaUpdateManyWithoutCaixaNestedInput;
-};
-
-export type CaixaUncheckedUpdateWithoutVendasInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string;
-  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
-  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
-  abertaPor?: Prisma.StringFieldUpdateOperationsInput | string;
-  abertaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  fechadoEm?:
-    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
-  fundoInicial?:
-    | Prisma.DecimalFieldUpdateOperationsInput
-    | runtime.Decimal
-    | runtime.DecimalJsLike
-    | number
-    | string;
-  movimentos?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutCaixaNestedInput;
-  fechamento?: Prisma.CaixaFechamentoUncheckedUpdateOneWithoutCaixaNestedInput;
   comandos?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutCaixaNestedInput;
 };
 
@@ -1495,7 +1352,6 @@ export type CaixaUpdateWithoutEmpresaInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUpdateManyWithoutCaixaNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutCaixasNestedInput;
   administrador?: Prisma.UsuarioUpdateOneRequiredWithoutCaixasAbertosNestedInput;
   movimentos?: Prisma.CaixaMovimentoUpdateManyWithoutCaixaNestedInput;
@@ -1516,7 +1372,6 @@ export type CaixaUncheckedUpdateWithoutEmpresaInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUncheckedUpdateManyWithoutCaixaNestedInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutCaixaNestedInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedUpdateOneWithoutCaixaNestedInput;
   comandos?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutCaixaNestedInput;
@@ -1556,7 +1411,6 @@ export type CaixaUpdateWithoutFilialInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUpdateManyWithoutCaixaNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutCaixasNestedInput;
   administrador?: Prisma.UsuarioUpdateOneRequiredWithoutCaixasAbertosNestedInput;
   movimentos?: Prisma.CaixaMovimentoUpdateManyWithoutCaixaNestedInput;
@@ -1576,7 +1430,6 @@ export type CaixaUncheckedUpdateWithoutFilialInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUncheckedUpdateManyWithoutCaixaNestedInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutCaixaNestedInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedUpdateOneWithoutCaixaNestedInput;
   comandos?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutCaixaNestedInput;
@@ -1616,7 +1469,6 @@ export type CaixaUpdateWithoutAdministradorInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUpdateManyWithoutCaixaNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutCaixasNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutCaixasNestedInput;
   movimentos?: Prisma.CaixaMovimentoUpdateManyWithoutCaixaNestedInput;
@@ -1637,7 +1489,6 @@ export type CaixaUncheckedUpdateWithoutAdministradorInput = {
     | runtime.DecimalJsLike
     | number
     | string;
-  vendas?: Prisma.VendaUncheckedUpdateManyWithoutCaixaNestedInput;
   movimentos?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutCaixaNestedInput;
   fechamento?: Prisma.CaixaFechamentoUncheckedUpdateOneWithoutCaixaNestedInput;
   comandos?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutCaixaNestedInput;
@@ -1663,7 +1514,6 @@ export type CaixaUncheckedUpdateManyWithoutAdministradorInput = {
  */
 
 export type CaixaCountOutputType = {
-  vendas: number;
   movimentos: number;
   comandos: number;
 };
@@ -1672,7 +1522,6 @@ export type CaixaCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
-  vendas?: boolean | CaixaCountOutputTypeCountVendasArgs;
   movimentos?: boolean | CaixaCountOutputTypeCountMovimentosArgs;
   comandos?: boolean | CaixaCountOutputTypeCountComandosArgs;
 };
@@ -1688,16 +1537,6 @@ export type CaixaCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the CaixaCountOutputType
    */
   select?: Prisma.CaixaCountOutputTypeSelect<ExtArgs> | null;
-};
-
-/**
- * CaixaCountOutputType without action
- */
-export type CaixaCountOutputTypeCountVendasArgs<
-  ExtArgs extends runtime.Types.Extensions.InternalArgs =
-    runtime.Types.Extensions.DefaultArgs,
-> = {
-  where?: Prisma.VendaWhereInput;
 };
 
 /**
@@ -1732,7 +1571,6 @@ export type CaixaSelect<
     abertaEm?: boolean;
     fechadoEm?: boolean;
     fundoInicial?: boolean;
-    vendas?: boolean | Prisma.Caixa$vendasArgs<ExtArgs>;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
     filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
     administrador?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
@@ -1809,7 +1647,6 @@ export type CaixaInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
-  vendas?: boolean | Prisma.Caixa$vendasArgs<ExtArgs>;
   empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
   filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
   administrador?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
@@ -1841,7 +1678,6 @@ export type $CaixaPayload<
 > = {
   name: 'Caixa';
   objects: {
-    vendas: Prisma.$VendaPayload<ExtArgs>[];
     empresa: Prisma.$EmpresaPayload<ExtArgs>;
     filial: Prisma.$FilialPayload<ExtArgs>;
     administrador: Prisma.$UsuarioPayload<ExtArgs>;
@@ -2408,17 +2244,6 @@ export interface Prisma__CaixaClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
-  vendas<T extends Prisma.Caixa$vendasArgs<ExtArgs> = {}>(
-    args?: Prisma.Subset<T, Prisma.Caixa$vendasArgs<ExtArgs>>,
-  ): Prisma.PrismaPromise<
-    | runtime.Types.Result.GetResult<
-        Prisma.$VendaPayload<ExtArgs>,
-        T,
-        'findMany',
-        GlobalOmitOptions
-      >
-    | Null
-  >;
   empresa<T extends Prisma.EmpresaDefaultArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.EmpresaDefaultArgs<ExtArgs>>,
   ): Prisma.Prisma__EmpresaClient<
@@ -2990,35 +2815,6 @@ export type CaixaDeleteManyArgs<
    * Limit how many Caixas to delete.
    */
   limit?: number;
-};
-
-/**
- * Caixa.vendas
- */
-export type Caixa$vendasArgs<
-  ExtArgs extends runtime.Types.Extensions.InternalArgs =
-    runtime.Types.Extensions.DefaultArgs,
-> = {
-  /**
-   * Select specific fields to fetch from the Venda
-   */
-  select?: Prisma.VendaSelect<ExtArgs> | null;
-  /**
-   * Omit specific fields from the Venda
-   */
-  omit?: Prisma.VendaOmit<ExtArgs> | null;
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.VendaInclude<ExtArgs> | null;
-  where?: Prisma.VendaWhereInput;
-  orderBy?:
-    | Prisma.VendaOrderByWithRelationInput
-    | Prisma.VendaOrderByWithRelationInput[];
-  cursor?: Prisma.VendaWhereUniqueInput;
-  take?: number;
-  skip?: number;
-  distinct?: Prisma.VendaScalarFieldEnum | Prisma.VendaScalarFieldEnum[];
 };
 
 /**
