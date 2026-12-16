@@ -1,7 +1,6 @@
 "use client";
 
 import { useToast } from "@/components/ui/toast";
-import { PageTitle } from "@/components/ui/page-title";
 
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
 
@@ -248,7 +247,13 @@ export function ProductsScreen({
   return (
     <section className="space-y-6" aria-labelledby="products-title">
       <header>
-        <PageTitle id="products-title" tabIndex={-1}>Produtos</PageTitle>
+        <h1
+          className="mt-1 text-2xl font-bold tracking-tight text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-strong sm:text-[2rem]"
+          id="products-title"
+          tabIndex={-1}
+        >
+          Produtos
+        </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
           Consulte o catálogo da filial ativa. Categorias pertencem à empresa e
           preços pertencem à filial.

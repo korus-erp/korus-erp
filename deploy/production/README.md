@@ -43,15 +43,11 @@ Na raiz do repositório privado `STATURETECH/LTD.2026.2.031`:
 **Ainda não foi executada.** No Session Manager, criar `sudo install -d -m 700 /opt/korus`.
 Criar `/opt/korus/.env` a partir de `deploy/production/.env.example`, substituindo os placeholders. Faça a edição na EC2 (não transmita senhas no SSM Run Command ou no GitHub Actions). Aplicar `sudo chmod 600 /opt/korus/.env`.
 
-Use senhas **diferentes** para administração PostgreSQL, migrations e runtime, por exemplo geradas com `openssl rand -hex 24`. Ao usar caracteres especiais, codifique-os nas URLs PostgreSQL. Defina `DATABASE_URL` e `MIGRATION_DATABASE_URL` com host `postgres` da rede Docker e database `korus_prod`. Configure `AUTH_TRUSTED_ORIGINS` com a origem HTTPS **real** do frontend na Vercel. Mantenha `LOGIN_RATE_LIMIT_ENABLED=true` (obrigatório em homologação e produção; `false` é rejeitado fora de desenvolvimento local isolado), gere `LOGIN_RATE_LIMIT_HMAC_SECRET` e `BFF_PROXY_SECRET` com valores independentes de 32 bytes (`openssl rand -hex 32`) e defina `AUTH_TRUSTED_PROXIES` com os IPs exatos do ingresso Nginx observados pelo Fastify. No projeto privado da Vercel (sem prefixo `NEXT_PUBLIC_`), configure `LOGIN_RATE_LIMIT_ENABLED=true`, o mesmo `BFF_PROXY_SECRET`, `BFF_IP_SOURCE=vercel` e `BFF_IP_TOPOLOGY_VERIFIED=true` somente após validar o ingresso da Function. Gere `SMTP_ENCRYPTION_KEY` com `openssl rand -hex 32`, mantenha-a estável e configure o SMTP antes de habilitar convites. A chave anterior só é necessária durante rotação. Nunca suba o `.env` ao GitHub.
+Use senhas **diferentes** para administração PostgreSQL, migrations e runtime, por exemplo geradas com `openssl rand -hex 24`. Ao usar caracteres especiais, codifique-os nas URLs PostgreSQL. Defina `DATABASE_URL` e `MIGRATION_DATABASE_URL` com host `postgres` da rede Docker e database `korus_prod`. Configure `AUTH_TRUSTED_ORIGINS` com a origem HTTPS **real** do frontend na Vercel. Gere `SMTP_ENCRYPTION_KEY` com `openssl rand -hex 32`, mantenha-a estável e configure o SMTP antes de habilitar convites. A chave anterior só é necessária durante rotação. Nunca suba o `.env` ao GitHub.
 
 O workflow instala `compose.yaml`, `deploy.sh` e uma cópia de `docker/postgres/init/10-korus-roles.sh` em `/opt/korus` via SSM. O `.env` criado manualmente é preservado e não trafega no pipeline.
 
-**Cuidado:** o script de inicialização do PostgreSQL só executa quando o volume de dados está vazio. Não reinicializar/remover volumes para corrigir senhas; qualquer ajuste posterior de credenciais deve ser controlado e testado. Em ambientes cujo volume PostgreSQL já tenha sido inicializado antes da migration `20261212020000_vendas` (`MVP-15` / `#84`), executar previamente o script administrativo idempotente `docker/postgres/provision-vendas-expiracao-role.sql` com `$POSTGRES_USER` (`korus_migrator` permanece com `NOCREATEROLE`):
-
-```bash
-sudo docker compose --env-file /opt/korus/.env -f /opt/korus/compose.yaml exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < docker/postgres/provision-vendas-expiracao-role.sql
-```
+**Cuidado:** o script de inicialização do PostgreSQL só executa quando o volume de dados está vazio. Não reinicializar/remover volumes para corrigir senhas; qualquer ajuste posterior de credenciais deve ser controlado e testado.
 
 ## IAM do GitHub Actions
 

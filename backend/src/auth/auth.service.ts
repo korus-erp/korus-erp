@@ -4,9 +4,6 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { LoginRateLimitService } from './login-rate-limit.service.js';
-import { LoginTelemetry } from './login-telemetry.js';
-import { LoginUnavailableException } from '../common/errors/login-error.js';
 import { verificarSenha } from '../identidades/domain/senha.js';
 import { InvalidAuthorizationContextError } from '../database/transaction-executors.js';
 import {
@@ -21,11 +18,7 @@ export const hashToken = (token: string): string =>
 
 @Injectable()
 export class AuthService {
-  constructor(
-    private readonly repository: AuthRepository,
-    private readonly rateLimit: LoginRateLimitService,
-    private readonly telemetry: LoginTelemetry,
-  ) {}
+  constructor(private readonly repository: AuthRepository) {}
 
   async consultarSessao(identity: IdentidadeAutenticada) {
     if (identity.perfil === 'SUPER_ADMIN') return identity;
@@ -42,25 +35,7 @@ export class AuthService {
     return { ...identity, ...apresentacao };
   }
 
-  async login(email: string, senha: string, ip: string | null) {
-    email = email.trim();
-    const recibo = await this.rateLimit.admit(email, ip);
-    try {
-      return await this.autenticar(email, senha, recibo);
-    } catch (error) {
-      if (error instanceof UnauthorizedException)
-        this.telemetry.record('failure');
-      if (error instanceof ServiceUnavailableException)
-        throw new LoginUnavailableException();
-      throw error;
-    }
-  }
-
-  private async autenticar(
-    email: string,
-    senha: string,
-    recibo: string | null,
-  ) {
+  async login(email: string, senha: string) {
     const credencial = await this.persistir(() =>
       this.repository.credencial(email),
     );
@@ -76,12 +51,10 @@ export class AuthService {
       this.repository.criarSessao(
         { usuarioId: credencial.usuarioId, versao: credencial.versao },
         hashToken(token),
-        recibo,
       ),
     );
     if (!identidade)
       throw new UnauthorizedException('E-mail ou senha inválidos.');
-    this.telemetry.record('success');
     return { token, identidade };
   }
 

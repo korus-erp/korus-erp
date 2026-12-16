@@ -350,7 +350,6 @@ export type ProdutoWhereInput = {
   excluidoEm?: Prisma.DateTimeNullableFilter<'Produto'> | Date | string | null;
   createdAt?: Prisma.DateTimeFilter<'Produto'> | Date | string;
   updatedAt?: Prisma.DateTimeFilter<'Produto'> | Date | string;
-  itensVenda?: Prisma.ItemVendaListRelationFilter;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueListRelationFilter;
   saldosLocais?: Prisma.SaldoLocalListRelationFilter;
   movimentosLocais?: Prisma.MovimentoLocalListRelationFilter;
@@ -392,7 +391,6 @@ export type ProdutoOrderByWithRelationInput = {
   excluidoEm?: Prisma.SortOrderInput | Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   updatedAt?: Prisma.SortOrder;
-  itensVenda?: Prisma.ItemVendaOrderByRelationAggregateInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueOrderByRelationAggregateInput;
   saldosLocais?: Prisma.SaldoLocalOrderByRelationAggregateInput;
   movimentosLocais?: Prisma.MovimentoLocalOrderByRelationAggregateInput;
@@ -445,7 +443,6 @@ export type ProdutoWhereUniqueInput = Prisma.AtLeast<
       Prisma.DateTimeNullableFilter<'Produto'> | Date | string | null;
     createdAt?: Prisma.DateTimeFilter<'Produto'> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<'Produto'> | Date | string;
-    itensVenda?: Prisma.ItemVendaListRelationFilter;
     reconciliacoes?: Prisma.ReconciliacaoEstoqueListRelationFilter;
     saldosLocais?: Prisma.SaldoLocalListRelationFilter;
     movimentosLocais?: Prisma.MovimentoLocalListRelationFilter;
@@ -564,7 +561,6 @@ export type ProdutoCreateInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
@@ -597,7 +593,6 @@ export type ProdutoUncheckedCreateInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
@@ -641,7 +636,6 @@ export type ProdutoUpdateInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
@@ -691,7 +685,6 @@ export type ProdutoUncheckedUpdateInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -1375,32 +1368,6 @@ export type ProdutoUpdateOneRequiredWithoutPecasUtilizadasNestedInput = {
   >;
 };
 
-export type ProdutoCreateNestedOneWithoutItensVendaInput = {
-  create?: Prisma.XOR<
-    Prisma.ProdutoCreateWithoutItensVendaInput,
-    Prisma.ProdutoUncheckedCreateWithoutItensVendaInput
-  >;
-  connectOrCreate?: Prisma.ProdutoCreateOrConnectWithoutItensVendaInput;
-  connect?: Prisma.ProdutoWhereUniqueInput;
-};
-
-export type ProdutoUpdateOneRequiredWithoutItensVendaNestedInput = {
-  create?: Prisma.XOR<
-    Prisma.ProdutoCreateWithoutItensVendaInput,
-    Prisma.ProdutoUncheckedCreateWithoutItensVendaInput
-  >;
-  connectOrCreate?: Prisma.ProdutoCreateOrConnectWithoutItensVendaInput;
-  upsert?: Prisma.ProdutoUpsertWithoutItensVendaInput;
-  connect?: Prisma.ProdutoWhereUniqueInput;
-  update?: Prisma.XOR<
-    Prisma.XOR<
-      Prisma.ProdutoUpdateToOneWithWhereWithoutItensVendaInput,
-      Prisma.ProdutoUpdateWithoutItensVendaInput
-    >,
-    Prisma.ProdutoUncheckedUpdateWithoutItensVendaInput
-  >;
-};
-
 export type ProdutoCreateWithoutEmpresaInput = {
   controleEstoque: string;
   id?: string;
@@ -1418,7 +1385,6 @@ export type ProdutoCreateWithoutEmpresaInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
@@ -1449,7 +1415,6 @@ export type ProdutoUncheckedCreateWithoutEmpresaInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
@@ -1558,7 +1523,6 @@ export type ProdutoCreateWithoutFilialInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
@@ -1588,7 +1552,6 @@ export type ProdutoUncheckedCreateWithoutFilialInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
@@ -1657,7 +1620,6 @@ export type ProdutoCreateWithoutCategoriaInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
@@ -1687,7 +1649,6 @@ export type ProdutoUncheckedCreateWithoutCategoriaInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
@@ -1757,7 +1718,6 @@ export type ProdutoCreateWithoutUnidadesFisicasInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
@@ -1789,7 +1749,6 @@ export type ProdutoUncheckedCreateWithoutUnidadesFisicasInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
@@ -1860,7 +1819,6 @@ export type ProdutoUpdateWithoutUnidadesFisicasInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
@@ -1909,7 +1867,6 @@ export type ProdutoUncheckedUpdateWithoutUnidadesFisicasInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -1935,7 +1892,6 @@ export type ProdutoCreateWithoutSaldosEstoqueInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
@@ -1967,7 +1923,6 @@ export type ProdutoUncheckedCreateWithoutSaldosEstoqueInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
@@ -2038,7 +1993,6 @@ export type ProdutoUpdateWithoutSaldosEstoqueInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
@@ -2087,7 +2041,6 @@ export type ProdutoUncheckedUpdateWithoutSaldosEstoqueInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -2113,7 +2066,6 @@ export type ProdutoCreateWithoutMovimentosEstoqueInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
@@ -2145,7 +2097,6 @@ export type ProdutoUncheckedCreateWithoutMovimentosEstoqueInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
@@ -2216,7 +2167,6 @@ export type ProdutoUpdateWithoutMovimentosEstoqueInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
@@ -2265,7 +2215,6 @@ export type ProdutoUncheckedUpdateWithoutMovimentosEstoqueInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -2291,7 +2240,6 @@ export type ProdutoCreateWithoutSaldosLocaisInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutProdutosInput;
@@ -2323,7 +2271,6 @@ export type ProdutoUncheckedCreateWithoutSaldosLocaisInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
@@ -2394,7 +2341,6 @@ export type ProdutoUpdateWithoutSaldosLocaisInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutProdutosNestedInput;
@@ -2443,7 +2389,6 @@ export type ProdutoUncheckedUpdateWithoutSaldosLocaisInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -2469,7 +2414,6 @@ export type ProdutoCreateWithoutMovimentosLocaisInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutProdutosInput;
@@ -2501,7 +2445,6 @@ export type ProdutoUncheckedCreateWithoutMovimentosLocaisInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
@@ -2572,7 +2515,6 @@ export type ProdutoUpdateWithoutMovimentosLocaisInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutProdutosNestedInput;
@@ -2621,7 +2563,6 @@ export type ProdutoUncheckedUpdateWithoutMovimentosLocaisInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -2647,7 +2588,6 @@ export type ProdutoCreateWithoutReconciliacoesInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutProdutosInput;
@@ -2679,7 +2619,6 @@ export type ProdutoUncheckedCreateWithoutReconciliacoesInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
@@ -2750,7 +2689,6 @@ export type ProdutoUpdateWithoutReconciliacoesInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutProdutosNestedInput;
@@ -2799,7 +2737,6 @@ export type ProdutoUncheckedUpdateWithoutReconciliacoesInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -2825,7 +2762,6 @@ export type ProdutoCreateWithoutPecasUtilizadasInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
@@ -2857,7 +2793,6 @@ export type ProdutoUncheckedCreateWithoutPecasUtilizadasInput = {
   excluidoEm?: Date | string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutProdutoInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
@@ -2928,7 +2863,6 @@ export type ProdutoUpdateWithoutPecasUtilizadasInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
@@ -2977,191 +2911,12 @@ export type ProdutoUncheckedUpdateWithoutPecasUtilizadasInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
-};
-
-export type ProdutoCreateWithoutItensVendaInput = {
-  controleEstoque: string;
-  id?: string;
-  nome: string;
-  marca?: string | null;
-  modelo?: string | null;
-  cor?: string | null;
-  armazenamento?: string | null;
-  condicao?: $Enums.ProdutoCondicao | null;
-  bateria?: string | null;
-  garantia?: string | null;
-  codigoBarras?: string | null;
-  precoCusto?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
-  precoVenda: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  excluidoEm?: Date | string | null;
-  createdAt?: Date | string;
-  updatedAt?: Date | string;
-  reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutProdutoInput;
-  saldosLocais?: Prisma.SaldoLocalCreateNestedManyWithoutProdutoInput;
-  movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutProdutoInput;
-  empresa: Prisma.EmpresaCreateNestedOneWithoutProdutosInput;
-  filial: Prisma.FilialCreateNestedOneWithoutProdutosInput;
-  categoria: Prisma.CategoriaCreateNestedOneWithoutProdutosInput;
-  saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutProdutoInput;
-  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutProdutoInput;
-  unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutProdutoInput;
-  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutProdutoInput;
-};
-
-export type ProdutoUncheckedCreateWithoutItensVendaInput = {
-  controleEstoque: string;
-  id?: string;
-  empresaId: string;
-  filialId: string;
-  categoriaId: string;
-  nome: string;
-  marca?: string | null;
-  modelo?: string | null;
-  cor?: string | null;
-  armazenamento?: string | null;
-  condicao?: $Enums.ProdutoCondicao | null;
-  bateria?: string | null;
-  garantia?: string | null;
-  codigoBarras?: string | null;
-  precoCusto?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
-  precoVenda: runtime.Decimal | runtime.DecimalJsLike | number | string;
-  excluidoEm?: Date | string | null;
-  createdAt?: Date | string;
-  updatedAt?: Date | string;
-  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
-  saldosLocais?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutProdutoInput;
-  movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutProdutoInput;
-  saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
-  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutProdutoInput;
-  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutProdutoInput;
-  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutProdutoInput;
-};
-
-export type ProdutoCreateOrConnectWithoutItensVendaInput = {
-  where: Prisma.ProdutoWhereUniqueInput;
-  create: Prisma.XOR<
-    Prisma.ProdutoCreateWithoutItensVendaInput,
-    Prisma.ProdutoUncheckedCreateWithoutItensVendaInput
-  >;
-};
-
-export type ProdutoUpsertWithoutItensVendaInput = {
-  update: Prisma.XOR<
-    Prisma.ProdutoUpdateWithoutItensVendaInput,
-    Prisma.ProdutoUncheckedUpdateWithoutItensVendaInput
-  >;
-  create: Prisma.XOR<
-    Prisma.ProdutoCreateWithoutItensVendaInput,
-    Prisma.ProdutoUncheckedCreateWithoutItensVendaInput
-  >;
-  where?: Prisma.ProdutoWhereInput;
-};
-
-export type ProdutoUpdateToOneWithWhereWithoutItensVendaInput = {
-  where?: Prisma.ProdutoWhereInput;
-  data: Prisma.XOR<
-    Prisma.ProdutoUpdateWithoutItensVendaInput,
-    Prisma.ProdutoUncheckedUpdateWithoutItensVendaInput
-  >;
-};
-
-export type ProdutoUpdateWithoutItensVendaInput = {
-  controleEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
-  id?: Prisma.StringFieldUpdateOperationsInput | string;
-  nome?: Prisma.StringFieldUpdateOperationsInput | string;
-  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  armazenamento?:
-    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  condicao?:
-    | Prisma.NullableEnumProdutoCondicaoFieldUpdateOperationsInput
-    | $Enums.ProdutoCondicao
-    | null;
-  bateria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  garantia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  codigoBarras?:
-    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  precoCusto?:
-    | Prisma.NullableDecimalFieldUpdateOperationsInput
-    | runtime.Decimal
-    | runtime.DecimalJsLike
-    | number
-    | string
-    | null;
-  precoVenda?:
-    | Prisma.DecimalFieldUpdateOperationsInput
-    | runtime.Decimal
-    | runtime.DecimalJsLike
-    | number
-    | string;
-  excluidoEm?:
-    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
-  saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
-  movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
-  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutProdutosNestedInput;
-  filial?: Prisma.FilialUpdateOneRequiredWithoutProdutosNestedInput;
-  categoria?: Prisma.CategoriaUpdateOneRequiredWithoutProdutosNestedInput;
-  saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutProdutoNestedInput;
-  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutProdutoNestedInput;
-  unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutProdutoNestedInput;
-  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutProdutoNestedInput;
-};
-
-export type ProdutoUncheckedUpdateWithoutItensVendaInput = {
-  controleEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
-  id?: Prisma.StringFieldUpdateOperationsInput | string;
-  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
-  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
-  categoriaId?: Prisma.StringFieldUpdateOperationsInput | string;
-  nome?: Prisma.StringFieldUpdateOperationsInput | string;
-  marca?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  modelo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  cor?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  armazenamento?:
-    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  condicao?:
-    | Prisma.NullableEnumProdutoCondicaoFieldUpdateOperationsInput
-    | $Enums.ProdutoCondicao
-    | null;
-  bateria?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  garantia?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  codigoBarras?:
-    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-  precoCusto?:
-    | Prisma.NullableDecimalFieldUpdateOperationsInput
-    | runtime.Decimal
-    | runtime.DecimalJsLike
-    | number
-    | string
-    | null;
-  precoVenda?:
-    | Prisma.DecimalFieldUpdateOperationsInput
-    | runtime.Decimal
-    | runtime.DecimalJsLike
-    | number
-    | string;
-  excluidoEm?:
-    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
-  saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
-  movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
-  saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
-  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
-  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutProdutoNestedInput;
-  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutProdutoNestedInput;
 };
 
 export type ProdutoCreateManyEmpresaInput = {
@@ -3219,7 +2974,6 @@ export type ProdutoUpdateWithoutEmpresaInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
@@ -3267,7 +3021,6 @@ export type ProdutoUncheckedUpdateWithoutEmpresaInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -3369,7 +3122,6 @@ export type ProdutoUpdateWithoutFilialInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
@@ -3416,7 +3168,6 @@ export type ProdutoUncheckedUpdateWithoutFilialInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -3517,7 +3268,6 @@ export type ProdutoUpdateWithoutCategoriaInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutProdutoNestedInput;
@@ -3564,7 +3314,6 @@ export type ProdutoUncheckedUpdateWithoutCategoriaInput = {
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutProdutoNestedInput;
   reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutProdutoNestedInput;
   saldosLocais?: Prisma.SaldoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
   movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutProdutoNestedInput;
@@ -3616,7 +3365,6 @@ export type ProdutoUncheckedUpdateManyWithoutCategoriaInput = {
  */
 
 export type ProdutoCountOutputType = {
-  itensVenda: number;
   reconciliacoes: number;
   saldosLocais: number;
   movimentosLocais: number;
@@ -3630,7 +3378,6 @@ export type ProdutoCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
-  itensVenda?: boolean | ProdutoCountOutputTypeCountItensVendaArgs;
   reconciliacoes?: boolean | ProdutoCountOutputTypeCountReconciliacoesArgs;
   saldosLocais?: boolean | ProdutoCountOutputTypeCountSaldosLocaisArgs;
   movimentosLocais?: boolean | ProdutoCountOutputTypeCountMovimentosLocaisArgs;
@@ -3652,16 +3399,6 @@ export type ProdutoCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the ProdutoCountOutputType
    */
   select?: Prisma.ProdutoCountOutputTypeSelect<ExtArgs> | null;
-};
-
-/**
- * ProdutoCountOutputType without action
- */
-export type ProdutoCountOutputTypeCountItensVendaArgs<
-  ExtArgs extends runtime.Types.Extensions.InternalArgs =
-    runtime.Types.Extensions.DefaultArgs,
-> = {
-  where?: Prisma.ItemVendaWhereInput;
 };
 
 /**
@@ -3758,7 +3495,6 @@ export type ProdutoSelect<
     excluidoEm?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
-    itensVenda?: boolean | Prisma.Produto$itensVendaArgs<ExtArgs>;
     reconciliacoes?: boolean | Prisma.Produto$reconciliacoesArgs<ExtArgs>;
     saldosLocais?: boolean | Prisma.Produto$saldosLocaisArgs<ExtArgs>;
     movimentosLocais?: boolean | Prisma.Produto$movimentosLocaisArgs<ExtArgs>;
@@ -3887,7 +3623,6 @@ export type ProdutoInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
-  itensVenda?: boolean | Prisma.Produto$itensVendaArgs<ExtArgs>;
   reconciliacoes?: boolean | Prisma.Produto$reconciliacoesArgs<ExtArgs>;
   saldosLocais?: boolean | Prisma.Produto$saldosLocaisArgs<ExtArgs>;
   movimentosLocais?: boolean | Prisma.Produto$movimentosLocaisArgs<ExtArgs>;
@@ -3923,7 +3658,6 @@ export type $ProdutoPayload<
 > = {
   name: 'Produto';
   objects: {
-    itensVenda: Prisma.$ItemVendaPayload<ExtArgs>[];
     reconciliacoes: Prisma.$ReconciliacaoEstoquePayload<ExtArgs>[];
     saldosLocais: Prisma.$SaldoLocalPayload<ExtArgs>[];
     movimentosLocais: Prisma.$MovimentoLocalPayload<ExtArgs>[];
@@ -4506,17 +4240,6 @@ export interface Prisma__ProdutoClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
-  itensVenda<T extends Prisma.Produto$itensVendaArgs<ExtArgs> = {}>(
-    args?: Prisma.Subset<T, Prisma.Produto$itensVendaArgs<ExtArgs>>,
-  ): Prisma.PrismaPromise<
-    | runtime.Types.Result.GetResult<
-        Prisma.$ItemVendaPayload<ExtArgs>,
-        T,
-        'findMany',
-        GlobalOmitOptions
-      >
-    | Null
-  >;
   reconciliacoes<T extends Prisma.Produto$reconciliacoesArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.Produto$reconciliacoesArgs<ExtArgs>>,
   ): Prisma.PrismaPromise<
@@ -5156,36 +4879,6 @@ export type ProdutoDeleteManyArgs<
    * Limit how many Produtos to delete.
    */
   limit?: number;
-};
-
-/**
- * Produto.itensVenda
- */
-export type Produto$itensVendaArgs<
-  ExtArgs extends runtime.Types.Extensions.InternalArgs =
-    runtime.Types.Extensions.DefaultArgs,
-> = {
-  /**
-   * Select specific fields to fetch from the ItemVenda
-   */
-  select?: Prisma.ItemVendaSelect<ExtArgs> | null;
-  /**
-   * Omit specific fields from the ItemVenda
-   */
-  omit?: Prisma.ItemVendaOmit<ExtArgs> | null;
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.ItemVendaInclude<ExtArgs> | null;
-  where?: Prisma.ItemVendaWhereInput;
-  orderBy?:
-    | Prisma.ItemVendaOrderByWithRelationInput
-    | Prisma.ItemVendaOrderByWithRelationInput[];
-  cursor?: Prisma.ItemVendaWhereUniqueInput;
-  take?: number;
-  skip?: number;
-  distinct?:
-    Prisma.ItemVendaScalarFieldEnum | Prisma.ItemVendaScalarFieldEnum[];
 };
 
 /**

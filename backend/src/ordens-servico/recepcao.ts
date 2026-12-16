@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
 import { Imei } from '../unidades-fisicas/imei.js';
-import { Cpf } from '../common/cpf.js';
+import { Cpf } from './cpf.js';
 
 export type OsIdentificadorTipo = 'IMEI' | 'SERIAL';
 

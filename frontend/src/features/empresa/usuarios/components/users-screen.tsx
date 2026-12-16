@@ -14,7 +14,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PageTitle } from "@/components/ui/page-title";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import {
   Dialog,
@@ -108,14 +107,12 @@ function Situacao({ usuario }: { usuario: Operacional }) {
 export function UsersScreen({
   empresaId,
   filialIdAtiva,
-  todasFiliais = false,
   initialQuery,
   initialSelection = null,
   perfil,
 }: {
   empresaId: string;
   filialIdAtiva: string | null;
-  todasFiliais?: boolean;
   initialQuery: OperacionaisQuery;
   initialSelection?: SelecaoOperacional | null;
   perfil: PerfilEmpresa;
@@ -257,7 +254,6 @@ export function UsersScreen({
   function href(next: OperacionaisQuery, selected: SelecaoOperacional | null) {
     const p = operacionaisSearchParams(next);
     if (filialIdAtiva) p.set("filialId", filialIdAtiva);
-    else if (todasFiliais) p.set("contextoFiliais", "todas");
     if (selected) {
       p.set("usuarioId", selected.id);
       p.set("usuarioFilialId", selected.filialId);
@@ -335,8 +331,8 @@ export function UsersScreen({
   if (!allowed)
     return (
       <section role="alert">
-        <PageTitle>Acesso negado</PageTitle>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Você não tem permissão para acessar esta área.</p>
+        <h1 className="text-xl font-semibold">Acesso negado</h1>
+        <p>Você não tem permissão para acessar esta área.</p>
       </section>
     );
   const page = list.status === "success" ? list.data : null;
@@ -366,14 +362,15 @@ export function UsersScreen({
           )}
           {usuario && (
             <>
-              <PageTitle
+              <h1
                 ref={detailTitle}
                 tabIndex={-1}
                 id="usuarios-title"
+                className="break-words text-[28px] font-semibold leading-[42px] outline-none"
               >
                 {usuario.nome}
-              </PageTitle>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+              </h1>
+              <p className="text-sm text-muted">
                 Dados do usuário operacional{" "}
                 {filialIdAtiva
                   ? "na filial selecionada."
@@ -472,7 +469,10 @@ export function UsersScreen({
                 )}
               </section>
               {!filialIdAtiva && (
-                <Card className="p-5 sm:p-8"><EmptyState title="Selecione uma filial para gerenciar o usuário" description="Todas as filiais é somente leitura." /></Card>
+                <p className="rounded-control border border-line bg-subtle p-4 text-sm">
+                  Todas as filiais é somente leitura. Selecione a filial do
+                  usuário no cabeçalho para gerenciá-lo.
+                </p>
               )}
               {canManageUser && usuario.estado === "PENDENTE_ATIVACAO" && (
                 <div className="space-y-3">
@@ -499,8 +499,13 @@ export function UsersScreen({
         </>
       ) : (
         <>
-          <PageTitle id="usuarios-title">Usuários</PageTitle>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+          <h1
+            id="usuarios-title"
+            className="text-[28px] font-semibold leading-[42px]"
+          >
+            Usuários
+          </h1>
+          <p className="text-sm text-muted">
             Gerencie os usuários operacionais.
           </p>
           <div className="flex flex-wrap items-center gap-3">
@@ -516,7 +521,13 @@ export function UsersScreen({
             )}
           </div>
           {!filialIdAtiva && (
-            <Card className="p-5 sm:p-8"><EmptyState title="Selecione uma filial para gerenciar usuários" description="Selecione a filial para cadastrar, editar ou transferir usuários." /></Card>
+            <p
+              role="status"
+              className="rounded-control border border-line bg-subtle p-4 text-sm"
+            >
+              Selecione uma filial ativa no cabeçalho para cadastrar ou editar
+              usuários e realizar transferências.
+            </p>
           )}
           <Card
             aria-busy={list.status === "loading" || undefined}

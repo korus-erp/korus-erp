@@ -146,14 +146,12 @@ enum CaixaMovimentoTipo {
   FUNDO
   SANGRIA
   PAGAMENTO_OS
-  PAGAMENTO_VENDA
 
   @@map("caixa_movimento_tipo")
 }
 
 enum CaixaComandoTipo {
   PAGAMENTO_OS
-  PAGAMENTO_VENDA
   ABRIR
   FUNDO
   SANGRIA
@@ -163,9 +161,6 @@ enum CaixaComandoTipo {
 }
 
 model Empresa {
-  politicasReserva PoliticaReserva[]
-  politicasComerciais PoliticaComercialVenda[]
-  clientes Cliente[]
   chavesCaixa       ChaveCaixa[]
   caixas            Caixa[]
   movimentosCaixa   CaixaMovimento[]
@@ -194,9 +189,6 @@ model Empresa {
 }
 
 model Filial {
-  politicasReserva PoliticaReserva[]
-  politicasComerciais PoliticaComercialVenda[]
-  vendas Venda[]
   caixas            Caixa[]
   chavesCaixa       ChaveCaixa[]
   movimentosCaixa   CaixaMovimento[]
@@ -254,7 +246,6 @@ model Categoria {
 }
 
 model Produto {
-  itensVenda ItemVenda[]
   reconciliacoes    ReconciliacaoEstoque[]
   saldosLocais      SaldoLocal[]
   movimentosLocais  MovimentoLocal[]
@@ -292,9 +283,6 @@ model Produto {
 }
 
 model UnidadeFisica {
-  reservas ReservaVenda[]
-  itensVenda ItemVendaUnidade[]
-  @@unique([id, empresaId, filialId, produtoId])
   localAtual         LocalEstoque?         @relation(fields: [localAtualId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "unidade_local_atual_fkey")
   conferida          Boolean               @default(false)
   classificacaoAtual EstoqueClassificacao? @map("classificacao_atual")
@@ -332,12 +320,6 @@ model IdentificadorImei {
 }
 
 model Usuario {
-  politicasComerciais PoliticaComercialVenda[]
-  solicitacoesComerciais AprovacaoComercialVenda[] @relation("Solicitante")
-  decisoesComerciais AprovacaoComercialVenda[] @relation("Decisor")
-  vendas Venda[]
-  comandosVenda ChaveVenda[]
-  @@unique([id, empresaId])
   chavesCaixa       ChaveCaixa[]
   caixasAbertos     Caixa[]                  @relation("CaixaAbertoPor")
   movimentosCaixa   CaixaMovimento[]
@@ -518,10 +500,6 @@ model SaldoEstoque {
 }
 
 model MovimentoEstoque {
-  vendaId String? @map("venda_id") @db.Uuid
-  itemVendaId String? @unique @map("item_venda_id") @db.Uuid
-  reservadoPosterior Int? @map("reservado_posterior")
-  transitoPosterior Int? @map("transito_posterior")
   unidadesIds         String[]                @default([]) @map("unidades_ids") @db.Uuid
   localId             String?                 @map("local_id") @db.Uuid
   local               LocalEstoque?           @relation(fields: [localId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: NoAction, map: "movimentos_estoque_local_fkey")
@@ -564,7 +542,6 @@ model MovimentoEstoque {
 // FKs compostas, RLS e CHECKs são definidos na migration 20261024020000.
 // Estes modelos expõem os registros; comandos usam participantes SQL parametrizados.
 model LocalEstoque {
-  itensVenda ItemVenda[]
   unidadesAtuais    UnidadeFisica[]
   versao            String             @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -729,7 +706,6 @@ model OrdemServico {
 }
 
 model Caixa {
-  vendas Venda[]
   id              String              @id @default(uuid()) @db.Uuid
   empresaId       String              @map("empresa_id") @db.Uuid
   filialId        String              @map("filial_id") @db.Uuid
@@ -772,9 +748,6 @@ model ChaveCaixa {
 }
 
 model CaixaMovimento {
-  vendaId String? @map("venda_id") @db.Uuid
-  pagamentosVenda PagamentoVenda[]
-  @@unique([id, vendaId, empresaId, filialId, caixaId, meio, valor], map: "movimento_pagamento_escopo")
   id                 String             @id @default(uuid()) @db.Uuid
   empresaId          String             @map("empresa_id") @db.Uuid
   filialId           String             @map("filial_id") @db.Uuid
@@ -1126,45 +1099,6 @@ model ChaveOs {
   @@map("chaves_os")
 }
 
-model LoginLimite {
-  dimensao Int @db.SmallInt
-  chave String @db.Char(64)
-  geracao String @db.Uuid
-  inicio DateTime @db.Timestamptz(3)
-  expiraEm DateTime @map("expira_em") @db.Timestamptz(3)
-  sequencia BigInt
-  resetAte BigInt @default(0) @map("reset_ate")
-  admissoes Int
-  @@id([dimensao, chave])
-  @@index([expiraEm], map: "login_limites_expiracao_idx")
-  @@map("login_limites")
-}
-
-model LoginAdmissao {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  contaChave String @map("conta_chave") @db.Char(64)
-  parChave String @map("par_chave") @db.Char(64)
-  contaGeracao String @map("conta_geracao") @db.Uuid
-  parGeracao String @map("par_geracao") @db.Uuid
-  contaSequencia BigInt @map("conta_sequencia")
-  parSequencia BigInt @map("par_sequencia")
-  expiraEm DateTime @map("expira_em") @db.Timestamptz(3)
-  @@index([expiraEm], map: "login_admissoes_expiracao_idx")
-  @@map("login_admissoes")
-}
-
-model LoginTelemetria {
-  hora DateTime @db.Timestamptz(3)
-  evento String
-  quantidade BigInt
-  totalMs Float @map("total_ms")
-  maxMs Float @map("max_ms")
-  armazenamentoBytes BigInt? @map("armazenamento_bytes")
-  linhasEstimadas BigInt? @map("linhas_estimadas")
-  @@id([hora, evento])
-  @@map("login_telemetria")
-}
-
 model TrocaEmail {
   usuarioId String @id @map("usuario_id") @db.Uuid
   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -1218,274 +1152,4 @@ model OrdemServicoAnexo {
   exclusor Usuario? @relation("AnexoExclusao",fields:[excluidoPor],references:[id],onDelete:NoAction,onUpdate:NoAction)
   @@unique([osId,chaveIdempotencia])
   @@map("ordens_servico_anexos")
-}
-
-enum VendaEstado {
-  EM_ANDAMENTO
-  AGUARDANDO_APROVACAO_DESCONTO
-  CONCLUIDA
-  CANCELADA
-  EXPIRADA
-  DEVOLVIDA_PARCIAL
-  DEVOLVIDA_INTEGRAL
-
-  @@map("venda_estado")
-}
-
-model Cliente {
-  id String @id @default(uuid()) @db.Uuid
-  empresaId String @map("empresa_id") @db.Uuid
-  cpf String? @db.Char(11)
-  cnpj String? @db.Char(14)
-  nome String?
-  telefone String?
-  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  vendas Venda[]
-  comandos ChaveVenda[]
-
-  @@unique([empresaId, cpf])
-  @@unique([empresaId, cnpj])
-  @@unique([id, empresaId])
-  @@map("clientes")
-}
-
-model Venda {
-  concluidaPor String? @map("concluida_por") @db.Uuid
-  comercial Json?
-  dinheiroRecebido Decimal? @map("dinheiro_recebido") @db.Decimal(13,2)
-  troco Decimal? @db.Decimal(13,2)
-  pagamentos PagamentoVenda[]
-  @@unique([id, empresaId, filialId, caixaId], map: "venda_caixa_escopo")
-  versaoComercial Int @default(0) @map("versao_comercial")
-  tipoAjuste String? @map("tipo_ajuste")
-  modalidade String?
-  valorAjuste Decimal? @map("valor_ajuste") @db.Decimal(30,2)
-  ajusteRejeitado Boolean @default(false) @map("ajuste_rejeitado")
-  aprovacoes AprovacaoComercialVenda[]
-  expiradaEm DateTime? @map("expirada_em") @db.Timestamptz(3)
-  id String @id @default(uuid()) @db.Uuid
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String @map("filial_id") @db.Uuid
-  vendedorId String @map("vendedor_id") @db.Uuid
-  caixaId String @map("caixa_id") @db.Uuid
-  clienteId String? @map("cliente_id") @db.Uuid
-  estado VendaEstado @default(EM_ANDAMENTO)
-  versao Int @default(1)
-  criadaEm DateTime @default(now()) @map("criada_em") @db.Timestamptz(3)
-  expiraEm DateTime? @map("expira_em") @db.Timestamptz(3)
-  concluidaEm DateTime? @map("concluida_em") @db.Timestamptz(3)
-  filial Filial @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
-  vendedor Usuario @relation(fields: [vendedorId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
-  caixa Caixa @relation(fields: [caixaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
-  cliente Cliente? @relation(fields: [clienteId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
-  itens ItemVenda[]
-  comandos ChaveVenda[]
-
-  @@unique([id, empresaId, filialId])
-  @@index([empresaId, filialId, criadaEm, id])
-  @@index([empresaId, filialId, estado, criadaEm, id])
-  @@index([empresaId, filialId, vendedorId, criadaEm, id])
-  @@index([empresaId, filialId, clienteId])
-  @@map("vendas")
-}
-
-model PagamentoVenda {
-  id String @id @default(uuid()) @db.Uuid
-  vendaId String @map("venda_id") @db.Uuid
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String @map("filial_id") @db.Uuid
-  caixaId String @map("caixa_id") @db.Uuid
-  ordem Int
-  meio CaixaMeioPagamento
-  confirmadoManualmente Boolean @map("confirmado_manualmente")
-  parcelas Int?
-  recebido Decimal @db.Decimal(11,2)
-  liquido Decimal @db.Decimal(11,2)
-  movimentoId String? @unique @map("movimento_id") @db.Uuid
-  venda Venda @relation(fields: [vendaId, empresaId, filialId, caixaId], references: [id, empresaId, filialId, caixaId], onDelete: Restrict, onUpdate: Restrict)
-  movimento CaixaMovimento? @relation(fields: [movimentoId, vendaId, empresaId, filialId, caixaId, meio, liquido], references: [id, vendaId, empresaId, filialId, caixaId, meio, valor], onDelete: Restrict, onUpdate: Restrict, map: "pagamento_movimento_fk")
-
-  @@unique([vendaId, ordem])
-  @@map("pagamentos_venda")
-}
-
-model ChaveVenda {
-  resultado Json?
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String @map("filial_id") @db.Uuid
-  chaveIdempotencia String @map("chave_idempotencia") @db.Uuid
-  atorUsuarioId String @map("ator_usuario_id") @db.Uuid
-  hashConteudo String @map("hash_conteudo") @db.Char(64)
-  acao String
-  vendaId String @map("venda_id") @db.Uuid
-  estado VendaEstado
-  versao Int
-  clienteId String? @map("cliente_id") @db.Uuid
-  expiraEm DateTime? @map("expira_em") @db.Timestamptz(3)
-  ocorridoEm DateTime @default(dbgenerated("clock_timestamp()")) @map("ocorrido_em") @db.Timestamptz(3)
-  venda Venda @relation(fields: [vendaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
-  ator Usuario @relation(fields: [atorUsuarioId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
-  cliente Cliente? @relation(fields: [clienteId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
-
-  @@id([empresaId, chaveIdempotencia])
-  @@unique([vendaId, versao])
-  @@map("chaves_vendas")
-}
-
-model ItemVenda {
-  ajusteRateado Decimal? @map("ajuste_rateado") @db.Decimal(30,2)
-  liquido Decimal? @db.Decimal(30,2)
-  removidoEm DateTime? @map("removido_em") @db.Timestamptz(3)
-  reservas ReservaVenda[]
-  @@unique([id, empresaId, filialId, vendaId, produtoId, localId], map: "item_reserva_escopo")
-  id String @id @default(uuid()) @db.Uuid
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String @map("filial_id") @db.Uuid
-  vendaId String @map("venda_id") @db.Uuid
-  produtoId String @map("produto_id") @db.Uuid
-  localId String @map("local_id") @db.Uuid
-  controleEstoque String @map("controle_estoque")
-  nomeProduto String @map("nome_produto")
-  precoUnitario Decimal @map("preco_unitario") @db.Decimal(11,2)
-  quantidade Int
-  criadoEm DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
-  venda Venda @relation(fields: [vendaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
-  produto Produto @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
-  local LocalEstoque @relation(fields: [localId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
-  unidades ItemVendaUnidade[]
-  custo CustoItemVenda?
-
-  @@unique([id, empresaId, filialId, produtoId])
-  @@unique([id, empresaId, filialId])
-  @@index([vendaId, criadoEm, id])
-  @@map("itens_venda")
-}
-
-model ItemVendaUnidade {
-  liquido Decimal? @db.Decimal(30,2)
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String @map("filial_id") @db.Uuid
-  itemId String @map("item_id") @db.Uuid
-  produtoId String @map("produto_id") @db.Uuid
-  unidadeId String @map("unidade_id") @db.Uuid
-  item ItemVenda @relation(fields: [itemId, empresaId, filialId, produtoId], references: [id, empresaId, filialId, produtoId], onDelete: Restrict, onUpdate: Restrict)
-  unidade UnidadeFisica @relation(fields: [unidadeId, empresaId, filialId, produtoId], references: [id, empresaId, filialId, produtoId], onDelete: Restrict, onUpdate: Restrict)
-
-  @@id([itemId, unidadeId])
-  @@map("itens_venda_unidades")
-}
-
-model CustoItemVenda {
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String @map("filial_id") @db.Uuid
-  itemId String @id @map("item_id") @db.Uuid
-  precoCusto Decimal @map("preco_custo") @db.Decimal(11,2)
-  item ItemVenda @relation(fields: [itemId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([itemId, empresaId, filialId])
-  @@map("custos_itens_venda")
-}
-
-enum EstadoReserva {
-  ATIVA
-  CONSUMIDA
-  LIBERADA
-  EXPIRADA
-  @@map("estado_reserva")
-}
-
-model ReservaVenda {
-  id String @id @default(uuid()) @db.Uuid
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String @map("filial_id") @db.Uuid
-  vendaId String @map("venda_id") @db.Uuid
-  itemId String @map("item_id") @db.Uuid
-  produtoId String @map("produto_id") @db.Uuid
-  localId String @map("local_id") @db.Uuid
-  unidadeId String? @map("unidade_id") @db.Uuid
-  origemId String? @map("origem_id") @db.Uuid
-  quantidade Int
-  estado EstadoReserva @default(ATIVA)
-  criadaEm DateTime @default(dbgenerated("clock_timestamp()")) @map("criada_em") @db.Timestamptz(3)
-  expiraEm DateTime @map("expira_em") @db.Timestamptz(3)
-  resolvidaEm DateTime? @map("resolvida_em") @db.Timestamptz(3)
-  item ItemVenda @relation(fields: [itemId, empresaId, filialId, vendaId, produtoId, localId], references: [id, empresaId, filialId, vendaId, produtoId, localId], onDelete: Restrict, onUpdate: Restrict)
-  unidade UnidadeFisica? @relation(fields: [unidadeId, empresaId, filialId, produtoId], references: [id, empresaId, filialId, produtoId], onDelete: Restrict, onUpdate: Restrict)
-  origem ReservaVenda? @relation("Fracoes", fields: [origemId, itemId], references: [id, itemId], onDelete: Restrict, onUpdate: Restrict)
-  fracoes ReservaVenda[] @relation("Fracoes")
-  @@unique([id, itemId])
-  @@index([vendaId, itemId, estado])
-  @@map("reservas_venda")
-}
-
-model PoliticaReserva {
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String? @map("filial_id") @db.Uuid
-  chave String @db.Uuid
-  hash String @db.Char(64)
-  usuarioId String @map("usuario_id") @db.Uuid
-  minutos Int
-  versao Int
-  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  filial Filial? @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
-  @@id([empresaId, chave])
-  @@map("politicas_reserva")
-}
-
-model PoliticaComercialVenda {
-  id String @id @db.Uuid
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String? @map("filial_id") @db.Uuid
-  chave String @db.Uuid
-  hash String @db.Char(64)
-  usuarioId String @map("usuario_id") @db.Uuid
-  versao Int
-  limiteDescontoPercentual Decimal @map("limite_desconto") @db.Decimal(5,2)
-  limiteAcrescimoPercentual Decimal @map("limite_acrescimo") @db.Decimal(5,2)
-  criadaEm DateTime @map("criada_em") @db.Timestamptz(3) @default(dbgenerated("clock_timestamp()"))
-  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  filial Filial? @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
-  administrador Usuario @relation(fields: [usuarioId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
-  aprovacoes AprovacaoComercialVenda[]
-  @@unique([empresaId,chave])
-  @@unique([id,empresaId,versao])
-  @@map("politicas_comerciais_venda")
-}
-
-model AprovacaoComercialVenda {
-  id String @id @db.Uuid
-  empresaId String @map("empresa_id") @db.Uuid
-  filialId String @map("filial_id") @db.Uuid
-  vendaId String @map("venda_id") @db.Uuid
-  versaoComercial Int @map("versao_comercial")
-  versaoVenda Int @map("versao_venda")
-  fotografia Json
-  hash String @db.Char(64)
-  politicaId String? @map("politica_id") @db.Uuid
-  versaoPolitica Int @map("versao_politica")
-  limite Decimal @db.Decimal(5,2)
-  subtotal Decimal @db.Decimal(30,2)
-  tipo String
-  modalidade String
-  valor Decimal @db.Decimal(30,2)
-  valorMonetario Decimal @map("valor_monetario") @db.Decimal(30,2)
-  totalLiquido Decimal @map("total_liquido") @db.Decimal(30,2)
-  solicitanteId String @map("solicitante_id") @db.Uuid
-  justificativa String
-  solicitadaEm DateTime @map("solicitada_em") @db.Timestamptz(3) @default(dbgenerated("clock_timestamp()"))
-  estado String @default("PENDENTE")
-  decisorId String? @map("decisor_id") @db.Uuid
-  decisao String?
-  justificativaDecisao String? @map("justificativa_decisao")
-  autoaprovacao Boolean @default(false)
-  decididaEm DateTime? @map("decidida_em") @db.Timestamptz(3)
-  invalidadaEm DateTime? @map("invalidada_em") @db.Timestamptz(3)
-  motivoInvalidacao String? @map("motivo_invalidacao")
-  venda Venda @relation(fields: [vendaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
-  politica PoliticaComercialVenda? @relation(fields: [politicaId,empresaId,versaoPolitica], references: [id,empresaId,versao], onDelete: Restrict, onUpdate: Restrict)
-  solicitante Usuario @relation("Solicitante", fields: [solicitanteId,empresaId], references: [id,empresaId], onDelete: Restrict, onUpdate: Restrict)
-  decisor Usuario? @relation("Decisor", fields: [decisorId,empresaId], references: [id,empresaId], onDelete: Restrict, onUpdate: Restrict)
-  @@unique([vendaId,versaoVenda])
-  @@index([empresaId,filialId,solicitadaEm,id])
-  @@map("aprovacoes_comerciais_venda")
 }

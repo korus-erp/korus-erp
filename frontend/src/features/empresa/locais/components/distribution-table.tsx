@@ -32,9 +32,7 @@ export function DistributionTable({
         <TableRow>
           <TableHead>Produto</TableHead>
           <TableHead>Local</TableHead>
-          <TableHead className="text-right">Quantidade física</TableHead>
-          <TableHead className="text-right">Reservado</TableHead>
-          <TableHead className="text-right">Disponível</TableHead>
+          <TableHead className="text-right">Quantidade</TableHead>
           {(onMove || moveHref) && (
             <TableHead className="text-right" mobileRole="actions">Ações</TableHead>
           )}
@@ -50,11 +48,9 @@ export function DistributionTable({
             <TableCell className="text-right tabular-nums">
               {item.quantidade.toLocaleString("pt-BR")}
             </TableCell>
-            <TableCell className="text-right tabular-nums">{item.reservado?.toLocaleString("pt-BR") ?? "—"}</TableCell>
-            <TableCell className="text-right tabular-nums">{item.disponivel?.toLocaleString("pt-BR") ?? "—"}</TableCell>
             {(onMove || moveHref) && (
               <TableCell className="text-right">
-                {moveHref && item.disponivel > 0 && canMove?.(item) ? (
+                {moveHref && canMove?.(item) ? (
                   <Link className={styles.tableAction} href={moveHref(item)}>
                     <ArrowRightLeft size={14} aria-hidden="true" />
                     Movimentar
@@ -63,7 +59,7 @@ export function DistributionTable({
                   <Button
                     variant="ghost"
                     size="sm"
-                    disabled={!(item.disponivel > 0) || !canMove?.(item)}
+                    disabled={!canMove?.(item)}
                     onClick={() => onMove?.(item)}
                   >
                     <ArrowRightLeft size={14} aria-hidden="true" />

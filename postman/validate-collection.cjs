@@ -18,16 +18,14 @@ const allowedMethods = new Map([
   ['Get', 'GET'], ['Post', 'POST'], ['Put', 'PUT'], ['Patch', 'PATCH'],
   ['Delete', 'DELETE'], ['Options', 'OPTIONS'], ['Head', 'HEAD'],
 ]);
-const routeVariables = {
-  VendasController: { id: 'aprovacaoId' },
-  AnexosController: { id: 'anexoId', modo: 'modoAnexo' },
-  EmpresasAdministrativasController: { id: 'empresaId' },
-  ContasAdministrativasController: { id: 'usuarioId' },
-  OperacionaisController: { id: 'usuarioId' },
-  CategoriasController: { id: 'categoriaId' },
-  ProdutosController: { id: 'produtoId' },
-  LocaisController: { id: 'localId' },
-  UnidadesFisicasController: { id: 'unidadeId' },
+const idVariables = {
+  EmpresasAdministrativasController: 'empresaId',
+  ContasAdministrativasController: 'usuarioId',
+  OperacionaisController: 'usuarioId',
+  CategoriasController: 'categoriaId',
+  ProdutosController: 'produtoId',
+  LocaisController: 'localId',
+  UnidadesFisicasController: 'unidadeId',
 };
 
 function ensure(condition, message) {
@@ -124,8 +122,9 @@ function controllerRoutes(name, file) {
       for (const base of bases) {
         for (const suffix of decoratorPaths(http, `${name}.${member.name.getText()} @${decoratorName}`)) {
           const route = '/' + [base, suffix].filter(Boolean).join('/');
+          const alias = idVariables[name] || 'id';
           const postmanPath = route.replace(/:([A-Za-z][A-Za-z0-9]*)/g,
-            (_, variable) => `{{${routeVariables[name]?.[variable] ?? variable}}}`);
+            (_, variable) => `{{${variable === 'id' ? alias : variable}}}`);
           result.push({ method, route, raw: `{{baseUrl}}${postmanPath}`, controller: name });
         }
       }

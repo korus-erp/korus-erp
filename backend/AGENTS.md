@@ -106,10 +106,8 @@ contexto. Escrita global e leitura ficam fechadas nesta fundação. A classifica
 comercial é representável para segregação futura, sem autorizar novos fluxos.
 Não adicionar permissões genéricas de leitura. Futuras consultas deverão aplicar
 §9 do Documento 03 antes de filtros/contagens. Correções são novos eventos, nunca
-UPDATE/DELETE. AUD-01–06 definem funcionalmente retenção e acesso (MVP-10), com
-validação jurídica/de privacidade pendente em DC-08/P-01. Não há expurgo automático
-ou exportação de auditoria; consultas específicas existentes não concedem SELECT
-genérico. As telas centrais #99/#100 permanecem adiadas.
+UPDATE/DELETE. Retenção DC-08, endpoints de consulta/exportação e fluxo separado
+de tentativas rejeitadas não foram implementados.
 
 ## Erros e verificações
 

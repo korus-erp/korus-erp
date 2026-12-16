@@ -161,23 +161,11 @@ seguro existente `{ statusCode, code, message, requestId }`; respostas usam
 - `GET /?estado=ABERTO`: lista apenas caixas abertos da filial autorizada, sem
   paginação por outra filial ou empresa; Administrador e Operacional podem
   consultar para seleção operacional autorizada.
-- `GET /?pagina=1&limite=10`: somente Administrador, lista a filial ativa
-  autorizada em ordem decrescente de abertura e identificador. Aceita
-  `estado=ABERTO` ou `estado=FECHADO`; sem estado, inclui ambos. Retorna
-  `{ itens, total, pagina, limite }`. O contrato de seleção de abertos sem
-  paginação continua retornando um array.
 - `GET /:caixaId`: somente Administrador; consulta o caixa e seu histórico
-  imutável, inclusive após fechamento, no escopo autorizado. Inclui
-  `saldoDinheiro` como string decimal para caixas abertos e `null` para
-  caixas fechados. `abertaPorNome` e `fechadoPorNome` identificam quem abriu
-  e fechou o caixa, inclusive sem movimentos, e são `null` quando o nome
-  não estiver disponível ou a operação ainda não tiver ocorrido. Cada
-  movimentação inclui `atorNome`, o nome atual do
-  responsável quando disponível, e conserva `atorUsuarioId` para uso interno.
+  imutável, inclusive após fechamento, no escopo autorizado.
 - `POST /:caixaId/fundos` e `POST /:caixaId/sangrias`: somente Administrador;
   body contém chave, valor positivo e motivo obrigatório. Ator é derivado da
-  sessão. Sangria limitada ao saldo disponível em dinheiro. Quando o valor
-  supera esse saldo, retorna HTTP 409 com código `SALDO_INSUFICIENTE`.
+  sessão. Sangria limitada ao saldo disponível em dinheiro.
 - `POST /:caixaId/fechamento`: somente Administrador; body contém chave e
   contagens decimais não negativas para os quatro meios. Esperados e diferenças
   são calculados no servidor. Retorna fechamento e `repetido`.
@@ -254,21 +242,3 @@ Após as duas migrations de 13/11/2026, o comando é habilitado exclusivamente p
 fluxo da OS, com autorização vigente, teto do saldo, idempotência e auditoria
 atômica. Consulte ../ordens-servico/CONTRATOS.md para o contrato HTTP e a decisão
 financeira autorizada. Não se disponibiliza pagamento avulso pelo caixa.
-
-## MVP-10 — privacidade no histórico administrativo
-
-O detalhe administrativo do caixa projeta os motivos dos movimentos com
-minimização de dados pessoais incidentais e segredos reconhecíveis. Os motivos
-persistidos permanecem intactos, assim como valores e responsáveis autorizados.
-OPERACIONAL continua sem acesso ao histórico administrativo; a consulta resumida
-de caixas abertos não amplia essa permissão. Não há nova funcionalidade de caixa,
-exportação ou consulta genérica de auditoria. Regex é proteção adicional, sem
-garantia absoluta de detecção em texto arbitrário.
-
-## Pagamentos de vendas · MVP-18 (#87)
-
-O participante `registrarPagamentoVenda` só integra a transação de conclusão de [Vendas](../vendas/CONTRATOS.md). O caixa aberto da abertura da venda é bloqueado pela mesma função usada no fechamento. Não há rota avulsa. Cada entrada de líquido positivo gera uma chave filha e um movimento imutável `PAGAMENTO_VENDA`, com `vendaId`, `ordemServicoId` nulo, meio e líquido. O vínculo composto confere venda, empresa, filial, caixa, movimento, meio e valor. O commit exige a referência inversa e o recibo da chave. O caixa não recebe troco como sangria.
-
-O saldo disponível para sangria e o esperado em dinheiro somam fundo, recebimentos de OS e líquido das vendas em espécie, descontando sangrias. Os demais meios somam os recebimentos do respectivo meio. O cálculo do participante e a conferência SQL de fechamento usam a mesma regra. Os tipos distinguem receitas de serviço e venda dos movimentos de fundo. O fechamento anterior permanece imutável.
-
-**Pendência obrigatória da MVP-20B (#90).** Em `frontend/src/features/empresa/caixas/model/caixa.ts`, `extratoCaixa` pode classificar `PAGAMENTO_VENDA` como “Reforço de fundo” e somar seu valor aos reforços. Corrigir a tipagem, o título e a totalização antes da disponibilização integrada das vendas aos clientes. A #87 não altera o frontend.

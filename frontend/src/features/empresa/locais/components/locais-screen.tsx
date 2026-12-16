@@ -60,7 +60,6 @@ import { AvailabilitySummary } from "@/features/empresa/estoque/components/avail
 import { DistributionTable } from "./distribution-table";
 import { RecordDetails } from "@/components/ui/record-details";
 import styles from "@/features/empresa/estoque/components/stock-workspace.module.css";
-import { PageTitle } from "@/components/ui/page-title";
 const abas = [
   {
     id: "cadastro",
@@ -187,7 +186,6 @@ export function LocaisScreen({
     for (const [key, value] of Object.entries({
       filtrosSeparados: "1",
       filialId: administrador ? filial : "",
-      contextoFiliais: administrador && !filial ? inicial.contextoFiliais ?? "" : "",
       aba,
       saldoPagina: String(saldoPagina),
       historicoPagina: String(historicoPagina),
@@ -207,7 +205,6 @@ export function LocaisScreen({
   }, [
     administrador,
     filial,
-    inicial.contextoFiliais,
     aba,
     saldoPagina,
     historicoPagina,
@@ -455,7 +452,7 @@ export function LocaisScreen({
       !Number.isInteger(Number(quantidade)) ||
       Number(quantidade) <= 0 ||
       Number(quantidade) >
-        (distribuicao.find((s) => s.localId === origem)?.disponivel ?? 0)
+        (distribuicao.find((s) => s.localId === origem)?.quantidade ?? 0)
     ) {
       setErro(
         "Informe locais distintos e quantidade positiva dentro do saldo disponível na origem.",
@@ -525,22 +522,22 @@ export function LocaisScreen({
   const blocked = loading || busy;
   const saldoOrigem =
     distribuicao && origem
-      ? (distribuicao.find((s) => s.localId === origem)?.disponivel ?? 0)
+      ? (distribuicao.find((s) => s.localId === origem)?.quantidade ?? 0)
       : null;
   const saldoDestino =
     distribuicao && destino
-      ? (distribuicao.find((s) => s.localId === destino)?.disponivel ?? 0)
+      ? (distribuicao.find((s) => s.localId === destino)?.quantidade ?? 0)
       : null;
   const totalFilial = distribuicao?.reduce(
-    (total, item) => total + item.disponivel,
+    (total, item) => total + item.quantidade,
     0,
   );
   return (
     <div className={`${styles.workspace} space-y-6`} aria-busy={blocked}>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <PageTitle>Locais de estoque</PageTitle>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
+          <h1>Locais de estoque</h1>
+          <p className="mt-2 text-sm">
             Organize os locais e acompanhe o estoque da filial.
           </p>
         </div>

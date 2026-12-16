@@ -1,6 +1,4 @@
-import { filtroVenda } from '../estoque/disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
-import { minimizeAuditText } from '../audit/audit-text.js';
 import { validarSelecaoUnidades } from '../estoque/composicao-unidades.js';
 import type { AuditValue } from '../audit/audit.repository.js';
 import type {
@@ -36,16 +34,9 @@ function escrita(
   )
     throw new ApplicationError('AUTHORIZATION', 'Operação não autorizada.');
 }
-function buscaEstoque(input: unknown, saldos = false): BuscaLocalEstoque {
-  const body = objeto(input, [
-    'produtoId',
-    'localId',
-    'pagina',
-    'limite',
-    ...(saldos ? ['paraVenda'] : []),
-  ]);
+function buscaEstoque(input: unknown): BuscaLocalEstoque {
+  const body = objeto(input, ['produtoId', 'localId', 'pagina', 'limite']);
   return {
-    paraVenda: filtroVenda(body.paraVenda),
     produtoId: body.produtoId === undefined ? undefined : uuid(body.produtoId),
     localId: body.localId === undefined ? undefined : uuid(body.localId),
     pagina: pagina(body.pagina, 100000, 1),
@@ -114,21 +105,14 @@ export class LocaisService {
     });
   }
   listarSaldos(context: TenantAuthorizationContext, input: unknown) {
-    const busca = buscaEstoque(input, true);
+    const busca = buscaEstoque(input);
     return this.locais.transaction(context, (tx) => tx.listarSaldos(busca));
   }
   listarMovimentos(context: TenantAuthorizationContext, input: unknown) {
     const busca = buscaEstoque(input);
     return this.locais.transaction(context, async (tx) => {
       const result = await tx.listarMovimentos(busca);
-      return {
-        ...result,
-        itens: result.itens.map((movimento) => ({
-          ...publico(movimento),
-          justificativa: movimento.justificativa === null ? null : minimizeAuditText(movimento.justificativa),
-          observacao: movimento.observacao === null ? null : minimizeAuditText(movimento.observacao),
-        })),
-      };
+      return { ...result, itens: result.itens.map(publico) };
     });
   }
   movimentar(context: TenantAuthorizationContext, input: unknown) {

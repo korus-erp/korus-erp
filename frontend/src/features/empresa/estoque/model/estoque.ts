@@ -66,7 +66,6 @@ export function unidadeElegivel(
   classificacao: Classificacao,
   localId: string,
 ): boolean {
-  if (unidade.reservada) return false;
   return reducao
     ? unidade.classificacaoAtual === classificacao &&
         unidade.localAtualId ===

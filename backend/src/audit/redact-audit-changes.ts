@@ -1,6 +1,5 @@
 import { ApplicationError } from '../common/errors/application-error.js';
 import type { AuditValue } from './audit.repository.js';
-import { minimizeAuditText } from './audit-text.js';
 
 const secretSegments = new Set([
   'senha',
@@ -66,45 +65,7 @@ const secretFieldNames = new Set([
   'codigosrecuperacao',
   'mfacode',
   'mfacodes',
-  'cvv',
-  'cvc',
-  'cardnumber',
-  'numerocartao',
-  'creditcard',
-  'paymentcredentials',
 ]);
-
-const personalSegments = new Set([
-  'cpf',
-  'email',
-  'emails',
-  'telefone',
-  'telefones',
-  'phone',
-  'phones',
-  'celular',
-  'endereco',
-  'enderecos',
-  'address',
-  'addresses',
-  'imei',
-  'imeis',
-]);
-
-function isPersonalField(field: string): boolean {
-  const { compact, segments } = normalizedFieldNameParts(field);
-  // Counts and change indicators contain no original personal value.
-  if (
-    segments.some((part) =>
-      ['quantidade', 'count', 'alterado', 'alterada'].includes(part),
-    )
-  )
-    return false;
-  return (
-    personalSegments.has(compact) ||
-    segments.some((part) => personalSegments.has(part))
-  );
-}
 
 const credentialContainerNames = new Set([
   'credential',
@@ -159,21 +120,11 @@ export function redactAuditChanges(value: AuditValue, depth = 0): AuditValue {
       if (credentialContainerNames.has(compact)) {
         const container = redactedCredentialContainer(item);
         if (container !== undefined) redactedEntries.push([key, container]);
-      } else if (
-        !isSecretField(key) &&
-        !isPersonalField(key) &&
-        !(
-          key === 'valor' &&
-          typeof value.tipo === 'string' &&
-          ['IMEI', 'CPF', 'TELEFONE', 'EMAIL'].includes(
-            value.tipo.toUpperCase(),
-          )
-        )
-      ) {
+      } else if (!isSecretField(key)) {
         redactedEntries.push([key, redactAuditChanges(item, depth + 1)]);
       }
     }
     return Object.fromEntries(redactedEntries);
   }
-  return typeof value === 'string' ? minimizeAuditText(value) : value;
+  return value;
 }

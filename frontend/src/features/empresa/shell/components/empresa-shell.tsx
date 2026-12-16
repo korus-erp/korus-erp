@@ -34,7 +34,7 @@ export function EmpresaShell({
       profileLabel={rotuloDoPerfil(contexto.perfil)}
       profileName={identity.nome}
       preservedNavigationSearchParams={
-        identity.perfil === "ADMINISTRADOR" ? ["filialId", "contextoFiliais"] : []
+        identity.perfil === "ADMINISTRADOR" ? ["filialId"] : []
       }
     >
       {ready ? children : error ? <p role="alert" className="text-sm text-danger">{error}</p> : <LoadingState message="Selecionando contexto de filial…" />}

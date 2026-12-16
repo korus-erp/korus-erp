@@ -19,7 +19,6 @@ export default async function UsuariosPage({
   const params = new URLSearchParams();
   for (const key of [
     "filialId",
-    "contextoFiliais",
     "pagina",
     "limite",
     "busca",
@@ -38,7 +37,6 @@ export default async function UsuariosPage({
         <UsersScreen
           empresaId={identity.empresaId}
           filialIdAtiva={filialId}
-          todasFiliais={params.get("contextoFiliais") === "todas"}
           perfil="ADMINISTRADOR"
           initialQuery={readOperacionaisQuery(params)}
           initialSelection={readSelecaoOperacional(params)}

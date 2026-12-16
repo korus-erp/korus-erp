@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { minimizeAuditText } from '../audit/audit-text.js';
 import type { AuditValue } from '../audit/audit.repository.js';
 import type {
   FilialAuthorizationContext,
   TenantAuthorizationContext,
 } from '../authorization/authorization-context.js';
 import { ApplicationError } from '../common/errors/application-error.js';
-import { SaldoDinheiroInsuficienteError } from '../common/errors/saldo-dinheiro-insuficiente.js';
 import { isValidUuid } from '../database/transaction-executors.js';
 import {
   formatarCentavos,
@@ -92,7 +90,6 @@ function movimentoPublico(movimento: CaixaMovimentoPersistido) {
     valor: movimento.valor,
     motivo: movimento.motivo,
     ordemServicoId: movimento.osId,
-    ...(movimento.vendaId ? { vendaId: movimento.vendaId } : {}),
     atorUsuarioId: movimento.atorUsuarioId,
     ocorridoEm: movimento.ocorridoEm.toISOString(),
   };
@@ -122,25 +119,6 @@ function caixaPublico(caixa: CaixaPersistido): CaixaDetalhePublico {
     fechamento:
       caixa.fechamento === null ? null : fechamentoPublico(caixa.fechamento),
   };
-}
-
-function resumoCaixa(caixa: CaixaPersistido) {
-  return {
-    id: caixa.id,
-    empresaId: caixa.empresaId,
-    filialId: caixa.filialId,
-    estado: caixa.fechadoEm ? 'FECHADO' as const : 'ABERTO' as const,
-    abertaPor: caixa.abertaPor,
-    abertaEm: caixa.abertaEm.toISOString(),
-    fundoInicial: caixa.fundoInicial,
-  };
-}
-
-function parametroPaginacao(value: unknown, fallback: number, max: number) {
-  if (value === undefined) return fallback;
-  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || Number(value) > max)
-    throw new ApplicationError('VALIDATION', 'Parâmetro de paginação inválido.');
-  return Number(value);
 }
 
 function comandoValido(
@@ -225,7 +203,7 @@ function erroPersistenciaCaixa(error: unknown): never {
   if (code === 'PCA01')
     throw new ApplicationError('CONFLICT', 'Caixa não encontrado ou fechado.');
   if (code === 'PCA02')
-    throw new SaldoDinheiroInsuficienteError();
+    throw new ApplicationError('CONFLICT', 'Saldo em dinheiro insuficiente.');
   throw error;
 }
 
@@ -298,50 +276,36 @@ export class CaixaService {
       .catch(erroPersistenciaCaixa);
   }
 
-  listar(context: TenantAuthorizationContext, input: unknown) {
+  listarAbertos(context: TenantAuthorizationContext, input: unknown) {
     escrita(context);
     if (
       !input ||
       typeof input !== 'object' ||
       Array.isArray(input) ||
-      Object.keys(input).some((field) => !['estado', 'pagina', 'limite'].includes(field))
+      Object.keys(input).some((field) => field !== 'estado') ||
+      (Object.prototype.hasOwnProperty.call(input, 'estado') &&
+        (input as Record<string, unknown>).estado !== 'ABERTO')
     )
       throw new ApplicationError('VALIDATION', 'Filtro de estado inválido.');
-    const query = input as Record<string, unknown>;
-    const estado = query.estado;
-    if (estado !== undefined && estado !== 'ABERTO' && estado !== 'FECHADO')
-      throw new ApplicationError('VALIDATION', 'Filtro de estado inválido.');
-    if (query.pagina === undefined && query.limite === undefined && estado !== 'FECHADO')
-      return this.caixas.transaction(context, async (tx) => (await tx.listarAbertos()).map(resumoCaixa));
-
-    administrador(context);
-    const pagina = parametroPaginacao(query.pagina, 1, 100_000);
-    const limite = parametroPaginacao(query.limite, 10, 100);
-    return this.caixas.transaction(context, async (tx) => {
-      const { itens, total } = await tx.listarPagina({ estado, pagina, limite });
-      return { itens: itens.map(resumoCaixa), total, pagina, limite };
-    }, { consistentSnapshot: true });
+    return this.caixas.transaction(context, async (tx) =>
+      (await tx.listarAbertos()).map((caixa) => ({
+        id: caixa.id,
+        empresaId: caixa.empresaId,
+        filialId: caixa.filialId,
+        estado: 'ABERTO' as const,
+        abertaPor: caixa.abertaPor,
+        abertaEm: caixa.abertaEm.toISOString(),
+        fundoInicial: caixa.fundoInicial,
+      })),
+    );
   }
 
   consultar(context: TenantAuthorizationContext, caixaId: string) {
     administrador(context);
     idValido(caixaId, 'Caixa');
-    return this.caixas.transaction(context, async (tx) => {
-      const caixa = await tx.consultar(caixaId);
-      const detalhe = caixaPublico(caixa);
-      const nomes = await tx.nomesResponsaveis(caixaId);
-      return {
-        ...detalhe,
-        abertaPorNome: nomes.get(detalhe.abertaPor) ?? null,
-        fechadoPorNome: detalhe.fechadoPor ? nomes.get(detalhe.fechadoPor) ?? null : null,
-        movimentos: detalhe.movimentos.map(movimento => ({
-          ...movimento,
-          motivo: movimento.motivo === null ? null : minimizeAuditText(movimento.motivo),
-          atorNome: nomes.get(movimento.atorUsuarioId) ?? null,
-        })),
-        saldoDinheiro: caixa.fechadoEm === null ? await tx.saldoDinheiro(caixaId) : null,
-      };
-    }, { consistentSnapshot: true });
+    return this.caixas.transaction(context, async (tx) =>
+      caixaPublico(await tx.consultar(caixaId)),
+    );
   }
 
   registrarFundo(
@@ -458,7 +422,10 @@ export class CaixaService {
           tipo === 'SANGRIA' &&
           centavos(comando.valor) > centavos(await tx.saldoDinheiro(caixaId))
         )
-          throw new SaldoDinheiroInsuficienteError();
+          throw new ApplicationError(
+            'CONFLICT',
+            'Saldo em dinheiro insuficiente.',
+          );
         await tx.criarChave({
           chaveIdempotencia: comando.chaveIdempotencia,
           filialId: context.filialId,

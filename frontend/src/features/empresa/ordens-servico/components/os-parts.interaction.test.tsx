@@ -11,7 +11,7 @@ const data: Detalhe = { id: osId, empresaId: osId, filialId: filial, tecnicoUsua
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 test("seleciona produto e local reais e envia uso com versão e quantidade, sem baixa local", async () => {
   mocks.listarPecas.mockResolvedValue({ itens: [], total: 0, pagina: 1, limite: 20, resumo: { quantidadeAplicada: 0 } });
-  mocks.locaisRequest.mockImplementation(async (_filial: string, recurso: string) => recurso === "produtos" ? { itens: [{ id: osId, nome: "Tela cadastrada", controleEstoque: "QUANTIDADE" }], total: 1, pagina: 1, limite: 20 } : recurso === "saldos" ? { itens: [{ localId: filial, produtoId: osId, produto: "Tela cadastrada", local: "Balcão", quantidade: 5, disponivel: 3, reservado: 2 }], total: 1, pagina: 1, limite: 100 } : { itens: [{ id: filial, descricao: "Balcão", ativo: true }], total: 1, pagina: 1, limite: 100 });
+  mocks.locaisRequest.mockImplementation(async (_filial: string, recurso: string) => recurso === "produtos" ? { itens: [{ id: osId, nome: "Tela cadastrada", controleEstoque: "QUANTIDADE" }], total: 1, pagina: 1, limite: 20 } : recurso === "saldos" ? { itens: [{ localId: filial, produtoId: osId, produto: "Tela cadastrada", local: "Balcão", quantidade: 3 }], total: 1, pagina: 1, limite: 100 } : { itens: [{ id: filial, descricao: "Balcão", ativo: true }], total: 1, pagina: 1, limite: 100 });
   const preparar = vi.fn();
   render(<OsParts data={data} filialId={filial} tecnico disabled={false} revision={0} preparar={preparar} />);
   fireEvent.click(screen.getByRole("button", { name: "Buscar peças cadastradas" }));
@@ -28,7 +28,7 @@ test("seleciona produto e local reais e envia uso com versão e quantidade, sem 
 });
 test("unidades físicas exigem seleção explícita do produto e local elegíveis", async () => {
   mocks.listarPecas.mockResolvedValue({ itens: [], total: 0, pagina: 1, limite: 20, resumo: { quantidadeAplicada: 0 } });
-  mocks.locaisRequest.mockImplementation(async (_filial: string, recurso: string) => recurso === "produtos" ? { itens: [{ id: osId, nome: "Tela individualizada", controleEstoque: "UNIDADES" }], total: 1, pagina: 1, limite: 20 } : recurso === "saldos" ? { itens: [{ localId: filial, produtoId: osId, local: "Balcão", quantidade: 1, disponivel: 1, reservado: 0 }], total: 1, pagina: 1, limite: 100 } : { itens: [{ id: filial, descricao: "Balcão", ativo: true }], total: 1, pagina: 1, limite: 100 });
+  mocks.locaisRequest.mockImplementation(async (_filial: string, recurso: string) => recurso === "produtos" ? { itens: [{ id: osId, nome: "Tela individualizada", controleEstoque: "UNIDADES" }], total: 1, pagina: 1, limite: 20 } : recurso === "saldos" ? { itens: [{ localId: filial, produtoId: osId, local: "Balcão", quantidade: 1 }], total: 1, pagina: 1, limite: 100 } : { itens: [{ id: filial, descricao: "Balcão", ativo: true }], total: 1, pagina: 1, limite: 100 });
   mocks.listarUnidades.mockResolvedValue({ itens: [{ id: osId, imeis: ["490154203237518"], conferida: true, classificacaoAtual: "PROPRIO_LOJA", localAtualId: filial }, { id: filial, imeis: ["Outra unidade"], conferida: true, classificacaoAtual: "PROPRIO_TERCEIRO", localAtualId: null }], pagina: 1, limite: 20, total: 2 });
   const preparar = vi.fn();
   render(<OsParts data={data} filialId={filial} tecnico disabled={false} revision={0} preparar={preparar} />);

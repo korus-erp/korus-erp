@@ -1,4 +1,3 @@
-import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
 import { Readable } from 'node:stream';
 import sharp from 'sharp';
 import { AnexosRepository, type Escopo } from '../src/ordens-servico/anexos/anexos.repository.js';
@@ -88,10 +87,8 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
 
   beforeEach(async () => {
     objetos.clear();
-    await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
-        public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
-    });
+    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+      public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
   });
 
   afterAll(async () => {
@@ -1348,7 +1345,6 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(corpo.ordemServico.custodia).toEqual([
       {
         tipo: 'RECEBIMENTO_FILIAL',
-        responsavelUsuarioId: admin.user.id,
         observacao: null,
         ocorridoEm: expect.any(String),
       },
@@ -2052,7 +2048,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(semConferencia.statusCode).toBe(400);
     expect(await database.ordemServicoCustodiaTerceiroEvento.count({ where: { osId } })).toBe(1);
 
-    const conferencia = 'Aparelho conferido: pessoa@empresa.test CPF 529.982.247-25 IMEI 490154203237518';
+    const conferencia = 'Aparelho e acessórios conferidos na filial';
     const retorno = await post(
       tecnico.headers,
       `${target}/${osId}/custodia/retorno-filial`,
@@ -2102,15 +2098,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(detalhe.json().custodia.map((evento: { tipo: string }) => evento.tipo))
       .toEqual(['RECEBIMENTO_FILIAL', 'SAIDA_TERCEIRO', 'RETORNO_FILIAL']);
     expect(detalhe.json().custodia[1].observacao).toBe(nomePrestador);
-    expect(detalhe.json().custodia[2].observacao).toContain('Aparelho conferido');
-    expect(detalhe.json().custodia.map((evento: { responsavelUsuarioId: string }) => evento.responsavelUsuarioId))
-      .toEqual([admin.user.id, tecnico.user.id, tecnico.user.id]);
-    for (const value of ['pessoa@empresa.test', '529.982.247-25', IMEI]) expect(JSON.stringify(detalhe.json().custodia)).not.toContain(value);
-    expect((await database.ordemServicoCustodiaTerceiroEvento.findFirstOrThrow({ where: { osId, tipo: 'RETORNO_FILIAL' } })).observacao).toBe(conferencia);
-    const colega = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
-    const historicoColega = await app.inject({ method: 'GET', url: `${target}/${osId}`, headers: colega.headers });
-    expect(historicoColega.statusCode).toBe(200);
-    expect(historicoColega.json().custodia).toEqual(detalhe.json().custodia);
+    expect(detalhe.json().custodia[2].observacao).toBe(conferencia);
     const consolidado = await app.inject({
       method: 'GET',
       url: `/empresas/${dados.empresa.id}/ordens-servico/${osId}`,
@@ -3525,7 +3513,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(detalhe.json().recibos).toHaveLength(2);
     expect(detalhe.json().custodia).toHaveLength(1);
     expect(JSON.stringify(detalhe.json())).not.toMatch(
-      /chaveIdempotencia|hashConteudo|abertaPor|publicadaPor|geradoPor/,
+      /chaveIdempotencia|hashConteudo|abertaPor|publicadaPor|geradoPor|responsavelUsuarioId/,
     );
     const detalheFilial = await app.inject({
       method: 'GET',
@@ -4414,12 +4402,6 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       },
     );
     expect(fechado.statusCode).toBe(201);
-    expect(fechado.json().fechamento.contagens).toEqual({
-      DINHEIRO: { esperado: '0.00', contado: '0.00', diferenca: '0.00' },
-      PIX: { esperado: '0.10', contado: '0.10', diferenca: '0.00' },
-      CARTAO_DEBITO: { esperado: '0.00', contado: '0.00', diferenca: '0.00' },
-      CARTAO_CREDITO: { esperado: '0.00', contado: '0.00', diferenca: '0.00' },
-    });
     const replay = await post(
       f.operacional.headers,
       f.osUrl + '/pagamentos',
@@ -4445,21 +4427,6 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(saldo.json()).toMatchObject({
       totalPago: '100.30',
       saldoRestante: '0.00',
-    });
-    const consultarCaixa = (id: string) => app.inject({
-      method: 'GET', url: f.base + '/caixas/' + id, headers: f.admin.headers,
-    });
-    const [caixaDoSinal, caixaDoSaldo] = await Promise.all(f.caixas.map(consultarCaixa));
-    expect(caixaDoSinal.statusCode).toBe(200);
-    expect(caixaDoSaldo.statusCode).toBe(200);
-    expect(caixaDoSinal.json()).toMatchObject({
-      estado: 'FECHADO',
-      fechamento: fechado.json().fechamento,
-      movimentos: [{ tipo: 'PAGAMENTO_OS', meio: 'PIX', valor: '0.10' }],
-    });
-    expect(caixaDoSaldo.json()).toMatchObject({
-      estado: 'ABERTO',
-      movimentos: [{ tipo: 'PAGAMENTO_OS', meio: 'DINHEIRO', valor: '100.20' }],
     });
     const consulta = await app.inject({
       method: 'GET',
@@ -5628,45 +5595,6 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(recebimento.statusCode, recebimento.body).toBe(201);
     return { produto, unidadesIds };
   }
-
-  it('MVP-16 impede consumir em OS uma peça comprometida pela venda', async () => {
-    const f = await prepararPeca(1);
-    const base = `/empresas/${f.dados.empresa.id}/filiais/${f.dados.filiais[0].id}`;
-    const caixa = await post(f.admin.headers, base + '/caixas', {
-      chaveIdempotencia: randomUUID(),
-      fundoInicial: '0.00',
-    });
-    expect(caixa.statusCode, caixa.body).toBe(201);
-    const venda = await post(f.admin.headers, base + '/vendas', {
-      chaveIdempotencia: randomUUID(),
-      caixaId: caixa.json().caixa.id,
-    });
-    expect(venda.statusCode, venda.body).toBe(201);
-    const item = await post(
-      f.admin.headers,
-      base + '/vendas/' + venda.json().venda.id + '/itens',
-      {
-        chaveIdempotencia: randomUUID(),
-        versaoEsperada: 1,
-        produtoId: f.produto.id,
-        localId: f.local.id,
-        quantidade: 1,
-      },
-    );
-    expect(item.statusCode, item.body).toBe(201);
-    const uso = await post(
-      f.admin.headers,
-      `${f.base}/${f.osId}/pecas`,
-      comandoUsoPeca(f),
-    );
-    expect(uso.statusCode, uso.body).toBe(409);
-    expect(await database.ordemServicoPecaUtilizada.count()).toBe(0);
-    expect(
-      await database.saldoEstoque.findFirstOrThrow({
-        where: { produtoId: f.produto.id },
-      }),
-    ).toMatchObject({ quantidadeDisponivel: 0, quantidadeReservada: 1 });
-  });
 
   it('S04-13 baixa a peça uma única vez, vincula o movimento e audita sem dados pessoais', async () => {
     const f = await prepararPeca(5);

@@ -1,7 +1,5 @@
 # Locais físicos de estoque — Issue #62
 
-O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção de `GET /locais/saldos?paraVenda=true` da #84 por local ativo. A consulta padrão preserva os filtros e campos abaixo.
-
 Fonte funcional: Documento 02 revisão 1.2, LF-01/RC-01; arquitetura: Documento 03 revisão 1.5, DC-10. Esta entrega implementa a parte da #62 e preserva a composição de unidades/reconciliação para a #55 e os formulários gerais para a #57.
 
 ## API e contexto
@@ -11,7 +9,7 @@ Base: `/empresas/:empresaId/filiais/:filialId/locais`. Sessão opaca, guards de 
 - `GET /`: filtros `busca` literal por código/descrição, `ativo=true|false`, `pagina` (1–100000, padrão 1) e `limite` (1–100, padrão 20). Retorna `{ itens, total, pagina, limite }`, com `{ id, codigo, descricao, ativo, protegido }`, ordenados por código/ID.
 - `POST /`: `{ codigo, descricao }`. Código normalizado em maiúsculas, único e imutável; descrição segue LF-01. Retorna 201 com o local. Conflito de código retorna 409, inclusive para local inativo. `NAO_ALOCADO` é reservado.
 - `PATCH /:id`: `{ descricao?, ativo? }` não vazio. Somente administrador. Código, identidade, empresa, filial e proteção não são editáveis. Inativação exige saldo zero; local protegido não é editável.
-- `GET /saldos`: filtros `produtoId`, `localId`, `pagina`, `limite`; itens `{ produtoId, localId, produto, local, quantidade, disponivel, reservado }`. `quantidade` continua física. `reservado` soma as reservas ativas e `disponivel` é o restante. A movimentação e sua correção exigem livre suficiente na origem e UUIDs livres. A inativação considera o físico inteiro, inclusive o reservado. Nomes são atuais; quantidade zero registrada pode aparecer.
+- `GET /saldos`: filtros `produtoId`, `localId`, `pagina`, `limite`; itens `{ produtoId, localId, produto, local, quantidade }`. Nomes são atuais; quantidade zero registrada pode aparecer.
 - `GET /movimentos`: mesmos filtros; histórico imutável com produto, locais de origem/destino, quantidades/snapshots, responsável, horário e referência/justificativa de correção. Descrições dos locais são resolvidas na consulta, inclusive para inativos. Não retorna hash de conteúdo nem chave idempotente.
 - `POST /movimentos`: `{ produtoId, origemLocalId, destinoLocalId, quantidade, chaveIdempotencia, observacao?, movimentoOriginalId?, justificativa? }`. Quantidade inteira positiva até 2147483647; origem e destino ativos, distintos e da mesma filial. Observação opcional até 1000 caracteres. Correção exige referência a movimento do mesmo produto/filial e justificativa de 1–500 pontos de código após trim. Retorna 201 com `{ movimento, repetido }`.
 
@@ -52,11 +50,3 @@ Testes: regras de fronteira em `src/locais/local.spec.ts`; integração em `test
 O campo `responsavel` no histórico entre locais contém o nome atual do autor, inclusive administradores sem filial vinculada. A migration `20261025010000_nome_responsavel_movimento_local` adiciona uma projeção restrita ao movimento da empresa e filial autorizadas, sem ampliar SELECT em usuários. Quando o autor não está mais na empresa, retorna “Responsável indisponível”. UUIDs continuam nos identificadores de rastreabilidade, sem substituir o nome de apresentação.
 
 Movimentos e correções de produtos UNIDADES passam a exigir unidadesIds explícitos e composição coerente após RC-01. A quantidade corresponde à seleção, que deve estar no local de origem. Histórico retorna unidadesIds. Consulte [Integração e reconciliação](../estoque/RECONCILIACAO.md).
-
-## MVP-10 — privacidade no histórico
-
-`GET /movimentos` minimiza dados pessoais incidentais e segredos reconhecíveis
-nas justificativas e observações, preservando IDs, responsáveis, descrições dos
-locais e snapshots quantitativos autorizados. Os movimentos persistidos não são
-reescritos. O isolamento por empresa/filial e a auditoria transacional continuam
-obrigatórios. Regex é defesa adicional, sem garantia absoluta para texto livre.

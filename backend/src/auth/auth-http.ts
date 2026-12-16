@@ -28,23 +28,12 @@ export async function configureAuthHttp(
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type'],
-    exposedHeaders: ['Retry-After'],
   });
   app
     .getHttpAdapter()
     .getInstance()
     .addHook('onRequest', async (request, reply) => {
-      if (
-        /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?vendas(?:\/.*)?$/.test(
-          request.url.split('?')[0] ?? '',
-        )
-      ) {
-        reply.header('Cache-Control', 'no-store');
-      }
-      if (request.url.split('?')[0] === '/auth/login')
-        reply.header('Cache-Control', 'no-store');
-      if (request.url.split('?')[0].startsWith('/auth/minha-conta'))
-        reply.header('Cache-Control', 'no-store');
+      if (request.url.split("?")[0].startsWith("/auth/minha-conta")) reply.header("Cache-Control", "no-store");
       if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return;
       // Also protect login against login CSRF; no Origin means fail closed.
       const origin = request.headers.origin;
