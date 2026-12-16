@@ -142,7 +142,7 @@ export class VendasService {
         return resultado(await tx.consultar(anterior.vendaId), anterior, true);
       }
       const antes = await tx.consultar(comando.vendaId, true);
-      const { venda, resultado: snapshot } = await tx.posVenda.executar(
+      const { venda, resultado: snapshot, inspecoesAuditadas } = await tx.posVenda.executar(
         antes,
         comando,
         hashConteudo,
@@ -177,6 +177,7 @@ export class VendasService {
           caixaId: snapshot.caixaId,
           total: snapshot.total,
           itens: snapshot.itens,
+          inspecoes: inspecoesAuditadas,
         },
       });
       return resultado(venda, registro, false);

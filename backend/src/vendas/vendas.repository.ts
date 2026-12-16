@@ -93,6 +93,7 @@ export interface VendasTransaction {
       hash: string,
     ): Promise<{
       venda: Venda;
+      inspecoesAuditadas: AuditValue[];
       resultado: {
         operacaoId: string;
         total: string;

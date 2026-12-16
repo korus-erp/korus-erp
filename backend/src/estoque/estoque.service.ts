@@ -353,7 +353,9 @@ export class EstoqueService {
     }
     if (comando.sentido === 'AUMENTO' && comando.unidadesIds)
       await tx.unidades.validarRetornoVenda(comando.unidadesIds);
-    await tx.atualizarLocal(comando);
+    const reposicaoQuantitativa =
+      participante === 'VENDA' && !comando.unidadesIds;
+    if (!reposicaoQuantitativa) await tx.atualizarLocal(comando);
     const saldo = await tx.garantirSaldoParaAtualizacao(
       comando.produtoId,
       comando.classificacao,
@@ -367,11 +369,13 @@ export class EstoqueService {
     if (disponivelPosterior + saldo.reservado > 2_147_483_647)
       throw new ApplicationError('VALIDATION', 'Quantidade inválida.');
 
-    const saldoAtualizado = await tx.atualizarSaldo(
-      comando.produtoId,
-      comando.classificacao,
-      disponivelPosterior,
-    );
+    const saldoAplicado = reposicaoQuantitativa
+      ? null
+      : await tx.atualizarSaldo(
+          comando.produtoId,
+          comando.classificacao,
+          disponivelPosterior,
+        );
     const movimento = await tx.registrarMovimento({
       ...comando,
       ...(participante === 'VENDA'
@@ -381,6 +385,12 @@ export class EstoqueService {
       disponivelPosterior,
       hashConteudo,
     });
+    const saldoAtualizado =
+      saldoAplicado ??
+      (await tx.garantirSaldoParaAtualizacao(
+        comando.produtoId,
+        comando.classificacao,
+      ));
     if (comando.unidadesIds)
       await tx.unidades.posicionar(
         comando.produtoId,

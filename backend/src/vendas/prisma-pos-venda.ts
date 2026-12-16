@@ -46,7 +46,10 @@ export class PrismaPosVenda {
           orderBy: { unidadeId: 'asc' },
         },
         reservas: { where: { estado: 'CONSUMIDA' } },
-        devolucoes: { orderBy: { id: 'asc' }, include: { inspecoes: true } },
+        devolucoes: {
+          orderBy: { id: 'asc' },
+          include: { inspecoes: { select: { quantidade: true } } },
+        },
       },
     });
     const saidas = await this.tx.movimentoEstoque.findMany({
@@ -151,14 +154,24 @@ export class PrismaPosVenda {
       ...(pagina
         ? { skip: (pagina.pagina - 1) * pagina.limite, take: pagina.limite }
         : {}),
-      include: {
+      select: {
+        id: true,
+        acao: true,
+        versao: true,
+        caixaId: true,
+        atorUsuarioId: true,
+        ocorridoEm: true,
         estornos: { orderBy: { pagamentoId: 'asc' } },
         itens: {
           orderBy: { id: 'asc' },
           include: {
             inspecoes: {
               orderBy: [{ operacao: { versao: 'asc' } }, { id: 'asc' }],
-              include: {
+              select: {
+                id: true,
+                quantidade: true,
+                resultado: true,
+                localId: true,
                 entradas: { select: { id: true } },
                 operacao: {
                   select: {
@@ -173,6 +186,21 @@ export class PrismaPosVenda {
         },
       },
     });
+    const textos = this.ctx.perfil === 'ADMINISTRADOR'
+      ? await this.tx.$queryRaw<{
+          id: string;
+          justificativa: string | null;
+          condicao: string | null;
+          destinacao: string | null;
+        }[]>`SELECT * FROM public.korus_pos_venda_textos(${vendaId}::uuid)`
+      : [];
+    const justificativas = new Map(textos.filter((t) => t.justificativa !== null)
+      .map((t) => [t.id, minimizeAuditText(t.justificativa!)]));
+    const textosInspecao = new Map(textos.filter((t) => t.condicao !== null)
+      .map((t) => [t.id, {
+        condicao: minimizeAuditText(t.condicao!),
+        destinacao: minimizeAuditText(t.destinacao!),
+      }]));
     return {
       total: pagina
         ? await this.tx.operacaoPosVenda.count({ where })
@@ -184,7 +212,7 @@ export class PrismaPosVenda {
         caixaId: o.caixaId,
         atorUsuarioId: o.atorUsuarioId,
         ocorridoEm: o.ocorridoEm,
-        justificativa: minimizeAuditText(o.justificativa!),
+        justificativa: justificativas.get(o.id) ?? null,
         total: decimal(somar(o.itens)),
         estornos: o.estornos.map((e) => ({
           id: e.id,
@@ -208,8 +236,7 @@ export class PrismaPosVenda {
             ...s.operacao,
             quantidade: s.quantidade,
             resultado: s.resultado,
-            condicao: minimizeAuditText(s.condicao),
-            destinacao: minimizeAuditText(s.destinacao),
+            ...(textosInspecao.get(s.id) ?? { condicao: null, destinacao: null }),
             localId: s.localId,
             movimentoId: s.entradas[0]?.id ?? null,
           })),
@@ -218,16 +245,12 @@ export class PrismaPosVenda {
     };
   }
 
-  private async bloquear(produtos: string[], aptas: Resolucao[]) {
+  private async bloquear(vendaId: string, aptas: Resolucao[]) {
     const { empresaId, filialId } = this.escopo;
-    const ids = [...new Set(produtos)].sort();
     const locks = await this.tx.$queryRaw<{ id: string; excluido: boolean }[]>`
-      SELECT id,excluido_em IS NOT NULL AS excluido FROM public.produtos
-      WHERE empresa_id=${empresaId}::uuid AND filial_id=${filialId}::uuid AND id=ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
-    if (
-      locks.length !== ids.length ||
-      aptas.some((a) => locks.some((p) => p.id === a.produtoId && p.excluido))
-    )
+      SELECT * FROM public.korus_pos_venda_bloquear_produtos(
+        ${empresaId}::uuid, ${filialId}::uuid, ${vendaId}::uuid)`;
+    if (aptas.some((a) => !locks.some((p) => p.id === a.produtoId && !p.excluido)))
       throw new ApplicationError(
         'CONFLICT',
         'Produto indisponível para reposição.',
@@ -295,10 +318,7 @@ export class PrismaPosVenda {
     );
     for (const chave of [...chaves, ...filhas].sort())
       await this.caixa.bloquearChaveIdempotencia(chave);
-    await this.bloquear(
-      [...plano.linhas, ...plano.inspecoes].map((i) => i.produtoId),
-      aptas,
-    );
+    await this.bloquear(vendaId, aptas);
     const caixaId = c.acao === 'INSPECIONAR_VENDA' ? null : c.caixaId;
     if (caixaId) {
       await this.caixa.bloquearCaixaAberto(caixaId);
@@ -316,6 +336,7 @@ export class PrismaPosVenda {
         );
     }
     const { ocorridoEm } = await this.tx.operacaoPosVenda.create({
+      select: { ocorridoEm: true },
       data: {
         ...base,
         id: operacaoId,
@@ -333,9 +354,13 @@ export class PrismaPosVenda {
         data: plano.linhas.map((i) => ({ ...vinculo, ...i })),
       });
     const inspecoes = [];
+    const inspecoesAuditadas = [];
     let indice = 0;
     for (const { produtoId, unidadeId, ...s } of plano.inspecoes) {
-      await this.tx.inspecaoVenda.create({ data: { ...vinculo, ...s } });
+      await this.tx.inspecaoVenda.create({
+        data: { ...vinculo, ...s },
+        select: { id: true },
+      });
       let movimentoId: string | null = null;
       if (s.localId) {
         const entrada = await this.motor.reporVendaNaTransacao(
@@ -369,11 +394,13 @@ export class PrismaPosVenda {
         movimentoId,
       };
       inspecoes.push(efeito);
+      const efeitoAuditado = { ...efeito, destinacao: minimizeAuditText(s.destinacao) };
+      inspecoesAuditadas.push(efeitoAuditado);
       await this.auditar(
         'INSPECIONAR_ITEM_VENDA',
         'INSPECAO_VENDA',
         s.id,
-        efeito,
+        efeitoAuditado,
       );
     }
     const estornos = [];
@@ -424,6 +451,6 @@ export class PrismaPosVenda {
       inspecoes,
       estornos,
     };
-    return { venda: { ...venda, estado: plano.estado, versao }, resultado };
+    return { venda: { ...venda, estado: plano.estado, versao }, resultado, inspecoesAuditadas };
   }
 }

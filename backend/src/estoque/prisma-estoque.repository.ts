@@ -220,7 +220,8 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
   async referenciaDeVenda(id: string) {
     const [r] = await this.tx.$queryRaw<
       { vinculada: boolean }[]
-    >`SELECT public.korus_referencia_venda(${id}::uuid) AS vinculada`;
+    >`SELECT public.korus_referencia_venda(
+      ${id}::uuid, ${this.empresaId}::uuid, ${this.filialId}::uuid) AS vinculada`;
     return r.vinculada;
   }
 

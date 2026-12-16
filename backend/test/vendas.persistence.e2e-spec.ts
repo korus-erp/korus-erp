@@ -1587,7 +1587,7 @@ describe('vendas HTTP/PostgreSQL', () => {
           'inspecoes_venda',
           'estornos_venda',
         ])
-          expect((await c.query('SELECT * FROM ' + tabela)).rowCount).toBe(0);
+          expect((await c.query('SELECT id FROM ' + tabela)).rowCount).toBe(0);
       });
     }
     const runtimeLocal = (sql: string) =>
@@ -1621,7 +1621,7 @@ describe('vendas HTTP/PostgreSQL', () => {
           "SELECT set_config('app.current_access','READ_ONLY',true),set_config('app.current_filial_id','',true)",
         );
         expect(
-          (await c.query('SELECT * FROM operacoes_pos_venda')).rowCount,
+          (await c.query('SELECT id FROM operacoes_pos_venda')).rowCount,
         ).toBe(1);
         expect(
           (await c.query('UPDATE vendas SET versao=versao+1')).rowCount,

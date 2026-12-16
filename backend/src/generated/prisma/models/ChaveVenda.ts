@@ -280,6 +280,10 @@ export type ChaveVendaWhereInput = {
   clienteId?: Prisma.UuidNullableFilter<'ChaveVenda'> | string | null;
   expiraEm?: Prisma.DateTimeNullableFilter<'ChaveVenda'> | Date | string | null;
   ocorridoEm?: Prisma.DateTimeFilter<'ChaveVenda'> | Date | string;
+  operacaoPosVenda?: Prisma.XOR<
+    Prisma.OperacaoPosVendaNullableScalarRelationFilter,
+    Prisma.OperacaoPosVendaWhereInput
+  > | null;
   venda?: Prisma.XOR<Prisma.VendaScalarRelationFilter, Prisma.VendaWhereInput>;
   ator?: Prisma.XOR<
     Prisma.UsuarioScalarRelationFilter,
@@ -305,6 +309,7 @@ export type ChaveVendaOrderByWithRelationInput = {
   clienteId?: Prisma.SortOrderInput | Prisma.SortOrder;
   expiraEm?: Prisma.SortOrderInput | Prisma.SortOrder;
   ocorridoEm?: Prisma.SortOrder;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaOrderByWithRelationInput;
   venda?: Prisma.VendaOrderByWithRelationInput;
   ator?: Prisma.UsuarioOrderByWithRelationInput;
   cliente?: Prisma.ClienteOrderByWithRelationInput;
@@ -331,6 +336,10 @@ export type ChaveVendaWhereUniqueInput = Prisma.AtLeast<
     expiraEm?:
       Prisma.DateTimeNullableFilter<'ChaveVenda'> | Date | string | null;
     ocorridoEm?: Prisma.DateTimeFilter<'ChaveVenda'> | Date | string;
+    operacaoPosVenda?: Prisma.XOR<
+      Prisma.OperacaoPosVendaNullableScalarRelationFilter,
+      Prisma.OperacaoPosVendaWhereInput
+    > | null;
     venda?: Prisma.XOR<
       Prisma.VendaScalarRelationFilter,
       Prisma.VendaWhereInput
@@ -408,6 +417,7 @@ export type ChaveVendaCreateInput = {
   versao: number;
   expiraEm?: Date | string | null;
   ocorridoEm?: Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaCreateNestedOneWithoutChaveInput;
   venda: Prisma.VendaCreateNestedOneWithoutComandosInput;
   ator: Prisma.UsuarioCreateNestedOneWithoutComandosVendaInput;
   cliente?: Prisma.ClienteCreateNestedOneWithoutComandosInput;
@@ -427,6 +437,7 @@ export type ChaveVendaUncheckedCreateInput = {
   clienteId?: string | null;
   expiraEm?: Date | string | null;
   ocorridoEm?: Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedOneWithoutChaveInput;
 };
 
 export type ChaveVendaUpdateInput = {
@@ -440,6 +451,7 @@ export type ChaveVendaUpdateInput = {
   expiraEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUpdateOneWithoutChaveNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutComandosNestedInput;
   ator?: Prisma.UsuarioUpdateOneRequiredWithoutComandosVendaNestedInput;
   cliente?: Prisma.ClienteUpdateOneWithoutComandosNestedInput;
@@ -461,6 +473,7 @@ export type ChaveVendaUncheckedUpdateInput = {
   expiraEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateOneWithoutChaveNestedInput;
 };
 
 export type ChaveVendaCreateManyInput = {
@@ -582,6 +595,11 @@ export type ChaveVendaMinOrderByAggregateInput = {
 
 export type ChaveVendaSumOrderByAggregateInput = {
   versao?: Prisma.SortOrder;
+};
+
+export type ChaveVendaScalarRelationFilter = {
+  is?: Prisma.ChaveVendaWhereInput;
+  isNot?: Prisma.ChaveVendaWhereInput;
 };
 
 export type ChaveVendaCreateNestedManyWithoutAtorInput = {
@@ -872,6 +890,32 @@ export type ChaveVendaUncheckedUpdateManyWithoutVendaNestedInput = {
     Prisma.ChaveVendaScalarWhereInput | Prisma.ChaveVendaScalarWhereInput[];
 };
 
+export type ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput = {
+  create?: Prisma.XOR<
+    Prisma.ChaveVendaCreateWithoutOperacaoPosVendaInput,
+    Prisma.ChaveVendaUncheckedCreateWithoutOperacaoPosVendaInput
+  >;
+  connectOrCreate?: Prisma.ChaveVendaCreateOrConnectWithoutOperacaoPosVendaInput;
+  connect?: Prisma.ChaveVendaWhereUniqueInput;
+};
+
+export type ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.ChaveVendaCreateWithoutOperacaoPosVendaInput,
+    Prisma.ChaveVendaUncheckedCreateWithoutOperacaoPosVendaInput
+  >;
+  connectOrCreate?: Prisma.ChaveVendaCreateOrConnectWithoutOperacaoPosVendaInput;
+  upsert?: Prisma.ChaveVendaUpsertWithoutOperacaoPosVendaInput;
+  connect?: Prisma.ChaveVendaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.ChaveVendaUpdateToOneWithWhereWithoutOperacaoPosVendaInput,
+      Prisma.ChaveVendaUpdateWithoutOperacaoPosVendaInput
+    >,
+    Prisma.ChaveVendaUncheckedUpdateWithoutOperacaoPosVendaInput
+  >;
+};
+
 export type ChaveVendaCreateWithoutAtorInput = {
   resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   chaveIdempotencia: string;
@@ -881,6 +925,7 @@ export type ChaveVendaCreateWithoutAtorInput = {
   versao: number;
   expiraEm?: Date | string | null;
   ocorridoEm?: Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaCreateNestedOneWithoutChaveInput;
   venda: Prisma.VendaCreateNestedOneWithoutComandosInput;
   cliente?: Prisma.ClienteCreateNestedOneWithoutComandosInput;
 };
@@ -897,6 +942,7 @@ export type ChaveVendaUncheckedCreateWithoutAtorInput = {
   clienteId?: string | null;
   expiraEm?: Date | string | null;
   ocorridoEm?: Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedOneWithoutChaveInput;
 };
 
 export type ChaveVendaCreateOrConnectWithoutAtorInput = {
@@ -970,6 +1016,7 @@ export type ChaveVendaCreateWithoutClienteInput = {
   versao: number;
   expiraEm?: Date | string | null;
   ocorridoEm?: Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaCreateNestedOneWithoutChaveInput;
   venda: Prisma.VendaCreateNestedOneWithoutComandosInput;
   ator: Prisma.UsuarioCreateNestedOneWithoutComandosVendaInput;
 };
@@ -986,6 +1033,7 @@ export type ChaveVendaUncheckedCreateWithoutClienteInput = {
   versao: number;
   expiraEm?: Date | string | null;
   ocorridoEm?: Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedOneWithoutChaveInput;
 };
 
 export type ChaveVendaCreateOrConnectWithoutClienteInput = {
@@ -1040,6 +1088,7 @@ export type ChaveVendaCreateWithoutVendaInput = {
   versao: number;
   expiraEm?: Date | string | null;
   ocorridoEm?: Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaCreateNestedOneWithoutChaveInput;
   ator: Prisma.UsuarioCreateNestedOneWithoutComandosVendaInput;
   cliente?: Prisma.ClienteCreateNestedOneWithoutComandosInput;
 };
@@ -1055,6 +1104,7 @@ export type ChaveVendaUncheckedCreateWithoutVendaInput = {
   clienteId?: string | null;
   expiraEm?: Date | string | null;
   ocorridoEm?: Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedOneWithoutChaveInput;
 };
 
 export type ChaveVendaCreateOrConnectWithoutVendaInput = {
@@ -1100,6 +1150,98 @@ export type ChaveVendaUpdateManyWithWhereWithoutVendaInput = {
   >;
 };
 
+export type ChaveVendaCreateWithoutOperacaoPosVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+  chaveIdempotencia: string;
+  hashConteudo: string;
+  acao: string;
+  estado: $Enums.VendaEstado;
+  versao: number;
+  expiraEm?: Date | string | null;
+  ocorridoEm?: Date | string;
+  venda: Prisma.VendaCreateNestedOneWithoutComandosInput;
+  ator: Prisma.UsuarioCreateNestedOneWithoutComandosVendaInput;
+  cliente?: Prisma.ClienteCreateNestedOneWithoutComandosInput;
+};
+
+export type ChaveVendaUncheckedCreateWithoutOperacaoPosVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+  empresaId: string;
+  filialId: string;
+  chaveIdempotencia: string;
+  atorUsuarioId: string;
+  hashConteudo: string;
+  acao: string;
+  vendaId: string;
+  estado: $Enums.VendaEstado;
+  versao: number;
+  clienteId?: string | null;
+  expiraEm?: Date | string | null;
+  ocorridoEm?: Date | string;
+};
+
+export type ChaveVendaCreateOrConnectWithoutOperacaoPosVendaInput = {
+  where: Prisma.ChaveVendaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.ChaveVendaCreateWithoutOperacaoPosVendaInput,
+    Prisma.ChaveVendaUncheckedCreateWithoutOperacaoPosVendaInput
+  >;
+};
+
+export type ChaveVendaUpsertWithoutOperacaoPosVendaInput = {
+  update: Prisma.XOR<
+    Prisma.ChaveVendaUpdateWithoutOperacaoPosVendaInput,
+    Prisma.ChaveVendaUncheckedUpdateWithoutOperacaoPosVendaInput
+  >;
+  create: Prisma.XOR<
+    Prisma.ChaveVendaCreateWithoutOperacaoPosVendaInput,
+    Prisma.ChaveVendaUncheckedCreateWithoutOperacaoPosVendaInput
+  >;
+  where?: Prisma.ChaveVendaWhereInput;
+};
+
+export type ChaveVendaUpdateToOneWithWhereWithoutOperacaoPosVendaInput = {
+  where?: Prisma.ChaveVendaWhereInput;
+  data: Prisma.XOR<
+    Prisma.ChaveVendaUpdateWithoutOperacaoPosVendaInput,
+    Prisma.ChaveVendaUncheckedUpdateWithoutOperacaoPosVendaInput
+  >;
+};
+
+export type ChaveVendaUpdateWithoutOperacaoPosVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  estado?:
+    Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  expiraEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  venda?: Prisma.VendaUpdateOneRequiredWithoutComandosNestedInput;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutComandosVendaNestedInput;
+  cliente?: Prisma.ClienteUpdateOneWithoutComandosNestedInput;
+};
+
+export type ChaveVendaUncheckedUpdateWithoutOperacaoPosVendaInput = {
+  resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  chaveIdempotencia?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
+  hashConteudo?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  vendaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  estado?:
+    Prisma.EnumVendaEstadoFieldUpdateOperationsInput | $Enums.VendaEstado;
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  expiraEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+
 export type ChaveVendaCreateManyAtorInput = {
   resultado?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   filialId: string;
@@ -1125,6 +1267,7 @@ export type ChaveVendaUpdateWithoutAtorInput = {
   expiraEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUpdateOneWithoutChaveNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutComandosNestedInput;
   cliente?: Prisma.ClienteUpdateOneWithoutComandosNestedInput;
 };
@@ -1143,6 +1286,7 @@ export type ChaveVendaUncheckedUpdateWithoutAtorInput = {
   expiraEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateOneWithoutChaveNestedInput;
 };
 
 export type ChaveVendaUncheckedUpdateManyWithoutAtorInput = {
@@ -1186,6 +1330,7 @@ export type ChaveVendaUpdateWithoutClienteInput = {
   expiraEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUpdateOneWithoutChaveNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutComandosNestedInput;
   ator?: Prisma.UsuarioUpdateOneRequiredWithoutComandosVendaNestedInput;
 };
@@ -1204,6 +1349,7 @@ export type ChaveVendaUncheckedUpdateWithoutClienteInput = {
   expiraEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateOneWithoutChaveNestedInput;
 };
 
 export type ChaveVendaUncheckedUpdateManyWithoutClienteInput = {
@@ -1246,6 +1392,7 @@ export type ChaveVendaUpdateWithoutVendaInput = {
   expiraEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUpdateOneWithoutChaveNestedInput;
   ator?: Prisma.UsuarioUpdateOneRequiredWithoutComandosVendaNestedInput;
   cliente?: Prisma.ClienteUpdateOneWithoutComandosNestedInput;
 };
@@ -1263,6 +1410,7 @@ export type ChaveVendaUncheckedUpdateWithoutVendaInput = {
   expiraEm?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  operacaoPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateOneWithoutChaveNestedInput;
 };
 
 export type ChaveVendaUncheckedUpdateManyWithoutVendaInput = {
@@ -1298,6 +1446,8 @@ export type ChaveVendaSelect<
     clienteId?: boolean;
     expiraEm?: boolean;
     ocorridoEm?: boolean;
+    operacaoPosVenda?:
+      boolean | Prisma.ChaveVenda$operacaoPosVendaArgs<ExtArgs>;
     venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
     ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
     cliente?: boolean | Prisma.ChaveVenda$clienteArgs<ExtArgs>;
@@ -1394,6 +1544,7 @@ export type ChaveVendaInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  operacaoPosVenda?: boolean | Prisma.ChaveVenda$operacaoPosVendaArgs<ExtArgs>;
   venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
   ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   cliente?: boolean | Prisma.ChaveVenda$clienteArgs<ExtArgs>;
@@ -1421,6 +1572,7 @@ export type $ChaveVendaPayload<
 > = {
   name: 'ChaveVenda';
   objects: {
+    operacaoPosVenda: Prisma.$OperacaoPosVendaPayload<ExtArgs> | null;
     venda: Prisma.$VendaPayload<ExtArgs>;
     ator: Prisma.$UsuarioPayload<ExtArgs>;
     cliente: Prisma.$ClientePayload<ExtArgs> | null;
@@ -1990,6 +2142,21 @@ export interface Prisma__ChaveVendaClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  operacaoPosVenda<
+    T extends Prisma.ChaveVenda$operacaoPosVendaArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.ChaveVenda$operacaoPosVendaArgs<ExtArgs>>,
+  ): Prisma.Prisma__OperacaoPosVendaClient<
+    runtime.Types.Result.GetResult<
+      Prisma.$OperacaoPosVendaPayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
   venda<T extends Prisma.VendaDefaultArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.VendaDefaultArgs<ExtArgs>>,
   ): Prisma.Prisma__VendaClient<
@@ -2546,6 +2713,28 @@ export type ChaveVendaDeleteManyArgs<
    * Limit how many ChaveVendas to delete.
    */
   limit?: number;
+};
+
+/**
+ * ChaveVenda.operacaoPosVenda
+ */
+export type ChaveVenda$operacaoPosVendaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OperacaoPosVenda
+   */
+  select?: Prisma.OperacaoPosVendaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OperacaoPosVenda
+   */
+  omit?: Prisma.OperacaoPosVendaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OperacaoPosVendaInclude<ExtArgs> | null;
+  where?: Prisma.OperacaoPosVendaWhereInput;
 };
 
 /**

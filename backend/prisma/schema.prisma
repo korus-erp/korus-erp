@@ -334,6 +334,7 @@ model IdentificadorImei {
 }
 
 model Usuario {
+  operacoesPosVenda OperacaoPosVenda[]
   politicasComerciais PoliticaComercialVenda[]
   solicitacoesComerciais AprovacaoComercialVenda[] @relation("Solicitante")
   decisoesComerciais AprovacaoComercialVenda[] @relation("Decisor")
@@ -519,9 +520,18 @@ model SaldoEstoque {
   @@map("saldos_estoque")
 }
 
+model EscritaSaldoEstoque {
+  produtoId      String              @id @map("produto_id") @db.Uuid
+  transacao      Unsupported("xid8")
+  reposicaoVenda Boolean             @map("reposicao_venda")
+
+  @@map("escritas_saldo_estoque")
+  @@ignore
+}
+
 model MovimentoEstoque {
   inspecaoVendaId String? @unique @map("inspecao_venda_id") @db.Uuid
-  inspecaoVenda InspecaoVenda? @relation(fields: [inspecaoVendaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "entrada_inspecao_fk")
+  inspecaoVenda InspecaoVenda? @relation(fields: [inspecaoVendaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: NoAction, onUpdate: NoAction, map: "entrada_inspecao_fk")
   vendaId String? @map("venda_id") @db.Uuid
   itemVendaId String? @unique @map("item_venda_id") @db.Uuid
   reservadoPosterior Int? @map("reservado_posterior")
@@ -568,6 +578,7 @@ model MovimentoEstoque {
 // FKs compostas, RLS e CHECKs são definidos na migration 20261024020000.
 // Estes modelos expõem os registros; comandos usam participantes SQL parametrizados.
 model LocalEstoque {
+  inspecoesVenda InspecaoVenda[]
   itensVenda ItemVenda[]
   unidadesAtuais    UnidadeFisica[]
   versao            String             @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -733,6 +744,7 @@ model OrdemServico {
 }
 
 model Caixa {
+  operacoesPosVenda OperacaoPosVenda[]
   vendas Venda[]
   id              String              @id @default(uuid()) @db.Uuid
   empresaId       String              @map("empresa_id") @db.Uuid
@@ -1316,6 +1328,7 @@ model PagamentoVenda {
 }
 
 model ChaveVenda {
+  operacaoPosVenda OperacaoPosVenda?
   resultado Json?
   empresaId String @map("empresa_id") @db.Uuid
   filialId String @map("filial_id") @db.Uuid
@@ -1370,6 +1383,7 @@ model ItemVenda {
 }
 
 model ItemVendaUnidade {
+  devolucoes ItemPosVenda[]
   liquido Decimal? @db.Decimal(30,2)
   empresaId String @map("empresa_id") @db.Uuid
   filialId String @map("filial_id") @db.Uuid
@@ -1511,8 +1525,12 @@ model OperacaoPosVenda {
   caixaId String? @map("caixa_id") @db.Uuid
   justificativa String?
   origemId String? @map("origem_id") @db.Uuid
-  venda Venda @relation(fields: [vendaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
-  origem OperacaoPosVenda? @relation("OrigemInspecao", fields: [origemId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: Restrict, onUpdate: Restrict)
+  venda Venda @relation(fields: [vendaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: NoAction, onUpdate: NoAction)
+  ator Usuario @relation(fields: [atorUsuarioId, empresaId], references: [id, empresaId], onDelete: NoAction, onUpdate: NoAction)
+  caixa Caixa? @relation(fields: [caixaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: NoAction, onUpdate: NoAction)
+  /// O PostgreSQL mantém esta FK como DEFERRABLE INITIALLY DEFERRED. O Prisma não representa esse atributo.
+  chave ChaveVenda @relation(fields: [vendaId, versao], references: [vendaId, versao], onDelete: NoAction, onUpdate: NoAction)
+  origem OperacaoPosVenda? @relation("OrigemInspecao", fields: [origemId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: NoAction, onUpdate: NoAction)
   posteriores OperacaoPosVenda[] @relation("OrigemInspecao")
   itens ItemPosVenda[]
   inspecoes InspecaoVenda[]
@@ -1529,13 +1547,14 @@ model ItemPosVenda {
   filialId String @map("filial_id") @db.Uuid
   vendaId String @map("venda_id") @db.Uuid
   operacaoId String @map("operacao_id") @db.Uuid
-  operacao OperacaoPosVenda @relation(fields: [operacaoId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: Restrict, onUpdate: Restrict)
+  operacao OperacaoPosVenda @relation(fields: [operacaoId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: NoAction, onUpdate: NoAction)
   itemVendaId String @map("item_venda_id") @db.Uuid
   produtoId String @map("produto_id") @db.Uuid
   quantidade Int
   unidadeId String? @map("unidade_id") @db.Uuid
   valor Decimal @db.Decimal(30,2)
-  item ItemVenda @relation(fields: [itemVendaId, empresaId, filialId, vendaId, produtoId], references: [id, empresaId, filialId, vendaId, produtoId], onDelete: Restrict, onUpdate: Restrict, map: "pos_item_fk")
+  item ItemVenda @relation(fields: [itemVendaId, empresaId, filialId, vendaId, produtoId], references: [id, empresaId, filialId, vendaId, produtoId], onDelete: NoAction, onUpdate: NoAction, map: "pos_item_fk")
+  unidadeVendida ItemVendaUnidade? @relation(fields: [itemVendaId, unidadeId], references: [itemId, unidadeId], onDelete: NoAction, onUpdate: NoAction)
   inspecoes InspecaoVenda[]
   @@unique([vendaId, unidadeId])
   @@unique([id, empresaId, filialId, vendaId], map: "linha_pos_escopo")
@@ -1550,14 +1569,15 @@ model InspecaoVenda {
   filialId String @map("filial_id") @db.Uuid
   vendaId String @map("venda_id") @db.Uuid
   operacaoId String @map("operacao_id") @db.Uuid
-  operacao OperacaoPosVenda @relation(fields: [operacaoId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: Restrict, onUpdate: Restrict)
+  operacao OperacaoPosVenda @relation(fields: [operacaoId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: NoAction, onUpdate: NoAction)
   itemPosVendaId String @map("item_pos_venda_id") @db.Uuid
   quantidade Int
   resultado String
   condicao String
   destinacao String
   localId String? @map("local_id") @db.Uuid
-  item ItemPosVenda @relation(fields: [itemPosVendaId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: Restrict, onUpdate: Restrict, map: "inspecao_item_fk")
+  item ItemPosVenda @relation(fields: [itemPosVendaId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: NoAction, onUpdate: NoAction, map: "inspecao_item_fk")
+  local LocalEstoque? @relation(fields: [localId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: NoAction, onUpdate: NoAction)
   entradas MovimentoEstoque[]
   @@unique([id, empresaId, filialId])
   @@index([itemPosVendaId])
@@ -1571,7 +1591,7 @@ model EstornoVenda {
   filialId String @map("filial_id") @db.Uuid
   vendaId String @map("venda_id") @db.Uuid
   operacaoId String @map("operacao_id") @db.Uuid
-  operacao OperacaoPosVenda @relation(fields: [operacaoId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: Restrict, onUpdate: Restrict)
+  operacao OperacaoPosVenda @relation(fields: [operacaoId, empresaId, filialId, vendaId], references: [id, empresaId, filialId, vendaId], onDelete: NoAction, onUpdate: NoAction)
   pagamentoId String @map("pagamento_id") @db.Uuid
   movimentoOriginalId String @map("movimento_original_id") @db.Uuid
   movimentoId String @unique @map("movimento_id") @db.Uuid
@@ -1579,8 +1599,8 @@ model EstornoVenda {
   meio CaixaMeioPagamento
   valor Decimal @db.Decimal(11,2)
   confirmadoManualmente Boolean @map("confirmado_manualmente")
-  pagamento PagamentoVenda @relation(fields: [pagamentoId, vendaId, empresaId, filialId, movimentoOriginalId, meio], references: [id, vendaId, empresaId, filialId, movimentoId, meio], onDelete: Restrict, onUpdate: Restrict, map: "estorno_pagamento_fk")
-  movimento CaixaMovimento @relation(fields: [movimentoId, vendaId, empresaId, filialId, caixaId, meio, valor], references: [id, vendaId, empresaId, filialId, caixaId, meio, valor], onDelete: Restrict, onUpdate: Restrict, map: "estorno_movimento_fk")
+  pagamento PagamentoVenda @relation(fields: [pagamentoId, vendaId, empresaId, filialId, movimentoOriginalId, meio], references: [id, vendaId, empresaId, filialId, movimentoId, meio], onDelete: NoAction, onUpdate: NoAction, map: "estorno_pagamento_fk")
+  movimento CaixaMovimento @relation(fields: [movimentoId, vendaId, empresaId, filialId, caixaId, meio, valor], references: [id, vendaId, empresaId, filialId, caixaId, meio, valor], onDelete: NoAction, onUpdate: NoAction, map: "estorno_movimento_fk")
   @@unique([operacaoId, pagamentoId])
   @@index([pagamentoId])
   @@map("estornos_venda")

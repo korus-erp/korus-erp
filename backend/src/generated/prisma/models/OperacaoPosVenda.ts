@@ -277,6 +277,18 @@ export type OperacaoPosVendaWhereInput = {
     Prisma.StringNullableFilter<'OperacaoPosVenda'> | string | null;
   origemId?: Prisma.UuidNullableFilter<'OperacaoPosVenda'> | string | null;
   venda?: Prisma.XOR<Prisma.VendaScalarRelationFilter, Prisma.VendaWhereInput>;
+  ator?: Prisma.XOR<
+    Prisma.UsuarioScalarRelationFilter,
+    Prisma.UsuarioWhereInput
+  >;
+  caixa?: Prisma.XOR<
+    Prisma.CaixaNullableScalarRelationFilter,
+    Prisma.CaixaWhereInput
+  > | null;
+  chave?: Prisma.XOR<
+    Prisma.ChaveVendaScalarRelationFilter,
+    Prisma.ChaveVendaWhereInput
+  >;
   origem?: Prisma.XOR<
     Prisma.OperacaoPosVendaNullableScalarRelationFilter,
     Prisma.OperacaoPosVendaWhereInput
@@ -300,6 +312,9 @@ export type OperacaoPosVendaOrderByWithRelationInput = {
   justificativa?: Prisma.SortOrderInput | Prisma.SortOrder;
   origemId?: Prisma.SortOrderInput | Prisma.SortOrder;
   venda?: Prisma.VendaOrderByWithRelationInput;
+  ator?: Prisma.UsuarioOrderByWithRelationInput;
+  caixa?: Prisma.CaixaOrderByWithRelationInput;
+  chave?: Prisma.ChaveVendaOrderByWithRelationInput;
   origem?: Prisma.OperacaoPosVendaOrderByWithRelationInput;
   posteriores?: Prisma.OperacaoPosVendaOrderByRelationAggregateInput;
   itens?: Prisma.ItemPosVendaOrderByRelationAggregateInput;
@@ -331,6 +346,18 @@ export type OperacaoPosVendaWhereUniqueInput = Prisma.AtLeast<
     venda?: Prisma.XOR<
       Prisma.VendaScalarRelationFilter,
       Prisma.VendaWhereInput
+    >;
+    ator?: Prisma.XOR<
+      Prisma.UsuarioScalarRelationFilter,
+      Prisma.UsuarioWhereInput
+    >;
+    caixa?: Prisma.XOR<
+      Prisma.CaixaNullableScalarRelationFilter,
+      Prisma.CaixaWhereInput
+    > | null;
+    chave?: Prisma.XOR<
+      Prisma.ChaveVendaScalarRelationFilter,
+      Prisma.ChaveVendaWhereInput
     >;
     origem?: Prisma.XOR<
       Prisma.OperacaoPosVendaNullableScalarRelationFilter,
@@ -393,12 +420,12 @@ export type OperacaoPosVendaScalarWhereWithAggregatesInput = {
 export type OperacaoPosVendaCreateInput = {
   id?: string;
   acao: string;
-  versao: number;
-  atorUsuarioId: string;
   ocorridoEm?: Date | string;
-  caixaId?: string | null;
   justificativa?: string | null;
   venda: Prisma.VendaCreateNestedOneWithoutPosVendaInput;
+  ator: Prisma.UsuarioCreateNestedOneWithoutOperacoesPosVendaInput;
+  caixa?: Prisma.CaixaCreateNestedOneWithoutOperacoesPosVendaInput;
+  chave: Prisma.ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput;
   origem?: Prisma.OperacaoPosVendaCreateNestedOneWithoutPosterioresInput;
   posteriores?: Prisma.OperacaoPosVendaCreateNestedManyWithoutOrigemInput;
   itens?: Prisma.ItemPosVendaCreateNestedManyWithoutOperacaoInput;
@@ -427,13 +454,13 @@ export type OperacaoPosVendaUncheckedCreateInput = {
 export type OperacaoPosVendaUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
-  versao?: Prisma.IntFieldUpdateOperationsInput | number;
-  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativa?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   venda?: Prisma.VendaUpdateOneRequiredWithoutPosVendaNestedInput;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput;
+  caixa?: Prisma.CaixaUpdateOneWithoutOperacoesPosVendaNestedInput;
+  chave?: Prisma.ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput;
   origem?: Prisma.OperacaoPosVendaUpdateOneWithoutPosterioresNestedInput;
   posteriores?: Prisma.OperacaoPosVendaUpdateManyWithoutOrigemNestedInput;
   itens?: Prisma.ItemPosVendaUpdateManyWithoutOperacaoNestedInput;
@@ -477,10 +504,7 @@ export type OperacaoPosVendaCreateManyInput = {
 export type OperacaoPosVendaUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
-  versao?: Prisma.IntFieldUpdateOperationsInput | number;
-  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativa?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
@@ -580,6 +604,226 @@ export type OperacaoPosVendaSumOrderByAggregateInput = {
 export type OperacaoPosVendaScalarRelationFilter = {
   is?: Prisma.OperacaoPosVendaWhereInput;
   isNot?: Prisma.OperacaoPosVendaWhereInput;
+};
+
+export type OperacaoPosVendaCreateNestedManyWithoutAtorInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OperacaoPosVendaCreateWithoutAtorInput,
+        Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput
+      >
+    | Prisma.OperacaoPosVendaCreateWithoutAtorInput[]
+    | Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput[];
+  connectOrCreate?:
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutAtorInput
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutAtorInput[];
+  createMany?: Prisma.OperacaoPosVendaCreateManyAtorInputEnvelope;
+  connect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+};
+
+export type OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OperacaoPosVendaCreateWithoutAtorInput,
+        Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput
+      >
+    | Prisma.OperacaoPosVendaCreateWithoutAtorInput[]
+    | Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput[];
+  connectOrCreate?:
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutAtorInput
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutAtorInput[];
+  createMany?: Prisma.OperacaoPosVendaCreateManyAtorInputEnvelope;
+  connect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+};
+
+export type OperacaoPosVendaUpdateManyWithoutAtorNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OperacaoPosVendaCreateWithoutAtorInput,
+        Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput
+      >
+    | Prisma.OperacaoPosVendaCreateWithoutAtorInput[]
+    | Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput[];
+  connectOrCreate?:
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutAtorInput
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutAtorInput[];
+  upsert?:
+    | Prisma.OperacaoPosVendaUpsertWithWhereUniqueWithoutAtorInput
+    | Prisma.OperacaoPosVendaUpsertWithWhereUniqueWithoutAtorInput[];
+  createMany?: Prisma.OperacaoPosVendaCreateManyAtorInputEnvelope;
+  set?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  disconnect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  delete?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  connect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  update?:
+    | Prisma.OperacaoPosVendaUpdateWithWhereUniqueWithoutAtorInput
+    | Prisma.OperacaoPosVendaUpdateWithWhereUniqueWithoutAtorInput[];
+  updateMany?:
+    | Prisma.OperacaoPosVendaUpdateManyWithWhereWithoutAtorInput
+    | Prisma.OperacaoPosVendaUpdateManyWithWhereWithoutAtorInput[];
+  deleteMany?:
+    | Prisma.OperacaoPosVendaScalarWhereInput
+    | Prisma.OperacaoPosVendaScalarWhereInput[];
+};
+
+export type OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OperacaoPosVendaCreateWithoutAtorInput,
+        Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput
+      >
+    | Prisma.OperacaoPosVendaCreateWithoutAtorInput[]
+    | Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput[];
+  connectOrCreate?:
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutAtorInput
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutAtorInput[];
+  upsert?:
+    | Prisma.OperacaoPosVendaUpsertWithWhereUniqueWithoutAtorInput
+    | Prisma.OperacaoPosVendaUpsertWithWhereUniqueWithoutAtorInput[];
+  createMany?: Prisma.OperacaoPosVendaCreateManyAtorInputEnvelope;
+  set?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  disconnect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  delete?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  connect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  update?:
+    | Prisma.OperacaoPosVendaUpdateWithWhereUniqueWithoutAtorInput
+    | Prisma.OperacaoPosVendaUpdateWithWhereUniqueWithoutAtorInput[];
+  updateMany?:
+    | Prisma.OperacaoPosVendaUpdateManyWithWhereWithoutAtorInput
+    | Prisma.OperacaoPosVendaUpdateManyWithWhereWithoutAtorInput[];
+  deleteMany?:
+    | Prisma.OperacaoPosVendaScalarWhereInput
+    | Prisma.OperacaoPosVendaScalarWhereInput[];
+};
+
+export type OperacaoPosVendaCreateNestedManyWithoutCaixaInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OperacaoPosVendaCreateWithoutCaixaInput,
+        Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput
+      >
+    | Prisma.OperacaoPosVendaCreateWithoutCaixaInput[]
+    | Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput[];
+  connectOrCreate?:
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutCaixaInput
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutCaixaInput[];
+  createMany?: Prisma.OperacaoPosVendaCreateManyCaixaInputEnvelope;
+  connect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+};
+
+export type OperacaoPosVendaUncheckedCreateNestedManyWithoutCaixaInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OperacaoPosVendaCreateWithoutCaixaInput,
+        Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput
+      >
+    | Prisma.OperacaoPosVendaCreateWithoutCaixaInput[]
+    | Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput[];
+  connectOrCreate?:
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutCaixaInput
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutCaixaInput[];
+  createMany?: Prisma.OperacaoPosVendaCreateManyCaixaInputEnvelope;
+  connect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+};
+
+export type OperacaoPosVendaUpdateManyWithoutCaixaNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OperacaoPosVendaCreateWithoutCaixaInput,
+        Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput
+      >
+    | Prisma.OperacaoPosVendaCreateWithoutCaixaInput[]
+    | Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput[];
+  connectOrCreate?:
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutCaixaInput
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutCaixaInput[];
+  upsert?:
+    | Prisma.OperacaoPosVendaUpsertWithWhereUniqueWithoutCaixaInput
+    | Prisma.OperacaoPosVendaUpsertWithWhereUniqueWithoutCaixaInput[];
+  createMany?: Prisma.OperacaoPosVendaCreateManyCaixaInputEnvelope;
+  set?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  disconnect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  delete?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  connect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  update?:
+    | Prisma.OperacaoPosVendaUpdateWithWhereUniqueWithoutCaixaInput
+    | Prisma.OperacaoPosVendaUpdateWithWhereUniqueWithoutCaixaInput[];
+  updateMany?:
+    | Prisma.OperacaoPosVendaUpdateManyWithWhereWithoutCaixaInput
+    | Prisma.OperacaoPosVendaUpdateManyWithWhereWithoutCaixaInput[];
+  deleteMany?:
+    | Prisma.OperacaoPosVendaScalarWhereInput
+    | Prisma.OperacaoPosVendaScalarWhereInput[];
+};
+
+export type OperacaoPosVendaUncheckedUpdateManyWithoutCaixaNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.OperacaoPosVendaCreateWithoutCaixaInput,
+        Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput
+      >
+    | Prisma.OperacaoPosVendaCreateWithoutCaixaInput[]
+    | Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput[];
+  connectOrCreate?:
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutCaixaInput
+    | Prisma.OperacaoPosVendaCreateOrConnectWithoutCaixaInput[];
+  upsert?:
+    | Prisma.OperacaoPosVendaUpsertWithWhereUniqueWithoutCaixaInput
+    | Prisma.OperacaoPosVendaUpsertWithWhereUniqueWithoutCaixaInput[];
+  createMany?: Prisma.OperacaoPosVendaCreateManyCaixaInputEnvelope;
+  set?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  disconnect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  delete?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  connect?:
+    | Prisma.OperacaoPosVendaWhereUniqueInput
+    | Prisma.OperacaoPosVendaWhereUniqueInput[];
+  update?:
+    | Prisma.OperacaoPosVendaUpdateWithWhereUniqueWithoutCaixaInput
+    | Prisma.OperacaoPosVendaUpdateWithWhereUniqueWithoutCaixaInput[];
+  updateMany?:
+    | Prisma.OperacaoPosVendaUpdateManyWithWhereWithoutCaixaInput
+    | Prisma.OperacaoPosVendaUpdateManyWithWhereWithoutCaixaInput[];
+  deleteMany?:
+    | Prisma.OperacaoPosVendaScalarWhereInput
+    | Prisma.OperacaoPosVendaScalarWhereInput[];
 };
 
 export type OperacaoPosVendaCreateNestedManyWithoutVendaInput = {
@@ -690,6 +934,62 @@ export type OperacaoPosVendaUncheckedUpdateManyWithoutVendaNestedInput = {
   deleteMany?:
     | Prisma.OperacaoPosVendaScalarWhereInput
     | Prisma.OperacaoPosVendaScalarWhereInput[];
+};
+
+export type OperacaoPosVendaCreateNestedOneWithoutChaveInput = {
+  create?: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutChaveInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutChaveInput
+  >;
+  connectOrCreate?: Prisma.OperacaoPosVendaCreateOrConnectWithoutChaveInput;
+  connect?: Prisma.OperacaoPosVendaWhereUniqueInput;
+};
+
+export type OperacaoPosVendaUncheckedCreateNestedOneWithoutChaveInput = {
+  create?: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutChaveInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutChaveInput
+  >;
+  connectOrCreate?: Prisma.OperacaoPosVendaCreateOrConnectWithoutChaveInput;
+  connect?: Prisma.OperacaoPosVendaWhereUniqueInput;
+};
+
+export type OperacaoPosVendaUpdateOneWithoutChaveNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutChaveInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutChaveInput
+  >;
+  connectOrCreate?: Prisma.OperacaoPosVendaCreateOrConnectWithoutChaveInput;
+  upsert?: Prisma.OperacaoPosVendaUpsertWithoutChaveInput;
+  disconnect?: Prisma.OperacaoPosVendaWhereInput | boolean;
+  delete?: Prisma.OperacaoPosVendaWhereInput | boolean;
+  connect?: Prisma.OperacaoPosVendaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.OperacaoPosVendaUpdateToOneWithWhereWithoutChaveInput,
+      Prisma.OperacaoPosVendaUpdateWithoutChaveInput
+    >,
+    Prisma.OperacaoPosVendaUncheckedUpdateWithoutChaveInput
+  >;
+};
+
+export type OperacaoPosVendaUncheckedUpdateOneWithoutChaveNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutChaveInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutChaveInput
+  >;
+  connectOrCreate?: Prisma.OperacaoPosVendaCreateOrConnectWithoutChaveInput;
+  upsert?: Prisma.OperacaoPosVendaUpsertWithoutChaveInput;
+  disconnect?: Prisma.OperacaoPosVendaWhereInput | boolean;
+  delete?: Prisma.OperacaoPosVendaWhereInput | boolean;
+  connect?: Prisma.OperacaoPosVendaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.OperacaoPosVendaUpdateToOneWithWhereWithoutChaveInput,
+      Prisma.OperacaoPosVendaUpdateWithoutChaveInput
+    >,
+    Prisma.OperacaoPosVendaUncheckedUpdateWithoutChaveInput
+  >;
 };
 
 export type OperacaoPosVendaCreateNestedOneWithoutPosterioresInput = {
@@ -908,14 +1208,183 @@ export type OperacaoPosVendaUpdateOneRequiredWithoutEstornosNestedInput = {
   >;
 };
 
-export type OperacaoPosVendaCreateWithoutVendaInput = {
+export type OperacaoPosVendaCreateWithoutAtorInput = {
   id?: string;
+  acao: string;
+  ocorridoEm?: Date | string;
+  justificativa?: string | null;
+  venda: Prisma.VendaCreateNestedOneWithoutPosVendaInput;
+  caixa?: Prisma.CaixaCreateNestedOneWithoutOperacoesPosVendaInput;
+  chave: Prisma.ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput;
+  origem?: Prisma.OperacaoPosVendaCreateNestedOneWithoutPosterioresInput;
+  posteriores?: Prisma.OperacaoPosVendaCreateNestedManyWithoutOrigemInput;
+  itens?: Prisma.ItemPosVendaCreateNestedManyWithoutOperacaoInput;
+  inspecoes?: Prisma.InspecaoVendaCreateNestedManyWithoutOperacaoInput;
+  estornos?: Prisma.EstornoVendaCreateNestedManyWithoutOperacaoInput;
+};
+
+export type OperacaoPosVendaUncheckedCreateWithoutAtorInput = {
+  id?: string;
+  filialId: string;
+  vendaId: string;
+  acao: string;
+  versao: number;
+  ocorridoEm?: Date | string;
+  caixaId?: string | null;
+  justificativa?: string | null;
+  origemId?: string | null;
+  posteriores?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutOrigemInput;
+  itens?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutOperacaoInput;
+  inspecoes?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutOperacaoInput;
+  estornos?: Prisma.EstornoVendaUncheckedCreateNestedManyWithoutOperacaoInput;
+};
+
+export type OperacaoPosVendaCreateOrConnectWithoutAtorInput = {
+  where: Prisma.OperacaoPosVendaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutAtorInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput
+  >;
+};
+
+export type OperacaoPosVendaCreateManyAtorInputEnvelope = {
+  data:
+    | Prisma.OperacaoPosVendaCreateManyAtorInput
+    | Prisma.OperacaoPosVendaCreateManyAtorInput[];
+  skipDuplicates?: boolean;
+};
+
+export type OperacaoPosVendaUpsertWithWhereUniqueWithoutAtorInput = {
+  where: Prisma.OperacaoPosVendaWhereUniqueInput;
+  update: Prisma.XOR<
+    Prisma.OperacaoPosVendaUpdateWithoutAtorInput,
+    Prisma.OperacaoPosVendaUncheckedUpdateWithoutAtorInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutAtorInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutAtorInput
+  >;
+};
+
+export type OperacaoPosVendaUpdateWithWhereUniqueWithoutAtorInput = {
+  where: Prisma.OperacaoPosVendaWhereUniqueInput;
+  data: Prisma.XOR<
+    Prisma.OperacaoPosVendaUpdateWithoutAtorInput,
+    Prisma.OperacaoPosVendaUncheckedUpdateWithoutAtorInput
+  >;
+};
+
+export type OperacaoPosVendaUpdateManyWithWhereWithoutAtorInput = {
+  where: Prisma.OperacaoPosVendaScalarWhereInput;
+  data: Prisma.XOR<
+    Prisma.OperacaoPosVendaUpdateManyMutationInput,
+    Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorInput
+  >;
+};
+
+export type OperacaoPosVendaScalarWhereInput = {
+  AND?:
+    | Prisma.OperacaoPosVendaScalarWhereInput
+    | Prisma.OperacaoPosVendaScalarWhereInput[];
+  OR?: Prisma.OperacaoPosVendaScalarWhereInput[];
+  NOT?:
+    | Prisma.OperacaoPosVendaScalarWhereInput
+    | Prisma.OperacaoPosVendaScalarWhereInput[];
+  id?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
+  empresaId?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
+  filialId?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
+  vendaId?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
+  acao?: Prisma.StringFilter<'OperacaoPosVenda'> | string;
+  versao?: Prisma.IntFilter<'OperacaoPosVenda'> | number;
+  atorUsuarioId?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
+  ocorridoEm?: Prisma.DateTimeFilter<'OperacaoPosVenda'> | Date | string;
+  caixaId?: Prisma.UuidNullableFilter<'OperacaoPosVenda'> | string | null;
+  justificativa?:
+    Prisma.StringNullableFilter<'OperacaoPosVenda'> | string | null;
+  origemId?: Prisma.UuidNullableFilter<'OperacaoPosVenda'> | string | null;
+};
+
+export type OperacaoPosVendaCreateWithoutCaixaInput = {
+  id?: string;
+  acao: string;
+  ocorridoEm?: Date | string;
+  justificativa?: string | null;
+  venda: Prisma.VendaCreateNestedOneWithoutPosVendaInput;
+  ator: Prisma.UsuarioCreateNestedOneWithoutOperacoesPosVendaInput;
+  chave: Prisma.ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput;
+  origem?: Prisma.OperacaoPosVendaCreateNestedOneWithoutPosterioresInput;
+  posteriores?: Prisma.OperacaoPosVendaCreateNestedManyWithoutOrigemInput;
+  itens?: Prisma.ItemPosVendaCreateNestedManyWithoutOperacaoInput;
+  inspecoes?: Prisma.InspecaoVendaCreateNestedManyWithoutOperacaoInput;
+  estornos?: Prisma.EstornoVendaCreateNestedManyWithoutOperacaoInput;
+};
+
+export type OperacaoPosVendaUncheckedCreateWithoutCaixaInput = {
+  id?: string;
+  vendaId: string;
   acao: string;
   versao: number;
   atorUsuarioId: string;
   ocorridoEm?: Date | string;
-  caixaId?: string | null;
   justificativa?: string | null;
+  origemId?: string | null;
+  posteriores?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutOrigemInput;
+  itens?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutOperacaoInput;
+  inspecoes?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutOperacaoInput;
+  estornos?: Prisma.EstornoVendaUncheckedCreateNestedManyWithoutOperacaoInput;
+};
+
+export type OperacaoPosVendaCreateOrConnectWithoutCaixaInput = {
+  where: Prisma.OperacaoPosVendaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutCaixaInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput
+  >;
+};
+
+export type OperacaoPosVendaCreateManyCaixaInputEnvelope = {
+  data:
+    | Prisma.OperacaoPosVendaCreateManyCaixaInput
+    | Prisma.OperacaoPosVendaCreateManyCaixaInput[];
+  skipDuplicates?: boolean;
+};
+
+export type OperacaoPosVendaUpsertWithWhereUniqueWithoutCaixaInput = {
+  where: Prisma.OperacaoPosVendaWhereUniqueInput;
+  update: Prisma.XOR<
+    Prisma.OperacaoPosVendaUpdateWithoutCaixaInput,
+    Prisma.OperacaoPosVendaUncheckedUpdateWithoutCaixaInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutCaixaInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutCaixaInput
+  >;
+};
+
+export type OperacaoPosVendaUpdateWithWhereUniqueWithoutCaixaInput = {
+  where: Prisma.OperacaoPosVendaWhereUniqueInput;
+  data: Prisma.XOR<
+    Prisma.OperacaoPosVendaUpdateWithoutCaixaInput,
+    Prisma.OperacaoPosVendaUncheckedUpdateWithoutCaixaInput
+  >;
+};
+
+export type OperacaoPosVendaUpdateManyWithWhereWithoutCaixaInput = {
+  where: Prisma.OperacaoPosVendaScalarWhereInput;
+  data: Prisma.XOR<
+    Prisma.OperacaoPosVendaUpdateManyMutationInput,
+    Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutCaixaInput
+  >;
+};
+
+export type OperacaoPosVendaCreateWithoutVendaInput = {
+  id?: string;
+  acao: string;
+  ocorridoEm?: Date | string;
+  justificativa?: string | null;
+  ator: Prisma.UsuarioCreateNestedOneWithoutOperacoesPosVendaInput;
+  caixa?: Prisma.CaixaCreateNestedOneWithoutOperacoesPosVendaInput;
+  chave: Prisma.ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput;
   origem?: Prisma.OperacaoPosVendaCreateNestedOneWithoutPosterioresInput;
   posteriores?: Prisma.OperacaoPosVendaCreateNestedManyWithoutOrigemInput;
   itens?: Prisma.ItemPosVendaCreateNestedManyWithoutOperacaoInput;
@@ -981,37 +1450,107 @@ export type OperacaoPosVendaUpdateManyWithWhereWithoutVendaInput = {
   >;
 };
 
-export type OperacaoPosVendaScalarWhereInput = {
-  AND?:
-    | Prisma.OperacaoPosVendaScalarWhereInput
-    | Prisma.OperacaoPosVendaScalarWhereInput[];
-  OR?: Prisma.OperacaoPosVendaScalarWhereInput[];
-  NOT?:
-    | Prisma.OperacaoPosVendaScalarWhereInput
-    | Prisma.OperacaoPosVendaScalarWhereInput[];
-  id?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
-  empresaId?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
-  filialId?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
-  vendaId?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
-  acao?: Prisma.StringFilter<'OperacaoPosVenda'> | string;
-  versao?: Prisma.IntFilter<'OperacaoPosVenda'> | number;
-  atorUsuarioId?: Prisma.UuidFilter<'OperacaoPosVenda'> | string;
-  ocorridoEm?: Prisma.DateTimeFilter<'OperacaoPosVenda'> | Date | string;
-  caixaId?: Prisma.UuidNullableFilter<'OperacaoPosVenda'> | string | null;
+export type OperacaoPosVendaCreateWithoutChaveInput = {
+  id?: string;
+  acao: string;
+  ocorridoEm?: Date | string;
+  justificativa?: string | null;
+  venda: Prisma.VendaCreateNestedOneWithoutPosVendaInput;
+  ator: Prisma.UsuarioCreateNestedOneWithoutOperacoesPosVendaInput;
+  caixa?: Prisma.CaixaCreateNestedOneWithoutOperacoesPosVendaInput;
+  origem?: Prisma.OperacaoPosVendaCreateNestedOneWithoutPosterioresInput;
+  posteriores?: Prisma.OperacaoPosVendaCreateNestedManyWithoutOrigemInput;
+  itens?: Prisma.ItemPosVendaCreateNestedManyWithoutOperacaoInput;
+  inspecoes?: Prisma.InspecaoVendaCreateNestedManyWithoutOperacaoInput;
+  estornos?: Prisma.EstornoVendaCreateNestedManyWithoutOperacaoInput;
+};
+
+export type OperacaoPosVendaUncheckedCreateWithoutChaveInput = {
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  acao: string;
+  atorUsuarioId: string;
+  ocorridoEm?: Date | string;
+  caixaId?: string | null;
+  justificativa?: string | null;
+  origemId?: string | null;
+  posteriores?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutOrigemInput;
+  itens?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutOperacaoInput;
+  inspecoes?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutOperacaoInput;
+  estornos?: Prisma.EstornoVendaUncheckedCreateNestedManyWithoutOperacaoInput;
+};
+
+export type OperacaoPosVendaCreateOrConnectWithoutChaveInput = {
+  where: Prisma.OperacaoPosVendaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutChaveInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutChaveInput
+  >;
+};
+
+export type OperacaoPosVendaUpsertWithoutChaveInput = {
+  update: Prisma.XOR<
+    Prisma.OperacaoPosVendaUpdateWithoutChaveInput,
+    Prisma.OperacaoPosVendaUncheckedUpdateWithoutChaveInput
+  >;
+  create: Prisma.XOR<
+    Prisma.OperacaoPosVendaCreateWithoutChaveInput,
+    Prisma.OperacaoPosVendaUncheckedCreateWithoutChaveInput
+  >;
+  where?: Prisma.OperacaoPosVendaWhereInput;
+};
+
+export type OperacaoPosVendaUpdateToOneWithWhereWithoutChaveInput = {
+  where?: Prisma.OperacaoPosVendaWhereInput;
+  data: Prisma.XOR<
+    Prisma.OperacaoPosVendaUpdateWithoutChaveInput,
+    Prisma.OperacaoPosVendaUncheckedUpdateWithoutChaveInput
+  >;
+};
+
+export type OperacaoPosVendaUpdateWithoutChaveInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   justificativa?:
-    Prisma.StringNullableFilter<'OperacaoPosVenda'> | string | null;
-  origemId?: Prisma.UuidNullableFilter<'OperacaoPosVenda'> | string | null;
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  venda?: Prisma.VendaUpdateOneRequiredWithoutPosVendaNestedInput;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput;
+  caixa?: Prisma.CaixaUpdateOneWithoutOperacoesPosVendaNestedInput;
+  origem?: Prisma.OperacaoPosVendaUpdateOneWithoutPosterioresNestedInput;
+  posteriores?: Prisma.OperacaoPosVendaUpdateManyWithoutOrigemNestedInput;
+  itens?: Prisma.ItemPosVendaUpdateManyWithoutOperacaoNestedInput;
+  inspecoes?: Prisma.InspecaoVendaUpdateManyWithoutOperacaoNestedInput;
+  estornos?: Prisma.EstornoVendaUpdateManyWithoutOperacaoNestedInput;
+};
+
+export type OperacaoPosVendaUncheckedUpdateWithoutChaveInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  justificativa?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  origemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  posteriores?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutOrigemNestedInput;
+  itens?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
+  inspecoes?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
+  estornos?: Prisma.EstornoVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
 };
 
 export type OperacaoPosVendaCreateWithoutPosterioresInput = {
   id?: string;
   acao: string;
-  versao: number;
-  atorUsuarioId: string;
   ocorridoEm?: Date | string;
-  caixaId?: string | null;
   justificativa?: string | null;
   venda: Prisma.VendaCreateNestedOneWithoutPosVendaInput;
+  ator: Prisma.UsuarioCreateNestedOneWithoutOperacoesPosVendaInput;
+  caixa?: Prisma.CaixaCreateNestedOneWithoutOperacoesPosVendaInput;
+  chave: Prisma.ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput;
   origem?: Prisma.OperacaoPosVendaCreateNestedOneWithoutPosterioresInput;
   itens?: Prisma.ItemPosVendaCreateNestedManyWithoutOperacaoInput;
   inspecoes?: Prisma.InspecaoVendaCreateNestedManyWithoutOperacaoInput;
@@ -1046,12 +1585,12 @@ export type OperacaoPosVendaCreateOrConnectWithoutPosterioresInput = {
 export type OperacaoPosVendaCreateWithoutOrigemInput = {
   id?: string;
   acao: string;
-  versao: number;
-  atorUsuarioId: string;
   ocorridoEm?: Date | string;
-  caixaId?: string | null;
   justificativa?: string | null;
   venda: Prisma.VendaCreateNestedOneWithoutPosVendaInput;
+  ator: Prisma.UsuarioCreateNestedOneWithoutOperacoesPosVendaInput;
+  caixa?: Prisma.CaixaCreateNestedOneWithoutOperacoesPosVendaInput;
+  chave: Prisma.ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput;
   posteriores?: Prisma.OperacaoPosVendaCreateNestedManyWithoutOrigemInput;
   itens?: Prisma.ItemPosVendaCreateNestedManyWithoutOperacaoInput;
   inspecoes?: Prisma.InspecaoVendaCreateNestedManyWithoutOperacaoInput;
@@ -1110,13 +1649,13 @@ export type OperacaoPosVendaUpdateToOneWithWhereWithoutPosterioresInput = {
 export type OperacaoPosVendaUpdateWithoutPosterioresInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
-  versao?: Prisma.IntFieldUpdateOperationsInput | number;
-  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativa?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   venda?: Prisma.VendaUpdateOneRequiredWithoutPosVendaNestedInput;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput;
+  caixa?: Prisma.CaixaUpdateOneWithoutOperacoesPosVendaNestedInput;
+  chave?: Prisma.ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput;
   origem?: Prisma.OperacaoPosVendaUpdateOneWithoutPosterioresNestedInput;
   itens?: Prisma.ItemPosVendaUpdateManyWithoutOperacaoNestedInput;
   inspecoes?: Prisma.InspecaoVendaUpdateManyWithoutOperacaoNestedInput;
@@ -1172,12 +1711,12 @@ export type OperacaoPosVendaUpdateManyWithWhereWithoutOrigemInput = {
 export type OperacaoPosVendaCreateWithoutItensInput = {
   id?: string;
   acao: string;
-  versao: number;
-  atorUsuarioId: string;
   ocorridoEm?: Date | string;
-  caixaId?: string | null;
   justificativa?: string | null;
   venda: Prisma.VendaCreateNestedOneWithoutPosVendaInput;
+  ator: Prisma.UsuarioCreateNestedOneWithoutOperacoesPosVendaInput;
+  caixa?: Prisma.CaixaCreateNestedOneWithoutOperacoesPosVendaInput;
+  chave: Prisma.ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput;
   origem?: Prisma.OperacaoPosVendaCreateNestedOneWithoutPosterioresInput;
   posteriores?: Prisma.OperacaoPosVendaCreateNestedManyWithoutOrigemInput;
   inspecoes?: Prisma.InspecaoVendaCreateNestedManyWithoutOperacaoInput;
@@ -1232,13 +1771,13 @@ export type OperacaoPosVendaUpdateToOneWithWhereWithoutItensInput = {
 export type OperacaoPosVendaUpdateWithoutItensInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
-  versao?: Prisma.IntFieldUpdateOperationsInput | number;
-  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativa?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   venda?: Prisma.VendaUpdateOneRequiredWithoutPosVendaNestedInput;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput;
+  caixa?: Prisma.CaixaUpdateOneWithoutOperacoesPosVendaNestedInput;
+  chave?: Prisma.ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput;
   origem?: Prisma.OperacaoPosVendaUpdateOneWithoutPosterioresNestedInput;
   posteriores?: Prisma.OperacaoPosVendaUpdateManyWithoutOrigemNestedInput;
   inspecoes?: Prisma.InspecaoVendaUpdateManyWithoutOperacaoNestedInput;
@@ -1266,12 +1805,12 @@ export type OperacaoPosVendaUncheckedUpdateWithoutItensInput = {
 export type OperacaoPosVendaCreateWithoutInspecoesInput = {
   id?: string;
   acao: string;
-  versao: number;
-  atorUsuarioId: string;
   ocorridoEm?: Date | string;
-  caixaId?: string | null;
   justificativa?: string | null;
   venda: Prisma.VendaCreateNestedOneWithoutPosVendaInput;
+  ator: Prisma.UsuarioCreateNestedOneWithoutOperacoesPosVendaInput;
+  caixa?: Prisma.CaixaCreateNestedOneWithoutOperacoesPosVendaInput;
+  chave: Prisma.ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput;
   origem?: Prisma.OperacaoPosVendaCreateNestedOneWithoutPosterioresInput;
   posteriores?: Prisma.OperacaoPosVendaCreateNestedManyWithoutOrigemInput;
   itens?: Prisma.ItemPosVendaCreateNestedManyWithoutOperacaoInput;
@@ -1326,13 +1865,13 @@ export type OperacaoPosVendaUpdateToOneWithWhereWithoutInspecoesInput = {
 export type OperacaoPosVendaUpdateWithoutInspecoesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
-  versao?: Prisma.IntFieldUpdateOperationsInput | number;
-  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativa?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   venda?: Prisma.VendaUpdateOneRequiredWithoutPosVendaNestedInput;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput;
+  caixa?: Prisma.CaixaUpdateOneWithoutOperacoesPosVendaNestedInput;
+  chave?: Prisma.ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput;
   origem?: Prisma.OperacaoPosVendaUpdateOneWithoutPosterioresNestedInput;
   posteriores?: Prisma.OperacaoPosVendaUpdateManyWithoutOrigemNestedInput;
   itens?: Prisma.ItemPosVendaUpdateManyWithoutOperacaoNestedInput;
@@ -1360,12 +1899,12 @@ export type OperacaoPosVendaUncheckedUpdateWithoutInspecoesInput = {
 export type OperacaoPosVendaCreateWithoutEstornosInput = {
   id?: string;
   acao: string;
-  versao: number;
-  atorUsuarioId: string;
   ocorridoEm?: Date | string;
-  caixaId?: string | null;
   justificativa?: string | null;
   venda: Prisma.VendaCreateNestedOneWithoutPosVendaInput;
+  ator: Prisma.UsuarioCreateNestedOneWithoutOperacoesPosVendaInput;
+  caixa?: Prisma.CaixaCreateNestedOneWithoutOperacoesPosVendaInput;
+  chave: Prisma.ChaveVendaCreateNestedOneWithoutOperacaoPosVendaInput;
   origem?: Prisma.OperacaoPosVendaCreateNestedOneWithoutPosterioresInput;
   posteriores?: Prisma.OperacaoPosVendaCreateNestedManyWithoutOrigemInput;
   itens?: Prisma.ItemPosVendaCreateNestedManyWithoutOperacaoInput;
@@ -1420,13 +1959,13 @@ export type OperacaoPosVendaUpdateToOneWithWhereWithoutEstornosInput = {
 export type OperacaoPosVendaUpdateWithoutEstornosInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
-  versao?: Prisma.IntFieldUpdateOperationsInput | number;
-  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativa?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   venda?: Prisma.VendaUpdateOneRequiredWithoutPosVendaNestedInput;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput;
+  caixa?: Prisma.CaixaUpdateOneWithoutOperacoesPosVendaNestedInput;
+  chave?: Prisma.ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput;
   origem?: Prisma.OperacaoPosVendaUpdateOneWithoutPosterioresNestedInput;
   posteriores?: Prisma.OperacaoPosVendaUpdateManyWithoutOrigemNestedInput;
   itens?: Prisma.ItemPosVendaUpdateManyWithoutOperacaoNestedInput;
@@ -1451,6 +1990,119 @@ export type OperacaoPosVendaUncheckedUpdateWithoutEstornosInput = {
   inspecoes?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
 };
 
+export type OperacaoPosVendaCreateManyAtorInput = {
+  id?: string;
+  filialId: string;
+  vendaId: string;
+  acao: string;
+  versao: number;
+  ocorridoEm?: Date | string;
+  caixaId?: string | null;
+  justificativa?: string | null;
+  origemId?: string | null;
+};
+
+export type OperacaoPosVendaUpdateWithoutAtorInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  justificativa?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  venda?: Prisma.VendaUpdateOneRequiredWithoutPosVendaNestedInput;
+  caixa?: Prisma.CaixaUpdateOneWithoutOperacoesPosVendaNestedInput;
+  chave?: Prisma.ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput;
+  origem?: Prisma.OperacaoPosVendaUpdateOneWithoutPosterioresNestedInput;
+  posteriores?: Prisma.OperacaoPosVendaUpdateManyWithoutOrigemNestedInput;
+  itens?: Prisma.ItemPosVendaUpdateManyWithoutOperacaoNestedInput;
+  inspecoes?: Prisma.InspecaoVendaUpdateManyWithoutOperacaoNestedInput;
+  estornos?: Prisma.EstornoVendaUpdateManyWithoutOperacaoNestedInput;
+};
+
+export type OperacaoPosVendaUncheckedUpdateWithoutAtorInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  vendaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  justificativa?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  origemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  posteriores?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutOrigemNestedInput;
+  itens?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
+  inspecoes?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
+  estornos?: Prisma.EstornoVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
+};
+
+export type OperacaoPosVendaUncheckedUpdateManyWithoutAtorInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  vendaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  justificativa?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  origemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+};
+
+export type OperacaoPosVendaCreateManyCaixaInput = {
+  id?: string;
+  vendaId: string;
+  acao: string;
+  versao: number;
+  atorUsuarioId: string;
+  ocorridoEm?: Date | string;
+  justificativa?: string | null;
+  origemId?: string | null;
+};
+
+export type OperacaoPosVendaUpdateWithoutCaixaInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  justificativa?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  venda?: Prisma.VendaUpdateOneRequiredWithoutPosVendaNestedInput;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput;
+  chave?: Prisma.ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput;
+  origem?: Prisma.OperacaoPosVendaUpdateOneWithoutPosterioresNestedInput;
+  posteriores?: Prisma.OperacaoPosVendaUpdateManyWithoutOrigemNestedInput;
+  itens?: Prisma.ItemPosVendaUpdateManyWithoutOperacaoNestedInput;
+  inspecoes?: Prisma.InspecaoVendaUpdateManyWithoutOperacaoNestedInput;
+  estornos?: Prisma.EstornoVendaUpdateManyWithoutOperacaoNestedInput;
+};
+
+export type OperacaoPosVendaUncheckedUpdateWithoutCaixaInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  vendaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  justificativa?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  origemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  posteriores?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutOrigemNestedInput;
+  itens?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
+  inspecoes?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
+  estornos?: Prisma.EstornoVendaUncheckedUpdateManyWithoutOperacaoNestedInput;
+};
+
+export type OperacaoPosVendaUncheckedUpdateManyWithoutCaixaInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  vendaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  acao?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
+  ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  justificativa?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  origemId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+};
+
 export type OperacaoPosVendaCreateManyVendaInput = {
   id?: string;
   acao: string;
@@ -1465,12 +2117,12 @@ export type OperacaoPosVendaCreateManyVendaInput = {
 export type OperacaoPosVendaUpdateWithoutVendaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
-  versao?: Prisma.IntFieldUpdateOperationsInput | number;
-  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativa?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput;
+  caixa?: Prisma.CaixaUpdateOneWithoutOperacoesPosVendaNestedInput;
+  chave?: Prisma.ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput;
   origem?: Prisma.OperacaoPosVendaUpdateOneWithoutPosterioresNestedInput;
   posteriores?: Prisma.OperacaoPosVendaUpdateManyWithoutOrigemNestedInput;
   itens?: Prisma.ItemPosVendaUpdateManyWithoutOperacaoNestedInput;
@@ -1519,13 +2171,13 @@ export type OperacaoPosVendaCreateManyOrigemInput = {
 export type OperacaoPosVendaUpdateWithoutOrigemInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   acao?: Prisma.StringFieldUpdateOperationsInput | string;
-  versao?: Prisma.IntFieldUpdateOperationsInput | number;
-  atorUsuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   ocorridoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  caixaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativa?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   venda?: Prisma.VendaUpdateOneRequiredWithoutPosVendaNestedInput;
+  ator?: Prisma.UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput;
+  caixa?: Prisma.CaixaUpdateOneWithoutOperacoesPosVendaNestedInput;
+  chave?: Prisma.ChaveVendaUpdateOneRequiredWithoutOperacaoPosVendaNestedInput;
   posteriores?: Prisma.OperacaoPosVendaUpdateManyWithoutOrigemNestedInput;
   itens?: Prisma.ItemPosVendaUpdateManyWithoutOperacaoNestedInput;
   inspecoes?: Prisma.InspecaoVendaUpdateManyWithoutOperacaoNestedInput;
@@ -1649,6 +2301,9 @@ export type OperacaoPosVendaSelect<
     justificativa?: boolean;
     origemId?: boolean;
     venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
+    ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    caixa?: boolean | Prisma.OperacaoPosVenda$caixaArgs<ExtArgs>;
+    chave?: boolean | Prisma.ChaveVendaDefaultArgs<ExtArgs>;
     origem?: boolean | Prisma.OperacaoPosVenda$origemArgs<ExtArgs>;
     posteriores?: boolean | Prisma.OperacaoPosVenda$posterioresArgs<ExtArgs>;
     itens?: boolean | Prisma.OperacaoPosVenda$itensArgs<ExtArgs>;
@@ -1677,6 +2332,9 @@ export type OperacaoPosVendaSelectCreateManyAndReturn<
     justificativa?: boolean;
     origemId?: boolean;
     venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
+    ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    caixa?: boolean | Prisma.OperacaoPosVenda$caixaArgs<ExtArgs>;
+    chave?: boolean | Prisma.ChaveVendaDefaultArgs<ExtArgs>;
     origem?: boolean | Prisma.OperacaoPosVenda$origemArgs<ExtArgs>;
   },
   ExtArgs['result']['operacaoPosVenda']
@@ -1699,6 +2357,9 @@ export type OperacaoPosVendaSelectUpdateManyAndReturn<
     justificativa?: boolean;
     origemId?: boolean;
     venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
+    ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    caixa?: boolean | Prisma.OperacaoPosVenda$caixaArgs<ExtArgs>;
+    chave?: boolean | Prisma.ChaveVendaDefaultArgs<ExtArgs>;
     origem?: boolean | Prisma.OperacaoPosVenda$origemArgs<ExtArgs>;
   },
   ExtArgs['result']['operacaoPosVenda']
@@ -1740,6 +2401,9 @@ export type OperacaoPosVendaInclude<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
+  ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  caixa?: boolean | Prisma.OperacaoPosVenda$caixaArgs<ExtArgs>;
+  chave?: boolean | Prisma.ChaveVendaDefaultArgs<ExtArgs>;
   origem?: boolean | Prisma.OperacaoPosVenda$origemArgs<ExtArgs>;
   posteriores?: boolean | Prisma.OperacaoPosVenda$posterioresArgs<ExtArgs>;
   itens?: boolean | Prisma.OperacaoPosVenda$itensArgs<ExtArgs>;
@@ -1752,6 +2416,9 @@ export type OperacaoPosVendaIncludeCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
+  ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  caixa?: boolean | Prisma.OperacaoPosVenda$caixaArgs<ExtArgs>;
+  chave?: boolean | Prisma.ChaveVendaDefaultArgs<ExtArgs>;
   origem?: boolean | Prisma.OperacaoPosVenda$origemArgs<ExtArgs>;
 };
 export type OperacaoPosVendaIncludeUpdateManyAndReturn<
@@ -1759,6 +2426,9 @@ export type OperacaoPosVendaIncludeUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
+  ator?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  caixa?: boolean | Prisma.OperacaoPosVenda$caixaArgs<ExtArgs>;
+  chave?: boolean | Prisma.ChaveVendaDefaultArgs<ExtArgs>;
   origem?: boolean | Prisma.OperacaoPosVenda$origemArgs<ExtArgs>;
 };
 
@@ -1769,6 +2439,12 @@ export type $OperacaoPosVendaPayload<
   name: 'OperacaoPosVenda';
   objects: {
     venda: Prisma.$VendaPayload<ExtArgs>;
+    ator: Prisma.$UsuarioPayload<ExtArgs>;
+    caixa: Prisma.$CaixaPayload<ExtArgs> | null;
+    /**
+     * O PostgreSQL mantém esta FK como DEFERRABLE INITIALLY DEFERRED. O Prisma não representa esse atributo.
+     */
+    chave: Prisma.$ChaveVendaPayload<ExtArgs>;
     origem: Prisma.$OperacaoPosVendaPayload<ExtArgs> | null;
     posteriores: Prisma.$OperacaoPosVendaPayload<ExtArgs>[];
     itens: Prisma.$ItemPosVendaPayload<ExtArgs>[];
@@ -2374,6 +3050,47 @@ export interface Prisma__OperacaoPosVendaClient<
     ExtArgs,
     GlobalOmitOptions
   >;
+  ator<T extends Prisma.UsuarioDefaultArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.UsuarioDefaultArgs<ExtArgs>>,
+  ): Prisma.Prisma__UsuarioClient<
+    | runtime.Types.Result.GetResult<
+        Prisma.$UsuarioPayload<ExtArgs>,
+        T,
+        'findUniqueOrThrow',
+        GlobalOmitOptions
+      >
+    | Null,
+    Null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
+  caixa<T extends Prisma.OperacaoPosVenda$caixaArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.OperacaoPosVenda$caixaArgs<ExtArgs>>,
+  ): Prisma.Prisma__CaixaClient<
+    runtime.Types.Result.GetResult<
+      Prisma.$CaixaPayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
+  chave<T extends Prisma.ChaveVendaDefaultArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.ChaveVendaDefaultArgs<ExtArgs>>,
+  ): Prisma.Prisma__ChaveVendaClient<
+    | runtime.Types.Result.GetResult<
+        Prisma.$ChaveVendaPayload<ExtArgs>,
+        T,
+        'findUniqueOrThrow',
+        GlobalOmitOptions
+      >
+    | Null,
+    Null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
   origem<T extends Prisma.OperacaoPosVenda$origemArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.OperacaoPosVenda$origemArgs<ExtArgs>>,
   ): Prisma.Prisma__OperacaoPosVendaClient<
@@ -2951,6 +3668,28 @@ export type OperacaoPosVendaDeleteManyArgs<
    * Limit how many OperacaoPosVendas to delete.
    */
   limit?: number;
+};
+
+/**
+ * OperacaoPosVenda.caixa
+ */
+export type OperacaoPosVenda$caixaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Caixa
+   */
+  select?: Prisma.CaixaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Caixa
+   */
+  omit?: Prisma.CaixaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CaixaInclude<ExtArgs> | null;
+  where?: Prisma.CaixaWhereInput;
 };
 
 /**
