@@ -369,7 +369,8 @@ class PrismaProdutosTransaction implements ProdutosTransaction {
       EXISTS (SELECT 1 FROM public.saldos_estoque WHERE produto_id = ${id}::uuid AND
         (quantidade_disponivel > 0 OR quantidade_reservada > 0 OR quantidade_em_transito > 0))
       OR EXISTS (SELECT 1 FROM public.unidades_fisicas WHERE produto_id = ${id}::uuid AND
-        (NOT conferida OR classificacao_atual IS NOT NULL)) AS existe`;
+        (NOT conferida OR classificacao_atual IS NOT NULL))
+      OR public.korus_pendencia_pos_venda(${id}::uuid) AS existe`;
     if (pendencia.existe)
       throw new ApplicationError(
         'CONFLICT',

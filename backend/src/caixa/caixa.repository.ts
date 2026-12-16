@@ -17,6 +17,11 @@ export type CaixaMovimentoPersistido = {
   caixaId: string;
   osId: string | null;
   vendaId?: string;
+  estorno?: {
+    operacaoId: string;
+    pagamentoId: string;
+    movimentoOriginalId: string;
+  };
   tipo: TipoMovimentoCaixa;
   meio: MeioPagamento;
   valor: string;
@@ -36,6 +41,7 @@ export type CaixaFechamentoPersistido = {
 };
 
 export type CaixaPersistido = {
+  vendasLiquidas?: string;
   id: string;
   empresaId: string;
   filialId: string;
@@ -139,8 +145,13 @@ export type CaixaPagamentoOsParticipant = CaixaTransaction & {
 };
 
 export type CaixaPagamentoVendaParticipant = Pick<
-  CaixaTransaction, 'bloquearChaveIdempotencia' | 'bloquearCaixaAberto'
+  CaixaTransaction,
+  'bloquearChaveIdempotencia' | 'bloquearCaixaAberto' | 'saldoDinheiro'
 > & {
+  registrarEstornoVenda(
+    dados: DadosPagamentoVendaCaixa,
+    operacaoId: string,
+  ): Promise<string>;
   registrarPagamentoVenda(dados: DadosPagamentoVendaCaixa): Promise<string>;
 };
 

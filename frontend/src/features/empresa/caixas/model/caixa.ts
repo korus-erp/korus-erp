@@ -12,7 +12,7 @@ export type FechamentoCaixa = {
 };
 export type MovimentoCaixa = {
   id: string;
-  tipo: "FUNDO" | "SANGRIA" | "PAGAMENTO_OS";
+  tipo: "FUNDO" | "SANGRIA" | "PAGAMENTO_OS" | "PAGAMENTO_VENDA" | "ESTORNO_VENDA";
   meio: MeioPagamento;
   valor: string;
   motivo: string | null;
@@ -54,10 +54,16 @@ export function extratoCaixa(caixa: CaixaDetalhe) {
   // A consulta devolve o ledger do mais antigo para o mais recente, inclusive em empates.
   const fundoInicialId = caixa.fundoInicial !== "0.00" ? caixa.movimentos[0]?.id : undefined;
   const zero = BigInt(0);
-  const totais = { reforcos: zero, sangrias: zero, recebimentosOs: zero };
+  const totais = { reforcos: zero, sangrias: zero, recebimentosOs: zero, vendasLiquidas: zero };
   const movimentos = porData.map(movimento => {
     const [inteiros, fracao] = movimento.valor.split(".");
     const centavos = BigInt(inteiros) * BigInt(100) + BigInt(fracao);
+    if (movimento.tipo === "ESTORNO_VENDA" || movimento.tipo === "PAGAMENTO_VENDA") {
+      const estorno = movimento.tipo === "ESTORNO_VENDA";
+      totais.vendasLiquidas += estorno ? -centavos : centavos;
+      return { ...movimento, titulo: estorno ? "Estorno de venda" : "Recebimento de venda",
+        valorExibido: (estorno ? "− " : "") + formatarSaldo(movimento.valor) };
+    }
     if (movimento.tipo === "SANGRIA") {
       totais.sangrias += centavos;
       return { ...movimento, titulo: "Sangria", valorExibido: `− ${formatarSaldo(movimento.valor)}` };
@@ -71,7 +77,8 @@ export function extratoCaixa(caixa: CaixaDetalhe) {
   return { movimentos, totais };
 }
 
-export function formatarTotalCaixa(centavos: bigint) {
+export function formatarTotalCaixa(centavos: bigint): string {
+  if (centavos < BigInt(0)) return "− " + formatarTotalCaixa(-centavos);
   const unidade = BigInt(100);
   return formatarSaldo(`${centavos / unidade}.${String(centavos % unidade).padStart(2, "0")}`);
 }

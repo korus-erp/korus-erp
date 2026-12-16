@@ -108,6 +108,47 @@ export class VendasController {
     return this.vendas.concluir(req.authorizationContext, venda, input);
   }
 
+  @Post(':vendaId/devolucoes')
+  @Header('Cache-Control', 'no-store')
+  devolver(
+    @Req() req: RequestFilial,
+    @Param('vendaId') venda: string,
+    @Body() input: unknown,
+  ) {
+    return this.vendas.devolver(req.authorizationContext, venda, input);
+  }
+
+  @Get(':vendaId/devolucoes')
+  @Header('Cache-Control', 'no-store')
+  devolucoes(
+    @Req() req: RequestFilial,
+    @Param('vendaId') venda: string,
+    @Query() input: unknown,
+  ) {
+    return this.vendas.devolucoes(req.authorizationContext, venda, input);
+  }
+
+  @Post(':vendaId/devolucoes/:id/inspecoes')
+  @Header('Cache-Control', 'no-store')
+  inspecionar(
+    @Req() req: RequestFilial,
+    @Param('vendaId') venda: string,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.vendas.inspecionar(req.authorizationContext, venda, input, id);
+  }
+
+  @Post(':vendaId/cancelamento/inspecoes')
+  @Header('Cache-Control', 'no-store')
+  inspecionarCancelamento(
+    @Req() req: RequestFilial,
+    @Param('vendaId') venda: string,
+    @Body() input: unknown,
+  ) {
+    return this.vendas.inspecionar(req.authorizationContext, venda, input);
+  }
+
   @Post(':vendaId/cancelamento')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')

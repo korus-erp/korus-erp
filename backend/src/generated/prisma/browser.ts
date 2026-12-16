@@ -313,3 +313,23 @@ export type PoliticaComercialVenda = Prisma.PoliticaComercialVendaModel;
  *
  */
 export type AprovacaoComercialVenda = Prisma.AprovacaoComercialVendaModel;
+/**
+ * Model OperacaoPosVenda
+ *
+ */
+export type OperacaoPosVenda = Prisma.OperacaoPosVendaModel;
+/**
+ * Model ItemPosVenda
+ *
+ */
+export type ItemPosVenda = Prisma.ItemPosVendaModel;
+/**
+ * Model InspecaoVenda
+ *
+ */
+export type InspecaoVenda = Prisma.InspecaoVendaModel;
+/**
+ * Model EstornoVenda
+ *
+ */
+export type EstornoVenda = Prisma.EstornoVendaModel;

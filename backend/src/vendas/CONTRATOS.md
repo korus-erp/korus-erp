@@ -1,4 +1,4 @@
-# Vendas da filial · MVP-15 a MVP-18 (#84–87)
+# Vendas da filial · MVP-15 a MVP-19 (#84–88)
 
 A #69 está encerrada. A decisão de 16/12/2026 alterou VND-04 do Documento 02: cliente é opcional inclusive na conclusão, e CPF ou CNPJ válido pode identificá-lo. VND-01 define sete estados e trata reserva como vínculo do item. A #84 e o recorte #111 adiam o consolidado administrativo de VND-08/09. A seleção do caixa usa a consulta existente `GET /empresas/:empresaId/filiais/:filialId/caixas?estado=ABERTO`.
 
@@ -26,7 +26,7 @@ Base `/empresas/:empresaId/filiais/:filialId/vendas`. Sessão opaca, guards de e
 | PATCH `/:vendaId/itens/:itemId` | quantidade final, seleção final para UNIDADES, chave e versão | 200 com o mesmo formato do POST de itens |
 | DELETE `/:vendaId/itens/:itemId` | headers `Idempotency-Key` (UUID) e `X-Versao-Esperada` (inteiro positivo), sem corpo | 200 com o carrinho após liberação |
 | POST `/:vendaId/conclusao` | chave, versão e `pagamentos[]` | 200 com `{ venda, carrinho, repetida }` |
-| POST `/:vendaId/cancelamento` | chave, versão e `justificativa` opcional, texto não vazio | 200 com `{ venda, repetida }` |
+| POST `/:vendaId/cancelamento` antes da conclusão | chave, versão e `justificativa` opcional, texto não vazio | 200 com `{ venda, repetida }` |
 | GET `/politica` | administrador | 200 com `{ empresa, filial, prazoReservaMinutos, comercial }` |
 | PUT `/politica` | administrador, `escopo` EMPRESA ou FILIAL, prazo ou par de limites, chave e versão do escopo | 200 com `{ minutos, versao, repetida }` ou revisão comercial com `repetida` |
 
@@ -133,7 +133,7 @@ O servidor confere a chave por empresa antes da versão. Mesma filial, autor aut
 
 **Cobrança externa.** O rollback interno não estorna PIX ou cartão confirmado manualmente. Diante de resposta incerta, repita a mesma chave e o mesmo conteúdo antes de qualquer nova cobrança. Se a cobrança externa ocorreu e a venda não foi concluída, o estabelecimento deve reconciliá-la manualmente.
 
-**Persistência e evolução.** A transação autorizada coordena estoque, caixa, rateios, custo, venda, recibo e auditoria. Decimais de totais e rateios conservam a precisão de até 28 dígitos inteiros. O cálculo usa centavos BigInt, HALF_UP e corrige diferenças pelo maior erro de arredondamento no sentido do resíduo. Desempata por criação e ID do item, depois por UUID da unidade. Para QUANTIDADE, quantidade e líquido da linha preservam a base proporcional sem expandir bilhões de unidades. Para UNIDADES, cada vínculo vendido guarda seu líquido. A MVP-19 deve usar esses valores originais, limitar devoluções ao saldo da linha e atribuir à última unidade devolvida o centavo residual remanescente. Estornos, devoluções e inspeção permanecem fora da #87.
+**Persistência e evolução.** A transação autorizada coordena estoque, caixa, rateios, custo, venda, recibo e auditoria. Decimais de totais e rateios conservam a precisão de até 28 dígitos inteiros. O cálculo usa centavos BigInt, HALF_UP e corrige diferenças pelo maior erro de arredondamento no sentido do resíduo. Desempata por criação e ID do item, depois por UUID da unidade. Para QUANTIDADE, quantidade e líquido da linha preservam a base proporcional sem expandir bilhões de unidades. Para UNIDADES, cada vínculo vendido guarda seu líquido. A #88 usa esses valores originais no pós-venda descrito abaixo.
 
 ## Consultas do PDV
 
@@ -157,7 +157,7 @@ Ordem de locks utilizada após autorização e chave de venda:
 - Abertura bloqueia a linha de caixa pela função compartilhada com fechamento e insere a venda. O fechamento usa a chave de caixa antes da mesma linha e dispensa lock de venda.
 - Vínculo bloqueia a venda, verifica propriedade e versão e disputa a chave única do cliente por empresa e CPF. Cada comando registra resultado e auditoria antes do commit.
 - O comando de item bloqueia a venda, o produto, o local e os saldos local e agregado. O produto também serializa a composição de unidades, as correções, a OS e a reconciliação. Cancelamento e expiração bloqueiam a venda, os produtos ordenados por UUID e os agregados correspondentes. Cada operação usa o relógio do PostgreSQL após os locks. A igualdade com o prazo já impede edição ou consumo.
-- `VendasTransaction.prepararConsumo(id, versao)` bloqueia venda, produtos, locais e saldos, valida a cobertura e entrega as reservas ativas dentro da mesma transação. A #87 serializa a conclusão com o fechamento e gera chaves filhas para cada movimento. O sinal de estornos e o esperado eletrônico negativo dependem da #88. Cancelamento pós-conclusão e devoluções à #88. PDV e histórico visual pertencem às #89 e #91.
+- `VendasTransaction.prepararConsumo(id, versao)` bloqueia venda, produtos, locais e saldos, valida a cobertura e entrega as reservas ativas dentro da mesma transação. A #87 serializa a conclusão com o fechamento e gera chaves filhas para cada movimento. A #88 estende o ledger com estornos e admite esperado eletrônico negativo. PDV e histórico visual pertencem às #89 e #91.
 
 ## PostgreSQL 18 e DC-05
 
@@ -177,8 +177,83 @@ docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USE
 
 A migration `20261213010000_reservas_venda` acrescenta reservas e revisões de prazo com RLS forçado e autoriza escritas delimitadas de itens e vendas. Antes do DDL, bloqueia alterações nos saldos e verifica se o legado pode ser migrado sem ajustes. Falha de integridade interrompe a transação. Reservas ativas por unidade têm unicidade parcial. Em liberações parciais por quantidade, o saldo remanescente continua no registro original e o segmento liberado referencia sua origem.
 
-O provisionamento acima cria o grupo sem login. Para executar o processador, fornecer `VENDAS_EXPIRACAO_DATABASE_URL` do mesmo banco a partir da configuração privada do backend. Usar login PostgreSQL exclusivo LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE com CONNECT e associação somente a `korus_vendas_expiracao`. Não compartilhar credenciais com a aplicação ou o migrador. A ausência de URL em produção impede a inicialização. Em desenvolvimento sem URL, há aviso e o processo periódico permanece desligado. O vencimento continua bloqueando os comandos.
+O provisionamento acima cria o grupo sem login. Para executar o processador, fornecer `VENDAS_EXPIRACAO_DATABASE_URL` do mesmo banco a partir da configuração privada do backend. Usar login PostgreSQL exclusivo LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE com CONNECT e associação somente a `korus_vendas_expiracao`. Não compartilhar credenciais com a aplicação ou o migrador. A ausência de URL em produção impede a inicialização. Em desenvolvimento sem URL, há aviso e o processo periódico permanece desligado. O vencimento continua bloqueando os comandos do carrinho em aberto.
 
 O serviço Nest verifica o papel, executa imediatamente e a cada 60 segundos sem sobrepor ciclos, até 32 vendas por ciclo e uma transação por venda. A conexão usa `SET LOCAL ROLE` e espera de lock de até três segundos. A função restrita `korus_expirar_proxima_venda()` não recebe IDs, seleciona por prazo e UUID com `SKIP LOCKED`, valida a tupla persistida sob locks compartilhados da empresa e filial, confere os bloqueios de estoque e devolve somente um booleano. O mesmo commit libera, muda estado e versão e audita SISTEMA com identificador `korus.vendas.expiracao`. Em erro, o ciclo termina, reverte a venda atual e tenta novamente no próximo ciclo. Vendas congeladas permanecem pendentes sem extensão. A função de validação da #84 continua limitada à tupla conhecida. O papel técnico não ganha leitura geral ou DML direto.
 
 Em `backend/`, `npm run test:persistence:isolated -- --vendas-migration-proof` testa o upgrade no shadow com histórico confirmado e a instalação limpa em banco separado. O runner cria login técnico temporário no cluster descartável e a suíte confere o isolamento com SET ROLE.
+
+## Pós-venda · MVP-19 (#88)
+
+Use a base de filial acima, sessão autorizada, Origin e JSON nas mutações. Somente ADMINISTRADOR da filial ativa escreve, inclusive em replay. OPERACIONAL consulta sua filial sem custo. SUPER_ADMIN não acessa essas rotas. Todas as filiais continua restrito a leitura administrativa, sem rota consolidada nesta entrega.
+
+| Rota relativa | Dados além de `versaoEsperada` e `chaveIdempotencia` | Resultado |
+|---|---|---|
+| POST `/:vendaId/cancelamento` após conclusão | `caixaId`, `justificativa`, `destinacoes[]`, `estornos[]` | 200, CANCELADA |
+| POST `/:vendaId/devolucoes` | `caixaId`, `justificativa`, `itens[]`, `estornos[]` | 201, DEVOLVIDA_PARCIAL ou DEVOLVIDA_INTEGRAL |
+| GET `/:vendaId/devolucoes` | apenas query `pagina`, `limite` | 200, página de devoluções da mais antiga à mais recente |
+| POST `/:vendaId/devolucoes/:id/inspecoes` | `itens[]` pendentes da devolução identificada por `:id` | 201, mesmo estado |
+| POST `/:vendaId/cancelamento/inspecoes` | `itens[]` pendentes do cancelamento | 201, CANCELADA |
+
+O cancelamento de carrinho continua aceitando o corpo anterior e liberando reservas. Os campos de caixa, estornos ou destinações identificam o contrato pós-conclusão. Cancelar exige CONCLUIDA sem devolução, todos os itens e estorno integral. Devolver exige CONCLUIDA ou DEVOLVIDA_PARCIAL, com ao menos uma linha. O estado se torna integral quando todos os itens foram devolvidos, inclusive itens gratuitos. O prazo de reserva deixa de condicionar a operação depois da conclusão.
+
+### Exemplo de devolução com pagamento misto
+
+```json
+{
+  "chaveIdempotencia": "bc4cd300-2e01-4c90-a426-e175a946c175",
+  "versaoEsperada": 4,
+  "caixaId": "cf35e0ec-914c-442b-98ed-d94b88350fe6",
+  "justificativa": "Retorno do item",
+  "itens": [
+    {
+      "itemVendaId": "296f49b8-f67a-4273-bbee-b44f05094fb6",
+      "quantidade": 1,
+      "resultado": "PENDENTE_INSPECAO"
+    }
+  ],
+  "estornos": [
+    { "pagamentoOriginalId": "17ca6183-ef6f-48dc-8744-3f56557af3a2", "valor": "0.35" },
+    { "pagamentoOriginalId": "42ae5c61-c737-4e69-b291-773ae5a7427d", "valor": "12.00", "confirmadoManualmente": true }
+  ]
+}
+```
+
+O exemplo supõe R$ 12,35 devolvíveis, com R$ 0,35 em dinheiro e R$ 12,00 eletrônicos. O cliente escolhe a alocação, uma parcela positiva por pagamento original, até 50. O servidor deriva o meio, exige confirmação manual somente nos eletrônicos e verifica o teto líquido de cada pagamento e a soma exata. Omitir a confirmação para dinheiro. Mesmo com líquido zero, informar o caixa aberto da filial e `estornos: []`. Veja [Caixa](../caixa/CONTRATOS.md).
+
+Para QUANTIDADE, defina `C(q) = HALF_UP(liquidoEmCentavos × q / quantidadeVendida)`. A parcela é `C(acumulada + devolvida) − C(acumulada)`. A última parcela recebe todo o saldo restante. A soma independe do agrupamento e aceita parcelas nulas. Para UNIDADES, enviar `unidadesIds` com exatamente um UUID distinto por unidade selecionada. Vale o líquido individual da conclusão, com reserva consumida e baixa correspondente. Desconto, acréscimo, origem e custo permanecem históricos. Omitir `unidadesIds` em QUANTIDADE.
+
+### Exemplo de resolução posterior
+
+```json
+{
+  "chaveIdempotencia": "aeb02e73-e774-47fe-8f6a-c68f17884f89",
+  "versaoEsperada": 5,
+  "itens": [
+    {
+      "itemVendaId": "296f49b8-f67a-4273-bbee-b44f05094fb6",
+      "quantidade": 1,
+      "resultado": "APTO_REVENDA",
+      "condicao": "Íntegro e conferido",
+      "destinacao": "Revenda",
+      "localId": "108741b6-f567-484b-9980-8884948198be"
+    }
+  ]
+}
+```
+
+As mesmas linhas são válidas em `itens` na devolução e `destinacoes` no cancelamento. Para `NAO_APTO_REVENDA`, informe condição e destinação sem local. Para `PENDENTE_INSPECAO`, omita esses três campos. Só a primeira operação admite pendência. É possível fracionar a resolução de uma quantidade e separar resultados por linha. Cada unidade só pode ser resolvida uma vez por ciclo. Inspeção posterior não recebe caixa nem estornos. Justificativa, condição e destinação exigem texto aparado de 1 a 500 caracteres sem controles quando aplicáveis. Não envie identificadores pessoais ou credenciais em texto livre.
+
+### Recibos, consultas e integração da #91
+
+Cada mutação retorna `{ venda, posVenda, repetida }`. O cabeçalho preserva o caixa original. `posVenda` inclui `operacaoId`, `origemId`, `caixaId`, `ocorridoEm`, `total`, `itens`, `inspecoes` e `estornos`. A inspeção posterior aponta para a operação inicial, com caixa nulo, total zero e sem novas linhas financeiras. Guarde o UUID do comando para recuperar a resposta se houver perda de conexão. A repetição autorizada precede a checagem de versão, saldo e caixa. UUIDs são normalizados, unidades e parcelas ordenadas por ID e valores normalizados a duas casas. Preserve a ordem das linhas. Cada comando novo soma uma versão, inclusive inspeção em venda terminal. Antes de gravar o recibo, o PostgreSQL confere ator, escopo, estado e versão e compara o JSON com a projeção dos efeitos daquela operação. Campos extras e divergências são rejeitados. O replay usa o recibo gravado na versão original, inclusive após novos comandos ou fechamento do caixa.
+
+- GET da venda concluída acrescenta `concluidaPor`, `dinheiroRecebido`, `troco`, `pagamentos` com `estornado` e `remanescente`, `rateios` por item com `ajusteRateado`, `liquido`, `unidades`, `devolvida`, `remanescente` e `valorDevolvido`, além de `posVenda[]`. O instante permanece em `concluidaEm`.
+- A página de devoluções e o detalhe mostram operações originais, estornos, quantidades pendentes em `itens[].pendente` e resoluções com ator, versão, instante e entrada quando aplicável. O detalhe também inclui o cancelamento. O histórico paginado usa o recibo em `posVenda` na versão de cada evento. Relacione `itemPosVendaId` com a linha de retorno original. Os recibos omitem textos livres e custos. A auditoria da inspeção por item e da operação de venda inclui a destinação minimizada. Na consulta, o contexto operacional mantém os dados estruturados da resolução e recebe `null` para justificativa, condição e destinação. O PostgreSQL restringe a leitura desses textos ao administrador autorizado. O HTTP aplica minimização ao exibi-los. Consulte a venda novamente para obter os saldos atuais.
+- Dados desconhecidos, soma calculada enviada pelo cliente ou confirmação incompatível recebem 400. Sessão inválida recebe 401, perfil indevido 403, venda ou operação ausente no escopo 404. Estado, saldo, vínculo físico, versão, chave, caixa fechado e reposição de produto excluído geram 409. Rejeição inesperada inclusive no commit retorna erro seguro e reverte a transação.
+
+### Persistência e ordem de bloqueio
+
+`AuthorizedTenantTransactionExecutor` revalida o contexto. Vendas bloqueia a chave principal e a venda. O histórico concluído dispensa política comercial e reservas ativas. Chaves filhas são derivadas da chave principal por participante e posição da entrada ou ID do pagamento, bloqueadas em ordem de UUID. O HTTP bloqueia os produtos vendidos em ordem de UUID, os pares local/produto, os saldos agregados e os UUIDs físicos antes do caixa. A escrita SQL direta bloqueia a venda e os mesmos produtos na mesma ordem antes de adquirir o caixa. Se o destino da reposição quantitativa estiver ocupado, o SQL direto retorna `55P03`. Reverta a transação e repita o comando completo. O motor de estoque e o participante financeiro reutilizam a conexão. A inspeção posterior dispensa o lock do caixa.
+
+As tabelas de operações, linhas, inspeções e estornos usam RLS ENABLE/FORCE, FKs compostas e grants de leitura e inclusão. O schema Prisma mapeia as FKs. O SQL mantém `DEFERRABLE INITIALLY DEFERRED` na FK da chave da venda, atributo que o Prisma não representa. O runtime insere filhos apenas na versão em formação. O banco impede transição isolada, preserva as colunas da conclusão e confere limites, vínculos, entradas, recibos e auditoria no commit. A interface, o comprovante e o histórico consolidado ficam para a #91.

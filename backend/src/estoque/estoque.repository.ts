@@ -108,6 +108,7 @@ export type PaginaMovimentos = {
 };
 
 export type DadosMovimento = ComandoMovimento & {
+  inspecaoVendaId?: string;
   baixaVenda?: { vendaId: string; itemVendaId: string; ocorridoEm: Date };
   disponivelAnterior: number;
   disponivelPosterior: number;
@@ -121,6 +122,7 @@ export type EstoqueTransaction = {
   bloquearChaveIdempotencia(chave: string): Promise<void>;
   buscarMovimentoPorChave(chave: string): Promise<MovimentoEstoque | null>;
   validarProduto(produtoId: string): Promise<void>;
+  referenciaDeVenda(id: string): Promise<boolean>;
   referenciaDeOs(id: string): Promise<boolean>;
   atualizarLocal(comando: ComandoMovimento): Promise<void>;
   garantirSaldoParaAtualizacao(

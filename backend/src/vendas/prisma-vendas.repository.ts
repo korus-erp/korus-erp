@@ -1,3 +1,5 @@
+import { EstoqueService } from '../estoque/estoque.service.js';
+import { PrismaPosVenda } from './prisma-pos-venda.js';
 import { Cpf } from '../common/cpf.js';
 import { Cnpj } from '../empresas/domain/cnpj.js';
 import { chaveFilha, liquidar, ratear, type Conclusao } from './conclusao.js';
@@ -63,6 +65,7 @@ function paginar({ pagina, limite }: Pagina) {
 }
 
 class PrismaVendasTransaction implements VendasTransaction {
+  readonly posVenda: PrismaPosVenda;
   readonly auditoria;
   readonly caixa: CaixaPagamentoVendaParticipant;
   private readonly escopo;
@@ -73,14 +76,18 @@ class PrismaVendasTransaction implements VendasTransaction {
     private readonly tx: Prisma.TransactionClient,
     private readonly ctx: FilialAuthorizationContext,
     audit: PrismaAuditRepositoryFactory,
+    motor: EstoqueService,
   ) {
     const { empresaId, filialId, usuarioId } = ctx;
     this.escopo = { empresaId, filialId };
-    this.reservas = new PrismaReservasVenda(
+    const estoque = new PrismaEstoqueTransaction(
       tx,
-      this.escopo,
-      new PrismaEstoqueTransaction(tx, empresaId, filialId, usuarioId, audit),
+      empresaId,
+      filialId,
+      usuarioId,
+      audit,
     );
+    this.reservas = new PrismaReservasVenda(tx, this.escopo, estoque);
     this.auditoria = audit.forTransaction(tx);
     this.comercial = new PrismaComercial(tx, ctx, this.auditoria);
     this.caixa = new PrismaCaixaTransaction(
@@ -89,6 +96,14 @@ class PrismaVendasTransaction implements VendasTransaction {
       filialId,
       usuarioId,
       audit,
+    );
+    this.posVenda = new PrismaPosVenda(
+      tx,
+      ctx,
+      this.caixa,
+      estoque,
+      motor,
+      this.auditoria,
     );
   }
 
@@ -110,7 +125,10 @@ class PrismaVendasTransaction implements VendasTransaction {
     });
   }
 
-  async registrar({ chaveIdempotencia }: Comando, registro: Registro) {
+  async registrar(
+    { chaveIdempotencia }: Pick<Comando, 'chaveIdempotencia'>,
+    registro: Registro,
+  ) {
     const result = await this.tx.chaveVenda.createMany({
       data: [
         {
@@ -390,7 +408,8 @@ class PrismaVendasTransaction implements VendasTransaction {
       },
       select: cabecalho,
     });
-    if (!venda) throw new ApplicationError('CONFLICT', 'Venda sem reserva vigente.');
+    if (!venda)
+      throw new ApplicationError('CONFLICT', 'Venda sem reserva vigente.');
     return {
       venda,
       resultado: {
@@ -711,6 +730,14 @@ class PrismaVendasTransaction implements VendasTransaction {
     const { skip, take } = paginar(pagina);
     const eventos: import('./vendas.repository.js').Evento[] = itens.map(
       ({ resultado, ...evento }) => {
+        if (
+          [
+            'CANCELAR_CONCLUIDA',
+            'DEVOLVER_VENDA',
+            'INSPECIONAR_VENDA',
+          ].includes(evento.acao)
+        )
+          return { ...evento, posVenda: resultado };
         if (evento.acao === 'CONCLUIR_VENDA')
           return { ...evento, conclusao: resultado };
         if (
@@ -741,6 +768,7 @@ export class PrismaVendasRepository extends VendasRepository {
   constructor(
     private readonly executor: AuthorizedTenantTransactionExecutor,
     private readonly audit: PrismaAuditRepositoryFactory,
+    private readonly motor: EstoqueService,
   ) {
     super();
   }
@@ -751,7 +779,7 @@ export class PrismaVendasRepository extends VendasRepository {
     fn: (tx: VendasTransaction) => Promise<T>,
   ) {
     const op = prismaTransactionOperation((tx) =>
-      fn(new PrismaVendasTransaction(tx, ctx, this.audit)),
+      fn(new PrismaVendasTransaction(tx, ctx, this.audit, this.motor)),
     );
     return modo === 'leitura'
       ? this.executor.read(ctx, op, {

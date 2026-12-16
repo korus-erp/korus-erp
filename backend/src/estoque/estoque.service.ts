@@ -255,23 +255,33 @@ export class EstoqueService {
     return this.registrarMovimentoNaTransacao(tx, context, input, 'DEVOLUCAO');
   }
 
+  async reporVendaNaTransacao(
+    tx: EstoqueTransaction,
+    context: FilialAuthorizationContext,
+    input: unknown,
+  ) {
+    if (context.perfil !== 'ADMINISTRADOR')
+      throw new ApplicationError('AUTHORIZATION', 'Reposição restrita.');
+    return this.registrarMovimentoNaTransacao(tx, context, input, 'VENDA');
+  }
+
   private async registrarMovimentoNaTransacao(
     tx: EstoqueTransaction,
     context: TenantAuthorizationContext,
     input: unknown,
-    origemOs: 'CONSUMO' | 'DEVOLUCAO' | null,
+    participante: 'CONSUMO' | 'DEVOLUCAO' | 'VENDA' | null,
   ): Promise<ResultadoMovimento> {
     escrita(context);
     const comando = normalizarComando(input);
     if (
-      origemOs === 'CONSUMO' &&
+      participante === 'CONSUMO' &&
       (comando.tipo !== 'SAIDA' ||
         comando.sentido !== 'REDUCAO' ||
         !comando.operacaoVinculadaId)
     )
       throw new ApplicationError('CONFLICT', 'Movimento de consumo inválido.');
     if (
-      origemOs === 'DEVOLUCAO' &&
+      (participante === 'DEVOLUCAO' || participante === 'VENDA') &&
       (comando.tipo !== 'ENTRADA' ||
         comando.sentido !== 'AUMENTO' ||
         !comando.operacaoVinculadaId)
@@ -311,7 +321,15 @@ export class EstoqueService {
         ? { classificacao: comando.classificacao, localId: comando.localId }
         : null,
     );
-    if (origemOs === null) {
+    if (participante === null) {
+      if (
+        comando.operacaoVinculadaId &&
+        (await tx.referenciaDeVenda(comando.operacaoVinculadaId))
+      )
+        throw new ApplicationError(
+          'CONFLICT',
+          'Referência de venda reservada.',
+        );
       if (
         comando.operacaoVinculadaId &&
         (await tx.referenciaDeOs(comando.operacaoVinculadaId))
@@ -333,7 +351,11 @@ export class EstoqueService {
           'Unidade de OS exige conferência APTA.',
         );
     }
-    await tx.atualizarLocal(comando);
+    if (comando.sentido === 'AUMENTO' && comando.unidadesIds)
+      await tx.unidades.validarRetornoVenda(comando.unidadesIds);
+    const reposicaoQuantitativa =
+      participante === 'VENDA' && !comando.unidadesIds;
+    if (!reposicaoQuantitativa) await tx.atualizarLocal(comando);
     const saldo = await tx.garantirSaldoParaAtualizacao(
       comando.produtoId,
       comando.classificacao,
@@ -347,17 +369,28 @@ export class EstoqueService {
     if (disponivelPosterior + saldo.reservado > 2_147_483_647)
       throw new ApplicationError('VALIDATION', 'Quantidade inválida.');
 
-    const saldoAtualizado = await tx.atualizarSaldo(
-      comando.produtoId,
-      comando.classificacao,
-      disponivelPosterior,
-    );
+    const saldoAplicado = reposicaoQuantitativa
+      ? null
+      : await tx.atualizarSaldo(
+          comando.produtoId,
+          comando.classificacao,
+          disponivelPosterior,
+        );
     const movimento = await tx.registrarMovimento({
       ...comando,
+      ...(participante === 'VENDA'
+        ? { inspecaoVendaId: comando.operacaoVinculadaId! }
+        : {}),
       disponivelAnterior: saldo.disponivel,
       disponivelPosterior,
       hashConteudo,
     });
+    const saldoAtualizado =
+      saldoAplicado ??
+      (await tx.garantirSaldoParaAtualizacao(
+        comando.produtoId,
+        comando.classificacao,
+      ));
     if (comando.unidadesIds)
       await tx.unidades.posicionar(
         comando.produtoId,

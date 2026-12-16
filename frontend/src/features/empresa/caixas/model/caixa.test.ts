@@ -47,7 +47,7 @@ test("ordena o extrato e separa fundo inicial, reforços, sangrias e receita de 
     ["2", "Reforço de fundo", "R$ 25,05"],
     ["1", "Fundo inicial", "R$ 200,00"],
   ]);
-  expect(totais).toEqual({ reforcos: BigInt(2505), sangrias: BigInt(1003), recebimentosOs: BigInt(30) });
+  expect(totais).toEqual({ reforcos: BigInt(2505), sangrias: BigInt(1003), recebimentosOs: BigInt(30), vendasLiquidas: BigInt(0) });
 });
 
 test("conta o primeiro fundo como reforço quando o caixa foi aberto sem fundo", () => {
@@ -57,7 +57,17 @@ test("conta o primeiro fundo como reforço quando o caixa foi aberto sem fundo",
   });
 
   expect(movimentos[0].titulo).toBe("Reforço de fundo");
-  expect(totais).toEqual({ reforcos: BigInt(1501), sangrias: BigInt(0), recebimentosOs: BigInt(0) });
+  expect(totais).toEqual({ reforcos: BigInt(1501), sangrias: BigInt(0), recebimentosOs: BigInt(0), vendasLiquidas: BigInt(0) });
+});
+
+test("aplica o sinal do estorno sem alterar fundos ou OS", () => {
+  const { totais, movimentos } = extratoCaixa({ ...caixa, movimentos: [
+    movimento("1", "PAGAMENTO_VENDA", "10.00", abertura),
+    movimento("2", "ESTORNO_VENDA", "10.05", abertura, "PIX"),
+  ] });
+  expect(formatarTotalCaixa(totais.vendasLiquidas)).toBe("− R$ 0,05");
+  expect(totais.reforcos).toBe(BigInt(0));
+  expect(movimentos[0].titulo).toBe("Estorno de venda");
 });
 
 test("formata totais em reais sem perder centavos em somas grandes", () => {

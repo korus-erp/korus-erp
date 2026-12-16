@@ -322,6 +322,7 @@ export type ItemVendaWhereInput = {
     | string;
   quantidade?: Prisma.IntFilter<'ItemVenda'> | number;
   criadoEm?: Prisma.DateTimeFilter<'ItemVenda'> | Date | string;
+  devolucoes?: Prisma.ItemPosVendaListRelationFilter;
   reservas?: Prisma.ReservaVendaListRelationFilter;
   venda?: Prisma.XOR<Prisma.VendaScalarRelationFilter, Prisma.VendaWhereInput>;
   produto?: Prisma.XOR<
@@ -354,6 +355,7 @@ export type ItemVendaOrderByWithRelationInput = {
   precoUnitario?: Prisma.SortOrder;
   quantidade?: Prisma.SortOrder;
   criadoEm?: Prisma.SortOrder;
+  devolucoes?: Prisma.ItemPosVendaOrderByRelationAggregateInput;
   reservas?: Prisma.ReservaVendaOrderByRelationAggregateInput;
   venda?: Prisma.VendaOrderByWithRelationInput;
   produto?: Prisma.ProdutoOrderByWithRelationInput;
@@ -365,6 +367,7 @@ export type ItemVendaOrderByWithRelationInput = {
 export type ItemVendaWhereUniqueInput = Prisma.AtLeast<
   {
     id?: string;
+    id_empresaId_filialId_vendaId_produtoId?: Prisma.ItemVendaIdEmpresaIdFilialIdVendaIdProdutoIdCompoundUniqueInput;
     id_empresaId_filialId_vendaId_produtoId_localId?: Prisma.ItemVendaIdEmpresaIdFilialIdVendaIdProdutoIdLocalIdCompoundUniqueInput;
     id_empresaId_filialId_produtoId?: Prisma.ItemVendaIdEmpresaIdFilialIdProdutoIdCompoundUniqueInput;
     id_empresaId_filialId?: Prisma.ItemVendaIdEmpresaIdFilialIdCompoundUniqueInput;
@@ -402,6 +405,7 @@ export type ItemVendaWhereUniqueInput = Prisma.AtLeast<
       | string;
     quantidade?: Prisma.IntFilter<'ItemVenda'> | number;
     criadoEm?: Prisma.DateTimeFilter<'ItemVenda'> | Date | string;
+    devolucoes?: Prisma.ItemPosVendaListRelationFilter;
     reservas?: Prisma.ReservaVendaListRelationFilter;
     venda?: Prisma.XOR<
       Prisma.VendaScalarRelationFilter,
@@ -422,6 +426,7 @@ export type ItemVendaWhereUniqueInput = Prisma.AtLeast<
     > | null;
   },
   | 'id'
+  | 'id_empresaId_filialId_vendaId_produtoId'
   | 'id_empresaId_filialId_vendaId_produtoId_localId'
   | 'id_empresaId_filialId_produtoId'
   | 'id_empresaId_filialId'
@@ -505,6 +510,7 @@ export type ItemVendaCreateInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaCreateNestedManyWithoutItemInput;
   venda: Prisma.VendaCreateNestedOneWithoutItensInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutItensVendaInput;
@@ -529,6 +535,7 @@ export type ItemVendaUncheckedCreateInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutItemInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutItemInput;
   custo?: Prisma.CustoItemVendaUncheckedCreateNestedOneWithoutItemInput;
@@ -562,6 +569,7 @@ export type ItemVendaUpdateInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUpdateManyWithoutItemNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutItensNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensVendaNestedInput;
@@ -603,6 +611,7 @@ export type ItemVendaUncheckedUpdateInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutItemNestedInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutItemNestedInput;
   custo?: Prisma.CustoItemVendaUncheckedUpdateOneWithoutItemNestedInput;
@@ -699,6 +708,14 @@ export type ItemVendaListRelationFilter = {
 
 export type ItemVendaOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
+};
+
+export type ItemVendaIdEmpresaIdFilialIdVendaIdProdutoIdCompoundUniqueInput = {
+  id: string;
+  empresaId: string;
+  filialId: string;
+  vendaId: string;
+  produtoId: string;
 };
 
 export type ItemVendaIdEmpresaIdFilialIdVendaIdProdutoIdLocalIdCompoundUniqueInput =
@@ -1160,6 +1177,32 @@ export type ItemVendaUpdateOneRequiredWithoutReservasNestedInput = {
   >;
 };
 
+export type ItemVendaCreateNestedOneWithoutDevolucoesInput = {
+  create?: Prisma.XOR<
+    Prisma.ItemVendaCreateWithoutDevolucoesInput,
+    Prisma.ItemVendaUncheckedCreateWithoutDevolucoesInput
+  >;
+  connectOrCreate?: Prisma.ItemVendaCreateOrConnectWithoutDevolucoesInput;
+  connect?: Prisma.ItemVendaWhereUniqueInput;
+};
+
+export type ItemVendaUpdateOneRequiredWithoutDevolucoesNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.ItemVendaCreateWithoutDevolucoesInput,
+    Prisma.ItemVendaUncheckedCreateWithoutDevolucoesInput
+  >;
+  connectOrCreate?: Prisma.ItemVendaCreateOrConnectWithoutDevolucoesInput;
+  upsert?: Prisma.ItemVendaUpsertWithoutDevolucoesInput;
+  connect?: Prisma.ItemVendaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.ItemVendaUpdateToOneWithWhereWithoutDevolucoesInput,
+      Prisma.ItemVendaUpdateWithoutDevolucoesInput
+    >,
+    Prisma.ItemVendaUncheckedUpdateWithoutDevolucoesInput
+  >;
+};
+
 export type ItemVendaCreateWithoutProdutoInput = {
   ajusteRateado?:
     runtime.Decimal | runtime.DecimalJsLike | number | string | null;
@@ -1171,6 +1214,7 @@ export type ItemVendaCreateWithoutProdutoInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaCreateNestedManyWithoutItemInput;
   venda: Prisma.VendaCreateNestedOneWithoutItensInput;
   local: Prisma.LocalEstoqueCreateNestedOneWithoutItensVendaInput;
@@ -1191,6 +1235,7 @@ export type ItemVendaUncheckedCreateWithoutProdutoInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutItemInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutItemInput;
   custo?: Prisma.CustoItemVendaUncheckedCreateNestedOneWithoutItemInput;
@@ -1288,6 +1333,7 @@ export type ItemVendaCreateWithoutLocalInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaCreateNestedManyWithoutItemInput;
   venda: Prisma.VendaCreateNestedOneWithoutItensInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutItensVendaInput;
@@ -1308,6 +1354,7 @@ export type ItemVendaUncheckedCreateWithoutLocalInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutItemInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutItemInput;
   custo?: Prisma.CustoItemVendaUncheckedCreateNestedOneWithoutItemInput;
@@ -1367,6 +1414,7 @@ export type ItemVendaCreateWithoutVendaInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaCreateNestedManyWithoutItemInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutItensVendaInput;
   local: Prisma.LocalEstoqueCreateNestedOneWithoutItensVendaInput;
@@ -1387,6 +1435,7 @@ export type ItemVendaUncheckedCreateWithoutVendaInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutItemInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutItemInput;
   custo?: Prisma.CustoItemVendaUncheckedCreateNestedOneWithoutItemInput;
@@ -1446,6 +1495,7 @@ export type ItemVendaCreateWithoutUnidadesInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaCreateNestedManyWithoutItemInput;
   venda: Prisma.VendaCreateNestedOneWithoutItensInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutItensVendaInput;
@@ -1469,6 +1519,7 @@ export type ItemVendaUncheckedCreateWithoutUnidadesInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutItemInput;
   custo?: Prisma.CustoItemVendaUncheckedCreateNestedOneWithoutItemInput;
 };
@@ -1529,6 +1580,7 @@ export type ItemVendaUpdateWithoutUnidadesInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUpdateManyWithoutItemNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutItensNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensVendaNestedInput;
@@ -1569,6 +1621,7 @@ export type ItemVendaUncheckedUpdateWithoutUnidadesInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutItemNestedInput;
   custo?: Prisma.CustoItemVendaUncheckedUpdateOneWithoutItemNestedInput;
 };
@@ -1584,6 +1637,7 @@ export type ItemVendaCreateWithoutCustoInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaCreateNestedManyWithoutItemInput;
   venda: Prisma.VendaCreateNestedOneWithoutItensInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutItensVendaInput;
@@ -1607,6 +1661,7 @@ export type ItemVendaUncheckedCreateWithoutCustoInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutItemInput;
   reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutItemInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutItemInput;
 };
@@ -1667,6 +1722,7 @@ export type ItemVendaUpdateWithoutCustoInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUpdateManyWithoutItemNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutItensNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensVendaNestedInput;
@@ -1707,6 +1763,7 @@ export type ItemVendaUncheckedUpdateWithoutCustoInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutItemNestedInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutItemNestedInput;
 };
@@ -1722,6 +1779,7 @@ export type ItemVendaCreateWithoutReservasInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaCreateNestedManyWithoutItemInput;
   venda: Prisma.VendaCreateNestedOneWithoutItensInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutItensVendaInput;
   local: Prisma.LocalEstoqueCreateNestedOneWithoutItensVendaInput;
@@ -1745,6 +1803,7 @@ export type ItemVendaUncheckedCreateWithoutReservasInput = {
   precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
   quantidade: number;
   criadoEm?: Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedCreateNestedManyWithoutItemInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutItemInput;
   custo?: Prisma.CustoItemVendaUncheckedCreateNestedOneWithoutItemInput;
 };
@@ -1805,6 +1864,7 @@ export type ItemVendaUpdateWithoutReservasInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUpdateManyWithoutItemNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutItensNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensVendaNestedInput;
   local?: Prisma.LocalEstoqueUpdateOneRequiredWithoutItensVendaNestedInput;
@@ -1845,6 +1905,149 @@ export type ItemVendaUncheckedUpdateWithoutReservasInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutItemNestedInput;
+  unidades?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutItemNestedInput;
+  custo?: Prisma.CustoItemVendaUncheckedUpdateOneWithoutItemNestedInput;
+};
+
+export type ItemVendaCreateWithoutDevolucoesInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  removidoEm?: Date | string | null;
+  id?: string;
+  controleEstoque: string;
+  nomeProduto: string;
+  precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  quantidade: number;
+  criadoEm?: Date | string;
+  reservas?: Prisma.ReservaVendaCreateNestedManyWithoutItemInput;
+  venda: Prisma.VendaCreateNestedOneWithoutItensInput;
+  produto: Prisma.ProdutoCreateNestedOneWithoutItensVendaInput;
+  local: Prisma.LocalEstoqueCreateNestedOneWithoutItensVendaInput;
+  unidades?: Prisma.ItemVendaUnidadeCreateNestedManyWithoutItemInput;
+  custo?: Prisma.CustoItemVendaCreateNestedOneWithoutItemInput;
+};
+
+export type ItemVendaUncheckedCreateWithoutDevolucoesInput = {
+  ajusteRateado?:
+    runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  liquido?: runtime.Decimal | runtime.DecimalJsLike | number | string | null;
+  removidoEm?: Date | string | null;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  vendaId: string;
+  produtoId: string;
+  localId: string;
+  controleEstoque: string;
+  nomeProduto: string;
+  precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  quantidade: number;
+  criadoEm?: Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutItemInput;
+  unidades?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutItemInput;
+  custo?: Prisma.CustoItemVendaUncheckedCreateNestedOneWithoutItemInput;
+};
+
+export type ItemVendaCreateOrConnectWithoutDevolucoesInput = {
+  where: Prisma.ItemVendaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.ItemVendaCreateWithoutDevolucoesInput,
+    Prisma.ItemVendaUncheckedCreateWithoutDevolucoesInput
+  >;
+};
+
+export type ItemVendaUpsertWithoutDevolucoesInput = {
+  update: Prisma.XOR<
+    Prisma.ItemVendaUpdateWithoutDevolucoesInput,
+    Prisma.ItemVendaUncheckedUpdateWithoutDevolucoesInput
+  >;
+  create: Prisma.XOR<
+    Prisma.ItemVendaCreateWithoutDevolucoesInput,
+    Prisma.ItemVendaUncheckedCreateWithoutDevolucoesInput
+  >;
+  where?: Prisma.ItemVendaWhereInput;
+};
+
+export type ItemVendaUpdateToOneWithWhereWithoutDevolucoesInput = {
+  where?: Prisma.ItemVendaWhereInput;
+  data: Prisma.XOR<
+    Prisma.ItemVendaUpdateWithoutDevolucoesInput,
+    Prisma.ItemVendaUncheckedUpdateWithoutDevolucoesInput
+  >;
+};
+
+export type ItemVendaUpdateWithoutDevolucoesInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  removidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  controleEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeProduto?: Prisma.StringFieldUpdateOperationsInput | string;
+  precoUnitario?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUpdateManyWithoutItemNestedInput;
+  venda?: Prisma.VendaUpdateOneRequiredWithoutItensNestedInput;
+  produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensVendaNestedInput;
+  local?: Prisma.LocalEstoqueUpdateOneRequiredWithoutItensVendaNestedInput;
+  unidades?: Prisma.ItemVendaUnidadeUpdateManyWithoutItemNestedInput;
+  custo?: Prisma.CustoItemVendaUpdateOneWithoutItemNestedInput;
+};
+
+export type ItemVendaUncheckedUpdateWithoutDevolucoesInput = {
+  ajusteRateado?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  liquido?:
+    | Prisma.NullableDecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string
+    | null;
+  removidoEm?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  vendaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
+  localId?: Prisma.StringFieldUpdateOperationsInput | string;
+  controleEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeProduto?: Prisma.StringFieldUpdateOperationsInput | string;
+  precoUnitario?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
+  criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutItemNestedInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutItemNestedInput;
   custo?: Prisma.CustoItemVendaUncheckedUpdateOneWithoutItemNestedInput;
 };
@@ -1892,6 +2095,7 @@ export type ItemVendaUpdateWithoutProdutoInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUpdateManyWithoutItemNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutItensNestedInput;
   local?: Prisma.LocalEstoqueUpdateOneRequiredWithoutItensVendaNestedInput;
@@ -1929,6 +2133,7 @@ export type ItemVendaUncheckedUpdateWithoutProdutoInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutItemNestedInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutItemNestedInput;
   custo?: Prisma.CustoItemVendaUncheckedUpdateOneWithoutItemNestedInput;
@@ -2009,6 +2214,7 @@ export type ItemVendaUpdateWithoutLocalInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUpdateManyWithoutItemNestedInput;
   venda?: Prisma.VendaUpdateOneRequiredWithoutItensNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensVendaNestedInput;
@@ -2046,6 +2252,7 @@ export type ItemVendaUncheckedUpdateWithoutLocalInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutItemNestedInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutItemNestedInput;
   custo?: Prisma.CustoItemVendaUncheckedUpdateOneWithoutItemNestedInput;
@@ -2126,6 +2333,7 @@ export type ItemVendaUpdateWithoutVendaInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUpdateManyWithoutItemNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensVendaNestedInput;
   local?: Prisma.LocalEstoqueUpdateOneRequiredWithoutItensVendaNestedInput;
@@ -2163,6 +2371,7 @@ export type ItemVendaUncheckedUpdateWithoutVendaInput = {
     | string;
   quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
   criadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  devolucoes?: Prisma.ItemPosVendaUncheckedUpdateManyWithoutItemNestedInput;
   reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutItemNestedInput;
   unidades?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutItemNestedInput;
   custo?: Prisma.CustoItemVendaUncheckedUpdateOneWithoutItemNestedInput;
@@ -2205,6 +2414,7 @@ export type ItemVendaUncheckedUpdateManyWithoutVendaInput = {
  */
 
 export type ItemVendaCountOutputType = {
+  devolucoes: number;
   reservas: number;
   unidades: number;
 };
@@ -2213,6 +2423,7 @@ export type ItemVendaCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  devolucoes?: boolean | ItemVendaCountOutputTypeCountDevolucoesArgs;
   reservas?: boolean | ItemVendaCountOutputTypeCountReservasArgs;
   unidades?: boolean | ItemVendaCountOutputTypeCountUnidadesArgs;
 };
@@ -2228,6 +2439,16 @@ export type ItemVendaCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the ItemVendaCountOutputType
    */
   select?: Prisma.ItemVendaCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * ItemVendaCountOutputType without action
+ */
+export type ItemVendaCountOutputTypeCountDevolucoesArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.ItemPosVendaWhereInput;
 };
 
 /**
@@ -2269,6 +2490,7 @@ export type ItemVendaSelect<
     precoUnitario?: boolean;
     quantidade?: boolean;
     criadoEm?: boolean;
+    devolucoes?: boolean | Prisma.ItemVenda$devolucoesArgs<ExtArgs>;
     reservas?: boolean | Prisma.ItemVenda$reservasArgs<ExtArgs>;
     venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
     produto?: boolean | Prisma.ProdutoDefaultArgs<ExtArgs>;
@@ -2373,6 +2595,7 @@ export type ItemVendaInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  devolucoes?: boolean | Prisma.ItemVenda$devolucoesArgs<ExtArgs>;
   reservas?: boolean | Prisma.ItemVenda$reservasArgs<ExtArgs>;
   venda?: boolean | Prisma.VendaDefaultArgs<ExtArgs>;
   produto?: boolean | Prisma.ProdutoDefaultArgs<ExtArgs>;
@@ -2404,6 +2627,7 @@ export type $ItemVendaPayload<
 > = {
   name: 'ItemVenda';
   objects: {
+    devolucoes: Prisma.$ItemPosVendaPayload<ExtArgs>[];
     reservas: Prisma.$ReservaVendaPayload<ExtArgs>[];
     venda: Prisma.$VendaPayload<ExtArgs>;
     produto: Prisma.$ProdutoPayload<ExtArgs>;
@@ -2977,6 +3201,17 @@ export interface Prisma__ItemVendaClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  devolucoes<T extends Prisma.ItemVenda$devolucoesArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.ItemVenda$devolucoesArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$ItemPosVendaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   reservas<T extends Prisma.ItemVenda$reservasArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.ItemVenda$reservasArgs<ExtArgs>>,
   ): Prisma.PrismaPromise<
@@ -3570,6 +3805,36 @@ export type ItemVendaDeleteManyArgs<
    * Limit how many ItemVendas to delete.
    */
   limit?: number;
+};
+
+/**
+ * ItemVenda.devolucoes
+ */
+export type ItemVenda$devolucoesArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the ItemPosVenda
+   */
+  select?: Prisma.ItemPosVendaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the ItemPosVenda
+   */
+  omit?: Prisma.ItemPosVendaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ItemPosVendaInclude<ExtArgs> | null;
+  where?: Prisma.ItemPosVendaWhereInput;
+  orderBy?:
+    | Prisma.ItemPosVendaOrderByWithRelationInput
+    | Prisma.ItemPosVendaOrderByWithRelationInput[];
+  cursor?: Prisma.ItemPosVendaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.ItemPosVendaScalarFieldEnum | Prisma.ItemPosVendaScalarFieldEnum[];
 };
 
 /**

@@ -17,6 +17,8 @@ import {
   hashComando,
   iniciarVenda,
   paginaHistorico,
+  posVenda,
+  type PosVenda,
   uuid,
   vincularCliente,
   type Comando,
@@ -45,7 +47,13 @@ function resultado(venda: Venda, registro: Registro, repetida: boolean) {
       expiraEm: registro.expiraEm,
       criadaEm: venda.criadaEm,
     },
-    ...(registro.resultado ? { carrinho: registro.resultado } : {}),
+    ...(registro.resultado
+      ? ['CANCELAR_CONCLUIDA', 'DEVOLVER_VENDA', 'INSPECIONAR_VENDA'].includes(
+          registro.acao,
+        )
+        ? { posVenda: registro.resultado }
+        : { carrinho: registro.resultado }
+      : {}),
     repetida,
   };
 }
@@ -83,7 +91,97 @@ export class VendasService {
     return this.executar(ctx, concluirVenda(id, input));
   }
   cancelar(ctx: FilialAuthorizationContext, id: string, input: unknown) {
+    if (
+      input &&
+      typeof input === 'object' &&
+      ('caixaId' in input || 'destinacoes' in input || 'estornos' in input)
+    ) {
+      this.exigirAdmin(ctx);
+      return this.executarPos(ctx, posVenda(id, input, 'CANCELAR_CONCLUIDA'));
+    }
     return this.executar(ctx, cancelarVenda(id, input));
+  }
+
+  devolver(ctx: FilialAuthorizationContext, id: string, input: unknown) {
+    this.exigirAdmin(ctx);
+    return this.executarPos(ctx, posVenda(id, input, 'DEVOLVER_VENDA'));
+  }
+
+  inspecionar(
+    ctx: FilialAuthorizationContext,
+    id: string,
+    input: unknown,
+    origemId?: string,
+  ) {
+    this.exigirAdmin(ctx);
+    return this.executarPos(
+      ctx,
+      posVenda(id, input, 'INSPECIONAR_VENDA', origemId),
+    );
+  }
+
+  devolucoes(ctx: FilialAuthorizationContext, id: string, input: unknown) {
+    const vendaId = uuid(id),
+      pagina = paginaHistorico(input);
+    return this.repo.transaction(ctx, 'leitura', async (tx) => {
+      await tx.consultar(vendaId);
+      return { ...(await tx.posVenda.operacoes(vendaId, pagina)), ...pagina };
+    });
+  }
+
+  private executarPos(ctx: FilialAuthorizationContext, comando: PosVenda) {
+    const hashConteudo = hashComando(comando);
+    return this.repo.transaction(ctx, 'escrita', async (tx) => {
+      const anterior = await tx.buscarChave(comando.chaveIdempotencia);
+      if (anterior) {
+        if (
+          anterior.atorUsuarioId !== ctx.usuarioId ||
+          anterior.hashConteudo !== hashConteudo
+        )
+          throw new ApplicationError('CONFLICT', 'Chave incompatível.');
+        return resultado(await tx.consultar(anterior.vendaId), anterior, true);
+      }
+      const antes = await tx.consultar(comando.vendaId, true);
+      const { venda, resultado: snapshot, inspecoesAuditadas } = await tx.posVenda.executar(
+        antes,
+        comando,
+        hashConteudo,
+      );
+      const registro = {
+        acao: comando.acao,
+        hashConteudo,
+        atorUsuarioId: ctx.usuarioId,
+        vendaId: venda.id,
+        estado: venda.estado,
+        versao: venda.versao,
+        clienteId: venda.clienteId,
+        expiraEm: venda.expiraEm,
+        resultado: snapshot,
+      };
+      await tx.registrar(comando, registro);
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: ctx.usuarioId },
+        acao: comando.acao,
+        entidade: 'VENDA',
+        entidadeId: venda.id,
+        resultado: 'SUCESSO',
+        escopo: 'OPERACIONAL',
+        empresaId: ctx.empresaId,
+        filialId: ctx.filialId,
+        antes: { versao: antes.versao, estado: antes.estado },
+        depois: {
+          versao: venda.versao,
+          estado: venda.estado,
+          operacaoId: snapshot.operacaoId,
+          origemId: snapshot.origemId,
+          caixaId: snapshot.caixaId,
+          total: snapshot.total,
+          itens: snapshot.itens,
+          inspecoes: inspecoesAuditadas,
+        },
+      });
+      return resultado(venda, registro, false);
+    });
   }
   politica(ctx: FilialAuthorizationContext) {
     this.exigirAdmin(ctx);
@@ -304,6 +402,7 @@ export class VendasService {
             : venda.estado,
         cliente: clientePublico(cliente),
         ...carrinho,
+        ...(venda.concluidaEm ? await tx.posVenda.detalhe(vendaId) : {}),
         comercial,
       };
     });

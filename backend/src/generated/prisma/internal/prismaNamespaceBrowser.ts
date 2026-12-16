@@ -113,6 +113,10 @@ export const ModelName = {
   PoliticaReserva: 'PoliticaReserva',
   PoliticaComercialVenda: 'PoliticaComercialVenda',
   AprovacaoComercialVenda: 'AprovacaoComercialVenda',
+  OperacaoPosVenda: 'OperacaoPosVenda',
+  ItemPosVenda: 'ItemPosVenda',
+  InspecaoVenda: 'InspecaoVenda',
+  EstornoVenda: 'EstornoVenda',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -379,6 +383,7 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  inspecaoVendaId: 'inspecaoVendaId',
   vendaId: 'vendaId',
   itemVendaId: 'itemVendaId',
   reservadoPosterior: 'reservadoPosterior',
@@ -1108,6 +1113,74 @@ export const AprovacaoComercialVendaScalarFieldEnum = {
 
 export type AprovacaoComercialVendaScalarFieldEnum =
   (typeof AprovacaoComercialVendaScalarFieldEnum)[keyof typeof AprovacaoComercialVendaScalarFieldEnum];
+
+export const OperacaoPosVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  acao: 'acao',
+  versao: 'versao',
+  atorUsuarioId: 'atorUsuarioId',
+  ocorridoEm: 'ocorridoEm',
+  caixaId: 'caixaId',
+  justificativa: 'justificativa',
+  origemId: 'origemId',
+} as const;
+
+export type OperacaoPosVendaScalarFieldEnum =
+  (typeof OperacaoPosVendaScalarFieldEnum)[keyof typeof OperacaoPosVendaScalarFieldEnum];
+
+export const ItemPosVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  operacaoId: 'operacaoId',
+  itemVendaId: 'itemVendaId',
+  produtoId: 'produtoId',
+  quantidade: 'quantidade',
+  unidadeId: 'unidadeId',
+  valor: 'valor',
+} as const;
+
+export type ItemPosVendaScalarFieldEnum =
+  (typeof ItemPosVendaScalarFieldEnum)[keyof typeof ItemPosVendaScalarFieldEnum];
+
+export const InspecaoVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  operacaoId: 'operacaoId',
+  itemPosVendaId: 'itemPosVendaId',
+  quantidade: 'quantidade',
+  resultado: 'resultado',
+  condicao: 'condicao',
+  destinacao: 'destinacao',
+  localId: 'localId',
+} as const;
+
+export type InspecaoVendaScalarFieldEnum =
+  (typeof InspecaoVendaScalarFieldEnum)[keyof typeof InspecaoVendaScalarFieldEnum];
+
+export const EstornoVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  operacaoId: 'operacaoId',
+  pagamentoId: 'pagamentoId',
+  movimentoOriginalId: 'movimentoOriginalId',
+  movimentoId: 'movimentoId',
+  caixaId: 'caixaId',
+  meio: 'meio',
+  valor: 'valor',
+  confirmadoManualmente: 'confirmadoManualmente',
+} as const;
+
+export type EstornoVendaScalarFieldEnum =
+  (typeof EstornoVendaScalarFieldEnum)[keyof typeof EstornoVendaScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

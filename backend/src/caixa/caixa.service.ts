@@ -92,6 +92,7 @@ function movimentoPublico(movimento: CaixaMovimentoPersistido) {
     valor: movimento.valor,
     motivo: movimento.motivo,
     ordemServicoId: movimento.osId,
+    ...(movimento.estorno ? { estorno: movimento.estorno } : {}),
     ...(movimento.vendaId ? { vendaId: movimento.vendaId } : {}),
     atorUsuarioId: movimento.atorUsuarioId,
     ocorridoEm: movimento.ocorridoEm.toISOString(),
@@ -129,6 +130,9 @@ function resumoCaixa(caixa: CaixaPersistido) {
     id: caixa.id,
     empresaId: caixa.empresaId,
     filialId: caixa.filialId,
+    ...(caixa.vendasLiquidas !== undefined
+      ? { vendasLiquidas: caixa.vendasLiquidas }
+      : {}),
     estado: caixa.fechadoEm ? 'FECHADO' as const : 'ABERTO' as const,
     abertaPor: caixa.abertaPor,
     abertaEm: caixa.abertaEm.toISOString(),
@@ -334,6 +338,11 @@ export class CaixaService {
         ...detalhe,
         abertaPorNome: nomes.get(detalhe.abertaPor) ?? null,
         fechadoPorNome: detalhe.fechadoPor ? nomes.get(detalhe.fechadoPor) ?? null : null,
+        vendasLiquidas: formatarCentavos(caixa.movimentos.reduce((saldo, m) => {
+          if (m.tipo === 'PAGAMENTO_VENDA') return saldo + centavos(m.valor);
+          if (m.tipo === 'ESTORNO_VENDA') return saldo - centavos(m.valor);
+          return saldo;
+        }, 0n)),
         movimentos: detalhe.movimentos.map(movimento => ({
           ...movimento,
           motivo: movimento.motivo === null ? null : minimizeAuditText(movimento.motivo),

@@ -211,6 +211,7 @@ export type LocalEstoqueWhereInput = {
   descricao?: Prisma.StringFilter<'LocalEstoque'> | string;
   ativo?: Prisma.BoolFilter<'LocalEstoque'> | boolean;
   protegido?: Prisma.BoolFilter<'LocalEstoque'> | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaListRelationFilter;
   itensVenda?: Prisma.ItemVendaListRelationFilter;
   unidadesAtuais?: Prisma.UnidadeFisicaListRelationFilter;
   filial?: Prisma.XOR<
@@ -234,6 +235,7 @@ export type LocalEstoqueOrderByWithRelationInput = {
   descricao?: Prisma.SortOrder;
   ativo?: Prisma.SortOrder;
   protegido?: Prisma.SortOrder;
+  inspecoesVenda?: Prisma.InspecaoVendaOrderByRelationAggregateInput;
   itensVenda?: Prisma.ItemVendaOrderByRelationAggregateInput;
   unidadesAtuais?: Prisma.UnidadeFisicaOrderByRelationAggregateInput;
   filial?: Prisma.FilialOrderByWithRelationInput;
@@ -260,6 +262,7 @@ export type LocalEstoqueWhereUniqueInput = Prisma.AtLeast<
     descricao?: Prisma.StringFilter<'LocalEstoque'> | string;
     ativo?: Prisma.BoolFilter<'LocalEstoque'> | boolean;
     protegido?: Prisma.BoolFilter<'LocalEstoque'> | boolean;
+    inspecoesVenda?: Prisma.InspecaoVendaListRelationFilter;
     itensVenda?: Prisma.ItemVendaListRelationFilter;
     unidadesAtuais?: Prisma.UnidadeFisicaListRelationFilter;
     filial?: Prisma.XOR<
@@ -315,6 +318,7 @@ export type LocalEstoqueCreateInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
   filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
@@ -335,6 +339,7 @@ export type LocalEstoqueUncheckedCreateInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
@@ -352,6 +357,7 @@ export type LocalEstoqueUpdateInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
@@ -372,6 +378,7 @@ export type LocalEstoqueUncheckedUpdateInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
@@ -790,6 +797,34 @@ export type LocalEstoqueUpdateOneRequiredWithoutItensVendaNestedInput = {
   >;
 };
 
+export type LocalEstoqueCreateNestedOneWithoutInspecoesVendaInput = {
+  create?: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutInspecoesVendaInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutInspecoesVendaInput
+  >;
+  connectOrCreate?: Prisma.LocalEstoqueCreateOrConnectWithoutInspecoesVendaInput;
+  connect?: Prisma.LocalEstoqueWhereUniqueInput;
+};
+
+export type LocalEstoqueUpdateOneWithoutInspecoesVendaNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutInspecoesVendaInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutInspecoesVendaInput
+  >;
+  connectOrCreate?: Prisma.LocalEstoqueCreateOrConnectWithoutInspecoesVendaInput;
+  upsert?: Prisma.LocalEstoqueUpsertWithoutInspecoesVendaInput;
+  disconnect?: Prisma.LocalEstoqueWhereInput | boolean;
+  delete?: Prisma.LocalEstoqueWhereInput | boolean;
+  connect?: Prisma.LocalEstoqueWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.LocalEstoqueUpdateToOneWithWhereWithoutInspecoesVendaInput,
+      Prisma.LocalEstoqueUpdateWithoutInspecoesVendaInput
+    >,
+    Prisma.LocalEstoqueUncheckedUpdateWithoutInspecoesVendaInput
+  >;
+};
+
 export type LocalEstoqueCreateWithoutFilialInput = {
   versao?: string;
   id?: string;
@@ -797,6 +832,7 @@ export type LocalEstoqueCreateWithoutFilialInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
   saldos?: Prisma.SaldoLocalCreateNestedManyWithoutLocalInput;
@@ -814,6 +850,7 @@ export type LocalEstoqueUncheckedCreateWithoutFilialInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
@@ -890,6 +927,7 @@ export type LocalEstoqueCreateWithoutUnidadesAtuaisInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
   filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
   saldos?: Prisma.SaldoLocalCreateNestedManyWithoutLocalInput;
@@ -909,6 +947,7 @@ export type LocalEstoqueUncheckedCreateWithoutUnidadesAtuaisInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
@@ -953,6 +992,7 @@ export type LocalEstoqueUpdateWithoutUnidadesAtuaisInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
   saldos?: Prisma.SaldoLocalUpdateManyWithoutLocalNestedInput;
@@ -972,6 +1012,7 @@ export type LocalEstoqueUncheckedUpdateWithoutUnidadesAtuaisInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
@@ -988,6 +1029,7 @@ export type LocalEstoqueCreateWithoutMovimentosEstoqueInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
   filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
@@ -1007,6 +1049,7 @@ export type LocalEstoqueUncheckedCreateWithoutMovimentosEstoqueInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
@@ -1051,6 +1094,7 @@ export type LocalEstoqueUpdateWithoutMovimentosEstoqueInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
@@ -1070,6 +1114,7 @@ export type LocalEstoqueUncheckedUpdateWithoutMovimentosEstoqueInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
@@ -1086,6 +1131,7 @@ export type LocalEstoqueCreateWithoutSaldosInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
   filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
@@ -1105,6 +1151,7 @@ export type LocalEstoqueUncheckedCreateWithoutSaldosInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
@@ -1149,6 +1196,7 @@ export type LocalEstoqueUpdateWithoutSaldosInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
@@ -1168,6 +1216,7 @@ export type LocalEstoqueUncheckedUpdateWithoutSaldosInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
@@ -1184,6 +1233,7 @@ export type LocalEstoqueCreateWithoutMovimentosOrigemInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
   filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
@@ -1203,6 +1253,7 @@ export type LocalEstoqueUncheckedCreateWithoutMovimentosOrigemInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
@@ -1227,6 +1278,7 @@ export type LocalEstoqueCreateWithoutMovimentosDestinoInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
   filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
@@ -1246,6 +1298,7 @@ export type LocalEstoqueUncheckedCreateWithoutMovimentosDestinoInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
@@ -1290,6 +1343,7 @@ export type LocalEstoqueUpdateWithoutMovimentosOrigemInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
@@ -1309,6 +1363,7 @@ export type LocalEstoqueUncheckedUpdateWithoutMovimentosOrigemInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
@@ -1345,6 +1400,7 @@ export type LocalEstoqueUpdateWithoutMovimentosDestinoInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
@@ -1364,6 +1420,7 @@ export type LocalEstoqueUncheckedUpdateWithoutMovimentosDestinoInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
@@ -1380,6 +1437,7 @@ export type LocalEstoqueCreateWithoutPecasUtilizadasInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
   filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
@@ -1399,6 +1457,7 @@ export type LocalEstoqueUncheckedCreateWithoutPecasUtilizadasInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
@@ -1443,6 +1502,7 @@ export type LocalEstoqueUpdateWithoutPecasUtilizadasInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
@@ -1462,6 +1522,7 @@ export type LocalEstoqueUncheckedUpdateWithoutPecasUtilizadasInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
@@ -1478,6 +1539,7 @@ export type LocalEstoqueCreateWithoutConferenciasPecaInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
   filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
@@ -1497,6 +1559,7 @@ export type LocalEstoqueUncheckedCreateWithoutConferenciasPecaInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
@@ -1541,6 +1604,7 @@ export type LocalEstoqueUpdateWithoutConferenciasPecaInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
@@ -1560,6 +1624,7 @@ export type LocalEstoqueUncheckedUpdateWithoutConferenciasPecaInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
@@ -1576,6 +1641,7 @@ export type LocalEstoqueCreateWithoutItensVendaInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
   filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
   saldos?: Prisma.SaldoLocalCreateNestedManyWithoutLocalInput;
@@ -1595,6 +1661,7 @@ export type LocalEstoqueUncheckedCreateWithoutItensVendaInput = {
   descricao: string;
   ativo?: boolean;
   protegido?: boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedCreateNestedManyWithoutLocalInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
   saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
@@ -1639,6 +1706,7 @@ export type LocalEstoqueUpdateWithoutItensVendaInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
   saldos?: Prisma.SaldoLocalUpdateManyWithoutLocalNestedInput;
@@ -1658,6 +1726,109 @@ export type LocalEstoqueUncheckedUpdateWithoutItensVendaInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
+  unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
+  saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
+  movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
+  movimentosDestino?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutDestinoNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutLocalNestedInput;
+};
+
+export type LocalEstoqueCreateWithoutInspecoesVendaInput = {
+  versao?: string;
+  id?: string;
+  codigo: string;
+  descricao: string;
+  ativo?: boolean;
+  protegido?: boolean;
+  itensVenda?: Prisma.ItemVendaCreateNestedManyWithoutLocalInput;
+  unidadesAtuais?: Prisma.UnidadeFisicaCreateNestedManyWithoutLocalAtualInput;
+  filial: Prisma.FilialCreateNestedOneWithoutLocaisEstoqueInput;
+  saldos?: Prisma.SaldoLocalCreateNestedManyWithoutLocalInput;
+  movimentosOrigem?: Prisma.MovimentoLocalCreateNestedManyWithoutOrigemInput;
+  movimentosDestino?: Prisma.MovimentoLocalCreateNestedManyWithoutDestinoInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutLocalInput;
+};
+
+export type LocalEstoqueUncheckedCreateWithoutInspecoesVendaInput = {
+  versao?: string;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  codigo: string;
+  descricao: string;
+  ativo?: boolean;
+  protegido?: boolean;
+  itensVenda?: Prisma.ItemVendaUncheckedCreateNestedManyWithoutLocalInput;
+  unidadesAtuais?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutLocalAtualInput;
+  saldos?: Prisma.SaldoLocalUncheckedCreateNestedManyWithoutLocalInput;
+  movimentosOrigem?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutOrigemInput;
+  movimentosDestino?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutDestinoInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutLocalInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutLocalInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutLocalInput;
+};
+
+export type LocalEstoqueCreateOrConnectWithoutInspecoesVendaInput = {
+  where: Prisma.LocalEstoqueWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutInspecoesVendaInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutInspecoesVendaInput
+  >;
+};
+
+export type LocalEstoqueUpsertWithoutInspecoesVendaInput = {
+  update: Prisma.XOR<
+    Prisma.LocalEstoqueUpdateWithoutInspecoesVendaInput,
+    Prisma.LocalEstoqueUncheckedUpdateWithoutInspecoesVendaInput
+  >;
+  create: Prisma.XOR<
+    Prisma.LocalEstoqueCreateWithoutInspecoesVendaInput,
+    Prisma.LocalEstoqueUncheckedCreateWithoutInspecoesVendaInput
+  >;
+  where?: Prisma.LocalEstoqueWhereInput;
+};
+
+export type LocalEstoqueUpdateToOneWithWhereWithoutInspecoesVendaInput = {
+  where?: Prisma.LocalEstoqueWhereInput;
+  data: Prisma.XOR<
+    Prisma.LocalEstoqueUpdateWithoutInspecoesVendaInput,
+    Prisma.LocalEstoqueUncheckedUpdateWithoutInspecoesVendaInput
+  >;
+};
+
+export type LocalEstoqueUpdateWithoutInspecoesVendaInput = {
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  codigo?: Prisma.StringFieldUpdateOperationsInput | string;
+  descricao?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
+  unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutLocaisEstoqueNestedInput;
+  saldos?: Prisma.SaldoLocalUpdateManyWithoutLocalNestedInput;
+  movimentosOrigem?: Prisma.MovimentoLocalUpdateManyWithoutOrigemNestedInput;
+  movimentosDestino?: Prisma.MovimentoLocalUpdateManyWithoutDestinoNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutLocalNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutLocalNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutLocalNestedInput;
+};
+
+export type LocalEstoqueUncheckedUpdateWithoutInspecoesVendaInput = {
+  versao?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  codigo?: Prisma.StringFieldUpdateOperationsInput | string;
+  descricao?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
   movimentosOrigem?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutOrigemNestedInput;
@@ -1683,6 +1854,7 @@ export type LocalEstoqueUpdateWithoutFilialInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUpdateManyWithoutLocalAtualNestedInput;
   saldos?: Prisma.SaldoLocalUpdateManyWithoutLocalNestedInput;
@@ -1700,6 +1872,7 @@ export type LocalEstoqueUncheckedUpdateWithoutFilialInput = {
   descricao?: Prisma.StringFieldUpdateOperationsInput | string;
   ativo?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   protegido?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  inspecoesVenda?: Prisma.InspecaoVendaUncheckedUpdateManyWithoutLocalNestedInput;
   itensVenda?: Prisma.ItemVendaUncheckedUpdateManyWithoutLocalNestedInput;
   unidadesAtuais?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput;
   saldos?: Prisma.SaldoLocalUncheckedUpdateManyWithoutLocalNestedInput;
@@ -1724,6 +1897,7 @@ export type LocalEstoqueUncheckedUpdateManyWithoutFilialInput = {
  */
 
 export type LocalEstoqueCountOutputType = {
+  inspecoesVenda: number;
   itensVenda: number;
   unidadesAtuais: number;
   saldos: number;
@@ -1738,6 +1912,7 @@ export type LocalEstoqueCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  inspecoesVenda?: boolean | LocalEstoqueCountOutputTypeCountInspecoesVendaArgs;
   itensVenda?: boolean | LocalEstoqueCountOutputTypeCountItensVendaArgs;
   unidadesAtuais?: boolean | LocalEstoqueCountOutputTypeCountUnidadesAtuaisArgs;
   saldos?: boolean | LocalEstoqueCountOutputTypeCountSaldosArgs;
@@ -1764,6 +1939,16 @@ export type LocalEstoqueCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the LocalEstoqueCountOutputType
    */
   select?: Prisma.LocalEstoqueCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * LocalEstoqueCountOutputType without action
+ */
+export type LocalEstoqueCountOutputTypeCountInspecoesVendaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.InspecaoVendaWhereInput;
 };
 
 /**
@@ -1859,6 +2044,7 @@ export type LocalEstoqueSelect<
     descricao?: boolean;
     ativo?: boolean;
     protegido?: boolean;
+    inspecoesVenda?: boolean | Prisma.LocalEstoque$inspecoesVendaArgs<ExtArgs>;
     itensVenda?: boolean | Prisma.LocalEstoque$itensVendaArgs<ExtArgs>;
     unidadesAtuais?: boolean | Prisma.LocalEstoque$unidadesAtuaisArgs<ExtArgs>;
     filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
@@ -1943,6 +2129,7 @@ export type LocalEstoqueInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  inspecoesVenda?: boolean | Prisma.LocalEstoque$inspecoesVendaArgs<ExtArgs>;
   itensVenda?: boolean | Prisma.LocalEstoque$itensVendaArgs<ExtArgs>;
   unidadesAtuais?: boolean | Prisma.LocalEstoque$unidadesAtuaisArgs<ExtArgs>;
   filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
@@ -1977,6 +2164,7 @@ export type $LocalEstoquePayload<
 > = {
   name: 'LocalEstoque';
   objects: {
+    inspecoesVenda: Prisma.$InspecaoVendaPayload<ExtArgs>[];
     itensVenda: Prisma.$ItemVendaPayload<ExtArgs>[];
     unidadesAtuais: Prisma.$UnidadeFisicaPayload<ExtArgs>[];
     filial: Prisma.$FilialPayload<ExtArgs>;
@@ -2553,6 +2741,19 @@ export interface Prisma__LocalEstoqueClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  inspecoesVenda<
+    T extends Prisma.LocalEstoque$inspecoesVendaArgs<ExtArgs> = {},
+  >(
+    args?: Prisma.Subset<T, Prisma.LocalEstoque$inspecoesVendaArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$InspecaoVendaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   itensVenda<T extends Prisma.LocalEstoque$itensVendaArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.LocalEstoque$itensVendaArgs<ExtArgs>>,
   ): Prisma.PrismaPromise<
@@ -3179,6 +3380,36 @@ export type LocalEstoqueDeleteManyArgs<
    * Limit how many LocalEstoques to delete.
    */
   limit?: number;
+};
+
+/**
+ * LocalEstoque.inspecoesVenda
+ */
+export type LocalEstoque$inspecoesVendaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the InspecaoVenda
+   */
+  select?: Prisma.InspecaoVendaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the InspecaoVenda
+   */
+  omit?: Prisma.InspecaoVendaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InspecaoVendaInclude<ExtArgs> | null;
+  where?: Prisma.InspecaoVendaWhereInput;
+  orderBy?:
+    | Prisma.InspecaoVendaOrderByWithRelationInput
+    | Prisma.InspecaoVendaOrderByWithRelationInput[];
+  cursor?: Prisma.InspecaoVendaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.InspecaoVendaScalarFieldEnum | Prisma.InspecaoVendaScalarFieldEnum[];
 };
 
 /**

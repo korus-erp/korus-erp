@@ -5,13 +5,14 @@ import type {
   filtroFila,
   configurarPolitica,
 } from './venda.js';
-import type { AuditRepository } from '../audit/audit.repository.js';
+import type { AuditRepository, AuditValue } from '../audit/audit.repository.js';
 import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
 import type { CaixaTransaction } from '../caixa/caixa.repository.js';
 import type { VendaEstado } from '../generated/prisma/enums.js';
 import type {
   Comando,
   ComandoItem,
+  PosVenda,
   filtroVendas,
   paginaHistorico,
   vincularCliente,
@@ -90,6 +91,28 @@ export type Comercial = ReturnType<typeof calcular> & {
 };
 
 export interface VendasTransaction {
+  posVenda: {
+    executar(
+      venda: Venda,
+      comando: PosVenda,
+      hash: string,
+    ): Promise<{
+      venda: Venda;
+      inspecoesAuditadas: AuditValue[];
+      resultado: {
+        operacaoId: string;
+        total: string;
+        caixaId: string | null;
+        origemId: string | null;
+        itens: AuditValue[];
+      };
+    }>;
+    detalhe(id: string): Promise<object>;
+    operacoes(
+      id: string,
+      pagina: Pagina,
+    ): Promise<{ itens: unknown[]; total: number }>;
+  };
   concluir(
     venda: Venda,
     comando: Conclusao,
@@ -151,7 +174,10 @@ export interface VendasTransaction {
   ): Promise<{ id: string; quantidade: number; unidadeId: string | null }[]>;
   caixa: Pick<CaixaTransaction, 'bloquearCaixaAberto'>;
   buscarChave(chave: string): Promise<Registro | null>;
-  registrar(comando: Comando, registro: Registro): Promise<void>;
+  registrar(
+    comando: Pick<Comando, 'chaveIdempotencia'>,
+    registro: Registro,
+  ): Promise<void>;
   criar(caixaId: string): Promise<Venda>;
   consultar(id: string, bloquear?: boolean): Promise<Venda>;
   vincular(

@@ -80,12 +80,24 @@ export class PrismaComposicaoUnidades implements ComposicaoUnidadesTransaction {
       ) AS pendente`;
     return row.pendente;
   }
+  async validarRetornoVenda(ids: string[]) {
+    if (ids.length) {
+      const [r] = await this.tx.$queryRaw<{ vendida: boolean }[]>`
+        SELECT EXISTS(SELECT FROM unnest(${ids}::uuid[]) u WHERE public.korus_unidade_vendida(u)) AS vendida`;
+      if (r.vendida)
+        throw new ApplicationError(
+          'CONFLICT',
+          'Unidade vendida sem inspeção apta.',
+        );
+    }
+  }
   async posicionar(
     produtoId: string,
     ids: string[],
     classificacao: 'PROPRIO_LOJA' | 'PROPRIO_TERCEIRO' | null,
     localId: string | null,
   ) {
+    if (classificacao) await this.validarRetornoVenda(ids);
     if (
       ids.length &&
       (await this.tx.reservaVenda.count({

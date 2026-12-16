@@ -224,3 +224,19 @@ Ver [contratos de Vendas](../vendas/CONTRATOS.md).
 O participante `PrismaReservasVenda` usa a conexão autorizada da venda. O produto deve permanecer elegível, o local ativo, o saldo reservado lastreado nas reservas e o físico reconciliado. Para UNIDADES são obrigatórias a coerência RC-01, a conferência e a posição na origem de cada UUID reservado. O consumo conserva o cadastro e os IMEIs, deixando classificação e local atuais nulos.
 
 A transição ATIVA → CONSUMIDA preserva a quantidade histórica e reduz reservado agregado e físico local na própria função de saldo. Disponível agregado e trânsito permanecem iguais. Liberação e expiração devolvem ao disponível sem saída física. Não se chama a saída comum sobre o disponível. Cada item consumido gera uma única SAIDA/REDUCAO em PROPRIO_LOJA com `vendaId`, `itemVendaId`, origem física, UUIDs e chave derivada do comando. A exceção de saldo disponível inalterado é restrita a esse vínculo. A baixa, a venda, o caixa e a auditoria confirmam ou revertem juntos. A expiração recuperável permanece em outra transação.
+
+## Reposição do pós-venda · MVP-19 (#88)
+
+A entrada de venda tem origem em [Vendas](../vendas/CONTRATOS.md). O contrato interno `reporVendaNaTransacao` reutiliza validação de composição, lançamento e auditoria do motor na transação autorizada do administrador. Para produtos quantitativos, o PostgreSQL aplica o crédito físico local e o disponível agregado na inserção efetiva da entrada, mantém o reservado e garante rollback conjunto. Uma inserção ignorada por conflito não credita saldo. O banco rejeita alterações diretas do saldo do mesmo produto na transação da reposição. O HTTP de movimentações manuais não admite o campo interno `inspecaoVendaId`.
+
+| Resultado | Local | Efeito sobre o saldo |
+|---|---|---|
+| PENDENTE_INSPECAO | Ausente | Nenhum. A quantidade pendente equivale à recebida menos a soma das resoluções. |
+| NAO_APTO_REVENDA | Ausente | Nenhum. Registre condição e destinação. |
+| APTO_REVENDA | Ativo, selecionado explicitamente | ENTRADA em PROPRIO_LOJA aumenta físico local e disponível agregado. Reservado, trânsito e terceiros permanecem iguais. |
+
+Em produtos individualizados, há uma linha por UUID devolvido. A entrada traz somente o UUID original e preserva os IMEIs. A coluna única `inspecao_venda_id` e `operacao_vinculada_id` identificam a mesma inspeção, que aponta para a linha e a operação de origem. A inspeção imediata e a posterior usam o mesmo vínculo. O commit confere ator, produto, quantidade, unidade, local, movimento e auditoria.
+
+O coordenador ordena as chaves filhas e pré-bloqueia todos os produtos por UUID, destinos por local e produto, saldos agregados por produto e unidades por UUID antes do caixa. Reusa o lock de local da inativação. O SQL direto bloqueia a venda e os produtos vendidos em ordem de UUID antes do caixa. Se o destino ou a linha de saldo necessária à reposição quantitativa estiver ocupada, o SQL retorna `55P03` para rollback e nova tentativa da transação completa. O produto é bloqueado inclusive ao criar uma pendência. A exclusão lógica verifica a pendência no adaptador e no banco. Produto já excluído aceita retorno pendente ou inapto. A tentativa de creditar estoque falha com 409 e reverte o comando inteiro.
+
+O motor rejeita referências de venda da empresa e filial da movimentação em movimentos manuais. A guarda privilegiada valida esse contexto antes da consulta. Referências externas e inexistentes têm o mesmo tratamento. Antes do aumento ou posicionamento, inclusive RC-01, cada consumo de unidade exige inspeção apta para a mesma venda, item e UUID. Triggers protegem a composição e os movimentos mesmo em escrita direta. Uma nova venda gera um novo consumo e invalida o uso da conferência anterior para esse ciclo. Para QUANTIDADE não há identidade unitária. Ajustes quantitativos legítimos continuam disponíveis, com seus próprios motivos e auditoria. A regra da OS permanece independente.
