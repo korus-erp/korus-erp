@@ -1,3 +1,4 @@
+import { normalizeCnpj } from "../../../../lib/documentos-br.ts";
 import { isEmpresaListItem, type EmpresaListItem } from "./empresa-list-item.ts";
 
 export type EmpresaFields = { razaoSocial: string; nomeFantasia: string; cnpj: string };
@@ -20,20 +21,7 @@ function exactObject(value: unknown, keys: readonly string[]): value is Record<s
 }
 
 // Mirrors backend Cnpj.from for immediate form feedback. The backend remains authoritative.
-export function normalizeCnpj(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim().toUpperCase().replace(/[.\-/\s]/g, "");
-  if (!/^[A-Z0-9]{12}[0-9]{2}$/.test(normalized) || new Set(normalized).size === 1) return null;
-  const digit = (base: string, weights: number[]) => {
-    const sum = [...base].reduce((total, character, index) => total + (character.charCodeAt(0) - 48) * weights[index], 0);
-    const remainder = sum % 11;
-    return remainder < 2 ? 0 : 11 - remainder;
-  };
-  const firstWeights = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-  const first = digit(normalized.slice(0, 12), firstWeights);
-  const second = digit(`${normalized.slice(0, 12)}${first}`, [6, ...firstWeights]);
-  return normalized.slice(12) === `${first}${second}` ? normalized : null;
-}
+export { normalizeCnpj };
 
 function required(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;

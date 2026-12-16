@@ -5874,6 +5874,7 @@ export const ClienteScalarFieldEnum = {
   id: 'id',
   empresaId: 'empresaId',
   cpf: 'cpf',
+  cnpj: 'cnpj',
   nome: 'nome',
   telefone: 'telefone',
 } as const;

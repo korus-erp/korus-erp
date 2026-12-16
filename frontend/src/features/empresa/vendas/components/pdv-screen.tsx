@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Clock, Plus, Search, ShoppingCart } from "lucide-react";
+import { Clock, Plus, Search, ShieldCheck, ShoppingCart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,7 +14,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/components/ui/toast";
 import { caixaUrl, listarCaixas } from "@/features/empresa/caixas/services/caixas-http";
 import { formatarDataCaixa, formatarSaldo, rotuloCaixa, type CaixaResumo } from "@/features/empresa/caixas/model/caixa";
-import { cpfValido } from "@/features/empresa/ordens-servico/model/os";
+import { documentoClienteValido } from "../model/documento-cliente";
+import { PdvFinanceiro } from "./pdv-financeiro";
+import { PdvAprovacoes } from "./pdv-aprovacoes";
 import {
   consultar, consultarLista, ErroPdv, solicitarPdv,
   type ItemVenda, type Produto, type Resultado, type Saldo, type Unidade, type VendaDetalhe,
@@ -35,13 +37,17 @@ const moeda = (valor: string, quantidade = 1) => {
 };
 const peloId = <T extends { id: string }>(itens: T[]) => Object.fromEntries(itens.map(item => [item.id, item]));
 
-export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string; filialNome?: string; vendedor: string }) {
+export function PdvScreen({ filialId, filialNome, vendedor, administrador = false }: { filialId: string; filialNome?: string; vendedor: string; administrador?: boolean }) {
   const notify = useToast();
   const [caixas, setCaixas] = useState<CaixaResumo[] | null>(null);
   const [erroCaixas, setErroCaixas] = useState(false);
   const [revisaoCaixas, revisarCaixas] = useState(0);
   const [caixa, setCaixa] = useState("");
   const [venda, setVenda] = useState<VendaDetalhe | null>(null);
+  const [checkout, setCheckout] = useState(false);
+  const [financeiroProtegido, setFinanceiroProtegido] = useState(false);
+  const [fila, setFila] = useState(false);
+  const cadastroInformado = useRef<{ documento: string; nome: string; telefone: string } | null>(null);
   const [agora, setAgora] = useState(0);
   const [modal, setModal] = useState<Modal | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -49,7 +55,7 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
   const [busca, setBusca] = useState("");
   const [resultados, setResultados] = useState<Produto[] | null>(null);
   const [escolha, setEscolha] = useState<Escolha | null>(null);
-  const [cpf, setCpf] = useState("");
+  const [documento, setDocumento] = useState("");
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
   const [locais, setLocais] = useState<Record<string, string>>({});
@@ -58,7 +64,7 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
   const buscaInput = useRef<HTMLInputElement>(null);
   const tituloCaixas = useRef<HTMLHeadingElement>(null);
   const pendente = useRef(false);
-  const [comandoIncerto, setComandoIncerto] = useState<{ assinatura: string; chave: string } | null>(null);
+  const [comandoIncerto, setComandoIncerto] = useState<{ assinatura: string; chave: string; removendoCliente?: boolean } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,7 +88,7 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
   }, [modal, ocupado]);
 
   const restante = expiraEm ? Math.max(0, Math.ceil((Date.parse(expiraEm) - agora) / 1000)) : null;
-  const editavel = venda?.estado === "EM_ANDAMENTO" && restante !== 0;
+  const editavel = venda?.estado === "EM_ANDAMENTO" && restante !== 0 && !financeiroProtegido;
 
   async function executar(acao: () => Promise<void>, mensagemConflito?: string) {
     if (pendente.current) return;
@@ -144,7 +150,7 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
       throw new Error(erroOperacaoPendente);
     }
     const chave = anterior?.chave ?? crypto.randomUUID();
-    setComandoIncerto({ assinatura, chave });
+    setComandoIncerto({ assinatura, chave, removendoCliente: path.endsWith("/cliente") && dados.documento === null });
     try {
       const resultado = await solicitarPdv<Resultado>(filialId, path, method === "DELETE"
         ? { method, headers: { "Idempotency-Key": chave, "X-Versao-Esperada": String(versaoEsperada) } }
@@ -172,6 +178,8 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
   }
 
   function reiniciar() {
+    setCheckout(false);
+    cadastroInformado.current = null;
     setComandoIncerto(null);
     setVenda(null);
     setCaixa("");
@@ -258,9 +266,9 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
     setErro("");
     setModal(tipo);
     if (tipo === "cliente") {
-      setCpf("");
-      setNome("");
-      setTelefone("");
+      setDocumento(venda?.cliente ? cadastroInformado.current?.documento ?? "" : "");
+      setNome(venda?.cliente?.nome ?? cadastroInformado.current?.nome ?? "");
+      setTelefone(venda?.cliente ? cadastroInformado.current?.telefone ?? "" : "");
     }
   }
 
@@ -277,6 +285,8 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Lance produtos, identifique o cliente e acompanhe as reservas da venda.</p>
     </header>
     {!modal && mensagem}
+    {administrador && <div className="flex justify-end"><Button variant="secondary" disabled={financeiroProtegido || ocupado || !!comandoIncerto} onClick={() => setFila(true)}><ShieldCheck size={16} aria-hidden="true" />Aprovações de descontos</Button></div>}
+    <div className="space-y-5" hidden={checkout || venda?.estado === "CONCLUIDA"} inert={financeiroProtegido || undefined}>
     {!venda ? <Card className="space-y-4 p-5">
       <div><h2 ref={tituloCaixas} tabIndex={-1} className="font-semibold">Selecionar caixa</h2><p className="text-sm text-muted">{[filialNome, vendedor].filter(Boolean).join(" · ")}</p></div>
       {erroCaixas ? <><p role="alert" className="text-sm text-danger">Não foi possível consultar os caixas da filial.</p>
@@ -300,12 +310,12 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
     </Card> : <>
       <Card className="flex flex-wrap items-center gap-3 p-4 text-sm">
         <strong>{rotuloCaixa(venda.caixaId)}</strong><span>{vendedor}</span>{filialNome && <span>{filialNome}</span>}
-        <Badge tone={editavel ? "success" : "warning"}>{editavel ? "Em andamento" : restante === 0 ? "Prazo encerrado" : venda.estado === "EXPIRADA" ? "Expirada" : "Atendimento encerrado"}</Badge>
+        <Badge tone={editavel ? "success" : "warning"}>{restante === 0 ? "Prazo encerrado" : venda.estado === "AGUARDANDO_APROVACAO_DESCONTO" ? "Aguardando aprovação" : venda.estado === "EM_ANDAMENTO" ? "Em andamento" : venda.estado === "EXPIRADA" ? "Expirada" : "Atendimento encerrado"}</Badge>
       </Card>
       <Card className="grid items-center gap-4 p-4 sm:p-5 xl:sticky xl:top-2 xl:z-10 xl:grid-cols-[minmax(0,1fr)_minmax(15rem,auto)_minmax(15rem,.8fr)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="font-semibold">Cliente</h2>
-            <p className="text-sm text-muted">{venda.cliente ? [venda.cliente.nome, venda.cliente.cpf].filter(Boolean).join(" · ") : "CPF pendente"}</p></div>
+            <p className="text-sm text-muted">{venda.cliente ? [venda.cliente.nome, venda.cliente.cpf ?? venda.cliente.cnpj].filter(Boolean).join(" · ") : "Cliente não identificado"}</p></div>
           <Button variant="secondary" disabled={!editavel || ocupado || !!comandoIncerto} onClick={() => abrirModal("cliente")}>{venda.cliente ? "Revisar cliente" : "Identificar cliente"}</Button>
         </div>
         <div className="rounded-control bg-surface-secondary p-3 text-sm">
@@ -319,12 +329,12 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 xl:border-l xl:border-line xl:pl-4">
           <div><p className="font-semibold">Total da venda</p><p className="text-sm text-muted">{venda.itens.reduce((total, item) => total + item.quantidade, 0)} itens</p></div>
-          <strong className="text-xl tabular-nums">{formatarSaldo(venda.subtotal)}</strong>
+          <strong className="text-xl tabular-nums">{formatarSaldo(venda.comercial?.totalLiquido ?? venda.subtotal)}</strong>
         </div>
       </Card>
       <div className="flex flex-wrap justify-between gap-3">
         <Button disabled={!editavel || ocupado || !!comandoIncerto} onClick={() => abrirModal("busca")}><Plus size={16} />Lançar produto</Button>
-        {editavel ? <Button variant="secondary" disabled={ocupado || !!comandoIncerto} onClick={() => abrirModal("cancelar")}>Cancelar atendimento</Button>
+        {["EM_ANDAMENTO", "AGUARDANDO_APROVACAO_DESCONTO"].includes(venda.estado) ? <Button variant="secondary" disabled={ocupado || financeiroProtegido || !!comandoIncerto} onClick={() => abrirModal("cancelar")}>Cancelar atendimento</Button>
           : <Button variant="secondary" disabled={ocupado} onClick={reiniciar}>Novo atendimento</Button>}
       </div>
       <Card className="min-w-0">
@@ -356,6 +366,12 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
             </TableRow>)}</TableBody></Table>}
       </Card>
     </>}
+    </div>
+    {venda && <PdvFinanceiro key={venda.id} venda={venda} filialId={filialId} vendedor={vendedor}
+      checkout={checkout} onCheckout={setCheckout} onVenda={setVenda}
+      onProtegido={setFinanceiroProtegido} bloqueado={ocupado || !!comandoIncerto}
+      onNovo={() => { setCheckout(false); cadastroInformado.current = null; reiniciar(); }} />}
+    {fila && <PdvAprovacoes filialId={filialId} onClose={() => setFila(false)} />}
     <Dialog open={!!modal} onOpenChange={aberto => { if (!aberto) fecharModal(); }}>
       <DialogContent className="sm:max-w-xl" onCloseAutoFocus={event => {
         if (tituloCaixas.current) {
@@ -363,11 +379,11 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
           tituloCaixas.current.focus();
         }
       }}>
-        <div className="p-5">
+        <div className="min-h-0 min-w-0 overflow-y-auto p-5">
         <DialogTitle className="pr-8">{modal === "item" ? "Selecionar estoque" : modal === "cliente" ? "Identificar cliente" : modal === "cancelar" ? "Cancelar atendimento?" : "Lançar produto"}</DialogTitle>
         <DialogDescription>{modal === "cancelar" ? "O cancelamento encerra a venda e libera os itens reservados."
           : modal === "item" ? "Confirme a origem e a quantidade ou as unidades."
-          : modal === "cliente" ? "Informe o CPF do cliente para vincular à venda."
+          : modal === "cliente" ? "Identificar o cliente é opcional. Se desejar, informe CPF ou CNPJ."
           : "Busque por nome, código de barras ou IMEI."}</DialogDescription>
         <div className="space-y-4 pt-3">
         {mensagem}
@@ -411,25 +427,35 @@ export function PdvScreen({ filialId, filialNome, vendedor }: { filialId: string
         </form>}
         {modal === "cliente" && venda && <form className="space-y-4" onSubmit={event => {
           event.preventDefault();
-          if ((!editavel && !comandoIncerto) || !cpfValido(cpf)) { setErro("Informe um CPF válido."); return; }
+          const valor = documento.trim();
+          if ((!editavel && !comandoIncerto) || !documentoClienteValido(valor)) { setErro("Informe um CPF ou CNPJ válido."); return; }
           void executar(async () => {
-            await aplicar(await comando("/" + venda.id + "/cliente", "PUT", { cpf, ...(nome.trim() ? { nome: nome.trim() } : {}), ...(telefone ? { telefone } : {}) }));
+            await aplicar(await comando("/" + venda.id + "/cliente", "PUT", { documento: valor, ...(nome.trim() ? { nome: nome.trim() } : {}), ...(telefone ? { telefone } : {}) }));
+            cadastroInformado.current = { documento: valor, nome, telefone };
             setModal(null);
             notify({ type: "success", title: "Cliente identificado" });
           });
         }}>
-          <label className={campo}>CPF<MaskedInput mask="cpf" value={cpf} onChange={setCpf} disabled={ocupado || !!comandoIncerto}
-            aria-invalid={erro === "Informe um CPF válido."} aria-describedby={erro === "Informe um CPF válido." ? "pdv-erro" : undefined} /></label>
-          <label className={campo}>Nome (opcional)<Input value={nome} onChange={event => setNome(event.target.value)} maxLength={120} disabled={ocupado || !!comandoIncerto} /></label>
+          <label className={campo}>CPF ou CNPJ<Input value={documento} onChange={event => setDocumento(event.target.value)} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false} disabled={ocupado || !!comandoIncerto}
+            aria-invalid={erro === "Informe um CPF ou CNPJ válido."} aria-describedby={erro === "Informe um CPF ou CNPJ válido." ? "pdv-erro" : undefined} /></label>
+          <label className={campo}>Nome ou razão social (opcional)<Input value={nome} onChange={event => setNome(event.target.value)} maxLength={120} disabled={ocupado || !!comandoIncerto} /></label>
           <label className={campo}>Telefone (opcional)<MaskedInput mask="phone" value={telefone} onChange={setTelefone} disabled={ocupado || !!comandoIncerto} /></label>
-          <Button type="submit" disabled={!editavel && !comandoIncerto} loading={ocupado}>Vincular cliente</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={(!editavel && !comandoIncerto) || comandoIncerto?.removendoCliente} loading={ocupado}>Vincular cliente</Button>
+            {venda.cliente && <Button type="button" variant="secondary" disabled={ocupado || (!editavel && !comandoIncerto) || (!!comandoIncerto && !comandoIncerto.removendoCliente)} onClick={() => void executar(async () => {
+              await aplicar(await comando("/" + venda.id + "/cliente", "PUT", { documento: null }));
+              cadastroInformado.current = null;
+              setModal(null);
+              notify({ type: "success", title: "Identificação removida da venda" });
+            })}>Remover identificação</Button>}
+          </div>
         </form>}
         {modal === "cancelar" && venda && <div className="space-y-3">
           <p className="text-sm">{rotuloCaixa(venda.caixaId)} · {venda.itens.length} linhas no carrinho</p>
           <ul className="max-h-40 list-disc space-y-1 overflow-auto pl-5 text-sm">{venda.itens.map(item => <li key={item.id}>{item.quantidade} × {item.nomeProduto}</li>)}</ul>
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" disabled={ocupado || !!comandoIncerto} onClick={fecharModal}>Voltar ao atendimento</Button>
-            <Button variant="destructive" loading={ocupado} disabled={!editavel && !comandoIncerto} onClick={() => void executar(async () => {
+            <Button variant="destructive" loading={ocupado} disabled={financeiroProtegido || (!["EM_ANDAMENTO", "AGUARDANDO_APROVACAO_DESCONTO"].includes(venda.estado) && !comandoIncerto)} onClick={() => void executar(async () => {
               const resultado = await comando("/" + venda.id + "/cancelamento", "POST");
               if (resultado.venda.estado !== "CANCELADA") throw new Error(erroPadrao);
               reiniciar();

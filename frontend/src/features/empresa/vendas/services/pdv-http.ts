@@ -8,7 +8,8 @@ export type Produto = {
 
 export type Unidade = { id: string; produtoId: string; localAtualId: string; imeis: string[] };
 export type Saldo = { localId: string; local: string; disponivel: number };
-export type Cliente = { id: string; nome: string | null; cpf: string };
+export type Cliente = { id: string; nome: string | null } &
+  ({ cpf: string; cnpj?: never } | { cpf?: never; cnpj: string });
 export type ItemVenda = {
   id: string;
   produtoId: string;
@@ -28,7 +29,13 @@ export type Venda = {
   expiraEm: string | null;
 };
 export type Carrinho = { itens: ItemVenda[]; subtotal: string };
-export type VendaDetalhe = Venda & Carrinho & { cliente: Cliente | null };
+export type Comercial = {
+  subtotal: string; totalLiquido: string; valorMonetario: string;
+  ajuste: { tipo: "DESCONTO" | "ACRESCIMO"; modalidade: "FIXO" | "PERCENTUAL"; valor: string } | null;
+  exigeAprovacao: boolean; elegivelComercialmente: boolean;
+  estadoAprovacao: string; aprovacaoId: string | null; limite: string;
+};
+export type VendaDetalhe = Venda & Carrinho & { cliente: Cliente | null; comercial?: Comercial };
 export type Resultado = { venda: Venda; carrinho?: Carrinho; repetida: boolean };
 type Pagina<T> = { itens: T[]; total: number; pagina: number; limite: number };
 
@@ -37,7 +44,10 @@ export class ErroPdv extends Error {
 }
 
 export async function solicitarPdv<T>(filialId: string, path: string, options: RequestInit = {}) {
-  const url = "/api/empresa/pdv" + path + "?" + new URLSearchParams({ filialId });
+  const [recurso, query] = path.split("?");
+  const params = new URLSearchParams(query);
+  params.set("filialId", filialId);
+  const url = "/api/empresa/pdv" + recurso + "?" + params;
   const response = await fetch(url, { ...options, cache: "no-store" });
   if (!response.ok) throw new ErroPdv(response.status);
   return response.json() as Promise<T>;

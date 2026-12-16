@@ -17,8 +17,13 @@ import type {
   vincularCliente,
 } from './venda.js';
 
-export type Cliente = ReturnType<typeof vincularCliente>['cliente'] & {
+export type IdentificacaoCliente = NonNullable<ReturnType<typeof vincularCliente>['cliente']>;
+export type Cliente = {
   id: string;
+  cpf: string | null;
+  cnpj: string | null;
+  nome: string | null;
+  telefone: string | null;
 };
 export type AlteracaoCliente = {
   clienteCriado: boolean;
@@ -151,10 +156,10 @@ export interface VendasTransaction {
   consultar(id: string, bloquear?: boolean): Promise<Venda>;
   vincular(
     venda: Venda,
-    cliente: Omit<Cliente, 'id'>,
-  ): Promise<{ venda: Venda; alteracao: AlteracaoCliente }>;
+    cliente: IdentificacaoCliente | null,
+  ): Promise<{ venda: Venda; alteracao: AlteracaoCliente | null }>;
   buscarCliente(
-    filtro: { cpf: string } | { id: string },
+    filtro: { cpf: string } | { cnpj: string } | { id: string },
   ): Promise<Cliente | null>;
   listar(filtro: Filtro): Promise<{ itens: Venda[]; total: number }>;
   carrinho(id: string): Promise<{ itens: Item[]; subtotal: string }>;

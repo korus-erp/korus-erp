@@ -1235,7 +1235,8 @@ enum VendaEstado {
 model Cliente {
   id String @id @default(uuid()) @db.Uuid
   empresaId String @map("empresa_id") @db.Uuid
-  cpf String @db.Char(11)
+  cpf String? @db.Char(11)
+  cnpj String? @db.Char(14)
   nome String?
   telefone String?
   empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -1243,6 +1244,7 @@ model Cliente {
   comandos ChaveVenda[]
 
   @@unique([empresaId, cpf])
+  @@unique([empresaId, cnpj])
   @@unique([id, empresaId])
   @@map("clientes")
 }
