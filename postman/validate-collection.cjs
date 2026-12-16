@@ -124,8 +124,10 @@ function controllerRoutes(name, file) {
       for (const base of bases) {
         for (const suffix of decoratorPaths(http, `${name}.${member.name.getText()} @${decoratorName}`)) {
           const route = '/' + [base, suffix].filter(Boolean).join('/');
+          const variables = name === 'VendasController' && suffix === ':vendaId/devolucoes/:id/inspecoes'
+            ? { id: 'devolucaoId' } : routeVariables[name];
           const postmanPath = route.replace(/:([A-Za-z][A-Za-z0-9]*)/g,
-            (_, variable) => `{{${routeVariables[name]?.[variable] ?? variable}}}`);
+            (_, variable) => `{{${variables?.[variable] ?? variable}}}`);
           result.push({ method, route, raw: `{{baseUrl}}${postmanPath}`, controller: name });
         }
       }

@@ -6921,7 +6921,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Cancelar venda. Vendedor do carrinho ou Administrador da filial ativa.",
+            "description": "Antes da conclusão, vendedor do carrinho ou Administrador. Após a conclusão, somente Administrador e todos os itens. Exemplo para uma unidade paga em dinheiro, ajuste os dados históricos antes de enviar.\n{\n  \"versaoEsperada\": {{vendaVersao}},\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"caixaId\": \"{{caixaId}}\",\n  \"justificativa\": \"Retorno do item\",\n  \"estornos\": [\n    {\n      \"pagamentoOriginalId\": \"{{pagamentoOriginalId}}\",\n      \"valor\": \"12.35\"\n    }\n  ],\n  \"destinacoes\": [\n    {\n      \"itemVendaId\": \"{{itemId}}\",\n      \"quantidade\": 1,\n      \"resultado\": \"PENDENTE_INSPECAO\"\n    }\n  ]\n}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"versaoEsperada\": {{vendaVersao}},\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\"\n}",
@@ -6951,6 +6951,280 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "4439c120-5ac7-4658-9542-46e351881a2a",
+          "name": "Registrar devolução",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/devolucoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas",
+                "{{vendaId}}",
+                "devolucoes"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador da filial ativa. Ajuste os IDs e quantidades ao histórico. Use novaOperacao=sim somente ao iniciar outro comando.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versaoEsperada\": {{vendaVersao}},\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"caixaId\": \"{{caixaId}}\",\n  \"justificativa\": \"Retorno do item\",\n  \"estornos\": [\n    {\n      \"pagamentoOriginalId\": \"{{pagamentoOriginalId}}\",\n      \"valor\": \"12.35\"\n    }\n  ],\n  \"itens\": [\n    {\n      \"itemVendaId\": \"{{itemId}}\",\n      \"quantidade\": 1,\n      \"resultado\": \"PENDENTE_INSPECAO\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "e2ae9538-a4fb-4466-bee9-ecf2ec113a88",
+          "name": "Listar devoluções",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/devolucoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas",
+                "{{vendaId}}",
+                "devolucoes"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador ou Operacional da filial. Consulta paginada."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d0442618-93bf-417b-a63f-ba3009adbb32",
+          "name": "Inspecionar devolução",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/devolucoes/{{devolucaoId}}/inspecoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas",
+                "{{vendaId}}",
+                "devolucoes",
+                "{{devolucaoId}}",
+                "inspecoes"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador da filial ativa. Ajuste os IDs e quantidades ao histórico. Use novaOperacao=sim somente ao iniciar outro comando.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versaoEsperada\": {{vendaVersao}},\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"itens\": [\n    {\n      \"itemVendaId\": \"{{itemId}}\",\n      \"quantidade\": 1,\n      \"resultado\": \"APTO_REVENDA\",\n      \"condicao\": \"Íntegro\",\n      \"destinacao\": \"Revenda\",\n      \"localId\": \"{{localId}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "4c2fa207-6035-4e87-a31e-f72eef938a87",
+          "name": "Inspecionar cancelamento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/cancelamento/inspecoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "vendas",
+                "{{vendaId}}",
+                "cancelamento",
+                "inspecoes"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador da filial ativa. Ajuste os IDs e quantidades ao histórico. Use novaOperacao=sim somente ao iniciar outro comando.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versaoEsperada\": {{vendaVersao}},\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"itens\": [\n    {\n      \"itemVendaId\": \"{{itemId}}\",\n      \"quantidade\": 1,\n      \"resultado\": \"APTO_REVENDA\",\n      \"condicao\": \"Íntegro\",\n      \"destinacao\": \"Revenda\",\n      \"localId\": \"{{localId}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
                   "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
                   "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
                 ]
