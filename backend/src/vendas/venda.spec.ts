@@ -4,7 +4,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { valoresHistoricos } from './prisma-vendas.repository.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import {
-  buscaCpf,
+  buscaDocumento,
   configurarPrazo,
   editarItem,
   clientePublico,
@@ -79,6 +79,18 @@ describe('Contratos de venda', () => {
   const chaveIdempotencia = randomUUID();
   const comando = { chaveIdempotencia, versaoEsperada: 1, cpf: '52998224725' };
 
+  it('normaliza CNPJ alfanumérico sem mudar o contrato legado de CPF', () => {
+    const { cpf, ...controle } = comando;
+    const cnpj = '12.abc.345/01de-35';
+    expect(buscaDocumento({ documento: cnpj })).toEqual({ cnpj: '12ABC34501DE35' });
+    expect(() => buscaDocumento({ documento: '12ABC34501DE36' })).toThrow(ApplicationError);
+    expect(hashComando(vincularCliente(id, { ...controle, documento: cpf })))
+      .toBe(hashComando(vincularCliente(id, comando)));
+    expect(vincularCliente(id, { ...controle, documento: null }).cliente).toBeNull();
+    expect(() => vincularCliente(id, { ...controle, documento: null, nome: 'Ana' }))
+      .toThrow(ApplicationError);
+  });
+
   it.each([
     '00000000000',
     '11111111111',
@@ -88,7 +100,7 @@ describe('Contratos de venda', () => {
     52998224725,
     null,
   ])('recusa CPF inválido %s', (cpf) => {
-    expect(() => buscaCpf({ cpf })).toThrow(ApplicationError);
+    expect(() => buscaDocumento({ cpf })).toThrow(ApplicationError);
     expect(() => vincularCliente(id, { ...comando, cpf })).toThrow(
       ApplicationError,
     );

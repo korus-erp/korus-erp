@@ -7,6 +7,7 @@ import {
 import { createHash } from 'node:crypto';
 import { selecaoUnidades } from '../estoque/composicao-unidades.js';
 import { Cpf } from '../common/cpf.js';
+import { Cnpj } from '../empresas/domain/cnpj.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
 import { VendaEstado } from '../generated/prisma/enums.js';
@@ -40,8 +41,20 @@ function cpf(valor: unknown) {
   return Cpf.from(valor).value;
 }
 
-export function buscaCpf(input: unknown) {
-  return cpf(campos(input, ['cpf']).cpf);
+function documentoCliente(body: Record<string, unknown>) {
+  if ('cpf' in body) {
+    if ('documento' in body) invalido();
+    return { cpf: cpf(body.cpf) };
+  }
+  const valor = body.documento;
+  if (typeof valor !== 'string' || valor.length > 32) invalido();
+  if (/^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(valor.trim()))
+    return { cpf: cpf(valor) };
+  return { cnpj: Cnpj.from(valor).value };
+}
+
+export function buscaDocumento(input: unknown) {
+  return documentoCliente(campos(input, ['cpf', 'documento']));
 }
 
 export function iniciarVenda(input: unknown) {
@@ -58,6 +71,7 @@ export function vincularCliente(id: string, input: unknown) {
     'chaveIdempotencia',
     'versaoEsperada',
     'cpf',
+    'documento',
     'nome',
     'telefone',
   ]);
@@ -86,12 +100,14 @@ export function vincularCliente(id: string, input: unknown) {
     telefone = body.telefone.replace(/[() .-]/g, '');
     if (!/^[1-9]\d{9,10}$/.test(telefone)) invalido();
   }
+  if (body.documento === null && ['cpf', 'nome', 'telefone'].some((campo) => campo in body))
+    invalido();
   return {
     acao: 'VINCULAR_CLIENTE' as const,
     vendaId: uuid(id),
     chaveIdempotencia: uuid(body.chaveIdempotencia),
     versaoEsperada: versao,
-    cliente: { cpf: cpf(body.cpf), nome, telefone },
+    cliente: body.documento === null ? null : { ...documentoCliente(body), nome, telefone },
   };
 }
 
@@ -338,7 +354,8 @@ export function filtroVendas(input: unknown) {
 export function clientePublico(
   cliente: {
     id: string;
-    cpf: string;
+    cpf?: string | null;
+    cnpj?: string | null;
     nome: string | null;
     telefone: string | null;
   } | null,
@@ -347,7 +364,9 @@ export function clientePublico(
   return {
     id: cliente.id,
     nome: cliente.nome,
-    cpf: '***.***.***-' + cliente.cpf.slice(-2),
+    ...(cliente.cpf
+      ? { cpf: '***.***.***-' + cliente.cpf.slice(-2) }
+      : { cnpj: '**.***.***/****-' + cliente.cnpj?.slice(-2) }),
     telefone: cliente.telefone ? '*******' + cliente.telefone.slice(-2) : null,
   };
 }

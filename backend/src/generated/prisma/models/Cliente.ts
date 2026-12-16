@@ -28,6 +28,7 @@ export type ClienteMinAggregateOutputType = {
   id: string | null;
   empresaId: string | null;
   cpf: string | null;
+  cnpj: string | null;
   nome: string | null;
   telefone: string | null;
 };
@@ -36,6 +37,7 @@ export type ClienteMaxAggregateOutputType = {
   id: string | null;
   empresaId: string | null;
   cpf: string | null;
+  cnpj: string | null;
   nome: string | null;
   telefone: string | null;
 };
@@ -44,6 +46,7 @@ export type ClienteCountAggregateOutputType = {
   id: number;
   empresaId: number;
   cpf: number;
+  cnpj: number;
   nome: number;
   telefone: number;
   _all: number;
@@ -53,6 +56,7 @@ export type ClienteMinAggregateInputType = {
   id?: true;
   empresaId?: true;
   cpf?: true;
+  cnpj?: true;
   nome?: true;
   telefone?: true;
 };
@@ -61,6 +65,7 @@ export type ClienteMaxAggregateInputType = {
   id?: true;
   empresaId?: true;
   cpf?: true;
+  cnpj?: true;
   nome?: true;
   telefone?: true;
 };
@@ -69,6 +74,7 @@ export type ClienteCountAggregateInputType = {
   id?: true;
   empresaId?: true;
   cpf?: true;
+  cnpj?: true;
   nome?: true;
   telefone?: true;
   _all?: true;
@@ -156,7 +162,8 @@ export type ClienteGroupByArgs<
 export type ClienteGroupByOutputType = {
   id: string;
   empresaId: string;
-  cpf: string;
+  cpf: string | null;
+  cnpj: string | null;
   nome: string | null;
   telefone: string | null;
   _count: ClienteCountAggregateOutputType | null;
@@ -183,7 +190,8 @@ export type ClienteWhereInput = {
   NOT?: Prisma.ClienteWhereInput | Prisma.ClienteWhereInput[];
   id?: Prisma.UuidFilter<'Cliente'> | string;
   empresaId?: Prisma.UuidFilter<'Cliente'> | string;
-  cpf?: Prisma.StringFilter<'Cliente'> | string;
+  cpf?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  cnpj?: Prisma.StringNullableFilter<'Cliente'> | string | null;
   nome?: Prisma.StringNullableFilter<'Cliente'> | string | null;
   telefone?: Prisma.StringNullableFilter<'Cliente'> | string | null;
   empresa?: Prisma.XOR<
@@ -197,7 +205,8 @@ export type ClienteWhereInput = {
 export type ClienteOrderByWithRelationInput = {
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
-  cpf?: Prisma.SortOrder;
+  cpf?: Prisma.SortOrderInput | Prisma.SortOrder;
+  cnpj?: Prisma.SortOrderInput | Prisma.SortOrder;
   nome?: Prisma.SortOrderInput | Prisma.SortOrder;
   telefone?: Prisma.SortOrderInput | Prisma.SortOrder;
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
@@ -209,12 +218,14 @@ export type ClienteWhereUniqueInput = Prisma.AtLeast<
   {
     id?: string;
     empresaId_cpf?: Prisma.ClienteEmpresaIdCpfCompoundUniqueInput;
+    empresaId_cnpj?: Prisma.ClienteEmpresaIdCnpjCompoundUniqueInput;
     id_empresaId?: Prisma.ClienteIdEmpresaIdCompoundUniqueInput;
     AND?: Prisma.ClienteWhereInput | Prisma.ClienteWhereInput[];
     OR?: Prisma.ClienteWhereInput[];
     NOT?: Prisma.ClienteWhereInput | Prisma.ClienteWhereInput[];
     empresaId?: Prisma.UuidFilter<'Cliente'> | string;
-    cpf?: Prisma.StringFilter<'Cliente'> | string;
+    cpf?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+    cnpj?: Prisma.StringNullableFilter<'Cliente'> | string | null;
     nome?: Prisma.StringNullableFilter<'Cliente'> | string | null;
     telefone?: Prisma.StringNullableFilter<'Cliente'> | string | null;
     empresa?: Prisma.XOR<
@@ -224,13 +235,14 @@ export type ClienteWhereUniqueInput = Prisma.AtLeast<
     vendas?: Prisma.VendaListRelationFilter;
     comandos?: Prisma.ChaveVendaListRelationFilter;
   },
-  'id' | 'empresaId_cpf' | 'id_empresaId'
+  'id' | 'empresaId_cpf' | 'empresaId_cnpj' | 'id_empresaId'
 >;
 
 export type ClienteOrderByWithAggregationInput = {
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
-  cpf?: Prisma.SortOrder;
+  cpf?: Prisma.SortOrderInput | Prisma.SortOrder;
+  cnpj?: Prisma.SortOrderInput | Prisma.SortOrder;
   nome?: Prisma.SortOrderInput | Prisma.SortOrder;
   telefone?: Prisma.SortOrderInput | Prisma.SortOrder;
   _count?: Prisma.ClienteCountOrderByAggregateInput;
@@ -248,7 +260,8 @@ export type ClienteScalarWhereWithAggregatesInput = {
     | Prisma.ClienteScalarWhereWithAggregatesInput[];
   id?: Prisma.UuidWithAggregatesFilter<'Cliente'> | string;
   empresaId?: Prisma.UuidWithAggregatesFilter<'Cliente'> | string;
-  cpf?: Prisma.StringWithAggregatesFilter<'Cliente'> | string;
+  cpf?: Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
+  cnpj?: Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
   nome?: Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
   telefone?:
     Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
@@ -256,7 +269,8 @@ export type ClienteScalarWhereWithAggregatesInput = {
 
 export type ClienteCreateInput = {
   id?: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
   empresa: Prisma.EmpresaCreateNestedOneWithoutClientesInput;
@@ -267,7 +281,8 @@ export type ClienteCreateInput = {
 export type ClienteUncheckedCreateInput = {
   id?: string;
   empresaId: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutClienteInput;
@@ -276,7 +291,8 @@ export type ClienteUncheckedCreateInput = {
 
 export type ClienteUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutClientesNestedInput;
@@ -287,7 +303,8 @@ export type ClienteUpdateInput = {
 export type ClienteUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutClienteNestedInput;
@@ -297,14 +314,16 @@ export type ClienteUncheckedUpdateInput = {
 export type ClienteCreateManyInput = {
   id?: string;
   empresaId: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
 };
 
 export type ClienteUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
@@ -312,7 +331,8 @@ export type ClienteUpdateManyMutationInput = {
 export type ClienteUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
@@ -332,6 +352,11 @@ export type ClienteEmpresaIdCpfCompoundUniqueInput = {
   cpf: string;
 };
 
+export type ClienteEmpresaIdCnpjCompoundUniqueInput = {
+  empresaId: string;
+  cnpj: string;
+};
+
 export type ClienteIdEmpresaIdCompoundUniqueInput = {
   id: string;
   empresaId: string;
@@ -341,6 +366,7 @@ export type ClienteCountOrderByAggregateInput = {
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
+  cnpj?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
 };
@@ -349,6 +375,7 @@ export type ClienteMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
+  cnpj?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
 };
@@ -357,6 +384,7 @@ export type ClienteMinOrderByAggregateInput = {
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
+  cnpj?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
 };
@@ -514,7 +542,8 @@ export type ClienteUpdateOneWithoutComandosNestedInput = {
 
 export type ClienteCreateWithoutEmpresaInput = {
   id?: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
   vendas?: Prisma.VendaCreateNestedManyWithoutClienteInput;
@@ -523,7 +552,8 @@ export type ClienteCreateWithoutEmpresaInput = {
 
 export type ClienteUncheckedCreateWithoutEmpresaInput = {
   id?: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutClienteInput;
@@ -579,14 +609,16 @@ export type ClienteScalarWhereInput = {
   NOT?: Prisma.ClienteScalarWhereInput | Prisma.ClienteScalarWhereInput[];
   id?: Prisma.UuidFilter<'Cliente'> | string;
   empresaId?: Prisma.UuidFilter<'Cliente'> | string;
-  cpf?: Prisma.StringFilter<'Cliente'> | string;
+  cpf?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  cnpj?: Prisma.StringNullableFilter<'Cliente'> | string | null;
   nome?: Prisma.StringNullableFilter<'Cliente'> | string | null;
   telefone?: Prisma.StringNullableFilter<'Cliente'> | string | null;
 };
 
 export type ClienteCreateWithoutVendasInput = {
   id?: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
   empresa: Prisma.EmpresaCreateNestedOneWithoutClientesInput;
@@ -596,7 +628,8 @@ export type ClienteCreateWithoutVendasInput = {
 export type ClienteUncheckedCreateWithoutVendasInput = {
   id?: string;
   empresaId: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
   comandos?: Prisma.ChaveVendaUncheckedCreateNestedManyWithoutClienteInput;
@@ -632,7 +665,8 @@ export type ClienteUpdateToOneWithWhereWithoutVendasInput = {
 
 export type ClienteUpdateWithoutVendasInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutClientesNestedInput;
@@ -642,7 +676,8 @@ export type ClienteUpdateWithoutVendasInput = {
 export type ClienteUncheckedUpdateWithoutVendasInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comandos?: Prisma.ChaveVendaUncheckedUpdateManyWithoutClienteNestedInput;
@@ -650,7 +685,8 @@ export type ClienteUncheckedUpdateWithoutVendasInput = {
 
 export type ClienteCreateWithoutComandosInput = {
   id?: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
   empresa: Prisma.EmpresaCreateNestedOneWithoutClientesInput;
@@ -660,7 +696,8 @@ export type ClienteCreateWithoutComandosInput = {
 export type ClienteUncheckedCreateWithoutComandosInput = {
   id?: string;
   empresaId: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutClienteInput;
@@ -696,7 +733,8 @@ export type ClienteUpdateToOneWithWhereWithoutComandosInput = {
 
 export type ClienteUpdateWithoutComandosInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutClientesNestedInput;
@@ -706,7 +744,8 @@ export type ClienteUpdateWithoutComandosInput = {
 export type ClienteUncheckedUpdateWithoutComandosInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutClienteNestedInput;
@@ -714,14 +753,16 @@ export type ClienteUncheckedUpdateWithoutComandosInput = {
 
 export type ClienteCreateManyEmpresaInput = {
   id?: string;
-  cpf: string;
+  cpf?: string | null;
+  cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
 };
 
 export type ClienteUpdateWithoutEmpresaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   vendas?: Prisma.VendaUpdateManyWithoutClienteNestedInput;
@@ -730,7 +771,8 @@ export type ClienteUpdateWithoutEmpresaInput = {
 
 export type ClienteUncheckedUpdateWithoutEmpresaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutClienteNestedInput;
@@ -739,7 +781,8 @@ export type ClienteUncheckedUpdateWithoutEmpresaInput = {
 
 export type ClienteUncheckedUpdateManyWithoutEmpresaInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
-  cpf?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
@@ -802,6 +845,7 @@ export type ClienteSelect<
     id?: boolean;
     empresaId?: boolean;
     cpf?: boolean;
+    cnpj?: boolean;
     nome?: boolean;
     telefone?: boolean;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
@@ -820,6 +864,7 @@ export type ClienteSelectCreateManyAndReturn<
     id?: boolean;
     empresaId?: boolean;
     cpf?: boolean;
+    cnpj?: boolean;
     nome?: boolean;
     telefone?: boolean;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
@@ -835,6 +880,7 @@ export type ClienteSelectUpdateManyAndReturn<
     id?: boolean;
     empresaId?: boolean;
     cpf?: boolean;
+    cnpj?: boolean;
     nome?: boolean;
     telefone?: boolean;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
@@ -846,6 +892,7 @@ export type ClienteSelectScalar = {
   id?: boolean;
   empresaId?: boolean;
   cpf?: boolean;
+  cnpj?: boolean;
   nome?: boolean;
   telefone?: boolean;
 };
@@ -854,7 +901,7 @@ export type ClienteOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-  'id' | 'empresaId' | 'cpf' | 'nome' | 'telefone',
+  'id' | 'empresaId' | 'cpf' | 'cnpj' | 'nome' | 'telefone',
   ExtArgs['result']['cliente']
 >;
 export type ClienteInclude<
@@ -893,7 +940,8 @@ export type $ClientePayload<
     {
       id: string;
       empresaId: string;
-      cpf: string;
+      cpf: string | null;
+      cnpj: string | null;
       nome: string | null;
       telefone: string | null;
     },
@@ -1521,6 +1569,7 @@ export interface ClienteFieldRefs {
   readonly id: Prisma.FieldRef<'Cliente', 'String'>;
   readonly empresaId: Prisma.FieldRef<'Cliente', 'String'>;
   readonly cpf: Prisma.FieldRef<'Cliente', 'String'>;
+  readonly cnpj: Prisma.FieldRef<'Cliente', 'String'>;
   readonly nome: Prisma.FieldRef<'Cliente', 'String'>;
   readonly telefone: Prisma.FieldRef<'Cliente', 'String'>;
 }

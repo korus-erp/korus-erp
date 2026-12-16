@@ -319,6 +319,8 @@ export async function proveVendasMigration(migrationUrl, provisionar) {
     await client.query(sql('20261215040000_pos_venda'));
     await client.query(sql('20261215050000_pos_venda_reposicao'));
     await client.query(sql('20261215060000_pos_venda_privacidade_recibos'));
+    await client.query(sql('20261216010000_identificacao_opcional_venda'));
+    await client.query(sql('20261216020000_integrar_pos_venda_identificacao_opcional'));
     await conferirFksPosVenda(client, migrationUrl);
     if (
       concluida.length !== 1 ||

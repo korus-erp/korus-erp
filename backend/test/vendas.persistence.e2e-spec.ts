@@ -2627,7 +2627,50 @@ describe('vendas HTTP/PostgreSQL', () => {
     ).rejects.toMatchObject({ code: '42501' });
   });
 
-  it('MVP-18 valida entrada, CPF, escopo, proprietário, versão, caixa e divergência de saldo', async () => {
+  it.each([true, false])('conclui com CNPJ vinculado ou após remover a identificação (remover: %s)', async (remover) => {
+    const f = await comercial();
+    const vinculo = await f.vincular(f.id, { ...controle(2), documento: '12.abc.345/01de-35' });
+    expect(vinculo.statusCode, vinculo.body).toBe(200);
+    const clienteId = vinculo.json().venda.clienteId;
+    const busca = await post(f.op.headers, f.vendas + '/clientes/busca', { documento: '12ABC34501DE35' });
+    expect(busca.statusCode, busca.body).toBe(200);
+    expect(busca.json().cliente).toEqual({ id: clienteId, cnpj: '**.***.***/****-35', nome: null, telefone: null });
+
+    if (remover) {
+      const desvinculo = { ...controle(3), documento: null };
+      const enviado = await f.vincular(f.id, desvinculo);
+      expect(enviado.statusCode, enviado.body).toBe(200);
+      const replay = await f.vincular(f.id, desvinculo);
+      expect(replay.json()).toMatchObject({ repetida: true, venda: { clienteId: null, versao: 4 } });
+    }
+
+    const cmd = {
+      ...controle(remover ? 4 : 3),
+      pagamentos: [{ meio: 'DINHEIRO', valorRecebido: '30.00' }],
+    };
+    const concluir = () => post(f.op.headers, f.url + '/conclusao', cmd);
+    const resposta = await concluir();
+    expect(resposta.statusCode, resposta.body).toBe(200);
+    expect(resposta.json().venda).toMatchObject({ estado: 'CONCLUIDA', clienteId: remover ? null : clienteId });
+    expect((await concluir()).json()).toMatchObject({ repetida: true });
+
+    const cancelamento = {
+      ...controle(resposta.json().venda.versao),
+      caixaId: f.caixaId,
+      justificativa: 'Retorno do item',
+      destinacoes: [
+        { itemVendaId: f.itemId, quantidade: 2, resultado: 'PENDENTE_INSPECAO' },
+      ],
+      estornos: [{ pagamentoOriginalId: resposta.json().carrinho.pagamentos[0].id, valor: '24.70' }],
+    };
+    const cancelar = () => post(f.admin.headers, f.url + '/cancelamento', cancelamento);
+    const cancelada = await cancelar();
+    expect(cancelada.statusCode, cancelada.body).toBe(200);
+    expect(cancelada.json().venda).toMatchObject({ estado: 'CANCELADA', clienteId: remover ? null : clienteId });
+    expect((await cancelar()).json()).toEqual({ ...cancelada.json(), repetida: true });
+  });
+
+  it('MVP-18 valida entrada, escopo, proprietário, versão, caixa e divergência de saldo', async () => {
     const f = await comercial();
     const cmd = {
       ...controle(2),
@@ -2636,7 +2679,6 @@ describe('vendas HTTP/PostgreSQL', () => {
     const url = f.url + '/conclusao';
     const enviar = (body: Record<string, unknown>) =>
       post(f.op.headers, url, body);
-    expect((await enviar(cmd)).statusCode).toBe(409);
     await f.vincular(f.id, { ...cliente(), ...controle(2) });
     expect((await enviar(cmd)).statusCode).toBe(409);
     cmd.versaoEsperada = 3;
@@ -3750,26 +3792,33 @@ describe('vendas HTTP/PostgreSQL', () => {
     }
   });
 
-  it('isola filiais, empresas e CPF sob runtime, inclusive sem filtros e na reutilização do cadastro', async () => {
+  it.each([
+    { cpf: '52998224725', mascara: { cpf: '***.***.***-25' }, invalido: { cpf: '52998224724' } },
+    { documento: '12ABC34501DE35', mascara: { cnpj: '**.***.***/****-35' }, invalido: { documento: '12ABC34501DE36' } },
+  ])('isola filiais, empresas e documento sob runtime, inclusive na reutilização do cadastro ($mascara)', async ({ mascara, invalido, ...documento }) => {
     const a = await loja(),
       b = await loja();
-    const busca = (f: typeof a, cpf = '52998224725') =>
-      post(f.op.headers, f.vendas + '/clientes/busca', { cpf });
+    const busca = (f: typeof a, body = documento) =>
+      post(f.op.headers, f.vendas + '/clientes/busca', body);
+    const vinculo = () => {
+      const { cpf: _cpf, ...dados } = cliente();
+      return { ...dados, ...documento };
+    };
     const venda = async (f: typeof a) =>
       (await post(f.op.headers, f.vendas, f.iniciar())).json().venda
         .id as string;
     const id = await venda(a);
     const ids = [id, await venda(a)];
     const resultados = await Promise.all(
-      ids.map((v) => a.vincular(v, cliente())),
+      ids.map((v) => a.vincular(v, vinculo())),
     );
     expect(resultados[0].json().venda.clienteId).toEqual(
       resultados[1].json().venda.clienteId,
     );
-    expect((await busca(a, '52998224724')).statusCode).toBe(400);
+    expect((await busca(a, invalido)).statusCode).toBe(400);
     expect((await busca(a)).json().cliente).toMatchObject({
       nome: 'Ana',
-      cpf: '***.***.***-25',
+      ...mascara,
     });
     expect((await busca(b)).json()).toEqual({ cliente: null });
     expect((await b.get(b.vendas + '/' + id)).statusCode).toBe(404);
@@ -3802,7 +3851,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       },
     );
     const idB = await venda(b);
-    expect((await b.vincular(idB, cliente())).statusCode).toBe(200);
+    expect((await b.vincular(idB, vinculo())).statusCode).toBe(200);
     expect(await database.cliente.count()).toBe(2);
     await expect(
       pool.query('UPDATE vendas SET caixa_id=$1 WHERE id=$2', [b.caixaId, id]),
@@ -4258,7 +4307,6 @@ describe('vendas HTTP/PostgreSQL', () => {
     );
     expect(constraints.rows.map((row) => row.conname)).toEqual(
       expect.arrayContaining([
-        'vendas_conclusao_cliente_chk',
         'vendas_estado_concluida_em_chk',
         'chaves_vendas_acao_chk',
       ]),

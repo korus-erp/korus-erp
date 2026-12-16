@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import {
-  buscaCpf,
+  buscaDocumento,
   cancelarVenda,
   concluirVenda,
   configurarPolitica,
@@ -409,9 +409,9 @@ export class VendasService {
   }
 
   buscar(ctx: FilialAuthorizationContext, body: unknown) {
-    const cpf = buscaCpf(body);
+    const documento = buscaDocumento(body);
     return this.repo.transaction(ctx, 'leitura', async (tx) => ({
-      cliente: clientePublico(await tx.buscarCliente({ cpf })),
+      cliente: clientePublico(await tx.buscarCliente(documento)),
     }));
   }
 

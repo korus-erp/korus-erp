@@ -1,6 +1,7 @@
 import { EstoqueService } from '../estoque/estoque.service.js';
 import { PrismaPosVenda } from './prisma-pos-venda.js';
 import { Cpf } from '../common/cpf.js';
+import { Cnpj } from '../empresas/domain/cnpj.js';
 import { chaveFilha, liquidar, ratear, type Conclusao } from './conclusao.js';
 import { PrismaComercial } from './prisma-comercial.js';
 import { subtotal } from './calculo-comercial.js';
@@ -25,7 +26,7 @@ import type { Comando, ComandoItem, configurarPolitica } from './venda.js';
 import {
   VendasRepository,
   type AlteracaoCliente,
-  type Cliente,
+  type IdentificacaoCliente,
   type Venda,
   type VendasTransaction,
   type Registro,
@@ -310,10 +311,12 @@ class PrismaVendasTransaction implements VendasTransaction {
 
   async concluir(atual: Venda, comando: Conclusao, hashConteudo: string) {
     const { id: vendaId, caixaId, clienteId } = atual;
-    const cliente = clienteId && (await this.buscarCliente({ id: clienteId }));
-    if (!cliente)
-      throw new ApplicationError('CONFLICT', 'Cliente obrigatório.');
-    Cpf.from(cliente.cpf);
+    if (clienteId) {
+      const cliente = await this.buscarCliente({ id: clienteId });
+      if (cliente?.cpf) Cpf.from(cliente.cpf);
+      else if (cliente?.cnpj) Cnpj.from(cliente.cnpj);
+      else throw new ApplicationError('CONFLICT', 'Cadastro indisponível.');
+    }
     await this.comercial.bloquearPolitica();
     const { itens } = await this.carrinho(vendaId, false);
     const comercial = await this.comercial.paraConclusao(atual, itens);
@@ -535,18 +538,30 @@ class PrismaVendasTransaction implements VendasTransaction {
     };
   }
 
-  buscarCliente(filtro: { id: string } | { cpf: string }) {
+  buscarCliente(filtro: { id: string } | { cpf: string } | { cnpj: string }) {
     return this.tx.cliente.findFirst({
       where: { empresaId: this.ctx.empresaId, ...filtro },
-      select: { id: true, cpf: true, nome: true, telefone: true },
+      select: { id: true, cpf: true, cnpj: true, nome: true, telefone: true },
     });
   }
 
-  async vincular(venda: Venda, cliente: Omit<Cliente, 'id'>) {
+  async vincular(venda: Venda, cliente: IdentificacaoCliente | null) {
+    const cadastro = cliente ? await this.identificarCliente(cliente) : null;
+    const atualizada = await this.tx.venda.update({
+      where: { id: venda.id, ...this.escopo, versao: venda.versao },
+      data: { clienteId: cadastro?.clienteId ?? null, versao: { increment: 1 } },
+      select: cabecalho,
+    });
+    return { venda: atualizada, alteracao: cadastro?.alteracao ?? null };
+  }
+
+  private async identificarCliente(cliente: IdentificacaoCliente) {
+    const cpf = cliente.cpf ?? null;
+    const cnpj = cliente.cnpj ?? null;
     const [inserido] = await this.tx.$queryRaw<{ id: string }[]>`
-      INSERT INTO public.clientes(id,empresa_id,cpf,nome,telefone)
-      VALUES(gen_random_uuid(),${this.ctx.empresaId}::uuid,${cliente.cpf},${cliente.nome},${cliente.telefone})
-      ON CONFLICT (empresa_id,cpf) DO NOTHING
+      INSERT INTO public.clientes(id,empresa_id,cpf,cnpj,nome,telefone)
+      VALUES(gen_random_uuid(),${this.ctx.empresaId}::uuid,${cpf},${cnpj},${cliente.nome},${cliente.telefone})
+      ON CONFLICT (empresa_id, ${cpf === null ? Prisma.sql`cnpj` : Prisma.sql`cpf`}) DO NOTHING
       RETURNING id`;
     let clienteId: string;
     let alteracao: AlteracaoCliente = {
@@ -566,7 +581,7 @@ class PrismaVendasTransaction implements VendasTransaction {
         { id: string; nome: string | null; telefone: string | null }[]
       >`
         SELECT id,nome,telefone FROM public.clientes
-        WHERE empresa_id=${this.ctx.empresaId}::uuid AND cpf=${cliente.cpf}
+        WHERE empresa_id=${this.ctx.empresaId}::uuid AND (cpf=${cpf} OR cnpj=${cnpj})
         FOR NO KEY UPDATE`;
       if (!existente)
         throw new ApplicationError('CONFLICT', 'Cadastro indisponível.');
@@ -588,17 +603,14 @@ class PrismaVendasTransaction implements VendasTransaction {
         };
       }
     } else {
-      const cadastro = await this.buscarCliente({ cpf: cliente.cpf });
+      const cadastro = await this.buscarCliente(
+        cliente.cpf === undefined ? { cnpj: cliente.cnpj } : { cpf: cliente.cpf },
+      );
       if (!cadastro)
         throw new ApplicationError('CONFLICT', 'Cadastro indisponível.');
       clienteId = cadastro.id;
     }
-    const atualizada = await this.tx.venda.update({
-      where: { id: venda.id, ...this.escopo, versao: venda.versao },
-      data: { clienteId, versao: { increment: 1 } },
-      select: cabecalho,
-    });
-    return { venda: atualizada, alteracao };
+    return { clienteId, alteracao };
   }
 
   async listar(filtro: Filtro) {
