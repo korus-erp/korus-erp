@@ -22,5 +22,5 @@ export default async function NovaVendaPage({ searchParams }: { searchParams: Pr
     </section>;
   }
   return <PdvScreen key={identity.usuarioId + ":" + filialId} filialId={filialId}
-    filialNome={filial?.nome} vendedor={identity.nome ?? "Operador"} />;
+    filialNome={filial?.nome} vendedor={identity.nome ?? "Operador"} administrador={identity.perfil === "ADMINISTRADOR"} />;
 }

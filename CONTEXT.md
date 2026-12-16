@@ -4,6 +4,14 @@ Vocabulário de domínio definido nos levantamentos de estoque da issue #62 e de
 
 ## Linguagem
 
+**Cliente identificado na venda**:
+Cliente final vinculado opcionalmente à venda por CPF ou CNPJ válido. A ausência desse vínculo nunca impede a conclusão da venda. Nome ou razão social e telefone são informações opcionais.
+_Evitar_: cliente obrigatório na venda, CPF obrigatório na conclusão, cliente fictício para venda sem identificação.
+
+**Documento de identificação do cliente na venda**:
+CPF ou CNPJ informado no mesmo campo; quando presente, deve ser válido e identificado de forma única dentro da empresa. CNPJ pode ser alfanumérico.
+_Evitar_: confundir a identificação opcional da venda com a identificação exigida na ordem de serviço.
+
 **Modo de controle de estoque**:
 Escolha explícita e imutável do produto nesta entrega: por quantidade (`QUANTIDADE`) ou por unidades físicas individualizadas (`UNIDADES`). Ter o modo por unidades não comprova que suas unidades já foram reconciliadas com o estoque atual.
 

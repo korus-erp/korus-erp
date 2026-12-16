@@ -1,6 +1,14 @@
 # Vendas da filial · MVP-15 a MVP-18 (#84–87)
 
-A #69 está encerrada. VND-04 do Documento 02 v1.8 permite iniciar sem CPF e exige CPF válido na conclusão. VND-01 define sete estados e trata reserva como vínculo do item. A #84 e o recorte #111 adiam o consolidado administrativo de VND-08/09. A seleção do caixa usa a consulta existente `GET /empresas/:empresaId/filiais/:filialId/caixas?estado=ABERTO`.
+A #69 está encerrada. A decisão de 16/12/2026 alterou VND-04 do Documento 02: cliente é opcional inclusive na conclusão, e CPF ou CNPJ válido pode identificá-lo. VND-01 define sete estados e trata reserva como vínculo do item. A #84 e o recorte #111 adiam o consolidado administrativo de VND-08/09. A seleção do caixa usa a consulta existente `GET /empresas/:empresaId/filiais/:filialId/caixas?estado=ABERTO`.
+
+## Identificação opcional do cliente
+
+- A venda pode permanecer sem `clienteId` em todas as etapas e ser concluída assim. Não criar cliente fictício ou documento sentinela.
+- Um único campo no mesmo fluxo de identificação aceita CPF ou CNPJ. Documento preenchido exige formato e dígitos verificadores válidos. CNPJ alfanumérico segue a validação já adotada para empresas e filiais. Nome/razão social e telefone são opcionais.
+- O cadastro identificado é reutilizado por empresa, tipo e número normalizado do documento. Busca e exibição devem preservar isolamento e mascaramento; a regra da OS continua própria.
+- Antes da conclusão, o ator autorizado pode corrigir ou remover o vínculo, com versão esperada, idempotência e auditoria. A conclusão não falha por ausência de cliente, mas valida o documento quando há vínculo.
+- O cadastro exige exatamente um documento. A migração torna o CPF anulável e acrescenta CNPJ, preservando IDs, CPFs e vínculos existentes. Cada documento é único dentro de sua empresa.
 
 ## HTTP
 
@@ -11,8 +19,8 @@ Base `/empresas/:empresaId/filiais/:filialId/vendas`. Sessão opaca, guards de e
 | POST na base | JSON com `caixaId`, `chaveIdempotencia` | 201 com `{ venda, repetida }` |
 | GET na base | `estado`, `inicio`, `fim`, `clienteId`, `vendedorId`, paginação | 200 com página de cabeçalhos, criação e UUID em ordem decrescente |
 | GET `/:vendaId` | UUID | 200 com cabeçalho, `cliente`, `itens`, `subtotal` e `comercial` |
-| PUT `/:vendaId/cliente` | JSON com `cpf`, `nome?`, `telefone?`, `versaoEsperada`, `chaveIdempotencia` | 200 com `{ venda, repetida }` |
-| POST `/clientes/busca` | JSON com `cpf` | 200 com `{ cliente }`, nulo quando ausente |
+| PUT `/:vendaId/cliente` | JSON com `documento` (CPF ou CNPJ) ou `cpf` legado, `nome?`, `telefone?`, `versaoEsperada`, `chaveIdempotencia`. Para desvincular, envie `documento: null` apenas com chave e versão. | 200 com `{ venda, repetida }` |
+| POST `/clientes/busca` | JSON com `documento` (CPF ou CNPJ) ou `cpf` legado | 200 com `{ cliente }`, nulo quando ausente |
 | GET `/:vendaId/historico` | paginação | 200 com eventos em ordem crescente de versão |
 | POST `/:vendaId/itens` | `produtoId`, `localId`, `quantidade`, `unidadesIds` quando individualizado, chave e versão | 201 com `{ venda, carrinho, repetida }` |
 | PATCH `/:vendaId/itens/:itemId` | quantidade final, seleção final para UNIDADES, chave e versão | 200 com o mesmo formato do POST de itens |
@@ -29,7 +37,7 @@ Nas mutações JSON, chave e versão correspondem a `chaveIdempotencia` e `versa
 Cada escopo de política tem `{ minutos, versao }`, com empresa inicialmente em 15 minutos e versão 0. Filial sem revisão aparece como nula e herda a empresa. Para a primeira revisão da filial use versão 0. Revisões aceitam inteiros de 5 a 120 e exigem a versão do escopo selecionado. A primeira reserva bem-sucedida fixa o prazo após os bloqueios. Alterações, inclusive esvaziar o carrinho ou rever a política, preservam o prazo. Cancelamento pré-conclusão libera as reservas sem movimentação física ou financeira. A justificativa opcional participa da idempotência, sem gravar texto livre na auditoria.
 
 - IDs e chaves são UUIDs. Versão inteira positiva, inicial 1. A abertura registra vendedor da sessão, estado `EM_ANDAMENTO`, caixa aberto, `clienteId` e `expiraEm` inicialmente nulos. O resultado de comando expõe `id`, `vendedorId`, `caixaId`, `clienteId`, `estado`, `versao`, `criadaEm`, `expiraEm`, reconstituído no replay a partir do snapshot mínimo persistido em `chaves_vendas` (`estado`, `versao`, `cliente_id`, `expira_em`) sem depender do estado posterior da venda e sempre revalidando a autorização vigente. O cabeçalho de leitura acrescenta `concluidaEm`. Datas de resposta ISO 8601.
-- CPF com 11 dígitos ou máscara convencional, validado pelos dois verificadores. Nome até 120 caracteres após aparar. Telefone com DDD, 10 ou 11 dígitos, admite espaços, parênteses, ponto e hífen. O cadastro pertence à empresa (`UNIQUE (empresa_id, cpf)`). Nome e telefone são opcionais no primeiro cadastro. Em vínculos subsequentes do mesmo CPF na empresa, `nome` e `telefone` informados completam **exclusivamente** campos que ainda estejam nulos: valores já existentes nunca são sobrescritos, campos omitidos ou nulos nunca apagam dados existentes e CPF/empresa não são editáveis (a atualização cadastral de dados existentes pertencerá a caso de uso próprio futuro de gestão de clientes). Na auditoria de `VINCULAR_CLIENTE`, registram-se apenas IDs e os indicadores booleanos `clienteCriado`, `nomeAlterado` e `telefoneAlterado`, sem CPF, nome ou telefone. A OS mantém dados do atendimento e compartilha o validador de CPF. Cliente público inclui ID, nome e apenas os dois últimos dígitos de CPF e telefone mascarados. Para filtrar por CPF, obtenha o ID por POST e use `clienteId`.
+- CPF com 11 dígitos ou máscara convencional, e CNPJ numérico ou alfanumérico, ambos validados pelos dígitos verificadores. Use somente um de `documento` e `cpf` no corpo. As duas formas de enviar CPF produzem o mesmo comando normalizado. Nome ou razão social até 120 caracteres após aparar. Telefone com DDD, 10 ou 11 dígitos, admite espaços, parênteses, ponto e hífen. Vínculos subsequentes com o mesmo documento só completam nome e telefone ainda nulos. Retirar o vínculo afeta somente a venda em andamento. A auditoria de `VINCULAR_CLIENTE` registra a mudança de IDs e os indicadores de cadastro quando aplicáveis. A projeção pública inclui ID, nome, `cpf` ou `cnpj` e telefone, com documentos e telefone mascarados até os dois últimos dígitos. Para filtrar por documento, obtenha o ID por POST e use `clienteId`.
 - Páginas `{ itens, total, pagina, limite }` com `pagina` de 1 a 100000 e `limite` de 1 a 100, padrões 1 e 20. Período inclusivo de criação em dias UTC no formato `AAAA-MM-DD`. Histórico projeta `acao`, `versao`, `atorUsuarioId`, `ocorridoEm` do registro imutável de comandos, sem chaves ou hashes. A expiração acrescenta `EXPIRAR_VENDA` com `atorUsuarioId` nulo e instante persistido em `expirada_em`.
 - Carrinhos nascem com `itens: []`. A leitura usa `id`, `produtoId`, `localId`, `controleEstoque`, `nomeProduto`, `quantidade`, `precoUnitario`, `unidadesIds` e, exclusivamente para administrador, `precoCusto` ou nulo. Preços decimais em strings com duas casas e HALF_UP. A #85 captura nome e preço ao reservar. A #87 consolida o histórico e captura o custo opcional ao concluir.
 - Envelope de erro `{ statusCode, code, message, requestId }`. Entrada inválida ou campo extra 400, sessão inválida 401, acesso negado 403, venda ausente no escopo 404, caixa ausente ou fechado, versão, estado ou chave incompatível 409, falha interna 500. O backend registra a rota parametrizada. Configurar proxies e consumidores para omitir query strings de IMEI, corpos, cookies e respostas nos logs.
@@ -80,7 +88,7 @@ Justificativas têm de 1 a 500 caracteres sem controles. A fila usa PENDENTE por
 
 ## Conclusão · MVP-18 (#87)
 
-`POST /empresas/:empresaId/filiais/:filialId/vendas/:vendaId/conclusao` exige sessão, Origin, filial ativa e caixa original aberto. O vendedor ou administrador da filial pode concluir a venda em andamento com CPF válido vinculado, itens totalmente reservados, prazo vigente, versão esperada e ajuste autorizado. O autor da conclusão fica separado do vendedor. Uma rejeição comercial exige revisão ou nova aprovação válida.
+`POST /empresas/:empresaId/filiais/:filialId/vendas/:vendaId/conclusao` exige sessão, Origin, filial ativa e caixa original aberto. O vendedor ou administrador da filial pode concluir com ou sem cliente vinculado. Se houver vínculo, o documento deve ser válido. A conclusão exige itens totalmente reservados, prazo vigente, versão esperada e ajuste autorizado. O autor da conclusão fica separado do vendedor. Uma rejeição comercial exige revisão ou nova aprovação válida.
 
 Exemplo para total de R$ 3.000,00
 

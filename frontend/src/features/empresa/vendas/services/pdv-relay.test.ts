@@ -37,3 +37,24 @@ test("bloqueia uma origem divergente e uma filial fora da sessão", async () => 
   expect((await relayPdv(consultar(produtoId), base, ["consulta"], send)).status).toBe(403);
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+test("encaminha conclusão com o conteúdo e a chave originais", async () => {
+  const body = { versaoEsperada: 3, chaveIdempotencia: produtoId, pagamentos: [] };
+  const send = vi.fn<typeof fetch>(async (url, options) => {
+    if (String(url) === base + "/auth/session") return Response.json(sessao);
+    expect(String(url)).toBe(`${base}/empresas/${empresaId}/filiais/${filialId}/vendas/${produtoId}/conclusao`);
+    expect(JSON.parse(String(options?.body))).toEqual(body);
+    return Response.json({ venda: { estado: "CONCLUIDA" }, repetida: false });
+  });
+  const request = new Request(`${origin}/api/empresa/pdv/${produtoId}/conclusao?filialId=${filialId}`, {
+    method: "POST", headers: { cookie, origin, "content-type": "application/json" }, body: JSON.stringify(body),
+  });
+  expect((await relayPdv(request, base, [produtoId, "conclusao"], send)).status).toBe(200);
+});
+
+test("operacional não acessa a fila administrativa", async () => {
+  const send = vi.fn<typeof fetch>(async () => Response.json(sessao));
+  const request = new Request(`${origin}/api/empresa/pdv/aprovacoes?filialId=${filialId}&estado=PENDENTE&pagina=1&limite=10`, { headers: { cookie } });
+  expect((await relayPdv(request, base, ["aprovacoes"], send)).status).toBe(403);
+  expect(send).toHaveBeenCalledTimes(1);
+});

@@ -1,6 +1,7 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.8 — revisão de desenvolvimento local isolado em LOGIN-RL-01, sobre a versão 1.7
+**Versão:** 1.9 — identificação opcional do cliente em vendas por CPF ou CNPJ, sobre a versão 1.8
+**Revisão 1.9:** decisão confirmada pelo responsável em 16/12/2026: cliente sempre opcional na venda e, quando identificado, CPF ou CNPJ válido (inclusive alfanumérico) no mesmo campo. As referências RF-120, RN-147, CA-69 e VND-01/03/04/09 abaixo refletem esta decisão; o contrato HTTP implementado está em `backend/src/vendas/CONTRATOS.md`. A regra de identificação da OS não foi modificada.
 **Revisão 1.8:** revisão pontual autorizada por Matheus Pereira da Silva (@omaatheus) em 12/12/2026 para eliminar a dependência de proxy externo no desenvolvimento local isolado via configuração privada `LOGIN_RATE_LIMIT_ENABLED`, mantendo a proteção habilitada por padrão e obrigatoriamente ativa em homologação e produção. P-06 permanece parcialmente resolvida.
 **Revisão 1.7:** AUD-01 a AUD-06 aprovadas funcionalmente por Matheus Pereira da Silva (@omaatheus) em 11/12/2026. Adequações técnicas e evidências locais registradas no relatório da MVP-10; validação jurídica/de privacidade e revisão cruzada de Pedro Hayashida não presumidas.
 **Revisão 1.6:** política funcional e técnica de login aprovada por Matheus Pereira da Silva (@omaatheus) em 05/12/2026; revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aprovação presumida. P-06 parcialmente resolvida no recorte especificado; implementação e testes na MVP-03B (#71), sem homologação atestada.
@@ -775,7 +776,7 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 
 - **RF-118** — Iniciar venda e reservar itens.
 - **RF-119** — Identificar vendedor.
-- **RF-120** — Associar CPF obrigatório do cliente.
+- **RF-120** — Permitir identificação opcional do cliente da venda por CPF ou CNPJ no mesmo campo.
 - **RF-121** — Adicionar produtos e quantidades.
 - **RF-122** — Aplicar preços e ajustes.
 - **RF-123** — Aceitar dinheiro.
@@ -804,10 +805,10 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 
 - **RN-145** — Venda pertence à filial ativa.
 - **RN-146** — Vendedor é identificado.
-- **RN-147** — CPF do cliente é obrigatório.
+- **RN-147** — A identificação do cliente é opcional em todas as etapas da venda, inclusive na conclusão. Quando informada, exige CPF ou CNPJ válido.
 - **RN-148** — Nome.
 - **RN-149** — Telefone do cliente não são obrigatórios na venda.
-- **RN-150** — Busca por CPF é restrita ao tenant.
+- **RN-150** — Busca por CPF ou CNPJ de cliente de venda é restrita ao tenant.
 - **RN-151** — Reserva ocorre ao iniciar venda.
 - **RN-152** — Reserva impede outras vendas do mesmo saldo.
 - **RN-153** — Conclusão deduz estoque uma única vez.
@@ -843,7 +844,7 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 - **RNF-086** — Validar caixa aberto antes de concluir.
 - **RNF-087** — Vincular movimentos ao caixa correto.
 - **RNF-088** — Auditar aprovações e cancelamentos.
-- **RNF-089** — Restringir CPF por tenant.
+- **RNF-089** — Restringir CPF e CNPJ de clientes de vendas por tenant.
 - **RNF-090** — Proteger dados pessoais de cliente.
 - **RNF-091** — Não criar recebíveis de cartão.
 - **RNF-092** — Preservar histórico de venda cancelada.
@@ -862,7 +863,7 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 - **CA-66** — Admin fecha caixa com diferenças.
 - **CA-67** — Cancelamento preserva histórico.
 - **CA-68** — Devolução parcial/integral respeita quantidade.
-- **CA-69** — CPF obrigatório e isolado.
+- **CA-69** — Venda sem cliente conclui; identificação informada por CPF ou CNPJ válido permanece isolada por empresa.
 - **CA-70** — Comprovante não fiscal emitido.
 - **CA-71** — Consulta por filial e período funciona.
 - **CA-72** — Cancelamento e expiração liberam uma vez.
@@ -908,7 +909,7 @@ RESERVADA descreve a existência de reserva ativa; não é um estado adicional p
 | Criação | EM_ANDAMENTO | Caixa aberto autorizado, vendedor autenticado |
 | EM_ANDAMENTO | AGUARDANDO_APROVACAO_DESCONTO | Solicitação de ajuste excedente |
 | AGUARDANDO_APROVACAO_DESCONTO | EM_ANDAMENTO | Aprovação, rejeição ou revisão do ajuste; rejeição não autoriza concluir com os valores rejeitados |
-| EM_ANDAMENTO | CONCLUIDA | Versão válida, itens reservados, prazo vigente, CPF válido, caixa aberto, ajuste permitido e pagamento integral (ou total zero autorizado) |
+| EM_ANDAMENTO | CONCLUIDA | Versão válida, itens reservados, prazo vigente, documento válido quando houver cliente identificado, caixa aberto, ajuste permitido e pagamento integral (ou total zero autorizado) |
 | EM_ANDAMENTO / AGUARDANDO_APROVACAO_DESCONTO | CANCELADA | Cancelamento autorizado; liberação das reservas |
 | EM_ANDAMENTO / AGUARDANDO_APROVACAO_DESCONTO | EXPIRADA | Prazo vencido; liberação idempotente |
 | CONCLUIDA | CANCELADA | Administrador, justificativa, sem devolução anterior, estorno integral e destinação dos itens |
@@ -963,13 +964,13 @@ Valores monetários são decimais exatos, transmitidos como strings, com duas ca
 
 Se T é o total e E a soma dos pagamentos eletrônicos, exigir 0 ≤ E ≤ T. Dinheiro recebido D deve cobrir T − E quando necessário. Troco = D − (T − E); exigir que não seja negativo e que apenas dinheiro gere troco. Entrada líquida em dinheiro = T − E. Total líquido das formas = T. Não gravar movimentos fictícios de valor zero; venda de total zero autorizada conclui sem pagamentos financeiros. Registrar dinheiro recebido e troco para histórico. Exemplo: T=3000, E=2200, D=1000: troco=200, entrada líquida=800.
 
-A conclusão deve validar sessão, escopo, perfil, idempotência, estado, versão, prazo, cliente, política/aprovação, caixa, itens e pagamentos. Consumir reservas, registrar pagamentos, movimentos financeiros, snapshots e evento de auditoria e alterar estado na mesma transação. Nenhum pagamento ou saída de estoque parcial em caso de falha.
+A conclusão deve validar sessão, escopo, perfil, idempotência, estado, versão, prazo, documento do cliente quando houver identificação, política/aprovação, caixa, itens e pagamentos. A ausência de cliente nunca impede a conclusão. Consumir reservas, registrar pagamentos, movimentos financeiros, snapshots e evento de auditoria e alterar estado na mesma transação. Nenhum pagamento ou saída de estoque parcial em caso de falha.
 
 A confirmação manual externa não é transacional com PostgreSQL. Se resultado interno for incerto, recuperar resultado pela mesma chave antes de repetir cobrança externa. Uma cobrança externa sem venda concluída exige tratamento manual pelo estabelecimento; rollback interno não estorna PIX/cartão. Não criar integração financeira implícita.
 
 ##### 6. VND-04 — cliente e vendedor
 
-CPF obrigatório para concluir; nome e telefone opcionais (RN-147–150). Carrinho pode ser iniciado sem CPF. Normalizar CPF para 11 dígitos, validar dígitos verificadores e rejeitar sequências inválidas; não alegar consulta à Receita Federal ou identidade verificada. Busca exata por CPF, restrita ao tenant. Reutilização do cadastro no tenant por unicidade de CPF; não duplicar dados desnecessariamente nem presumir unificação com cadastro OS sem verificar contratos.
+A identificação do cliente é opcional desde a abertura até a conclusão da venda, sem exceção neste fluxo. Um único campo e o mesmo modal aceitam CPF ou CNPJ; não há segundo campo obrigatório. Se informado, o documento deve ser válido: CPF normalizado para 11 dígitos e verificado pelos dois dígitos verificadores; CNPJ normalizado e validado conforme o contrato alfanumérico já adotado no Korus. Documento incompleto ou inválido não pode ser vinculado. Nome ou razão social e telefone continuam opcionais. Antes da conclusão, o operador autorizado pode substituir a identificação vinculada ou removê-la, com versão, idempotência e auditoria. A busca exata por tipo e número do documento permanece restrita à empresa; reutilizar o cadastro identificado por unicidade de tipo e número dentro dela, sem duplicá-lo. Não alegar consulta à Receita Federal nem identidade verificada; não presumir unificação com o cadastro de OS. A regra de identificação obrigatória da OS não é alterada.
 
 Identidade histórica do vendedor corresponde ao usuário autenticado que iniciou a venda. Outros atores (administrador que aprova, cancela, estorna ou conclui) são registrados separadamente. Empresa e filial autoritativas provêm da sessão/contexto, nunca do corpo. Proteger dados pessoais em respostas, comprovantes, buscas, logs e auditoria.
 
@@ -1042,7 +1043,7 @@ A tabela consolida as rotas deliberadas e especifica campos conceituais mínimos
 | POST /:vendaId/itens | produtoId, localId, quantidade, unidadesIds quando UNIDADES | 201; item, preço capturado, reserva e nova versão |
 | PATCH /:vendaId/itens/:itemId | quantidade e seleção de unidades aplicável | 200; alteração/reserva recalculada |
 | DELETE /:vendaId/itens/:itemId | chave e versão em cabeçalhos | 200; liberação e carrinho atualizado |
-| PUT /:vendaId/cliente | cpf, nome?, telefone? | 200; vínculo com cliente autorizado |
+| PUT /:vendaId/cliente | documento CPF ou CNPJ, nome?, telefone?; remoção explícita do vínculo antes da conclusão | 200; vínculo atualizado ou removido com versão e auditoria |
 | PUT /:vendaId/ajuste-comercial | tipo desconto/acréscimo/sem ajuste, modalidade percentual/fixo, valor | 200; totais e elegibilidade/aprovação requerida |
 | GET /aprovacoes | estado, pagina, limite | 200; fila administrativa da filial |
 | POST /:vendaId/aprovacoes | justificativa | 201; solicitação vinculada à versão exata |
@@ -1056,9 +1057,11 @@ A tabela consolida as rotas deliberadas e especifica campos conceituais mínimos
 | GET /:vendaId/comprovante | — | 200; comprovante não fiscal white-label, baseado no histórico |
 | GET /:vendaId/historico | pagina, limite | 200; linha do tempo autorizada e redigida |
 
+A retirada de vínculo usa `documento: null` com a chave de idempotência e a versão esperada. O campo `cpf` legado continua aceito para CPF. O campo `documento` aceita CPF ou CNPJ.
+
 Pagamentos eletrônicos: meio, valor decimal, confirmadoManualmente=true, parcelas para crédito. Dinheiro: meio e valorRecebido; backend calcula troco e valor líquido. Estornos: pagamentoOriginalId, valor e confirmação manual quando eletrônico; o meio é derivado do original. Itens devolvidos: itemVendaId, quantidade, unidadesIds quando aplicável, condição/resultado de inspeção e destinação; local obrigatório quando apto. A inspeção posterior abrange também destinações pendentes de cancelamento concluído pela rota de inspeções do cancelamento, sem duplicar o estorno. A consulta da venda, do histórico e das devoluções expõe pendências e resoluções autorizadas com dados sensíveis protegidos.
 
-Consultas auxiliares: `GET /politica` retorna política efetiva e versões da empresa/filial; `PUT /politica` recebe escopo `EMPRESA` ou `FILIAL`, limiteDescontoPercentual, limiteAcrescimoPercentual e versaoEsperada, somente de administrador em contexto de escrita de filial ativa. A política de empresa é administrada nesse caso de uso autorizado, sem escrita em Todas as filiais. `POST /clientes/busca` recebe `{ cpf }` no corpo e devolve somente o cliente do tenant autorizado ou resultado vazio, sem CPF em URL. A leitura consolidada usa `GET /empresas/:empresaId/vendas` com filial, estado, período, pagina e limite, somente para administrador em `READ_ONLY` e filiais ativas. Seleção de caixa usa `GET /empresas/:empresaId/filiais/:filialId/caixas?estado=ABERTO`, já existente. Busca de produtos usa `GET /empresas/:empresaId/filiais/:filialId/produtos`; busca de unidades usa `GET /empresas/:empresaId/filiais/:filialId/unidades-fisicas`, com filtro de IMEI a ser integrado ao contrato existente; disponibilidade por local deve adaptar a consulta existente `GET /empresas/:empresaId/filiais/:filialId/locais/saldos` para descontar reservas ativas, preservando o saldo físico separado. Sem endpoint paralelo de catálogo, caixa ou estoque. Os nomes finais dos campos de resposta, limites e filtros seguem a revisão de contrato da #84 sem alterar a semântica aprovada.
+Consultas auxiliares: `GET /politica` retorna política efetiva e versões da empresa/filial; `PUT /politica` recebe escopo `EMPRESA` ou `FILIAL`, limiteDescontoPercentual, limiteAcrescimoPercentual e versaoEsperada, somente de administrador em contexto de escrita de filial ativa. A política de empresa é administrada nesse caso de uso autorizado, sem escrita em Todas as filiais. `POST /clientes/busca` consulta CPF ou CNPJ validado no corpo e devolve somente o cliente do tenant autorizado ou resultado vazio, sem documento em URL. A leitura consolidada usa `GET /empresas/:empresaId/vendas` com filial, estado, período, pagina e limite, somente para administrador em `READ_ONLY` e filiais ativas. Seleção de caixa usa `GET /empresas/:empresaId/filiais/:filialId/caixas?estado=ABERTO`, já existente. Busca de produtos usa `GET /empresas/:empresaId/filiais/:filialId/produtos`; busca de unidades usa `GET /empresas/:empresaId/filiais/:filialId/unidades-fisicas`, com filtro de IMEI a ser integrado ao contrato existente; disponibilidade por local deve adaptar a consulta existente `GET /empresas/:empresaId/filiais/:filialId/locais/saldos` para descontar reservas ativas, preservando o saldo físico separado. Sem endpoint paralelo de catálogo, caixa ou estoque. Os nomes finais dos campos de resposta, limites e filtros seguem a revisão de contrato da #84 sem alterar a semântica aprovada.
 
 Respostas: 200 sucesso/consulta; 201 criação; 400 entrada inválida; 401 sessão inválida; 403 não autorizado; 404 inexistente ou fora de escopo conforme política existente; 409 conflito de estado, versão, saldo, caixa, expiração, aprovação ou idempotência. Mensagens seguras, sem revelar existência de recursos de outros tenants. Usar categorias de erro e envelope HTTP existentes, sem criar contrato paralelo.
 
@@ -1675,3 +1678,5 @@ A sequência é dependência técnica, não cronograma aprovado.
 **Revisão 1.7 — MVP-10 (12/12/2026):** consolida AUD-01–06 aprovadas por Matheus em 11/12/2026, sem alterar requisitos alheios. P-01 mantém aberta a validação jurídica/de privacidade e a condicionante de produção. Adequações e testes locais são evidências técnicas, não homologação nem revisão cruzada de Pedro.
 
 **Revisão 1.8 — Desenvolvimento local isolado em LOGIN-RL-01 (12/12/2026):** registra a autorização de Matheus Pereira da Silva (@omaatheus) para a configuração privada `LOGIN_RATE_LIMIT_ENABLED` restrita ao desenvolvimento local isolado (serviços HTTP locais e banco `korus_dev` local), eliminando a exigência de proxy reverso externo na rotina local sem inventar endereços IP e sem flexibilizar homologação, ambientes compartilhados ou produção. P-06 continua parcialmente resolvida.
+
+**Revisão 1.9 — Identificação em vendas (16/12/2026):** registra a decisão do responsável nesta sessão de permitir venda sem cliente até a conclusão e, quando houver identificação, aceitar CPF ou CNPJ válido no mesmo campo. O contrato HTTP está em `backend/src/vendas/CONTRATOS.md`. A regra da OS permanece própria.
