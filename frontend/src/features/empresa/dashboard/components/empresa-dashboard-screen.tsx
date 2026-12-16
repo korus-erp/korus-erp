@@ -6,6 +6,7 @@ import { Activity, ArrowDownLeft, ArrowRight, ArrowRightLeft, ArrowUpRight, Boxe
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { rotuloDoPerfil, type ContextoEmpresa } from "@/features/empresa/shell/model/empresa-context";
@@ -87,7 +88,7 @@ export function EmpresaDashboardScreen({ contexto }: { contexto: ContextoEmpresa
   }, [contexto.empresaId, filialId, periodo, refresh]);
   const nomeFilial = contexto.filial.status === "selecionada" ? contexto.filial.nome ?? "Filial selecionada" : "Todas as filiais";
   return <section aria-labelledby="empresa-dashboard-title" className="w-full min-w-0 space-y-6">
-    <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-medium text-muted">{rotuloDoPerfil(contexto.perfil)} · {nomeFilial}</p><h1 id="empresa-dashboard-title" className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">Visão geral</h1><p className="mt-1 text-sm text-muted">Produtos e estoque com dados registrados no Korus.</p></div>
+    <div className="flex flex-wrap items-end justify-between gap-4"><div><PageTitle id="empresa-dashboard-title">Visão geral</PageTitle><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Produtos e estoque com dados registrados no Korus. {rotuloDoPerfil(contexto.perfil)} · {nomeFilial}.</p></div>
       <div className="flex items-center gap-2"><label htmlFor="dashboard-periodo" className="text-sm font-medium text-ink">Período</label><select id="dashboard-periodo" className="select-control w-28" value={periodo} onChange={(event) => { setView({ status: "loading" }); setPeriodo(Number(event.target.value) as 7 | 30); }}><option value={7}>7 dias</option><option value={30}>30 dias</option></select><Button size="icon" variant="secondary" aria-label="Atualizar dashboard" onClick={() => { setView({ status: "loading" }); setRefresh((n) => n + 1); }}><RefreshCw size={17} aria-hidden="true" /></Button></div>
     </div>
     {view.status === "loading" ? <LoadingState message="Carregando dashboard…" /> : view.status === "error" ? <ErrorState onRetry={() => { setView({ status: "loading" }); setRefresh((n) => n + 1); }} /> : <DashboardContent data={view.data} contexto={contexto} />}

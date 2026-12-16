@@ -1,4 +1,10 @@
+import {
+  locaisDisponiveis,
+  reservaLocal,
+  paginaDisponivel,
+} from './prisma-disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
+import { minimizeAuditText } from '../audit/audit-text.js';
 import { PrismaComposicaoUnidades } from './prisma-composicao-unidades.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
@@ -36,6 +42,10 @@ type SaldoRow = {
 };
 
 type MovimentoRow = {
+  vendaId?: string | null;
+  itemVendaId?: string | null;
+  reservadoPosterior?: number | null;
+  transitoPosterior?: number | null;
   unidadesIds: string[];
   localId: string | null;
   id: string;
@@ -88,6 +98,8 @@ function contratoSaldo(saldo: SaldoRow): SaldoEstoque {
 
 function contratoMovimento(movimento: MovimentoRow): MovimentoEstoque {
   return {
+    reservadoPosterior: movimento.reservadoPosterior,
+    transitoPosterior: movimento.transitoPosterior,
     id: movimento.id,
     unidadesIds: movimento.unidadesIds,
     localId: movimento.localId,
@@ -103,6 +115,9 @@ function contratoMovimento(movimento: MovimentoRow): MovimentoEstoque {
     destino: movimento.destino,
     justificativa: movimento.justificativa,
     observacao: movimento.observacao,
+    ...(movimento.vendaId && movimento.itemVendaId
+      ? { vendaId: movimento.vendaId, itemVendaId: movimento.itemVendaId }
+      : {}),
     operacaoVinculadaId: movimento.operacaoVinculadaId,
     chaveIdempotencia: movimento.chaveIdempotencia,
     hashConteudo: movimento.hashConteudo,
@@ -242,7 +257,20 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
       (comando.sentido === 'AUMENTO'
         ? comando.quantidade
         : -comando.quantidade);
-    if (quantidade < 0 || quantidade > 2147483647)
+    const comprometido = await this.tx.reservaVenda.aggregate({
+      where: {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        produtoId: comando.produtoId,
+        localId: comando.localId,
+        estado: 'ATIVA',
+      },
+      _sum: { quantidade: true },
+    });
+    if (
+      quantidade < (comprometido._sum.quantidade ?? 0) ||
+      quantidade > 2147483647
+    )
       throw new ApplicationError('CONFLICT', 'Saldo local insuficiente.');
     await this.tx
       .$executeRaw`UPDATE public.saldos_locais SET quantidade = ${quantidade}
@@ -336,6 +364,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     try {
       const movimento = await this.tx.movimentoEstoque.create({
         data: {
+          ...dados.baixaVenda,
           unidadesIds: dados.unidadesIds ?? [],
           empresaId: this.empresaId,
           filialId: this.filialId,
@@ -406,14 +435,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
   }
 
   async listarSaldos(busca: BuscaSaldos): Promise<PaginaSaldos> {
-    if (busca.localId) {
-      const where: Prisma.SaldoLocalWhereInput = {
-        empresaId: this.empresaId,
-        filialId: this.filialId,
-        localId: busca.localId,
-        produto: { is: { excluidoEm: null } },
-        ...(busca.produtoId ? { produtoId: busca.produtoId } : {}),
-      };
+    if (busca.paraVenda) {
       if (busca.classificacao === 'PROPRIO_TERCEIRO')
         return {
           itens: [],
@@ -421,32 +443,40 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
           pagina: busca.pagina,
           limite: busca.limite,
         };
-      const itens = await this.tx.saldoLocal.findMany({
-        where,
-        include: {
-          produto: { select: { id: true, nome: true, codigoBarras: true } },
-          local: { select: { descricao: true } },
-        },
-        orderBy: [{ produto: { nome: 'asc' } }, { produtoId: 'asc' }],
-        skip: (busca.pagina - 1) * busca.limite,
-        take: busca.limite,
-      });
-      return {
-        itens: itens.map((item) => ({
-          produtoId: item.produtoId,
-          produto: item.produto,
-          localId: item.localId,
-          local: item.local.descricao,
-          classificacao: 'PROPRIO_LOJA',
-          disponivel: item.quantidade,
-          reservado: 0,
-          emTransito: 0,
-          atualizadoEm: null,
-        })),
-        total: await this.tx.saldoLocal.count({ where }),
-        pagina: busca.pagina,
-        limite: busca.limite,
-      };
+      return paginaDisponivel<PaginaSaldos['itens'][number]>(
+        this.tx,
+        busca,
+        Prisma.sql`
+        SELECT produto_id AS "produtoId",jsonb_build_object('id',produto_id,'nome',nome,'codigoBarras',codigo_barras) AS produto,
+          'PROPRIO_LOJA' AS classificacao, sum(disponivel) AS disponivel, sum(quantidade) AS fisico,
+          sum(reservado) AS reservado,0 AS "emTransito",NULL AS "atualizadoEm"
+          ${busca.localId ? Prisma.sql`,local_id AS "localId",descricao AS local` : Prisma.empty}
+        FROM (${locaisDisponiveis(this.empresaId, this.filialId, !busca.localId)}) d WHERE true
+        ${busca.produtoId ? Prisma.sql`AND produto_id=${busca.produtoId}::uuid` : Prisma.empty}
+        ${busca.localId ? Prisma.sql`AND local_id=${busca.localId}::uuid` : Prisma.empty}
+        GROUP BY produto_id,nome,codigo_barras
+        ${busca.localId ? Prisma.sql`,local_id,descricao` : Prisma.empty}
+      `,
+        Prisma.sql`produto->>'nome',"produtoId"`,
+      );
+    }
+    if (busca.localId) {
+      return paginaDisponivel<PaginaSaldos['itens'][number]>(
+        this.tx,
+        busca,
+        Prisma.sql`
+        SELECT p.id AS "produtoId",jsonb_build_object('id',p.id,'nome',p.nome,'codigoBarras',p.codigo_barras) AS produto,
+          sl.local_id AS "localId",l.descricao AS local,'PROPRIO_LOJA' AS classificacao, sl.quantidade AS fisico,
+          sl.quantidade-reservado AS disponivel, reservado,0 AS "emTransito",NULL AS "atualizadoEm"
+        FROM public.saldos_locais sl JOIN public.produtos p ON p.id=sl.produto_id
+        JOIN public.locais_estoque l ON l.id=sl.local_id ${reservaLocal}
+        WHERE sl.empresa_id=${this.empresaId}::uuid AND sl.filial_id=${this.filialId}::uuid
+          AND sl.local_id=${busca.localId}::uuid AND p.excluido_em IS NULL
+          ${busca.classificacao === 'PROPRIO_TERCEIRO' ? Prisma.sql`AND false` : Prisma.empty}
+          ${busca.produtoId ? Prisma.sql`AND p.id=${busca.produtoId}::uuid` : Prisma.empty}
+        `,
+        Prisma.sql`produto->>'nome',"produtoId"`,
+      );
     }
     const where: Prisma.SaldoEstoqueWhereInput = {
       empresaId: this.empresaId,
@@ -472,6 +502,7 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     return {
       itens: itens.map((item) => ({
         ...contratoSaldo(item),
+        fisico: item.quantidadeDisponivel + item.quantidadeReservada,
         produto: item.produto,
       })),
       total,
@@ -515,6 +546,12 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     return {
       itens: itens.map((item) => ({
         ...movimentoPublico(contratoMovimento(item)),
+        justificativa:
+          item.justificativa === null
+            ? null
+            : minimizeAuditText(item.justificativa),
+        observacao:
+          item.observacao === null ? null : minimizeAuditText(item.observacao),
         local: item.local?.descricao ?? null,
         responsavel: nomes.get(item.id) ?? 'Responsável indisponível',
       })),

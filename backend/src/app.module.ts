@@ -21,6 +21,7 @@ import { LocaisModule } from './locais/locais.module.js';
 import { OrdensServicoModule } from './ordens-servico/ordens-servico.module.js';
 import { EmpresaDashboardModule } from './empresa-dashboard/empresa-dashboard.module.js';
 import { CaixaModule } from './caixa/caixa.module.js';
+import { VendasModule } from './vendas/vendas.module.js';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { CaixaModule } from './caixa/caixa.module.js';
     UnidadesFisicasModule,
     OrdensServicoModule,
     CaixaModule,
+    VendasModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

@@ -1,6 +1,9 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.6 — política de rate limit de login da MVP-03A, sobre a versão 1.5
+**Versão:** 1.9 — identificação opcional do cliente em vendas por CPF ou CNPJ, sobre a versão 1.8
+**Revisão 1.9:** decisão confirmada pelo responsável em 16/12/2026: cliente sempre opcional na venda e, quando identificado, CPF ou CNPJ válido (inclusive alfanumérico) no mesmo campo. As referências RF-120, RN-147, CA-69 e VND-01/03/04/09 abaixo refletem esta decisão; o contrato HTTP implementado está em `backend/src/vendas/CONTRATOS.md`. A regra de identificação da OS não foi modificada.
+**Revisão 1.8:** revisão pontual autorizada por Matheus Pereira da Silva (@omaatheus) em 12/12/2026 para eliminar a dependência de proxy externo no desenvolvimento local isolado via configuração privada `LOGIN_RATE_LIMIT_ENABLED`, mantendo a proteção habilitada por padrão e obrigatoriamente ativa em homologação e produção. P-06 permanece parcialmente resolvida.
+**Revisão 1.7:** AUD-01 a AUD-06 aprovadas funcionalmente por Matheus Pereira da Silva (@omaatheus) em 11/12/2026. Adequações técnicas e evidências locais registradas no relatório da MVP-10; validação jurídica/de privacidade e revisão cruzada de Pedro Hayashida não presumidas.
 **Revisão 1.6:** política funcional e técnica de login aprovada por Matheus Pereira da Silva (@omaatheus) em 05/12/2026; revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aprovação presumida. P-06 parcialmente resolvida no recorte especificado; implementação e testes na MVP-03B (#71), sem homologação atestada.
 **Revisão 1.5:** VND-01 a VND-09 aprovadas funcionalmente por Matheus Pereira da Silva em 05/12/2026; revisão cruzada de Pedro Hayashida confirmada pelo responsável funcional nesta solicitação. Implementação e testes permanecem nas issues próprias.
 **Revisão 1.4:** recorte de envio e retorno de prestador externo aprovado pelo responsável em 13/11/2026 para a Issue #93; preserva os demais requisitos e decisões funcionais.
@@ -240,6 +243,10 @@ Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessóri
 - **LOGIN-RL-01-R08 — Experiência:** BFF preserva 429, 503, `Retry-After` e `Cache-Control` pertinentes, sem converter 429 em 401 ou erro genérico indistinguível. Sem retentativa automática que consuma admissões. Formulário explica restrição temporária e tempo restante quando disponível, preserva valores e evita duplicidade. Bloqueio visual é conveniência; backend continua autoritativo após recarregar/manipular interface. Login, logout e troca de filial não emitem toasts: feedback permanece no formulário, conforme [notificações](toast-notifications.md).
 - **LOGIN-RL-01-R09 — Persistência e retenção:** PostgreSQL 18 compartilhado, estrutura dedicada ao login, compartilhada entre instâncias e persistente após reinício. Sem Redis, serviço externo ou limitador exclusivamente em memória. Reter contadores expirados por 24 horas após expiração; expurgar a cada 1 hora em lotes controlados, recuperáveis e seguros entre instâncias. Expiração lógica independe de expurgo. Telemetria técnica inicial por 30 dias, armazenamento principal PostgreSQL, priorizando agregados sem identificadores de alta cardinalidade. Observar tentativas, sucessos, falhas, 429/503, falhas da comunicação confiável, latência, expurgo e crescimento da tabela, sem dados pessoais em texto puro ou segredos. Não encerrar P-01/DC-08 nem declarar validação jurídica da auditoria definitiva.
 - **LOGIN-RL-01-R10 — Riscos e limites:** permanece risco de terceiros causarem indisponibilidade temporária a conta conhecida e de usuários legítimos compartilharem cota de IP. Rotação IPv6 e ataques distribuídos por IPs e contas diferentes podem contornar as dimensões individuais e sobrecarregar login/banco; a política não define teto global nem garante crescimento máximo da tabela. Limite adicional por prefixo IPv6, proteção global, parâmetros Nginx e medidas adicionais exigem aprovação própria. Rotação do segredo HMAC afeta contadores ativos e exige plano (Documento 03 §11.1), sem reset silencioso aprovado.
+
+**Complemento aprovado na solicitação de implementação MVP-03B (#71), 11/12/2026:** origem confiável disponível permite admissão; cabeçalhos arbitrários no acesso direto são ignorados; requisição que reivindica ser BFF sem autenticação válida recebe 403 neutro; IP confiável ausente/inválido por falha de infraestrutura e persistência indisponível recebem 503 com `Retry-After: 30`; limite atingido recebe 429. Respostas de erro do login são `no-store`. Sem fallback para IP declarado, valor fixo, origem compartilhada da Vercel ou autenticação sem limite. Configuração obrigatória ausente/inválida falha de forma segura. Este complemento resolve somente o contrato antes pendente em R05; não comprova a topologia de produção nem encerra P-06/DC-07. Implementação e evidências locais: [contrato de autenticação](../../backend/src/auth/AUTENTICACAO.md#implementação-mvp-03b--issue-71-11122026).
+
+**Revisão de desenvolvimento local isolado autorizada em 12/12/2026 (#71 / MVP-03B):** Matheus Pereira da Silva (@omaatheus) autorizou a introdução da configuração privada de servidor `LOGIN_RATE_LIMIT_ENABLED` exclusivamente para permitir o desenvolvimento local cotidiano pelo Next.js (`http://localhost:3000/login`) sem proxy reverso independente ou scripts externos. A proteção permanece **habilitada por padrão** (`true` quando omitida) e **obrigatoriamente ativa** em testes da política de segurança, ambientes compartilhados, homologação e produção. O valor `false` somente é aceito quando o servidor comprova cumulativamente ambiente de execução local não gerenciado (sem depender apenas de `NODE_ENV`), ausência de configurações de proxy/ingresso/cookies HTTPS, banco PostgreSQL local de desenvolvimento (`korus_dev` em loopback) e origens/serviços HTTP exclusivamente locais em loopback; configurações incompatíveis são rejeitadas. Nenhum parâmetro HTTP, cabeçalho, cookie ou dado do navegador pode controlar essa política nem desativá-la por requisição, e nenhum endereço IP fictício é inventado. Permanecem integrais a verificação `scrypt`, sessões opacas únicas, inatividade de 15 minutos, cookies protegidos, Origin/CSRF, autorização, auditoria e RLS `ENABLE`/`FORCE`. P-06 e DC-07 não são encerradas integralmente.
 
 ##### Critérios obrigatórios da MVP-03B — ainda não executados
 
@@ -769,7 +776,7 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 
 - **RF-118** — Iniciar venda e reservar itens.
 - **RF-119** — Identificar vendedor.
-- **RF-120** — Associar CPF obrigatório do cliente.
+- **RF-120** — Permitir identificação opcional do cliente da venda por CPF ou CNPJ no mesmo campo.
 - **RF-121** — Adicionar produtos e quantidades.
 - **RF-122** — Aplicar preços e ajustes.
 - **RF-123** — Aceitar dinheiro.
@@ -798,10 +805,10 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 
 - **RN-145** — Venda pertence à filial ativa.
 - **RN-146** — Vendedor é identificado.
-- **RN-147** — CPF do cliente é obrigatório.
+- **RN-147** — A identificação do cliente é opcional em todas as etapas da venda, inclusive na conclusão. Quando informada, exige CPF ou CNPJ válido.
 - **RN-148** — Nome.
 - **RN-149** — Telefone do cliente não são obrigatórios na venda.
-- **RN-150** — Busca por CPF é restrita ao tenant.
+- **RN-150** — Busca por CPF ou CNPJ de cliente de venda é restrita ao tenant.
 - **RN-151** — Reserva ocorre ao iniciar venda.
 - **RN-152** — Reserva impede outras vendas do mesmo saldo.
 - **RN-153** — Conclusão deduz estoque uma única vez.
@@ -837,7 +844,7 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 - **RNF-086** — Validar caixa aberto antes de concluir.
 - **RNF-087** — Vincular movimentos ao caixa correto.
 - **RNF-088** — Auditar aprovações e cancelamentos.
-- **RNF-089** — Restringir CPF por tenant.
+- **RNF-089** — Restringir CPF e CNPJ de clientes de vendas por tenant.
 - **RNF-090** — Proteger dados pessoais de cliente.
 - **RNF-091** — Não criar recebíveis de cartão.
 - **RNF-092** — Preservar histórico de venda cancelada.
@@ -856,7 +863,7 @@ O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O 
 - **CA-66** — Admin fecha caixa com diferenças.
 - **CA-67** — Cancelamento preserva histórico.
 - **CA-68** — Devolução parcial/integral respeita quantidade.
-- **CA-69** — CPF obrigatório e isolado.
+- **CA-69** — Venda sem cliente conclui; identificação informada por CPF ou CNPJ válido permanece isolada por empresa.
 - **CA-70** — Comprovante não fiscal emitido.
 - **CA-71** — Consulta por filial e período funciona.
 - **CA-72** — Cancelamento e expiração liberam uma vez.
@@ -902,7 +909,7 @@ RESERVADA descreve a existência de reserva ativa; não é um estado adicional p
 | Criação | EM_ANDAMENTO | Caixa aberto autorizado, vendedor autenticado |
 | EM_ANDAMENTO | AGUARDANDO_APROVACAO_DESCONTO | Solicitação de ajuste excedente |
 | AGUARDANDO_APROVACAO_DESCONTO | EM_ANDAMENTO | Aprovação, rejeição ou revisão do ajuste; rejeição não autoriza concluir com os valores rejeitados |
-| EM_ANDAMENTO | CONCLUIDA | Versão válida, itens reservados, prazo vigente, CPF válido, caixa aberto, ajuste permitido e pagamento integral (ou total zero autorizado) |
+| EM_ANDAMENTO | CONCLUIDA | Versão válida, itens reservados, prazo vigente, documento válido quando houver cliente identificado, caixa aberto, ajuste permitido e pagamento integral (ou total zero autorizado) |
 | EM_ANDAMENTO / AGUARDANDO_APROVACAO_DESCONTO | CANCELADA | Cancelamento autorizado; liberação das reservas |
 | EM_ANDAMENTO / AGUARDANDO_APROVACAO_DESCONTO | EXPIRADA | Prazo vencido; liberação idempotente |
 | CONCLUIDA | CANCELADA | Administrador, justificativa, sem devolução anterior, estorno integral e destinação dos itens |
@@ -957,13 +964,13 @@ Valores monetários são decimais exatos, transmitidos como strings, com duas ca
 
 Se T é o total e E a soma dos pagamentos eletrônicos, exigir 0 ≤ E ≤ T. Dinheiro recebido D deve cobrir T − E quando necessário. Troco = D − (T − E); exigir que não seja negativo e que apenas dinheiro gere troco. Entrada líquida em dinheiro = T − E. Total líquido das formas = T. Não gravar movimentos fictícios de valor zero; venda de total zero autorizada conclui sem pagamentos financeiros. Registrar dinheiro recebido e troco para histórico. Exemplo: T=3000, E=2200, D=1000: troco=200, entrada líquida=800.
 
-A conclusão deve validar sessão, escopo, perfil, idempotência, estado, versão, prazo, cliente, política/aprovação, caixa, itens e pagamentos. Consumir reservas, registrar pagamentos, movimentos financeiros, snapshots e evento de auditoria e alterar estado na mesma transação. Nenhum pagamento ou saída de estoque parcial em caso de falha.
+A conclusão deve validar sessão, escopo, perfil, idempotência, estado, versão, prazo, documento do cliente quando houver identificação, política/aprovação, caixa, itens e pagamentos. A ausência de cliente nunca impede a conclusão. Consumir reservas, registrar pagamentos, movimentos financeiros, snapshots e evento de auditoria e alterar estado na mesma transação. Nenhum pagamento ou saída de estoque parcial em caso de falha.
 
 A confirmação manual externa não é transacional com PostgreSQL. Se resultado interno for incerto, recuperar resultado pela mesma chave antes de repetir cobrança externa. Uma cobrança externa sem venda concluída exige tratamento manual pelo estabelecimento; rollback interno não estorna PIX/cartão. Não criar integração financeira implícita.
 
 ##### 6. VND-04 — cliente e vendedor
 
-CPF obrigatório para concluir; nome e telefone opcionais (RN-147–150). Carrinho pode ser iniciado sem CPF. Normalizar CPF para 11 dígitos, validar dígitos verificadores e rejeitar sequências inválidas; não alegar consulta à Receita Federal ou identidade verificada. Busca exata por CPF, restrita ao tenant. Reutilização do cadastro no tenant por unicidade de CPF; não duplicar dados desnecessariamente nem presumir unificação com cadastro OS sem verificar contratos.
+A identificação do cliente é opcional desde a abertura até a conclusão da venda, sem exceção neste fluxo. Um único campo e o mesmo modal aceitam CPF ou CNPJ; não há segundo campo obrigatório. Se informado, o documento deve ser válido: CPF normalizado para 11 dígitos e verificado pelos dois dígitos verificadores; CNPJ normalizado e validado conforme o contrato alfanumérico já adotado no Korus. Documento incompleto ou inválido não pode ser vinculado. Nome ou razão social e telefone continuam opcionais. Antes da conclusão, o operador autorizado pode substituir a identificação vinculada ou removê-la, com versão, idempotência e auditoria. A busca exata por tipo e número do documento permanece restrita à empresa; reutilizar o cadastro identificado por unicidade de tipo e número dentro dela, sem duplicá-lo. Não alegar consulta à Receita Federal nem identidade verificada; não presumir unificação com o cadastro de OS. A regra de identificação obrigatória da OS não é alterada.
 
 Identidade histórica do vendedor corresponde ao usuário autenticado que iniciou a venda. Outros atores (administrador que aprova, cancela, estorna ou conclui) são registrados separadamente. Empresa e filial autoritativas provêm da sessão/contexto, nunca do corpo. Proteger dados pessoais em respostas, comprovantes, buscas, logs e auditoria.
 
@@ -1036,7 +1043,7 @@ A tabela consolida as rotas deliberadas e especifica campos conceituais mínimos
 | POST /:vendaId/itens | produtoId, localId, quantidade, unidadesIds quando UNIDADES | 201; item, preço capturado, reserva e nova versão |
 | PATCH /:vendaId/itens/:itemId | quantidade e seleção de unidades aplicável | 200; alteração/reserva recalculada |
 | DELETE /:vendaId/itens/:itemId | chave e versão em cabeçalhos | 200; liberação e carrinho atualizado |
-| PUT /:vendaId/cliente | cpf, nome?, telefone? | 200; vínculo com cliente autorizado |
+| PUT /:vendaId/cliente | documento CPF ou CNPJ, nome?, telefone?; remoção explícita do vínculo antes da conclusão | 200; vínculo atualizado ou removido com versão e auditoria |
 | PUT /:vendaId/ajuste-comercial | tipo desconto/acréscimo/sem ajuste, modalidade percentual/fixo, valor | 200; totais e elegibilidade/aprovação requerida |
 | GET /aprovacoes | estado, pagina, limite | 200; fila administrativa da filial |
 | POST /:vendaId/aprovacoes | justificativa | 201; solicitação vinculada à versão exata |
@@ -1050,9 +1057,11 @@ A tabela consolida as rotas deliberadas e especifica campos conceituais mínimos
 | GET /:vendaId/comprovante | — | 200; comprovante não fiscal white-label, baseado no histórico |
 | GET /:vendaId/historico | pagina, limite | 200; linha do tempo autorizada e redigida |
 
+A retirada de vínculo usa `documento: null` com a chave de idempotência e a versão esperada. O campo `cpf` legado continua aceito para CPF. O campo `documento` aceita CPF ou CNPJ.
+
 Pagamentos eletrônicos: meio, valor decimal, confirmadoManualmente=true, parcelas para crédito. Dinheiro: meio e valorRecebido; backend calcula troco e valor líquido. Estornos: pagamentoOriginalId, valor e confirmação manual quando eletrônico; o meio é derivado do original. Itens devolvidos: itemVendaId, quantidade, unidadesIds quando aplicável, condição/resultado de inspeção e destinação; local obrigatório quando apto. A inspeção posterior abrange também destinações pendentes de cancelamento concluído pela rota de inspeções do cancelamento, sem duplicar o estorno. A consulta da venda, do histórico e das devoluções expõe pendências e resoluções autorizadas com dados sensíveis protegidos.
 
-Consultas auxiliares: `GET /politica` retorna política efetiva e versões da empresa/filial; `PUT /politica` recebe escopo `EMPRESA` ou `FILIAL`, limiteDescontoPercentual, limiteAcrescimoPercentual e versaoEsperada, somente de administrador em contexto de escrita de filial ativa. A política de empresa é administrada nesse caso de uso autorizado, sem escrita em Todas as filiais. `POST /clientes/busca` recebe `{ cpf }` no corpo e devolve somente o cliente do tenant autorizado ou resultado vazio, sem CPF em URL. A leitura consolidada usa `GET /empresas/:empresaId/vendas` com filial, estado, período, pagina e limite, somente para administrador em `READ_ONLY` e filiais ativas. Seleção de caixa usa `GET /empresas/:empresaId/filiais/:filialId/caixas?estado=ABERTO`, já existente. Busca de produtos usa `GET /empresas/:empresaId/filiais/:filialId/produtos`; busca de unidades usa `GET /empresas/:empresaId/filiais/:filialId/unidades-fisicas`, com filtro de IMEI a ser integrado ao contrato existente; disponibilidade por local deve adaptar a consulta existente `GET /empresas/:empresaId/filiais/:filialId/locais/saldos` para descontar reservas ativas, preservando o saldo físico separado. Sem endpoint paralelo de catálogo, caixa ou estoque. Os nomes finais dos campos de resposta, limites e filtros seguem a revisão de contrato da #84 sem alterar a semântica aprovada.
+Consultas auxiliares: `GET /politica` retorna política efetiva e versões da empresa/filial; `PUT /politica` recebe escopo `EMPRESA` ou `FILIAL`, limiteDescontoPercentual, limiteAcrescimoPercentual e versaoEsperada, somente de administrador em contexto de escrita de filial ativa. A política de empresa é administrada nesse caso de uso autorizado, sem escrita em Todas as filiais. `POST /clientes/busca` consulta CPF ou CNPJ validado no corpo e devolve somente o cliente do tenant autorizado ou resultado vazio, sem documento em URL. A leitura consolidada usa `GET /empresas/:empresaId/vendas` com filial, estado, período, pagina e limite, somente para administrador em `READ_ONLY` e filiais ativas. Seleção de caixa usa `GET /empresas/:empresaId/filiais/:filialId/caixas?estado=ABERTO`, já existente. Busca de produtos usa `GET /empresas/:empresaId/filiais/:filialId/produtos`; busca de unidades usa `GET /empresas/:empresaId/filiais/:filialId/unidades-fisicas`, com filtro de IMEI a ser integrado ao contrato existente; disponibilidade por local deve adaptar a consulta existente `GET /empresas/:empresaId/filiais/:filialId/locais/saldos` para descontar reservas ativas, preservando o saldo físico separado. Sem endpoint paralelo de catálogo, caixa ou estoque. Os nomes finais dos campos de resposta, limites e filtros seguem a revisão de contrato da #84 sem alterar a semântica aprovada.
 
 Respostas: 200 sucesso/consulta; 201 criação; 400 entrada inválida; 401 sessão inválida; 403 não autorizado; 404 inexistente ou fora de escopo conforme política existente; 409 conflito de estado, versão, saldo, caixa, expiração, aprovação ou idempotência. Mensagens seguras, sem revelar existência de recursos de outros tenants. Usar categorias de erro e envelope HTTP existentes, sem criar contrato paralelo.
 
@@ -1309,7 +1318,7 @@ Por autorização expressa do responsável, o escopo funcional da [issue #66](ht
 - **RN-214** — Nunca armazenar senhas, tokens e segredos.
 - **RN-215** — Eventos de segurança específicos são login e bloqueio.
 - **RN-216** — Demais alterações continuam auditadas.
-- **RN-217** — Retenção indefinida é decisão solicitada sujeita a validação.
+- **RN-217** — A solicitação histórica de retenção indefinida é substituída pelos prazos funcionais de AUD-01; validação jurídica e de privacidade permanece obrigatória antes da produção (P-01).
 - **RN-218** — MVP oferece consulta e filtros sem exportação.
 - **RN-219** — Venda tem linha do tempo.
 - **RN-220** — Transferência tem linha do tempo.
@@ -1342,6 +1351,87 @@ Por autorização expressa do responsável, o escopo funcional da [issue #66](ht
 - **CA-94** — Retenção depende de validação antes de produção.
 - **CA-95** — Consulta e filtros sem exportação.
 - **CA-96** — Linhas do tempo mostram só eventos autorizados.
+
+#### Adendo normativo AUD-01–AUD-06 — MVP-10 (11/12/2026)
+
+**Aprovação e precedência.** Matheus Pereira da Silva (@omaatheus) aprovou
+expressamente as seis decisões abaixo em 11/12/2026. Este adendo complementa
+RF-166–178, RN-205–221 e RNF-114–125, substituindo somente a solicitação histórica
+de retenção indefinida de RN-217. Não presume revisão cruzada de Pedro Hayashida,
+aprovação jurídica, homologação ou conclusão das issues de implementação.
+
+**AUD-01 — Retenção.** Auditoria de negócio, vendas, caixa, estoque, administração
+e assinaturas SaaS: **5 anos**. Eventos de segurança e autenticação: **12 meses**.
+Logs técnicos: **30 dias**. Registros sujeitos a obrigações legais específicas
+exigem classificação separada; anexos de OS aguardam deliberação própria. Os
+prazos são decisões funcionais aprovadas, ainda sujeitos à validação jurídica e
+de privacidade antes da produção. Esta entrega não implementa expurgo automático
+de auditoria. Antes do vencimento dos prazos, deverá existir procedimento
+específico autorizado de eliminação ou anonimização, incluindo backups, exceções
+legais e rastreabilidade da autorização. Preservar a política técnica própria de
+expurgo da telemetria agregada do limitador de login.
+
+**AUD-02 — Acesso.** SUPER_ADMIN acessa exclusivamente auditoria administrativa e
+comercial autorizada; não acessa vendas, estoque, caixa, clientes finais, OS ou
+outros dados operacionais dos tenants. ADMINISTRADOR acessa a auditoria da própria
+empresa no contexto autorizado, sem auditoria comercial das assinaturas SaaS.
+OPERACIONAL acessa exclusivamente históricos autorizados de sua filial, sem
+auditoria administrativa, comercial SaaS ou eventos de outra filial. As telas
+centrais #99 e #100 permanecem adiadas.
+
+**AUD-03 — Minimização e mascaramento.** Nunca registrar senhas, hashes de
+credenciais, tokens, cookies, credenciais, segredos ou dados sensíveis de
+pagamento. Omitir CPF, telefone, e-mail, endereço e outros dados pessoais quando
+desnecessários; quando indispensáveis à rastreabilidade, mascará-los. Preferir
+IDs internos de clientes e colaboradores, preservando a identificação necessária
+do ator. Nunca gravar IMEI completo na auditoria. Restringir custos nas projeções
+de auditoria e históricos de vendas conforme as permissões aprovadas. Selecionar
+explicitamente os campos por caso de uso e tratar justificativas, motivos e
+observações para reduzir exposição incidental, na gravação e na leitura. Regex e
+listas de exclusão são defesa adicional, sem garantia absoluta de detecção de
+PII ou segredos sob nomes arbitrários. Não mascarar globalmente os cadastros,
+documentos e identificadores necessários às operações autorizadas.
+
+**AUD-04 — Histórico operacional.** OPERACIONAL consulta as vendas autorizadas
+da própria filial, inclusive de outros colaboradores: estados, responsáveis,
+solicitações/decisões de desconto, cancelamentos, devoluções e valores comerciais
+autorizados. Não recebe snapshot de custo, dados pessoais completos, JSON bruto
+de auditoria, histórico administrativo do caixa nem eventos de outra
+empresa/filial. Aplicar princípios equivalentes às OS autorizadas. Consultar um
+evento não concede autorização para executar a operação correspondente.
+
+**AUD-05 — Privacidade.** A contratante é controladora dos dados de seus clientes
+conforme as atividades efetivamente realizadas; Korus é operador desses dados e
+controlador de seus próprios tratamentos administrativos e comerciais. Acesso
+técnico deve ser restrito, justificado e rastreável. Desenvolvimento usa somente
+dados sintéticos. Solicitações de titulares serão atendidas administrativamente,
+sem novo módulo ou portal. Bases legais, responsabilidades contratuais, política
+de privacidade e validação jurídica continuam condicionantes de produção.
+
+**AUD-06 — Imutabilidade.** As APIs não editam nem excluem auditoria; correções
+produzem novos eventos relacionados. Preservar ausência de UPDATE, DELETE,
+TRUNCATE e SELECT irrestrito de eventos_auditoria para korus_runtime, RLS ENABLE +
+FORCE e auditoria na mesma transação da operação. Segregar eventos comerciais
+antes de filtros, contagens, buscas, agregações e paginação. Sem exportação de
+auditoria no MVP. Não modificar destrutivamente eventos históricos nesta entrega;
+qualquer tratamento posterior depende de autorização específica.
+
+**Dependências e aceite.** As issues de implementação de vendas/PDV (#84 e #89,
+conforme o adendo VND) devem nascer aderentes a AUD-02, AUD-03, AUD-04 e AUD-06:
+projeções explícitas por perfil, responsáveis identificáveis, nenhuma PII
+desnecessária, nenhum snapshot de custo para OPERACIONAL ou JSON bruto, isolamento
+de empresa/filial, segregação comercial anterior à contagem e rollback conjunto
+em falha de auditoria. Esta entrega não implementa vendas ou PDV. A frente de
+infraestrutura deverá garantir os 30 dias de logs técnicos na topologia real,
+classificando separadamente registros de acesso sujeitos a obrigações legais;
+limitar tamanho/quantidade de arquivos Docker não comprova retenção temporal.
+Exportação CSV de produtos permanece distinta de exportação de auditoria.
+
+**Estado de P-01/DC-08.** Decisão funcional aprovada; adequações técnicas e testes
+locais são registrados separadamente no [relatório da MVP-10](../testes/mvp-10-auditoria-privacidade.md).
+Validação jurídica/de privacidade permanece pendente e a condicionante de produção
+continua aberta. Não há expurgo automático, procedimento de eliminação aprovado
+ou revisão cruzada presumida.
 
 ### Domínio 11 — Assinaturas SaaS e condições comerciais
 
@@ -1553,12 +1643,12 @@ A sequência é dependência técnica, não cronograma aprovado.
 
 | ID | Pendência | Marco |
 |---|---|---|
-| P-01 | Validar retenção indefinida da auditoria à luz de proteção de dados | Antes da implantação |
+| P-01 | AUD-01–06 aprovadas funcionalmente; implementação/testes locais registrados na MVP-10; validação jurídica/de privacidade e procedimento autorizado de término de tratamento pendentes | Condicionante de produção aberta; antes da implantação |
 | P-02 | Definir fórmula proporcional, arredondamento e vencimento em meses curtos | Antes do cálculo SaaS |
 | P-03 | Definir correspondência de produtos independentes e deduplicação em transferências | Antes de transferências |
 | P-04 | **Resolvida documentalmente em 05/12/2026:** VND-01–VND-09 consolidam estados, reservas, expiração, conclusão, ajustes, pagamentos, cancelamentos e devoluções no adendo do Domínio 08, com aprovação funcional de Matheus Pereira da Silva e revisão cruzada de Pedro Hayashida confirmada pelo responsável. | Implementar e validar na #84 (MVP-15) e integrar interface na #89 (MVP-20A); resolução documental não comprova implementação |
 | P-05 | **Resolvida documentalmente em 05/11/2026:** estados OS, versões de autorização, peças e custódia consolidados em OS-D01–OS-D10; Matheus Pereira da Silva aprovou expressamente os cinco parâmetros complementares da subseção 3 do Domínio 09. A regra de bloqueio financeiro após integração com caixa pertence à issue específica. | Implementar e validar nas issues de OS; resolução documental não atesta implementação |
-| P-06 | **Parcialmente resolvida documentalmente em 05/12/2026:** LOGIN-RL-01 define rate limit de login e requisitos de topologia confiável aprovados por Matheus; revisão cruzada de Pedro prevista. Preservadas as decisões implementadas/registradas nos contratos de autenticação, convites, recuperação e Minha Conta, sem reabri-las ou declarar todas as políticas de segurança encerradas. | Implementar/testar na MVP-03B (#71); deliberar falha de identificação de IP antes da parte afetada e comprovar topologia antes da homologação; demais parâmetros de segurança seguem seus marcos, com revisão antes de produção |
+| P-06 | **Parcialmente resolvida documentalmente em 05/12/2026 (revisada em 12/12/2026 para dev local isolado):** LOGIN-RL-01 define rate limit de login e requisitos de topologia confiável aprovados por Matheus, com `LOGIN_RATE_LIMIT_ENABLED=false` restrito a desenvolvimento local isolado sem proxy externo e proteção habilitada por padrão e obrigatória em homologação/produção; revisão cruzada de Pedro prevista. Preservadas as decisões implementadas/registradas nos contratos de autenticação, convites, recuperação e Minha Conta, sem reabri-las ou declarar todas as políticas de segurança encerradas. | Implementar/testar na MVP-03B (#71); comprovar topologia antes da homologação; demais parâmetros de segurança seguem seus marcos, com revisão antes de produção |
 | P-07 | Formalizar matriz de campos cadastrais editáveis por perfil | Resolvida em 04/10/2026; aplicar antes das APIs cadastrais |
 | P-08 | Escopo de unicidade IMEI e identidade de unidade física | Resolvida em 23/10/2026 pela complementação da DC-01; aplicar antes do estoque de aparelhos |
 | P-09 | Conferir associação individual RF → RN/RNF/CA, sem criar requisitos artificiais | Revisão de rastreabilidade com a equipe, antes de considerar a matriz individual completa |
@@ -1584,3 +1674,9 @@ A sequência é dependência técnica, não cronograma aprovado.
 **Controle de mudanças:** preservar esta versão como referência funcional. Registrar decisões sobre pendências e alterações posteriores em revisão versionada, sem sobrescrever silenciosamente requisitos aprovados.
 
 **Revisão 1.6 — MVP-03A/P-06 (05/12/2026):** incorpora LOGIN-RL-01 no Domínio 02, com aprovação funcional e técnica de Matheus Pereira da Silva (@omaatheus) e revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aprovação atribuída. P-06 fica parcialmente resolvida somente no recorte efetivamente especificado. A auditoria estática e as ressalvas estão em [Autenticação — auditoria MVP-03A](../../backend/src/auth/AUTENTICACAO.md#auditoria-mvp-03a--05122026). Meios técnicos no Documento 03 v1.9. Implementação/testes na #71; nenhum código ou ambiente foi alterado por esta atividade, nem implementação ou homologação atestada. Permanecem as resoluções e os adendos anteriores, inclusive MVP-02, S04-01 e anexos privados.
+
+**Revisão 1.7 — MVP-10 (12/12/2026):** consolida AUD-01–06 aprovadas por Matheus em 11/12/2026, sem alterar requisitos alheios. P-01 mantém aberta a validação jurídica/de privacidade e a condicionante de produção. Adequações e testes locais são evidências técnicas, não homologação nem revisão cruzada de Pedro.
+
+**Revisão 1.8 — Desenvolvimento local isolado em LOGIN-RL-01 (12/12/2026):** registra a autorização de Matheus Pereira da Silva (@omaatheus) para a configuração privada `LOGIN_RATE_LIMIT_ENABLED` restrita ao desenvolvimento local isolado (serviços HTTP locais e banco `korus_dev` local), eliminando a exigência de proxy reverso externo na rotina local sem inventar endereços IP e sem flexibilizar homologação, ambientes compartilhados ou produção. P-06 continua parcialmente resolvida.
+
+**Revisão 1.9 — Identificação em vendas (16/12/2026):** registra a decisão do responsável nesta sessão de permitir venda sem cliente até a conclusão e, quando houver identificação, aceitar CPF ou CNPJ válido no mesmo campo. O contrato HTTP está em `backend/src/vendas/CONTRATOS.md`. A regra da OS permanece própria.

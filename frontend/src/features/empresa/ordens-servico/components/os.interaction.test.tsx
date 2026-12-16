@@ -14,6 +14,33 @@ const filial = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", osId = "cccccccc-cccc-4cc
 beforeEach(() => { mocks.publicarProposta.mockReset(); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 function fillOpen() { fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "529.982.247-25" } }); fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana" } }); fireEvent.change(screen.getByLabelText("Telefone com DDD"), { target: { value: "11988887777" } }); fireEvent.change(screen.getByLabelText("Marca"), { target: { value: "Samsung" } }); fireEvent.change(screen.getByLabelText("Defeito relatado"), { target: { value: "Tela trincada" } }); fireEvent.change(screen.getByLabelText("Item 1"), { target: { value: "Tela" } }); fireEvent.change(screen.getByLabelText("Condição"), { target: { value: "Trincada" } }); }
+test("ignora linha vazia ao abrir OS, mas exige item e condição nas linhas usadas", async () => {
+  mocks.abrirOs.mockResolvedValue({ ordemServico: { id: osId } });
+  render(<OsOpenScreen filialId={filial} />);
+  fillOpen();
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar abertura" }));
+  await waitFor(() => expect(mocks.abrirOs).toHaveBeenCalledTimes(1));
+  expect(mocks.abrirOs.mock.calls[0][1].checklist).toEqual([{ item: "Tela", condicao: "Trincada", observacao: null }]);
+});
+test("não ignora linha parcialmente preenchida", () => {
+  render(<OsOpenScreen filialId={filial} />);
+  fillOpen();
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar item" }));
+  fireEvent.change(screen.getByLabelText("Item 2"), { target: { value: "Traseira" } });
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar abertura" }));
+  expect(screen.getByRole("alert").textContent).toMatch(/checklist/);
+  expect(mocks.abrirOs).not.toHaveBeenCalled();
+});
+test("exige pelo menos um item preenchido", () => {
+  render(<OsOpenScreen filialId={filial} />);
+  fillOpen();
+  fireEvent.change(screen.getByLabelText("Item 1"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Condição"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar abertura" }));
+  expect(screen.getByRole("alert").textContent).toMatch(/checklist/);
+  expect(mocks.abrirOs).not.toHaveBeenCalled();
+});
 test("abre OS sem randomUUID e repete a mesma chave após resposta incerta", async () => {
   vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
   mocks.abrirOs.mockReset();
@@ -114,14 +141,15 @@ test("OS mobile mantém filtros, cards e paginação na mesma borda e preserva o
   expect(border?.contains(screen.getByRole("navigation", { name: "Paginação" }))).toBe(true);
   expect(screen.getByRole("link", { name: "Ver detalhe" }).getAttribute("href")).toBe(`/app/ordens-servico/${osId}?busca=Ana&filialId=${filial}`);
 });
-test("filtro de CPF usa máscara visual e preserva dígitos na navegação", async () => {
+test("filtro de CPF preserva o contexto consolidado apenas na URL da tela", async () => {
   mocks.listarOs.mockResolvedValueOnce({ itens: [], total: 0, pagina: 1, limite: 20 });
-  render(<OsListScreen empresaId={osId} filialId={filial} administrador={false} query="" />);
+  render(<OsListScreen empresaId={osId} filialId={null} administrador query="contextoFiliais=todas" />);
   await waitFor(() => expect(screen.getByText("Nenhuma OS encontrada")).toBeTruthy());
+  expect(mocks.listarOs).toHaveBeenCalledWith(null, new URLSearchParams(), expect.any(Function), expect.any(AbortSignal));
   fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "52998224725" } });
   expect((screen.getByLabelText("CPF") as HTMLInputElement).value).toBe("529.982.247-25");
   fireEvent.click(screen.getByRole("button", { name: "Filtrar" }));
-  expect(push).toHaveBeenCalledWith("/app/ordens-servico?cpf=52998224725");
+  expect(push).toHaveBeenCalledWith("/app/ordens-servico?contextoFiliais=todas&cpf=52998224725");
 });
 test.each([false, true])("operacional consulta recibo sem duplicação e sem publicar proposta (mobile=%s)", async (mobile) => {
   vi.stubGlobal("matchMedia", () => ({ matches: mobile, addEventListener: vi.fn(), removeEventListener: vi.fn() }));

@@ -92,7 +92,7 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
   });
   beforeEach(async () => {
     httpLogs.length = 0;
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     const empresa = await criarEmpresa();
     empresaId = empresa.id;
     filialId = empresa.filiais[0].id;
@@ -166,6 +166,68 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     return { origin, cookie: `korus_session=${cookie.value}` };
   }
   const base = () => `/empresas/${empresaId}/filiais/${filialId}/usuarios`;
+  it('MVP-10: minimiza auditoria SQL sem alterar os contratos de gestão de operacionais', async () => {
+    const created = await criar('privado@empresa.test');
+    expect(created.statusCode).toBe(201);
+    const { id } = created.json();
+    expect(created.json()).toMatchObject({ id, nome: 'Operacional', email: 'privado@empresa.test' });
+    const edit = await app.inject({ method: 'PATCH', url: `${base()}/${id}`, headers,
+      payload: { nome: 'Novo nome privado', email: 'novo.privado@empresa.test' } });
+    expect(edit.statusCode).toBe(200);
+    expect(edit.json()).toMatchObject({ nome: 'Novo nome privado', email: 'novo.privado@empresa.test' });
+    const detail = await app.inject({ method: 'GET', url: `${base()}/${id}`, headers });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json()).toMatchObject({ nome: 'Novo nome privado', email: 'novo.privado@empresa.test' });
+    const events = await database.eventoAuditoria.findMany({ where: { entidadeId: id,
+      acao: { in: ['CRIAR_OPERACIONAL', 'EDITAR_OPERACIONAL'] } } });
+    expect(events).toHaveLength(2);
+    expect(events.find((e) => e.acao === 'CRIAR_OPERACIONAL')?.depois).toEqual({ estado: 'PENDENTE_ATIVACAO', habilitada: false });
+    expect(events.find((e) => e.acao === 'EDITAR_OPERACIONAL')?.depois).toEqual({ estado: 'PENDENTE_ATIVACAO', habilitada: false, nomeAlterado: true, emailAlterado: true });
+    for (const value of ['privado@empresa.test', 'novo.privado@empresa.test', 'Novo nome privado', 'Operacional']) expect(JSON.stringify(events)).not.toContain(value);
+    expect(events.every((e) => e.atorUsuarioId === adminId && e.empresaId === empresaId && e.filialId === filialId)).toBe(true);
+  });
+
+  it.each(['CRIAR_OPERACIONAL', 'EDITAR_OPERACIONAL'])('MVP-10: falha de auditoria reverte %s', async (acao) => {
+    const id = acao === 'EDITAR_OPERACIONAL' ? (await criar()).json().id as string : null;
+    await pool.query(`CREATE FUNCTION public.mvp10_rejeitar_auditoria() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN IF NEW.acao = '${acao}' THEN RAISE EXCEPTION 'falha sintética'; END IF; RETURN NEW; END $$;
+      CREATE TRIGGER mvp10_rejeitar_auditoria BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW EXECUTE FUNCTION public.mvp10_rejeitar_auditoria()`);
+    try {
+      const response = id ? await app.inject({ method: 'PATCH', url: `${base()}/${id}`, headers,
+        payload: { nome: 'Alterado', email: 'alterado@empresa.test' } }) : await criar();
+      expect(response.statusCode).toBe(500);
+      if (id) expect(await database.usuario.findUnique({ where: { id } })).toMatchObject({ nome: 'Operacional', email: 'op@empresa.test' });
+      else expect(await database.usuario.count({ where: { perfil: 'OPERACIONAL' } })).toBe(0);
+      expect(await database.eventoAuditoria.count({ where: { acao } })).toBe(0);
+    } finally {
+      await pool.query('DROP TRIGGER mvp10_rejeitar_auditoria ON public.eventos_auditoria; DROP FUNCTION public.mvp10_rejeitar_auditoria()');
+    }
+  });
+
+  it('MVP-10: protege gravação e projeção de motivos legados, segregando antes da contagem', async () => {
+    const id: string = (await criar()).json().id;
+    await ativar(id);
+    const sensitive = 'Solicitação pessoa@empresa.test CPF 529.982.247-25 telefone (11) 99999-9999 IMEI 490154203237518 token=privado';
+    const response = await app.inject({ method: 'POST', url: `${base()}/${id}/bloquear`, headers,
+      payload: { justificativa: sensitive } });
+    expect(response.statusCode).toBe(200);
+    const stored = await database.eventoAuditoria.findFirstOrThrow({ where: { entidadeId: id, acao: 'BLOQUEAR_CONTA' } });
+    expect(JSON.stringify(stored.depois)).not.toContain('pessoa@empresa.test');
+    // Synthetic legacy event is inserted directly by the fixture's migrator;
+    // existing events are never changed, even in this privacy test.
+    await database.eventoAuditoria.createMany({ data: ['OPERACIONAL', 'COMERCIAL', 'ADMINISTRATIVO'].map((escopo) => ({
+      atorTipo: 'USUARIO', atorUsuarioId: adminId, acao: 'DESBLOQUEAR_CONTA', entidade: 'USUARIO',
+      entidadeId: id, resultado: 'SUCESSO', escopo, empresaId, filialId, depois: { justificativa: sensitive },
+    })) });
+    const history = await app.inject({ method: 'GET', url: `${base()}/${id}/historico-bloqueios?limite=1`, headers });
+    expect(history.statusCode).toBe(200);
+    expect(history.json()).toMatchObject({ total: 2, itens: [{ responsavel: 'Admin' }] });
+    const serialized = JSON.stringify(history.json());
+    for (const value of ['pessoa@empresa.test', '529.982.247-25', '490154203237518', '99999-9999', 'privado', 'depois', 'antes']) expect(serialized).not.toContain(value);
+    // The historical payload remains intact in storage.
+    expect(await database.eventoAuditoria.count({ where: { entidadeId: id, acao: 'DESBLOQUEAR_CONTA' } })).toBe(3);
+  });
+
   function criar(email = 'op@empresa.test') {
     return app.inject({
       method: 'POST',
@@ -872,8 +934,8 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
         where: { entidadeId: id, acao: 'EDITAR_OPERACIONAL' },
       }),
     ).toMatchObject({
-      antes: expect.objectContaining({ email: 'op@empresa.test' }),
-      depois: expect.objectContaining({ email: 'novo@empresa.test' }),
+      antes: { estado: 'PENDENTE_ATIVACAO', habilitada: false },
+      depois: { estado: 'PENDENTE_ATIVACAO', habilitada: false, nomeAlterado: true, emailAlterado: true },
     });
   });
   it('ativa com senha pelo contrato público existente e impede reutilização do token', async () => {

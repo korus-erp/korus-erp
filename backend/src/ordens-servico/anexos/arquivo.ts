@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { fork, spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { FastifyRequest } from 'fastify';
@@ -38,6 +39,13 @@ export interface Processado {
   altura: number | null;
   compressaoComPerdas: boolean;
 }
+
+function picoRssLinux(status: string): number {
+  const peak = status.match(/^VmHWM:\s+(\d+)/m);
+  if (!peak) throw new Error('RSS do worker indisponível');
+  return Number(peak[1]) * 1024;
+}
+
 export function processar(
   bytes: Buffer,
   mime: string,
@@ -81,24 +89,25 @@ export function processar(
     );
     monitor?.on('error', () => finish(() => reject(new BadRequestException())));
     let checking = false;
-    const rssTimer =
-      process.platform === 'linux'
-        ? setInterval(() => {
-            if (checking || outcome) return;
-            checking = true;
-            void readFile(`/proc/${child.pid}/status`, 'utf8')
-              .then((status) => {
-                const rss =
-                  Number(status.match(/^VmRSS:\s+(\d+)/m)?.[1] ?? 0) * 1024;
-                if (rss > nativeLimit)
-                  finish(() => reject(new UnprocessableEntityException()));
-              })
-              .catch(() => undefined)
-              .finally(() => {
-                checking = false;
-              });
-          }, 100)
-        : undefined;
+    let rssTimer: ReturnType<typeof setInterval> | undefined;
+    function monitorarRss() {
+      if (process.platform !== 'linux' || rssTimer || outcome) return;
+      // A pre-exec sample can still see the forked parent's address space.
+      rssTimer = setInterval(() => {
+        if (checking || outcome) return;
+        checking = true;
+        void readFile(`/proc/${child.pid}/status`, 'utf8')
+          .then((status) => {
+            const rss = picoRssLinux(status);
+            if (rss > nativeLimit)
+              finish(() => reject(new UnprocessableEntityException()));
+          })
+          .catch(() => finish(() => reject(new BadRequestException())))
+          .finally(() => {
+            checking = false;
+          });
+      }, 100);
+    }
     const timer = setTimeout(
       () => finish(() => reject(new RequestTimeoutException())),
       45000,
@@ -120,11 +129,32 @@ export function processar(
       if (outcome) outcome();
       else reject(new BadRequestException());
     });
-    child.once(
+    child.on(
       'message',
       (
-        m: Processado & { ok: boolean; reason?: string; picoRssBytes?: number },
-      ) =>
+        m: Processado & {
+          tipo?: string;
+          ok: boolean;
+          reason?: string;
+          picoRssBytes?: number;
+        },
+      ) => {
+        if (m.tipo === 'INICIADO') {
+          monitorarRss();
+          return;
+        }
+        if (process.platform === 'linux' && child.pid) {
+          try {
+            // Include native peaks during serialization of the IPC result too.
+            const peak = picoRssLinux(
+              readFileSync(`/proc/${child.pid}/status`, 'utf8'),
+            );
+            m.picoRssBytes = Math.max(peak, m.picoRssBytes ?? 0);
+          } catch {
+            finish(() => reject(new BadRequestException()));
+            return;
+          }
+        }
         finish(() => {
           if (m.picoRssBytes !== undefined) observarRecursos?.(m.picoRssBytes);
           if ((m.picoRssBytes ?? 0) > nativeLimit) {
@@ -145,7 +175,8 @@ export function processar(
                 ? new UnprocessableEntityException()
                 : new BadRequestException(),
             );
-        }),
+        });
+      },
     );
     child.send({ bytes, mime }, (error) => {
       if (error) finish(() => reject(new BadRequestException()));

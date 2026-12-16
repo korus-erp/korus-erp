@@ -5,6 +5,20 @@ import type {
   PosicaoUnidade,
 } from './composicao-unidades.js';
 
+export function composicaoCoerente(produtoId: string | Prisma.Sql) {
+  return Prisma.sql`(EXISTS (SELECT 1 FROM public.reconciliacoes_estoque WHERE produto_id = ${produtoId}::uuid)
+      AND NOT EXISTS (
+        SELECT 1 FROM public.saldos_estoque s WHERE s.produto_id = ${produtoId}::uuid
+        AND (s.quantidade_em_transito <> 0 OR s.quantidade_disponivel::bigint + s.quantidade_reservada <>
+          (SELECT count(*) FROM public.unidades_fisicas u WHERE u.produto_id = s.produto_id AND u.classificacao_atual = s.classificacao)))
+      AND NOT EXISTS (SELECT 1 FROM public.unidades_fisicas u WHERE u.produto_id = ${produtoId}::uuid AND u.classificacao_atual IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM public.saldos_estoque s WHERE s.produto_id = u.produto_id AND s.classificacao = u.classificacao_atual))
+      AND NOT EXISTS (SELECT 1 FROM public.saldos_locais s WHERE s.produto_id = ${produtoId}::uuid AND s.quantidade <>
+        (SELECT count(*) FROM public.unidades_fisicas u WHERE u.produto_id = s.produto_id AND u.local_atual_id = s.local_id))
+      AND NOT EXISTS (SELECT 1 FROM public.unidades_fisicas u WHERE u.produto_id = ${produtoId}::uuid AND u.local_atual_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM public.saldos_locais s WHERE s.produto_id = u.produto_id AND s.local_id = u.local_atual_id)))`;
+}
+
 /** Não abre transação. O chamador já detém o lock do produto. */
 export class PrismaComposicaoUnidades implements ComposicaoUnidadesTransaction {
   constructor(
@@ -16,24 +30,15 @@ export class PrismaComposicaoUnidades implements ComposicaoUnidadesTransaction {
   async consultar(produtoId: string) {
     return this.tx.$queryRaw<
       PosicaoUnidade[]
-    >`SELECT id, conferida, classificacao_atual AS classificacao, local_atual_id AS "localId"
+    >`SELECT id, conferida, (SELECT item_id FROM public.reservas_venda r WHERE r.unidade_id=unidades_fisicas.id AND r.estado='ATIVA') AS "reservaItemId", classificacao_atual AS classificacao, local_atual_id AS "localId"
       FROM public.unidades_fisicas WHERE empresa_id = ${this.empresaId}::uuid
       AND filial_id = ${this.filialId}::uuid AND produto_id = ${produtoId}::uuid ORDER BY id`;
   }
 
   async coerente(produtoId: string) {
-    const [row] = await this.tx.$queryRaw<{ coerente: boolean }[]>`SELECT
-      EXISTS (SELECT 1 FROM public.reconciliacoes_estoque WHERE produto_id = ${produtoId}::uuid)
-      AND NOT EXISTS (
-        SELECT 1 FROM public.saldos_estoque s WHERE s.produto_id = ${produtoId}::uuid
-        AND (s.quantidade_reservada <> 0 OR s.quantidade_em_transito <> 0 OR s.quantidade_disponivel <>
-          (SELECT count(*) FROM public.unidades_fisicas u WHERE u.produto_id = s.produto_id AND u.classificacao_atual = s.classificacao)))
-      AND NOT EXISTS (SELECT 1 FROM public.unidades_fisicas u WHERE u.produto_id = ${produtoId}::uuid AND u.classificacao_atual IS NOT NULL
-        AND NOT EXISTS (SELECT 1 FROM public.saldos_estoque s WHERE s.produto_id = u.produto_id AND s.classificacao = u.classificacao_atual))
-      AND NOT EXISTS (SELECT 1 FROM public.saldos_locais s WHERE s.produto_id = ${produtoId}::uuid AND s.quantidade <>
-        (SELECT count(*) FROM public.unidades_fisicas u WHERE u.produto_id = s.produto_id AND u.local_atual_id = s.local_id))
-      AND NOT EXISTS (SELECT 1 FROM public.unidades_fisicas u WHERE u.produto_id = ${produtoId}::uuid AND u.local_atual_id IS NOT NULL
-        AND NOT EXISTS (SELECT 1 FROM public.saldos_locais s WHERE s.produto_id = u.produto_id AND s.local_id = u.local_atual_id)) AS coerente`;
+    const [row] = await this.tx.$queryRaw<
+      { coerente: boolean }[]
+    >`SELECT ${composicaoCoerente(produtoId)} AS coerente`;
     return row.coerente;
   }
 
@@ -81,6 +86,20 @@ export class PrismaComposicaoUnidades implements ComposicaoUnidadesTransaction {
     classificacao: 'PROPRIO_LOJA' | 'PROPRIO_TERCEIRO' | null,
     localId: string | null,
   ) {
+    if (
+      ids.length &&
+      (await this.tx.reservaVenda.count({
+        where: {
+          empresaId: this.empresaId,
+          filialId: this.filialId,
+          produtoId,
+          estado: 'ATIVA',
+          unidadeId: { in: ids },
+          ...(localId ? { localId: { not: localId } } : {}),
+        },
+      }))
+    )
+      throw new ApplicationError('CONFLICT', 'Unidade reservada.');
     for (const id of [...ids].sort()) {
       const alterados = await this.tx
         .$executeRaw`UPDATE public.unidades_fisicas SET conferida = true,

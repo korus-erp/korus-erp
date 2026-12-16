@@ -369,6 +369,12 @@ export function ApplicationShell({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const mobileLayout = useMediaQuery("(max-width: 1023px)");
   const menuButtonId = useId();
+  const searchParams = useSearchParams();
+  const settingsHref = preserveNavigationSearchParams(
+    accountHref,
+    searchParams,
+    preservedNavigationSearchParams,
+  );
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -421,7 +427,7 @@ export function ApplicationShell({
               <p className="truncate text-sm font-semibold text-ink">{profileName?.trim() || "Nome indisponível"}</p>
               <p className="truncate text-xs text-muted">{profileLabel}</p>
             </div>
-            <DropdownMenuItem asChild className="min-h-10 px-3"><Link href={accountHref} onClick={() => setMenuOpen(false)}><Settings2 aria-hidden="true" className="size-4 text-muted" />Configurações</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-10 px-3"><Link href={settingsHref} onClick={() => setMenuOpen(false)}><Settings2 aria-hidden="true" className="size-4 text-muted" />Configurações</Link></DropdownMenuItem>
             {profileAction}
           </DropdownMenuContent>
         </DropdownMenu>

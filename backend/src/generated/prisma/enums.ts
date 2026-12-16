@@ -146,6 +146,7 @@ export const CaixaMovimentoTipo = {
   FUNDO: 'FUNDO',
   SANGRIA: 'SANGRIA',
   PAGAMENTO_OS: 'PAGAMENTO_OS',
+  PAGAMENTO_VENDA: 'PAGAMENTO_VENDA',
 } as const;
 
 export type CaixaMovimentoTipo =
@@ -153,6 +154,7 @@ export type CaixaMovimentoTipo =
 
 export const CaixaComandoTipo = {
   PAGAMENTO_OS: 'PAGAMENTO_OS',
+  PAGAMENTO_VENDA: 'PAGAMENTO_VENDA',
   ABRIR: 'ABRIR',
   FUNDO: 'FUNDO',
   SANGRIA: 'SANGRIA',
@@ -161,3 +163,24 @@ export const CaixaComandoTipo = {
 
 export type CaixaComandoTipo =
   (typeof CaixaComandoTipo)[keyof typeof CaixaComandoTipo];
+
+export const VendaEstado = {
+  EM_ANDAMENTO: 'EM_ANDAMENTO',
+  AGUARDANDO_APROVACAO_DESCONTO: 'AGUARDANDO_APROVACAO_DESCONTO',
+  CONCLUIDA: 'CONCLUIDA',
+  CANCELADA: 'CANCELADA',
+  EXPIRADA: 'EXPIRADA',
+  DEVOLVIDA_PARCIAL: 'DEVOLVIDA_PARCIAL',
+  DEVOLVIDA_INTEGRAL: 'DEVOLVIDA_INTEGRAL',
+} as const;
+
+export type VendaEstado = (typeof VendaEstado)[keyof typeof VendaEstado];
+
+export const EstadoReserva = {
+  ATIVA: 'ATIVA',
+  CONSUMIDA: 'CONSUMIDA',
+  LIBERADA: 'LIBERADA',
+  EXPIRADA: 'EXPIRADA',
+} as const;
+
+export type EstadoReserva = (typeof EstadoReserva)[keyof typeof EstadoReserva];

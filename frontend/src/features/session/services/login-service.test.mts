@@ -9,6 +9,17 @@ const identity = {
   filialId: null,
 };
 
+test("interpreta 429 com prazo válido e mantém 503 como indisponibilidade, sem retry", async () => {
+  for (const raw of ["300", "0", "-1", "1.1", "99999999", "data inválida"]) {
+    let calls = 0;
+    await assert.rejects(login({ email: "x@y", senha: "qualquer" }, async () => {
+      calls++; return new Response(null, { status: 429, headers: { "Retry-After": raw } });
+    }), error => error instanceof LoginError && error.kind === "rate-limited" && error.retryAfter === (raw === "300" ? 300 : undefined));
+    assert.equal(calls, 1);
+  }
+  await assert.rejects(login({ email: "x@y", senha: "qualquer" }, async () => new Response(null, { status: 503 })), error => error instanceof LoginError && error.kind === "unavailable");
+});
+
 test("envia somente o contrato real de login ao relay same-origin", async () => {
   const request: typeof fetch = async (input, init) => {
     assert.equal(input, "/api/auth/login");

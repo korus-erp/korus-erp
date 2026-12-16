@@ -1,9 +1,18 @@
 import sharp from 'sharp';
+import { fork, type ChildProcess } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { PDFDocument, PDFName } from 'pdf-lib';
 import { deflateSync } from 'node:zlib';
 import { processar, MAX_BYTES, LimiteProcessamento } from './arquivo.js';
 import { R2Storage } from '../../infraestrutura/object-storage.js';
 import { createHash } from 'node:crypto';
+
+vi.mock('node:child_process', async (original) => {
+  const actual = await original<typeof import('node:child_process')>();
+  return { ...actual, fork: vi.fn(actual.fork) };
+});
+
+afterEach(() => vi.mocked(fork).mockClear());
 
 const source = () =>
   sharp({
@@ -60,7 +69,13 @@ describe('Processamento isolado de anexos sintéticos', () => {
         .withMetadata({ orientation })
         .jpeg({ quality: 85 })
         .toBuffer();
-      const result = await processar(bytes, 'image/jpeg');
+      let peak = 0;
+      const result = await processar(bytes, 'image/jpeg', (value) => {
+        peak = value;
+      });
+      expect(peak).toBeGreaterThan(0);
+      expect(peak).toBeLessThan(384 * 1024 * 1024);
+      console.info('P3 orientação / RSS máximo (bytes):', orientation, peak);
       expect(result.compressaoComPerdas).toBe(true);
       expect(result.bytes.length).toBeLessThanOrEqual(MAX_BYTES);
       const meta = await sharp(result.bytes).metadata();
@@ -282,3 +297,58 @@ describe('Processamento isolado de anexos sintéticos', () => {
     ).rejects.toThrow();
   });
 });
+
+// Keep native memory regressions in this file so heavy allocations run serially.
+const rssLimit = 384 * 1024 * 1024;
+
+it.runIf(process.platform === 'linux').each(['continuo', 'pico'])(
+  'recusa consumo real acima de 384 MiB no worker: %s',
+  async (mode) => {
+    const actual =
+      await vi.importActual<typeof import('node:child_process')>(
+        'node:child_process',
+      );
+    let worker!: ChildProcess;
+    vi.mocked(fork).mockImplementationOnce((_file, _args, options) => {
+      worker = actual.fork(
+        fileURLToPath(
+          new URL(
+            '../../../test/fixtures/anexo-rss-worker.cjs',
+            import.meta.url,
+          ),
+        ),
+        [mode],
+        { ...options, execArgv: ['--max-old-space-size=192', '--expose-gc'] },
+      );
+      return worker;
+    });
+    let peak = 0;
+    await expect(
+      processar(Buffer.from('fixture'), 'image/png', (p) => {
+        peak = p;
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(worker.signalCode).toBe('SIGKILL');
+    if (mode === 'pico') expect(peak).toBeGreaterThan(rssLimit);
+  },
+);
+
+it.each([0, 400])(
+  'aceita PNG válido com %s MiB retidos no pai',
+  async (mib) => {
+    const bytes = await sharp({
+      create: { width: 4, height: 3, channels: 3, background: 'blue' },
+    })
+      .png()
+      .toBuffer();
+    const retained = Buffer.alloc(mib * 1024 * 1024, 1);
+    let peak = 0;
+    const result = await processar(bytes, 'image/png', (value) => {
+      peak = value;
+    });
+    expect(result).toMatchObject({ largura: 4, altura: 3 });
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThan(rssLimit);
+    expect(retained.length).toBe(mib * 1024 * 1024);
+  },
+);

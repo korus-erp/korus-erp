@@ -24,12 +24,15 @@ export type SaldoEstoque = {
 };
 
 export type SaldoComProduto = SaldoEstoque & {
+  fisico?: number;
   produto: ProdutoResumo;
   localId?: string;
   local?: string;
 };
 
 export type MovimentoEstoque = {
+  reservadoPosterior?: number | null;
+  transitoPosterior?: number | null;
   local?: string | null;
   unidadesIds?: string[];
   localId?: string | null;
@@ -46,6 +49,8 @@ export type MovimentoEstoque = {
   destino: string | null;
   justificativa: string | null;
   observacao: string | null;
+  vendaId?: string;
+  itemVendaId?: string;
   operacaoVinculadaId: string | null;
   chaveIdempotencia: string;
   hashConteudo: string;
@@ -63,11 +68,15 @@ export type MovimentoEstoquePublico = Omit<
 
 export type ResultadoMovimento = {
   movimento: MovimentoEstoquePublico;
-  saldo: SaldoEstoque;
+  saldo: Omit<SaldoEstoque, 'reservado' | 'emTransito'> & {
+    reservado: number | null;
+    emTransito: number | null;
+  };
   repetido: boolean;
 };
 
 export type BuscaSaldos = {
+  paraVenda?: boolean;
   localId?: string;
   produtoId?: string;
   classificacao?: EstoqueClassificacao;
@@ -99,6 +108,7 @@ export type PaginaMovimentos = {
 };
 
 export type DadosMovimento = ComandoMovimento & {
+  baixaVenda?: { vendaId: string; itemVendaId: string; ocorridoEm: Date };
   disponivelAnterior: number;
   disponivelPosterior: number;
   hashConteudo: string;

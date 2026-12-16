@@ -1,3 +1,4 @@
+import { filtroVenda } from './disponibilidade-venda.js';
 import { Injectable } from '@nestjs/common';
 import { validarSelecaoUnidades } from './composicao-unidades.js';
 import type {
@@ -14,7 +15,6 @@ import {
   type MovimentoEstoque,
   type MovimentoEstoquePublico,
   type ResultadoMovimento,
-  type SaldoEstoque,
 } from './estoque.repository.js';
 import {
   calcularDisponivelPosterior,
@@ -69,6 +69,7 @@ function escrita(
 
 function parseBuscaSaldos(input: unknown): BuscaSaldos {
   const query = objeto(input, [
+    'paraVenda',
     'localId',
     'produtoId',
     'classificacao',
@@ -76,6 +77,7 @@ function parseBuscaSaldos(input: unknown): BuscaSaldos {
     'limite',
   ]);
   const busca: BuscaSaldos = {
+    paraVenda: filtroVenda(query.paraVenda),
     pagina: inteiro(query.pagina, 1, 100000),
     limite: inteiro(query.limite, 20, 100),
   };
@@ -150,13 +152,15 @@ function publico(movimento: MovimentoEstoque): MovimentoEstoquePublico {
   };
 }
 
-function saldoDoReplay(movimento: MovimentoEstoque): SaldoEstoque {
+function saldoDoReplay(
+  movimento: MovimentoEstoque,
+): ResultadoMovimento['saldo'] {
   return {
     produtoId: movimento.produtoId,
     classificacao: movimento.classificacao,
     disponivel: movimento.disponivelPosterior,
-    reservado: 0,
-    emTransito: 0,
+    reservado: movimento.reservadoPosterior ?? null,
+    emTransito: movimento.transitoPosterior ?? null,
     atualizadoEm: movimento.ocorridoEm,
   };
 }
@@ -340,7 +344,7 @@ export class EstoqueService {
     );
     if (disponivelPosterior < 0)
       throw new ApplicationError('CONFLICT', 'Saldo insuficiente.');
-    if (disponivelPosterior > 2_147_483_647)
+    if (disponivelPosterior + saldo.reservado > 2_147_483_647)
       throw new ApplicationError('VALIDATION', 'Quantidade inválida.');
 
     const saldoAtualizado = await tx.atualizarSaldo(

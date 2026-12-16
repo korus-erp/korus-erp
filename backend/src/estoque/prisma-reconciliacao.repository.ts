@@ -97,6 +97,17 @@ class PrismaReconciliacaoTransaction implements ReconciliacaoTransaction {
     for (const local of locais) await this.locais.bloquearLocal(local.id);
     const unidades = await this.composicao.consultar(produtoId);
     const saldos = await this.estoque.consultarSaldo(produtoId);
+    const reservas = await this.tx.reservaVenda.findMany({
+      where: {
+        empresaId: this.empresaId,
+        filialId: this.filialId,
+        produtoId,
+        estado: 'ATIVA',
+      },
+      select: { id: true, unidadeId: true, localId: true, quantidade: true },
+      orderBy: { id: 'asc' },
+    });
+    const loja = saldos.find((s) => s.classificacao === 'PROPRIO_LOJA')!;
     const versoes = await this.tx.$queryRaw<
       { id: string; versao: string }[]
     >`SELECT id, versao_estoque AS versao FROM public.unidades_fisicas WHERE produto_id = ${produtoId}::uuid ORDER BY id`;
@@ -120,10 +131,11 @@ class PrismaReconciliacaoTransaction implements ReconciliacaoTransaction {
         saldos,
         versoes,
         movimentos,
+        reservas,
         autorizacao,
       }),
       coerente: await this.composicao.coerente(produtoId),
-      saldo: saldos.find((s) => s.classificacao === 'PROPRIO_LOJA')!.disponivel,
+      saldo: loja.disponivel + loja.reservado,
       locais: locais.map(({ versao: _versao, ...l }) => l),
       unidades,
     };
@@ -188,9 +200,16 @@ class PrismaReconciliacaoTransaction implements ReconciliacaoTransaction {
       produtoId,
       'PROPRIO_LOJA',
     );
-    if (saldo.disponivel !== anterior)
+    if (
+      saldo.disponivel + saldo.reservado !== anterior ||
+      posterior < saldo.reservado
+    )
       throw new ApplicationError('CONFLICT', 'Conferência desatualizada.');
-    await this.estoque.atualizarSaldo(produtoId, 'PROPRIO_LOJA', posterior);
+    await this.estoque.atualizarSaldo(
+      produtoId,
+      'PROPRIO_LOJA',
+      posterior - saldo.reservado,
+    );
     for (const ajuste of plano.ajustes) {
       const comando = {
         produtoId,
@@ -209,8 +228,8 @@ class PrismaReconciliacaoTransaction implements ReconciliacaoTransaction {
       };
       const movimento = await this.estoque.registrarMovimento({
         ...comando,
-        disponivelAnterior: ajuste.anterior,
-        disponivelPosterior: ajuste.posterior,
+        disponivelAnterior: ajuste.anterior - saldo.reservado,
+        disponivelPosterior: ajuste.posterior - saldo.reservado,
         hashConteudo: hashReconciliacao(comando),
       });
       ids.push(movimento.id);

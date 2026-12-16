@@ -16,6 +16,7 @@ export type CaixaMovimentoPersistido = {
   filialId: string;
   caixaId: string;
   osId: string | null;
+  vendaId?: string;
   tipo: TipoMovimentoCaixa;
   meio: MeioPagamento;
   valor: string;
@@ -79,6 +80,16 @@ export type DadosFechamentoCaixa = ComandoFecharCaixa & {
   contagensCalculadas: ContagemCaixa;
 };
 
+export type DadosPagamentoVendaCaixa = {
+  chaveIdempotencia: string;
+  caixaId: string;
+  vendaId: string;
+  pagamentoId: string;
+  hashConteudo: string;
+  meio: MeioPagamento;
+  valor: string;
+};
+
 export type DadosPagamentoOsCaixa = {
   id: string;
   chaveIdempotencia: string;
@@ -89,6 +100,12 @@ export type DadosPagamentoOsCaixa = {
 };
 
 export type TotaisEsperadosCaixa = Record<MeioPagamento, string>;
+
+export type FiltroCaixas = {
+  estado?: 'ABERTO' | 'FECHADO';
+  pagina: number;
+  limite: number;
+};
 
 /** Participant contract: it never opens or commits a database transaction. */
 export type CaixaTransaction = {
@@ -106,7 +123,9 @@ export type CaixaTransaction = {
   calcularTotaisEsperados(caixaId: string): Promise<TotaisEsperadosCaixa>;
   bloquearCaixaAberto(caixaId: string): Promise<void>;
   listarAbertos(): Promise<CaixaPersistido[]>;
+  listarPagina(filtro: FiltroCaixas): Promise<{ itens: CaixaPersistido[]; total: number }>;
   consultar(caixaId: string): Promise<CaixaPersistido>;
+  nomesResponsaveis(caixaId: string): Promise<ReadonlyMap<string, string>>;
   criarFechamento(
     dados: DadosFechamentoCaixa,
   ): Promise<CaixaFechamentoPersistido>;
@@ -119,9 +138,16 @@ export type CaixaPagamentoOsParticipant = CaixaTransaction & {
   ): Promise<CaixaMovimentoPersistido>;
 };
 
+export type CaixaPagamentoVendaParticipant = Pick<
+  CaixaTransaction, 'bloquearChaveIdempotencia' | 'bloquearCaixaAberto'
+> & {
+  registrarPagamentoVenda(dados: DadosPagamentoVendaCaixa): Promise<string>;
+};
+
 export abstract class CaixaRepository {
   abstract transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: CaixaTransaction) => Promise<T>,
+    options?: { consistentSnapshot: true },
   ): Promise<T>;
 }

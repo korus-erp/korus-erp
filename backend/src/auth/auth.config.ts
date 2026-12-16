@@ -1,3 +1,5 @@
+import { StartupConfigurationError } from '../config/startup-configuration.error.js';
+
 export class AuthConfig {
   readonly origins: string[];
   readonly secure: boolean;
@@ -12,8 +14,8 @@ export class AuthConfig {
       try {
         parsed = new URL(origin);
       } catch {
-        throw new Error(
-          'AUTH_TRUSTED_ORIGINS deve conter origens HTTP/HTTPS explícitas.',
+        throw new StartupConfigurationError(
+          'AUTH_TRUSTED_ORIGINS inválida: informe origens HTTP/HTTPS explícitas.',
         );
       }
       if (
@@ -21,8 +23,8 @@ export class AuthConfig {
         parsed.origin !== origin ||
         origin.includes('*')
       ) {
-        throw new Error(
-          'AUTH_TRUSTED_ORIGINS deve conter origens HTTP/HTTPS explícitas, sem caminho ou curinga.',
+        throw new StartupConfigurationError(
+          'AUTH_TRUSTED_ORIGINS inválida: informe origens HTTP/HTTPS explícitas, sem caminho ou curinga.',
         );
       }
     }
@@ -30,19 +32,24 @@ export class AuthConfig {
       environment.AUTH_COOKIE_SECURE !== undefined &&
       !['true', 'false'].includes(environment.AUTH_COOKIE_SECURE)
     ) {
-      throw new Error('AUTH_COOKIE_SECURE deve ser true ou false.');
+      throw new StartupConfigurationError(
+        'AUTH_COOKIE_SECURE inválida: informe true ou false.',
+      );
     }
     this.secure =
       environment.NODE_ENV === 'production' ||
       environment.AUTH_COOKIE_SECURE === 'true';
-    if (
-      environment.NODE_ENV === 'production' &&
-      (!this.origins.length ||
-        this.origins.some((origin) => !origin.startsWith('https://')))
-    ) {
-      throw new Error(
-        'Produção exige AUTH_TRUSTED_ORIGINS com origens HTTPS explícitas.',
-      );
+    if (environment.NODE_ENV === 'production') {
+      if (!this.origins.length) {
+        throw new StartupConfigurationError(
+          'AUTH_TRUSTED_ORIGINS ausente: produção exige origens HTTPS explícitas.',
+        );
+      }
+      if (this.origins.some((origin) => !origin.startsWith('https://'))) {
+        throw new StartupConfigurationError(
+          'AUTH_TRUSTED_ORIGINS inválida: produção exige origens HTTPS explícitas.',
+        );
+      }
     }
   }
 }

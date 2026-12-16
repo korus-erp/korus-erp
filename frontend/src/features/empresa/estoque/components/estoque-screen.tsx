@@ -21,6 +21,7 @@ import { SectionPanel, SectionTabs } from "@/components/ui/section-tabs";
 import { RecordDetails } from "@/components/ui/record-details";
 import { DistributionTable } from "@/features/empresa/locais/components/distribution-table";
 import styles from "./stock-workspace.module.css";
+import { PageTitle } from "@/components/ui/page-title";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, LoadingState } from "@/components/ui/states";
@@ -211,6 +212,7 @@ export function EstoqueScreen({
       historicoBuscaProduto: consultas.historico.buscaProduto,
       historicoBuscaLocal: consultas.historico.buscaLocal,
       filialId: administrador ? filialId : "",
+      contextoFiliais: administrador && !filialId ? inicial.contextoFiliais ?? "" : "",
       pagina: String(pagina),
       historicoPagina: String(historicoPagina),
       localPagina: String(localPagina),
@@ -220,6 +222,7 @@ export function EstoqueScreen({
   }, [
     administrador,
     filialId,
+    inicial.contextoFiliais,
     consultas,
     aba,
     pagina,
@@ -530,8 +533,8 @@ export function EstoqueScreen({
     <div className={`${styles.workspace} space-y-6`} aria-busy={loading}>
       <header className="flex flex-wrap items-center justify-between gap-5">
         <div>
-          <h1 className="text-2xl font-semibold">Estoque e movimentações</h1>
-          <p className="mt-2 text-sm">
+          <PageTitle>Estoque e movimentações</PageTitle>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
             Consulte saldos e registre entradas, saídas e ajustes.
           </p>
         </div>

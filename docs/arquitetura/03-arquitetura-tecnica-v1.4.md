@@ -1,17 +1,19 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.9 — rate limit de login e topologia confiável da MVP-03A, sobre a versão 1.8
+**Versão:** 1.11 — política de desenvolvimento local isolado (`LOGIN_RATE_LIMIT_ENABLED`) e diagnóstico de inicialização, sobre a versão 1.10
+**Revisão 1.11:** revisão arquitetural autorizada por Matheus Pereira da Silva (@omaatheus) em 12/12/2026 para remover a dependência de proxy externo no desenvolvimento local isolado via `LOGIN_RATE_LIMIT_ENABLED`, mantendo a proteção habilitada por padrão e obrigatoriamente ativa em homologação e produção, além de diagnóstico determinístico de configuração na inicialização. DC-07 permanece parcialmente resolvida.
+**Revisão 1.10:** AUD-01–06 aprovadas funcionalmente por Matheus Pereira da Silva (@omaatheus) em 11/12/2026. Adequações e testes locais registrados na MVP-10; validação jurídica/de privacidade e revisão cruzada de Pedro Hayashida não presumidas.
 **Revisão 1.9:** política funcional e técnica aprovada por Matheus Pereira da Silva (@omaatheus) em 05/12/2026; revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aceite presumido. DC-07 parcialmente resolvida no recorte especificado; implementação e testes na MVP-03B (#71), sem homologação atestada.
 **Revisão 1.8:** VND-01 a VND-09 aprovadas funcionalmente por Matheus Pereira da Silva em 05/12/2026; revisão cruzada de Pedro Hayashida confirmada pelo responsável funcional nesta solicitação. As adaptações técnicas descritas não foram implementadas ou testadas nesta issue.
 **Revisão 1.7:** permissões de envio e retorno de prestador externo aprovadas pelo responsável em 13/11/2026; preserva as decisões arquiteturais da versão 1.6.
 **Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026.
 **Data de confirmação:** 21/09/2026  
-**Data de revisão normativa:** 05/12/2026
+**Data de revisão normativa:** 12/12/2026
 **Adendo DC-01:** aprovado pela equipe em 23/10/2026, referente à Issue #53
 **Adendo DC-10:** decisões de locais físicos aceitas pela equipe e procedimento de reconciliação confirmado por Pedro em 23/10/2026, referentes às issues #62/#55.
 **Consolidação S04-01 (DC-06):** especificação funcional de OS aprovada por Matheus Pereira da Silva em 04/11/2026, com readequação do rito de aceite e aprovação expressa dos cinco parâmetros residuais em 05/11/2026 (dispensada nova aprovação de Moretto e Hayashida; revisão técnica nas issues de implementação).
 **Equipe:** LTD.2026.2-031  
-**Status:** arquitetura aprovada pela equipe; DC-01 complementada; DC-10 incorporada conforme LF-01/RC-01; DC-06 e DC-05 resolvidas documentalmente; DC-07 parcialmente resolvida documentalmente pela MVP-03A; sem implementação atestada nesta revisão; demais pendências controladas
+**Status:** arquitetura aprovada pela equipe; DC-01 complementada; DC-10 incorporada conforme LF-01/RC-01; DC-06 e DC-05 resolvidas documentalmente; DC-07 parcialmente resolvida documentalmente pela MVP-03A; DC-08 com decisão funcional aprovada e evidências técnicas locais na MVP-10, sem homologação de produção; demais pendências controladas
 
 > Este documento registra a arquitetura aprovada do MVP. A equipe confirmou o banco PostgreSQL compartilhado para Super Admin e sistema e o uso de NestJS com Fastify. A aprovação documental não autoriza implementação nem encerra pendências não relacionadas. A revisão 1.5 complementa a 1.4 com DC-10, preservando o Documento 02 como fonte funcional e os IDs anteriores. O nome histórico do arquivo é mantido para preservar os links existentes; a versão normativa é a declarada neste cabeçalho.
 
@@ -53,7 +55,7 @@ demais decisões normativas.
 Definir componentes, limites dos módulos, segurança, persistência, consistência, implantação e critérios de verificação para o Korus, SaaS multi-tenant de gestão de lojas de celulares, acessórios e assistência técnica.
 
 - **Documento 01 — Visão e Escopo:** define o produto e o limite do MVP.
-- **Documento 02 — Catálogo de Requisitos, versão 1.6:** fonte normativa de RF, RN, RNF e CA, incluindo LF-01 (locais), RC-01 (reconciliação), CSV-01 (importação), VND-01–VND-09 (vendas/caixa) e LOGIN-RL-01 (login). P-07, P-08 e P-11 estão resolvidas nos respectivos alcances documentados; P-04 resolvida documentalmente; P-06 parcialmente resolvida; demais pendências mantêm seus marcos.
+- **Documento 02 — Catálogo de Requisitos, versão 1.7:** fonte normativa de RF, RN, RNF e CA, incluindo LF-01 (locais), RC-01 (reconciliação), CSV-01 (importação), VND-01–VND-09 (vendas/caixa) e LOGIN-RL-01 (login, com revisão de 12/12/2026 para desenvolvimento local isolado). P-07, P-08 e P-11 estão resolvidas nos respectivos alcances documentados; P-04 resolvida documentalmente; P-06 parcialmente resolvida; demais pendências mantêm seus marcos.
 - **Documento 03:** define meios técnicos, sem alterar decisões funcionais. Documentos históricos de Super Admin não prevalecem sobre o Documento 02.
 - **`AGENTS.md` e estrutura real do repositório:** serão inspecionados antes da implementação, sem presumir seu conteúdo atual.
 
@@ -177,6 +179,10 @@ Fonte funcional única dos limites, janelas e critérios: [Documento 02, adendo 
 
 **Deliberação pendente antes da implementação afetada.** Recomenda-se 403 neutro e `no-store` para tentativa de se apresentar como BFF com segredo ausente/inválido; 503 neutro e `no-store` quando IP confiável estiver ausente/inválido ou a topologia não puder ser verificada, sem lookup/scrypt ou fallback. São recomendações, não novos contratos aprovados; mensagem, código público, cabeçalhos e eventual prazo de repetição desses casos precisam de decisão do responsável. Cabeçalhos duplicados, listas, portas e zone IDs devem ter parsing estrito e tratamento deliberado. A rejeição segura e a proibição de confiar em IP arbitrário já estão aprovadas. Nenhuma escolha silenciosa autoriza contornar essa pendência.
 
+**Complementação aprovada na solicitação MVP-03B (#71), 11/12/2026:** para a implementação, a deliberação de falha do parágrafo anterior passa a ser: 403 neutro para comunicação que reivindica BFF sem autenticação válida; 503 neutro com `Retry-After: 30` para origem confiável indisponível/inválida ou persistência indisponível; 429 para limite. Login usa `Cache-Control: no-store`. Cabeçalhos arbitrários diretos são ignorados; configuração obrigatória inválida/ausente fecha a operação. Não há fallback, segredo público ou autenticação sem limite. Duplicatas, listas, portas e zone IDs não são IPs aceitos no contrato autenticado. A aprovação permite desenvolver/testar localmente antes da prova da topologia; produção continua dependente das evidências de §11.1. Contrato e componentes efetivos: [MVP-03B](../../backend/src/auth/AUTENTICACAO.md#implementação-mvp-03b--issue-71-11122026). P-06/DC-07 permanecem parcialmente resolvidas e nenhuma revisão cruzada é presumida.
+
+**Revisão de desenvolvimento local isolado (#71), 12/12/2026:** autorizada por Matheus Pereira da Silva (@omaatheus) para eliminar a dependência de proxy externo (`local-login-proxy.mjs`) no desenvolvimento cotidiano com Next.js. Introduz-se `LOGIN_RATE_LIMIT_ENABLED` (privada no servidor, nunca `NEXT_PUBLIC_`), habilitada por padrão (`true` quando omitida) e obrigatória em homologação, ambientes compartilhados e produção. `LOGIN_RATE_LIMIT_ENABLED=false` só é aceito quando backend e BFF validam cumulativamente sinais independentes de isolamento local (sem depender apenas de `NODE_ENV`): `NODE_ENV` ausente/`development`/`test`, ausência de variáveis de plataforma gerenciada (`VERCEL`, `VERCEL_ENV`, `AWS_*`, `ECS_*`, `KUBERNETES_*`), ausência de `AUTH_TRUSTED_PROXIES`, `BFF_IP_SOURCE`, `BFF_IP_TOPOLOGY_VERIFIED=true` e `AUTH_COOKIE_SECURE=true`, `DATABASE_URL` (e `MIGRATION_DATABASE_URL`, se presente) em loopback (`localhost`/`127.0.0.1`/`[::1]`) apontando para `korus_dev` (ou banco descartável `korus_test*`), `AUTH_TRUSTED_ORIGINS` preenchida exclusivamente com origens `http://` em loopback, URLs de backend/ativação restritas a `http://` em loopback e peer TCP loopback no backend. Quando `false` nesse ambiente isolado, o BFF encaminha `POST /auth/login` apenas com `Content-Type` e `Origin`, sem inventar IP e sem cabeçalhos `X-Korus-Bff*`; reivindicações `X-Korus-Bff*` continuam rejeitadas com 403; e a criação de sessão reutiliza `public.korus_auth_login(UUID, UUID, TEXT)` já existente sob `korus_runtime` (`NOBYPASSRLS`) e `ENABLE`/`FORCE RLS`, sem nova migration. Com `enabled=true`, `PrismaAuthRepository` exige recibo não nulo e `public.korus_auth_login_limitado`. O bootstrap do backend reporta falhas determinísticas de configuração (`StartupConfigurationError` com `{ abortOnError: false }`) indicando a variável ausente/inválida sem expor valores, URLs, credenciais ou stack traces. DC-07/P-06 permanecem parcialmente resolvidas.
+
 ## 7. Persistência, transações e concorrência
 
 Prisma é a interface principal; SQL parametrizado pode implementar RLS, restrições, bloqueios e operações críticas não expressas adequadamente pelo ORM. Não disponibilizar cliente Prisma irrestrito aos módulos operacionais. Migrações são versionadas, revisadas e testadas em PostgreSQL descartável; não alterar migração aplicada nem sincronizar destrutivamente em produção. Separar credenciais de migração e aplicação.
@@ -298,7 +304,54 @@ Eventos de auditoria incluem identificador, ator, data/hora, ação, entidade, r
 
 **Eventos comerciais de assinaturas são exclusivos do Super Admin**: não aparecem para administradores ou operacionais em listagens, detalhes, filtros, buscas, contagens, agregações ou APIs. A restrição é aplicada no servidor antes de paginação e contagem. Super Admin acessa somente auditoria administrativa/comercial permitida, não a auditoria operacional de tenants. Não há exportação de auditoria no MVP.
 
-Retenção definitiva está pendente de validação jurídica e de privacidade (DC-08/P-01) antes da produção; o documento não declara retenção indefinida juridicamente aprovada.
+**DC-08/P-01 — AUD-01–06 (MVP-10).** A decisão funcional aprovada por Matheus
+Pereira da Silva em 11/12/2026 estabelece 5 anos para auditoria de negócio
+(inclusive administração e comercial SaaS), 12 meses para segurança/autenticação
+e 30 dias para logs técnicos. Classificar separadamente registros com obrigações
+legais próprias; anexos de OS dependem de deliberação específica. A validação
+jurídica e de privacidade permanece pendente e bloqueia produção, sem impedir
+adequações técnicas locais. Não implementar expurgo automático de auditoria;
+preparar procedimento autorizado de eliminação/anonimização antes dos vencimentos,
+com backups e exceções legais. O expurgo técnico de contadores/telemetria agregada
+do rate limiter mantém sua especificação independente.
+
+**Gravação e projeções.** Selecionar campos por caso de uso, preferindo IDs internos
+e indicadores de alteração em lugar de dados pessoais completos. Nunca registrar
+IMEI completo, segredos, credenciais, hashes de credenciais ou dados sensíveis de
+pagamento. Tratar textos livres e aplicar proteção também em projeções de leitura,
+inclusive de eventos legados, sem sobrescrevê-los. O redator TypeScript é defesa
+adicional; revisar igualmente os produtores SQL que não o utilizam. Regex/denylist
+não garantem detecção absoluta. Preservar contratos cadastrais e documentos
+operacionais legitimamente necessários; custos de produtos/estoque e CSV não
+recebem restrição global nesta entrega.
+
+**Históricos autorizados.** OPERACIONAL pode ler históricos de operações de outros
+colaboradores da própria filial, conforme AUD-04, sem dados pessoais completos,
+JSON bruto, snapshot de custo de vendas ou histórico administrativo do caixa.
+Identificar os responsáveis de OS com os IDs já persistidos. A autorização de
+consulta não permite executar operações. SUPER_ADMIN não lê operações tenant;
+ADMINISTRADOR não lê auditoria comercial SaaS. Segregar antes de filtros,
+contagens, buscas e paginação; #99/#100 ficam adiadas.
+
+**Persistência e provas.** Preservar RLS ENABLE + FORCE, sessões opacas,
+AuthorizedTenantTransactionExecutor e auditoria na mesma transação/conexão da
+mutação. korus_runtime continua sem UPDATE/DELETE/TRUNCATE/SELECT genérico em
+eventos_auditoria; correções são novos eventos relacionados. SQL alterado exige
+migration incremental, preservando funções de contexto, grants e atomicidade.
+Nenhum registro histórico é alterado destrutivamente. O
+[relatório MVP-10](../testes/mvp-10-auditoria-privacidade.md) distingue decisões,
+implementação, testes efetivamente executados e limitações.
+
+**Privacidade e produção.** A contratante controla os tratamentos de dados de seus
+clientes; Korus atua como operador e como controlador dos próprios tratamentos
+administrativos/comerciais, conforme atividades efetivas. Restringir, justificar
+e rastrear acesso técnico; usar dados sintéticos em desenvolvimento e tratar
+solicitações de titulares por procedimento administrativo, sem novo módulo.
+Bases legais, contratos, política de privacidade e validação jurídica são
+condicionantes abertas de produção. Encaminhar retenção temporal dos logs à
+infraestrutura na topologia real: rotação Docker por tamanho/quantidade não
+comprova 30 dias. Vendas/PDV (#84/#89) devem comprovar AUD-02/03/04/06 antes do aceite,
+sem implementação antecipada nesta issue.
 
 ## 10. APIs, arquivos e integrações
 
@@ -313,6 +366,8 @@ Manter `{ statusCode, code, message, requestId }`. O serializador atual preserva
 429 usa a mensagem exata de LOGIN-RL-01-R06, `Retry-After = ceil(maior prazo restante das restrições esgotadas em segundos)` e `Cache-Control: no-store`. Persistência indisponível usa 503, `Retry-After: 30` e resposta segura não cacheável, sem autenticar. Não revelar a dimensão bloqueadora, existência de conta ou valores dos contadores. O prazo representa a fotografia da resposta; admissões posteriores podem mudar a disponibilidade.
 
 `login-relay.ts` atualmente converte qualquer falha diferente de 400/401 em 503 e projeta apenas `{ code }`. Adaptar na #71 o relay, route handler, serviço cliente e formulário para preservar o contrato autorizado, 429/503 e cabeçalhos pertinentes, distinguindo falha de transporte do BFF de indisponibilidade sinalizada pelo limitador. Construir respostas com campos/cabeçalhos explicitamente permitidos; não repassar segredos ou `Set-Cookie` em erro. Sem retentativas automáticas. Exibir tempo restante quando disponível no próprio formulário, sem toast. Preservar validação de Origin, cookie HttpOnly e fluxo de sucesso vigente. Não atribuir `Retry-After: 30` automaticamente a todo erro de rede não classificado como falha do limitador.
+
+**Esclarecimento aprovado na correção da MVP-03B (#71), 11/12/2026:** 429 preserva o prazo válido do backend; indisponibilidade classificada do limitador e origem confiável indisponível usam 503 com 30 segundos. Um 503 legítimo do ingresso preserva seu prazo válido autorizado, sem substituí-lo por 30. Falhas genéricas de transporte/timeout e respostas inválidas do upstream usam 503 sem inventar `Retry-After`. Permanecem envelope neutro, `no-store` e ausência de retry automático. No contrato atual, o backend classifica suas indisponibilidades com `Retry-After: 30`; o relay preserva esse cabeçalho validado e só estabelece localmente 30 quando não consegue determinar a origem confiável. A comprovação do ingresso real continua pendente.
 
 ## 11. Ambientes, operação e observabilidade
 
@@ -410,8 +465,8 @@ Esta é rastreabilidade **por domínio**, não comprovação de associação ind
 | DC-04 | **APROVADA**: matriz de campos cadastrais conferida e invariantes de Empresa, Filial e CNPJ formalizados no Documento 02, seção 4.1 | Aplicar antes das APIs cadastrais afetadas |
 | DC-05 | **Resolvida documentalmente em 05/12/2026:** VND-01–VND-09 e fronteiras técnicas consolidadas; aprovação funcional de Matheus e revisão cruzada de Pedro confirmada pelo responsável. Não há implementação ou testes atestados. | Implementar, migrar e validar na #84; integrar interface na #89 |
 | DC-06 | **Resolvida documentalmente em 05/11/2026:** invariantes arquiteturais, estados e fronteiras transacionais de OS consolidados; Matheus Pereira da Silva aprovou expressamente os cinco parâmetros residuais de P-05. S04-01 concluída em especificação, sem implementação atestada; revisão técnica nas issues de implementação, sem atribuir aprovação a Moretto ou Hayashida. | Implementar e validar nas issues de OS; regra de bloqueio financeiro após integração com caixa será decidida na issue específica |
-| DC-07 | **Parcialmente resolvida documentalmente em 05/12/2026:** LOGIN-RL-01 e topologia confiável aprovadas por Matheus, com revisão cruzada de Pedro prevista; inspeção estática compatível com a arquitetura. Preservadas as resoluções anteriores de auth/convites/recuperação/Minha Conta; demais políticas de segurança não são encerradas. | #71 implementa e testa; deliberar contrato de falha de IP antes da parte afetada; validar topologia e produção conforme §§6.1/11.1; demais parâmetros mantêm seus marcos (P-06) |
-| DC-08 | Retenção de auditoria pendente de validação jurídica e de privacidade | Antes da produção (P-01) |
+| DC-07 | **Parcialmente resolvida documentalmente em 05/12/2026 (revisada em 12/12/2026 para dev local isolado):** LOGIN-RL-01 e topologia confiável aprovadas por Matheus, com `LOGIN_RATE_LIMIT_ENABLED=false` restrito a desenvolvimento local isolado sem proxy externo e proteção habilitada por padrão e obrigatória em homologação/produção; revisão cruzada de Pedro prevista. Preservadas as resoluções anteriores de auth/convites/recuperação/Minha Conta; demais políticas de segurança não são encerradas. | #71 implementa e testa; validar topologia e produção conforme §§6.1/11.1; demais parâmetros mantêm seus marcos (P-06) |
+| DC-08 | AUD-01–06 aprovadas funcionalmente; implementação e testes locais na MVP-10; validação jurídica/de privacidade pendente | Condicionante de produção aberta (P-01); procedimento autorizado de eliminação ainda pendente |
 | DC-09 | Inspeção técnica **somente de leitura concluída**; estrutura, dependências/versões e compatibilidade NestJS/Fastify foram verificadas | Marco histórico: a fundação de persistência foi implementada e validada posteriormente, conforme backend/README.md |
 | DC-10 | Locais e saldos por local aceitos pela equipe; reconciliação confirmada por Pedro em 23/10/2026, conforme LF-01/RC-01 | Aplicar na #62/#55/#57; P-11 resolvida documentalmente, implementação e validação ainda necessárias |
 
@@ -470,6 +525,8 @@ Essas definições concluem a S04-01 em especificação. Implementação, migra�
 
 **Revisão 1.9 — MVP-03A/DC-07 (05/12/2026):** Matheus Pereira da Silva (@omaatheus) aprovou funcional e tecnicamente a política de rate limit do login e a topologia confiável especificadas em LOGIN-RL-01 do Documento 02 v1.6. Pedro Hayashida (@Hayasshida) tem revisão cruzada prevista, sem aprovação presumida. A auditoria identificou compatibilidade arquitetural e lacunas de implementação/infraestrutura, registradas no contrato de autenticação e nos §§6.1/7.1/10.1/11.1/12.1/13/14. DC-07/P-06 parcialmente resolvidas apenas no recorte especificado, sem encerrar políticas de senha, convites, recuperação, CSRF, sessões ou retenção. Implementação/testes na #71. Nenhum schema, migration, código, configuração real ou homologação é atestado por esta revisão; as ressalvas de identificação de IP e de produção permanecem. Preservados os adendos MVP-02, S04-01 e DC-11.
 
+**Revisão 1.10 — Desenvolvimento local isolado e diagnóstico de inicialização em LOGIN-RL-01 (12/12/2026):** por autorização expressa de Matheus Pereira da Silva (@omaatheus), formaliza `LOGIN_RATE_LIMIT_ENABLED` (padrão `true`; `false` aceito exclusivamente em desenvolvimento local isolado validado por múltiplos sinais independentes de banco, serviços HTTP locais, runtime e ausência de proxies/HTTPS) e o diagnóstico determinístico de configuração na inicialização do backend, removendo a dependência de `local-login-proxy.mjs` sem criar migration complementar nem alterar os controles obrigatórios de homologação e produção. DC-07 e P-06 permanecem parcialmente resolvidas.
+
 ### DC-11 — Anexos privados das ordens de serviço (03/12/2026)
 
 A autorização de implementação local adota a [issue #66](https://github.com/korus-erp/korus-erp/issues/66), originada da [#119 acadêmica](https://github.com/STATURETECH/LTD.2026.2.031/issues/119), como fonte funcional substituta do arquivo de 14/11/2026 indisponível. Esta decisão especifica o armazenamento de evidências do Domínio 09. O aceite de produção e as dependências #75, #76 e #78 continuam sujeitos às respectivas avaliações.
@@ -489,3 +546,5 @@ A inspeção PDF usa o grafo JSON do qpdf, incluindo trailer e dicionários XRef
 **Segregação de desenvolvimento.** O bucket `korus-os-production-private` pode ser compartilhado por autorização expressa. `OS_STORAGE_NAMESPACE` é um UUID v4 exclusivo e estável gerado no backend para o ambiente; a chave recebe `development/<namespace>/` antes da hierarquia de tenant. O adapter rejeita qualquer chave fora desse prefixo, e o reconciliador filtra o mesmo prefixo no PostgreSQL. Não se listam/apagam prefixos inteiros. Testes usam conteúdo sintético e removem somente suas chaves exatas. O compartilhamento ainda tem risco residual de credenciais com alcance de bucket e de falhas administrativas; não equivale a isolamento físico. Objetos legados sem o prefixo ficam inacessíveis pelo adapter de desenvolvimento até revisão autorizada de procedência, sem mudança ou remoção automática.
 
 A aplicação inicia com anexos desabilitados. O modo de produção recusa habilitação enquanto persistirem os bloqueios de infraestrutura, segurança e privacidade. Os contratos e procedimentos de homologação estão no [contrato de Ordens de Serviço](../../backend/src/ordens-servico/CONTRATOS.md#anexos-privados-da-issue-66).
+
+**Revisão 1.10 — MVP-10 (12/12/2026):** complementa §9 e DC-08 com AUD-01–06 aprovadas por Matheus em 11/12/2026. Distingue decisão funcional, evidências técnicas e validação jurídica/de privacidade pendente. Preserva demais decisões, RLS e transações; não presume revisão cruzada de Pedro nem homologação de produção.

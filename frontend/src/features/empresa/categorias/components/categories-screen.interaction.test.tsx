@@ -41,6 +41,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+test("busca de categorias preserva a escolha de Todas as filiais", async () => {
+  window.history.replaceState(null, "", "/app/categorias?contextoFiliais=todas");
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(page())));
+  const user = userEvent.setup();
+  render(<CategoriesScreen empresaId={empresaId} perfil="ADMINISTRADOR" filialIdAtiva={null} initialQuery={initialQuery} />);
+  await user.type(screen.getByPlaceholderText("Buscar por nome"), "Celulares");
+  await user.click(screen.getByRole("button", { name: "Buscar" }));
+  const params = new URLSearchParams(window.location.search);
+  expect(params.get("busca")).toBe("Celulares");
+  expect(params.get("contextoFiliais")).toBe("todas");
+});
+
 test("administrador lista, cria e edita categorias pelo teclado", async () => {
   let itens = [categoria];
   const request = vi.fn<typeof fetch>(async (_input, init) => {

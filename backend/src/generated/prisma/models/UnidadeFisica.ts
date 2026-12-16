@@ -226,6 +226,8 @@ export type UnidadeFisicaWhereInput = {
   filialId?: Prisma.UuidFilter<'UnidadeFisica'> | string;
   produtoId?: Prisma.UuidFilter<'UnidadeFisica'> | string;
   createdAt?: Prisma.DateTimeFilter<'UnidadeFisica'> | Date | string;
+  reservas?: Prisma.ReservaVendaListRelationFilter;
+  itensVenda?: Prisma.ItemVendaUnidadeListRelationFilter;
   localAtual?: Prisma.XOR<
     Prisma.LocalEstoqueNullableScalarRelationFilter,
     Prisma.LocalEstoqueWhereInput
@@ -255,6 +257,8 @@ export type UnidadeFisicaOrderByWithRelationInput = {
   filialId?: Prisma.SortOrder;
   produtoId?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
+  reservas?: Prisma.ReservaVendaOrderByRelationAggregateInput;
+  itensVenda?: Prisma.ItemVendaUnidadeOrderByRelationAggregateInput;
   localAtual?: Prisma.LocalEstoqueOrderByWithRelationInput;
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
   filial?: Prisma.FilialOrderByWithRelationInput;
@@ -265,6 +269,7 @@ export type UnidadeFisicaOrderByWithRelationInput = {
 export type UnidadeFisicaWhereUniqueInput = Prisma.AtLeast<
   {
     id?: string;
+    id_empresaId_filialId_produtoId?: Prisma.UnidadeFisicaIdEmpresaIdFilialIdProdutoIdCompoundUniqueInput;
     id_empresaId_filialId?: Prisma.UnidadeFisicaIdEmpresaIdFilialIdCompoundUniqueInput;
     AND?: Prisma.UnidadeFisicaWhereInput | Prisma.UnidadeFisicaWhereInput[];
     OR?: Prisma.UnidadeFisicaWhereInput[];
@@ -280,6 +285,8 @@ export type UnidadeFisicaWhereUniqueInput = Prisma.AtLeast<
     filialId?: Prisma.UuidFilter<'UnidadeFisica'> | string;
     produtoId?: Prisma.UuidFilter<'UnidadeFisica'> | string;
     createdAt?: Prisma.DateTimeFilter<'UnidadeFisica'> | Date | string;
+    reservas?: Prisma.ReservaVendaListRelationFilter;
+    itensVenda?: Prisma.ItemVendaUnidadeListRelationFilter;
     localAtual?: Prisma.XOR<
       Prisma.LocalEstoqueNullableScalarRelationFilter,
       Prisma.LocalEstoqueWhereInput
@@ -298,7 +305,7 @@ export type UnidadeFisicaWhereUniqueInput = Prisma.AtLeast<
     >;
     identificadores?: Prisma.IdentificadorImeiListRelationFilter;
   },
-  'id' | 'id_empresaId_filialId'
+  'id' | 'id_empresaId_filialId_produtoId' | 'id_empresaId_filialId'
 >;
 
 export type UnidadeFisicaOrderByWithAggregationInput = {
@@ -346,6 +353,8 @@ export type UnidadeFisicaCreateInput = {
   versaoEstoque?: string;
   id?: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeCreateNestedManyWithoutUnidadeInput;
   localAtual?: Prisma.LocalEstoqueCreateNestedOneWithoutUnidadesAtuaisInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutUnidadesFisicasInput;
   filial: Prisma.FilialCreateNestedOneWithoutUnidadesFisicasInput;
@@ -363,6 +372,8 @@ export type UnidadeFisicaUncheckedCreateInput = {
   filialId: string;
   produtoId: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutUnidadeInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedCreateNestedManyWithoutUnidadeInput;
 };
 
@@ -375,6 +386,8 @@ export type UnidadeFisicaUpdateInput = {
   versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUpdateManyWithoutUnidadeNestedInput;
   localAtual?: Prisma.LocalEstoqueUpdateOneWithoutUnidadesAtuaisNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
@@ -396,6 +409,8 @@ export type UnidadeFisicaUncheckedUpdateInput = {
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutUnidadeNestedInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedUpdateManyWithoutUnidadeNestedInput;
 };
 
@@ -448,6 +463,13 @@ export type UnidadeFisicaOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
 };
 
+export type UnidadeFisicaIdEmpresaIdFilialIdProdutoIdCompoundUniqueInput = {
+  id: string;
+  empresaId: string;
+  filialId: string;
+  produtoId: string;
+};
+
 export type UnidadeFisicaIdEmpresaIdFilialIdCompoundUniqueInput = {
   id: string;
   empresaId: string;
@@ -493,6 +515,11 @@ export type UnidadeFisicaMinOrderByAggregateInput = {
 export type UnidadeFisicaScalarRelationFilter = {
   is?: Prisma.UnidadeFisicaWhereInput;
   isNot?: Prisma.UnidadeFisicaWhereInput;
+};
+
+export type UnidadeFisicaNullableScalarRelationFilter = {
+  is?: Prisma.UnidadeFisicaWhereInput | null;
+  isNot?: Prisma.UnidadeFisicaWhereInput | null;
 };
 
 export type UnidadeFisicaCreateNestedManyWithoutEmpresaInput = {
@@ -965,12 +992,68 @@ export type UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualNestedInput = {
     | Prisma.UnidadeFisicaScalarWhereInput[];
 };
 
+export type UnidadeFisicaCreateNestedOneWithoutItensVendaInput = {
+  create?: Prisma.XOR<
+    Prisma.UnidadeFisicaCreateWithoutItensVendaInput,
+    Prisma.UnidadeFisicaUncheckedCreateWithoutItensVendaInput
+  >;
+  connectOrCreate?: Prisma.UnidadeFisicaCreateOrConnectWithoutItensVendaInput;
+  connect?: Prisma.UnidadeFisicaWhereUniqueInput;
+};
+
+export type UnidadeFisicaUpdateOneRequiredWithoutItensVendaNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UnidadeFisicaCreateWithoutItensVendaInput,
+    Prisma.UnidadeFisicaUncheckedCreateWithoutItensVendaInput
+  >;
+  connectOrCreate?: Prisma.UnidadeFisicaCreateOrConnectWithoutItensVendaInput;
+  upsert?: Prisma.UnidadeFisicaUpsertWithoutItensVendaInput;
+  connect?: Prisma.UnidadeFisicaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UnidadeFisicaUpdateToOneWithWhereWithoutItensVendaInput,
+      Prisma.UnidadeFisicaUpdateWithoutItensVendaInput
+    >,
+    Prisma.UnidadeFisicaUncheckedUpdateWithoutItensVendaInput
+  >;
+};
+
+export type UnidadeFisicaCreateNestedOneWithoutReservasInput = {
+  create?: Prisma.XOR<
+    Prisma.UnidadeFisicaCreateWithoutReservasInput,
+    Prisma.UnidadeFisicaUncheckedCreateWithoutReservasInput
+  >;
+  connectOrCreate?: Prisma.UnidadeFisicaCreateOrConnectWithoutReservasInput;
+  connect?: Prisma.UnidadeFisicaWhereUniqueInput;
+};
+
+export type UnidadeFisicaUpdateOneWithoutReservasNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UnidadeFisicaCreateWithoutReservasInput,
+    Prisma.UnidadeFisicaUncheckedCreateWithoutReservasInput
+  >;
+  connectOrCreate?: Prisma.UnidadeFisicaCreateOrConnectWithoutReservasInput;
+  upsert?: Prisma.UnidadeFisicaUpsertWithoutReservasInput;
+  disconnect?: Prisma.UnidadeFisicaWhereInput | boolean;
+  delete?: Prisma.UnidadeFisicaWhereInput | boolean;
+  connect?: Prisma.UnidadeFisicaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UnidadeFisicaUpdateToOneWithWhereWithoutReservasInput,
+      Prisma.UnidadeFisicaUpdateWithoutReservasInput
+    >,
+    Prisma.UnidadeFisicaUncheckedUpdateWithoutReservasInput
+  >;
+};
+
 export type UnidadeFisicaCreateWithoutEmpresaInput = {
   conferida?: boolean;
   classificacaoAtual?: $Enums.EstoqueClassificacao | null;
   versaoEstoque?: string;
   id?: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeCreateNestedManyWithoutUnidadeInput;
   localAtual?: Prisma.LocalEstoqueCreateNestedOneWithoutUnidadesAtuaisInput;
   filial: Prisma.FilialCreateNestedOneWithoutUnidadesFisicasInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutUnidadesFisicasInput;
@@ -986,6 +1069,8 @@ export type UnidadeFisicaUncheckedCreateWithoutEmpresaInput = {
   filialId: string;
   produtoId: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutUnidadeInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedCreateNestedManyWithoutUnidadeInput;
 };
 
@@ -1060,6 +1145,8 @@ export type UnidadeFisicaCreateWithoutFilialInput = {
   versaoEstoque?: string;
   id?: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeCreateNestedManyWithoutUnidadeInput;
   localAtual?: Prisma.LocalEstoqueCreateNestedOneWithoutUnidadesAtuaisInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutUnidadesFisicasInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutUnidadesFisicasInput;
@@ -1074,6 +1161,8 @@ export type UnidadeFisicaUncheckedCreateWithoutFilialInput = {
   id?: string;
   produtoId: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutUnidadeInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedCreateNestedManyWithoutUnidadeInput;
 };
 
@@ -1126,6 +1215,8 @@ export type UnidadeFisicaCreateWithoutProdutoInput = {
   versaoEstoque?: string;
   id?: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeCreateNestedManyWithoutUnidadeInput;
   localAtual?: Prisma.LocalEstoqueCreateNestedOneWithoutUnidadesAtuaisInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutUnidadesFisicasInput;
   filial: Prisma.FilialCreateNestedOneWithoutUnidadesFisicasInput;
@@ -1139,6 +1230,8 @@ export type UnidadeFisicaUncheckedCreateWithoutProdutoInput = {
   versaoEstoque?: string;
   id?: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutUnidadeInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedCreateNestedManyWithoutUnidadeInput;
 };
 
@@ -1191,6 +1284,8 @@ export type UnidadeFisicaCreateWithoutIdentificadoresInput = {
   versaoEstoque?: string;
   id?: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeCreateNestedManyWithoutUnidadeInput;
   localAtual?: Prisma.LocalEstoqueCreateNestedOneWithoutUnidadesAtuaisInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutUnidadesFisicasInput;
   filial: Prisma.FilialCreateNestedOneWithoutUnidadesFisicasInput;
@@ -1207,6 +1302,8 @@ export type UnidadeFisicaUncheckedCreateWithoutIdentificadoresInput = {
   filialId: string;
   produtoId: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutUnidadeInput;
 };
 
 export type UnidadeFisicaCreateOrConnectWithoutIdentificadoresInput = {
@@ -1246,6 +1343,8 @@ export type UnidadeFisicaUpdateWithoutIdentificadoresInput = {
   versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUpdateManyWithoutUnidadeNestedInput;
   localAtual?: Prisma.LocalEstoqueUpdateOneWithoutUnidadesAtuaisNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
@@ -1266,6 +1365,8 @@ export type UnidadeFisicaUncheckedUpdateWithoutIdentificadoresInput = {
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutUnidadeNestedInput;
 };
 
 export type UnidadeFisicaCreateWithoutLocalAtualInput = {
@@ -1274,6 +1375,8 @@ export type UnidadeFisicaCreateWithoutLocalAtualInput = {
   versaoEstoque?: string;
   id?: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeCreateNestedManyWithoutUnidadeInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutUnidadesFisicasInput;
   filial: Prisma.FilialCreateNestedOneWithoutUnidadesFisicasInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutUnidadesFisicasInput;
@@ -1287,6 +1390,8 @@ export type UnidadeFisicaUncheckedCreateWithoutLocalAtualInput = {
   id?: string;
   produtoId: string;
   createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutUnidadeInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutUnidadeInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedCreateNestedManyWithoutUnidadeInput;
 };
 
@@ -1333,6 +1438,188 @@ export type UnidadeFisicaUpdateManyWithWhereWithoutLocalAtualInput = {
   >;
 };
 
+export type UnidadeFisicaCreateWithoutItensVendaInput = {
+  conferida?: boolean;
+  classificacaoAtual?: $Enums.EstoqueClassificacao | null;
+  versaoEstoque?: string;
+  id?: string;
+  createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaCreateNestedManyWithoutUnidadeInput;
+  localAtual?: Prisma.LocalEstoqueCreateNestedOneWithoutUnidadesAtuaisInput;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutUnidadesFisicasInput;
+  filial: Prisma.FilialCreateNestedOneWithoutUnidadesFisicasInput;
+  produto: Prisma.ProdutoCreateNestedOneWithoutUnidadesFisicasInput;
+  identificadores?: Prisma.IdentificadorImeiCreateNestedManyWithoutUnidadeInput;
+};
+
+export type UnidadeFisicaUncheckedCreateWithoutItensVendaInput = {
+  conferida?: boolean;
+  classificacaoAtual?: $Enums.EstoqueClassificacao | null;
+  localAtualId?: string | null;
+  versaoEstoque?: string;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  produtoId: string;
+  createdAt?: Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedCreateNestedManyWithoutUnidadeInput;
+  identificadores?: Prisma.IdentificadorImeiUncheckedCreateNestedManyWithoutUnidadeInput;
+};
+
+export type UnidadeFisicaCreateOrConnectWithoutItensVendaInput = {
+  where: Prisma.UnidadeFisicaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UnidadeFisicaCreateWithoutItensVendaInput,
+    Prisma.UnidadeFisicaUncheckedCreateWithoutItensVendaInput
+  >;
+};
+
+export type UnidadeFisicaUpsertWithoutItensVendaInput = {
+  update: Prisma.XOR<
+    Prisma.UnidadeFisicaUpdateWithoutItensVendaInput,
+    Prisma.UnidadeFisicaUncheckedUpdateWithoutItensVendaInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UnidadeFisicaCreateWithoutItensVendaInput,
+    Prisma.UnidadeFisicaUncheckedCreateWithoutItensVendaInput
+  >;
+  where?: Prisma.UnidadeFisicaWhereInput;
+};
+
+export type UnidadeFisicaUpdateToOneWithWhereWithoutItensVendaInput = {
+  where?: Prisma.UnidadeFisicaWhereInput;
+  data: Prisma.XOR<
+    Prisma.UnidadeFisicaUpdateWithoutItensVendaInput,
+    Prisma.UnidadeFisicaUncheckedUpdateWithoutItensVendaInput
+  >;
+};
+
+export type UnidadeFisicaUpdateWithoutItensVendaInput = {
+  conferida?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  classificacaoAtual?:
+    | Prisma.NullableEnumEstoqueClassificacaoFieldUpdateOperationsInput
+    | $Enums.EstoqueClassificacao
+    | null;
+  versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUpdateManyWithoutUnidadeNestedInput;
+  localAtual?: Prisma.LocalEstoqueUpdateOneWithoutUnidadesAtuaisNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
+  produto?: Prisma.ProdutoUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
+  identificadores?: Prisma.IdentificadorImeiUpdateManyWithoutUnidadeNestedInput;
+};
+
+export type UnidadeFisicaUncheckedUpdateWithoutItensVendaInput = {
+  conferida?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  classificacaoAtual?:
+    | Prisma.NullableEnumEstoqueClassificacaoFieldUpdateOperationsInput
+    | $Enums.EstoqueClassificacao
+    | null;
+  localAtualId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutUnidadeNestedInput;
+  identificadores?: Prisma.IdentificadorImeiUncheckedUpdateManyWithoutUnidadeNestedInput;
+};
+
+export type UnidadeFisicaCreateWithoutReservasInput = {
+  conferida?: boolean;
+  classificacaoAtual?: $Enums.EstoqueClassificacao | null;
+  versaoEstoque?: string;
+  id?: string;
+  createdAt?: Date | string;
+  itensVenda?: Prisma.ItemVendaUnidadeCreateNestedManyWithoutUnidadeInput;
+  localAtual?: Prisma.LocalEstoqueCreateNestedOneWithoutUnidadesAtuaisInput;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutUnidadesFisicasInput;
+  filial: Prisma.FilialCreateNestedOneWithoutUnidadesFisicasInput;
+  produto: Prisma.ProdutoCreateNestedOneWithoutUnidadesFisicasInput;
+  identificadores?: Prisma.IdentificadorImeiCreateNestedManyWithoutUnidadeInput;
+};
+
+export type UnidadeFisicaUncheckedCreateWithoutReservasInput = {
+  conferida?: boolean;
+  classificacaoAtual?: $Enums.EstoqueClassificacao | null;
+  localAtualId?: string | null;
+  versaoEstoque?: string;
+  id?: string;
+  empresaId: string;
+  filialId: string;
+  produtoId: string;
+  createdAt?: Date | string;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedCreateNestedManyWithoutUnidadeInput;
+  identificadores?: Prisma.IdentificadorImeiUncheckedCreateNestedManyWithoutUnidadeInput;
+};
+
+export type UnidadeFisicaCreateOrConnectWithoutReservasInput = {
+  where: Prisma.UnidadeFisicaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UnidadeFisicaCreateWithoutReservasInput,
+    Prisma.UnidadeFisicaUncheckedCreateWithoutReservasInput
+  >;
+};
+
+export type UnidadeFisicaUpsertWithoutReservasInput = {
+  update: Prisma.XOR<
+    Prisma.UnidadeFisicaUpdateWithoutReservasInput,
+    Prisma.UnidadeFisicaUncheckedUpdateWithoutReservasInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UnidadeFisicaCreateWithoutReservasInput,
+    Prisma.UnidadeFisicaUncheckedCreateWithoutReservasInput
+  >;
+  where?: Prisma.UnidadeFisicaWhereInput;
+};
+
+export type UnidadeFisicaUpdateToOneWithWhereWithoutReservasInput = {
+  where?: Prisma.UnidadeFisicaWhereInput;
+  data: Prisma.XOR<
+    Prisma.UnidadeFisicaUpdateWithoutReservasInput,
+    Prisma.UnidadeFisicaUncheckedUpdateWithoutReservasInput
+  >;
+};
+
+export type UnidadeFisicaUpdateWithoutReservasInput = {
+  conferida?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  classificacaoAtual?:
+    | Prisma.NullableEnumEstoqueClassificacaoFieldUpdateOperationsInput
+    | $Enums.EstoqueClassificacao
+    | null;
+  versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  itensVenda?: Prisma.ItemVendaUnidadeUpdateManyWithoutUnidadeNestedInput;
+  localAtual?: Prisma.LocalEstoqueUpdateOneWithoutUnidadesAtuaisNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
+  filial?: Prisma.FilialUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
+  produto?: Prisma.ProdutoUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
+  identificadores?: Prisma.IdentificadorImeiUpdateManyWithoutUnidadeNestedInput;
+};
+
+export type UnidadeFisicaUncheckedUpdateWithoutReservasInput = {
+  conferida?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  classificacaoAtual?:
+    | Prisma.NullableEnumEstoqueClassificacaoFieldUpdateOperationsInput
+    | $Enums.EstoqueClassificacao
+    | null;
+  localAtualId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutUnidadeNestedInput;
+  identificadores?: Prisma.IdentificadorImeiUncheckedUpdateManyWithoutUnidadeNestedInput;
+};
+
 export type UnidadeFisicaCreateManyEmpresaInput = {
   conferida?: boolean;
   classificacaoAtual?: $Enums.EstoqueClassificacao | null;
@@ -1353,6 +1640,8 @@ export type UnidadeFisicaUpdateWithoutEmpresaInput = {
   versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUpdateManyWithoutUnidadeNestedInput;
   localAtual?: Prisma.LocalEstoqueUpdateOneWithoutUnidadesAtuaisNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
@@ -1372,6 +1661,8 @@ export type UnidadeFisicaUncheckedUpdateWithoutEmpresaInput = {
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutUnidadeNestedInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedUpdateManyWithoutUnidadeNestedInput;
 };
 
@@ -1409,6 +1700,8 @@ export type UnidadeFisicaUpdateWithoutFilialInput = {
   versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUpdateManyWithoutUnidadeNestedInput;
   localAtual?: Prisma.LocalEstoqueUpdateOneWithoutUnidadesAtuaisNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
@@ -1427,6 +1720,8 @@ export type UnidadeFisicaUncheckedUpdateWithoutFilialInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutUnidadeNestedInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedUpdateManyWithoutUnidadeNestedInput;
 };
 
@@ -1462,6 +1757,8 @@ export type UnidadeFisicaUpdateWithoutProdutoInput = {
   versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUpdateManyWithoutUnidadeNestedInput;
   localAtual?: Prisma.LocalEstoqueUpdateOneWithoutUnidadesAtuaisNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
@@ -1479,6 +1776,8 @@ export type UnidadeFisicaUncheckedUpdateWithoutProdutoInput = {
   versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutUnidadeNestedInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedUpdateManyWithoutUnidadeNestedInput;
 };
 
@@ -1513,6 +1812,8 @@ export type UnidadeFisicaUpdateWithoutLocalAtualInput = {
   versaoEstoque?: Prisma.StringFieldUpdateOperationsInput | string;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUpdateManyWithoutUnidadeNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
   filial?: Prisma.FilialUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutUnidadesFisicasNestedInput;
@@ -1529,6 +1830,8 @@ export type UnidadeFisicaUncheckedUpdateWithoutLocalAtualInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  reservas?: Prisma.ReservaVendaUncheckedUpdateManyWithoutUnidadeNestedInput;
+  itensVenda?: Prisma.ItemVendaUnidadeUncheckedUpdateManyWithoutUnidadeNestedInput;
   identificadores?: Prisma.IdentificadorImeiUncheckedUpdateManyWithoutUnidadeNestedInput;
 };
 
@@ -1549,6 +1852,8 @@ export type UnidadeFisicaUncheckedUpdateManyWithoutLocalAtualInput = {
  */
 
 export type UnidadeFisicaCountOutputType = {
+  reservas: number;
+  itensVenda: number;
   identificadores: number;
 };
 
@@ -1556,6 +1861,8 @@ export type UnidadeFisicaCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  reservas?: boolean | UnidadeFisicaCountOutputTypeCountReservasArgs;
+  itensVenda?: boolean | UnidadeFisicaCountOutputTypeCountItensVendaArgs;
   identificadores?:
     boolean | UnidadeFisicaCountOutputTypeCountIdentificadoresArgs;
 };
@@ -1571,6 +1878,26 @@ export type UnidadeFisicaCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the UnidadeFisicaCountOutputType
    */
   select?: Prisma.UnidadeFisicaCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * UnidadeFisicaCountOutputType without action
+ */
+export type UnidadeFisicaCountOutputTypeCountReservasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.ReservaVendaWhereInput;
+};
+
+/**
+ * UnidadeFisicaCountOutputType without action
+ */
+export type UnidadeFisicaCountOutputTypeCountItensVendaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.ItemVendaUnidadeWhereInput;
 };
 
 /**
@@ -1597,6 +1924,8 @@ export type UnidadeFisicaSelect<
     filialId?: boolean;
     produtoId?: boolean;
     createdAt?: boolean;
+    reservas?: boolean | Prisma.UnidadeFisica$reservasArgs<ExtArgs>;
+    itensVenda?: boolean | Prisma.UnidadeFisica$itensVendaArgs<ExtArgs>;
     localAtual?: boolean | Prisma.UnidadeFisica$localAtualArgs<ExtArgs>;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
     filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
@@ -1683,6 +2012,8 @@ export type UnidadeFisicaInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  reservas?: boolean | Prisma.UnidadeFisica$reservasArgs<ExtArgs>;
+  itensVenda?: boolean | Prisma.UnidadeFisica$itensVendaArgs<ExtArgs>;
   localAtual?: boolean | Prisma.UnidadeFisica$localAtualArgs<ExtArgs>;
   empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
   filial?: boolean | Prisma.FilialDefaultArgs<ExtArgs>;
@@ -1715,6 +2046,8 @@ export type $UnidadeFisicaPayload<
 > = {
   name: 'UnidadeFisica';
   objects: {
+    reservas: Prisma.$ReservaVendaPayload<ExtArgs>[];
+    itensVenda: Prisma.$ItemVendaUnidadePayload<ExtArgs>[];
     localAtual: Prisma.$LocalEstoquePayload<ExtArgs> | null;
     empresa: Prisma.$EmpresaPayload<ExtArgs>;
     filial: Prisma.$FilialPayload<ExtArgs>;
@@ -2291,6 +2624,28 @@ export interface Prisma__UnidadeFisicaClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  reservas<T extends Prisma.UnidadeFisica$reservasArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.UnidadeFisica$reservasArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$ReservaVendaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  itensVenda<T extends Prisma.UnidadeFisica$itensVendaArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.UnidadeFisica$itensVendaArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$ItemVendaUnidadePayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   localAtual<T extends Prisma.UnidadeFisica$localAtualArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.UnidadeFisica$localAtualArgs<ExtArgs>>,
   ): Prisma.Prisma__LocalEstoqueClient<
@@ -2875,6 +3230,67 @@ export type UnidadeFisicaDeleteManyArgs<
    * Limit how many UnidadeFisicas to delete.
    */
   limit?: number;
+};
+
+/**
+ * UnidadeFisica.reservas
+ */
+export type UnidadeFisica$reservasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the ReservaVenda
+   */
+  select?: Prisma.ReservaVendaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the ReservaVenda
+   */
+  omit?: Prisma.ReservaVendaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReservaVendaInclude<ExtArgs> | null;
+  where?: Prisma.ReservaVendaWhereInput;
+  orderBy?:
+    | Prisma.ReservaVendaOrderByWithRelationInput
+    | Prisma.ReservaVendaOrderByWithRelationInput[];
+  cursor?: Prisma.ReservaVendaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.ReservaVendaScalarFieldEnum | Prisma.ReservaVendaScalarFieldEnum[];
+};
+
+/**
+ * UnidadeFisica.itensVenda
+ */
+export type UnidadeFisica$itensVendaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the ItemVendaUnidade
+   */
+  select?: Prisma.ItemVendaUnidadeSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the ItemVendaUnidade
+   */
+  omit?: Prisma.ItemVendaUnidadeOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ItemVendaUnidadeInclude<ExtArgs> | null;
+  where?: Prisma.ItemVendaUnidadeWhereInput;
+  orderBy?:
+    | Prisma.ItemVendaUnidadeOrderByWithRelationInput
+    | Prisma.ItemVendaUnidadeOrderByWithRelationInput[];
+  cursor?: Prisma.ItemVendaUnidadeWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.ItemVendaUnidadeScalarFieldEnum
+    | Prisma.ItemVendaUnidadeScalarFieldEnum[];
 };
 
 /**

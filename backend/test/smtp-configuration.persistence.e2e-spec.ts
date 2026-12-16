@@ -145,6 +145,7 @@ describe('configuração SMTP em PostgreSQL descartável', () => {
     expect(failed.body).not.toContain('resposta-privada');
     expect((await send(second)).statusCode).toBe(429);
     const events = await database.eventoAuditoria.findMany({ where: { entidade: 'TESTE_SMTP' } });
+    for (const event of events) expect(event.depois).toEqual({ versao: 2 });
     expect(events.filter((event) => event.acao === 'SOLICITAR_TESTE_SMTP')).toHaveLength(2);
     expect(events.filter((event) => event.acao === 'CONCLUIR_TESTE_SMTP').map((event) => event.resultado).sort()).toEqual(['FALHA', 'SUCESSO']);
     for (const sensitive of [payload.destinatario, input.SMTP_PASSWORD, 'resposta-privada-do-provedor']) expect(JSON.stringify(events)).not.toContain(sensitive);

@@ -1,4 +1,4 @@
-import type { AuditRepository } from '../audit/audit.repository.js';
+import type { AuditEvent, AuditRepository } from '../audit/audit.repository.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 
 export type ProdutoCondicao = 'NOVO' | 'SEMINOVO';
@@ -48,6 +48,8 @@ export type NovoProduto = AlteracaoProduto & {
 };
 
 export type BuscaProdutos = {
+  paraVenda?: boolean;
+  codigoBarras?: string;
   busca?: string;
   categoriaId?: string;
   condicao?: ProdutoCondicao;
@@ -56,7 +58,13 @@ export type BuscaProdutos = {
 };
 
 export type PaginaProdutos = {
-  itens: Produto[];
+  itens: (
+    | Produto
+    | Pick<
+        Produto,
+        'id' | 'nome' | 'codigoBarras' | 'precoVenda' | 'controleEstoque'
+      >
+  )[];
   total: number;
   pagina: number;
   limite: number;
@@ -71,8 +79,17 @@ export type ProdutosTransaction = {
   editar(id: string, dados: AlteracaoProduto): Promise<Produto>;
   excluir(id: string, excluidoEm: Date): Promise<Produto>;
   bloquearImportacao(): Promise<void>;
-  categoriasPorNome(nome: string): Promise<{ id: string; nome: string }[]>;
-  criarCategoria(nome: string): Promise<{ id: string; nome: string }>;
+  consultarParaImportacao(ids: readonly string[]): Promise<Produto[]>;
+  categoriasPorNomes(
+    nomes: readonly string[],
+  ): Promise<{ consulta: string; id: string; nome: string }[]>;
+  criarCategorias(
+    nomes: readonly string[],
+  ): Promise<{ id: string; nome: string }[]>;
+  gravarImportacao(
+    linhas: readonly { id?: string; dados: AlteracaoProduto | NovoProduto }[],
+  ): Promise<Produto[]>;
+  auditarImportacao(events: readonly AuditEvent[]): Promise<void>;
   consultarImportacao(hash: string): Promise<boolean>;
   registrarImportacao(hash: string): Promise<void>;
   exportarProdutos(): Promise<{ produto: Produto; categoria: string }[]>;

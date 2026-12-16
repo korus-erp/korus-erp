@@ -3,6 +3,10 @@ import type { AuthRepository } from './auth.repository.js';
 import { criarHashDeSenha } from '../identidades/domain/senha.js';
 import { InvalidAuthorizationContextError } from '../database/transaction-executors.js';
 import type { TrustedEmpresaId } from '../database/transaction-executors.js';
+import { LoginRateLimitService } from './login-rate-limit.service.js';
+import { LoginRateLimitConfig } from './login-rate-limit.config.js';
+import { LoginTelemetry } from './login-telemetry.js';
+import { LoginUnavailableException } from '../common/errors/login-error.js';
 
 describe('autenticação: proteção de falhas', () => {
   const repository = {
@@ -11,8 +15,28 @@ describe('autenticação: proteção de falhas', () => {
     criarSessao: vi.fn(),
     validarSessao: vi.fn(),
   } satisfies AuthRepository;
-  const service = new AuthService(repository);
-  beforeEach(() => vi.resetAllMocks());
+  const limiterRepository = {
+    admit: vi.fn(),
+    purge: vi.fn(),
+    metrics: vi.fn(),
+  };
+  const telemetry = new LoginTelemetry(limiterRepository);
+  const service = new AuthService(
+    repository,
+    new LoginRateLimitService(
+      new LoginRateLimitConfig(),
+      limiterRepository,
+      telemetry,
+    ),
+    telemetry,
+  );
+  beforeEach(() => {
+    vi.resetAllMocks();
+    limiterRepository.admit.mockResolvedValue({
+      receipt: 'recibo',
+      retryAfter: 0,
+    });
+  });
 
   it('mantém a sessão do Super Admin sem consultar apresentação de tenants', async () => {
     const identity = {
@@ -62,9 +86,9 @@ describe('autenticação: proteção de falhas', () => {
     repository.credencial.mockRejectedValue(
       new Error('senha=segredo token=segredo SQL senha_hash'),
     );
-    await expect(service.login('a@test', 'segredo')).rejects.toThrow(
-      'Autenticação indisponível. Tente novamente.',
-    );
+    await expect(
+      service.login('a@test', 'segredo', '127.0.0.1'),
+    ).rejects.toBeInstanceOf(LoginUnavailableException);
   });
   it('não consulta banco com token ausente ou malformado', async () => {
     for (const token of [undefined, '', 'invalid', 'a'.repeat(44)]) {
@@ -84,7 +108,7 @@ describe('autenticação: proteção de falhas', () => {
     });
     repository.criarSessao.mockResolvedValue(null);
     for (const senha of ['senha', 'errada', 'senha']) {
-      await expect(service.login('a@test', senha)).rejects.toThrow(
+      await expect(service.login('a@test', senha, '127.0.0.1')).rejects.toThrow(
         'E-mail ou senha inválidos.',
       );
     }
@@ -92,6 +116,7 @@ describe('autenticação: proteção de falhas', () => {
     expect(repository.criarSessao).toHaveBeenCalledWith(
       { usuarioId: 'id', versao: 'versao' },
       expect.any(String),
+      'recibo',
     );
   });
 });

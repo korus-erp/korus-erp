@@ -1,9 +1,17 @@
+import { RevisarAjusteError } from './revisar-ajuste.js';
 import { HttpException } from '@nestjs/common';
+import {
+  LoginLimitedException,
+  LoginUnavailableException,
+  LOGIN_LIMIT_MESSAGE,
+  LOGIN_UNAVAILABLE_MESSAGE,
+} from './login-error.js';
 import {
   StorageUnavailableException,
   STORAGE_UNAVAILABLE_MESSAGE,
 } from './storage-unavailable.js';
 import { ApplicationError, type ErrorCategory } from './application-error.js';
+import { SaldoDinheiroInsuficienteError } from './saldo-dinheiro-insuficiente.js';
 
 const statuses: Record<ErrorCategory, number> = {
   VALIDATION: 400,
@@ -49,11 +57,19 @@ export function httpErrorResponse(error: unknown, requestId: string) {
   }
   return {
     statusCode,
-    code,
+    code: error instanceof SaldoDinheiroInsuficienteError ? 'SALDO_INSUFICIENTE' : code,
     message:
-      error instanceof StorageUnavailableException
-        ? STORAGE_UNAVAILABLE_MESSAGE
-        : messages[code],
+      error instanceof LoginLimitedException
+        ? LOGIN_LIMIT_MESSAGE
+        : error instanceof LoginUnavailableException
+          ? LOGIN_UNAVAILABLE_MESSAGE
+          : error instanceof StorageUnavailableException
+            ? STORAGE_UNAVAILABLE_MESSAGE
+            : error instanceof SaldoDinheiroInsuficienteError
+              ? 'Saldo em dinheiro insuficiente.'
+              : error instanceof RevisarAjusteError
+                ? 'Revise o ajuste comercial. O valor supera o subtotal do carrinho.'
+                : messages[code],
     requestId,
   };
 }

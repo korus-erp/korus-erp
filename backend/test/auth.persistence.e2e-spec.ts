@@ -93,7 +93,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await database.$executeRaw`TRUNCATE TABLE public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes, public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     logs.length = 0;
     prismaQueries.length = 0;
   });
@@ -197,6 +197,8 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
     for(let i=0;i<2;i++)expect((await conta(raw,'/nome',{nome:' Ana '})).statusCode).toBe(200);
     expect((await validar(raw)).json().nome).toBe('Ana');
     expect(await database.eventoAuditoria.count({where:{acao:'ALTERAR_PROPRIO_NOME',atorUsuarioId:u.id}})).toBe(1);
+    expect(await database.eventoAuditoria.findFirstOrThrow({ where: { acao: 'ALTERAR_PROPRIO_NOME', atorUsuarioId: u.id } }))
+      .toMatchObject({ antes: null, depois: { nomeAlterado: true } });
     expect((await conta(raw,'/senha',{senhaAtual:'incorreta',novaSenha:'NovaSenha123'})).statusCode).toBe(403);
     expect((await conta(raw,'/senha',{senhaAtual:senha,novaSenha:'NovaSenha123'})).statusCode).toBe(204);
     expect((await conta(raw)).statusCode).toBe(401);
@@ -849,6 +851,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       user.id,
       credential.versao,
       hashToken(token(response)),
+      expect.stringMatching(/^[0-9a-f-]{36}$/),
     ]);
     expect(creation[0].query).toContain('$2::uuid');
     for (const secret of [senhaHash, senha]) {
@@ -1047,7 +1050,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
     const b = await criarUsuario();
     const superAdmin = await criarUsuario('SUPER_ADMIN');
     const auth = app.get(AuthService);
-    const result = await auth.login(a.email, senha);
+    const result = await auth.login(a.email, senha, '127.0.0.1');
     const claims = await auth.validar(result.token);
     expect(claims.empresaId).toBe(a.empresaId);
     const transactions = new PrismaInternalTenantTransactionExecutor(
@@ -1060,7 +1063,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
     expect(rows.map((row) => row.id)).toEqual([a.empresaId]);
     expect(rows.map((row) => row.id)).not.toContain(b.empresaId);
     const global = new PrismaGlobalTransactionExecutor(app.get(PrismaService));
-    const superClaims = (await auth.login(superAdmin.email, senha)).identidade;
+    const superClaims = (await auth.login(superAdmin.email, senha, '127.0.0.1')).identidade;
     expect(superClaims.empresaId).toBeNull();
     expect(superClaims.filialId).toBeNull();
     await expect(
@@ -1107,8 +1110,10 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       const response = await login(user.email);
       expect(response.statusCode).toBe(503);
       expect(response.json().message).toBe(
-        'Não foi possível concluir a operação.',
+        'Autenticação temporariamente indisponível. Tente novamente mais tarde.',
       );
+      expect(response.headers['retry-after']).toBe('30');
+      expect(response.headers['cache-control']).toBe('no-store');
       for (const secret of [
         senha,
         senhaHash,

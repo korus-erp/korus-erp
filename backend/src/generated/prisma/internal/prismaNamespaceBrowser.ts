@@ -97,8 +97,22 @@ export const ModelName = {
   OrdemServicoDecisao: 'OrdemServicoDecisao',
   OrdemServicoLinkDecisao: 'OrdemServicoLinkDecisao',
   ChaveOs: 'ChaveOs',
+  LoginLimite: 'LoginLimite',
+  LoginAdmissao: 'LoginAdmissao',
+  LoginTelemetria: 'LoginTelemetria',
   TrocaEmail: 'TrocaEmail',
   OrdemServicoAnexo: 'OrdemServicoAnexo',
+  Cliente: 'Cliente',
+  Venda: 'Venda',
+  PagamentoVenda: 'PagamentoVenda',
+  ChaveVenda: 'ChaveVenda',
+  ItemVenda: 'ItemVenda',
+  ItemVendaUnidade: 'ItemVendaUnidade',
+  CustoItemVenda: 'CustoItemVenda',
+  ReservaVenda: 'ReservaVenda',
+  PoliticaReserva: 'PoliticaReserva',
+  PoliticaComercialVenda: 'PoliticaComercialVenda',
+  AprovacaoComercialVenda: 'AprovacaoComercialVenda',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -365,6 +379,10 @@ export type SaldoEstoqueScalarFieldEnum =
   (typeof SaldoEstoqueScalarFieldEnum)[keyof typeof SaldoEstoqueScalarFieldEnum];
 
 export const MovimentoEstoqueScalarFieldEnum = {
+  vendaId: 'vendaId',
+  itemVendaId: 'itemVendaId',
+  reservadoPosterior: 'reservadoPosterior',
+  transitoPosterior: 'transitoPosterior',
   unidadesIds: 'unidadesIds',
   localId: 'localId',
   id: 'id',
@@ -533,6 +551,7 @@ export type ChaveCaixaScalarFieldEnum =
   (typeof ChaveCaixaScalarFieldEnum)[keyof typeof ChaveCaixaScalarFieldEnum];
 
 export const CaixaMovimentoScalarFieldEnum = {
+  vendaId: 'vendaId',
   id: 'id',
   empresaId: 'empresaId',
   filialId: 'filialId',
@@ -797,6 +816,47 @@ export const ChaveOsScalarFieldEnum = {
 export type ChaveOsScalarFieldEnum =
   (typeof ChaveOsScalarFieldEnum)[keyof typeof ChaveOsScalarFieldEnum];
 
+export const LoginLimiteScalarFieldEnum = {
+  dimensao: 'dimensao',
+  chave: 'chave',
+  geracao: 'geracao',
+  inicio: 'inicio',
+  expiraEm: 'expiraEm',
+  sequencia: 'sequencia',
+  resetAte: 'resetAte',
+  admissoes: 'admissoes',
+} as const;
+
+export type LoginLimiteScalarFieldEnum =
+  (typeof LoginLimiteScalarFieldEnum)[keyof typeof LoginLimiteScalarFieldEnum];
+
+export const LoginAdmissaoScalarFieldEnum = {
+  id: 'id',
+  contaChave: 'contaChave',
+  parChave: 'parChave',
+  contaGeracao: 'contaGeracao',
+  parGeracao: 'parGeracao',
+  contaSequencia: 'contaSequencia',
+  parSequencia: 'parSequencia',
+  expiraEm: 'expiraEm',
+} as const;
+
+export type LoginAdmissaoScalarFieldEnum =
+  (typeof LoginAdmissaoScalarFieldEnum)[keyof typeof LoginAdmissaoScalarFieldEnum];
+
+export const LoginTelemetriaScalarFieldEnum = {
+  hora: 'hora',
+  evento: 'evento',
+  quantidade: 'quantidade',
+  totalMs: 'totalMs',
+  maxMs: 'maxMs',
+  armazenamentoBytes: 'armazenamentoBytes',
+  linhasEstimadas: 'linhasEstimadas',
+} as const;
+
+export type LoginTelemetriaScalarFieldEnum =
+  (typeof LoginTelemetriaScalarFieldEnum)[keyof typeof LoginTelemetriaScalarFieldEnum];
+
 export const TrocaEmailScalarFieldEnum = {
   usuarioId: 'usuarioId',
   novoEmail: 'novoEmail',
@@ -847,6 +907,207 @@ export const OrdemServicoAnexoScalarFieldEnum = {
 
 export type OrdemServicoAnexoScalarFieldEnum =
   (typeof OrdemServicoAnexoScalarFieldEnum)[keyof typeof OrdemServicoAnexoScalarFieldEnum];
+
+export const ClienteScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  cpf: 'cpf',
+  cnpj: 'cnpj',
+  nome: 'nome',
+  telefone: 'telefone',
+} as const;
+
+export type ClienteScalarFieldEnum =
+  (typeof ClienteScalarFieldEnum)[keyof typeof ClienteScalarFieldEnum];
+
+export const VendaScalarFieldEnum = {
+  concluidaPor: 'concluidaPor',
+  comercial: 'comercial',
+  dinheiroRecebido: 'dinheiroRecebido',
+  troco: 'troco',
+  versaoComercial: 'versaoComercial',
+  tipoAjuste: 'tipoAjuste',
+  modalidade: 'modalidade',
+  valorAjuste: 'valorAjuste',
+  ajusteRejeitado: 'ajusteRejeitado',
+  expiradaEm: 'expiradaEm',
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendedorId: 'vendedorId',
+  caixaId: 'caixaId',
+  clienteId: 'clienteId',
+  estado: 'estado',
+  versao: 'versao',
+  criadaEm: 'criadaEm',
+  expiraEm: 'expiraEm',
+  concluidaEm: 'concluidaEm',
+} as const;
+
+export type VendaScalarFieldEnum =
+  (typeof VendaScalarFieldEnum)[keyof typeof VendaScalarFieldEnum];
+
+export const PagamentoVendaScalarFieldEnum = {
+  id: 'id',
+  vendaId: 'vendaId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  caixaId: 'caixaId',
+  ordem: 'ordem',
+  meio: 'meio',
+  confirmadoManualmente: 'confirmadoManualmente',
+  parcelas: 'parcelas',
+  recebido: 'recebido',
+  liquido: 'liquido',
+  movimentoId: 'movimentoId',
+} as const;
+
+export type PagamentoVendaScalarFieldEnum =
+  (typeof PagamentoVendaScalarFieldEnum)[keyof typeof PagamentoVendaScalarFieldEnum];
+
+export const ChaveVendaScalarFieldEnum = {
+  resultado: 'resultado',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  atorUsuarioId: 'atorUsuarioId',
+  hashConteudo: 'hashConteudo',
+  acao: 'acao',
+  vendaId: 'vendaId',
+  estado: 'estado',
+  versao: 'versao',
+  clienteId: 'clienteId',
+  expiraEm: 'expiraEm',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type ChaveVendaScalarFieldEnum =
+  (typeof ChaveVendaScalarFieldEnum)[keyof typeof ChaveVendaScalarFieldEnum];
+
+export const ItemVendaScalarFieldEnum = {
+  ajusteRateado: 'ajusteRateado',
+  liquido: 'liquido',
+  removidoEm: 'removidoEm',
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  produtoId: 'produtoId',
+  localId: 'localId',
+  controleEstoque: 'controleEstoque',
+  nomeProduto: 'nomeProduto',
+  precoUnitario: 'precoUnitario',
+  quantidade: 'quantidade',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type ItemVendaScalarFieldEnum =
+  (typeof ItemVendaScalarFieldEnum)[keyof typeof ItemVendaScalarFieldEnum];
+
+export const ItemVendaUnidadeScalarFieldEnum = {
+  liquido: 'liquido',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  itemId: 'itemId',
+  produtoId: 'produtoId',
+  unidadeId: 'unidadeId',
+} as const;
+
+export type ItemVendaUnidadeScalarFieldEnum =
+  (typeof ItemVendaUnidadeScalarFieldEnum)[keyof typeof ItemVendaUnidadeScalarFieldEnum];
+
+export const CustoItemVendaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  itemId: 'itemId',
+  precoCusto: 'precoCusto',
+} as const;
+
+export type CustoItemVendaScalarFieldEnum =
+  (typeof CustoItemVendaScalarFieldEnum)[keyof typeof CustoItemVendaScalarFieldEnum];
+
+export const ReservaVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  itemId: 'itemId',
+  produtoId: 'produtoId',
+  localId: 'localId',
+  unidadeId: 'unidadeId',
+  origemId: 'origemId',
+  quantidade: 'quantidade',
+  estado: 'estado',
+  criadaEm: 'criadaEm',
+  expiraEm: 'expiraEm',
+  resolvidaEm: 'resolvidaEm',
+} as const;
+
+export type ReservaVendaScalarFieldEnum =
+  (typeof ReservaVendaScalarFieldEnum)[keyof typeof ReservaVendaScalarFieldEnum];
+
+export const PoliticaReservaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  chave: 'chave',
+  hash: 'hash',
+  usuarioId: 'usuarioId',
+  minutos: 'minutos',
+  versao: 'versao',
+} as const;
+
+export type PoliticaReservaScalarFieldEnum =
+  (typeof PoliticaReservaScalarFieldEnum)[keyof typeof PoliticaReservaScalarFieldEnum];
+
+export const PoliticaComercialVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  chave: 'chave',
+  hash: 'hash',
+  usuarioId: 'usuarioId',
+  versao: 'versao',
+  limiteDescontoPercentual: 'limiteDescontoPercentual',
+  limiteAcrescimoPercentual: 'limiteAcrescimoPercentual',
+  criadaEm: 'criadaEm',
+} as const;
+
+export type PoliticaComercialVendaScalarFieldEnum =
+  (typeof PoliticaComercialVendaScalarFieldEnum)[keyof typeof PoliticaComercialVendaScalarFieldEnum];
+
+export const AprovacaoComercialVendaScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendaId: 'vendaId',
+  versaoComercial: 'versaoComercial',
+  versaoVenda: 'versaoVenda',
+  fotografia: 'fotografia',
+  hash: 'hash',
+  politicaId: 'politicaId',
+  versaoPolitica: 'versaoPolitica',
+  limite: 'limite',
+  subtotal: 'subtotal',
+  tipo: 'tipo',
+  modalidade: 'modalidade',
+  valor: 'valor',
+  valorMonetario: 'valorMonetario',
+  totalLiquido: 'totalLiquido',
+  solicitanteId: 'solicitanteId',
+  justificativa: 'justificativa',
+  solicitadaEm: 'solicitadaEm',
+  estado: 'estado',
+  decisorId: 'decisorId',
+  decisao: 'decisao',
+  justificativaDecisao: 'justificativaDecisao',
+  autoaprovacao: 'autoaprovacao',
+  decididaEm: 'decididaEm',
+  invalidadaEm: 'invalidadaEm',
+  motivoInvalidacao: 'motivoInvalidacao',
+} as const;
+
+export type AprovacaoComercialVendaScalarFieldEnum =
+  (typeof AprovacaoComercialVendaScalarFieldEnum)[keyof typeof AprovacaoComercialVendaScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

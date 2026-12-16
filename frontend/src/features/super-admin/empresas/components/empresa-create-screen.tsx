@@ -10,6 +10,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BackLink } from "@/components/ui/back-link";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -211,8 +212,8 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
   const branchError = !branchCnpj ? "Informe um CNPJ válido." : companyCnpj?.slice(0, 8) !== branchCnpj.slice(0, 8) ? "A raiz do CNPJ deve ser igual à da empresa." : null;
 
   if (createdWithoutInvite) return <Card className="space-y-4 p-6">
-    <h1 className="text-2xl font-bold text-ink">Empresa cadastrada</h1>
-    <p role="alert">A empresa, a primeira filial e o administrador foram criados. Não foi possível confirmar a solicitação do convite. Consulte o administrador para verificar o estado e solicitar o envio, se disponível.</p>
+    <PageTitle>Empresa cadastrada</PageTitle>
+    <p role="alert" className="mt-2 max-w-2xl text-sm leading-6 text-muted">A empresa, a primeira filial e o administrador foram criados. Não foi possível confirmar a solicitação do convite. Consulte o administrador para verificar o estado e solicitar o envio, se disponível.</p>
     <Link className="block font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-primary"
       href={`/admin/empresas/${createdWithoutInvite.id}/administradores/${createdWithoutInvite.administrador.id}`}>Consultar convite do administrador</Link>
     <Link className="block font-medium text-primary underline focus-visible:outline-2 focus-visible:outline-primary" href={returnHref}>Voltar para empresas</Link>
@@ -221,8 +222,8 @@ export function EmpresaCreateScreen({ returnHref = "/admin/empresas" }: { return
   return <div className="space-y-6">
     <header>
       <BackLink href={returnHref} label="Voltar para empresas" onClick={(event) => { event.preventDefault(); requestCancel(); }} />
-      <h1 className="mt-2 text-2xl font-bold text-ink sm:text-[2rem]">Nova empresa</h1>
-      <p className="mt-2 text-sm text-muted">Cadastre a empresa, a primeira filial e o administrador.</p>
+      <PageTitle>Nova empresa</PageTitle>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Cadastre a empresa, a primeira filial e o administrador.</p>
     </header>
     <nav aria-label="Etapas do cadastro" className="grid grid-cols-2 gap-2 rounded-control border border-line bg-surface p-3 md:grid-cols-4">
       {steps.map((label, index) => <button key={label} type="button" onClick={() => go(index)} disabled={busy || index > maxStep}

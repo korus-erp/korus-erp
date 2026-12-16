@@ -84,15 +84,27 @@ function transacao() {
     })),
     bloquearCaixaAberto: mocks.bloquearCaixaAberto,
     listarAbertos: vi.fn(async () => []),
+    listarPagina: vi.fn(async () => ({ itens: [], total: 0 })),
     consultar: vi.fn(async () => {
       throw new Error('Não esperado neste teste.');
     }),
+    nomesResponsaveis: vi.fn(async () => new Map<string, string>()),
     criarFechamento: mocks.criarFechamento,
   };
   return { tx, auditoria, mocks };
 }
 
 describe('CaixaService', () => {
+  it('preserva a resposta da consulta operacional e restringe o histórico ao administrador', async () => {
+    const { tx } = transacao();
+    const service = new CaixaService(new CaixaRepositoryStub(tx));
+    await expect(service.listar(contexto('OPERACIONAL'), { estado: 'ABERTO' })).resolves.toEqual([]);
+    expect(() => service.listar(contexto('OPERACIONAL'), { estado: 'FECHADO', pagina: '1' }))
+      .toThrow('A operação exige perfil de Administrador.');
+    await expect(service.listar(contexto(), { estado: 'FECHADO', pagina: '2', limite: '10' }))
+      .resolves.toEqual({ itens: [], total: 0, pagina: 2, limite: 10 });
+    expect(tx.listarPagina).toHaveBeenCalledExactlyOnceWith({ estado: 'FECHADO', pagina: 2, limite: 10 });
+  });
   it('cria chave, fechamento, auditoria e resultado na mesma operação', async () => {
     const { tx, mocks } = transacao();
     const service = new CaixaService(new CaixaRepositoryStub(tx));

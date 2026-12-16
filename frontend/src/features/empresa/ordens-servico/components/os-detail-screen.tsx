@@ -6,6 +6,7 @@ import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -216,9 +217,9 @@ export function OsDetailScreen({ anexosHabilitados=false, osId, filialId, admini
     setRefreshing(true); setNotice(null); setRetry(value => value + 1);
   };
 
-  return <main className="space-y-4 p-4 md:p-8">
+  return <main className="space-y-4">
     <BackLink href={back} label="Voltar às ordens de serviço" />
-    <div><h1 className="text-2xl font-semibold">Ordem de serviço</h1><p className="break-all text-xs text-muted">{osId}</p></div>
+    <div><PageTitle>Ordem de serviço</PageTitle><p className="mt-2 max-w-2xl break-all text-sm leading-6 text-muted">{osId}</p></div>
     <Button variant="secondary" disabled={refreshing || operationsLocked || proposalLocked} onClick={refreshDetail}>Atualizar detalhe</Button>
     {notice && <p role="status" className="text-sm text-success">{notice}</p>}
     {error && <ErrorState title={error === mensagemOs(new OsRequestError("forbidden")) ? "Acesso negado" : "Falha ao consultar OS"} description={error} onRetry={refreshDetail} />}

@@ -1,3 +1,4 @@
+import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -55,8 +56,10 @@ describe('estoque HTTP/PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await database.$executeRaw`TRUNCATE TABLE public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
-      public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    await prepararSemEntregaConcorrente(app, async () => {
+      await database.$executeRaw`TRUNCATE TABLE public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+        public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
+    });
   });
 
   afterAll(async () => {
@@ -1168,6 +1171,33 @@ describe('estoque HTTP/PostgreSQL', () => {
       });
     }
     expect((await runtime.query('SELECT public.korus_local_movimento_responsavel($1) AS nome', [movimentoId])).rows).toEqual([{ nome: null }]);
+  });
+
+  it('MVP-10: históricos de estoque e locais minimizam textos preservando os registros e custos autorizados', async () => {
+    const { dados, admin, p, base, inicial, balcao } = await prepararLocais();
+    const estoque = url(dados.empresa.id, dados.filiais[0].id);
+    const observacao = 'Conferência pessoa@empresa.test CPF 529.982.247-25 IMEI 490154203237518';
+    const entradaResposta = await post(admin.headers, `${estoque}/movimentos`, entrada(p.id, {
+      quantidade: 2, custoUnitario: '123.45', observacao,
+    }));
+    expect(entradaResposta.statusCode).toBe(201);
+    const transferencia = await post(admin.headers, `${base}/movimentos`, {
+      produtoId: p.id, origemLocalId: inicial.id, destinoLocalId: balcao.id,
+      quantidade: 1, chaveIdempotencia: randomUUID(), observacao,
+    });
+    expect(transferencia.statusCode).toBe(201);
+    const operacional = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
+    for (const headers of [admin.headers, operacional.headers]) {
+      for (const historyUrl of [`${estoque}/movimentos`, `${base}/movimentos`]) {
+        const history = await get(headers, historyUrl);
+        expect(history.statusCode).toBe(200);
+        expect(history.json().itens).toHaveLength(1);
+        for (const value of ['pessoa@empresa.test', '529.982.247-25', '490154203237518']) expect(JSON.stringify(history.json())).not.toContain(value);
+      }
+    }
+    expect((await get(admin.headers, `${estoque}/movimentos`)).json().itens[0].custoUnitario).toBe('123.45');
+    expect((await database.movimentoEstoque.findUniqueOrThrow({ where: { id: entradaResposta.json().movimento.id } })).observacao).toBe(observacao);
+    expect((await database.movimentoLocal.findUniqueOrThrow({ where: { id: transferencia.json().movimento.id } })).observacao).toBe(observacao);
   });
 
   it('locais: código imutável, descrição repetível, estados e permissões reais', async () => {

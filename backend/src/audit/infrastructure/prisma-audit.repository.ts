@@ -9,20 +9,25 @@ class PrismaAuditRepository extends AuditRepository {
   }
 
   async append(event: AuditEvent): Promise<void> {
-    const antes = redactAuditChanges(event.antes);
-    const depois = redactAuditChanges(event.depois);
-    const atorUsuarioId =
-      event.ator.tipo === 'USUARIO' ? event.ator.usuarioId : null;
-    const atorIdentificadorTecnico =
-      event.ator.tipo === 'SISTEMA' ? event.ator.identificadorTecnico : null;
+    await this.appendMany([event]);
+  }
+
+  async appendMany(events: readonly AuditEvent[]): Promise<void> {
+    if (!events.length) return;
     // No RETURNING: runtime has INSERT only, not access to audit contents.
     await this.transaction.eventoAuditoria.createMany({
-      data: [
-        {
+      data: events.map((event) => {
+        const antes = redactAuditChanges(event.antes);
+        const depois = redactAuditChanges(event.depois);
+        return {
           ocorridoEm: event.ocorridoEm,
           atorTipo: event.ator.tipo,
-          atorUsuarioId,
-          atorIdentificadorTecnico,
+          atorUsuarioId:
+            event.ator.tipo === 'USUARIO' ? event.ator.usuarioId : null,
+          atorIdentificadorTecnico:
+            event.ator.tipo === 'SISTEMA'
+              ? event.ator.identificadorTecnico
+              : null,
           acao: event.acao,
           entidade: event.entidade,
           entidadeId: event.entidadeId,
@@ -32,8 +37,8 @@ class PrismaAuditRepository extends AuditRepository {
           filialId: event.filialId,
           antes: antes === null ? Prisma.DbNull : antes,
           depois: depois === null ? Prisma.DbNull : depois,
-        },
-      ],
+        };
+      }),
     });
   }
 }
@@ -43,5 +48,12 @@ class PrismaAuditRepository extends AuditRepository {
 export class PrismaAuditRepositoryFactory {
   forTransaction(transaction: Prisma.TransactionClient): AuditRepository {
     return new PrismaAuditRepository(transaction);
+  }
+
+  appendMany(
+    transaction: Prisma.TransactionClient,
+    events: readonly AuditEvent[],
+  ): Promise<void> {
+    return new PrismaAuditRepository(transaction).appendMany(events);
   }
 }

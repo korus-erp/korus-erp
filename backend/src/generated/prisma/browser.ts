@@ -234,6 +234,21 @@ export type OrdemServicoLinkDecisao = Prisma.OrdemServicoLinkDecisaoModel;
  */
 export type ChaveOs = Prisma.ChaveOsModel;
 /**
+ * Model LoginLimite
+ *
+ */
+export type LoginLimite = Prisma.LoginLimiteModel;
+/**
+ * Model LoginAdmissao
+ *
+ */
+export type LoginAdmissao = Prisma.LoginAdmissaoModel;
+/**
+ * Model LoginTelemetria
+ *
+ */
+export type LoginTelemetria = Prisma.LoginTelemetriaModel;
+/**
  * Model TrocaEmail
  *
  */
@@ -243,3 +258,58 @@ export type TrocaEmail = Prisma.TrocaEmailModel;
  *
  */
 export type OrdemServicoAnexo = Prisma.OrdemServicoAnexoModel;
+/**
+ * Model Cliente
+ *
+ */
+export type Cliente = Prisma.ClienteModel;
+/**
+ * Model Venda
+ *
+ */
+export type Venda = Prisma.VendaModel;
+/**
+ * Model PagamentoVenda
+ *
+ */
+export type PagamentoVenda = Prisma.PagamentoVendaModel;
+/**
+ * Model ChaveVenda
+ *
+ */
+export type ChaveVenda = Prisma.ChaveVendaModel;
+/**
+ * Model ItemVenda
+ *
+ */
+export type ItemVenda = Prisma.ItemVendaModel;
+/**
+ * Model ItemVendaUnidade
+ *
+ */
+export type ItemVendaUnidade = Prisma.ItemVendaUnidadeModel;
+/**
+ * Model CustoItemVenda
+ *
+ */
+export type CustoItemVenda = Prisma.CustoItemVendaModel;
+/**
+ * Model ReservaVenda
+ *
+ */
+export type ReservaVenda = Prisma.ReservaVendaModel;
+/**
+ * Model PoliticaReserva
+ *
+ */
+export type PoliticaReserva = Prisma.PoliticaReservaModel;
+/**
+ * Model PoliticaComercialVenda
+ *
+ */
+export type PoliticaComercialVenda = Prisma.PoliticaComercialVendaModel;
+/**
+ * Model AprovacaoComercialVenda
+ *
+ */
+export type AprovacaoComercialVenda = Prisma.AprovacaoComercialVendaModel;

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { DialogBody } from "@/components/ui/dialog";
 import { formatMask } from "@/components/ui/masked-input-model";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
@@ -64,7 +65,7 @@ function DocumentoHeader({ documento, empresa, filial, osId, geradoEm, onLogoLoa
   return <header className="space-y-3 border-b border-line pb-4">
     {logoDocumento ? <Image src={logoDocumento} alt={korusBrand.name} width={1500} height={500} unoptimized priority onLoad={onLogoLoad} onError={onLogoError} className="block h-12 w-auto max-w-full object-contain object-left print:h-12" /> : <p className="text-sm font-bold text-muted">{korusBrand.name}</p>}
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold text-ink">{documentoTexto[documento]}</h1><p className="mt-1 text-sm text-muted">Dados cadastrais atuais: {empresa} · {filial}</p></div>
+      <div><PageTitle>{documentoTexto[documento]}</PageTitle><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Dados cadastrais atuais: {empresa} · {filial}</p></div>
       <p className="rounded-control border border-danger px-3 py-2 text-center text-sm font-bold uppercase tracking-wide text-danger">Documento não fiscal</p>
     </div>
     <dl className="grid gap-1 text-sm sm:grid-cols-2">

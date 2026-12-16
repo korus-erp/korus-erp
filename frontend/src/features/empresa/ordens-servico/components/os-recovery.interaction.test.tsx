@@ -30,7 +30,7 @@ function consultas(path: string) {
   if (path.endsWith("/pecas")) return Response.json({ itens: [], total: 0, pagina: 1, limite: 20, limiteHistorico: 20, resumo: { quantidadeUtilizada: 0, quantidadeAplicada: 0, quantidadeEstornada: 0, quantidadeDevolvida: 0, quantidadeInapta: 0, quantidadePendente: 0 } });
   if (path === "/api/empresa/caixas") return Response.json([{ id: filialId, estado: "ABERTO", abertaEm: instante }]);
   if (path === "/api/empresa/locais/produtos") return Response.json({ itens: [{ id: produtoId, nome: "Tela individualizada", controleEstoque: "UNIDADES" }], total: 1, pagina: 1, limite: 20 });
-  if (path === "/api/empresa/locais/saldos") return Response.json({ itens: [{ localId: filialId, produtoId, produto: "Tela individualizada", local: "Balcão", quantidade: 2 }], total: 1, pagina: 1, limite: 100 });
+  if (path === "/api/empresa/locais/saldos") return Response.json({ itens: [{ localId: filialId, produtoId, produto: "Tela individualizada", local: "Balcão", quantidade: 4, disponivel: 2, reservado: 2 }], total: 1, pagina: 1, limite: 100 });
   if (path === "/api/empresa/locais") return Response.json({ itens: [{ id: filialId, codigo: "BALCAO", descricao: "Balcão", ativo: true, protegido: false }], total: 1, pagina: 1, limite: 100 });
   throw new Error(`Consulta inesperada no teste: ${path}`);
 }

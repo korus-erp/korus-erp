@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { Input } from "@/components/ui/input";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { CheckCircle2, CircleUserRound, KeyRound, Mail, ShieldCheck } from "lucide-react";
@@ -143,14 +144,13 @@ export function MinhaContaScreen() {
     .join("")
     .toLocaleUpperCase("pt-BR") || "?";
   return (
-    <section className="mx-auto w-full max-w-5xl space-y-6 py-1 sm:space-y-8 sm:py-3">
-      <header className="relative overflow-hidden rounded-card border border-line bg-surface p-5 shadow-card sm:p-8">
+    <section className="w-full space-y-6 sm:space-y-8">
+      <header className="relative overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-20 size-64 rounded-full bg-primary-soft/35 blur-3xl" />
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted">Preferências da conta</p>
-            <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Minha conta</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-muted">Gerencie seus dados pessoais e a segurança do seu acesso.</p>
+            <PageTitle>Minha conta</PageTitle>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Gerencie seus dados pessoais e a segurança do seu acesso.</p>
           </div>
           <div className="flex min-w-0 items-center gap-3 rounded-control border border-line bg-surface/90 p-3 shadow-sm sm:max-w-[18rem] sm:pr-5">
             <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold text-ink ring-2 ring-surface">{iniciais}</span>

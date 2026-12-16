@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -118,8 +119,8 @@ export function SmtpConfigurationScreen() {
   }
 
   return <div className="space-y-6">
-    <header><h1 className="text-2xl font-bold text-ink">Configuração de e-mail</h1>
-      <p className="mt-2 text-sm text-muted">Configuração global de envio da plataforma. Todos os Super Admins autorizados podem alterá-la.</p></header>
+    <header><PageTitle>Configuração de e-mail</PageTitle>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Configuração global de envio da plataforma. Todos os Super Admins autorizados podem alterá-la.</p></header>
     {loading && <p role="status">Carregando configuração...</p>}
     {error && <p role="alert" className="text-danger">{error}</p>}
     {!loading && <Button variant="secondary" disabled={busy} onClick={() => void reload()}>Recarregar configuração</Button>}

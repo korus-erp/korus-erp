@@ -1,5 +1,7 @@
 # Unidades físicas e identificadores IMEI — Issue #53
 
+O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção operacional de `GET /unidades-fisicas?paraVenda=true` da #84 com filtro exato de IMEI, identidade primária por UUID e `imeis: string[]` ordenados (`[]` quando a unidade não possui IMEI). A consulta padrão preserva os filtros e campos abaixo.
+
 ## Decisão de validação e rastreabilidade
 
 Em 23/10/2026, a equipe aprovou formalmente a complementação da DC-01 para a
@@ -109,3 +111,11 @@ descartável de testes, sem atualizar o banco de desenvolvimento.
 ## Integração #55
 
 Consultas de unidades acrescentam conferida, classificacaoAtual e localAtualId. Cadastro de identidade continua sem criar saldo/local. Somente a composição autorizada altera posição; identidades e IMEIs permanecem preservados. A reconciliação explícita distingue ausência de localização desconhecida. Consulte [Integração e reconciliação](../estoque/RECONCILIACAO.md).
+
+
+## Disponibilidade na venda (#85)
+
+Na listagem administrativa, `reservada: true` indica uma unidade comprometida.
+A projeção `paraVenda=true` exclui esses UUIDs. IMEIs distintos de uma mesma
+unidade consultam o mesmo UUID. A reserva preserva a classificação e o local
+da unidade. Ver [consultas do PDV](../vendas/CONTRATOS.md#consultas-do-pdv).

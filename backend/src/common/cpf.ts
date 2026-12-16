@@ -12,7 +12,7 @@ function calcularDigito(base: string, pesos: number[]): number {
   return resto < 2 ? 0 : 11 - resto;
 }
 
-/** CPF do cliente da OS: 11 dígitos normalizados, com dígitos verificadores. */
+/** CPF normalizado com validação dos dois dígitos verificadores. */
 export class Cpf {
   private constructor(readonly value: string) {}
 
