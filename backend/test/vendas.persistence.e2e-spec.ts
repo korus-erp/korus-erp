@@ -209,7 +209,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       ...extra,
     };
   }
-  async function loja() {
+  async function loja(fundoInicial = '0.00') {
     const { empresa, filiais, categoria } = await tenant();
     const empresaId = empresa.id,
       filialId = filiais[0].id;
@@ -219,7 +219,8 @@ describe('vendas HTTP/PostgreSQL', () => {
     const vendas = base + '/vendas';
     const caixa = await post(admin.headers, base + '/caixas', {
       chaveIdempotencia: randomUUID(),
-      fundoInicial: '0.00',
+      fundoInicial,
+      ...(fundoInicial !== '0.00' && { motivoFundoInicial: 'Troco inicial' }),
     });
     expect(caixa.statusCode, caixa.body).toBe(201);
     const caixaId: string = caixa.json().caixa.id;
@@ -388,8 +389,8 @@ describe('vendas HTTP/PostgreSQL', () => {
     ).toBe(400);
   });
 
-  async function carrinho(quantidade = 3) {
-    const f = await loja();
+  async function carrinho(quantidade = 3, fundoInicial = '0.00') {
+    const f = await loja(fundoInicial);
     const produto = await post(f.admin.headers, f.base + '/produtos', {
       nome: 'Capa',
       precoVenda: '12.35',
@@ -478,8 +479,8 @@ describe('vendas HTTP/PostgreSQL', () => {
     return { versaoEsperada, chaveIdempotencia: randomUUID() };
   }
 
-  async function comercial() {
-    const f = await carrinho(8);
+  async function comercial(fundoInicial = '0.00') {
+    const f = await carrinho(8, fundoInicial);
     const inicial = await f.adicionar(f.id, { ...f.item, quantidade: 2 });
     expect(inicial.statusCode, inicial.body).toBe(201);
     const itemId = inicial.json().carrinho.itemId as string;
@@ -576,8 +577,8 @@ describe('vendas HTTP/PostgreSQL', () => {
     };
   }
 
-  async function pronta() {
-    const f = await comercial();
+  async function pronta(fundoInicial = '0.00') {
+    const f = await comercial(fundoInicial);
     const vinculo = await f.vincular(f.id, { ...cliente(), ...controle(2) });
     expect(vinculo.statusCode, vinculo.body).toBe(200);
     const cmd = {
@@ -672,9 +673,10 @@ describe('vendas HTTP/PostgreSQL', () => {
     ).toBe(1);
   });
 
-  it('MVP-18 segrega OS, venda, fundo e sangria e fecha pelos líquidos', async () => {
-    const f = await pronta();
-    const caixa = f.base + '/caixas/' + f.caixaId;
+  async function autorizarOs(
+    f: Awaited<ReturnType<typeof loja>>,
+    valorTotal: string,
+  ) {
     const os = await post(f.op.headers, f.base + '/ordens-servico', {
       chaveIdempotencia: randomUUID(),
       cliente: { cpf: '52998224725', nome: 'Ana', telefone: '11987654321' },
@@ -687,7 +689,30 @@ describe('vendas HTTP/PostgreSQL', () => {
       checklist: [{ item: 'Tela', condicao: 'Trincada' }],
     });
     expect(os.statusCode, os.body).toBe(201);
-    const url = f.base + '/ordens-servico/' + os.json().ordemServico.id;
+    const id: string = os.json().ordemServico.id;
+    const url = f.base + '/ordens-servico/' + id;
+    const proposta = await post(f.admin.headers, url + '/propostas', {
+      chaveIdempotencia: randomUUID(),
+      tipo: 'PRECO_ACORDADO',
+      diagnostico: 'Substituição',
+      valorTotal,
+    });
+    expect(proposta.statusCode, proposta.body).toBe(201);
+    const decisao = await post(f.op.headers, url + '/decisoes/presencial', {
+      chaveIdempotencia: randomUUID(),
+      numeroVersao: 1,
+      tipo: 'AUTORIZADA',
+      clienteIdentificacao: 'Ana',
+      referenciaManifestacao: 'Presencial',
+    });
+    expect(decisao.statusCode, decisao.body).toBe(201);
+    return { id, url };
+  }
+
+  it('MVP-18 segrega OS, venda, fundo e sangria e fecha pelos líquidos', async () => {
+    const f = await pronta();
+    const caixa = f.base + '/caixas/' + f.caixaId;
+    const { url } = await autorizarOs(f, '10.00');
     const receber = async (
       path: string,
       data: Record<string, unknown>,
@@ -699,21 +724,6 @@ describe('vendas HTTP/PostgreSQL', () => {
       });
       expect(r.statusCode, r.body).toBe(201);
     };
-    await receber(url + '/propostas', {
-      tipo: 'PRECO_ACORDADO',
-      diagnostico: 'Substituição',
-      valorTotal: '10.00',
-    });
-    await receber(
-      url + '/decisoes/presencial',
-      {
-        numeroVersao: 1,
-        tipo: 'AUTORIZADA',
-        clienteIdentificacao: 'Ana',
-        referenciaManifestacao: 'Presencial',
-      },
-      f.op.headers,
-    );
     await receber(
       url + '/pagamentos',
       { caixaId: f.caixaId, meio: 'DINHEIRO', valor: '2.00', numeroVersao: 1 },
@@ -765,6 +775,148 @@ describe('vendas HTTP/PostgreSQL', () => {
       }),
     ).toBe(5);
   });
+
+  it('MVP-22 concilia duas vendas, sinal e saldo de OS, fundo, sangria e estorno no mesmo caixa', async () => {
+    const f = await pronta('50.11');
+    const caixa = f.base + '/caixas/' + f.caixaId;
+    const os = await autorizarOs(f, '10.05');
+    const dinheiro = await f.concluir();
+    expect(dinheiro.statusCode, dinheiro.body).toBe(200);
+    expect(dinheiro.json().carrinho).toMatchObject({
+      dinheiroRecebido: '30.00',
+      troco: '5.30',
+    });
+
+    const misturadaId = await f.abrir();
+    const itemMisto = await f.adicionar(misturadaId, {
+      ...f.item,
+      ...controle(1),
+    });
+    expect(itemMisto.statusCode, itemMisto.body).toBe(201);
+    const cmdMista = {
+      ...controle(2),
+      pagamentos: [
+        { meio: 'DINHEIRO', valorRecebido: '2.31' },
+        { meio: 'PIX', valor: '4.02', confirmadoManualmente: true },
+        { meio: 'CARTAO_DEBITO', valor: '3.01', confirmadoManualmente: true },
+        { meio: 'CARTAO_CREDITO', valor: '3.01', confirmadoManualmente: true, parcelas: 1 },
+      ],
+    };
+    const pagarMista = () =>
+      post(f.op.headers, f.vendas + '/' + misturadaId + '/conclusao', cmdMista);
+    const mista = await pagarMista();
+    expect(mista.statusCode, mista.body).toBe(200);
+    expect(mista.json().venda.estado).toBe('CONCLUIDA');
+
+    const receberOs = (meio: string, valor: string) => {
+      const comando = {
+        chaveIdempotencia: randomUUID(),
+        caixaId: f.caixaId,
+        numeroVersao: 1,
+        meio,
+        valor,
+      };
+      return () => post(f.op.headers, os.url + '/pagamentos', comando);
+    };
+    const receberSinal = receberOs('DINHEIRO', '2.02');
+    const sinal = await receberSinal();
+    expect(sinal.statusCode, sinal.body).toBe(201);
+    expect(sinal.json()).toMatchObject({ totalPago: '2.02', saldoRestante: '8.03' });
+    const receberSaldo = receberOs('PIX', '8.03');
+    const saldo = await receberSaldo();
+    expect(saldo.statusCode, saldo.body).toBe(201);
+    expect(saldo.json()).toMatchObject({ totalPago: '10.05', saldoRestante: '0.00' });
+
+    const sangria = await post(f.admin.headers, caixa + '/sangrias', {
+      chaveIdempotencia: randomUUID(),
+      valor: '12.04',
+      motivo: 'Retirada',
+    });
+    expect(sangria.statusCode, sangria.body).toBe(201);
+    const cmdDevolucao = {
+      ...controle(4),
+      caixaId: f.caixaId,
+      justificativa: 'Devolução parcial',
+      itens: [{ itemVendaId: f.itemId, quantidade: 1, resultado: 'PENDENTE_INSPECAO' }],
+      estornos: [{
+        pagamentoOriginalId: dinheiro.json().carrinho.pagamentos[0].id,
+        valor: '12.35',
+      }],
+    };
+    const devolver = () => post(f.admin.headers, f.url + '/devolucoes', cmdDevolucao);
+    const devolucao = await devolver();
+    expect(devolucao.statusCode, devolucao.body).toBe(201);
+    expect(devolucao.json().venda.estado).toBe('DEVOLVIDA_PARCIAL');
+    await f.saldo(5, 0);
+
+    const fechamento = await post(f.admin.headers, caixa + '/fechamento', {
+      chaveIdempotencia: randomUUID(),
+      contagens: {
+        DINHEIRO: '54.74',
+        PIX: '12.07',
+        CARTAO_DEBITO: '3.01',
+        CARTAO_CREDITO: '3.01',
+      },
+    });
+    expect(fechamento.statusCode, fechamento.body).toBe(201);
+    const quadro = {
+      DINHEIRO: { esperado: '54.75', contado: '54.74', diferenca: '-0.01' },
+      PIX: { esperado: '12.05', contado: '12.07', diferenca: '0.02' },
+      CARTAO_DEBITO: { esperado: '3.01', contado: '3.01', diferenca: '0.00' },
+      CARTAO_CREDITO: { esperado: '3.01', contado: '3.01', diferenca: '0.00' },
+    };
+    expect(fechamento.json().fechamento.contagens).toEqual(quadro);
+
+    for (const [repetir, original, campo] of [
+      [f.concluir, dinheiro, 'repetida'],
+      [pagarMista, mista, 'repetida'],
+      [receberSinal, sinal, 'repetido'],
+      [receberSaldo, saldo, 'repetido'],
+      [devolver, devolucao, 'repetida'],
+    ] as const) {
+      const replay = await repetir();
+      expect(replay.statusCode, replay.body).toBe(original.statusCode);
+      expect(replay.json()).toEqual({ ...original.json(), [campo]: true });
+    }
+
+    const consultaOs = await f.get(os.url + '/pagamentos');
+    expect(consultaOs.statusCode, consultaOs.body).toBe(200);
+    expect(consultaOs.json()).toMatchObject({ totalPago: '10.05', saldoRestante: '0.00' });
+    expect(consultaOs.json().pagamentos).toHaveLength(2);
+    expect(consultaOs.json().pagamentos).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: sinal.json().pagamento.id }),
+      expect.objectContaining({ id: saldo.json().pagamento.id }),
+    ]));
+    const consultaCaixa = await f.get(caixa, f.admin.headers);
+    expect(consultaCaixa.statusCode, consultaCaixa.body).toBe(200);
+    const extrato = consultaCaixa.json();
+    expect(extrato).toMatchObject({
+      estado: 'FECHADO',
+      fundoInicial: '50.11',
+      vendasLiquidas: '24.70',
+      fechamento: { contagens: quadro },
+    });
+    const movimentos = extrato.movimentos.map((m: {
+      tipo: string;
+      meio: string;
+      valor: string;
+      vendaId?: string;
+      ordemServicoId: string | null;
+    }) => [m.tipo, m.meio, m.valor, m.vendaId ?? null, m.ordemServicoId]);
+    expect(movimentos).toHaveLength(10);
+    expect(movimentos).toEqual(expect.arrayContaining([
+      ['FUNDO', 'DINHEIRO', '50.11', null, null],
+      ['PAGAMENTO_VENDA', 'DINHEIRO', '24.70', f.id, null],
+      ['PAGAMENTO_VENDA', 'DINHEIRO', '2.31', misturadaId, null],
+      ['PAGAMENTO_VENDA', 'PIX', '4.02', misturadaId, null],
+      ['PAGAMENTO_VENDA', 'CARTAO_DEBITO', '3.01', misturadaId, null],
+      ['PAGAMENTO_VENDA', 'CARTAO_CREDITO', '3.01', misturadaId, null],
+      ['PAGAMENTO_OS', 'DINHEIRO', '2.02', null, os.id],
+      ['PAGAMENTO_OS', 'PIX', '8.03', null, os.id],
+      ['SANGRIA', 'DINHEIRO', '12.04', null, null],
+      ['ESTORNO_VENDA', 'DINHEIRO', '12.35', f.id, null],
+    ]));
+  }, 15000);
 
   it('MVP-18 vários itens no mesmo saldo e custo histórico exclusivo do administrador', async () => {
     const f = await pronta();
@@ -2366,12 +2518,12 @@ describe('vendas HTTP/PostgreSQL', () => {
     await f.saldo(6, 1);
   }, 15000);
 
-  async function esperarBloqueio(pid: number) {
+  async function esperarBloqueio(pid: number, ignorarPid = 0) {
     const fim = Date.now() + 3000;
     do {
       const r = await pool.query<{ pid: number }>(
-        'SELECT pid FROM pg_stat_activity WHERE $1::int=ANY(pg_blocking_pids(pid))',
-        [pid],
+        'SELECT pid FROM pg_stat_activity WHERE $1::int=ANY(pg_blocking_pids(pid)) AND pid <> $2',
+        [pid, ignorarPid],
       );
       if (r.rows.length) return r.rows[0].pid;
       await new Promise((resolve) => setTimeout(resolve, 15));
@@ -2396,6 +2548,123 @@ describe('vendas HTTP/PostgreSQL', () => {
     }
   }
   const travarCaixa = 'SELECT id FROM caixas WHERE id=$1 FOR UPDATE';
+
+  it.each(['venda', 'fechamento'] as const)(
+    'MVP-22 serializa conclusão, consumo de peça e fechamento com %s primeiro',
+    async (primeiro) => {
+      const f = await carrinho(1);
+      const os = await autorizarOs(f, '10.05');
+      const atribuir = await post(f.admin.headers, os.url + '/tecnico', {
+        usuarioId: f.op.user.id,
+      });
+      expect(atribuir.statusCode, atribuir.body).toBe(201);
+      const executar = await post(f.op.headers, os.url + '/execucao/iniciar', {});
+      expect(executar.statusCode, executar.body).toBe(201);
+      const reserva = await f.adicionar();
+      expect(reserva.statusCode, reserva.body).toBe(201);
+      await f.saldo(0, 1);
+
+      const caixa = f.base + '/caixas/' + f.caixaId;
+      const vendaPrimeiro = primeiro === 'venda';
+      const esperado = vendaPrimeiro ? '12.35' : '0.00';
+      const cmdVenda = {
+        ...controle(2),
+        pagamentos: [{ meio: 'DINHEIRO', valorRecebido: '20.00' }],
+      };
+      const concluir = () => post(f.op.headers, f.url + '/conclusao', cmdVenda);
+      const fechar = () => post(f.admin.headers, caixa + '/fechamento', {
+        chaveIdempotencia: randomUUID(),
+        contagens: contagens(esperado),
+      });
+      const consumir = () => post(f.op.headers, os.url + '/pecas', {
+        chaveIdempotencia: randomUUID(),
+        numeroVersao: 1,
+        produtoId: f.produtoId,
+        localId: f.localId,
+        quantidade: 1,
+      });
+      const receberOs = () => post(f.op.headers, os.url + '/pagamentos', {
+        chaveIdempotencia: randomUUID(),
+        caixaId: f.caixaId,
+        numeroVersao: 1,
+        meio: 'DINHEIRO',
+        valor: '1.00',
+      });
+      const requisicoes: ReturnType<typeof post>[] = [];
+      const acompanhar = (requisicao: ReturnType<typeof post>) => {
+        requisicoes.push(requisicao);
+        return requisicao;
+      };
+
+      const [venda, fechamento, consumo, pagamentoOs] = await barreira(
+        travarCaixa,
+        f.caixaId,
+        async (pid, conexao) => {
+          const primeira = acompanhar(vendaPrimeiro ? concluir() : fechar());
+          const primeiroPid = await esperarBloqueio(pid);
+          const segunda = acompanhar(vendaPrimeiro ? fechar() : concluir());
+          const segundoPid = await esperarBloqueio(primeiroPid);
+          const vendaPid = vendaPrimeiro ? primeiroPid : segundoPid;
+          const terceira = acompanhar(consumir());
+          const consumoPid = await esperarBloqueio(vendaPid, vendaPrimeiro ? segundoPid : 0);
+          const quarta = acompanhar(receberOs());
+          await esperarBloqueio(consumoPid);
+          await conexao.query('COMMIT');
+          return Promise.all([
+            vendaPrimeiro ? primeira : segunda,
+            vendaPrimeiro ? segunda : primeira,
+            terceira,
+            quarta,
+          ]);
+        },
+      ).finally(() => Promise.allSettled(requisicoes));
+
+      expect(venda.statusCode, venda.body).toBe(vendaPrimeiro ? 200 : 409);
+      expect(fechamento.statusCode, fechamento.body).toBe(201);
+      expect(consumo.statusCode, consumo.body).toBe(409);
+      expect(pagamentoOs.statusCode, pagamentoOs.body).toBe(409);
+      expect(fechamento.json().fechamento.contagens.DINHEIRO).toEqual({
+        esperado, contado: esperado, diferenca: '0.00',
+      });
+      await f.saldo(0, vendaPrimeiro ? 0 : 1);
+      const pecas = await f.get(os.url + '/pecas');
+      expect(pecas.statusCode, pecas.body).toBe(200);
+      expect(pecas.json()).toMatchObject({ itens: [], total: 0 });
+      expect(await database.movimentoEstoque.count({ where: { vendaId: f.id } }))
+        .toBe(vendaPrimeiro ? 1 : 0);
+
+      const repetirVenda = await concluir();
+      expect(repetirVenda.statusCode, repetirVenda.body).toBe(vendaPrimeiro ? 200 : 409);
+      if (vendaPrimeiro) {
+        expect(repetirVenda.json()).toEqual({ ...venda.json(), repetida: true });
+      } else {
+        const cancelar = await f.cancelar();
+        expect(cancelar.statusCode, cancelar.body).toBe(200);
+        await f.saldo(1, 0);
+        const uso = await consumir();
+        expect(uso.statusCode, uso.body).toBe(201);
+        await f.saldo(0, 0);
+      }
+      const financeiroOs = await f.get(os.url + '/pagamentos');
+      expect(financeiroOs.statusCode, financeiroOs.body).toBe(200);
+      expect(financeiroOs.json()).toMatchObject({ pagamentos: [], totalPago: '0.00' });
+      const detalhe = await f.get(caixa, f.admin.headers);
+      expect(detalhe.statusCode, detalhe.body).toBe(200);
+      const extrato = detalhe.json();
+      expect(extrato.estado).toBe('FECHADO');
+      expect(extrato.movimentos).toEqual(vendaPrimeiro ? [
+        expect.objectContaining({
+          tipo: 'PAGAMENTO_VENDA', vendaId: f.id, ordemServicoId: null, valor: '12.35',
+        }),
+      ] : []);
+      if (vendaPrimeiro) {
+        expect(Date.parse(extrato.movimentos[0].ocorridoEm))
+          .toBeLessThanOrEqual(Date.parse(extrato.fechadoEm));
+      }
+    },
+    15000,
+  );
+
   it.each(['replay', 'nova chave', 'cancelamento', 'política', 'fechamento'])(
     'MVP-18 conclusão detém a venda contra %s',
     async (caso) => {

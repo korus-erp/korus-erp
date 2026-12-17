@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, test, vi } from "vitest";
 import { OsOperations } from "./os-operations";
 import { OsRequestError } from "../services/os-http";
+import type { Pagamentos } from "../model/documentos";
+import type { CaixaAberto } from "../model/operacao";
 import type { Detalhe } from "../model/os";
 const mocks = vi.hoisted(() => ({ executarComando: vi.fn(), listarCaixasAbertos: vi.fn(), consultarPagamentos: vi.fn(), listarPecas: vi.fn() }));
 vi.mock("../services/operacao-http", async original => ({ ...await original<typeof import("../services/operacao-http")>(), executarComando: mocks.executarComando, listarCaixasAbertos: mocks.listarCaixasAbertos }));
@@ -42,6 +44,34 @@ test("pagamento preserva caixa, valor e chave após falha incerta, sem somar sal
   await waitFor(() => expect(mocks.executarComando).toHaveBeenCalledTimes(2));
   expect(mocks.executarComando.mock.calls[0][2]).toEqual(mocks.executarComando.mock.calls[1][2]);
   expect(mocks.executarComando.mock.calls[0][2].input).toMatchObject({ caixaId: filial, numeroVersao: 2, valor: "20.00" });
+});
+test("pagamento confirmado aguarda o saldo atualizado antes de liberar outro recebimento", async () => {
+  setup();
+  mocks.executarComando.mockResolvedValue(undefined);
+  render(<OsOperations data={data} filialId={filial} administrador usuarioId={osId} onRefresh={vi.fn().mockResolvedValue(undefined)} />);
+
+  await screen.findByText("Saldo restante: R$ 70,00");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Registrar recebimento" }).matches(":disabled")).toBe(false));
+  let concluirConsulta!: (result: Pagamentos) => void;
+  let concluirCaixas!: (result: CaixaAberto[]) => void;
+  mocks.consultarPagamentos.mockImplementation(() => new Promise(resolve => { concluirConsulta = resolve; }));
+  mocks.listarCaixasAbertos.mockImplementation(() => new Promise(resolve => { concluirCaixas = resolve; }));
+  fireEvent.change(screen.getByLabelText("Caixa para este recebimento"), { target: { value: filial } });
+  fireEvent.change(screen.getByLabelText("Valor recebido"), { target: { value: "R$ 20,00" } });
+  fireEvent.click(screen.getByRole("button", { name: "Registrar recebimento" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar operação" }));
+
+  await screen.findByText("Carregando recebimentos…");
+  expect(screen.queryByText("Saldo restante: R$ 70,00")).toBeNull();
+  const registrar = screen.getByRole("button", { name: "Registrar recebimento" });
+  expect(registrar.matches(":disabled")).toBe(true);
+  expect((screen.getByLabelText("Valor recebido") as HTMLInputElement).value).toBe("");
+
+  concluirConsulta({ pagamentos: [], valorTotal: "100.00", totalPago: "50.00", saldoRestante: "50.00" });
+  await screen.findByText("Saldo restante: R$ 50,00");
+  expect(registrar.matches(":disabled")).toBe(true);
+  concluirCaixas([{ id: filial, estado: "ABERTO", abertaEm: "2026-11-17T12:00:00Z" }]);
+  await waitFor(() => expect(registrar.matches(":disabled")).toBe(false));
 });
 test("não atribuído vê bloqueio técnico; recusa permite retirada sem reparo ou pagamento", async () => {
   setup();
