@@ -65,6 +65,19 @@ test("valida os contratos projetados de peças e pagamentos", () => {
   expect(isPagamentos({ ...pagamentos, pagamentos: [{ meio: "PIX", valor: "-1.00", ocorridoEm: now }] })).toBe(false);
 });
 
+test("valida unidades e local da conferência no histórico projetado", () => {
+  const conferencia = { id: osId, ocorridoEm: now, quantidade: 1, unidadesIds: [filialId], condicao: "APTA", localId: filialId, observacao: null };
+  const comConferencia = (valor: unknown) => ({ ...paginaPecas, itens: [{ ...paginaPecas.itens[0], historico: {
+    produtoId: empresaId, unidadesIds: [filialId], totalEstornos: 1, estornos: [{
+      id: usoId, ocorridoEm: now, motivo: "Peça recuperada", quantidade: 1, unidadesIds: [filialId],
+      quantidadeDevolvida: 1, quantidadeInapta: 0, quantidadePendente: 0, totalConferencias: 1, conferencias: [valor],
+    }],
+  } }] });
+  expect(isPaginaPecas(comConferencia(conferencia))).toBe(true);
+  expect(isPaginaPecas(comConferencia({ ...conferencia, localId: null }))).toBe(false);
+  expect(isPaginaPecas(comConferencia({ ...conferencia, unidadesIds: ["inválido"] }))).toBe(false);
+});
+
 test("aplica o gate da garantia e localiza o recibo final", () => {
   expect(podeEmitirGarantia(detalhe())).toBe(true);
   expect(podeEmitirGarantia(detalhe({ situacao: "PRONTA_PARA_RETIRADA" }))).toBe(false);

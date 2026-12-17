@@ -5,19 +5,20 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { locaisRequest } from "@/features/empresa/locais/services/locais-http";
 import { listarUnidades } from "@/features/empresa/produtos/services/catalogo-actions-service";
 import type { UnidadesPage } from "@/features/empresa/produtos/model/unidade-fisica";
 import type { Local, ProdutoLocal, SaldoLocal, Pagina } from "@/features/empresa/locais/model/local";
 import { listarPecas, mensagemOs } from "../services/os-http";
-import { formatarData, type Detalhe } from "../model/os";
+import { listarLocaisAtivos } from "../services/pecas-http";
+import type { Detalhe } from "../model/os";
 import type { PaginaPecas } from "../model/documentos";
 import { OperationForm, selectClass, type PrepararOperacao } from "./os-operation-form";
+import { OsPartRecord } from "./os-part-record";
 
-export function OsParts({ data, filialId, tecnico, disabled, revision, preparar }: { data: Detalhe; filialId: string; tecnico: boolean; disabled: boolean; revision: number; preparar: PrepararOperacao }) {
+export function OsParts({ data, filialId, administrador = false, tecnico, disabled, revision, preparar }: { data: Detalhe; filialId: string; administrador?: boolean; tecnico: boolean; disabled: boolean; revision: number; preparar: PrepararOperacao }) {
   const errorId = useId();
-  const [historico, setHistorico] = useState<PaginaPecas | null>(null);
+  const [leitura, setLeitura] = useState<{ chave: string; escopo: string; dados: PaginaPecas }>();
   const [pagina, setPagina] = useState(1);
   const [historyError, setHistoryError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -38,29 +39,25 @@ export function OsParts({ data, filialId, tecnico, disabled, revision, preparar 
   const [unitsLoading, setUnitsLoading] = useState(false);
   const [unitsError, setUnitsError] = useState("");
   const podeUsar = tecnico && data.situacao === "EM_EXECUCAO" && data.propostaVigente?.situacao === "AUTORIZADA";
+  const podeCorrigir = administrador && !!filialId && filialId.toLowerCase() === data.filialId.toLowerCase() &&
+    data.situacao !== "PRONTA_PARA_RETIRADA" && data.situacao !== "ENCERRADA";
+  const escopo = `${filialId}:${data.id}:${pagina}`;
+  const chave = `${escopo}:${data.atualizadaEm}:${revision}:${retry}`;
+  const historico = leitura?.escopo === escopo ? leitura.dados : null;
   const individual = produto?.controleEstoque === "UNIDADES";
   useEffect(() => {
     const controller = new AbortController();
-    listarPecas(filialId, data.id, new URLSearchParams({ pagina: String(pagina), limite: "20", limiteHistorico: "20" }), fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setHistorico(value); setHistoryError(""); } }, reason => { if (!controller.signal.aborted) { setHistorico(null); setHistoryError(mensagemOs(reason)); } });
+    listarPecas(filialId, data.id, new URLSearchParams({ pagina: String(pagina), limite: "20", limiteHistorico: "100" }), fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setLeitura({ chave, escopo, dados: value }); setHistoryError(""); } }, reason => { if (!controller.signal.aborted) setHistoryError(mensagemOs(reason)); });
     return () => controller.abort();
-  }, [filialId, data, pagina, revision, retry]);
+  }, [filialId, data, pagina, chave, escopo]);
   useEffect(() => {
     if (!produto) return;
-    let active = true;
+    const controller = new AbortController();
     Promise.all([
       locaisRequest<Pagina<SaldoLocal>>(filialId, "saldos", { produtoId: produto.id, pagina: String(saldoPagina), limite: "100" }),
-      (async () => {
-        const result: Local[] = []; let page = 1;
-        while (true) {
-          const current = await locaisRequest<Pagina<Local>>(filialId, "", { ativo: "true", pagina: String(page), limite: "100" });
-          result.push(...current.itens);
-          if (result.length >= current.total) return result;
-          if (!current.itens.length || page >= 10) throw new Error("Lista de locais incompleta");
-          page++;
-        }
-      })(),
-    ]).then(([values, places]) => { if (active) { setSaldos(values); setLocais(places); setStockLoading(false); } }, () => { if (active) { setSaldos(null); setLocais([]); setStockLoading(false); setError("Não foi possível consultar a disponibilidade por local. Atualize as peças."); } });
-    return () => { active = false; };
+      listarLocaisAtivos(filialId, controller.signal),
+    ]).then(([values, places]) => { if (!controller.signal.aborted) { setSaldos(values); setLocais(places); setStockLoading(false); } }, () => { if (!controller.signal.aborted) { setSaldos(null); setLocais([]); setStockLoading(false); setError("Não foi possível consultar a disponibilidade por local. Atualize as peças."); } });
+    return () => controller.abort();
   }, [filialId, data, produto, saldoPagina, revision, retry]);
   useEffect(() => {
     if (!produto || !individual || !localId) return;
@@ -85,10 +82,13 @@ export function OsParts({ data, filialId, tecnico, disabled, revision, preparar 
     preparar({ tipo: "pecas", input: { chaveIdempotencia: gerarUuid(), numeroVersao: data.propostaVigente!.numeroVersao, produtoId: produto.id, localId, quantidade: count, ...(individual ? { unidadesIds: selecionadas } : {}) } }, "Registrar uso real da peça", "Confirme a utilização efetiva. O servidor validará autorização, disponibilidade e efetuará a baixa no estoque.", `${produto.nome} · ${available.find(s => s.localId === localId)?.local} · Quantidade: ${count}`, () => setSelecionadas([]));
   };
   return <Card className="space-y-4 p-4 sm:p-5"><h2 className="text-lg font-semibold">Peças utilizadas</h2>
-    {historyError ? <p role="alert">{historyError}</p> : !historico ? <p role="status">Carregando peças utilizadas…</p> : <>
+    {historyError && <p role="alert">{historyError}</p>}
+    {!historico ? !historyError && <p role="status">Carregando peças utilizadas…</p> : <>
       <p>Quantidade aplicada: {historico.resumo.quantidadeAplicada}</p>
-      {historico.itens.length ? <ul aria-label="Peças utilizadas na OS" className="divide-y divide-line rounded-card border border-line">{historico.itens.map(p => <li key={p.usoId} className="xl:p-4"><ResponsiveRecordContent title={p.produtoNome} fields={[{ label: "Local", value: p.localDescricao }, { label: "Quantidade aplicada", value: p.quantidadeAplicada }, { label: "Estornada", value: p.quantidadeEstornada }, { label: "Pendente de conferência", value: p.quantidadePendente }, { label: "Versão autorizada", value: p.numeroVersao }, { label: "Data e hora", value: formatarData(p.ocorridoEm) }]} desktop={<><p className="font-semibold">{p.produtoNome} · {p.localDescricao}</p><p>Aplicada: {p.quantidadeAplicada} · Estornada: {p.quantidadeEstornada} · Pendente de conferência: {p.quantidadePendente}</p><p>Versão {p.numeroVersao} · {formatarData(p.ocorridoEm)}</p></>} /></li>)}</ul> : <p>Nenhuma peça utilizada nesta OS.</p>}
-      <div className="flex flex-wrap items-center gap-3"><Button variant="secondary" disabled={disabled || pagina <= 1} onClick={() => { setHistorico(null); setPagina(n => n - 1); }}>Peças anteriores</Button><span>Página {historico.pagina}</span><Button variant="secondary" disabled={disabled || pagina * historico.limite >= historico.total} onClick={() => { setHistorico(null); setPagina(n => n + 1); }}>Próximas peças</Button></div>
+      {historico.itens.length ? <ul aria-label="Peças utilizadas na OS" className="divide-y divide-line rounded-card border border-line">
+        {historico.itens.map(item => <OsPartRecord key={item.usoId} item={item} empresaId={data.empresaId} filialId={filialId} podeCorrigir={podeCorrigir} disabled={disabled || !!historyError || leitura?.chave !== chave} revision={revision} preparar={preparar} />)}
+      </ul> : <p>Nenhuma peça utilizada nesta OS.</p>}
+      <div className="flex flex-wrap items-center gap-3"><Button variant="secondary" disabled={disabled || pagina <= 1} onClick={() => { setHistoryError(""); setPagina(n => n - 1); }}>Peças anteriores</Button><span>Página {historico.pagina}</span><Button variant="secondary" disabled={disabled || pagina * historico.limite >= historico.total} onClick={() => { setHistoryError(""); setPagina(n => n + 1); }}>Próximas peças</Button></div>
     </>}
     {podeUsar ? <div className="space-y-3">
       <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); if (!loading && !disabled) void search(1); }}><label className="min-w-0 flex-1 text-sm font-medium">Buscar peça por nome<Input maxLength={100} value={busca} disabled={disabled || loading} onChange={e => setBusca(e.target.value)} /></label><Button type="submit" loading={loading} disabled={disabled}>Buscar peças cadastradas</Button></form>
@@ -102,6 +102,6 @@ export function OsParts({ data, filialId, tecnico, disabled, revision, preparar 
       <p className="text-sm text-muted">Sem reserva antecipada. A validação final de saldo e unidades ocorre no servidor.</p>
       <div className="flex flex-wrap gap-3"><Link className="min-h-11 text-primary underline focus-visible:outline-2" href={`/app/produtos?filialId=${filialId}`}>Consultar cadastro de produtos</Link><Link className="min-h-11 text-primary underline focus-visible:outline-2" href={`/app/estoque?filialId=${filialId}&aba=registro`}>Registrar entrada no estoque</Link></div>
     </div> : <p>O uso real de peças exige execução em andamento, autorização vigente e técnico atribuído ou administrador.</p>}
-    <Button variant="secondary" disabled={disabled} onClick={() => { setHistorico(null); setSaldos(null); setUnidades(null); setSelecionadas([]); setLocalId(""); setError(""); setUnitsError(""); setStockLoading(!!produto); setRetry(n => n + 1); }}>Atualizar peças</Button>
+    <Button variant="secondary" disabled={disabled} onClick={() => { setHistoryError(""); setSaldos(null); setUnidades(null); setSelecionadas([]); setLocalId(""); setError(""); setUnitsError(""); setStockLoading(!!produto); setRetry(n => n + 1); }}>Atualizar peças</Button>
   </Card>;
 }

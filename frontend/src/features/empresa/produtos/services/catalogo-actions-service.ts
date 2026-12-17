@@ -54,6 +54,12 @@ export async function listarUnidades(empresaId: string, filialId: string, produt
   return result;
 }
 
+export async function consultarUnidade(empresaId: string, filialId: string, id: string, signal?: AbortSignal, request: typeof fetch = fetch): Promise<UnidadeFisica> {
+  const result = await requestJson(path(empresaId, filialId, "unidades-fisicas", id), "GET", undefined, request, signal);
+  if (!isUnidadeFisica(result) || !scoped(result, empresaId, filialId) || result.id.toLowerCase() !== id.toLowerCase()) throw new CatalogoRequestError("unavailable");
+  return result;
+}
+
 export function catalogoMutationMessage(error: unknown): string {
   if (error instanceof CatalogoRequestError) {
     if (error.kind === "invalid") return "Confira os campos informados e tente novamente.";

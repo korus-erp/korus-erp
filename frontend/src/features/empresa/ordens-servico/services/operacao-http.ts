@@ -1,6 +1,6 @@
 import { isUuid } from "../../model/identifiers";
 import { dinheiroValido } from "../model/os";
-import type { CaixaAberto, ComandoOs } from "../model/operacao";
+import { caminhoCorrecaoPeca, type CaixaAberto, type ComandoOs } from "../model/operacao";
 import { json, OsRequestError } from "./os-http";
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -14,12 +14,28 @@ export async function listarCaixasAbertos(filialId: string, request: typeof fetc
 }
 
 export async function executarComando(filialId: string, osId: string, comando: ComandoOs, request: typeof fetch = fetch): Promise<void> {
-  const value = await json(`/api/empresa/ordens-servico/${encodeURIComponent(osId)}/${comando.tipo}?filialId=${encodeURIComponent(filialId)}`, comando.input, request);
+  const recurso = "referenciaId" in comando ? caminhoCorrecaoPeca(comando.tipo, comando.referenciaId) : comando.tipo;
+  const value = await json(`/api/empresa/ordens-servico/${encodeURIComponent(osId)}/${recurso}?filialId=${encodeURIComponent(filialId)}`, comando.input, request);
   if (!record(value)) throw new OsRequestError("unexpected");
   let valid: boolean;
   switch (comando.tipo) {
     case "pagamentos": valid = record(value.pagamento) && uuid(value.pagamento.id) && value.pagamento.osId === osId && value.pagamento.caixaId === comando.input.caixaId && value.pagamento.numeroVersao === comando.input.numeroVersao && value.pagamento.meio === comando.input.meio && money(value.pagamento.valor) && money(value.valorTotal) && money(value.totalPago) && money(value.saldoRestante) && typeof value.repetido === "boolean"; break;
     case "pecas": valid = record(value.uso) && uuid(value.uso.id) && value.uso.osId === osId && value.uso.produtoId === comando.input.produtoId && value.uso.localId === comando.input.localId && value.uso.numeroVersao === comando.input.numeroVersao && value.uso.quantidade === comando.input.quantidade && typeof value.repetido === "boolean"; break;
+    case "estorno-peca": {
+      const estorno = value.estorno;
+      valid = record(estorno) && uuid(estorno.id) && estorno.osId === osId && estorno.usoId === comando.referenciaId &&
+        estorno.quantidade === comando.input.quantidade && typeof value.repetido === "boolean";
+      break;
+    }
+    case "conferencia-peca": {
+      const conferencia = value.conferencia;
+      const { input } = comando;
+      valid = record(conferencia) && uuid(conferencia.id) && conferencia.osId === osId &&
+        conferencia.estornoId === comando.referenciaId && conferencia.condicao === input.condicao &&
+        conferencia.quantidade === input.quantidade && conferencia.localId === (input.condicao === "APTA" ? input.localId : null) &&
+        typeof value.repetido === "boolean";
+      break;
+    }
     case "tecnico": valid = record(value.ordemServico) && value.ordemServico.id === osId && value.ordemServico.tecnicoUsuarioId === comando.input.usuarioId && typeof value.repetido === "boolean"; break;
     case "execucao/iniciar": valid = value.ordemServicoId === osId && value.situacao === "EM_EXECUCAO"; break;
     case "diagnostico/iniciar": valid = value.ordemServicoId === osId && value.situacao === "EM_DIAGNOSTICO"; break;

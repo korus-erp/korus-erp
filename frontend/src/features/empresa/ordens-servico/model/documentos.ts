@@ -18,6 +18,31 @@ export function documentoPath(osId: string, documento: DocumentoTipo): string {
   return `/documentos/ordens-servico/${encodeURIComponent(osId)}/${documento}`;
 }
 
+export type ConferenciaPeca = {
+  id: string;
+  ocorridoEm: string;
+  quantidade: number;
+  unidadesIds: string[];
+  condicao: "APTA" | "INAPTA";
+  localId: string | null;
+  observacao: string | null;
+};
+
+export type EstornoPeca = {
+  id: string;
+  ocorridoEm: string;
+  motivo: string;
+  quantidade: number;
+  unidadesIds: string[];
+  quantidadeDevolvida: number;
+  quantidadeInapta: number;
+  quantidadePendente: number;
+  totalConferencias: number;
+  conferencias: ConferenciaPeca[];
+};
+
+export type HistoricoPeca = { produtoId: string; unidadesIds: string[]; totalEstornos: number; estornos: EstornoPeca[] };
+
 export type ItemPecaDocumento = {
   usoId: string;
   numeroVersao: number;
@@ -29,6 +54,7 @@ export type ItemPecaDocumento = {
   quantidadeDevolvida: number;
   quantidadeInapta: number;
   quantidadePendente: number;
+  historico?: HistoricoPeca;
 };
 
 export type ResumoPecas = {
@@ -89,6 +115,23 @@ const date = (value: unknown): value is string =>
   str(value) && !Number.isNaN(Date.parse(value));
 const nullableMoney = (value: unknown): value is string | null =>
   value === null || (str(value) && dinheiroValido(value));
+const uuid = (value: unknown): value is string => str(value) && isUuid(value);
+const unidadesValidas = (value: unknown) => Array.isArray(value) && value.every(uuid);
+
+function isHistoricoPeca(value: unknown): value is HistoricoPeca {
+  return obj(value) && uuid(value.produtoId) && unidadesValidas(value.unidadesIds) &&
+    num(value.totalEstornos) && Array.isArray(value.estornos) && value.estornos.every(estorno =>
+      obj(estorno) && uuid(estorno.id) && date(estorno.ocorridoEm) && str(estorno.motivo) &&
+      num(estorno.quantidade) && unidadesValidas(estorno.unidadesIds) &&
+      num(estorno.quantidadeDevolvida) && num(estorno.quantidadeInapta) && num(estorno.quantidadePendente) &&
+      num(estorno.totalConferencias) && Array.isArray(estorno.conferencias) && estorno.conferencias.every(conferencia =>
+        obj(conferencia) && uuid(conferencia.id) && date(conferencia.ocorridoEm) &&
+        num(conferencia.quantidade) && unidadesValidas(conferencia.unidadesIds) &&
+        (conferencia.condicao === "APTA" ? uuid(conferencia.localId) : conferencia.condicao === "INAPTA" && conferencia.localId === null) &&
+        (conferencia.observacao === null || str(conferencia.observacao)),
+      ),
+    );
+}
 
 function isResumoPecas(value: unknown): value is ResumoPecas {
   return (
@@ -120,7 +163,8 @@ export function isPaginaPecas(value: unknown): value is PaginaPecas {
         num(item.quantidadeEstornada) &&
         num(item.quantidadeDevolvida) &&
         num(item.quantidadeInapta) &&
-        num(item.quantidadePendente),
+        num(item.quantidadePendente) &&
+        (item.historico === undefined || isHistoricoPeca(item.historico)),
     ) &&
     num(value.total) &&
     num(value.pagina) &&
