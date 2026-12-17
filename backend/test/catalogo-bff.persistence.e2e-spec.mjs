@@ -3,6 +3,9 @@ import { PDFDocument } from 'pdf-lib';
 import { ObjectStorage } from '../src/infraestrutura/object-storage.js';
 import { configurarAnexosHttp } from '../src/ordens-servico/anexos/anexos-http.js';
 import { relayAnexos } from '../../frontend/src/features/empresa/ordens-servico/services/anexos-relay.ts';
+import { relayOs } from '../../frontend/src/features/empresa/ordens-servico/services/os-relay.ts';
+import { abrirOs, listarPecas, publicarProposta } from '../../frontend/src/features/empresa/ordens-servico/services/os-http.ts';
+import { executarComando } from '../../frontend/src/features/empresa/ordens-servico/services/operacao-http.ts';
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -39,6 +42,7 @@ import {
 import {
   salvarProduto,
   registrarUnidade,
+  consultarUnidade,
   listarUnidades,
   excluirProduto,
 } from '../../frontend/src/features/empresa/produtos/services/catalogo-actions-service.ts';
@@ -189,6 +193,17 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         headers: { ...init?.headers, Cookie: cookie, Origin: origin },
       });
       const parts = new URL(request.url).pathname.split('/');
+      if (parts[3] === 'ordens-servico') {
+        const [, , , , osId, recurso, referencia, acao] = parts;
+        if (!osId) return relayOs(request, backendUrl, { kind: 'lista' });
+        if (recurso === 'propostas') return relayOs(request, backendUrl, { kind: 'proposta', osId });
+        if (recurso === 'pecas') {
+          if (acao === 'estornos') return relayOs(request, backendUrl, { kind: 'correcao-peca', osId, comando: 'estorno-peca', referenciaId: referencia });
+          if (parts[8] === 'conferencias') return relayOs(request, backendUrl, { kind: 'correcao-peca', osId, comando: 'conferencia-peca', referenciaId: acao });
+          if (request.method === 'GET') return relayOs(request, backendUrl, { kind: 'pecas', osId });
+        }
+        return relayOs(request, backendUrl, { kind: 'comando', osId, comando: parts.slice(5).join('/') });
+      }
       if (parts[5] === 'usuarios') return relayOperacionais(request, backendUrl, { empresaId: parts[4], filialId: null });
       if (parts[7] === 'usuarios') return relayOperacionais(request, backendUrl, {
         empresaId: parts[4], filialId: parts[6], usuarioId: parts[8], acao: parts[9],
@@ -927,6 +942,84 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     expect((await listarOperacionais(empresaId, filialId, filtro, undefined, admin)).total).toBe(0);
     expect(await database.usuarioFilialHistorico.count({ where: { usuarioId: usuario.id } })).toBe(2);
     expect(await database.eventoAuditoria.findFirst({ where: { entidadeId: usuario.id, acao: 'TRANSFERIR_OPERACIONAL' } })).toMatchObject({ empresaId });
+  });
+  it.each(['QUANTIDADE', 'UNIDADES'])('OS #94: estorno e conferência de %s atravessam serviço frontend, BFF, HTTP real e estoque', async (controleEstoque) => {
+    const admin = await session('ADMINISTRADOR');
+    const operacional = await session('OPERACIONAL');
+    const categoria = await criarCategoria(empresaId, filialId, { nome: `Peças para OS #94 ${controleEstoque}` }, admin);
+    const produto = await salvarProduto(empresaId, filialId, null, {
+      nome: `Tela para OS #94 ${controleEstoque}`, categoriaId: categoria.id, precoVenda: '25.00', controleEstoque,
+    }, admin);
+    const local = await database.localEstoque.findFirstOrThrow({ where: { empresaId, filialId, protegido: true } });
+    const unidades = [];
+    if (controleEstoque === 'UNIDADES') {
+      const reconciliacao = `reconciliacao/${produto.id}`;
+      const diagnostico = await estoqueRequest(filialId, reconciliacao, {}, undefined, admin);
+      const resultado = await fetch(`${backendUrl}/empresas/${empresaId}/filiais/${filialId}/estoque/${reconciliacao}`, {
+        method: 'POST', headers: { cookie: cookies.get('ADMINISTRADOR'), origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          base: diagnostico.base, chaveIdempotencia: randomUUID(), justificativa: 'Conferência inicial sem estoque',
+          locais: diagnostico.locais.filter(item => item.ativo).map(item => ({ localId: item.id, contagem: 0, unidadesIds: [], novas: [] })),
+          naoEncontradas: [],
+        }),
+      });
+      expect(resultado.status).toBe(201);
+      for (let indice = 0; indice < 3; indice += 1) {
+        const unidade = await registrarUnidade(empresaId, filialId, { produtoId: produto.id, imeis: [] }, admin);
+        unidades.push(unidade.id);
+      }
+    }
+    const selecionar = (...indices) => unidades.length ? { unidadesIds: indices.map(indice => unidades[indice]) } : {};
+    await estoqueRequest(filialId, 'movimentos', {}, {
+      tipo: 'ENTRADA', produtoId: produto.id, localId: local.id, classificacao: 'PROPRIO_LOJA',
+      quantidade: 3, origem: 'Recebimento para teste da OS', custoUnitario: '10.00', chaveIdempotencia: randomUUID(),
+      ...selecionar(0, 1, 2),
+    }, admin);
+    const consultarSaldo = async () => (await estoqueRequest(filialId, 'saldos', { produtoId: produto.id }, undefined, admin)).itens[0].disponivel;
+
+    const { ordemServico } = await abrirOs(filialId, {
+      chaveIdempotencia: randomUUID(), cliente: { cpf: '52998224725', nome: 'Cliente OS 94', telefone: '11988887777' },
+      aparelho: { marca: 'Marca', modelo: null, cor: null, identificadores: [] },
+      defeitoRelatado: 'Tela danificada', checklist: [{ item: 'Tela', condicao: 'Trincada', observacao: null }],
+    }, admin);
+    const osId = ordemServico.id;
+    await publicarProposta(filialId, osId, {
+      chaveIdempotencia: randomUUID(), tipo: 'PRECO_ACORDADO', diagnostico: 'Substituir tela', valorTotal: '25.00',
+    }, admin);
+    const executar = (tipo, input) => executarComando(filialId, osId, { tipo, input }, admin);
+    await executar('decisoes/presencial', {
+      chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA',
+      clienteIdentificacao: 'Cliente presente', referenciaManifestacao: 'Autorização presencial',
+    });
+    await executar('execucao/iniciar', {});
+    await executar('pecas', { chaveIdempotencia: randomUUID(), numeroVersao: 1, produtoId: produto.id, localId: local.id, quantidade: 3, ...selecionar(0, 1, 2) });
+    const consultarPeca = async (request = admin) => (await listarPecas(filialId, osId, new URLSearchParams(), request)).itens[0];
+    const { usoId } = await consultarPeca();
+    const estornar = { tipo: 'estorno-peca', referenciaId: usoId, input: { chaveIdempotencia: randomUUID(), quantidade: 2, motivo: 'Peças recuperadas', ...selecionar(0, 1) } };
+    await expect(executarComando(filialId, osId, estornar, operacional)).rejects.toMatchObject({ kind: 'forbidden' });
+    await executarComando(filialId, osId, estornar, admin);
+    expect(await consultarSaldo()).toBe(0);
+    const pecaEstornada = await consultarPeca();
+    expect(pecaEstornada).toMatchObject({ quantidadePendente: 2, quantidadeAplicada: 1 });
+    const [{ id: referenciaId }] = pecaEstornada.historico.estornos;
+    const apta = { tipo: 'conferencia-peca', referenciaId, input: { chaveIdempotencia: randomUUID(), quantidade: 1, condicao: 'APTA', localId: local.id, ...selecionar(0) } };
+    await executarComando(filialId, osId, apta, admin);
+    await executarComando(filialId, osId, apta, admin);
+    await expect(executarComando(filialId, osId, { ...apta, input: { ...apta.input, observacao: 'Conteúdo alterado' } }, admin)).rejects.toMatchObject({ kind: 'conflict' });
+    await executarComando(filialId, osId, { tipo: 'conferencia-peca', referenciaId, input: {
+      chaveIdempotencia: randomUUID(), quantidade: 1, condicao: 'INAPTA', observacao: 'Separada para descarte', ...selecionar(1),
+    } }, admin);
+    expect(await consultarSaldo()).toBe(1);
+    expect(await consultarPeca(operacional)).toMatchObject({
+      quantidadeEstornada: 2, quantidadeDevolvida: 1, quantidadeInapta: 1, quantidadePendente: 0,
+      historico: { estornos: [{ motivo: 'Peças recuperadas', totalConferencias: 2, conferencias: [
+        { condicao: 'APTA', localId: local.id, ...selecionar(0) }, { condicao: 'INAPTA', observacao: 'Separada para descarte', ...selecionar(1) },
+      ] }] },
+    });
+    if (unidades.length) {
+      expect(await consultarUnidade(empresaId, filialId, unidades[0], undefined, admin)).toMatchObject({ localAtualId: local.id, conferida: true });
+      expect(await consultarUnidade(empresaId, filialId, unidades[1], undefined, admin)).toMatchObject({ localAtualId: null });
+    }
   });
   it.skipIf(process.env.KORUS_BROWSER_SMOKE !== '1')(
     'mantém somente o ambiente descartável disponível para smoke no navegador',

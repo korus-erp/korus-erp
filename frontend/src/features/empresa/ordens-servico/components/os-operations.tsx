@@ -83,7 +83,7 @@ export function OsOperations({ data, filialId, administrador, usuarioId, onRefre
       <label className="block text-sm font-medium">Identificação do cliente<Input required maxLength={200} value={cliente} onChange={e => setCliente(e.target.value)} /></label>
       <label className="block text-sm font-medium">Referência da manifestação explícita<Textarea required maxLength={1000} value={referencia} onChange={e => setReferencia(e.target.value)} /></label>
     </OperationForm></Card>}
-    <OsParts data={data} filialId={filialId} tecnico={tecnico} disabled={disabled} revision={revision} preparar={preparar} />
+    <OsParts data={data} filialId={filialId} administrador={administrador} tecnico={tecnico} disabled={disabled} revision={revision} preparar={preparar} />
     <OsPayments data={data} filialId={filialId} disabled={disabled} revision={revision} preparar={preparar} />
     <Card className="space-y-3 p-4 sm:p-5"><h2 className="text-lg font-semibold">Retirada e garantia</h2>
       {data.conclusao && <><p>Resultado técnico: {data.conclusao.resultadoTecnico}</p><p>Condição final: {data.conclusao.condicaoFinal}</p><p>Concluído em {formatarData(data.conclusao.concluidaEm)}</p></>}
@@ -97,7 +97,7 @@ export function OsOperations({ data, filialId, administrador, usuarioId, onRefre
     </Card>
     <Dialog open={!!prepared} onOpenChange={open => { if (!busy && !open) setPrepared(null); }}><DialogContent onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
       <DialogHeader><DialogTitle>{prepared?.titulo}</DialogTitle><DialogDescription>{prepared?.efeito}</DialogDescription></DialogHeader>
-      <DialogBody className="space-y-2 break-words"><p className="break-all">OS: {data.id}</p>{data.propostaVigente && <p>Versão da proposta: {data.propostaVigente.numeroVersao}</p>}{prepared?.resumo && <p>{prepared.resumo}</p>}</DialogBody>
+      <DialogBody className="space-y-2 break-words"><p className="break-all">OS: {data.id}</p>{data.propostaVigente && prepared && !("referenciaId" in prepared.comando) && <p>Versão da proposta: {data.propostaVigente.numeroVersao}</p>}{prepared?.resumo && <p>{prepared.resumo}</p>}</DialogBody>
       <DialogFooter><Button variant="secondary" disabled={busy} onClick={() => setPrepared(null)}>Cancelar</Button><Button loading={busy} onClick={() => prepared && void execute(prepared)}>Confirmar operação</Button></DialogFooter>
     </DialogContent></Dialog>
   </section>;
