@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Clock, Plus, Search, ShieldCheck, ShoppingCart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { VendaSituacao } from "./venda-situacao";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -37,7 +38,7 @@ const moeda = (valor: string, quantidade = 1) => {
 };
 const peloId = <T extends { id: string }>(itens: T[]) => Object.fromEntries(itens.map(item => [item.id, item]));
 
-export function PdvScreen({ filialId, filialNome, vendedor, administrador = false }: { filialId: string; filialNome?: string; vendedor: string; administrador?: boolean }) {
+export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, administrador = false, historico }: { filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; administrador?: boolean; historico?: ReactNode }) {
   const notify = useToast();
   const [caixas, setCaixas] = useState<CaixaResumo[] | null>(null);
   const [erroCaixas, setErroCaixas] = useState(false);
@@ -310,7 +311,7 @@ export function PdvScreen({ filialId, filialNome, vendedor, administrador = fals
     </Card> : <>
       <Card className="flex flex-wrap items-center gap-3 p-4 text-sm">
         <strong>{rotuloCaixa(venda.caixaId)}</strong><span>{vendedor}</span>{filialNome && <span>{filialNome}</span>}
-        <Badge tone={editavel ? "success" : "warning"}>{restante === 0 ? "Prazo encerrado" : venda.estado === "AGUARDANDO_APROVACAO_DESCONTO" ? "Aguardando aprovação" : venda.estado === "EM_ANDAMENTO" ? "Em andamento" : venda.estado === "EXPIRADA" ? "Expirada" : "Atendimento encerrado"}</Badge>
+        {restante === 0 ? <Badge tone="warning">Prazo encerrado</Badge> : <VendaSituacao estado={venda.estado} />}
       </Card>
       <Card className="grid items-center gap-4 p-4 sm:p-5 xl:sticky xl:top-2 xl:z-10 xl:grid-cols-[minmax(0,1fr)_minmax(15rem,auto)_minmax(15rem,.8fr)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -367,7 +368,8 @@ export function PdvScreen({ filialId, filialNome, vendedor, administrador = fals
       </Card>
     </>}
     </div>
-    {venda && <PdvFinanceiro key={venda.id} venda={venda} filialId={filialId} vendedor={vendedor}
+    {!venda && historico}
+    {venda && <PdvFinanceiro key={venda.id} venda={venda} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} vendedor={vendedor}
       checkout={checkout} onCheckout={setCheckout} onVenda={setVenda}
       onProtegido={setFinanceiroProtegido} bloqueado={ocupado || !!comandoIncerto}
       onNovo={() => { setCheckout(false); cadastroInformado.current = null; reiniciar(); }} />}

@@ -8,13 +8,16 @@ const fail = (status: number) => Response.json({ code: "REQUEST_FAILED" }, { sta
 
 function vendaPermitida(method: string, path: readonly string[]) {
   const [venda, recurso, item] = path;
-  if (!path.length) return method === "POST";
+  if (!path.length) return method === "POST" || method === "GET";
   if (path.length === 1 && venda === "aprovacoes") return method === "GET";
   if (path.length === 2 && venda === "clientes" && recurso === "busca") return method === "POST";
   if (!isUuid(venda)) return false;
   if (path.length === 1) return method === "GET";
   if (path.length === 2) return (method === "PUT" && ["cliente", "ajuste-comercial"].includes(recurso)) ||
-    (method === "POST" && ["itens", "cancelamento", "aprovacoes", "conclusao"].includes(recurso));
+    (method === "GET" && ["historico", "devolucoes"].includes(recurso)) ||
+    (method === "POST" && ["itens", "cancelamento", "aprovacoes", "conclusao", "devolucoes"].includes(recurso));
+  if (path.length === 3 && recurso === "cancelamento" && item === "inspecoes") return method === "POST";
+  if (path.length === 4 && recurso === "devolucoes" && isUuid(item) && path[3] === "inspecoes") return method === "POST";
   if (path.length === 4 && recurso === "aprovacoes" && isUuid(item) && path[3] === "decisao") return method === "POST";
   return path.length === 3 && recurso === "itens" && isUuid(item) && (method === "PATCH" || method === "DELETE");
 }
@@ -47,7 +50,11 @@ export async function relayPdv(request: Request, backend: string | undefined, pa
   const source = new URL(request.url);
   const filialId = source.searchParams.get("filialId");
   const fila = path.length === 1 && path[0] === "aprovacoes" && request.method === "GET";
-  if (!hasOnlySingleParams(source.searchParams, fila ? ["filialId", "estado", "pagina", "limite"] : ["filialId"]) || !filialId || !isUuid(filialId)) return fail(400);
+  const lista = !path.length && request.method === "GET";
+  const historico = path.length === 2 && ["historico", "devolucoes"].includes(path[1]) && request.method === "GET";
+  const permitidos = lista ? ["filialId", "estado", "inicio", "fim", "inicioEm", "fimAntesDe", "clienteId", "vendedorId", "vendedorNome", "pagina", "limite"]
+    : fila ? ["filialId", "estado", "pagina", "limite"] : historico ? ["filialId", "pagina", "limite"] : ["filialId"];
+  if (!hasOnlySingleParams(source.searchParams, permitidos) || !filialId || !isUuid(filialId)) return fail(400);
   const { method } = request;
   const consulta = path.length === 1 && path[0] === "consulta" && method === "POST";
   if (!consulta && !vendaPermitida(method, path)) return fail(404);
@@ -64,7 +71,8 @@ export async function relayPdv(request: Request, backend: string | undefined, pa
   const permitida = identity.perfil === "OPERACIONAL" ? identity.filialId?.toLowerCase() === filial
     : identity.perfil === "ADMINISTRADOR" && identity.filiaisAtivas?.some(item => item.id.toLowerCase() === filial);
   if (!permitida || !identity.empresaId) return fail(403);
-  if ((fila || path[3] === "decisao") && identity.perfil !== "ADMINISTRADOR") return fail(403);
+  const posVenda = request.method === "POST" && (path[1] === "devolucoes" || path.includes("inspecoes"));
+  if ((fila || path[3] === "decisao" || posVenda) && identity.perfil !== "ADMINISTRADOR") return fail(403);
   const base = resolveBackendBaseUrl(backend);
   if (!base) return fail(503);
 
@@ -72,7 +80,7 @@ export async function relayPdv(request: Request, backend: string | undefined, pa
   let body: string | undefined;
   let recurso = ["vendas", ...path].join("/");
   let query = "";
-  if (fila) {
+  if (fila || lista || historico) {
     const params = new URLSearchParams(source.searchParams);
     params.delete("filialId");
     query = params.toString();
@@ -96,6 +104,7 @@ export async function relayPdv(request: Request, backend: string | undefined, pa
       query = destino.query.toString();
       detalheProduto = input && "tipo" in input && input.tipo === "produto";
     } else {
+      if (path[1] === "cancelamento" && "caixaId" in input && identity.perfil !== "ADMINISTRADOR") return fail(403);
       body = JSON.stringify(input);
       headers.set("Content-Type", "application/json");
     }

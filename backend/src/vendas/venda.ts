@@ -319,6 +319,14 @@ export function paginaHistorico(input: unknown) {
   return paginar(campos(input, ['pagina', 'limite']));
 }
 
+function instanteDoFiltro(valor: unknown) {
+  if (valor === undefined) return undefined;
+  if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(valor)) invalido();
+  const data = new Date(valor);
+  if (!Number.isFinite(data.valueOf()) || data.toISOString() !== valor) invalido();
+  return data;
+}
+
 export function filtroVendas(input: unknown) {
   const query = campos(input, [
     'pagina',
@@ -326,7 +334,10 @@ export function filtroVendas(input: unknown) {
     'estado',
     'inicio',
     'fim',
+    'inicioEm',
+    'fimAntesDe',
     'vendedorId',
+    'vendedorNome',
     'clienteId',
   ]);
   const estado = query.estado;
@@ -335,10 +346,14 @@ export function filtroVendas(input: unknown) {
     (typeof estado !== 'string' || !Object.hasOwn(VendaEstado, estado))
   )
     invalido();
-  const inicio = periodo(query.inicio);
-  const fim = periodo(query.fim);
-  if (inicio && fim && fim < inicio) invalido();
-  if (fim) fim.setUTCDate(fim.getUTCDate() + 1);
+  const porInstante = query.inicioEm !== undefined || query.fimAntesDe !== undefined;
+  if (porInstante && (query.inicio !== undefined || query.fim !== undefined)) invalido();
+  const inicio = porInstante ? instanteDoFiltro(query.inicioEm) : periodo(query.inicio);
+  const fim = porInstante ? instanteDoFiltro(query.fimAntesDe) : periodo(query.fim);
+  if (fim && !porInstante) fim.setUTCDate(fim.getUTCDate() + 1);
+  if (inicio && fim && fim <= inicio) invalido();
+  const vendedorNome = query.vendedorNome;
+  if (vendedorNome !== undefined && (typeof vendedorNome !== 'string' || !vendedorNome.trim() || vendedorNome.length > 120 || Array.from(vendedorNome).some(c => c.charCodeAt(0) < 32))) invalido();
   return {
     ...paginar(query),
     estado: estado as VendaEstado | undefined,
@@ -346,6 +361,7 @@ export function filtroVendas(input: unknown) {
     fim,
     vendedorId:
       query.vendedorId === undefined ? undefined : uuid(query.vendedorId),
+    vendedorNome: typeof vendedorNome === 'string' ? vendedorNome.trim() : undefined,
     clienteId:
       query.clienteId === undefined ? undefined : uuid(query.clienteId),
   };
@@ -365,8 +381,8 @@ export function clientePublico(
     id: cliente.id,
     nome: cliente.nome,
     ...(cliente.cpf
-      ? { cpf: '***.***.***-' + cliente.cpf.slice(-2) }
-      : { cnpj: '**.***.***/****-' + cliente.cnpj?.slice(-2) }),
+      ? { cpf: cliente.cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') }
+      : { cnpj: cliente.cnpj?.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5') }),
     telefone: cliente.telefone ? '*******' + cliente.telefone.slice(-2) : null,
   };
 }

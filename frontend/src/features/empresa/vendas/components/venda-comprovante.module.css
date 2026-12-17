@@ -1,0 +1,38 @@
+.receipt { width: 80mm; max-width: 100%; margin: 0 auto; padding: 5mm; background: white; color: black; font: 12px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+.receipt h1 { font-size: 16px; font-weight: bold; }
+.receipt h2 { margin-top: 12px; font-weight: bold; }
+.receipt section { border-top: 1px dashed black; margin-top: 12px; padding-top: 12px; }
+.receipt li { padding: 6px 0; }
+.receipt img { display: block; width: 42mm; height: auto; margin: 0 auto 12px; }
+.receipt strong { font-weight: bold; }
+@media print {
+  @page { size: 80mm 297mm; margin: 3mm; }
+  .actions { display: none !important; }
+  .receipt { width: 100%; max-width: none; padding: 0; margin: 0; font-size: 10pt; }
+  .receipt li { break-inside: avoid; }
+}
+@media print {
+  :global(body):has(.printDialog .receipt) > :not(.printDialog, :has(.printDialog)),
+  .printDialog :not(.receipt, .receipt *, :has(.receipt)) {
+    display: none !important;
+  }
+  .printDialog,
+  .printDialog :has(.receipt) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  :global(html):has(.printDialog .receipt),
+  :global(body):has(.printDialog .receipt) {
+    overflow: visible !important;
+    margin: 0 !important;
+  }
+}

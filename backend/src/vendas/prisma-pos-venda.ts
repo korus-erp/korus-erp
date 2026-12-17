@@ -19,6 +19,11 @@ function somar(valores: { valor: Prisma.Decimal }[]) {
 
 export class PrismaPosVenda {
   private readonly escopo;
+  async nomesResponsaveis() {
+    const nomes = await this.tx.$queryRaw<{ usuarioId: string; nome: string }[]>`SELECT * FROM public.korus_vendas_nomes_responsaveis()`;
+    return new Map(nomes.map(n => [n.usuarioId, n.nome]));
+  }
+
   constructor(
     private readonly tx: Prisma.TransactionClient,
     private readonly ctx: FilialAuthorizationContext,
@@ -194,6 +199,12 @@ export class PrismaPosVenda {
           destinacao: string | null;
         }[]>`SELECT * FROM public.korus_pos_venda_textos(${vendaId}::uuid)`
       : [];
+    const nomes = await this.nomesResponsaveis();
+    const locais = await this.tx.localEstoque.findMany({
+      where: { ...this.escopo, id: { in: rows.flatMap(o => o.itens.flatMap(i => i.inspecoes.flatMap(s => s.localId ? [s.localId] : []))) } },
+      select: { id: true, descricao: true },
+    });
+    const descricoes = new Map(locais.map(l => [l.id, l.descricao]));
     const justificativas = new Map(textos.filter((t) => t.justificativa !== null)
       .map((t) => [t.id, minimizeAuditText(t.justificativa!)]));
     const textosInspecao = new Map(textos.filter((t) => t.condicao !== null)
@@ -211,6 +222,7 @@ export class PrismaPosVenda {
         versao: o.versao,
         caixaId: o.caixaId,
         atorUsuarioId: o.atorUsuarioId,
+        atorNome: nomes.get(o.atorUsuarioId) ?? null,
         ocorridoEm: o.ocorridoEm,
         justificativa: justificativas.get(o.id) ?? null,
         total: decimal(somar(o.itens)),
@@ -234,10 +246,12 @@ export class PrismaPosVenda {
           inspecoes: i.inspecoes.map((s) => ({
             id: s.id,
             ...s.operacao,
+            atorNome: nomes.get(s.operacao.atorUsuarioId) ?? null,
             quantidade: s.quantidade,
             resultado: s.resultado,
             ...(textosInspecao.get(s.id) ?? { condicao: null, destinacao: null }),
             localId: s.localId,
+            localDescricao: s.localId ? descricoes.get(s.localId) ?? null : null,
             movimentoId: s.entradas[0]?.id ?? null,
           })),
         })),

@@ -1,0 +1,60 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { DialogBody, DialogClose, DialogFooter } from "@/components/ui/dialog";
+import { korusBrand } from "@/config/brand";
+import { formatarSaldo, meiosPagamento, rotuloCaixa } from "@/features/empresa/caixas/model/caixa";
+import { dataVenda, estadoVenda, rotuloVenda, type DetalheVenda, type OperacaoPos } from "../model/historico";
+import { centavos, decimal } from "../model/recebimento";
+import styles from "./venda-comprovante.module.css";
+
+export function VendaComprovante({ venda, empresaNome, filialNome, operacao, modal = false }: { modal?: boolean; venda: DetalheVenda; empresaNome: string; filialNome: string; operacao?: OperacaoPos }) {
+  const [marcaPronta, setMarcaPronta] = useState(false);
+  const [falhaMarca, setFalhaMarca] = useState(false);
+  const titulo = operacao
+    ? operacao.acao === "CANCELAR_CONCLUIDA" ? "Comprovante de cancelamento" : "Comprovante de devolução"
+    : "Comprovante de venda";
+  const imprimir = <Button disabled={!marcaPronta} onClick={() => window.print()}>Imprimir</Button>;
+  const comprovante = <div className="space-y-5 p-4">
+    {!modal && <div className={`${styles.actions} mx-auto flex max-w-xl flex-wrap items-center justify-between gap-3`}><p className="text-sm text-muted">Comprovante não fiscal · bobina de 80 mm</p>{imprimir}</div>}
+    <article className={styles.receipt} aria-label={titulo + " não fiscal"}>
+      <header className="text-center">{falhaMarca ? <strong>Korus</strong> : <Image src={korusBrand.logoWideUrl ?? korusBrand.logoUrl!} alt={korusBrand.name} width={300} height={100} unoptimized priority onLoad={() => setMarcaPronta(true)} onError={() => { setFalhaMarca(true); setMarcaPronta(true); }} />}
+        <h1>{titulo.toUpperCase()}</h1><p className="my-3 border-y-2 py-2 font-bold">SEM VALOR FISCAL</p><p>{empresaNome}</p><p>Filial: {filialNome}</p><p className="text-xs">Identificação cadastral atual</p></header>
+      <section><p>{rotuloVenda(venda.id)}</p><p>Conclusão: {dataVenda(venda.concluidaEm!)}</p><p>Situação atual: {estadoVenda(venda.estado)}</p><p>Cliente: {venda.cliente?.nome ?? (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}</p>{venda.cliente && <p>Documento: {venda.cliente.cpf ?? venda.cliente.cnpj}</p>}<p>Vendedor: {venda.vendedor?.nome ?? "Nome indisponível"}</p><p>{rotuloCaixa(venda.caixaId)}</p></section>
+      {operacao ? <>
+        <section>
+          <p>Operação: {dataVenda(operacao.ocorridoEm)}</p>
+          <p>Caixa do estorno: {rotuloCaixa(operacao.caixaId)}</p>
+          <p>Responsável: {operacao.atorNome ?? "Nome indisponível"}</p>
+          {operacao.justificativa && <p>Justificativa: {operacao.justificativa}</p>}
+        </section>
+        <section><h2>ITENS DA OPERAÇÃO</h2><ul>{operacao.itens.map(item => <li key={item.id}>
+          <p>{item.quantidade} × {venda.itens.find(original => original.id === item.itemVendaId)?.nomeProduto ?? "Item da venda"} · {formatarSaldo(item.valor)}</p>
+          {item.pendente > 0 && <p>Pendentes de inspeção: {item.pendente}</p>}
+          {item.inspecoes.map(inspecao => <p key={inspecao.id}>{inspecao.quantidade} · {inspecao.resultado === "APTO_REVENDA" ? "Apta para revenda" : "Inapta para revenda"}{inspecao.localDescricao && " · " + inspecao.localDescricao}</p>)}
+        </li>)}</ul></section>
+        <section><h2>ESTORNOS</h2><ul>{operacao.estornos.map(estorno => <li key={estorno.id}>{meiosPagamento[estorno.meio]} · {formatarSaldo(estorno.valor)}</li>)}</ul>
+          <p className="text-base font-bold">TOTAL ESTORNADO: {formatarSaldo(operacao.total)}</p>
+        </section>
+      </> : <>
+      <section><h2>ITENS ORIGINAIS</h2><ul>{venda.itens.map(item => {
+        const rateio = venda.rateios?.find(r => r.itemId === item.id);
+        return <li key={item.id}><p>{item.nomeProduto}</p><p>{item.quantidade} × {formatarSaldo(item.precoUnitario)} = {formatarSaldo(decimal(centavos(item.precoUnitario) * BigInt(item.quantidade)))}</p>{rateio && <p>Líquido do item: {formatarSaldo(rateio.liquido)}</p>}</li>;
+      })}</ul></section>
+      <section><p>Subtotal: {formatarSaldo(venda.subtotal)}</p><p>{venda.comercial?.ajuste?.tipo === "ACRESCIMO" ? "Acréscimo" : "Desconto"}: {formatarSaldo(venda.comercial?.valorMonetario ?? "0.00")}</p><p className="text-base font-bold">TOTAL ORIGINAL: {formatarSaldo(venda.comercial?.totalLiquido ?? venda.subtotal)}</p></section>
+      <section><h2>PAGAMENTOS ORIGINAIS</h2><ul>{venda.pagamentos?.map(p => <li key={p.id}>{meiosPagamento[p.meio]}{p.parcelas ? ` · ${p.parcelas} parcelas` : ""}<p>Recebido: {formatarSaldo(p.recebido)} · Líquido: {formatarSaldo(p.liquido)}</p></li>)}</ul><p>Troco: {formatarSaldo(venda.troco ?? "0.00")}</p></section>
+      {!!venda.posVenda?.length && <section><h2>PÓS-VENDA</h2><ul>{venda.posVenda.map(op => <li key={op.id}>{op.acao === "CANCELAR_CONCLUIDA" ? "Cancelamento" : "Devolução"} · {dataVenda(op.ocorridoEm)} · {formatarSaldo(op.total)}</li>)}</ul><p>Os valores originais da venda permanecem preservados.</p></section>}
+      </>}
+      <section className="text-center"><p>Documento não fiscal. Não substitui nota fiscal.</p><p>Korus</p></section>
+    </article>
+  </div>;
+  return modal ? <>
+    <DialogBody>{comprovante}</DialogBody>
+    <DialogFooter>
+      <DialogClose asChild><Button variant="secondary">Voltar</Button></DialogClose>
+      {imprimir}
+    </DialogFooter>
+  </> : comprovante;
+}

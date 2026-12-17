@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { VendaDocumentoDialog } from "./venda-documento-screen";
 import { ArrowLeft, ArrowRight, Banknote, Check, CreditCard, QrCode, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,17 +12,18 @@ import { formatarSaldo, meiosPagamento, rotuloCaixa, type MeioPagamento } from "
 import { centavos, decimal, comporRecebimentos, pagamentosHttp, type Recebimento } from "../model/recebimento";
 import { ErroPdv, solicitarPdv, type Resultado, type VendaDetalhe } from "../services/pdv-http";
 
-export const selectPdv = "min-h-11 w-full min-w-0 rounded-control border border-line bg-surface py-2 pl-3 pr-10 text-sm focus-visible:outline-2 focus-visible:outline-primary";
+import { selectPdv, selectPdvInterativo } from "./select-pdv";
 const campo = "grid min-w-0 gap-1.5 text-sm font-medium";
 type Comando = { path: string; method: string; body: Record<string, unknown> };
 type Confirmacao = { comercial: { totalLiquido: string }; dinheiroRecebido: string; troco: string };
 
-export function PdvFinanceiro({ venda, filialId, vendedor, checkout, onCheckout, onVenda, onNovo, bloqueado, onProtegido }: {
-  venda: VendaDetalhe; filialId: string; vendedor: string; checkout: boolean;
+export function PdvFinanceiro({ venda, filialId, filialNome = "Filial ativa", empresaNome = "Nome da empresa indisponível", vendedor, checkout, onCheckout, onVenda, onNovo, bloqueado, onProtegido }: {
+  venda: VendaDetalhe; filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; checkout: boolean;
   onCheckout: (valor: boolean) => void; onVenda: (venda: VendaDetalhe) => void; onNovo: () => void;
   bloqueado: boolean;
   onProtegido: (valor: boolean) => void;
 }) {
+  const [documentoAberto, setDocumentoAberto] = useState(false);
   const [pagamentos, setPagamentos] = useState<Recebimento[]>([]);
   const [meio, setMeio] = useState<MeioPagamento>("PIX");
   const [valor, setValor] = useState("");
@@ -150,17 +152,26 @@ export function PdvFinanceiro({ venda, filialId, vendedor, checkout, onCheckout,
     </div>}
   </Card>;
 
+  const comprovante = <>
+    <Button variant="secondary" onClick={() => setDocumentoAberto(true)}>Comprovante da venda</Button>
+    {documentoAberto && <VendaDocumentoDialog vendaId={venda.id} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} onClose={() => setDocumentoAberto(false)} />}
+  </>;
   if (sucesso) return <Card className="mx-auto max-w-2xl space-y-5 p-6" role="status">
     <h1 tabIndex={-1} ref={titulo} className="text-2xl font-semibold">Venda concluída</h1>
     <p className="text-sm">Venda …{venda.id.slice(-8)} · {rotuloCaixa(venda.caixaId)} · {vendedor}</p>{resumo(true)}
     <ul className="divide-y divide-line">{pagamentos.map((p, i) => <li className="py-3 text-sm" key={i}>{meiosPagamento[p.meio]} · {formatarSaldo(p.valor)}{p.parcelas ? ` · ${p.parcelas} parcelas` : ""}</li>)}</ul>
-    <Button onClick={onNovo}>Novo atendimento</Button>
-    <p className="text-xs text-muted">Comprovante não fiscal previsto na continuidade do módulo de vendas.</p>
+    <div className="flex flex-wrap gap-3">
+      <Button onClick={onNovo}>Novo atendimento</Button>
+      {comprovante}
+    </div>
   </Card>;
   if (venda.estado === "CONCLUIDA") return <Card className="space-y-4 p-6">
     <h1 className="text-2xl font-semibold">Venda já concluída</h1>
     <p className="text-sm">A consulta confirmou que este atendimento foi concluído. Confira os recebimentos externos antes de seguir.</p>
-    <Button onClick={onNovo}>Novo atendimento</Button>
+    <div className="flex flex-wrap gap-3">
+      {comprovante}
+      <Button onClick={onNovo}>Novo atendimento</Button>
+    </div>
   </Card>;
   return <section aria-label={checkout ? "Etapa de checkout" : "Condição e pagamento"} className="min-w-0 space-y-5">
     {erro && <p id="recebimento-erro" role="alert" className="rounded-control bg-danger/10 p-3 text-sm text-danger">{erro}</p>}
@@ -211,8 +222,8 @@ export function PdvFinanceiro({ venda, filialId, vendedor, checkout, onCheckout,
     <Dialog open={ajusteAberto} onOpenChange={open => { if (!protegido) setAjusteAberto(open); }}><DialogContent onEscapeKeyDown={e => { if (protegido) e.preventDefault(); }} onInteractOutside={e => { if (protegido) e.preventDefault(); }}>
       <DialogHeader><DialogTitle>Ajuste comercial da venda</DialogTitle><DialogDescription>O ajuste substitui a condição anterior e invalida a aprovação associada.</DialogDescription></DialogHeader>
       <DialogBody className="space-y-4"><fieldset className="min-w-0 space-y-4" disabled={protegido}>
-        <label className={campo}>Tipo<select className={selectPdv} value={tipo} onChange={e => setTipo(e.target.value)}><option value="DESCONTO">Desconto</option><option value="ACRESCIMO">Acréscimo</option></select></label>
-        <label className={campo}>Modalidade<select className={selectPdv} value={modalidade} onChange={e => setModalidade(e.target.value)}><option value="PERCENTUAL">Percentual (%)</option><option value="FIXO">Valor monetário (R$)</option></select></label>
+        <label className={campo}>Tipo<select className={selectPdvInterativo} value={tipo} onChange={e => setTipo(e.target.value)}><option value="DESCONTO">Desconto</option><option value="ACRESCIMO">Acréscimo</option></select></label>
+        <label className={campo}>Modalidade<select className={selectPdvInterativo} value={modalidade} onChange={e => setModalidade(e.target.value)}><option value="PERCENTUAL">Percentual (%)</option><option value="FIXO">Valor monetário (R$)</option></select></label>
         <label className={campo}>Valor do ajuste<Input inputMode="decimal" value={ajusteValor} onChange={e => setAjusteValor(e.target.value)}
           aria-invalid={erro.startsWith("Informe um valor não negativo")} aria-describedby={erro ? "ajuste-erro" : undefined} /></label>
       </fieldset><dl className="space-y-3">

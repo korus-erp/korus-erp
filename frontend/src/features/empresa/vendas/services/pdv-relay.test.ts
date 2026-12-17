@@ -58,3 +58,26 @@ test("operacional não acessa a fila administrativa", async () => {
   expect((await relayPdv(request, base, ["aprovacoes"], send)).status).toBe(403);
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+test("histórico encaminha filtros da filial sem expor documento na URL", async () => {
+  const send = vi.fn<typeof fetch>(async (url) => {
+    if (String(url) === base + "/auth/session") return Response.json(sessao);
+    const destino = new URL(String(url));
+    expect(destino.pathname).toBe(`/empresas/${empresaId}/filiais/${filialId}/vendas`);
+    expect(destino.searchParams.get("inicio")).toBe("2026-12-01");
+    expect(destino.searchParams.has("filialId")).toBe(false);
+    return Response.json({ itens: [], total: 0, pagina: 1, limite: 20 });
+  });
+  const request = new Request(`${origin}/api/empresa/pdv?filialId=${filialId}&inicio=2026-12-01&estado=CONCLUIDA`, { headers: { cookie } });
+  expect((await relayPdv(request, base, [], send)).status).toBe(200);
+});
+
+test("pós-venda permite consulta operacional e restringe escrita ao administrador", async () => {
+  const send = vi.fn<typeof fetch>(async url => Response.json(String(url).endsWith("/auth/session") ? sessao : { itens: [], total: 0 }));
+  const consulta = new Request(`${origin}/api/empresa/pdv/${produtoId}/historico?filialId=${filialId}&pagina=2`, { headers: { cookie } });
+  expect((await relayPdv(consulta, base, [produtoId, "historico"], send)).status).toBe(200);
+  const request = new Request(`${origin}/api/empresa/pdv/${produtoId}/devolucoes?filialId=${filialId}`, {
+    method: "POST", headers: { cookie, origin, "content-type": "application/json" }, body: "{}",
+  });
+  expect((await relayPdv(request, base, [produtoId, "devolucoes"], send)).status).toBe(403);
+});

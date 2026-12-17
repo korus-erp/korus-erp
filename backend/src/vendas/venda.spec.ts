@@ -122,7 +122,7 @@ describe('Contratos de venda', () => {
     expect(hashComando(vincularCliente(randomUUID(), comando))).not.toBe(hash);
     expect(
       clientePublico({ id, cpf: comando.cpf, nome: null, telefone: null }),
-    ).toEqual({ id, cpf: '***.***.***-25', nome: null, telefone: null });
+    ).toEqual({ id, cpf: '529.982.247-25', nome: null, telefone: null });
   });
 
   it.each([
@@ -150,8 +150,22 @@ describe('Contratos de venda', () => {
     },
   );
 
+  it('preserva os limites UTC enviados pelo navegador para um dia local', () => {
+    const filtro = filtroVendas({
+      inicioEm: '2026-12-16T03:00:00.000Z',
+      fimAntesDe: '2026-12-17T03:00:00.000Z',
+    });
+    expect(filtro.inicio?.toISOString()).toBe('2026-12-16T03:00:00.000Z');
+    expect(filtro.fim?.toISOString()).toBe('2026-12-17T03:00:00.000Z');
+    expect(filtroVendas({ inicio: '2026-12-16', fim: '2026-12-16' }).fim?.toISOString())
+      .toBe('2026-12-17T00:00:00.000Z');
+  });
+
   it.each([
     { estado: 'RESERVADA' },
+    { inicioEm: '2026-02-29T03:00:00.000Z' },
+    { inicioEm: '2026-12-16T03:00:00.000Z', fimAntesDe: '2026-12-16T03:00:00.000Z' },
+    { inicio: '2026-12-16', fimAntesDe: '2026-12-17T03:00:00.000Z' },
     { inicio: '2026-02-29' },
     { inicio: '2026-01-02', fim: '2026-01-01' },
     { limite: '101' },
