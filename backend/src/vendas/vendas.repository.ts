@@ -59,6 +59,7 @@ export type Item = {
   id: string;
   produtoId: string;
   localId: string;
+  localDescricao?: string;
   nomeProduto: string;
   controleEstoque: string;
   quantidade: number;
@@ -91,6 +92,7 @@ export type Comercial = ReturnType<typeof calcular> & {
 };
 
 export interface VendasTransaction {
+  nomesResponsaveis(): Promise<Map<string, string>>;
   posVenda: {
     executar(
       venda: Venda,
@@ -187,7 +189,7 @@ export interface VendasTransaction {
   buscarCliente(
     filtro: { cpf: string } | { cnpj: string } | { id: string },
   ): Promise<Cliente | null>;
-  listar(filtro: Filtro): Promise<{ itens: Venda[]; total: number }>;
+  listar(filtro: Filtro): Promise<{ itens: Venda[]; total: number; resumo?: { concluidas: number; comDevolucao: number; canceladas: number }; vendedores?: { id: string; nome: string }[] }>;
   carrinho(id: string): Promise<{ itens: Item[]; subtotal: string }>;
   historico(
     id: string,

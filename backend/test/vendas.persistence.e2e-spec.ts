@@ -596,6 +596,46 @@ describe('vendas HTTP/PostgreSQL', () => {
     return { ...f, cmd, concluir, fechar };
   }
 
+  it('MVP-21 consulta nomes, total histórico e documento completo com filtro de vendedor e isolamento', async () => {
+    const f = await pronta();
+    expect((await f.concluir()).statusCode).toBe(200);
+    await database.usuario.update({ where: { id: f.op.user.id }, data: { nome: 'Vendedora histórica', filialId: f.filiais[1].id } });
+    const leitor = await session('OPERACIONAL', f.empresaId, f.filialId);
+    const consulta = await f.get(f.vendas + '?vendedorNome=HISTÓRICA&inicio=2000-01-01&fim=2099-12-31', leitor.headers);
+    expect(consulta.statusCode, consulta.body).toBe(200);
+    expect(consulta.json()).toMatchObject({ total: 1, resumo: { concluidas: 1, comDevolucao: 0, canceladas: 0 }, vendedores: expect.arrayContaining([expect.objectContaining({ nome: 'Vendedora histórica' })]), itens: [{ id: f.id, vendedor: { nome: 'Vendedora histórica' }, totalLiquido: '24.70', cliente: { cpf: '529.982.247-25' } }] });
+    expect(consulta.body).not.toContain('52998224725');
+    expect(consulta.body).not.toContain(f.op.user.email);
+    const criadaEm = new Date(consulta.json().itens[0].criadaEm).toISOString();
+    const dentroDoPeriodo = await f.get(
+      f.vendas + '?inicioEm=' + criadaEm,
+      leitor.headers,
+    );
+    const foraDoPeriodo = await f.get(
+      f.vendas + '?fimAntesDe=' + criadaEm,
+      leitor.headers,
+    );
+    expect(dentroDoPeriodo.statusCode, dentroDoPeriodo.body).toBe(200);
+    expect(foraDoPeriodo.statusCode, foraDoPeriodo.body).toBe(200);
+    expect(dentroDoPeriodo.json().itens).toEqual(expect.arrayContaining([expect.objectContaining({ id: f.id })]));
+    expect(foraDoPeriodo.json().itens).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: f.id })]));
+    expect((await f.get(f.vendas + '?vendedorNome=ausente', leitor.headers)).json().total).toBe(0);
+    expect((await f.get(f.vendas + '?inicio=2000-01-01&fim=2000-01-02', leitor.headers)).json().total).toBe(0);
+    const detalhe = await f.get(f.url, leitor.headers);
+    expect(detalhe.statusCode, detalhe.body).toBe(200);
+    expect(detalhe.json()).toMatchObject({
+      vendedor: { nome: 'Vendedora histórica' },
+      itens: [{ localId: expect.any(String), localDescricao: expect.any(String) }],
+    });
+    expect((await f.get(f.url + '/historico', leitor.headers)).json().itens[0].atorNome).toBe('Vendedora histórica');
+    const outra = await loja();
+    const indevida = await f.get(outra.vendas + '/' + f.id, outra.op.headers);
+    expect(indevida.statusCode).toBe(404);
+    await expect(runtime.query('SELECT * FROM public.korus_vendas_nomes_responsaveis()')).rejects.toMatchObject({ code: '42501' });
+    const nomes = await withRuntimeContext(outra.empresaId, outra.filialId, outra.op.user.id, c => c.query('SELECT * FROM public.korus_vendas_nomes_responsaveis()'), 'OPERACIONAL');
+    expect(nomes.rows).toEqual([]);
+  });
+
   it('MVP-18 baixa, troco, fechamento e replay do operador sem custo', async () => {
     const f = await pronta();
     const r = await f.concluir();
@@ -2080,7 +2120,8 @@ describe('vendas HTTP/PostgreSQL', () => {
     const admin = await f.get(f.url, f.admin.headers);
     expect(admin.json().posVenda[0]).toMatchObject({
       justificativa: 'Atendimento [EMAIL OMITIDO]',
-      itens: [{ inspecoes: [{ destinacao: destinoMinimo }] }],
+      atorNome: 'Teste',
+      itens: [{ inspecoes: [{ destinacao: destinoMinimo, atorNome: 'Teste', versao: 6, localDescricao: expect.any(String), movimentoId: expect.any(String) }] }],
     });
     const operador = await f.get(f.url, f.op.headers);
     expect(operador.json().posVenda[0]).toMatchObject({
@@ -2634,7 +2675,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     const clienteId = vinculo.json().venda.clienteId;
     const busca = await post(f.op.headers, f.vendas + '/clientes/busca', { documento: '12ABC34501DE35' });
     expect(busca.statusCode, busca.body).toBe(200);
-    expect(busca.json().cliente).toEqual({ id: clienteId, cnpj: '**.***.***/****-35', nome: null, telefone: null });
+    expect(busca.json().cliente).toEqual({ id: clienteId, cnpj: '12.ABC.345/01DE-35', nome: null, telefone: null });
 
     if (remover) {
       const desvinculo = { ...controle(3), documento: null };
@@ -3793,9 +3834,9 @@ describe('vendas HTTP/PostgreSQL', () => {
   });
 
   it.each([
-    { cpf: '52998224725', mascara: { cpf: '***.***.***-25' }, invalido: { cpf: '52998224724' } },
-    { documento: '12ABC34501DE35', mascara: { cnpj: '**.***.***/****-35' }, invalido: { documento: '12ABC34501DE36' } },
-  ])('isola filiais, empresas e documento sob runtime, inclusive na reutilização do cadastro ($mascara)', async ({ mascara, invalido, ...documento }) => {
+    { cpf: '52998224725', projecao: { cpf: '529.982.247-25' }, invalido: { cpf: '52998224724' } },
+    { documento: '12ABC34501DE35', projecao: { cnpj: '12.ABC.345/01DE-35' }, invalido: { documento: '12ABC34501DE36' } },
+  ])('isola filiais, empresas e documento sob runtime, inclusive na reutilização do cadastro ($projecao)', async ({ projecao, invalido, ...documento }) => {
     const a = await loja(),
       b = await loja();
     const busca = (f: typeof a, body = documento) =>
@@ -3818,7 +3859,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     expect((await busca(a, invalido)).statusCode).toBe(400);
     expect((await busca(a)).json().cliente).toMatchObject({
       nome: 'Ana',
-      ...mascara,
+      ...projecao,
     });
     expect((await busca(b)).json()).toEqual({ cliente: null });
     expect((await b.get(b.vendas + '/' + id)).statusCode).toBe(404);

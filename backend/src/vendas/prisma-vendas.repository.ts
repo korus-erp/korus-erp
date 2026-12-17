@@ -4,7 +4,8 @@ import { Cpf } from '../common/cpf.js';
 import { Cnpj } from '../empresas/domain/cnpj.js';
 import { chaveFilha, liquidar, ratear, type Conclusao } from './conclusao.js';
 import { PrismaComercial } from './prisma-comercial.js';
-import { subtotal } from './calculo-comercial.js';
+import { subtotal, centavos, decimal } from './calculo-comercial.js';
+import { clientePublico } from './venda.js';
 import type { Item } from './vendas.repository.js';
 import type { ComandoComercial, filtroFila } from './venda.js';
 import { Injectable } from '@nestjs/common';
@@ -614,7 +615,7 @@ class PrismaVendasTransaction implements VendasTransaction {
   }
 
   async listar(filtro: Filtro) {
-    const { inicio, fim, estado, vendedorId, clienteId } = filtro;
+    const { inicio, fim, estado, vendedorId, vendedorNome, clienteId } = filtro;
     const espera = 'AGUARDANDO_APROVACAO_DESCONTO';
     const { efetiva } = await this.comercial.politicas();
     const agora = await this.reservas.agora();
@@ -633,35 +634,54 @@ class PrismaVendasTransaction implements VendasTransaction {
         : estado === 'EM_ANDAMENTO'
           ? { OR: [{ estado }, obsoleta] }
           : { estado };
+    const nomes = await this.nomesResponsaveis();
+    const vendedores = vendedorNome ? [...nomes].filter(([, nome]) => nome.toLocaleLowerCase('pt-BR').includes(vendedorNome.toLocaleLowerCase('pt-BR'))).map(([id]) => id) : null;
     const where = {
       ...this.escopo,
       ...situacao,
-      vendedorId,
+      vendedorId: vendedores ? { in: vendedores, ...(vendedorId ? { equals: vendedorId } : {}) } : vendedorId,
       clienteId,
       criadaEm: { gte: inicio, lt: fim },
     };
+    const contagens = await this.tx.venda.groupBy({ by: ['estado'], where, _count: { _all: true } });
+    const contar = (estado: string) => contagens.find(grupo => grupo.estado === estado)?._count._all ?? 0;
     const itens = await this.tx.venda.findMany({
       where,
       select: {
         ...cabecalho,
         aprovacoes: { where: pendencia, select: { id: true } },
+        cliente: { select: { id: true, nome: true, cpf: true, cnpj: true, telefone: true } },
+        itens: { where: { removidoEm: null }, select: { liquido: true } },
       },
       orderBy: [{ criadaEm: 'desc' }, { id: 'desc' }],
       ...paginar(filtro),
     });
     return {
-      itens: itens.map(({ aprovacoes, ...venda }) =>
-        venda.estado === espera &&
+      itens: itens.map(({ aprovacoes, cliente, itens: linhas, ...venda }) => ({
+        ...venda,
+        vendedor: { nome: nomes.get(venda.vendedorId) ?? null },
+        cliente: clientePublico(cliente),
+        totalLiquido: venda.concluidaEm ? decimal(linhas.reduce((s, i) => s + centavos(i.liquido!.toFixed(2)), 0n)) : null,
+        estado: venda.estado === espera &&
         (!aprovacoes.length || !venda.expiraEm || venda.expiraEm <= agora)
-          ? { ...venda, estado: 'EM_ANDAMENTO' as const }
-          : venda,
-      ),
-      total: await this.tx.venda.count({ where }),
+          ? 'EM_ANDAMENTO' as const : venda.estado,
+      })),
+      total: contagens.reduce((total, grupo) => total + grupo._count._all, 0),
+      resumo: {
+        concluidas: contar('CONCLUIDA'),
+        comDevolucao: contar('DEVOLVIDA_PARCIAL') + contar('DEVOLVIDA_INTEGRAL'),
+        canceladas: contar('CANCELADA'),
+      },
+      vendedores: (await this.tx.venda.groupBy({ by: ['vendedorId'], where: this.escopo }))
+        .flatMap(({ vendedorId: id }) => {
+          const nome = nomes.get(id);
+          return nome ? [{ id, nome }] : [];
+        }),
     };
   }
 
-  async carrinho(vendaId: string, comCusto = true) {
-    const admin = comCusto && this.ctx.perfil === 'ADMINISTRADOR';
+  async carrinho(vendaId: string, projetarDetalhe = true) {
+    const admin = projetarDetalhe && this.ctx.perfil === 'ADMINISTRADOR';
     const rows = await this.tx.itemVenda.findMany({
       where: { ...this.escopo, vendaId, removidoEm: null },
       orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
@@ -669,6 +689,7 @@ class PrismaVendasTransaction implements VendasTransaction {
         id: true,
         produtoId: true,
         localId: true,
+        local: projetarDetalhe ? { select: { descricao: true } } : false,
         nomeProduto: true,
         controleEstoque: true,
         quantidade: true,
@@ -689,8 +710,9 @@ class PrismaVendasTransaction implements VendasTransaction {
         custo: admin ? { select: { precoCusto: true } } : false,
       },
     });
-    const itens = rows.map(({ precoUnitario, reservas, custo, ...item }) => ({
+    const itens = rows.map(({ precoUnitario, reservas, custo, local, ...item }) => ({
       ...item,
+      ...(local ? { localDescricao: local.descricao } : {}),
       ...valoresHistoricos(
         admin ? 'ADMINISTRADOR' : 'OPERACIONAL',
         precoUnitario,
@@ -709,6 +731,7 @@ class PrismaVendasTransaction implements VendasTransaction {
   }
 
   async historico(vendaId: string, pagina: Pagina) {
+    const nomes = await this.nomesResponsaveis();
     const where = { ...this.escopo, vendaId };
     const itens = await this.tx.chaveVenda.findMany({
       where,
@@ -730,6 +753,7 @@ class PrismaVendasTransaction implements VendasTransaction {
     const { skip, take } = paginar(pagina);
     const eventos: import('./vendas.repository.js').Evento[] = itens.map(
       ({ resultado, ...evento }) => {
+        const responsavel = { ...evento, atorNome: nomes.get(evento.atorUsuarioId) ?? null };
         if (
           [
             'CANCELAR_CONCLUIDA',
@@ -737,9 +761,9 @@ class PrismaVendasTransaction implements VendasTransaction {
             'INSPECIONAR_VENDA',
           ].includes(evento.acao)
         )
-          return { ...evento, posVenda: resultado };
+          return { ...responsavel, posVenda: resultado };
         if (evento.acao === 'CONCLUIR_VENDA')
-          return { ...evento, conclusao: resultado };
+          return { ...responsavel, conclusao: resultado };
         if (
           ![
             'SOLICITAR_APROVACAO',
@@ -748,8 +772,8 @@ class PrismaVendasTransaction implements VendasTransaction {
             'REJEITAR_AJUSTE',
           ].includes(evento.acao)
         )
-          return evento;
-        return { ...evento, comercial: resultado };
+          return responsavel;
+        return { ...responsavel, comercial: resultado };
       },
     );
     if (venda.expiradaEm && skip <= total && total < skip + take)
@@ -760,6 +784,10 @@ class PrismaVendasTransaction implements VendasTransaction {
         ocorridoEm: venda.expiradaEm,
       });
     return { itens: eventos, total: total + Number(!!venda.expiradaEm) };
+  }
+
+  async nomesResponsaveis() {
+    return this.posVenda.nomesResponsaveis();
   }
 }
 

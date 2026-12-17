@@ -99,9 +99,9 @@ function DialogViewport({ children }: { children: ReactNode }) {
 
 export const DialogContent = forwardRef<
   ComponentRef<typeof DialogPrimitive.Content>,
-  ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
+  ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { closeDisabled?: boolean }
 >(function DialogContent(
-  { children, className, onOpenAutoFocus, onCloseAutoFocus, ...props },
+  { children, className, onOpenAutoFocus, onCloseAutoFocus, closeDisabled = false, ...props },
   ref,
 ) {
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -133,6 +133,7 @@ export const DialogContent = forwardRef<
         <DialogViewport>{children}</DialogViewport>
         <ToastDialogHost />
         <DialogPrimitive.Close
+          disabled={closeDisabled}
           className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-control text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60"
         >
           <X aria-hidden="true" className="h-4 w-4" />

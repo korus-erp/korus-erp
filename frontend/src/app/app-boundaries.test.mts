@@ -55,7 +55,7 @@ test("reutiliza o núcleo responsivo sem duplicar os shells por ambiente", async
   assert.match(empresaNavigation, /\/app\/categorias/);
   assert.match(empresaNavigation, /\/app\/estoque/);
   assert.match(empresaNavigation, /href:\s*"\/app\/caixas"/);
-  assert.match(empresaNavigation, /href:\s*"\/app\/vendas\/nova"/);
+  assert.match(empresaNavigation, /href:\s*"\/app\/vendas"/);
   assert.doesNotMatch(empresaNavigation, /Manutenção|protótipo/);
 });
 

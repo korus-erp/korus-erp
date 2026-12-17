@@ -7,7 +7,7 @@ import { LoadingState, EmptyState } from "@/components/ui/states";
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "@/components/ui/table";
 import { formatarDataCaixa, formatarSaldo } from "@/features/empresa/caixas/model/caixa";
 import { solicitarPdv, ErroPdv } from "../services/pdv-http";
-import { selectPdv } from "./pdv-financeiro";
+import { selectPdv, selectPdvInterativo } from "./select-pdv";
 
 type Solicitacao = {
   id: string; vendaId: string; solicitanteId: string; solicitadaEm: string; estado: string;
@@ -75,7 +75,7 @@ export function PdvAprovacoes({ filialId, onClose }: { filialId: string; onClose
           </fieldset>}
         </div> : <>
           <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-            <label className="grid min-w-0 flex-1 gap-2 text-sm sm:max-w-xs">Estado<select className={selectPdv} value={estado} onChange={e => { setDados(null); setErro(""); setEstado(e.target.value); setPagina(1); }}>{["PENDENTE", "APROVADA", "REJEITADA", "INVALIDADA"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+            <label className="grid min-w-0 flex-1 gap-2 text-sm sm:max-w-xs">Estado<select className={selectPdvInterativo} value={estado} onChange={e => { setDados(null); setErro(""); setEstado(e.target.value); setPagina(1); }}>{["PENDENTE", "APROVADA", "REJEITADA", "INVALIDADA"].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
             <Button variant="secondary" onClick={() => { setDados(null); setErro(""); setRevisao(v => v + 1); }}>Atualizar fila</Button>
           </div>
           {!dados ? !erro && <LoadingState message="Consultando solicitações…" /> : !dados.itens.length ? <EmptyState title="Nenhuma solicitação neste estado" description="" /> :

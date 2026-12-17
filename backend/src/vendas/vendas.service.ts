@@ -393,8 +393,10 @@ export class VendasService {
         : null;
       const carrinho = await tx.carrinho(vendaId);
       const comercial = await tx.detalheComercial(venda, carrinho.itens);
+      const nomes = await tx.nomesResponsaveis();
       return {
         ...venda,
+        vendedor: { nome: nomes.get(venda.vendedorId) ?? null },
         estado:
           venda.estado === 'AGUARDANDO_APROVACAO_DESCONTO' &&
           comercial.estadoAprovacao === 'INVALIDADA'

@@ -3,11 +3,12 @@ import { PageTitle } from "@/components/ui/page-title";
 import { EmptyState } from "@/components/ui/states";
 import { isUuid } from "@/features/empresa/model/identifiers";
 import { PdvScreen } from "@/features/empresa/vendas/components/pdv-screen";
+import { VendasHistorico } from "@/features/empresa/vendas/components/vendas-historico";
 import { getServerSession } from "@/features/session/services/server-session";
 
 export const metadata = { title: "Ponto de venda | Korus" };
 
-export default async function NovaVendaPage({ searchParams }: { searchParams: Promise<{ filialId?: string | string[]; contextoFiliais?: string | string[] }> }) {
+export default async function NovaVendaPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [session, query] = await Promise.all([getServerSession(), searchParams]);
   if (session.status !== "authenticated" || session.identity.perfil === "SUPER_ADMIN") return null;
   const { identity } = session;
@@ -21,6 +22,8 @@ export default async function NovaVendaPage({ searchParams }: { searchParams: Pr
       <Card className="p-5 sm:p-8"><EmptyState title="Selecione uma filial ativa para operar o PDV" description="" /></Card>
     </section>;
   }
+  const filtros = Object.fromEntries(["inicio", "fim", "estado", "vendedorId", "vendedorNome", "clienteId", "pagina"].flatMap(nome => typeof query[nome] === "string" ? [[nome, query[nome]]] : []));
   return <PdvScreen key={identity.usuarioId + ":" + filialId} filialId={filialId}
-    filialNome={filial?.nome} vendedor={identity.nome ?? "Operador"} administrador={identity.perfil === "ADMINISTRADOR"} />;
+    filialNome={filial?.nome} empresaNome={identity.empresaNomeFantasia ?? undefined} vendedor={identity.nome ?? "Operador"} administrador={identity.perfil === "ADMINISTRADOR"}
+    historico={<VendasHistorico filialId={filialId} initialQuery={filtros} />} />;
 }
