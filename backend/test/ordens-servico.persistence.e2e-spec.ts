@@ -89,7 +89,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   beforeEach(async () => {
     objetos.clear();
     await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.inspecoes_venda, public.estornos_venda, public.itens_pos_venda, public.operacoes_pos_venda, public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
+      await database.$executeRaw`TRUNCATE TABLE public.inspecoes_venda, public.estornos_venda, public.itens_pos_venda, public.operacoes_pos_venda, public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.ordens_servico_decisoes, public.ordens_servico_links_decisao, public.caixa_fechamento_contagens, public.caixa_fechamentos, public.ordens_servico_eventos_financeiros, public.caixa_movimentos, public.chaves_caixa, public.caixas, public.importacoes_produtos, public.ordens_servico_identificadores, public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos, public.ordens_servico_proposta_itens, public.ordens_servico_propostas, public.ordens_servico_recibo_eventos, public.chaves_os, public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque, public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.recuperacoes_senha, public.convites_administrador, public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao, public.sessoes,
         public.usuario_filial_historico, public.usuario_credenciais, public.usuarios, public.identificadores_imei, public.unidades_fisicas, public.movimentos_estoque, public.saldos_estoque, public.produtos, public.filiais, public.categorias, public.empresas`;
     });
   });
@@ -890,6 +890,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       'ordens_servico_pecas_utilizadas',
       'ordens_servico_pecas_estornos',
       'ordens_servico_pecas_conferencias',
+      'ordens_servico_eventos_financeiros',
       'chaves_os',
       'eventos_auditoria',
     ];
@@ -941,8 +942,10 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       'korus_os_decidir_link',
       'korus_os_decidir_presencial',
       'korus_os_emitir_link',
+      'korus_os_estado_financeiro',
       'korus_os_links_revogados_publicacao',
       'korus_os_revogar_link',
+      'korus_os_taxa_no_instante',
     ].sort());
     await expect(runtime.query('SELECT public.korus_os_bloquear_para_recebimento($1,$2,$3)',
       [randomUUID(), randomUUID(), randomUUID()])).rejects.toMatchObject({ code: '42501' });
@@ -2836,7 +2839,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     ).toBe(0);
   });
 
-  it('RLS impede taxa sem evidência também por INSERT direto com runtime administrador', async () => {
+  it('o banco impede taxa sem consentimento também por INSERT direto com runtime administrador', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
     const criada = await post(
@@ -2864,7 +2867,10 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
             [dados.empresa.id, dados.filiais[0].id, osId, admin.user.id],
           ),
       ),
-    ).rejects.toThrow(/row-level security/);
+    ).rejects.toMatchObject({
+      code: '23514',
+      message: 'taxa exige consentimento expresso antes da avaliação',
+    });
     expect(await database.ordemServicoProposta.count()).toBe(0);
     expect(await database.chaveOs.count()).toBe(1);
   });
@@ -5021,6 +5027,171 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     };
   }
 
+  it('MVP-25A abre retorno vinculado a uma OS de reparo e preserva a origem', async () => {
+    const { admin, operacional, base, osId, osUrl, pagamento } = await prepararRecebimento('100.00');
+    expect((await post(operacional.headers, `${osUrl}/pagamentos`, pagamento('100.00'))).statusCode).toBe(201);
+    expect((await post(admin.headers, `${osUrl}/execucao/iniciar`, {})).statusCode).toBe(201);
+    expect((await post(admin.headers, `${osUrl}/execucao/concluir`, {
+      chaveIdempotencia: randomUUID(), numeroVersao: 1,
+      resultadoTecnico: 'Reparo concluído', condicaoFinal: 'Funcionando', garantiaPrazoDias: 90,
+    })).statusCode).toBe(201);
+    expect((await post(admin.headers, `${osUrl}/retirada`, {
+      chaveIdempotencia: randomUUID(), recebedorIdentificacao: 'Cliente',
+    })).statusCode).toBe(201);
+
+    const comando = {
+      ...recepcao(),
+      osOrigemGarantiaId: osId,
+      entreganteIdentificacao: 'Pessoa que trouxe o aparelho',
+      aparelhoConferido: true,
+    };
+    const retorno = await post(admin.headers, `${base}/ordens-servico`, comando);
+    expect(retorno.statusCode, retorno.body).toBe(201);
+    const novaOs = retorno.json().ordemServico;
+    expect(novaOs).toMatchObject({
+      situacao: 'RECEBIDA',
+      retornoGarantia: { origemId: osId, raizId: osId, vigencia: 'VIGENTE' },
+    });
+    expect(novaOs.id).not.toBe(osId);
+    expect((await post(admin.headers, `${base}/ordens-servico`, comando)).json()).toMatchObject({
+      ordemServico: { id: novaOs.id }, repetido: true,
+    });
+    const origem = await app.inject({ method: 'GET', url: osUrl, headers: admin.headers });
+    expect(origem.statusCode, origem.body).toBe(200);
+    expect(origem.json()).toMatchObject({
+      situacao: 'ENCERRADA', motivoEncerramento: 'REPARO_REALIZADO',
+      retornosGarantia: [{ id: novaOs.id }],
+    });
+    const retornoUrl = `${base}/ordens-servico/${novaOs.id}`;
+    const diagnostico = await post(admin.headers, `${retornoUrl}/diagnostico/iniciar`, {});
+    expect(diagnostico.statusCode, diagnostico.body).toBe(201);
+    expect((await post(admin.headers, `${retornoUrl}/propostas`, orcamento())).statusCode).toBe(409);
+    const decisao = {
+      chaveIdempotencia: randomUUID(), resultado: 'COBERTA', diagnostico: 'Defeito reapareceu',
+      justificativa: 'O defeito está coberto pelo reparo', servicosCobertos: 'Garantia da tela',
+    };
+    const cobertura = await post(admin.headers, `${retornoUrl}/garantia/decisao`, decisao);
+    expect(cobertura.statusCode, cobertura.body).toBe(201);
+    expect((await post(admin.headers, `${retornoUrl}/garantia/decisao`, decisao)).json()).toEqual({ repetido: true });
+    expect((await post(admin.headers, `${retornoUrl}/propostas`, orcamento())).statusCode).toBe(409);
+    const propostaZero = await post(admin.headers, `${retornoUrl}/propostas`, orcamento({
+      itens: [{ descricao: 'Garantia da tela', quantidade: 1, valorUnitario: '0.00' }],
+    }));
+    expect(propostaZero.statusCode, propostaZero.body).toBe(201);
+    expect((await post(admin.headers, `${retornoUrl}/execucao/iniciar`, {})).statusCode).toBe(409);
+    expect((await post(admin.headers, `${retornoUrl}/decisoes/presencial`, {
+      chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA',
+      clienteIdentificacao: 'João da Silva', referenciaManifestacao: 'Aceitou o reparo coberto',
+    })).statusCode).toBe(201);
+    expect((await post(admin.headers, `${retornoUrl}/execucao/iniciar`, {})).statusCode).toBe(201);
+    expect((await post(admin.headers, `${retornoUrl}/execucao/concluir`, {
+      chaveIdempotencia: randomUUID(), numeroVersao: 1, garantiaPrazoDias: 30,
+      resultadoTecnico: 'Atendimento de garantia concluído', condicaoFinal: 'Funcionando',
+    })).statusCode).toBe(201);
+    expect((await post(admin.headers, `${retornoUrl}/retirada`, {
+      chaveIdempotencia: randomUUID(), recebedorIdentificacao: 'João da Silva',
+    })).statusCode).toBe(201);
+    const novoRetorno = await post(admin.headers, `${base}/ordens-servico`, {
+      ...comando, chaveIdempotencia: randomUUID(), osOrigemGarantiaId: novaOs.id,
+    });
+    expect(novoRetorno.statusCode, novoRetorno.body).toBe(201);
+    expect(novoRetorno.json().ordemServico.retornoGarantia).toMatchObject({ origemId: novaOs.id, raizId: osId, vigencia: 'VIGENTE' });
+  });
+
+  it('MVP-25A vincula taxa à autorização anterior, cobra na recusa e preserva dívida na exceção de retirada', async () => {
+    const dados = await tenant();
+    const admin = await session('ADMINISTRADOR', dados.empresa.id);
+    const operador = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
+    const base = url(dados.empresa.id, dados.filiais[0].id);
+    const criada = await post(operador.headers, base, recepcao());
+    expect(criada.statusCode, criada.body).toBe(201);
+    const osUrl = `${base}/${criada.json().ordemServico.id}`;
+    const evento = (headers: Record<string, string>, input: Record<string, unknown>) => post(headers, `${osUrl}/financeiro/eventos`, {
+      chaveIdempotencia: randomUUID(), confirmada: true, ...input,
+    });
+    expect((await post(admin.headers, `${osUrl}/propostas`, orcamento({ incluirTaxaDiagnostico: true }))).statusCode).toBe(409);
+    const consentimento = {
+      tipo: 'CONSENTIR_DIAGNOSTICO', valor: '30.00', clienteIdentificacao: 'João da Silva',
+      textoApresentado: 'Taxa de R$ 30 apenas na recusa do orçamento.',
+    };
+    const autorizado = await evento(operador.headers, consentimento);
+    expect(autorizado.statusCode, autorizado.body).toBe(201);
+    expect((await post(admin.headers, `${osUrl}/diagnostico/iniciar`, {})).statusCode).toBe(201);
+    expect((await evento(operador.headers, { ...consentimento, valor: '31.00' })).statusCode).toBe(409);
+    const proposta = await post(admin.headers, `${osUrl}/propostas`, orcamento({ incluirTaxaDiagnostico: true }));
+    expect(proposta.statusCode, proposta.body).toBe(201);
+    expect(proposta.json().proposta.taxaDiagnostico).toEqual({ valor: '30.00', autorizadaPreviamente: true });
+    const recusada = await post(operador.headers, `${osUrl}/decisoes/presencial`, {
+      chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'RECUSADA',
+      clienteIdentificacao: 'João', referenciaManifestacao: 'Recusou presencialmente',
+    });
+    expect(recusada.statusCode, recusada.body).toBe(201);
+    const consultar = () => app.inject({ method: 'GET', url: `${osUrl}/pagamentos`, headers: operador.headers });
+    expect((await consultar()).json()).toMatchObject({ valorTotal: '30.00', totalPago: '0.00', saldoRestante: '30.00', valorADevolver: '0.00' });
+    const retirada = { chaveIdempotencia: randomUUID(), recebedorIdentificacao: 'João' };
+    expect((await post(operador.headers, `${osUrl}/retirada`, retirada)).statusCode).toBe(409);
+    const excepcional = { ...retirada, excecaoFinanceira: { confirmada: true, justificativa: 'Pagamento posterior acordado' } };
+    expect((await post(operador.headers, `${osUrl}/retirada`, excepcional)).statusCode).toBe(403);
+    const entregue = await post(admin.headers, `${osUrl}/retirada`, excepcional);
+    expect(entregue.statusCode, entregue.body).toBe(201);
+    const caixaBase = `/empresas/${dados.empresa.id}/filiais/${dados.filiais[0].id}/caixas`;
+    const caixa = await post(admin.headers, caixaBase, { chaveIdempotencia: randomUUID(), fundoInicial: '0' });
+    const recebido = await post(operador.headers, `${osUrl}/pagamentos`, {
+      chaveIdempotencia: randomUUID(), numeroVersao: 1, caixaId: caixa.json().caixa.id, meio: 'PIX', valor: '30.00',
+    });
+    expect(recebido.statusCode, recebido.body).toBe(201);
+    expect((await consultar()).json()).toMatchObject({ totalPago: '30.00', saldoRestante: '0.00' });
+    const detalhe = await app.inject({ method: 'GET', url: osUrl, headers: operador.headers });
+    expect(detalhe.json()).toMatchObject({ situacao: 'ENCERRADA', eventosFinanceiros: [
+      { tipo: 'CONSENTIR_DIAGNOSTICO', dados: { textoApresentado: consentimento.textoApresentado } },
+      { tipo: 'EXCECAO_RETIRADA' },
+    ] });
+  });
+
+  it('MVP-25A devolve em outro caixa e retifica o original fechado sem movimentação fictícia', async () => {
+    const f = await prepararRecebimento('100.00');
+    const recebido = await post(f.operacional.headers, `${f.osUrl}/pagamentos`, f.pagamento('100.00'));
+    expect(recebido.statusCode, recebido.body).toBe(201);
+    const pagamentoId = recebido.json().pagamento.id;
+    const financeiro = (input: Record<string, unknown>) => post(f.admin.headers, `${f.osUrl}/financeiro/eventos`, {
+      chaveIdempotencia: randomUUID(), confirmada: true, ...input,
+    });
+    const reducao = await financeiro({ tipo: 'AJUSTAR_VALOR_SERVICO', numeroVersao: 1, valor: '60.00', motivo: 'Redução comercial' });
+    expect(reducao.statusCode, reducao.body).toBe(201);
+    const fechado = await post(f.admin.headers, `${f.base}/caixas/${f.caixas[0]}/fechamento`, {
+      chaveIdempotencia: randomUUID(), contagens: { DINHEIRO: '0.00', PIX: '100.00', CARTAO_DEBITO: '0.00', CARTAO_CREDITO: '0.00' },
+    });
+    expect(fechado.statusCode, fechado.body).toBe(201);
+    const devolvido = await financeiro({ tipo: 'DEVOLVER_PAGAMENTO', pagamentoId, caixaId: f.caixas[1], valor: '40.00', motivo: 'PIX devolvido' });
+    expect(devolvido.statusCode, devolvido.body).toBe(201);
+    expect(devolvido.json().evento.movimentoId).toEqual(expect.any(String));
+    const retificado = await financeiro({ tipo: 'RETIFICAR_PAGAMENTO', pagamentoId, valor: '20.00', motivo: 'Parcela lançada por engano' });
+    expect(retificado.statusCode, retificado.body).toBe(201);
+    expect(retificado.json().evento.movimentoId).toBeNull();
+    const resumo = await app.inject({ method: 'GET', url: `${f.osUrl}/pagamentos`, headers: f.admin.headers });
+    expect(resumo.json()).toMatchObject({ valorTotal: '60.00', totalPago: '40.00', saldoRestante: '20.00', valorADevolver: '0.00' });
+    const caixa = await app.inject({ method: 'GET', url: `${f.base}/caixas/${f.caixas[0]}`, headers: f.admin.headers });
+    expect(caixa.json()).toMatchObject({
+      retificacoesOs: [{ pagamentoId, valor: '20.00' }],
+      movimentos: [expect.objectContaining({ tipo: 'PAGAMENTO_OS', valor: '100.00' })],
+    });
+  });
+
+  it('MVP-25A restringe o resumo financeiro ao contexto autorizado da filial', async () => {
+    const { ctx, run, dados } = await sqlContext();
+    const osId = await run((client) => inserirRecepcaoSql(client, ctx));
+    const consultar = (client: PoolClient) => client.query(
+      'SELECT round(valor_devido, 2)::TEXT AS valor_devido FROM public.korus_os_estado_financeiro($1)', [osId],
+    );
+    expect((await run(consultar)).rows).toEqual([{ valor_devido: '0.00' }]);
+    expect((await runtime.query('SELECT * FROM public.korus_os_estado_financeiro($1)', [osId])).rows).toEqual([]);
+    const outraFilial = await withRuntimeContext(ctx.empresaId, dados.filiais[1].id, ctx.usuarioId, consultar);
+    expect(outraFilial.rows).toEqual([]);
+    const outraEmpresa = await sqlContext();
+    expect((await outraEmpresa.run(consultar)).rows).toEqual([]);
+    await expect(run((client) => client.query('SELECT * FROM public.ordens_servico_decisoes'))).rejects.toThrow(/permission denied/);
+  });
+
   it('S04-14 conclui com garantia individual e inicia vigência somente na entrega', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
@@ -5039,7 +5210,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       chaveIdempotencia: randomUUID(),
       numeroVersao: 1,
       resultadoTecnico: 'Tela substituída e testes concluídos',
-      condicaoFinal: 'Aparelho funcionando',
+      condicaoFinal: 'Aparelho funcionando', garantiaPrazoDias: 90,
     };
     const concluir = await post(
       admin.headers,
@@ -5076,6 +5247,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const retirada = {
       chaveIdempotencia: randomUUID(),
       recebedorIdentificacao: 'João da Silva',
+      excecaoFinanceira: { confirmada: true, justificativa: 'Pagamento posterior autorizado' },
     };
     const entregas = await Promise.all([
       post(admin.headers, `${base}/${osId}/retirada`, retirada),
@@ -5149,7 +5321,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const { base, osId, chaves } = await abrirOsAutorizada(dados, admin);
     expect((await post(admin.headers, `${base}/${osId}/execucao/iniciar`, {})).statusCode).toBe(201);
     const comando = { chaveIdempotencia: randomUUID(), numeroVersao: 1,
-      resultadoTecnico: 'Serviço concluído', condicaoFinal: 'Funcionando' };
+      resultadoTecnico: 'Serviço concluído', condicaoFinal: 'Funcionando', garantiaPrazoDias: 90 };
     expect((await post(admin.headers, `${base}/${osId}/execucao/concluir`,
       { ...comando, chaveIdempotencia: chaves.recepcao })).statusCode).toBe(409);
     const respostas = await Promise.all([
@@ -5166,7 +5338,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(await database.ordemServicoCustodiaEvento.count({
       where: { osId, tipo: 'ENTREGA_CLIENTE' },
     })).toBe(0);
-    const retirada = { chaveIdempotencia: randomUUID(), recebedorIdentificacao: 'Cliente' };
+    const retirada = { chaveIdempotencia: randomUUID(), recebedorIdentificacao: 'Cliente', excecaoFinanceira: { confirmada: true, justificativa: 'Pagamento posterior autorizado' } };
     expect((await post(admin.headers, `${base}/${osId}/retirada`, retirada)).statusCode).toBe(201);
     const outra = await abrirOsAutorizada(dados, admin);
     expect((await post(admin.headers, `${outra.base}/${outra.osId}/execucao/iniciar`, {})).statusCode).toBe(201);
@@ -5205,7 +5377,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     });
     const concluida = await post(f.admin.headers, `${f.base}/${f.osId}/execucao/concluir`, {
       chaveIdempotencia: randomUUID(), numeroVersao: 1,
-      resultadoTecnico: 'Serviço concluído', condicaoFinal: 'Funcionando',
+      resultadoTecnico: 'Serviço concluído', condicaoFinal: 'Funcionando', garantiaPrazoDias: 90,
     });
     expect(concluida.statusCode, concluida.body).toBe(201);
     const recibo = await database.ordemServicoReciboEvento.findFirstOrThrow({
@@ -5278,7 +5450,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       chaveIdempotencia: randomUUID(),
       numeroVersao: 1,
       resultadoTecnico: 'Tela substituída',
-      condicaoFinal: 'Funcionando',
+      condicaoFinal: 'Funcionando', garantiaPrazoDias: 90,
     };
     expect(
       (
@@ -5315,6 +5487,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const retirada = {
       chaveIdempotencia: randomUUID(),
       recebedorIdentificacao: 'João',
+      excecaoFinanceira: { confirmada: true, justificativa: 'Pagamento posterior autorizado' },
     };
     try {
       const falha = await post(
@@ -5361,7 +5534,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       orcamento({ condicoesGarantia: 'Termos v2', condicoes: 'Novo escopo' }));
     expect(nova.statusCode, nova.body).toBe(201);
     const conclusao = { chaveIdempotencia: randomUUID(), numeroVersao: 1,
-      resultadoTecnico: 'Reparo efetuado', condicaoFinal: 'Funcionando' };
+      resultadoTecnico: 'Reparo efetuado', condicaoFinal: 'Funcionando', garantiaPrazoDias: 90 };
     expect((await post(admin.headers, `${base}/${osId}/execucao/concluir`, conclusao)).statusCode).toBe(409);
     expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).garantiaPropostaId).toBeNull();
     expect((await post(admin.headers, `${base}/${osId}/decisoes/presencial`, {
@@ -5402,7 +5575,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       chaveIdempotencia: randomUUID(),
       numeroVersao: 1,
       resultadoTecnico: 'Testado',
-      condicaoFinal: 'Pronto',
+      condicaoFinal: 'Pronto', garantiaPrazoDias: 90,
     };
     for (const headers of [
       operacional.headers,

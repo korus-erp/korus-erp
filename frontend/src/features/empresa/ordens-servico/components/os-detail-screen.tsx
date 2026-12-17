@@ -16,7 +16,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { Textarea } from "@/components/ui/textarea";
 import { formatarMoedaBRL, moedaParaDecimal } from "@/lib/moeda";
 import { consultarOs, mensagemOs, OsRequestError, publicarProposta } from "../services/os-http";
-import { formatarData, rotuloCustodia, rotuloMotivoEncerramento, rotuloProposta, situacaoTexto, validarProposta, type Detalhe, type PropostaInput } from "../model/os";
+import { formatarData, rotuloCustodia, rotuloMotivoEncerramento, rotuloProposta, situacaoTexto, taxaDiagnosticoAtiva, validarProposta, type Detalhe, type PropostaInput } from "../model/os";
 import { OsAnexos } from "./os-anexos";
 import { OsOperations } from "./os-operations";
 import { OsDocumentoModal } from "./os-documento-modal";
@@ -41,8 +41,9 @@ const decimal = (value: string) => {
   return result.estado === "valido" ? result.decimal : "";
 };
 
-function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisabled = false }: { osId: string; filialId: string; onPublished: () => Promise<void>; onLockChange: (locked: boolean) => void; externalDisabled?: boolean }) {
+function PropostaForm({ osId, filialId, taxa, servicosCobertos, onPublished, onLockChange, externalDisabled = false }: { osId: string; filialId: string; taxa?: string; servicosCobertos?: string; onPublished: () => Promise<void>; onLockChange: (locked: boolean) => void; externalDisabled?: boolean }) {
   const [draft, setDraft] = useState<Draft>(initial);
+  const [incluirTaxa, setIncluirTaxa] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [refreshRequired, setRefreshRequired] = useState(false);
@@ -56,11 +57,12 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
 
   const payload = (): PropostaInput => ({
     chaveIdempotencia: gerarUuid(), tipo: draft.tipo, diagnostico: draft.diagnostico,
+    ...(taxa && incluirTaxa && !servicosCobertos ? { incluirTaxaDiagnostico: true as const } : {}),
     ...(draft.terceirizacoes.length ? { terceirizacoes: draft.terceirizacoes.map(t => ({ ...t, prestadorAcordado: t.prestadorAcordado.trim() || null })) } : {}),
     ...(draft.condicoes.trim() ? { condicoes: draft.condicoes } : {}),
     ...(draft.condicoesGarantia.trim() ? { condicoesGarantia: draft.condicoesGarantia } : {}),
     ...(draft.tipo === "ORCAMENTO"
-      ? { itens: draft.itens.map(i => ({ descricao: i.descricao, quantidade: Number(i.quantidade), valorUnitario: decimal(i.valorUnitario) })) }
+      ? { itens: draft.itens.map(i => ({ descricao: i.descricao, quantidade: Number(i.quantidade), valorUnitario: servicosCobertos ? "0.00" : decimal(i.valorUnitario) })) }
       : { valorTotal: decimal(draft.valorTotal) }),
   });
 
@@ -125,17 +127,19 @@ function PropostaForm({ osId, filialId, onPublished, onLockChange, externalDisab
     <div><h2 className="text-lg font-semibold">Diagnóstico e proposta</h2><p className="text-sm text-muted">Cada publicação exige decisão explícita do cliente. Uma nova versão substitui a anterior e bloqueia a execução até nova autorização.</p></div>
     <form onSubmit={review} className="space-y-4" aria-busy={busy}>
       <label className="block text-sm font-medium">Tipo de proposta
-        <select className="min-h-10 w-full rounded-control border border-line bg-surface px-3 focus-visible:ring-2 focus-visible:ring-primary-strong" value={draft.tipo} disabled={disabled} onChange={e => setDraft(d => ({ ...d, tipo: e.target.value as Draft["tipo"] }))}>
+        <select className="min-h-10 w-full rounded-control border border-line bg-surface px-3 focus-visible:ring-2 focus-visible:ring-primary-strong" value={draft.tipo} disabled={disabled || !!servicosCobertos} onChange={e => setDraft(d => ({ ...d, tipo: e.target.value as Draft["tipo"] }))}>
           <option value="ORCAMENTO">Orçamento discriminado</option><option value="PRECO_ACORDADO">Preço acordado</option>
         </select>
       </label>
+      {servicosCobertos && <p>Serviços cobertos pela garantia: {servicosCobertos}. Discrimine esses serviços na proposta de valor zero.</p>}
+      {!servicosCobertos && taxa && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={incluirTaxa} disabled={disabled} onChange={event => setIncluirTaxa(event.target.checked)} />Incluir taxa de diagnóstico autorizada de {formatarMoedaBRL(taxa)}, cobrável somente na recusa</label>}
       <label className="block text-sm font-medium">Diagnóstico<Textarea value={draft.diagnostico} onChange={e => setDraft(d => ({ ...d, diagnostico: e.target.value }))} maxLength={2000} disabled={disabled} /></label>
       {draft.tipo === "ORCAMENTO" ? <div className="space-y-3">
         <h3 className="font-semibold">Itens do orçamento</h3>
         {draft.itens.map((item, index) => <div key={index} className="grid gap-3 rounded-control border border-line p-3 md:grid-cols-[2fr_1fr_1fr_auto]">
           <label className="text-sm font-medium">Descrição<Input value={item.descricao} maxLength={500} disabled={disabled} onChange={e => setDraft(d => ({ ...d, itens: d.itens.map((i, n) => n === index ? { ...i, descricao: e.target.value } : i) }))} /></label>
           <label className="text-sm font-medium">Quantidade<Input type="number" min="1" step="1" value={item.quantidade} disabled={disabled} onChange={e => setDraft(d => ({ ...d, itens: d.itens.map((i, n) => n === index ? { ...i, quantidade: e.target.value } : i) }))} /></label>
-          <label className="text-sm font-medium">Valor unitário<MoneyInput placeholder="R$ 0,00" value={item.valorUnitario} disabled={disabled} onChange={value => setDraft(d => ({ ...d, itens: d.itens.map((i, n) => n === index ? { ...i, valorUnitario: value } : i) }))} /></label>
+          <label className="text-sm font-medium">Valor unitário<MoneyInput placeholder="R$ 0,00" value={item.valorUnitario} disabled={disabled || !!servicosCobertos} onChange={value => setDraft(d => ({ ...d, itens: d.itens.map((i, n) => n === index ? { ...i, valorUnitario: value } : i) }))} /></label>
           <Button variant="secondary" className="self-end" disabled={disabled || draft.itens.length === 1} onClick={() => setDraft(d => ({ ...d, itens: d.itens.filter((_, n) => n !== index) }))}>Remover</Button>
         </div>)}
         <Button variant="secondary" disabled={disabled || draft.itens.length >= 100} onClick={() => setDraft(d => ({ ...d, itens: [...d.itens, { descricao: "", quantidade: "1", valorUnitario: "" }] }))}>Adicionar item</Button>
@@ -252,7 +256,7 @@ export function OsDetailScreen({ anexosHabilitados=false, osId, filialId, admini
       {filialId && anexosHabilitados && <OsAnexos osId={osId} filialId={filialId} encerrada={data.situacao === "ENCERRADA"} administrador={administrador}/>}
       {filialId ? <OsOperations data={data} filialId={filialId} administrador={administrador} usuarioId={usuarioId} externalDisabled={proposalLocked || refreshing || !!error} onLockChange={setOperationsLocked} onRefresh={async () => { const value = await consultarOs(filialId, osId); setData(value); }} /> : <p>Consolidado somente para leitura. Selecione a filial da OS para operar.</p>}
       {filialId && ["AGUARDANDO_DECISAO", "AUTORIZADA", "EM_EXECUCAO"].includes(data.situacao) && !newProposal && <Button variant="secondary" disabled={operationsLocked || proposalLocked || refreshing || !!error} onClick={() => setNewProposal(true)}>Preparar nova versão da proposta</Button>}
-      {filialId && ((data.propostas.length === 0 && ["RECEBIDA", "EM_DIAGNOSTICO"].includes(data.situacao)) || newProposal) && <PropostaForm osId={osId} filialId={filialId} onPublished={reload} onLockChange={setProposalLocked} externalDisabled={operationsLocked || refreshing || !!error} />}
+      {filialId && (!data.retornoGarantia || data.retornoGarantia.decisao) && ((data.propostas.length === 0 && ["RECEBIDA", "EM_DIAGNOSTICO"].includes(data.situacao)) || newProposal) && <PropostaForm osId={osId} filialId={filialId} taxa={taxaDiagnosticoAtiva(data.eventosFinanceiros) === "0.00" ? undefined : taxaDiagnosticoAtiva(data.eventosFinanceiros) ?? undefined} servicosCobertos={data.retornoGarantia?.decisao?.servicosCobertos ?? undefined} onPublished={reload} onLockChange={setProposalLocked} externalDisabled={operationsLocked || refreshing || !!error} />}
     </>}
     <OsDocumentoModal osId={osId} documento={documentoAberto} onClose={() => setDocumentoAberto(null)} filialIdSessao={administrador ? null : filialId} empresaNomeFantasia={empresaNomeFantasia} filiaisAtivas={filiaisAtivas} />
   </main>;

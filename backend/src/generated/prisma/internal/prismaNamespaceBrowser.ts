@@ -84,6 +84,7 @@ export const ModelName = {
   CaixaMovimento: 'CaixaMovimento',
   CaixaFechamento: 'CaixaFechamento',
   CaixaFechamentoContagem: 'CaixaFechamentoContagem',
+  OrdemServicoEventoFinanceiro: 'OrdemServicoEventoFinanceiro',
   OrdemServicoIdentificador: 'OrdemServicoIdentificador',
   OrdemServicoChecklistItem: 'OrdemServicoChecklistItem',
   OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
@@ -503,6 +504,13 @@ export const OrdemServicoScalarFieldEnum = {
   condicaoFinal: 'condicaoFinal',
   garantiaPropostaId: 'garantiaPropostaId',
   garantiaTermos: 'garantiaTermos',
+  garantiaPrazoDias: 'garantiaPrazoDias',
+  osOrigemGarantiaId: 'osOrigemGarantiaId',
+  osRaizGarantiaId: 'osRaizGarantiaId',
+  garantiaEntregante: 'garantiaEntregante',
+  garantiaTitularidadeDivergente: 'garantiaTitularidadeDivergente',
+  garantiaVigenciaNaEntrada: 'garantiaVigenciaNaEntrada',
+  garantiaDecisao: 'garantiaDecisao',
   retiradaChave: 'retiradaChave',
   retiradaEm: 'retiradaEm',
   retiradaPor: 'retiradaPor',
@@ -600,6 +608,24 @@ export const CaixaFechamentoContagemScalarFieldEnum = {
 
 export type CaixaFechamentoContagemScalarFieldEnum =
   (typeof CaixaFechamentoContagemScalarFieldEnum)[keyof typeof CaixaFechamentoContagemScalarFieldEnum];
+
+export const OrdemServicoEventoFinanceiroScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  atorUsuarioId: 'atorUsuarioId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  tipo: 'tipo',
+  valor: 'valor',
+  pagamentoId: 'pagamentoId',
+  movimentoId: 'movimentoId',
+  dados: 'dados',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type OrdemServicoEventoFinanceiroScalarFieldEnum =
+  (typeof OrdemServicoEventoFinanceiroScalarFieldEnum)[keyof typeof OrdemServicoEventoFinanceiroScalarFieldEnum];
 
 export const OrdemServicoIdentificadorScalarFieldEnum = {
   id: 'id',

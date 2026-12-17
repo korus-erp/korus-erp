@@ -27,6 +27,7 @@ export type ComandoProposta = {
   tipo: PropostaTipo;
   diagnostico: string;
   taxaDiagnostico: TaxaDiagnostico | null;
+  incluirTaxaDiagnostico?: true;
   itens: ItemProposta[];
   valorTotal: string;
   condicoes: string | null;
@@ -38,6 +39,7 @@ const CAMPOS_COMANDO = [
   'tipo',
   'diagnostico',
   'taxaDiagnostico',
+  'incluirTaxaDiagnostico',
   'itens',
   'valorTotal',
   'condicoes',
@@ -196,6 +198,8 @@ export function normalizarProposta(input: unknown): ComandoProposta {
       'CONFLICT',
       'Taxa de diagnóstico exige autorização prévia registrada antes da avaliação.',
     );
+  if (body.incluirTaxaDiagnostico !== undefined && body.incluirTaxaDiagnostico !== true)
+    throw new ApplicationError('VALIDATION', 'Indicação de taxa de diagnóstico inválida.');
   const chaveIdempotencia = uuid(
     body.chaveIdempotencia,
     'Chave de idempotência',
@@ -229,6 +233,7 @@ export function normalizarProposta(input: unknown): ComandoProposta {
     tipo,
     diagnostico: textoObrigatorio(body.diagnostico, 'Diagnóstico', 2000),
     taxaDiagnostico: null,
+    ...(body.incluirTaxaDiagnostico === true ? { incluirTaxaDiagnostico: true as const } : {}),
     itens: comandoItens,
     valorTotal,
     condicoes: textoOpcional(body.condicoes, 'Condições', 2000),
@@ -257,6 +262,7 @@ export function hashDoComando(
         tipo: comando.tipo,
         diagnostico: comando.diagnostico,
         taxaDiagnostico: comando.taxaDiagnostico,
+        ...(comando.incluirTaxaDiagnostico ? { incluirTaxaDiagnostico: true } : {}),
         itens: comando.itens,
         // Preserva o hash de comandos históricos sem terceirização.
         ...(comando.terceirizacoes.length ? { terceirizacoes: comando.terceirizacoes } : {}),

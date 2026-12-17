@@ -42,6 +42,7 @@ export type CaixaFechamentoPersistido = {
 
 export type CaixaPersistido = {
   vendasLiquidas?: string;
+  retificacoesOs?: { id: string; osId: string; pagamentoId: string; valor: string; ocorridoEm: Date }[];
   id: string;
   empresaId: string;
   filialId: string;
@@ -142,6 +143,7 @@ export type CaixaPagamentoOsParticipant = CaixaTransaction & {
   registrarPagamentoOs(
     dados: DadosPagamentoOsCaixa,
   ): Promise<CaixaMovimentoPersistido>;
+  registrarCompensacaoOs(dados: DadosPagamentoOsCaixa & { tipo: 'DEVOLUCAO_OS' | 'RETIFICACAO_OS' }): Promise<CaixaMovimentoPersistido>;
 };
 
 export type CaixaPagamentoVendaParticipant = Pick<

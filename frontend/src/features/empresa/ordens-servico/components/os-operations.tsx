@@ -1,5 +1,6 @@
 "use client";
 import { gerarUuid } from "@/lib/uuid";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,12 +9,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { executarComando } from "../services/operacao-http";
 import { mensagemOs, OsRequestError } from "../services/os-http";
-import { formatarData, type Detalhe } from "../model/os";
+import { formatarData, vigenciaGarantiaTexto, type Detalhe } from "../model/os";
 import type { ComandoOs } from "../model/operacao";
 import { OperationForm, selectClass, type PrepararOperacao } from "./os-operation-form";
 import { OsPayments } from "./os-payments";
 import { OsTechnician } from "./os-technician";
 import { OsParts } from "./os-parts";
+import { OsGarantia } from "./os-garantia";
+import { OsTaxaDiagnostico } from "./os-finance-actions";
+import type { Pagamentos } from "../model/documentos";
 
 type Prepared = { comando: ComandoOs; titulo: string; efeito: string; resumo?: string; onConfirmed?: () => void };
 export function OsOperations({ data, filialId, administrador, usuarioId, onRefresh, externalDisabled = false, onLockChange }: { data: Detalhe; filialId: string; administrador: boolean; usuarioId: string; onRefresh: () => Promise<void>; externalDisabled?: boolean; onLockChange?: (locked: boolean) => void }) {
@@ -27,13 +31,18 @@ export function OsOperations({ data, filialId, administrador, usuarioId, onRefre
   const lock = useRef(false);
   const [resultado, setResultado] = useState("");
   const [condicao, setCondicao] = useState("");
+  const [prazo, setPrazo] = useState("");
   const [recebedor, setRecebedor] = useState("");
+  const [saldos, setSaldos] = useState<Pagamentos | null>(null);
+  const [excecao, setExcecao] = useState(false);
+  const [motivoExcecao, setMotivoExcecao] = useState("");
   const [cliente, setCliente] = useState("");
   const [referencia, setReferencia] = useState("");
   const [decisao, setDecisao] = useState<"AUTORIZADA" | "RECUSADA">("AUTORIZADA");
   const tecnico = administrador || (!!usuarioId && data.tecnicoUsuarioId === usuarioId);
   const authorized = data.propostaVigente?.situacao === "AUTORIZADA";
   const disabled = busy || !!pending || blocked || externalDisabled;
+  const saldoPendente = saldos?.valorADevolver !== undefined && !!saldos.saldoRestante && saldos.saldoRestante !== "0.00";
   useEffect(() => { onLockChange?.(busy || !!pending || blocked || !!prepared); return () => onLockChange?.(false); }, [busy, pending, blocked, prepared, onLockChange]);
   const preparar: PrepararOperacao = (comando, titulo, efeito, resumo, onConfirmed) => { if (!disabled && !lock.current) { setError(""); setPrepared({ comando, titulo, efeito, resumo, onConfirmed }); } };
   const refresh = async () => {
@@ -67,14 +76,16 @@ export function OsOperations({ data, filialId, administrador, usuarioId, onRefre
     {pending && <div className="space-y-2"><p role="status">Resultado não confirmado. Os dados permanecem bloqueados para reenviar exatamente a mesma operação.</p><Button loading={busy} onClick={() => void execute(pending)}>Reenviar a mesma operação</Button></div>}
     {blocked && <Button loading={busy} onClick={() => void refresh()}>Atualizar acompanhamento</Button>}
     <OsTechnician data={data} filialId={filialId} administrador={administrador} tecnico={tecnico} disabled={disabled} preparar={preparar} />
+    <OsTaxaDiagnostico data={data} administrador={administrador} disabled={disabled} preparar={preparar} />
     <Card className="space-y-3 p-4 sm:p-5"><h2 className="text-lg font-semibold">Execução técnica</h2>
       {!tecnico && <p>Somente o técnico atribuído ou administrador pode iniciar diagnóstico, executar serviços e consumir peças.</p>}
       {!authorized && <p>A execução e o uso de peças estão bloqueados até a autorização da proposta vigente.</p>}
       {tecnico && data.situacao === "RECEBIDA" && <Button disabled={disabled} onClick={() => preparar({ tipo: "diagnostico/iniciar", input: {} }, "Iniciar diagnóstico", "Registrar o início da avaliação técnica deste aparelho.")}>Iniciar diagnóstico</Button>}
       {tecnico && authorized && data.situacao === "AUTORIZADA" && <Button disabled={disabled} onClick={() => preparar({ tipo: "execucao/iniciar", input: {} }, "Iniciar execução", "Executar internamente o serviço autorizado na proposta vigente.")}>Iniciar execução</Button>}
-      {tecnico && authorized && data.situacao === "EM_EXECUCAO" && <OperationForm disabled={disabled} action="Concluir serviço" onReview={() => preparar({ tipo: "execucao/concluir", input: { chaveIdempotencia: gerarUuid(), numeroVersao: data.propostaVigente!.numeroVersao, resultadoTecnico: resultado, condicaoFinal: condicao } }, "Concluir serviço", "A conclusão técnica é definitiva. A OS ficará pronta para retirada, com os termos de garantia da proposta autorizada.", `${resultado} · Condição final: ${condicao}`)}>
+      {tecnico && authorized && data.situacao === "EM_EXECUCAO" && <OperationForm disabled={disabled} action="Concluir serviço" onReview={() => preparar({ tipo: "execucao/concluir", input: { chaveIdempotencia: gerarUuid(), numeroVersao: data.propostaVigente!.numeroVersao, resultadoTecnico: resultado, condicaoFinal: condicao, garantiaPrazoDias: Number(prazo) } }, "Concluir serviço", "A conclusão técnica é definitiva. A OS ficará pronta para retirada, com os termos de garantia da proposta autorizada.", `${resultado} · Condição final: ${condicao} · Garantia de ${prazo} dias`)}>
         <label className="block text-sm font-medium">Resultado técnico<Textarea required maxLength={2000} value={resultado} onChange={e => setResultado(e.target.value)} /></label>
         <label className="block text-sm font-medium">Condição final do aparelho<Textarea required maxLength={2000} value={condicao} onChange={e => setCondicao(e.target.value)} /></label>
+        <label className="block text-sm font-medium">Prazo individual da garantia em dias corridos<Input type="number" required min={1} max={2147483647} step={1} value={prazo} onChange={e => setPrazo(e.target.value)} /></label>
         <p className="text-sm">Garantia individual: {data.propostaVigente?.condicoesGarantia ?? "Sem termos informados na proposta. Não há prazo padrão presumido."}</p>
       </OperationForm>}
     </Card>
@@ -84,16 +95,25 @@ export function OsOperations({ data, filialId, administrador, usuarioId, onRefre
       <label className="block text-sm font-medium">Referência da manifestação explícita<Textarea required maxLength={1000} value={referencia} onChange={e => setReferencia(e.target.value)} /></label>
     </OperationForm></Card>}
     <OsParts data={data} filialId={filialId} administrador={administrador} tecnico={tecnico} disabled={disabled} revision={revision} preparar={preparar} />
-    <OsPayments data={data} filialId={filialId} disabled={disabled} revision={revision} preparar={preparar} />
+    <OsPayments data={data} filialId={filialId} administrador={administrador} disabled={disabled} revision={revision} preparar={preparar} onSaldos={setSaldos} />
+    {data.retornoGarantia && <OsGarantia data={data} filialId={filialId} administrador={administrador} disabled={disabled} preparar={preparar} />}
     <Card className="space-y-3 p-4 sm:p-5"><h2 className="text-lg font-semibold">Retirada e garantia</h2>
       {data.conclusao && <><p>Resultado técnico: {data.conclusao.resultadoTecnico}</p><p>Condição final: {data.conclusao.condicaoFinal}</p><p>Concluído em {formatarData(data.conclusao.concluidaEm)}</p></>}
       {data.garantia && <><p>Garantia individual: {data.garantia.termos ?? "Sem termos informados na proposta"}</p><p>{data.garantia.inicioEm ? `Início da garantia: ${formatarData(data.garantia.inicioEm)}` : "A garantia começa na entrega efetiva ao cliente."}</p></>}
-      {["PRONTA_PARA_RETIRADA", "RECUSADA_AGUARDANDO_RETIRADA"].includes(data.situacao) && <OperationForm disabled={disabled} action="Registrar retirada" onReview={() => preparar({ tipo: "retirada", input: { chaveIdempotencia: gerarUuid(), recebedorIdentificacao: recebedor } }, "Registrar retirada", data.situacao === "PRONTA_PARA_RETIRADA" ? "Confirmar a entrega efetiva ao recebedor, encerrar a custódia e iniciar a garantia individual. A OS encerrada é terminal." : "Confirmar a entrega após recusa, encerrar a custódia e a OS, sem garantia de reparo.", `Recebedor: ${recebedor}`)}>
-        <p className="text-sm">Confira os recebimentos antes da entrega. A retirada pode ser registrada mesmo com saldo pendente.</p>
+      {["PRONTA_PARA_RETIRADA", "RECUSADA_AGUARDANDO_RETIRADA"].includes(data.situacao) && <>
+        {administrador && saldoPendente && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={excecao} onChange={event => setExcecao(event.target.checked)} disabled={disabled} />Autorizar retirada excepcional com saldo pendente</label>}
+        <OperationForm disabled={disabled || !!saldos?.pendenteDiscriminacao || (saldoPendente && !(administrador && excecao))} action="Registrar retirada" onReview={() => preparar({ tipo: "retirada", input: { chaveIdempotencia: gerarUuid(), recebedorIdentificacao: recebedor, ...(saldoPendente && excecao && administrador ? { excecaoFinanceira: { confirmada: true, justificativa: motivoExcecao } } : {}) } }, "Registrar retirada", saldoPendente && excecao ? "Confirme a entrega e o encerramento da custódia. O saldo integral continuará a receber." : data.situacao === "PRONTA_PARA_RETIRADA" ? "Confirme a entrega efetiva e o início da garantia individual." : "Confirme a entrega após recusa e o encerramento da custódia.", `Recebedor: ${recebedor}${saldoPendente && excecao ? ` · Justificativa: ${motivoExcecao}` : ""}`)}>
+        <p className="text-sm">A retirada comum exige quitação do saldo a receber.</p>
         <label className="block text-sm font-medium">Identificação do recebedor<Input required maxLength={200} value={recebedor} onChange={e => setRecebedor(e.target.value)} /></label>
-      </OperationForm>}
+        {administrador && saldoPendente && excecao && <label className="block text-sm font-medium">Justificativa da retirada excepcional<Textarea required maxLength={500} value={motivoExcecao} onChange={event => setMotivoExcecao(event.target.value)} /></label>}
+      </OperationForm></>}
       {data.retirada && <p>Entregue a {data.retirada.recebedorIdentificacao} em {formatarData(data.retirada.entregueEm)}.</p>}
-      {data.situacao === "ENCERRADA" && <p>OS encerrada. O retorno em garantia por nova OS vinculada depende de contrato específico e está indisponível nesta entrega.</p>}
+      {data.garantia?.prazoDias && <p>Prazo individual: {data.garantia.prazoDias} dias corridos.</p>}
+      {data.situacao === "ENCERRADA" && data.motivoEncerramento === "REPARO_REALIZADO" && <>
+        <p>{vigenciaGarantiaTexto[data.garantia?.vigencia ?? "INDETERMINAVEL"]}</p>
+        {!disabled && <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline" href={`/app/ordens-servico/nova?filialId=${encodeURIComponent(filialId)}&origemGarantia=${encodeURIComponent(data.id)}`}>Abrir retorno em garantia</Link>}
+      </>}
+      {data.retornosGarantia?.map(retorno => <p key={retorno.id}><Link className="text-primary underline" href={`/app/ordens-servico/${retorno.id}?filialId=${encodeURIComponent(filialId)}`}>Retorno de {formatarData(retorno.criadaEm)}</Link></p>)}
     </Card>
     <Dialog open={!!prepared} onOpenChange={open => { if (!busy && !open) setPrepared(null); }}><DialogContent onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
       <DialogHeader><DialogTitle>{prepared?.titulo}</DialogTitle><DialogDescription>{prepared?.efeito}</DialogDescription></DialogHeader>

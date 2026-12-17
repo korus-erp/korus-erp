@@ -21,11 +21,11 @@ Não há novas telas, exportação ou consulta genérica de auditoria.
 
 Na rota de filial ativa, `POST /:osId/execucao/concluir` recebe
 `{ chaveIdempotencia: UUID, numeroVersao: inteiro, resultadoTecnico: texto,
-condicaoFinal: texto }`. O ator deve ser Administrador ou técnico operacional
+condicaoFinal: texto, garantiaPrazoDias: inteiro positivo }`. O ator deve ser Administrador ou técnico operacional
 atribuído. A OS precisa estar `EM_EXECUCAO`, com a versão vigente autorizada e
 o aparelho sob custódia da filial. O comando registra resultado, condição,
-versão e termos de garantia de `condicoesGarantia` da proposta, sem criar prazo
-ou cobertura padrão. `conclusao.pecasAplicadas` no recibo registra cada uso
+versão, prazo individual e termos de garantia de `condicoesGarantia` da proposta.
+`conclusao.pecasAplicadas` no recibo registra cada uso
 com quantidade líquida positiva após os estornos efetivados, sem nova baixa.
 Estornos aguardando conferência já reduzem a quantidade aplicada; sua
 conferência posterior não altera esse retrato histórico. A vigência fica nula
@@ -35,7 +35,7 @@ replay informa o estado e o início da garantia atuais. Conteúdo diferente
 recebe 409.
 
 `POST /:osId/retirada` recebe `{ chaveIdempotencia: UUID,
-recebedorIdentificacao: texto }`. Administrador ou operacional da filial ativa
+recebedorIdentificacao: texto, excecaoFinanceira?: { confirmada: true, justificativa: texto } }`. Administrador ou operacional da filial ativa
 pode entregar a OS `PRONTA_PARA_RETIRADA` ou
 `RECUSADA_AGUARDANDO_RETIRADA`. O servidor registra o instante efetivo, ator,
 recebedor, evento único `ENTREGA_CLIENTE`, motivo `REPARO_REALIZADO` ou
@@ -53,11 +53,9 @@ os mesmos limites.
 O detalhe da OS expõe `conclusao`, `garantia` e `retirada` sob autorização e RLS;
 as chaves de idempotência não aparecem. Recibos anteriores são imutáveis. O
 recibo novo conserva os dados anteriores e acrescenta a conclusão ou retirada.
-Não há lançamento de caixa nem bloqueio por saldo na retirada. A representação
-imprimível e o documento de garantia para entrega ao cliente pertencem à #99;
-os dados persistidos nesta issue não equivalem a documento visual disponível.
-O vínculo de uma nova OS para retorno em garantia ainda depende de contrato de
-abertura e validação específico; a OS encerrada não é reaberta.
+A retirada comum exige quitação do saldo a receber. A exceção financeira exige
+Administrador, confirmação e justificativa, e mantém integralmente a dívida.
+O fechamento da custódia é independente dos recebimentos posteriores.
 
 ## Leitura de OS — Issue #90
 
@@ -226,10 +224,9 @@ Regras:
   DC-03) — enviar `valorTotal` é rejeitado. `PRECO_ACORDADO` (RN-182) exige
   `valorTotal` e rejeita itens; o termo continua em `AGUARDANDO_DECISAO`
   aguardando confirmação explícita do cliente antes da execução (RN-183).
-- `taxaDiagnostico` é rejeitada por este comando enquanto não houver evidência
-  persistida da autorização do cliente antes da avaliação (RF-160/OS-D06).
-  O booleano enviado pelo HTTP não comprova essa anterioridade. A policy de
-  INSERT da proposta também rejeita taxa gravada diretamente pelo runtime.
+- `incluirTaxaDiagnostico: true` usa o valor da autorização presencial ativa
+  registrada antes da avaliação. O servidor define a taxa e o banco valida a
+  evidência. O comando HTTP rejeita uma taxa fornecida pelo cliente do endpoint.
 - Uma mudança material cria `vN+1`, marca a versão anterior `SUBSTITUIDA`,
   invalida seus links e recoloca a OS em `AGUARDANDO_DECISAO`. Republicar o
   mesmo conteúdo com outra chave responde 409.
@@ -690,11 +687,43 @@ aprovada. Prontidão técnica de segurança não representa aceite funcional int
 
 ## Recebimentos transacionais de OS — S04-12 / #94
 
-Decisão do responsável nesta implementação: receber somente contra a versão
-vigente autorizada; preservar pagamentos anteriores na OS quando houver nova
-proposta; rejeitar preço inferior ao já pago. Estorno/correção e bloqueio
-financeiro da retirada permanecem indisponíveis por ausência de regra aprovada.
-Não se atribui aprovação a esses fluxos nem se altera o catálogo normativo.
+O recebimento usa a versão vigente autorizada ou o saldo exigível após uma
+recusa. Uma nova proposta conserva pagamentos e valores já autorizados até a
+decisão. Os recebimentos podem continuar após o encerramento da custódia.
+
+### MVP-25A — retorno em garantia e eventos financeiros
+
+- A recepção de retorno usa os campos `osOrigemGarantiaId`,
+  `entreganteIdentificacao`, `aparelhoConferido: true` e, quando houver
+  divergência, `titularidadeDivergente: true`. A origem deve estar encerrada
+  com reparo na mesma empresa e filial. A nova OS mantém o cliente de referência,
+  o vínculo ao atendimento anterior e a primeira OS da cadeia.
+- O detalhe apresenta `retornoGarantia`, `retornosGarantia` e os eventos
+  financeiros autorizados. `garantia.prazoDias` se aplica a conclusões novas.
+  O prazo conta em dias corridos, tomando a entrega como dia zero, até o fim
+  do último dia em `America/Sao_Paulo`. OS históricas sem prazo estruturado
+  têm vigência indeterminável. Vigência na entrada e análise de cobertura
+  são registros distintos.
+- `POST /garantia/decisao` exige Administrador, diagnóstico iniciado,
+  `chaveIdempotencia`, `resultado` (`COBERTA` ou `NEGADA`), `diagnostico`,
+  `justificativa` e `servicosCobertos` para cobertura reconhecida. A proposta
+  coberta é um orçamento de valor zero que ainda exige aceite do cliente.
+- `POST /financeiro/eventos` exige `chaveIdempotencia`, `tipo` e `confirmada: true`.
+  Na recepção, `CONSENTIR_DIAGNOSTICO` inclui `valor`, `clienteIdentificacao`
+  e `textoApresentado`, e `REVOGAR_DIAGNOSTICO` preserva a autorização anterior
+  no histórico. Ambos ficam indisponíveis após início da avaliação.
+- Os demais eventos exigem Administrador e `motivo`. `REDUZIR_DIAGNOSTICO`
+  define a taxa efetiva e aceita zero para dispensa. `AJUSTAR_VALOR_SERVICO`
+  reduz o `valor` da `numeroVersao` informada e mantém a proposta original.
+  `DEFINIR_SERVICO_NA_RECUSA` discrimina o devido pelos serviços já autorizados.
+- `DEVOLVER_PAGAMENTO` e `RETIFICAR_PAGAMENTO` usam `pagamentoId` e `valor`.
+  A devolução efetiva exige `caixaId` aberto da filial, conserva o meio original
+  e abate o excedente recebido. A retificação de caixa fechado aparece junto
+  ao fechamento original e ajusta a OS, sem saída de caixa. Se uma retificação
+  deixar saldo pendente em OS encerrada, exige `confirmaSaldoPendente: true`.
+- Os eventos e as movimentações correspondentes são imutáveis e auditados na
+  mesma transação. A consulta e a impressão do recibo evolutivo apresentam o
+  histórico sem reescrever os recibos anteriores.
 
 Base: /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId.
 
@@ -705,6 +734,9 @@ Base: /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId.
   consolidado são recusados. Não há gateway, troco ou recebível de cartão.
 - GET /pagamentos: histórico dos recebimentos da OS e resumo com valorTotal,
   totalPago e saldoRestante, incluindo pagamentos em caixas já fechados.
+  `totalPago` é o recebido líquido e `valorTotal` é o devido. A resposta inclui
+  `valorServico`, `taxaDevida`, `valorADevolver`, `limiteServicoRecusa` e
+  `pendenteDiscriminacao` quando a recusa exige discriminação administrativa.
   Sem proposta, valorTotal e saldoRestante são null; totalPago é 0.00.
 - Resposta POST 201: pagamento { id, osId, caixaId, valor, meio, atorUsuarioId,
   ocorridoEm, propostaId, numeroVersao }, valorTotal, totalPago, saldoRestante,

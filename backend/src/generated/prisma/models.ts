@@ -37,6 +37,7 @@ export type * from './models/ChaveCaixa.js';
 export type * from './models/CaixaMovimento.js';
 export type * from './models/CaixaFechamento.js';
 export type * from './models/CaixaFechamentoContagem.js';
+export type * from './models/OrdemServicoEventoFinanceiro.js';
 export type * from './models/OrdemServicoIdentificador.js';
 export type * from './models/OrdemServicoChecklistItem.js';
 export type * from './models/OrdemServicoCustodiaEvento.js';

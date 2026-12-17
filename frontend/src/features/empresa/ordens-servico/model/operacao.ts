@@ -2,6 +2,14 @@ import type { MeioPagamento } from "./documentos";
 
 type Versionado = { chaveIdempotencia: string; numeroVersao: number };
 type CorrecaoPeca = { chaveIdempotencia: string; quantidade: number; unidadesIds?: string[] };
+type DadosFinanceiros = { chaveIdempotencia: string; confirmada: true } & (
+  | { tipo: "CONSENTIR_DIAGNOSTICO"; valor: string; clienteIdentificacao: string; textoApresentado: string }
+  | { tipo: "REVOGAR_DIAGNOSTICO" }
+  | { tipo: "REDUZIR_DIAGNOSTICO" | "DEFINIR_SERVICO_NA_RECUSA"; valor: string; motivo: string }
+  | { tipo: "AJUSTAR_VALOR_SERVICO"; valor: string; motivo: string; numeroVersao: number }
+  | { tipo: "DEVOLVER_PAGAMENTO"; valor: string; motivo: string; pagamentoId: string; caixaId: string }
+  | { tipo: "RETIFICAR_PAGAMENTO"; valor: string; motivo: string; pagamentoId: string; confirmaSaldoPendente: boolean }
+);
 
 export type ComandoCorrecaoPeca =
   | { tipo: "estorno-peca"; referenciaId: string; input: CorrecaoPeca & { motivo: string } }
@@ -34,9 +42,11 @@ export type ComandoOs =
   | { tipo: "custodia/retorno-filial"; input: { observacao: string } }
   | { tipo: "pecas"; input: Versionado & { produtoId: string; localId: string; quantidade: number; unidadesIds?: string[] } }
   | { tipo: "pagamentos"; input: Versionado & { caixaId: string; meio: MeioPagamento; valor: string } }
-  | { tipo: "execucao/concluir"; input: Versionado & { resultadoTecnico: string; condicaoFinal: string } }
-  | { tipo: "retirada"; input: { chaveIdempotencia: string; recebedorIdentificacao: string } }
+  | { tipo: "execucao/concluir"; input: Versionado & { resultadoTecnico: string; condicaoFinal: string; garantiaPrazoDias: number } }
+  | { tipo: "garantia/decisao"; input: { chaveIdempotencia: string; resultado: "COBERTA" | "NEGADA"; diagnostico: string; justificativa: string; servicosCobertos?: string } }
+  | { tipo: "financeiro/eventos"; input: DadosFinanceiros }
+  | { tipo: "retirada"; input: { chaveIdempotencia: string; recebedorIdentificacao: string; excecaoFinanceira?: { confirmada: true; justificativa: string } } }
   | { tipo: "decisoes/presencial"; input: Versionado & { tipo: "AUTORIZADA" | "RECUSADA"; clienteIdentificacao: string; referenciaManifestacao: string } };
 
-export const comandosOs = ["tecnico", "diagnostico/iniciar", "execucao/iniciar", "custodia/saida-terceiro", "custodia/retorno-filial", "pecas", "pagamentos", "execucao/concluir", "retirada", "decisoes/presencial"] as const;
+export const comandosOs = ["tecnico", "diagnostico/iniciar", "execucao/iniciar", "custodia/saida-terceiro", "custodia/retorno-filial", "pecas", "pagamentos", "execucao/concluir", "retirada", "decisoes/presencial", "garantia/decisao", "financeiro/eventos"] as const;
 export type CaixaAberto = { id: string; estado: "ABERTO"; abertaEm: string };

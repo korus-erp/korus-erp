@@ -1000,6 +1000,11 @@ export type EnumOrdemServicoMotivoEncerramentoNullableFilter<
     | null;
 };
 
+export type BoolNullableFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null;
+  not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null;
+};
+
 export type EnumOrdemServicoSituacaoWithAggregatesFilter<$PrismaModel = never> =
   {
     equals?:
@@ -1041,6 +1046,17 @@ export type EnumOrdemServicoMotivoEncerramentoNullableWithAggregatesFilter<
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
   _min?: Prisma.NestedEnumOrdemServicoMotivoEncerramentoNullableFilter<$PrismaModel>;
   _max?: Prisma.NestedEnumOrdemServicoMotivoEncerramentoNullableFilter<$PrismaModel>;
+};
+
+export type BoolNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null;
+  not?:
+    | Prisma.NestedBoolNullableWithAggregatesFilter<$PrismaModel>
+    | boolean
+    | null;
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+  _min?: Prisma.NestedBoolNullableFilter<$PrismaModel>;
+  _max?: Prisma.NestedBoolNullableFilter<$PrismaModel>;
 };
 
 export type EnumCaixaComandoTipoFilter<$PrismaModel = never> = {
@@ -1237,11 +1253,6 @@ export type EnumPropostaTipoFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumPropostaTipoFilter<$PrismaModel> | $Enums.PropostaTipo;
 };
 
-export type BoolNullableFilter<$PrismaModel = never> = {
-  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null;
-  not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null;
-};
-
 export type EnumPropostaSituacaoWithAggregatesFilter<$PrismaModel = never> = {
   equals?:
     | $Enums.PropostaSituacao
@@ -1275,17 +1286,6 @@ export type EnumPropostaTipoWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>;
   _min?: Prisma.NestedEnumPropostaTipoFilter<$PrismaModel>;
   _max?: Prisma.NestedEnumPropostaTipoFilter<$PrismaModel>;
-};
-
-export type BoolNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null;
-  not?:
-    | Prisma.NestedBoolNullableWithAggregatesFilter<$PrismaModel>
-    | boolean
-    | null;
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
-  _min?: Prisma.NestedBoolNullableFilter<$PrismaModel>;
-  _max?: Prisma.NestedBoolNullableFilter<$PrismaModel>;
 };
 
 export type BigIntFilter<$PrismaModel = never> = {
@@ -2362,6 +2362,11 @@ export type NestedEnumOrdemServicoMotivoEncerramentoNullableFilter<
     | null;
 };
 
+export type NestedBoolNullableFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null;
+  not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null;
+};
+
 export type NestedEnumOrdemServicoSituacaoWithAggregatesFilter<
   $PrismaModel = never,
 > = {
@@ -2404,6 +2409,17 @@ export type NestedEnumOrdemServicoMotivoEncerramentoNullableWithAggregatesFilter
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
   _min?: Prisma.NestedEnumOrdemServicoMotivoEncerramentoNullableFilter<$PrismaModel>;
   _max?: Prisma.NestedEnumOrdemServicoMotivoEncerramentoNullableFilter<$PrismaModel>;
+};
+
+export type NestedBoolNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null;
+  not?:
+    | Prisma.NestedBoolNullableWithAggregatesFilter<$PrismaModel>
+    | boolean
+    | null;
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+  _min?: Prisma.NestedBoolNullableFilter<$PrismaModel>;
+  _max?: Prisma.NestedBoolNullableFilter<$PrismaModel>;
 };
 
 export type NestedEnumCaixaComandoTipoFilter<$PrismaModel = never> = {
@@ -2608,11 +2624,6 @@ export type NestedEnumPropostaTipoFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumPropostaTipoFilter<$PrismaModel> | $Enums.PropostaTipo;
 };
 
-export type NestedBoolNullableFilter<$PrismaModel = never> = {
-  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null;
-  not?: Prisma.NestedBoolNullableFilter<$PrismaModel> | boolean | null;
-};
-
 export type NestedEnumPropostaSituacaoWithAggregatesFilter<
   $PrismaModel = never,
 > = {
@@ -2648,17 +2659,6 @@ export type NestedEnumPropostaTipoWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>;
   _min?: Prisma.NestedEnumPropostaTipoFilter<$PrismaModel>;
   _max?: Prisma.NestedEnumPropostaTipoFilter<$PrismaModel>;
-};
-
-export type NestedBoolNullableWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel> | null;
-  not?:
-    | Prisma.NestedBoolNullableWithAggregatesFilter<$PrismaModel>
-    | boolean
-    | null;
-  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
-  _min?: Prisma.NestedBoolNullableFilter<$PrismaModel>;
-  _max?: Prisma.NestedBoolNullableFilter<$PrismaModel>;
 };
 
 export type NestedBigIntFilter<$PrismaModel = never> = {

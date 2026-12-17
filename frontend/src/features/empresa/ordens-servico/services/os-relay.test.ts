@@ -73,5 +73,5 @@ test("expõe peças e pagamentos somente como leitura e com filial obrigatória"
   const payBackend = vi.fn().mockResolvedValueOnce(Response.json(admin)).mockResolvedValueOnce(Response.json(pagamentos));
   const payResponse = await relayOs(req("GET", `?filialId=${filial}`), base, { kind: "pagamentos", osId }, payBackend);
   expect(payResponse.headers.get("Cache-Control")).toBe("no-store");
-  expect(await payResponse.json()).toEqual({ pagamentos: [{ meio: "PIX", valor: "10.00", ocorridoEm: now }], valorTotal: "20.00", totalPago: "10.00", saldoRestante: "10.00" });
+  expect(await payResponse.json()).toEqual({ pagamentos: [{ id: osId, meio: "PIX", valor: "10.00", ocorridoEm: now }], valorTotal: "20.00", totalPago: "10.00", saldoRestante: "10.00" });
 });

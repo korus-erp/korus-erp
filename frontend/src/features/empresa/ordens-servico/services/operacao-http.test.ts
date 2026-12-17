@@ -21,7 +21,7 @@ test("lista somente caixas abertos reais e rejeita projeção inesperada", async
   await expect(listarCaixasAbertos(filial, vi.fn(async () => Response.json([{ ...caixa, estado: "FECHADO" }])))).rejects.toMatchObject({ kind: "unexpected" });
 });
 test("conclusão e retirada aceitam os contratos reais de encerramento, inclusive replay", async () => {
-  const concluir: ComandoOs = { tipo: "execucao/concluir", input: { chaveIdempotencia: osId, numeroVersao: 2, resultadoTecnico: "Tela substituída", condicaoFinal: "Funcionando" } };
+  const concluir: ComandoOs = { tipo: "execucao/concluir", input: { chaveIdempotencia: osId, numeroVersao: 2, resultadoTecnico: "Tela substituída", condicaoFinal: "Funcionando", garantiaPrazoDias: 90 } };
   await executarComando(filial, osId, concluir, vi.fn(async () => Response.json({ ordemServicoSituacao: "PRONTA_PARA_RETIRADA", garantia: { propostaId: osId, termos: "90 dias", inicioEm: null }, repetido: false })));
   await executarComando(filial, osId, concluir, vi.fn(async () => Response.json({ ordemServicoSituacao: "ENCERRADA", garantia: { propostaId: osId, termos: "90 dias", inicioEm: "2026-11-17T12:00:00Z" }, repetido: true })));
   await executarComando(filial, osId, { tipo: "retirada", input: { chaveIdempotencia: osId, recebedorIdentificacao: "Ana" } }, vi.fn(async () => Response.json({ ordemServicoSituacao: "ENCERRADA", motivoEncerramento: "ORCAMENTO_RECUSADO", entregueEm: "2026-11-17T12:00:00Z", repetido: true })));

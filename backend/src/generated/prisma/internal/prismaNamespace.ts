@@ -457,6 +457,7 @@ export const ModelName = {
   CaixaMovimento: 'CaixaMovimento',
   CaixaFechamento: 'CaixaFechamento',
   CaixaFechamentoContagem: 'CaixaFechamentoContagem',
+  OrdemServicoEventoFinanceiro: 'OrdemServicoEventoFinanceiro',
   OrdemServicoIdentificador: 'OrdemServicoIdentificador',
   OrdemServicoChecklistItem: 'OrdemServicoChecklistItem',
   OrdemServicoCustodiaEvento: 'OrdemServicoCustodiaEvento',
@@ -542,6 +543,7 @@ export type TypeMap<
       | 'caixaMovimento'
       | 'caixaFechamento'
       | 'caixaFechamentoContagem'
+      | 'ordemServicoEventoFinanceiro'
       | 'ordemServicoIdentificador'
       | 'ordemServicoChecklistItem'
       | 'ordemServicoCustodiaEvento'
@@ -2854,6 +2856,82 @@ export type TypeMap<
           args: Prisma.CaixaFechamentoContagemCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.CaixaFechamentoContagemCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    OrdemServicoEventoFinanceiro: {
+      payload: Prisma.$OrdemServicoEventoFinanceiroPayload<ExtArgs>;
+      fields: Prisma.OrdemServicoEventoFinanceiroFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrdemServicoEventoFinanceiroFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrdemServicoEventoFinanceiroFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrdemServicoEventoFinanceiroFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrdemServicoEventoFinanceiroFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload>;
+        };
+        findMany: {
+          args: Prisma.OrdemServicoEventoFinanceiroFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload>[];
+        };
+        create: {
+          args: Prisma.OrdemServicoEventoFinanceiroCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload>;
+        };
+        createMany: {
+          args: Prisma.OrdemServicoEventoFinanceiroCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrdemServicoEventoFinanceiroCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload>[];
+        };
+        delete: {
+          args: Prisma.OrdemServicoEventoFinanceiroDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload>;
+        };
+        update: {
+          args: Prisma.OrdemServicoEventoFinanceiroUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrdemServicoEventoFinanceiroDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrdemServicoEventoFinanceiroUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrdemServicoEventoFinanceiroUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrdemServicoEventoFinanceiroUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrdemServicoEventoFinanceiroPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrdemServicoEventoFinanceiroAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrdemServicoEventoFinanceiro>;
+        };
+        groupBy: {
+          args: Prisma.OrdemServicoEventoFinanceiroGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrdemServicoEventoFinanceiroGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrdemServicoEventoFinanceiroCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrdemServicoEventoFinanceiroCountAggregateOutputType>
             | number;
         };
       };
@@ -5773,6 +5851,13 @@ export const OrdemServicoScalarFieldEnum = {
   condicaoFinal: 'condicaoFinal',
   garantiaPropostaId: 'garantiaPropostaId',
   garantiaTermos: 'garantiaTermos',
+  garantiaPrazoDias: 'garantiaPrazoDias',
+  osOrigemGarantiaId: 'osOrigemGarantiaId',
+  osRaizGarantiaId: 'osRaizGarantiaId',
+  garantiaEntregante: 'garantiaEntregante',
+  garantiaTitularidadeDivergente: 'garantiaTitularidadeDivergente',
+  garantiaVigenciaNaEntrada: 'garantiaVigenciaNaEntrada',
+  garantiaDecisao: 'garantiaDecisao',
   retiradaChave: 'retiradaChave',
   retiradaEm: 'retiradaEm',
   retiradaPor: 'retiradaPor',
@@ -5870,6 +5955,24 @@ export const CaixaFechamentoContagemScalarFieldEnum = {
 
 export type CaixaFechamentoContagemScalarFieldEnum =
   (typeof CaixaFechamentoContagemScalarFieldEnum)[keyof typeof CaixaFechamentoContagemScalarFieldEnum];
+
+export const OrdemServicoEventoFinanceiroScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  osId: 'osId',
+  atorUsuarioId: 'atorUsuarioId',
+  chaveIdempotencia: 'chaveIdempotencia',
+  tipo: 'tipo',
+  valor: 'valor',
+  pagamentoId: 'pagamentoId',
+  movimentoId: 'movimentoId',
+  dados: 'dados',
+  ocorridoEm: 'ocorridoEm',
+} as const;
+
+export type OrdemServicoEventoFinanceiroScalarFieldEnum =
+  (typeof OrdemServicoEventoFinanceiroScalarFieldEnum)[keyof typeof OrdemServicoEventoFinanceiroScalarFieldEnum];
 
 export const OrdemServicoIdentificadorScalarFieldEnum = {
   id: 'id',
@@ -7058,6 +7161,7 @@ export type GlobalOmitConfig = {
   caixaMovimento?: Prisma.CaixaMovimentoOmit;
   caixaFechamento?: Prisma.CaixaFechamentoOmit;
   caixaFechamentoContagem?: Prisma.CaixaFechamentoContagemOmit;
+  ordemServicoEventoFinanceiro?: Prisma.OrdemServicoEventoFinanceiroOmit;
   ordemServicoIdentificador?: Prisma.OrdemServicoIdentificadorOmit;
   ordemServicoChecklistItem?: Prisma.OrdemServicoChecklistItemOmit;
   ordemServicoCustodiaEvento?: Prisma.OrdemServicoCustodiaEventoOmit;

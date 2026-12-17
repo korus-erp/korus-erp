@@ -120,6 +120,14 @@ export function DetalheCaixa({ caixa, filial, bloqueado, onOperacao }: {
           <TableCell className="[overflow-wrap:anywhere]">{movimento.motivo ?? "—"}</TableCell>
         </TableRow>)}</TableBody>
       </Table>}
+      {caixa.retificacoesOs?.length ? <div className="space-y-2 border-t border-line p-4 sm:p-6">
+        <h4 className="font-semibold">Retificações após fechamento</h4>
+        <p className="text-sm text-muted">As contagens e os lançamentos originais do fechamento permanecem registrados.</p>
+        <ul className="space-y-2 text-sm">{caixa.retificacoesOs.map(retificacao => <li className="break-all" key={retificacao.id}>
+          <p>{formatarDataCaixa(new Date(retificacao.ocorridoEm))} · {formatarSaldo(retificacao.valor)}</p>
+          <p>OS: {retificacao.osId} · Recebimento original: {retificacao.pagamentoId}</p>
+        </li>)}</ul>
+      </div> : null}
     </Card>
   </div>;
 }

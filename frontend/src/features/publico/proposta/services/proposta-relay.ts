@@ -50,6 +50,7 @@ export async function relayProposta(request: Request, backendUrl: string | undef
       propostaId: proposal.propostaId, numeroVersao: proposal.numeroVersao, tipo: proposal.tipo,
       diagnostico: proposal.diagnostico, itens: proposal.itens.map(item => ({ descricao: item.descricao, quantidade: item.quantidade, valorUnitario: item.valorUnitario })),
       valorTotal: proposal.valorTotal, condicoes: proposal.condicoes, condicoesGarantia: proposal.condicoesGarantia,
+      ...(proposal.taxaDiagnostico !== undefined ? { taxaDiagnostico: proposal.taxaDiagnostico } : {}),
       terceirizacoes: proposal.terceirizacoes.map(item => ({ id: item.id, escopo: item.escopo, prestadorAcordado: item.prestadorAcordado })),
       expiraEm: proposal.expiraEm,
     }, { headers });
