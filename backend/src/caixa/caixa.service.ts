@@ -338,6 +338,7 @@ export class CaixaService {
         ...detalhe,
         abertaPorNome: nomes.get(detalhe.abertaPor) ?? null,
         fechadoPorNome: detalhe.fechadoPor ? nomes.get(detalhe.fechadoPor) ?? null : null,
+        ...(caixa.retificacoesOs ? { retificacoesOs: caixa.retificacoesOs } : {}),
         vendasLiquidas: formatarCentavos(caixa.movimentos.reduce((saldo, m) => {
           if (m.tipo === 'PAGAMENTO_VENDA') return saldo + centavos(m.valor);
           if (m.tipo === 'ESTORNO_VENDA') return saldo - centavos(m.valor);

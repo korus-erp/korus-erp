@@ -81,6 +81,7 @@ export const meiosPagamento = ["DINHEIRO", "PIX", "CARTAO_DEBITO", "CARTAO_CREDI
 export type MeioPagamento = (typeof meiosPagamento)[number];
 
 export type Pagamento = {
+  id?: string;
   caixaId?: string;
   meio: MeioPagamento;
   valor: string;
@@ -88,6 +89,11 @@ export type Pagamento = {
 };
 
 export type Pagamentos = {
+  valorADevolver?: string | null;
+  taxaDevida?: string;
+  valorServico?: string;
+  limiteServicoRecusa?: string;
+  pendenteDiscriminacao?: boolean;
   pagamentos: Pagamento[];
   valorTotal: string | null;
   totalPago: string;
@@ -113,8 +119,9 @@ const num = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
 const date = (value: unknown): value is string =>
   str(value) && !Number.isNaN(Date.parse(value));
+const dinheiroAgregado = (valor: unknown): valor is string => str(valor) && /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(valor);
 const nullableMoney = (value: unknown): value is string | null =>
-  value === null || (str(value) && dinheiroValido(value));
+  value === null || dinheiroAgregado(value);
 const uuid = (value: unknown): value is string => str(value) && isUuid(value);
 const unidadesValidas = (value: unknown) => Array.isArray(value) && value.every(uuid);
 
@@ -180,15 +187,18 @@ export function isPagamentos(value: unknown): value is Pagamentos {
     value.pagamentos.every(
       (pagamento: unknown) =>
         obj(pagamento) &&
+        (pagamento.id === undefined || (str(pagamento.id) && isUuid(pagamento.id))) &&
         (pagamento.caixaId === undefined || (str(pagamento.caixaId) && isUuid(pagamento.caixaId))) &&
         meiosPagamento.includes(pagamento.meio as MeioPagamento) &&
         str(pagamento.valor) &&
         dinheiroValido(pagamento.valor) &&
         date(pagamento.ocorridoEm),
     ) &&
+    (value.valorADevolver === undefined || nullableMoney(value.valorADevolver)) &&
+    [value.taxaDevida, value.valorServico, value.limiteServicoRecusa].every(campo => campo === undefined || (str(campo) && dinheiroValido(campo))) &&
+    (value.pendenteDiscriminacao === undefined || typeof value.pendenteDiscriminacao === "boolean") &&
     nullableMoney(value.valorTotal) &&
-    str(value.totalPago) &&
-    dinheiroValido(value.totalPago) &&
+    dinheiroAgregado(value.totalPago) &&
     nullableMoney(value.saldoRestante)
   );
 }

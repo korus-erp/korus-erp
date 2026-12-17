@@ -83,13 +83,14 @@ function projetarPecas(value: unknown): unknown {
   };
 }
 
-function projetarPagamentos(value: unknown): unknown {
+function projetarPagamentos(value: unknown, administrador: boolean): unknown {
   const body = record(value);
   const pagamentos = Array.isArray(body.pagamentos) ? body.pagamentos : [];
   return {
     pagamentos: pagamentos.map((raw) => {
       const pagamento = record(raw);
       return {
+        ...(administrador && pagamento.id !== undefined ? { id: pagamento.id } : {}),
         meio: pagamento.meio,
         valor: pagamento.valor,
         ocorridoEm: pagamento.ocorridoEm,
@@ -99,6 +100,11 @@ function projetarPagamentos(value: unknown): unknown {
     valorTotal: body.valorTotal,
     totalPago: body.totalPago,
     saldoRestante: body.saldoRestante,
+    ...(body.valorADevolver !== undefined ? { valorADevolver: body.valorADevolver } : {}),
+    ...(body.taxaDevida !== undefined ? { taxaDevida: body.taxaDevida } : {}),
+    ...(body.valorServico !== undefined ? { valorServico: body.valorServico } : {}),
+    ...(body.limiteServicoRecusa !== undefined ? { limiteServicoRecusa: body.limiteServicoRecusa } : {}),
+    ...(body.pendenteDiscriminacao !== undefined ? { pendenteDiscriminacao: body.pendenteDiscriminacao } : {}),
   };
 }
 
@@ -143,7 +149,7 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
   if (session.status !== "authenticated") return fail(session.status === "unavailable" ? 503 : 401);
   const identity = session.identity;
   if (identity.perfil === "SUPER_ADMIN" || !identity.empresaId || (!read && !filialId)) return fail(403);
-  if ((correcao || (operation && target.comando === "tecnico")) && identity.perfil !== "ADMINISTRADOR") return fail(403);
+  if ((correcao || (operation && ["tecnico", "garantia/decisao"].includes(target.comando))) && identity.perfil !== "ADMINISTRADOR") return fail(403);
   if (identity.perfil === "OPERACIONAL" && (!filialId || identity.filialId?.toLowerCase() !== filialId.toLowerCase())) return fail(403);
   if (identity.perfil === "ADMINISTRADOR" && filialId && (!identity.filiaisAtivas || !identity.filiaisAtivas.some(f => f.id.toLowerCase() === filialId.toLowerCase()))) return fail(403);
   const base = resolveBackendBaseUrl(backendUrl);
@@ -158,7 +164,7 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
     body = await readJsonBody(request, 20_000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400);
     const command = body as Record<string, unknown>;
-    const idempotent = !operation || ["pagamentos", "pecas", "retirada", "execucao/concluir", "decisoes/presencial"].includes(target.comando);
+    const idempotent = !operation || ["pagamentos", "pecas", "retirada", "execucao/concluir", "decisoes/presencial", "garantia/decisao", "financeiro/eventos"].includes(target.comando);
     if (idempotent && (typeof command.chaveIdempotencia !== "string" || !isUuid(command.chaveIdempotencia))) return fail(400);
     try { if (!operation && !correcao && (target.kind === "proposta" ? validarProposta(body as PropostaInput) : validarRecepcao(body as Recepcao))) return fail(400); }
     catch { return fail(400); }
@@ -167,7 +173,7 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
     const response = await backendRequest(dest, { method: request.method, headers: { Cookie: `${SESSION_COOKIE}=${token}`, ...(!read ? { Origin: source.origin, "Content-Type": "application/json" } : {}) }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000), ...(!read ? { body: JSON.stringify(body) } : {}) });
     if (!response.ok) return fail([400, 401, 403, 404, 409].includes(response.status) ? response.status : 503);
     const payload = await response.json();
-    const projected = target.kind === "pecas" ? projetarPecas(payload) : target.kind === "pagamentos" ? projetarPagamentos(payload) : payload;
+    const projected = target.kind === "pecas" ? projetarPecas(payload) : target.kind === "pagamentos" ? projetarPagamentos(payload, identity.perfil === "ADMINISTRADOR") : payload;
     return Response.json(projected, { status: response.status, headers: { "Cache-Control": "no-store" } });
   } catch { return fail(503); }
 }

@@ -148,6 +148,8 @@ export const CaixaMovimentoTipo = {
   PAGAMENTO_OS: 'PAGAMENTO_OS',
   PAGAMENTO_VENDA: 'PAGAMENTO_VENDA',
   ESTORNO_VENDA: 'ESTORNO_VENDA',
+  DEVOLUCAO_OS: 'DEVOLUCAO_OS',
+  RETIFICACAO_OS: 'RETIFICACAO_OS',
 } as const;
 
 export type CaixaMovimentoTipo =
@@ -161,6 +163,8 @@ export const CaixaComandoTipo = {
   FUNDO: 'FUNDO',
   SANGRIA: 'SANGRIA',
   FECHAR: 'FECHAR',
+  DEVOLUCAO_OS: 'DEVOLUCAO_OS',
+  RETIFICACAO_OS: 'RETIFICACAO_OS',
 } as const;
 
 export type CaixaComandoTipo =

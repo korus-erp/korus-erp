@@ -334,14 +334,21 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
     return movimentoId;
   }
 
-  async registrarPagamentoOs(dados: DadosPagamentoOsCaixa) {
+  registrarPagamentoOs(dados: DadosPagamentoOsCaixa) {
+    return this.gravarMovimentoOs({ ...dados, tipo: 'PAGAMENTO_OS' });
+  }
+
+  registrarCompensacaoOs(dados: DadosPagamentoOsCaixa & { tipo: 'DEVOLUCAO_OS' | 'RETIFICACAO_OS' }) {
+    return this.gravarMovimentoOs(dados);
+  }
+
+  private async gravarMovimentoOs(dados: DadosPagamentoOsCaixa & { tipo: 'PAGAMENTO_OS' | 'DEVOLUCAO_OS' | 'RETIFICACAO_OS' }) {
     const movimento = await this.tx.caixaMovimento.create({
       data: {
         ...dados,
         empresaId: this.empresaId,
         filialId: this.filialId,
         atorUsuarioId: this.usuarioId,
-        tipo: 'PAGAMENTO_OS',
         valor: new Prisma.Decimal(dados.valor),
       },
     });
@@ -353,7 +360,7 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
       SELECT COALESCE(SUM(
         CASE
           WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS', 'PAGAMENTO_VENDA') AND meio = 'DINHEIRO' THEN valor
-          WHEN tipo IN ('SANGRIA', 'ESTORNO_VENDA') AND meio = 'DINHEIRO' THEN -valor
+          WHEN tipo IN ('SANGRIA', 'ESTORNO_VENDA', 'DEVOLUCAO_OS', 'RETIFICACAO_OS') AND meio = 'DINHEIRO' THEN -valor
           ELSE 0
         END
       ), 0)::TEXT AS saldo
@@ -378,7 +385,7 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
         COALESCE(SUM(
           CASE
             WHEN tipo IN ('FUNDO', 'PAGAMENTO_OS', 'PAGAMENTO_VENDA') THEN valor
-            WHEN tipo IN ('SANGRIA', 'ESTORNO_VENDA') THEN -valor
+            WHEN tipo IN ('SANGRIA', 'ESTORNO_VENDA', 'DEVOLUCAO_OS', 'RETIFICACAO_OS') THEN -valor
             ELSE 0
           END
         ), 0)::TEXT AS esperado
@@ -477,7 +484,17 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
     });
     if (!caixa)
       throw new ApplicationError('NOT_FOUND', 'Caixa não encontrado.');
-    return mapearCaixa(caixa);
+    const mapeado = mapearCaixa(caixa);
+    const pagamentos = mapeado.movimentos.filter(movimento => movimento.tipo === 'PAGAMENTO_OS').map(movimento => movimento.id);
+    if (mapeado.fechadoEm === null || !pagamentos.length) return mapeado;
+    const retificacoes = await this.tx.ordemServicoEventoFinanceiro.findMany({
+      where: { empresaId: this.empresaId, filialId: this.filialId, tipo: 'RETIFICAR_PAGAMENTO', movimentoId: null, pagamentoId: { in: pagamentos } },
+      orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }],
+      select: { id: true, osId: true, pagamentoId: true, valor: true, ocorridoEm: true },
+    });
+    return { ...mapeado, ...(retificacoes.length ? {
+      retificacoesOs: retificacoes.map(retificacao => ({ ...retificacao, pagamentoId: retificacao.pagamentoId!, valor: retificacao.valor!.toFixed(2) })),
+    } : {}) };
   }
 
   async nomesResponsaveis(caixaId: string) {

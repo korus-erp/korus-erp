@@ -11,12 +11,14 @@ describe('comandos de conclusão e retirada', () => {
         numeroVersao: 2,
         resultadoTecnico: '  reparo concluído  ',
         condicaoFinal: '  funcionando  ',
+        garantiaPrazoDias: 30,
       }),
     ).toEqual({
       chaveIdempotencia: chave,
       numeroVersao: 2,
       resultadoTecnico: 'reparo concluído',
       condicaoFinal: 'funcionando',
+      garantiaPrazoDias: 30,
     });
   });
 
@@ -75,11 +77,13 @@ describe('comandos de conclusão e retirada', () => {
       numeroVersao: 2_147_483_647,
       resultadoTecnico: 'r'.repeat(2000),
       condicaoFinal: 'c'.repeat(2000),
+      garantiaPrazoDias: 90,
     };
     expect(normalizarConclusao(conclusao)).toEqual(conclusao);
     expect(() => normalizarConclusao({ ...conclusao, numeroVersao: 2_147_483_648 })).toThrow();
     expect(() => normalizarConclusao({ ...conclusao, resultadoTecnico: 'r'.repeat(2001) })).toThrow();
     expect(() => normalizarConclusao({ ...conclusao, condicaoFinal: 'c'.repeat(2001) })).toThrow();
+    expect(() => normalizarConclusao({ ...conclusao, garantiaPrazoDias: 0 })).toThrow(/Prazo/);
     expect(normalizarRetirada({ chaveIdempotencia: chave,
       recebedorIdentificacao: 'x'.repeat(200) }).recebedorIdentificacao).toHaveLength(200);
     expect(() => normalizarRetirada({ chaveIdempotencia: chave,

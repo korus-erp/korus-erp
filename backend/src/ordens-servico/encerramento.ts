@@ -24,6 +24,7 @@ export function normalizarConclusao(input: unknown) {
     'numeroVersao',
     'resultadoTecnico',
     'condicaoFinal',
+    'garantiaPrazoDias',
   ]);
   if (
     !Number.isSafeInteger(dados.numeroVersao) ||
@@ -31,16 +32,23 @@ export function normalizarConclusao(input: unknown) {
     (dados.numeroVersao as number) > 2_147_483_647
   )
     throw new ApplicationError('VALIDATION', 'Número da versão inválido.');
+  const prazo = dados.garantiaPrazoDias;
+  if (prazo !== undefined && (typeof prazo !== 'number' || !Number.isInteger(prazo) || prazo < 1 || prazo > 2_147_483_647))
+    throw new ApplicationError('VALIDATION', 'Prazo da garantia inválido.');
   return {
     chaveIdempotencia: uuid(dados.chaveIdempotencia, 'Chave de idempotência'),
     numeroVersao: dados.numeroVersao as number,
     resultadoTecnico: texto(dados.resultadoTecnico, 'Resultado técnico', 2000),
     condicaoFinal: texto(dados.condicaoFinal, 'Condição final', 2000),
+    ...(typeof prazo === 'number' ? { garantiaPrazoDias: prazo } : {}),
   };
 }
 
 export function normalizarRetirada(input: unknown) {
-  const dados = objeto(input, ['chaveIdempotencia', 'recebedorIdentificacao']);
+  const dados = objeto(input, ['chaveIdempotencia', 'recebedorIdentificacao', 'excecaoFinanceira']);
+  const excecao = dados.excecaoFinanceira === undefined ? null : objeto(dados.excecaoFinanceira, ['confirmada', 'justificativa']);
+  if (excecao && excecao.confirmada !== true)
+    throw new ApplicationError('VALIDATION', 'Confirme a retirada com saldo pendente.');
   return {
     chaveIdempotencia: uuid(dados.chaveIdempotencia, 'Chave de idempotência'),
     recebedorIdentificacao: texto(
@@ -48,5 +56,6 @@ export function normalizarRetirada(input: unknown) {
       'Identificação do recebedor',
       200,
     ),
+    ...(excecao ? { excecaoFinanceira: { justificativa: texto(excecao.justificativa, 'Justificativa da retirada', 500) } } : {}),
   };
 }

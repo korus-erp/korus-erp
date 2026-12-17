@@ -55,7 +55,26 @@ const RESUMO_SELECT = {
   },
 } satisfies Prisma.OrdemServicoSelect;
 
+import { vigenciaDaGarantia, type DecisaoGarantia, type VigenciaGarantia } from './garantia.js';
+import { eventoPublico, type EstadoFinanceiro, type EventoFinanceiro } from './financeiro.js';
+
+const GARANTIA_SELECT = {
+  garantiaPrazoDias: true,
+  osOrigemGarantiaId: true,
+  osRaizGarantiaId: true,
+  garantiaEntregante: true,
+  garantiaTitularidadeDivergente: true,
+  garantiaVigenciaNaEntrada: true,
+  garantiaDecisao: true,
+} satisfies Prisma.OrdemServicoSelect;
+
 const DETALHE_SELECT = {
+  ...GARANTIA_SELECT,
+  eventosFinanceiros: { orderBy: [{ ocorridoEm: 'asc' }, { id: 'asc' }] },
+  retornosGarantia: {
+    orderBy: [{ criadaEm: 'asc' }, { id: 'asc' }],
+    select: { id: true, criadaEm: true },
+  },
   id: true,
   empresaId: true,
   filialId: true,
@@ -224,8 +243,12 @@ function mapearDetalhe(os: DetalheRow): OrdemServicoDetalhePublico {
           propostaId: os.garantiaPropostaId,
           termos: os.garantiaTermos,
           inicioEm: os.retiradaEm,
+          ...prazoDaGarantia(os),
         }
       : null,
+    ...retornoDaGarantia(os),
+    ...(os.retornosGarantia.length ? { retornosGarantia: os.retornosGarantia } : {}),
+    ...(os.eventosFinanceiros.length ? { eventosFinanceiros: os.eventosFinanceiros.map(mapearEventoFinanceiro).map(eventoPublico) } : {}),
     retirada:
       os.retiradaEm && os.retiradaPor && os.recebedorIdentificacao
         ? {
@@ -327,6 +350,36 @@ function custodiaOrdenada(
     }));
 }
 
+function mapearEventoFinanceiro(row: Prisma.OrdemServicoEventoFinanceiroGetPayload<object>): EventoFinanceiro {
+  return {
+    id: row.id, osId: row.osId, atorUsuarioId: row.atorUsuarioId, ocorridoEm: row.ocorridoEm,
+    chaveIdempotencia: row.chaveIdempotencia, tipo: row.tipo as EventoFinanceiro['tipo'],
+    valor: row.valor?.toFixed(2) ?? null, pagamentoId: row.pagamentoId, movimentoId: row.movimentoId,
+    dados: row.dados as EventoFinanceiro['dados'],
+  };
+}
+
+function prazoDaGarantia(os: Pick<DetalheRow, 'garantiaPrazoDias' | 'retiradaEm'>) {
+  return os.garantiaPrazoDias === null ? {} : {
+    prazoDias: os.garantiaPrazoDias,
+    ...(os.retiradaEm ? { vigencia: vigenciaDaGarantia(os.retiradaEm, os.garantiaPrazoDias, new Date()) } : {}),
+  };
+}
+
+function retornoDaGarantia(os: Pick<DetalheRow, keyof typeof GARANTIA_SELECT>): Pick<OrdemServicoPersistida, 'retornoGarantia'> {
+  if (!os.osOrigemGarantiaId || !os.osRaizGarantiaId || !os.garantiaEntregante) return {};
+  const decisao = os.garantiaDecisao as DecisaoGarantia | null;
+  const { chaveIdempotencia: _chave, ...decisaoPublica } = decisao ?? {};
+  return { retornoGarantia: {
+    origemId: os.osOrigemGarantiaId,
+    raizId: os.osRaizGarantiaId,
+    entregante: os.garantiaEntregante,
+    titularidadeDivergente: os.garantiaTitularidadeDivergente === true,
+    vigencia: os.garantiaVigenciaNaEntrada as VigenciaGarantia,
+    decisao: decisao ? decisaoPublica as NonNullable<OrdemServicoPersistida['retornoGarantia']>['decisao'] : null,
+  } };
+}
+
 function mapearOrdemServico(os: OrdemServicoRow): OrdemServicoPersistida {
   return {
     id: os.id,
@@ -354,8 +407,11 @@ function mapearOrdemServico(os: OrdemServicoRow): OrdemServicoPersistida {
           propostaId: os.garantiaPropostaId,
           termos: os.garantiaTermos,
           inicioEm: os.retiradaEm,
+          ...prazoDaGarantia(os),
         }
       : null,
+    ...retornoDaGarantia(os),
+    ...(os.garantiaDecisao ? { decisaoGarantia: os.garantiaDecisao as DecisaoGarantia } : {}),
     retirada:
       os.retiradaEm && os.retiradaPor && os.recebedorIdentificacao
         ? {
@@ -610,6 +666,13 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
           chaveIdempotencia: dados.chaveIdempotencia,
           hashConteudo: dados.hashConteudo,
           abertaPor: this.usuarioId,
+          ...(dados.retornoGarantia ? {
+            osOrigemGarantiaId: dados.retornoGarantia.origemId,
+            osRaizGarantiaId: dados.retornoGarantia.raizId,
+            garantiaEntregante: dados.retornoGarantia.entregante,
+            garantiaTitularidadeDivergente: dados.retornoGarantia.titularidadeDivergente,
+            garantiaVigenciaNaEntrada: dados.retornoGarantia.vigencia,
+          } : {}),
           identificadores: {
             createMany: {
               data: dados.aparelho.identificadores.map((identificador) => ({
@@ -684,6 +747,16 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
       include: ORDEM_SERVICO_INCLUDE,
     });
     return mapearOrdemServico(os);
+  }
+
+  async decidirGarantia(osId: string, decisao: DecisaoGarantia) {
+    try {
+      await this.tx.ordemServico.update({ where: { id: osId }, data: { garantiaDecisao: decisao } });
+    } catch (error) {
+      if (chaveIdempotenciaDuplicada(error))
+        throw new ApplicationError('CONFLICT', 'Chave de idempotência já utilizada.');
+      throw error;
+    }
   }
 
   async tecnicoEstaAtribuido(osId: string, usuarioId: string) {
@@ -806,16 +879,43 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
     }));
   }
 
-  async totalPago(osId: string): Promise<string> {
-    const result = await this.tx.caixaMovimento.aggregate({
-      where: {
-        empresaId: this.empresaId,
-        filialId: this.filialId,
-        osId,
-        tipo: 'PAGAMENTO_OS',
-      },
-      _sum: { valor: true },
-    });
+  async estadoFinanceiro(osId: string): Promise<EstadoFinanceiro> {
+    const [resumo] = await this.tx.$queryRaw<EstadoFinanceiro[]>`
+      SELECT proposta_id AS "propostaId", numero_versao AS "numeroVersao", round(valor_devido,2)::TEXT AS "valorDevido",
+        round(recebido_liquido,2)::TEXT AS "recebidoLiquido", round(valor_servico,2)::TEXT AS "valorServico",
+        round(taxa_devida,2)::TEXT AS "taxaDevida", round(limite_servico_recusa,2)::TEXT AS "limiteServicoRecusa",
+        pendente_discriminacao AS "pendenteDiscriminacao"
+      FROM public.korus_os_estado_financeiro(${osId}::UUID)
+    `;
+    if (!resumo) throw new ApplicationError('NOT_FOUND', 'Ordem de serviço não encontrada.');
+    return resumo;
+  }
+
+  async taxaDiagnosticoAtiva(osId: string) {
+    const [row] = await this.tx.$queryRaw<{ valor: string | null }[]>`
+      SELECT public.korus_os_taxa_no_instante(${osId}::UUID, 'infinity'::TIMESTAMPTZ)::TEXT AS valor
+    `;
+    return row.valor;
+  }
+
+  async eventoFinanceiroPorChave(chaveIdempotencia: string) {
+    const row = await this.tx.ordemServicoEventoFinanceiro.findUnique({ where: {
+      empresaId_chaveIdempotencia: { empresaId: this.empresaId, chaveIdempotencia },
+    } });
+    return row ? mapearEventoFinanceiro(row) : null;
+  }
+
+  async registrarEventoFinanceiro(evento: Omit<EventoFinanceiro, 'ocorridoEm' | 'atorUsuarioId'>) {
+    const row = await this.tx.ordemServicoEventoFinanceiro.create({ data: {
+      ...evento, empresaId: this.empresaId, filialId: this.filialId, atorUsuarioId: this.usuarioId,
+    } });
+    return mapearEventoFinanceiro(row);
+  }
+
+  async compensadoPorPagamento(pagamentoId: string) {
+    const result = await this.tx.ordemServicoEventoFinanceiro.aggregate({ where: {
+      empresaId: this.empresaId, filialId: this.filialId, pagamentoId,
+    }, _sum: { valor: true } });
     return result._sum.valor?.toFixed(2) ?? '0.00';
   }
 
@@ -936,6 +1036,7 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
     condicaoFinal: string;
     propostaId: string;
     termosGarantia: string | null;
+    garantiaPrazoDias: number | null;
     concluidaEm: Date;
   }) {
     let linhas;
@@ -958,6 +1059,7 @@ export class PrismaOrdemServicoTransaction implements OrdemServicoTransaction {
           condicaoFinal: dados.condicaoFinal,
           garantiaPropostaId: dados.propostaId,
           garantiaTermos: dados.termosGarantia,
+          garantiaPrazoDias: dados.garantiaPrazoDias,
         },
       });
     } catch (error) {

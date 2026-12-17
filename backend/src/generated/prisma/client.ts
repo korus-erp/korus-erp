@@ -197,6 +197,12 @@ export type CaixaFechamento = Prisma.CaixaFechamentoModel;
  */
 export type CaixaFechamentoContagem = Prisma.CaixaFechamentoContagemModel;
 /**
+ * Model OrdemServicoEventoFinanceiro
+ *
+ */
+export type OrdemServicoEventoFinanceiro =
+  Prisma.OrdemServicoEventoFinanceiroModel;
+/**
  * Model OrdemServicoIdentificador
  *
  */

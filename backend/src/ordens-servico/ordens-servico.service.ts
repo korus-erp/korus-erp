@@ -17,6 +17,8 @@ import { valorMonetario, formatarCentavos } from '../caixa/caixa.js';
 import { EstoqueService } from '../estoque/estoque.service.js';
 import { Cpf } from '../common/cpf.js';
 import { normalizarConclusao, normalizarRetirada } from './encerramento.js';
+import { conferirAparelho, normalizarDecisaoGarantia, vigenciaDaGarantia, type RetornoGarantia } from './garantia.js';
+import { centavos, eventoPublico, normalizarEventoFinanceiro, saldos, type ComandoFinanceiro, type EstadoFinanceiro } from './financeiro.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
 import { hashDoComando as hashUsoPeca, normalizarUsoPeca } from './peca.js';
 import {
@@ -126,6 +128,11 @@ export function comandoDaPersistida(
     },
     defeitoRelatado: os.defeitoRelatado,
     checklist: os.checklist,
+    ...(os.retornoGarantia ? {
+      osOrigemGarantiaId: os.retornoGarantia.origemId,
+      entreganteIdentificacao: os.retornoGarantia.entregante,
+      titularidadeDivergente: os.retornoGarantia.titularidadeDivergente,
+    } : {}),
   };
 }
 
@@ -138,6 +145,7 @@ export function ordemServicoPublica(
     atorUsuarioId: _ator,
     conclusaoChave: _conclusaoChave,
     retiradaChave: _retiradaChave,
+    decisaoGarantia: _decisaoGarantia,
     ...publica
   } = os;
   return {
@@ -371,8 +379,27 @@ export class OrdensServicoService {
     }
 
     const recebidaEm = new Date();
+    let retornoGarantia: RetornoGarantia | undefined;
+    if (comando.osOrigemGarantiaId) {
+      const origem = await tx.bloquearOrdemServico(comando.osOrigemGarantiaId);
+      if (origem.situacao !== 'ENCERRADA' || origem.motivoEncerramento !== 'REPARO_REALIZADO')
+        throw new ApplicationError('CONFLICT', 'O retorno exige uma OS encerrada com reparo.');
+      if (origem.cliente.cpf !== comando.cliente.cpf || origem.cliente.nome !== comando.cliente.nome)
+        throw new ApplicationError('VALIDATION', 'Use o cliente da OS de origem como referência.');
+      if (!conferirAparelho(origem.aparelho, comando.aparelho))
+        throw new ApplicationError('CONFLICT', 'O aparelho informado diverge da OS de origem.');
+      retornoGarantia = {
+        origemId: origem.id,
+        raizId: origem.retornoGarantia?.raizId ?? origem.id,
+        entregante: comando.entreganteIdentificacao!,
+        titularidadeDivergente: comando.titularidadeDivergente === true,
+        vigencia: vigenciaDaGarantia(origem.garantia?.inicioEm ?? null, origem.garantia?.prazoDias ?? null, recebidaEm),
+        decisao: null,
+      };
+    }
     const criada = await tx.criarOrdemServico({
       ...comando,
+      retornoGarantia,
       hashConteudo,
       recebidaEm,
       reciboVersao: 1,
@@ -406,7 +433,45 @@ export class OrdensServicoService {
         },
       },
     });
+    if (retornoGarantia) await tx.auditoria.append({
+      ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+      acao: 'REGISTRAR_RETORNO_GARANTIA_OS', entidade: 'OS_GARANTIA', entidadeId: criada.id,
+      resultado: 'SUCESSO', escopo: 'OPERACIONAL', empresaId: context.empresaId, filialId: context.filialId,
+      antes: {}, depois: {
+          origemId: retornoGarantia.origemId,
+          raizId: retornoGarantia.raizId,
+          vigencia: retornoGarantia.vigencia,
+          titularidadeDivergente: retornoGarantia.titularidadeDivergente,
+      },
+    });
     return { ordemServico: ordemServicoPublica(criada), repetido: false };
+  }
+
+  decidirGarantia(context: TenantAuthorizationContext, osId: string, input: unknown) {
+    escrita(context);
+    this.exigirAdministradorParaCorrecao(context);
+    idValido(osId, 'Ordem de serviço');
+    const comando = normalizarDecisaoGarantia(input);
+    return this.ordens.transaction(context, async (tx) => {
+      await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const os = await tx.bloquearOrdemServico(osId);
+      const anterior = os.decisaoGarantia;
+      if (anterior?.chaveIdempotencia === comando.chaveIdempotencia &&
+          anterior.decididaPor === context.usuarioId && anterior.resultado === comando.resultado &&
+          anterior.diagnostico === comando.diagnostico && anterior.justificativa === comando.justificativa &&
+          anterior.servicosCobertos === comando.servicosCobertos)
+        return { repetido: true };
+      if (os.situacao !== 'EM_DIAGNOSTICO' || !os.retornoGarantia || anterior)
+        throw new ApplicationError('CONFLICT', 'A OS não está disponível para análise de cobertura.');
+      await tx.decidirGarantia(osId, { ...comando, decididaPor: context.usuarioId, decididaEm: new Date().toISOString() });
+      await tx.auditoria.append({
+        ator: { tipo: 'USUARIO', usuarioId: context.usuarioId },
+        acao: 'DECIDIR_COBERTURA_GARANTIA_OS', entidade: 'OS_GARANTIA', entidadeId: osId,
+        resultado: 'SUCESSO', escopo: 'OPERACIONAL', empresaId: context.empresaId, filialId: context.filialId,
+        antes: { cobertura: null }, depois: { cobertura: comando.resultado, justificativa: minimizeAuditText(comando.justificativa) },
+      });
+      return { repetido: false };
+    });
   }
 
   publicarProposta(
@@ -455,9 +520,20 @@ export class OrdensServicoService {
     }
 
     const osAtual = await tx.bloquearOrdemServico(osId);
+    if (osAtual.retornoGarantia && !osAtual.decisaoGarantia)
+      throw new ApplicationError('CONFLICT', 'Registre a análise de cobertura antes de publicar a proposta.');
+    if (osAtual.decisaoGarantia?.resultado === 'COBERTA' &&
+        (comando.valorTotal !== '0.00' || comando.incluirTaxaDiagnostico || comando.tipo !== 'ORCAMENTO'))
+      throw new ApplicationError('CONFLICT', 'O reparo coberto exige proposta sem cobrança.');
+    if (comando.incluirTaxaDiagnostico) {
+      const taxa = await tx.taxaDiagnosticoAtiva(osId);
+      if (!taxa || centavos(taxa) === 0n)
+        throw new ApplicationError('CONFLICT', 'Registre consentimento expresso antes do início da avaliação.');
+      comando.taxaDiagnostico = { valor: taxa, autorizadaPreviamente: true };
+    }
     const anterior = await tx.buscarPropostaVigente(osId);
     const pago = valorMonetario(
-      await tx.totalPago(osId),
+      (await tx.estadoFinanceiro(osId)).recebidoLiquido,
       'Total pago',
       true,
     ).centavos;
@@ -469,7 +545,7 @@ export class OrdensServicoService {
     if (anterior) {
       if (!['AGUARDANDO_DECISAO', 'AUTORIZADA', 'EM_EXECUCAO'].includes(osAtual.situacao) || !['AGUARDANDO_DECISAO', 'AUTORIZADA'].includes(anterior.situacao))
         throw new ApplicationError('CONFLICT', 'A versão vigente não permite nova publicação.');
-      if (JSON.stringify({ tipo: anterior.tipo, diagnostico: anterior.diagnostico, itens: anterior.itens, valorTotal: anterior.valorTotal, condicoes: anterior.condicoes, condicoesGarantia: anterior.condicoesGarantia, terceirizacoes: anterior.terceirizacoes }) === JSON.stringify({ tipo: comando.tipo, diagnostico: comando.diagnostico, itens: comando.itens, valorTotal: comando.valorTotal, condicoes: comando.condicoes, condicoesGarantia: comando.condicoesGarantia, terceirizacoes: comando.terceirizacoes }))
+      if (JSON.stringify({ tipo: anterior.tipo, diagnostico: anterior.diagnostico, itens: anterior.itens, valorTotal: anterior.valorTotal, condicoes: anterior.condicoes, condicoesGarantia: anterior.condicoesGarantia, terceirizacoes: anterior.terceirizacoes, taxa: anterior.taxaDiagnostico }) === JSON.stringify({ tipo: comando.tipo, diagnostico: comando.diagnostico, itens: comando.itens, valorTotal: comando.valorTotal, condicoes: comando.condicoes, condicoesGarantia: comando.condicoesGarantia, terceirizacoes: comando.terceirizacoes, taxa: comando.taxaDiagnostico }))
         throw new ApplicationError('CONFLICT', 'A nova versão deve alterar o conteúdo da proposta.');
       await tx.substituirProposta(anterior.id);
     }
@@ -573,20 +649,13 @@ export class OrdensServicoService {
           );
         return { ...existente.resultado, repetido: true };
       }
-      await this.exigirVersaoVigenteAutorizada(tx, osId, comando.numeroVersao);
-      const proposta = await tx.buscarPropostaVigente(osId);
-      if (!proposta)
-        throw new ApplicationError('CONFLICT', 'Proposta indisponível.');
-      const pago = valorMonetario(
-        await tx.totalPago(osId),
-        'Total pago',
-        true,
-      ).centavos;
-      const total = valorMonetario(
-        proposta.valorTotal,
-        'Valor total',
-        true,
-      ).centavos;
+      const os = await tx.bloquearOrdemServico(osId);
+      const financeiro = await tx.estadoFinanceiro(osId);
+      if (!financeiro.propostaId || financeiro.numeroVersao !== comando.numeroVersao || financeiro.pendenteDiscriminacao ||
+          !['AUTORIZADA','EM_EXECUCAO','EM_TERCEIRO','PRONTA_PARA_RETIRADA','RECUSADA_AGUARDANDO_RETIRADA','ENCERRADA'].includes(os.situacao))
+        throw new ApplicationError('CONFLICT', 'A OS não está disponível para este recebimento.');
+      const pago = centavos(financeiro.recebidoLiquido);
+      const total = centavos(financeiro.valorDevido);
       const valor = valorMonetario(comando.valor, 'Valor', false).centavos;
       if (pago + valor > total)
         throw new ApplicationError(
@@ -617,10 +686,10 @@ export class OrdensServicoService {
           meio: movimento.meio,
           atorUsuarioId: movimento.atorUsuarioId,
           ocorridoEm: movimento.ocorridoEm.toISOString(),
-          propostaId: proposta.id,
-          numeroVersao: proposta.numeroVersao,
+          propostaId: financeiro.propostaId,
+          numeroVersao: financeiro.numeroVersao,
         },
-        valorTotal: proposta.valorTotal,
+        valorTotal: financeiro.valorDevido,
         totalPago: formatarCentavos(pago + valor),
         saldoRestante: formatarCentavos(total - pago - valor),
       };
@@ -646,22 +715,107 @@ export class OrdensServicoService {
     osId = uuid(osId, 'Ordem de serviço');
     return this.ordens.transaction(context, async (tx) => {
       await tx.bloquearOrdemServico(osId);
-      const proposta = await tx.buscarPropostaVigente(osId);
-      const totalPago = await tx.totalPago(osId);
-      const total = proposta
-        ? valorMonetario(proposta.valorTotal, 'Valor total', true).centavos
-        : 0n;
+      const financeiro = await tx.estadoFinanceiro(osId);
+      const saldo = saldos(centavos(financeiro.valorDevido), centavos(financeiro.recebidoLiquido));
       return {
         pagamentos: await tx.listarPagamentos(osId),
-        valorTotal: proposta?.valorTotal ?? null,
-        totalPago,
-        saldoRestante: proposta
-          ? formatarCentavos(
-              total - valorMonetario(totalPago, 'Total pago', true).centavos,
-            )
-          : null,
+        valorTotal: financeiro.propostaId ? financeiro.valorDevido : null,
+        totalPago: financeiro.recebidoLiquido,
+        saldoRestante: financeiro.propostaId && !financeiro.pendenteDiscriminacao ? saldo.saldoRestante : null,
+        valorADevolver: financeiro.pendenteDiscriminacao ? null : saldo.valorADevolver,
+        taxaDevida: financeiro.taxaDevida,
+        valorServico: financeiro.valorServico,
+        limiteServicoRecusa: financeiro.limiteServicoRecusa,
+        pendenteDiscriminacao: financeiro.pendenteDiscriminacao,
       };
     });
+  }
+
+  registrarEventoFinanceiro(context: TenantAuthorizationContext, osId: string, input: unknown) {
+    escrita(context);
+    osId = uuid(osId, 'Ordem de serviço');
+    const comando = normalizarEventoFinanceiro(input);
+    if (!['CONSENTIR_DIAGNOSTICO', 'REVOGAR_DIAGNOSTICO'].includes(comando.tipo))
+      this.exigirAdministradorParaCorrecao(context);
+    return this.ordens.transaction(context, async tx => {
+      if (comando.pagamentoId) await tx.caixa.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
+      const anterior = await tx.eventoFinanceiroPorChave(comando.chaveIdempotencia);
+      if (anterior) {
+        const mesmosDados = Object.entries(comando.dados).every(([campo, valor]) => Object.entries(anterior.dados).some(([chave, anterior]) => chave === campo && anterior === valor));
+        if (anterior.osId !== osId || anterior.atorUsuarioId !== context.usuarioId || anterior.tipo !== comando.tipo ||
+            anterior.valor !== comando.valor || anterior.pagamentoId !== comando.pagamentoId || !mesmosDados)
+          throw new ApplicationError('CONFLICT', 'Chave de idempotência reutilizada com conteúdo incompatível.');
+        return { evento: eventoPublico(anterior), repetido: true };
+      }
+
+      const os = await tx.bloquearOrdemServico(osId);
+      const financeiro = await tx.estadoFinanceiro(osId);
+      const valor = centavos(comando.valor ?? '0.00');
+      if (['CONSENTIR_DIAGNOSTICO', 'REVOGAR_DIAGNOSTICO'].includes(comando.tipo) && os.situacao !== 'RECEBIDA')
+        throw new ApplicationError('CONFLICT', 'Consentimento e revogação exigem avaliação ainda não iniciada.');
+      if (comando.tipo === 'REVOGAR_DIAGNOSTICO' || comando.tipo === 'REDUZIR_DIAGNOSTICO') {
+        const taxa = await tx.taxaDiagnosticoAtiva(osId);
+        if (!taxa || centavos(taxa) <= valor)
+          throw new ApplicationError('CONFLICT', 'Não há taxa de diagnóstico ativa para esta alteração.');
+      }
+      if (comando.tipo === 'AJUSTAR_VALOR_SERVICO' &&
+          (valor >= centavos(financeiro.valorServico) || financeiro.numeroVersao !== comando.dados.numeroVersao ||
+            (await tx.buscarPropostaVigente(osId))?.situacao !== 'AUTORIZADA'))
+        throw new ApplicationError('CONFLICT', 'O ajuste deve reduzir o valor da proposta autorizada.');
+      if (comando.tipo === 'DEFINIR_SERVICO_NA_RECUSA' && (os.situacao !== 'RECUSADA_AGUARDANDO_RETIRADA' ||
+          centavos(financeiro.limiteServicoRecusa) === 0n || valor > centavos(financeiro.limiteServicoRecusa)))
+        throw new ApplicationError('CONFLICT', 'O valor deve respeitar o limite do serviço autorizado anteriormente.');
+
+      let movimentoId: string | null = null;
+      if (comando.pagamentoId) movimentoId = await this.compensarPagamento(tx, context, os, financeiro, comando);
+      const evento = await this.gravarEventoFinanceiro(tx, context, osId, comando, movimentoId, financeiro);
+      if (movimentoId) await tx.caixa.gravarResultado(comando.chaveIdempotencia, { eventoId: evento.id, movimentoId, osId });
+      return { evento: eventoPublico(evento), repetido: false };
+    });
+  }
+
+  private async compensarPagamento(tx: OrdemServicoTransaction, context: FilialAuthorizationContext,
+    os: OrdemServicoPersistida, financeiro: EstadoFinanceiro, comando: ComandoFinanceiro) {
+    const pagamento = (await tx.listarPagamentos(os.id)).find(item => item.id === comando.pagamentoId);
+    if (!pagamento) throw new ApplicationError('NOT_FOUND', 'Pagamento original não encontrado nesta OS.');
+    const valor = centavos(comando.valor!);
+    if (valor > centavos(pagamento.valor) - centavos(await tx.compensadoPorPagamento(pagamento.id)))
+      throw new ApplicationError('CONFLICT', 'Valor excede o saldo do pagamento original.');
+    const devolucao = comando.tipo === 'DEVOLVER_PAGAMENTO';
+    const recebidoDepois = centavos(financeiro.recebidoLiquido) - valor;
+    const devido = centavos(financeiro.valorDevido);
+    if (devolucao && (financeiro.pendenteDiscriminacao || recebidoDepois < devido))
+      throw new ApplicationError('CONFLICT', 'O valor excede o saldo a devolver.');
+    if (!devolucao && os.situacao === 'ENCERRADA' && recebidoDepois < devido && !comando.dados.confirmaSaldoPendente)
+      throw new ApplicationError('CONFLICT', 'Confirme que a retificação deixa saldo pendente na OS encerrada.');
+    const caixaId = devolucao ? comando.dados.caixaId! : pagamento.caixaId;
+    if (!devolucao && (await tx.caixa.consultar(caixaId)).fechadoEm) return null;
+    await tx.caixa.bloquearCaixaAberto(caixaId);
+    if (pagamento.meio === 'DINHEIRO' && valor > centavos(await tx.caixa.saldoDinheiro(caixaId)))
+      throw new ApplicationError('CONFLICT', 'Saldo em dinheiro insuficiente no caixa escolhido.');
+    const tipo = devolucao ? 'DEVOLUCAO_OS' : 'RETIFICACAO_OS';
+    await tx.caixa.criarChave({ chaveIdempotencia: comando.chaveIdempotencia, filialId: context.filialId, caixaId, tipo,
+      hashConteudo: createHash('sha256').update(JSON.stringify({ osId: os.id, tipo, caixaId, pagamentoId: pagamento.id, valor: comando.valor })).digest('hex') });
+    const movimento = await tx.caixa.registrarCompensacaoOs({ id: randomUUID(), chaveIdempotencia: comando.chaveIdempotencia,
+      tipo, caixaId, osId: os.id, meio: pagamento.meio, valor: comando.valor! });
+    return movimento.id;
+  }
+
+  private async gravarEventoFinanceiro(tx: OrdemServicoTransaction, context: FilialAuthorizationContext,
+    osId: string, comando: ComandoFinanceiro, movimentoId: string | null, antes: EstadoFinanceiro) {
+    const evento = await tx.registrarEventoFinanceiro({ ...comando, id: randomUUID(), osId, movimentoId });
+    const depois = await tx.estadoFinanceiro(osId);
+    await tx.auditoria.append({
+      ator: { tipo: 'USUARIO', usuarioId: context.usuarioId }, acao: evento.tipo,
+      entidade: 'OS_EVENTO_FINANCEIRO', entidadeId: evento.id, resultado: 'SUCESSO', escopo: 'OPERACIONAL',
+      empresaId: context.empresaId, filialId: context.filialId,
+      antes: { valorDevido: antes.valorDevido, recebidoLiquido: antes.recebidoLiquido },
+      depois: { osId, valor: evento.valor, pagamentoId: evento.pagamentoId, movimentoId,
+        valorDevido: depois.valorDevido, recebidoLiquido: depois.recebidoLiquido,
+        ...(evento.dados.motivo ? { motivo: minimizeAuditText(evento.dados.motivo) } : {}) },
+    });
+    return evento;
   }
 
   consumirPeca(
@@ -1134,6 +1288,7 @@ export class OrdensServicoService {
           os.conclusao?.numeroVersao === comando.numeroVersao &&
           os.conclusao.resultadoTecnico === comando.resultadoTecnico &&
           os.conclusao.condicaoFinal === comando.condicaoFinal &&
+          os.garantia?.prazoDias === comando.garantiaPrazoDias &&
           os.conclusao.concluidaPor === context.usuarioId
         )
           return {
@@ -1146,6 +1301,9 @@ export class OrdensServicoService {
           'Conclusão já registrada para esta OS.',
         );
       }
+      const garantiaPrazoDias = comando.garantiaPrazoDias;
+      if (garantiaPrazoDias === undefined)
+        throw new ApplicationError('VALIDATION', 'Informe o prazo individual da garantia em dias corridos.');
       validarTransicao(os.situacao, 'PRONTA_PARA_RETIRADA');
       if (
         os.custodia.at(-1)?.tipo !== 'RECEBIMENTO_FILIAL' &&
@@ -1166,6 +1324,7 @@ export class OrdensServicoService {
         ...comando,
         propostaId: proposta.id,
         termosGarantia: proposta.condicoesGarantia,
+        garantiaPrazoDias,
         concluidaEm,
       });
       const recibo = await tx.consultarReciboAtual(osId);
@@ -1209,6 +1368,7 @@ export class OrdensServicoService {
           propostaId: proposta.id,
           termos: proposta.condicoesGarantia,
           inicioEm: null,
+          prazoDias: garantiaPrazoDias,
         },
         repetido: false,
       };
@@ -1227,11 +1387,13 @@ export class OrdensServicoService {
       await tx.bloquearChaveIdempotencia(comando.chaveIdempotencia);
       const os = await tx.bloquearOrdemServico(osId);
       if (os.retiradaChave) {
+        const excecaoAnterior = await tx.eventoFinanceiroPorChave(comando.chaveIdempotencia);
         if (
           os.retiradaChave === comando.chaveIdempotencia &&
           os.retirada?.recebedorIdentificacao ===
             comando.recebedorIdentificacao &&
-          os.retirada.entreguePor === context.usuarioId
+          os.retirada.entreguePor === context.usuarioId &&
+          excecaoAnterior?.dados.motivo === comando.excecaoFinanceira?.justificativa
         )
           return {
             ordemServicoSituacao: 'ENCERRADA' as const,
@@ -1245,6 +1407,20 @@ export class OrdensServicoService {
         );
       }
       validarTransicao(os.situacao, 'ENCERRADA');
+      const financeiro = await tx.estadoFinanceiro(osId);
+      if (financeiro.pendenteDiscriminacao)
+        throw new ApplicationError('CONFLICT', 'Discrimine o valor devido antes de registrar a retirada.');
+      const pendente = centavos(financeiro.valorDevido) > centavos(financeiro.recebidoLiquido);
+      if (comando.excecaoFinanceira) {
+        this.exigirAdministradorParaCorrecao(context);
+        if (!pendente) throw new ApplicationError('CONFLICT', 'A OS não possui saldo a receber.');
+        await this.gravarEventoFinanceiro(tx, context, osId, {
+          chaveIdempotencia: comando.chaveIdempotencia, tipo: 'EXCECAO_RETIRADA', valor: null, pagamentoId: null,
+          dados: { confirmada: true, motivo: comando.excecaoFinanceira.justificativa },
+        }, null, financeiro);
+      } else if (pendente) {
+        throw new ApplicationError('CONFLICT', 'Quite o saldo a receber antes de registrar a retirada.');
+      }
       if (
         os.custodia.at(-1)?.tipo !== 'RECEBIMENTO_FILIAL' &&
         os.custodia.at(-1)?.tipo !== 'RETORNO_FILIAL'
@@ -1283,7 +1459,7 @@ export class OrdensServicoService {
           custodiaEventoId: evento.id,
         },
         ...(reparada
-          ? { garantia: { ...os.garantia, inicioEm: entregueEm.toISOString() } }
+          ? { garantia: { propostaId: os.garantia?.propostaId, termos: os.garantia?.termos, inicioEm: entregueEm.toISOString() } }
           : {}),
       });
       await tx.auditoria.append({

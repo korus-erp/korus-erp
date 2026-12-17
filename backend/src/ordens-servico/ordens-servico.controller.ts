@@ -69,6 +69,12 @@ export class OrdensServicoController {
   }
 
   @Header('Cache-Control', 'no-store')
+  @Post(':osId/garantia/decisao')
+  decidirGarantia(@Req() req: AuthorizationRequest, @Param('osId') osId: string, @Body() body: unknown) {
+    return this.ordens.decidirGarantia(req.authorizationContext as TenantAuthorizationContext, osId, body);
+  }
+
+  @Header('Cache-Control', 'no-store')
   @Post(':osId/execucao/iniciar')
   iniciarExecucao(
     @Req() req: AuthorizationRequest,
@@ -174,6 +180,12 @@ export class OrdensServicoController {
       req.authorizationContext as TenantAuthorizationContext,
       osId,
     );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @Post(':osId/financeiro/eventos')
+  registrarEventoFinanceiro(@Req() req: AuthorizationRequest, @Param('osId') osId: string, @Body() body: unknown) {
+    return this.ordens.registrarEventoFinanceiro(req.authorizationContext as TenantAuthorizationContext, osId, body);
   }
 
   @Header('Cache-Control', 'no-store')

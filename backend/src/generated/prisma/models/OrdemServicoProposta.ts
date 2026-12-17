@@ -1148,10 +1148,6 @@ export type EnumPropostaTipoFieldUpdateOperationsInput = {
   set?: $Enums.PropostaTipo;
 };
 
-export type NullableBoolFieldUpdateOperationsInput = {
-  set?: boolean | null;
-};
-
 export type OrdemServicoPropostaCreateNestedOneWithoutPecasUtilizadasInput = {
   create?: Prisma.XOR<
     Prisma.OrdemServicoPropostaCreateWithoutPecasUtilizadasInput,

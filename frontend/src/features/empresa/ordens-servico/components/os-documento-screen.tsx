@@ -11,6 +11,7 @@ import { formatMask } from "@/components/ui/masked-input-model";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { korusBrand } from "@/config/brand";
 import { formatarMoedaBRL } from "@/lib/moeda";
+import { formatarSaldo } from "../../caixas/model/caixa";
 import {
   conteudoRecibo,
   documentoTexto,
@@ -35,6 +36,8 @@ import {
   rotuloMotivoEncerramento,
   rotuloProposta,
   situacaoTexto,
+  eventoFinanceiroTexto,
+  vigenciaGarantiaTexto,
   type Detalhe,
   type Retirada,
 } from "../model/os";
@@ -56,6 +59,7 @@ const moedaOu = (value: string | null | undefined) => {
   if (!value) return "Não informado";
   try { return formatarMoedaBRL(value); } catch { return value; }
 };
+const saldoOu = (valor: string | null | undefined) => valor == null ? "Não informado" : formatarSaldo(valor);
 const cpfOu = (value: string | undefined) => value ? formatMask(value, "cpf") : "Não registrado";
 const telefoneOu = (value: string | undefined) => value ? formatMask(value, "phone") : "Não registrado";
 
@@ -144,7 +148,7 @@ function PecasEPagamentos({ detalhe, pecas, pecasError, pecasLoading, pagamentos
       </> : pecasError ? <div className="space-y-2"><p role="alert" className="text-sm text-danger">Peças indisponíveis nesta visualização.</p><Button variant="secondary" onClick={onRetry}>Tentar carregar peças novamente</Button></div> : live.length ? <><p className="text-sm text-warning">Posição atual: o recibo ainda não possui peças consolidadas.</p><TabelaResponsiva><table className="documento-tabela w-full border-collapse text-sm"><thead><tr><th scope="col">Peça</th><th scope="col">Quantidade</th><th scope="col">Local</th><th scope="col">Data</th></tr></thead><tbody>{live.map((item) => <tr key={item.usoId}><td>{item.produtoNome}</td><td>{item.quantidadeAplicada}</td><td>{item.localDescricao || "Não informado"}</td><td>{dataOu(item.ocorridoEm)}</td></tr>)}</tbody></table></TabelaResponsiva>{pecas?.parcial && <p role="alert" className="text-sm text-warning">Relação de peças parcial.</p>}</> : <EmptyState title="Nenhuma peça registrada" description="A OS não possui peças aplicadas." />}
     </Secao>
     <Secao titulo="Pagamentos" descricao="Posição atual consultada agora; não faz parte do snapshot do recibo e não comprova quitação.">
-      {pagamentosLoading ? <LoadingState spinnerOnly message="Carregando pagamentos" /> : pagamentosError ? <div className="space-y-2"><p role="alert" className="text-sm text-danger">Pagamentos indisponíveis nesta visualização.</p><Button variant="secondary" onClick={onRetry}>Tentar carregar pagamentos novamente</Button></div> : pagamentos ? <><TabelaResponsiva><table className="documento-tabela w-full border-collapse text-sm"><thead><tr><th scope="col">Data</th><th scope="col">Meio</th><th scope="col">Valor</th></tr></thead><tbody>{pagamentos.pagamentos.length ? pagamentos.pagamentos.map((pagamento, index) => <tr key={index}><td>{dataOu(pagamento.ocorridoEm)}</td><td>{meioPagamentoTexto[pagamento.meio]}</td><td>{moedaOu(pagamento.valor)}</td></tr>) : <tr><td colSpan={3}>Nenhum pagamento registrado.</td></tr>}</tbody></table></TabelaResponsiva><dl className="mt-2 grid gap-1 text-sm sm:grid-cols-3"><div><dt className="text-muted">Valor total</dt><dd>{moedaOu(pagamentos.valorTotal)}</dd></div><div><dt className="text-muted">Total pago</dt><dd>{moedaOu(pagamentos.totalPago)}</dd></div><div><dt className="text-muted">Saldo restante</dt><dd>{moedaOu(pagamentos.saldoRestante)}</dd></div></dl></> : <EmptyState title="Pagamentos indisponíveis" description="Não foi possível consultar os pagamentos." />}
+      {pagamentosLoading ? <LoadingState spinnerOnly message="Carregando pagamentos" /> : pagamentosError ? <div className="space-y-2"><p role="alert" className="text-sm text-danger">Pagamentos indisponíveis nesta visualização.</p><Button variant="secondary" onClick={onRetry}>Tentar carregar pagamentos novamente</Button></div> : pagamentos ? <><TabelaResponsiva><table className="documento-tabela w-full border-collapse text-sm"><thead><tr><th scope="col">Data</th><th scope="col">Meio</th><th scope="col">Valor</th></tr></thead><tbody>{pagamentos.pagamentos.length ? pagamentos.pagamentos.map((pagamento, index) => <tr key={index}><td>{dataOu(pagamento.ocorridoEm)}</td><td>{meioPagamentoTexto[pagamento.meio]}</td><td>{moedaOu(pagamento.valor)}</td></tr>) : <tr><td colSpan={3}>Nenhum pagamento registrado.</td></tr>}</tbody></table></TabelaResponsiva><dl className="mt-2 grid gap-1 text-sm sm:grid-cols-3"><div><dt className="text-muted">Valor devido</dt><dd>{saldoOu(pagamentos.pendenteDiscriminacao ? null : pagamentos.valorTotal)}</dd></div><div><dt className="text-muted">Recebido líquido</dt><dd>{saldoOu(pagamentos.totalPago)}</dd></div><div><dt className="text-muted">Saldo a receber</dt><dd>{saldoOu(pagamentos.saldoRestante)}</dd></div>{pagamentos.valorADevolver != null && <div><dt className="text-muted">Valor a devolver</dt><dd>{saldoOu(pagamentos.valorADevolver)}</dd></div>}</dl></> : <EmptyState title="Pagamentos indisponíveis" description="Não foi possível consultar os pagamentos." />}
     </Secao>
   </div>;
 }
@@ -287,6 +291,29 @@ export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNome
 
   const conteudo = <div className={`documento-impresso mx-auto w-full max-w-4xl space-y-6 bg-white p-4 text-ink md:p-8 print:max-w-none print:p-0${modo === "modal" ? " documento-modal-print" : ""}`}>
     <DocumentoHeader documento={documento} empresa={empresaNomeFantasia?.trim() || "Empresa não identificada"} filial={filial ?? "Filial não identificada"} osId={osId} geradoEm={geradoEm} onLogoLoad={() => { setLogoReady(true); setLogoError(false); }} onLogoError={() => { setLogoReady(false); setLogoError(true); }} />
+    {disponivel && detalhe && (detalhe.retornoGarantia || detalhe.retornosGarantia?.length || detalhe.garantia) ? <Secao titulo="Referências da garantia">
+      {detalhe.garantia?.prazoDias && <p>Prazo individual: {detalhe.garantia.prazoDias} dias corridos.</p>}
+      {detalhe.motivoEncerramento === "REPARO_REALIZADO" && <p>Vigência da garantia deste reparo: {vigenciaGarantiaTexto[detalhe.garantia?.vigencia ?? "INDETERMINAVEL"]}</p>}
+      {detalhe.retornoGarantia && <>
+        <p className="break-all">OS de origem: {detalhe.retornoGarantia.origemId}</p>
+        {detalhe.retornoGarantia.origemId !== detalhe.retornoGarantia.raizId && <p className="break-all">Primeira OS da garantia: {detalhe.retornoGarantia.raizId}</p>}
+        <p>Vigência na solicitação: {vigenciaGarantiaTexto[detalhe.retornoGarantia.vigencia]}</p>
+        <p>{detalhe.retornoGarantia.decisao ? (detalhe.retornoGarantia.decisao.resultado === "COBERTA" ? "Cobertura reconhecida" : "Cobertura negada") : "Cobertura em análise"}</p>
+      </>}
+      {detalhe.retornosGarantia?.map(retorno => <p className="break-all" key={retorno.id}>OS de retorno: {retorno.id}</p>)}
+    </Secao> : null}
+    {disponivel && detalhe?.eventosFinanceiros?.length && documento === "evolucao" ? <Secao titulo="Autorizações e histórico financeiro">
+      <ul className="space-y-3">{detalhe.eventosFinanceiros.map(evento => <li key={evento.id} className="documento-bloco break-words rounded-control border border-line p-3 text-sm">
+        <p className="font-semibold">{eventoFinanceiroTexto[evento.tipo]} · {dataOu(evento.ocorridoEm)}</p>
+        {evento.valor !== null && <p>Valor: {moedaOu(evento.valor)}</p>}
+        {evento.dados.clienteIdentificacao && <p>Cliente: {evento.dados.clienteIdentificacao}</p>}
+        {evento.dados.textoApresentado && <p className="whitespace-pre-wrap">Texto apresentado: {evento.dados.textoApresentado}</p>}
+        {evento.dados.motivo && <p className="whitespace-pre-wrap">Justificativa: {evento.dados.motivo}</p>}
+        <p>Responsável: {evento.atorUsuarioId}</p>
+        {evento.pagamentoId && <p>Recebimento original: {evento.pagamentoId}</p>}
+        {evento.movimentoId && <p>Movimento: {evento.movimentoId}</p>}
+      </li>)}</ul>
+    </Secao> : null}
     {logoError && <p role="alert" className="text-sm text-danger print:hidden">Não foi possível carregar o logotipo. A impressão está indisponível.</p>}
     {detailError ? <ErrorState title="Documento indisponível" description={detailError} onRetry={recarregar} /> : !detalhe ? <LoadingState message="Carregando documento" /> : documento === "recebimento" ? <Recebimento detalhe={detalhe} /> : documento === "garantia" ? <Garantia detalhe={detalhe} pecas={pecas} pecasError={pecasError} pecasLoading={pecasLoading} onRetry={recarregar} /> : <Evolucao detalhe={detalhe} pecas={pecas} pecasError={pecasError} pecasLoading={pecasLoading} pagamentos={pagamentos} pagamentosError={pagamentosError} pagamentosLoading={pagamentosLoading} onRetry={recarregar} />}
   </div>;

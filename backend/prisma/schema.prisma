@@ -148,6 +148,8 @@ enum CaixaMovimentoTipo {
   PAGAMENTO_OS
   PAGAMENTO_VENDA
   ESTORNO_VENDA
+  DEVOLUCAO_OS
+  RETIFICACAO_OS
 
   @@map("caixa_movimento_tipo")
 }
@@ -160,6 +162,8 @@ enum CaixaComandoTipo {
   FUNDO
   SANGRIA
   FECHAR
+  DEVOLUCAO_OS
+  RETIFICACAO_OS
 
   @@map("caixa_comando_tipo")
 }
@@ -334,6 +338,7 @@ model IdentificadorImei {
 }
 
 model Usuario {
+  eventosFinanceirosOs OrdemServicoEventoFinanceiro[]
   operacoesPosVenda OperacaoPosVenda[]
   politicasComerciais PoliticaComercialVenda[]
   solicitacoesComerciais AprovacaoComercialVenda[] @relation("Solicitante")
@@ -699,6 +704,13 @@ model OrdemServico {
   condicaoFinal       String? @map("condicao_final")
   garantiaPropostaId  String? @map("garantia_proposta_id") @db.Uuid
   garantiaTermos      String? @map("garantia_termos")
+  garantiaPrazoDias   Int? @map("garantia_prazo_dias")
+  osOrigemGarantiaId  String? @map("os_origem_garantia_id") @db.Uuid
+  osRaizGarantiaId    String? @map("os_raiz_garantia_id") @db.Uuid
+  garantiaEntregante  String? @map("garantia_entregante")
+  garantiaTitularidadeDivergente Boolean? @map("garantia_titularidade_divergente")
+  garantiaVigenciaNaEntrada String? @map("garantia_vigencia_na_entrada")
+  garantiaDecisao Json? @map("garantia_decisao")
   retiradaChave       String? @map("retirada_chave") @db.Uuid
   retiradaEm          DateTime? @map("retirada_em") @db.Timestamptz(3)
   retiradaPor         String? @map("retirada_por") @db.Uuid
@@ -733,6 +745,11 @@ model OrdemServico {
   pecasUtilizadas    OrdemServicoPecaUtilizada[]
   estornosPeca       OrdemServicoPecaEstorno[]
   conferenciasPeca   OrdemServicoPecaConferencia[]
+  origemGarantia     OrdemServico? @relation("OsOrigemGarantia", fields: [osOrigemGarantiaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "os_origem_garantia_fk")
+  retornosGarantia   OrdemServico[] @relation("OsOrigemGarantia")
+  raizGarantia       OrdemServico? @relation("OsRaizGarantia", fields: [osRaizGarantiaId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "os_raiz_garantia_fk")
+  cadeiaGarantia     OrdemServico[] @relation("OsRaizGarantia")
+  eventosFinanceiros OrdemServicoEventoFinanceiro[]
 
   anexos OrdemServicoAnexo[]
   @@unique([empresaId, chaveIdempotencia])
@@ -740,6 +757,7 @@ model OrdemServico {
   @@unique([empresaId, conclusaoChave], map: "os_conclusao_chave_unica_idx")
   @@unique([empresaId, retiradaChave], map: "os_retirada_chave_unica_idx")
   @@index([empresaId, filialId, criadaEm, id])
+  @@index([osOrigemGarantiaId, empresaId, filialId], map: "os_origem_garantia_idx")
   @@map("ordens_servico")
 }
 
@@ -788,6 +806,8 @@ model ChaveCaixa {
 }
 
 model CaixaMovimento {
+  compensacoesOs OrdemServicoEventoFinanceiro[] @relation("PagamentoCompensadoOs")
+  eventoCompensacaoOs OrdemServicoEventoFinanceiro? @relation("MovimentoCompensacaoOs")
   estornos EstornoVenda[]
   vendaId String? @map("venda_id") @db.Uuid
   pagamentosVenda PagamentoVenda[]
@@ -854,6 +874,30 @@ model CaixaFechamentoContagem {
   @@id([fechamentoId, meio])
   @@index([empresaId, filialId, caixaId])
   @@map("caixa_fechamento_contagens")
+}
+
+model OrdemServicoEventoFinanceiro {
+  id                String @id @db.Uuid
+  empresaId         String @map("empresa_id") @db.Uuid
+  filialId          String @map("filial_id") @db.Uuid
+  osId              String @map("os_id") @db.Uuid
+  atorUsuarioId     String @map("ator_usuario_id") @db.Uuid
+  chaveIdempotencia String @map("chave_idempotencia") @db.Uuid
+  tipo              String
+  valor             Decimal? @db.Decimal(11, 2)
+  pagamentoId       String? @map("pagamento_id") @db.Uuid
+  movimentoId       String? @unique @map("movimento_id") @db.Uuid
+  dados             Json
+  ocorridoEm        DateTime @default(now()) @map("ocorrido_em") @db.Timestamptz(6)
+  os OrdemServico @relation(fields: [osId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "os_evento_financeiro_os_fk")
+  ator Usuario @relation(fields: [atorUsuarioId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  pagamento CaixaMovimento? @relation("PagamentoCompensadoOs", fields: [pagamentoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  movimento CaixaMovimento? @relation("MovimentoCompensacaoOs", fields: [movimentoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([empresaId, chaveIdempotencia], map: "os_evento_financeiro_chave_key")
+  @@index([osId, ocorridoEm, id], map: "os_evento_financeiro_os_idx")
+  @@index([pagamentoId], map: "os_evento_financeiro_pagamento_idx")
+  @@map("ordens_servico_eventos_financeiros")
 }
 
 model OrdemServicoIdentificador {

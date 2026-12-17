@@ -8,6 +8,7 @@ export type PropostaPublica = {
   diagnostico: string;
   itens: { descricao: string; quantidade: number; valorUnitario: string }[];
   valorTotal: string;
+  taxaDiagnostico?: string;
   condicoes: string | null;
   condicoesGarantia: string | null;
   terceirizacoes: { id: string; escopo: string; prestadorAcordado: string | null }[];
@@ -30,7 +31,7 @@ export function isPropostaPublica(value: unknown): value is PropostaPublica {
   if (!object(value)) return false;
   return uuid(value.propostaId) && version(value.numeroVersao) && (value.tipo === "ORCAMENTO" || value.tipo === "PRECO_ACORDADO")
     && text(value.diagnostico) && Array.isArray(value.itens) && value.itens.every((item: unknown) => object(item) && text(item.descricao) && version(item.quantidade) && money(item.valorUnitario))
-    && money(value.valorTotal) && nullable(value.condicoes) && nullable(value.condicoesGarantia)
+    && money(value.valorTotal) && (value.taxaDiagnostico === undefined || money(value.taxaDiagnostico)) && nullable(value.condicoes) && nullable(value.condicoesGarantia)
     && Array.isArray(value.terceirizacoes) && value.terceirizacoes.every((item: unknown) => object(item) && uuid(item.id) && text(item.escopo) && nullable(item.prestadorAcordado))
     && text(value.expiraEm) && !Number.isNaN(Date.parse(value.expiraEm));
 }

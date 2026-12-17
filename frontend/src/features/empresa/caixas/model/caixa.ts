@@ -12,7 +12,7 @@ export type FechamentoCaixa = {
 };
 export type MovimentoCaixa = {
   id: string;
-  tipo: "FUNDO" | "SANGRIA" | "PAGAMENTO_OS" | "PAGAMENTO_VENDA" | "ESTORNO_VENDA";
+  tipo: "FUNDO" | "SANGRIA" | "PAGAMENTO_OS" | "PAGAMENTO_VENDA" | "ESTORNO_VENDA" | "DEVOLUCAO_OS" | "RETIFICACAO_OS";
   meio: MeioPagamento;
   valor: string;
   motivo: string | null;
@@ -27,6 +27,7 @@ export type CaixaDetalhe = CaixaResumo & {
   fundoInicial: string;
   saldoDinheiro: string | null;
   movimentos: MovimentoCaixa[];
+  retificacoesOs?: { id: string; osId: string; pagamentoId: string; valor: string; ocorridoEm: string }[];
   fechamento: FechamentoCaixa | null;
 };
 export type PaginaCaixas = { itens: CaixaResumo[]; total: number; pagina: number; limite: number };
@@ -67,6 +68,11 @@ export function extratoCaixa(caixa: CaixaDetalhe) {
     if (movimento.tipo === "SANGRIA") {
       totais.sangrias += centavos;
       return { ...movimento, titulo: "Sangria", valorExibido: `− ${formatarSaldo(movimento.valor)}` };
+    }
+    if (movimento.tipo === "DEVOLUCAO_OS" || movimento.tipo === "RETIFICACAO_OS") {
+      totais.recebimentosOs -= centavos;
+      const titulo = movimento.tipo === "DEVOLUCAO_OS" ? "Devolução de pagamento de OS" : "Retificação de recebimento de OS";
+      return { ...movimento, titulo, valorExibido: `− ${formatarSaldo(movimento.valor)}` };
     }
     if (movimento.tipo === "PAGAMENTO_OS") totais.recebimentosOs += centavos;
     else if (movimento.id !== fundoInicialId) totais.reforcos += centavos;

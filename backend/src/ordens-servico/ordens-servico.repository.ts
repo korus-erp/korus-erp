@@ -12,6 +12,9 @@ import type { ComandoConferenciaPeca, ComandoEstornoPeca } from './peca-correcao
 import type { ComandoProposta, PropostaTipo, TerceirizacaoProposta } from './proposta.js';
 import type { ComandoRecepcao, OsIdentificadorTipo } from './recepcao.js';
 
+import type { DecisaoGarantia, RetornoGarantia } from './garantia.js';
+import type { EstadoFinanceiro, EventoFinanceiro } from './financeiro.js';
+
 export type IdentificadorPublico = {
   tipo: OsIdentificadorTipo;
   valor: string;
@@ -40,7 +43,10 @@ export type OrdemServicoPublica = {
     propostaId: string;
     termos: string | null;
     inicioEm: Date | null;
+    prazoDias?: number;
+    vigencia?: RetornoGarantia['vigencia'];
   } | null;
+  retornoGarantia?: RetornoGarantia;
   retirada: {
     recebedorIdentificacao: string;
     entregueEm: Date;
@@ -129,6 +135,8 @@ export type OrdemServicoResumoPublico = Pick<
 };
 
 export type OrdemServicoDetalhePublico = OrdemServicoPublica & {
+  retornosGarantia?: { id: string; criadaEm: Date }[];
+  eventosFinanceiros?: Omit<EventoFinanceiro, 'chaveIdempotencia'>[];
   propostas: PropostaPublica[];
   propostaVigente: PropostaPublica | null;
   recibos: NonNullable<OrdemServicoPublica['recibo']>[];
@@ -254,6 +262,8 @@ export type OrdemServicoPersistida = {
   conclusao: OrdemServicoPublica['conclusao'];
   conclusaoChave: string | null;
   garantia: OrdemServicoPublica['garantia'];
+  retornoGarantia?: RetornoGarantia;
+  decisaoGarantia?: DecisaoGarantia;
   retirada: OrdemServicoPublica['retirada'];
   retiradaChave: string | null;
   tecnicoUsuarioId: string | null;
@@ -299,6 +309,7 @@ export type PropostaPersistida = PropostaPublica & {
 };
 
 export type DadosCriacaoOrdemServico = ComandoRecepcao & {
+  retornoGarantia?: RetornoGarantia;
   hashConteudo: string;
   recebidaEm: Date;
   reciboVersao: number;
@@ -341,7 +352,11 @@ export type OrdemServicoTransaction = {
   auditoria: AuditRepository;
   caixa: CaixaPagamentoOsParticipant;
   estoque: EstoqueTransaction;
-  totalPago(osId: string): Promise<string>;
+  estadoFinanceiro(osId: string): Promise<EstadoFinanceiro>;
+  taxaDiagnosticoAtiva(osId: string): Promise<string | null>;
+  eventoFinanceiroPorChave(chave: string): Promise<EventoFinanceiro | null>;
+  registrarEventoFinanceiro(evento: Omit<EventoFinanceiro, 'ocorridoEm' | 'atorUsuarioId'>): Promise<EventoFinanceiro>;
+  compensadoPorPagamento(pagamentoId: string): Promise<string>;
   listarPagamentos(osId: string): Promise<CaixaMovimentoPersistido[]>;
   bloquearChaveIdempotencia(chave: string): Promise<void>;
   buscarOrdemServicoPorChave(
@@ -353,6 +368,7 @@ export type OrdemServicoTransaction = {
   buscarPropostaPorChave(chave: string): Promise<PropostaPersistida | null>;
   tecnicoEstaAtribuido(osId: string, usuarioId: string): Promise<boolean>;
   bloquearOrdemServico(osId: string): Promise<OrdemServicoPersistida>;
+  decidirGarantia(osId: string, decisao: DecisaoGarantia): Promise<void>;
   consultarUsuarioParaTecnico(input: {
     usuarioId: string;
     empresaId: string;
@@ -397,6 +413,7 @@ export type OrdemServicoTransaction = {
     condicaoFinal: string;
     propostaId: string;
     termosGarantia: string | null;
+    garantiaPrazoDias: number | null;
     concluidaEm: Date;
   }): Promise<void>;
   listarPecasAplicadas(osId: string): Promise<Array<{
@@ -472,6 +489,7 @@ export type ConsultaLink = {
   diagnostico: string;
   itens: ItemPropostaPublico[];
   valorTotal: string;
+  taxaDiagnostico?: string;
   condicoes: string | null;
   condicoesGarantia: string | null;
   terceirizacoes: TerceirizacaoProposta[];

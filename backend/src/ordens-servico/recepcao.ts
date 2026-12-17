@@ -32,6 +32,9 @@ export type ComandoRecepcao = {
   };
   defeitoRelatado: string;
   checklist: ChecklistItem[];
+  osOrigemGarantiaId?: string;
+  entreganteIdentificacao?: string;
+  titularidadeDivergente?: boolean;
 };
 
 const CAMPOS_COMANDO = [
@@ -40,6 +43,10 @@ const CAMPOS_COMANDO = [
   'aparelho',
   'defeitoRelatado',
   'checklist',
+  'osOrigemGarantiaId',
+  'entreganteIdentificacao',
+  'aparelhoConferido',
+  'titularidadeDivergente',
 ];
 const CAMPOS_CLIENTE = ['cpf', 'nome', 'telefone'];
 const CAMPOS_APARELHO = ['marca', 'modelo', 'cor', 'identificadores'];
@@ -163,6 +170,11 @@ export function normalizarRecepcao(input: unknown): ComandoRecepcao {
   const aparelhoIdentificadores = identificadores(aparelho.identificadores);
   const marca = textoOpcional(aparelho.marca, 'Marca', 60);
   const modelo = textoOpcional(aparelho.modelo, 'Modelo', 60);
+  const retorno = body.osOrigemGarantiaId !== undefined;
+  if (retorno ? (body.aparelhoConferido !== true ||
+      (body.titularidadeDivergente !== undefined && typeof body.titularidadeDivergente !== 'boolean'))
+      : ['entreganteIdentificacao', 'aparelhoConferido', 'titularidadeDivergente'].some(campo => campo in body))
+    throw new ApplicationError('VALIDATION', 'Confirme a conferência do aparelho na OS de retorno.');
   if (!marca && !modelo && aparelhoIdentificadores.length === 0)
     throw new ApplicationError(
       'VALIDATION',
@@ -187,6 +199,11 @@ export function normalizarRecepcao(input: unknown): ComandoRecepcao {
       1000,
     ),
     checklist: checklist(body.checklist),
+    ...(retorno ? {
+      osOrigemGarantiaId: uuid(body.osOrigemGarantiaId, 'OS de origem'),
+      entreganteIdentificacao: textoObrigatorio(body.entreganteIdentificacao, 'Entregante', 200),
+      titularidadeDivergente: body.titularidadeDivergente === true,
+    } : {}),
   };
 }
 
@@ -215,6 +232,10 @@ export function hashDoComando(
           item: item.item,
           condicao: item.condicao,
         })),
+        ...(comando.osOrigemGarantiaId ? {
+          osOrigemGarantiaId: comando.osOrigemGarantiaId,
+          titularidadeDivergente: comando.titularidadeDivergente,
+        } : {}),
       }),
     )
     .digest('hex');
@@ -243,7 +264,8 @@ export function foraDoHashIgual(
   if (
     a.cliente.cpf !== b.cliente.cpf ||
     a.cliente.nome !== b.cliente.nome ||
-    a.cliente.telefone !== b.cliente.telefone
+    a.cliente.telefone !== b.cliente.telefone ||
+    a.entreganteIdentificacao !== b.entreganteIdentificacao
   )
     return false;
   if (

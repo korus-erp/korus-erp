@@ -37,6 +37,8 @@ export async function executarComando(filialId: string, osId: string, comando: C
       break;
     }
     case "tecnico": valid = record(value.ordemServico) && value.ordemServico.id === osId && value.ordemServico.tecnicoUsuarioId === comando.input.usuarioId && typeof value.repetido === "boolean"; break;
+    case "garantia/decisao": valid = typeof value.repetido === "boolean"; break;
+    case "financeiro/eventos": valid = record(value.evento) && uuid(value.evento.id) && value.evento.osId === osId && value.evento.tipo === comando.input.tipo && typeof value.repetido === "boolean"; break;
     case "execucao/iniciar": valid = value.ordemServicoId === osId && value.situacao === "EM_EXECUCAO"; break;
     case "diagnostico/iniciar": valid = value.ordemServicoId === osId && value.situacao === "EM_DIAGNOSTICO"; break;
     case "custodia/saida-terceiro": valid = record(value.evento) && uuid(value.evento.id) && value.ordemServicoSituacao === "EM_TERCEIRO"; break;
