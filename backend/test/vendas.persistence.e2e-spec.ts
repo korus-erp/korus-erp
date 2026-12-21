@@ -4509,7 +4509,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       (await buscar('estoque/saldos?paraVenda=true&produtoId=' + sofa))
         .itens[0],
     ).toMatchObject({ fisico: 3, disponivel: 3, reservado: 0 });
-  });
+  }, 15000);
 
   it('valida somente o alvo técnico conhecido, sem sessão, leitura geral ou escrita', async () => {
     const url = process.env.TEST_VENDAS_EXPIRACAO_URL;

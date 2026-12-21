@@ -4828,6 +4828,81 @@
           ]
         },
         {
+          "id": "e4c8a1f2-6d3b-5a9c-8e14-2f7b9c3d5e61",
+          "name": "Decidir garantia",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/ordens-servico/{{osId}}/garantia/decisao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "ordens-servico",
+                "{{osId}}",
+                "garantia",
+                "decisao"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Decidir garantia. POST /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/garantia/decisao. Administrador na filial ativa. Registra decisão administrativa de cobertura de garantia após diagnóstico iniciado. Fonte: backend/src/ordens-servico/ordens-servico.controller.ts (decidirGarantia).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"resultado\": \"COBERTA\",\n  \"diagnostico\": \"Defeito recorrente na peça substituída dentro da vigência\",\n  \"justificativa\": \"Cobertura reconhecida após análise técnica\",\n  \"servicosCobertos\": \"Substituição em garantia do módulo reparado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "id": "632cc0b9-5f87-5124-acca-958c7a6cc2c5",
           "name": "Iniciar execução",
           "request": {
@@ -5327,6 +5402,81 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f9a3c2d1-7e4a-5b8d-9c25-3a8e1d4f6b72",
+          "name": "Registrar evento financeiro",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/ordens-servico/{{osId}}/financeiro/eventos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "ordens-servico",
+                "{{osId}}",
+                "financeiro",
+                "eventos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Registrar evento financeiro. POST /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId/financeiro/eventos. Administrador ou Operacional autorizado na filial ativa conforme o tipo do evento; ajustes e devoluções exigem Administrador. Registra evento financeiro imutável da OS. Fonte: backend/src/ordens-servico/ordens-servico.controller.ts (registrarEventoFinanceiro).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"tipo\": \"REDUZIR_DIAGNOSTICO\",\n  \"valor\": \"0.00\",\n  \"motivo\": \"Dispensa administrativa da taxa de diagnóstico\",\n  \"confirmada\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
                   "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());"
                 ]
               }

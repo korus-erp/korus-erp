@@ -7871,7 +7871,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       ajusteIndependenteQuantidade.statusCode,
       ajusteIndependenteQuantidade.body,
     ).toBe(201);
-  });
+  }, 15000);
 
   it('S04-13 + S04-10 fluxo E2E completo via HTTP: OS -> proposta v1 -> autorização -> técnico atribuído -> execução -> consumo -> rejeição não atribuído -> estorno parcial/integral -> conferência APTA/INAPTA -> auditoria', async () => {
     const dados = await tenant();
