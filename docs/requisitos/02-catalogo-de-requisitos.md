@@ -1,6 +1,7 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.9 — identificação opcional do cliente em vendas por CPF ou CNPJ, sobre a versão 1.8
+**Versão:** 1.10 — MOD-01, fundação modular do varejo especializado
+**Revisão 1.10 (21/12/2026):** decisões da consolidação e oito propostas complementares aprovadas funcionalmente por Matheus Pereira da Silva para a #137. Revisão técnica de Pedro Hayashida pendente.
 **Revisão 1.9:** decisão confirmada pelo responsável em 16/12/2026: cliente sempre opcional na venda e, quando identificado, CPF ou CNPJ válido (inclusive alfanumérico) no mesmo campo. As referências RF-120, RN-147, CA-69 e VND-01/03/04/09 abaixo refletem esta decisão; o contrato HTTP implementado está em `backend/src/vendas/CONTRATOS.md`. A regra de identificação da OS não foi modificada.
 **Revisão 1.8:** revisão pontual autorizada por Matheus Pereira da Silva (@omaatheus) em 12/12/2026 para eliminar a dependência de proxy externo no desenvolvimento local isolado via configuração privada `LOGIN_RATE_LIMIT_ENABLED`, mantendo a proteção habilitada por padrão e obrigatoriamente ativa em homologação e produção. P-06 permanece parcialmente resolvida.
 **Revisão 1.7:** AUD-01 a AUD-06 aprovadas funcionalmente por Matheus Pereira da Silva (@omaatheus) em 11/12/2026. Adequações técnicas e evidências locais registradas no relatório da MVP-10; validação jurídica/de privacidade e revisão cruzada de Pedro Hayashida não presumidas.
@@ -68,15 +69,15 @@ equipe ou encerrar pendências de outros módulos.
 
 ## 1. Objetivo, alcance e precedência
 
-Especificar o MVP do Korus, SaaS multi-tenant para lojas de celulares, acessórios e assistência técnica. O Documento 01 define a visão; este Documento 02 descreve requisitos verificáveis. Decisões posteriores aprovadas prevalecem sobre documentação histórica incompatível, inclusive os documentos de Super Admin de 09/09/2026. Não reutilizar o modelo antigo de empresa principal/franquias, contratação por módulos, limites de sessões por empresa ou pagamentos de assinaturas.
+Especificar o Korus, ERP modular multi-tenant para varejo especializado, incluindo telefonia, acessórios e assistência técnica. O Documento 01 define a visão. Este catálogo descreve requisitos verificáveis. Decisões aprovadas posteriores prevalecem sobre documentação histórica incompatível, inclusive as especificações de Super Admin de 09/09/2026. Permanecem excluídos o modelo antigo de empresa principal/franquias, a contratação e cobrança por módulos, limites de sessões por empresa e pagamentos de assinaturas. A habilitação técnica por empresa segue o adendo MOD-01.
 
 **Convenções:** RF = requisito funcional; RN = regra de negócio; RNF = requisito não funcional; CA = critério de aceite. Cada item possui ID estável. O texto de cada item integra a redação consolidada aprovada pela equipe. RF-193 e RF-194 estão reservados/cancelados e não integram o MVP.
 
 ## 2. Escopo e exclusões
 
-**Incluído:** plataforma Super Admin administrativa; empresa e filiais; três perfis; autenticação e sessões; white-label; produtos/categorias; estoque/transferências; vendas/caixa; OS completa com autorização e terceirização; auditoria/histórico; planos e valores contratados SaaS.
+O catálogo preserva os Domínios 01–11, inclusive os requisitos históricos de planos e valores contratados do Domínio 11. A evolução MOD-01 organiza as capacidades em Plataforma, Negócio e Integrações. Os requisitos de OS, inclusive autorização e terceirização, continuam vigentes quando a capacidade estiver habilitada.
 
-**Excluído do MVP:** dados operacionais para Super Admin; cadastro individual de filial para Super Admin; emissão fiscal; integração bancária/boletos e registro de pagamentos SaaS; inadimplência e bloqueio financeiro automático; cálculo de lucro/margem/comissão; geração/impressão de códigos de barras; compras de fornecedores; autenticação forte do cliente por link de OS.
+Permanecem excluídos dados operacionais e cadastro individual de filial para Super Admin, integração bancária, boletos, registro de pagamentos SaaS, inadimplência e bloqueio financeiro automático, cálculo de lucro/margem/comissão, geração ou impressão de códigos de barras, compras de fornecedores e autenticação forte do cliente por link de OS. A emissão fiscal, excluída do MVP original, passa a objetivo de evolução a especificar, sujeito a integração e homologação próprias. Orçamentos, Encomendas e Entregas também dependem da especificação e disponibilidade previstas no MOD-01.
 
 ## 3. Catálogo integral por domínio
 
@@ -284,6 +285,8 @@ Executar com PostgreSQL real descartável, migrations e credenciais restritas de
 
 ### Domínio 03 — Super Admin
 
+A consulta e alteração da configuração de módulos por empresa são exclusivas do Super Admin e seguem MOD-01-R04. O acesso limita-se à configuração e à auditoria administrativa autorizada.
+
 #### Requisitos funcionais
 
 - **RF-036** — Exibir dashboard administrativo real.
@@ -451,6 +454,8 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 
 ### Domínio 05 — White-label
 
+`WHITE_LABEL` é capacidade transversal por empresa. Aplicar MOD-01-R02, R05 e R06 à apresentação autenticada e aos documentos autorizados. A entrega de pré-login depende da resolução de RN-094 × RNF-053 na #140, com identidade padrão até definição de um contrato seguro.
+
 #### Requisitos funcionais
 
 - **RF-068** — Cadastrar identidade visual por empresa.
@@ -519,6 +524,8 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 
 ### Domínio 06 — Produtos e categorias
 
+`CATALOGO` é universal e segue MOD-01-R09. Categorias continuam no escopo da empresa e produtos no da filial. Extensões exigem requisito próprio e a identificação física preserva a DC-01.
+
 #### Requisitos funcionais
 
 - **RF-084** — Cadastrar categorias pela administração.
@@ -583,6 +590,8 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 - **CA-51** — Exclusão lógica preserva histórico.
 
 ### Domínio 07 — Estoque e transferências
+
+`ESTOQUE` requer `CATALOGO`. A habilitação condiciona a superfície externa conforme MOD-01-R06 e R08. Permanecem os contratos de estoque, LF-01, RC-01 e a exceção específica de transferência preexistente (RN-245–246), com os respectivos controles de acesso.
 
 #### Requisitos funcionais
 
@@ -771,6 +780,8 @@ Complementação solicitada e confirmada por Pedro após LF-01: somente administ
 O contrato, as permissões, o caso de uso e seus critérios pertencem à #55. O detalhamento visual da reconciliação deve ser coordenado sem redistribuir os responsáveis ou duplicar os formulários gerais da #57. Esta especificação não declara o fluxo implementado.
 
 ### Domínio 08 — Vendas e caixa
+
+`VENDAS_CAIXA` é uma habilitação única, com dependências de Catálogo e Estoque. Clientes é integração opcional conforme MOD-01-R01. Com `CLIENTES` desabilitado, aplicar o gate à busca e ao cadastro de clientes inclusive no PDV, preservando os fluxos de venda sem identificação e os documentos próprios autorizados. Seguem vigentes VND-01–09, inclusive VND-03 e VND-04.
 
 #### Requisitos funcionais
 
@@ -1118,6 +1129,8 @@ A tabela de rastreabilidade acima relaciona grupos de requisitos, não encerra P
 
 ### Domínio 09 — Ordens de serviço
 
+`ORDENS_SERVICO` requer Clientes, Estoque e Vendas e Caixa conforme MOD-01-R01. Permanecem a identificação própria da OS, suas regras de custódia, os contratos de peças/pagamentos e as permissões vigentes. Os links públicos obedecem também à configuração atual de OS conforme MOD-01-R06.
+
 #### Requisitos funcionais
 
 - **RF-144** — Cadastrar OS por filial.
@@ -1435,6 +1448,8 @@ ou revisão cruzada presumida.
 
 ### Domínio 11 — Assinaturas SaaS e condições comerciais
 
+Os requisitos deste domínio, seus IDs e as regras de segregação permanecem como referência administrativa própria. A #137 e a #138 tratam da habilitação técnica por empresa. A contratação ou cobrança de módulos, os pacotes por segmento e a definição comercial permanecem fora desse recorte.
+
 #### Requisitos funcionais
 
 - **RF-179** — Cadastrar planos reutilizáveis.
@@ -1534,6 +1549,7 @@ ou revisão cruzada presumida.
 | Capacidade | Super Admin | Administrador da empresa | Operacional |
 |---|---|---|---|
 | Cadastrar empresas | Sim | Não | Não |
+| Consultar e administrar a configuração de módulos por empresa (MOD-01-R04) | Sim, no escopo administrativo | Não | Não |
 | Criar administradores | Sim | Não | Não |
 | Cadastrar/editar usuários operacionais | Não | Própria empresa | Não |
 | Bloquear/desbloquear contas administrativas | Sim | Não | Não |
@@ -1560,6 +1576,8 @@ ou revisão cruzada presumida.
 | Confirmar/recusar transferência preexistente com filial inativa | Não | Somente fluxo excepcional | Não |
 
 **Invariantes:** permissões sempre no backend; Super Admin não vê dados operacionais nem cadastro individual de filiais; técnico não é novo perfil; filial inativa só admite exceção pontual de transferência preexistente.
+
+Operações de módulos habilitáveis também exigem a capacidade aplicável conforme MOD-01. As permissões de perfil e as restrições de filial da matriz continuam cumulativas.
 
 ### 4.1. Matriz de campos cadastrais editáveis por perfil — decisão da Sprint 02
 
@@ -1637,7 +1655,7 @@ A matriz a seguir vincula todos os RFs ativos ao conjunto de regras, RNFs e crit
 4. Vendas, reservas, caixas, cancelamentos e devoluções.
 5. OS, autorização por versão, terceirização, peças, pagamentos e custódia.
 
-A sequência é dependência técnica, não cronograma aprovado.
+Essa sequência registra o encadeamento do MVP acadêmico. Para habilitação por empresa, a matriz do MOD-01 rege as dependências efetivas. As issues #139–141 podem avançar nos recortes independentes e integram a autorização modular para o aceite das capacidades afetadas.
 
 ## 7. Pendências explícitas — não são novas decisões aprovadas
 
@@ -1680,3 +1698,145 @@ A sequência é dependência técnica, não cronograma aprovado.
 **Revisão 1.8 — Desenvolvimento local isolado em LOGIN-RL-01 (12/12/2026):** registra a autorização de Matheus Pereira da Silva (@omaatheus) para a configuração privada `LOGIN_RATE_LIMIT_ENABLED` restrita ao desenvolvimento local isolado (serviços HTTP locais e banco `korus_dev` local), eliminando a exigência de proxy reverso externo na rotina local sem inventar endereços IP e sem flexibilizar homologação, ambientes compartilhados ou produção. P-06 continua parcialmente resolvida.
 
 **Revisão 1.9 — Identificação em vendas (16/12/2026):** registra a decisão do responsável nesta sessão de permitir venda sem cliente até a conclusão e, quando houver identificação, aceitar CPF ou CNPJ válido no mesmo campo. O contrato HTTP está em `backend/src/vendas/CONTRATOS.md`. A regra da OS permanece própria.
+
+## Adendo MOD-01 — Contrato prioritário da Issue 138
+
+A [#137](https://github.com/korus-erp/korus-erp/issues/137) consolida as decisões da [minuta histórica v0.5](Korus-consolidacao-modular-v0.5.md) e as oito propostas aprovadas por Matheus Pereira da Silva em 21/12/2026. A revisão técnica de Pedro Hayashida e o aceite conjunto registrado na issue permanecem pendentes. A [#138](https://github.com/korus-erp/korus-erp/issues/138) implementará a fundação modular conforme o [Documento 03](../arquitetura/03-arquitetura-tecnica-v1.4.md#17-garantias-técnicas-do-mod-01).
+
+### Catálogo, disponibilidade e dependências
+
+**MOD-01-R01 — Matriz.** Plataforma agrega autenticação, sessões, multi-tenancy, empresas, filiais, usuários, permissões, auditoria, Super Admin e gestão de módulos. A fundação é obrigatória e todo módulo habilitável depende dela implicitamente. White-label pertence à Plataforma como capacidade transversal habilitável. Negócio reúne as demais capacidades da tabela. Integrações comporta serviços externos, incluindo websites exclusivamente desenvolvidos pela Fluxo, cuja integração fica fora da sprint (D09). Agrupamentos orientam a organização do produto. A habilitação é individual por módulo, sem pacotes por segmento.
+
+| Agrupamento | Capacidade | Código canônico | Default para nova empresa | Dependências obrigatórias adicionais | Integração opcional aprovada | Referência de disponibilidade para a #138 | Superfície a proteger |
+|---|---|---|---|---|---|---|---|
+| Plataforma | Fundação | — | Obrigatória | — | — | Fundação vigente. Gestão modular na #138 | Autorização vigente e gestão modular restrita ao Super Admin |
+| Negócio | Catálogo | `CATALOGO` | true | Nenhuma | — | Produtos, categorias e importação existentes | Produtos, categorias, importação, exportação e seus consumidores |
+| Negócio | Estoque | `ESTOQUE` | true | Catálogo | — | Estoque, locais, reservas e unidades existentes | Locais, unidades, saldos, movimentos, transferências e agregados |
+| Negócio | Clientes | `CLIENTES` | true | Nenhuma | — | Cadastro integrado ao PDV existente. Capacidade autônoma na #139 | Cadastro, consulta, busca e vínculo no PDV conforme a operação autorizada |
+| Negócio | Vendas e Caixa | `VENDAS_CAIXA` | true | Catálogo e Estoque | Clientes | Núcleos de venda e caixa existentes | PDV, políticas, históricos, comprovantes, pagamentos, pós-venda e caixa |
+| Negócio | Ordens de Serviço | `ORDENS_SERVICO` | false | Clientes, Estoque e Vendas e Caixa | — | Fluxos de OS existentes | OS, documentos, anexos e links públicos conforme MOD-01-R06 |
+| Negócio | Orçamentos | `ORCAMENTOS` | false | A especificar na #141 | Tema publicado (#140) | A especificar na #141 | Cadastro, consulta, PDF e conversão quando aprovada |
+| Negócio | Encomendas | `ENCOMENDAS` | false | A especificar | — | Prevista | A especificar |
+| Negócio | Entregas | `ENTREGAS` | false | A especificar | — | Prevista | A especificar |
+| Negócio | Fiscal | `FISCAL` | false | A especificar | — | Prevista | A especificar |
+| Plataforma | White-label | `WHITE_LABEL` | false | Nenhuma | — | A verificar na #140 antes de habilitar para a piloto | Administração do tema e projeções autorizadas no sistema, login e documentos |
+
+O backend valida a configuração integral, com grafo explícito e acíclico. Rejeita ativação sem pré-requisito e retirada de pré-requisito de dependente que permaneça ativo. Alterações em conjunto exigem seleção explícita e estado final válido. Dependências e dependentes jamais sofrem alteração automática em cascata. Vendas e Caixa compartilham uma habilitação por empresa, com responsabilidades técnicas próprias.
+
+O PDV continua operando sem identificação, inclusive na conclusão. Quando Clientes estiver habilitado e a operação for autorizada, VND-04 rege o vínculo opcional por CPF ou CNPJ válido, inclusive alfanumérico. Quando estiver desabilitado, o PDV mantém os fluxos permitidos sem cliente e bloqueia cadastro, busca e demais funções exclusivas de Clientes, inclusive por rotas de Vendas. Preservar vínculos, dados e fotografias históricas necessárias aos documentos próprios autorizados de Vendas, com minimização e sem oferecer acesso indireto ao cadastro. VND-03 mantém pagamento integral na conclusão.
+
+A dependência de OS foi conferida no [contrato vigente](../../backend/src/ordens-servico/CONTRATOS.md). OS guarda identificação própria do cliente (CPF, nome e telefone) como fotografia. Peças usam o participante do Estoque e recebimentos e devoluções usam o Caixa nas fronteiras transacionais existentes. A dependência sobre Clientes é condição de habilitação do produto e preserva a fotografia própria. A dependência sobre Vendas e Caixa dá acesso ao participante de Caixa sem exigir que uma OS origine uma venda ou siga as regras de pagamento de VND.
+
+**MOD-01-R02 — Identidade e disponibilidade.** Códigos da tabela são canônicos e independem de idioma, rótulo e segmento. Catálogo normativo, disponibilidade efetiva no produto e habilitação por empresa são informações distintas. Confirmar a disponibilidade da superfície entregue antes de habilitar um módulo. Um default `true` só se aplica a capacidades disponíveis. Preservar os fluxos existentes no backfill, inclusive a integração de Clientes já utilizada pelo PDV, sem expor capacidades autônomas ainda indisponíveis.
+
+### Configuração, sessão e autorização
+
+**MOD-01-R03 — Segmento cadastral.** A #138 inclui campo opcional e exclusivamente informativo. Segmento não determina disponibilidade, defaults, habilitação, permissão, navegação, regra de negócio, validação de produto ou pacote comercial. Tipo, tamanho e representação dependem da modelagem da #138.
+
+**MOD-01-R04 — Gestão e auditoria.** Somente Super Admin consulta e administra a configuração modular da empresa. A habilitação é booleana por empresa e vale para todas as filiais, sem ajustes por menu, filial, usuário ou operação. Perfis e permissões são independentes. Alterações efetivas exigem justificativa textual, validação integral no servidor e proteção contra concorrência. Configuração e auditoria são persistidas atomicamente. O evento identifica ator, empresa, módulos efetivamente alterados, configuração anterior/posterior, justificativa, instante, escopo e metadados vigentes, com a minimização de AUD-01–06. A operação administrativa permanece restrita à configuração e não dá acesso a dados operacionais. Planos, preços, assinaturas, mensalidades e cobrança seguem deliberação própria.
+
+**MOD-01-R05 — Fotografia modular.** Capturar a configuração coerente e válida no login individual, na mesma transação que cria a sessão opaca. Persistir no servidor uma fotografia imutável durante a sessão, consistente após reinício e sob concorrência com a gestão modular. Alteração de módulos aplica-se aos novos logins. Sessões ativas conservam a fotografia e não são revogadas por essa alteração. A regra vigente de sessão única continua aplicável ao novo login. Revogação, expiração, inatividade, bloqueio pessoal e empresarial, estado de filial, escopo, perfil e permissões seguem as verificações vigentes, inclusive Origin/CSRF, isolamento tenant e LOGIN-RL-01. A projeção ao frontend contém somente as capacidades autorizadas da sessão. Cookies, headers e demais entradas do cliente não definem a fotografia.
+
+**MOD-01-R06 — Desativação, reativação e obrigações internas.** Permitir desativação mesmo com operações pendentes, respeitada a matriz. Preservar dados, histórico, relacionamentos, saldos, movimentações, documentos, vínculos referenciais e auditoria. Para sessões às quais a alteração já se aplica, negar listagens, buscas, consultas, históricos, detalhes, escritas, exportações, documentos, URLs, APIs e dados em widgets ou agregados, inclusive acesso indireto por outros módulos. Pendências de operação humana podem exigir reativação. Reativar sem recriar registros, duplicar efeitos ou reabrir operações finalizadas.
+
+Manter expiração automática de reservas vencidas, auditoria, segurança e manutenção estritamente necessárias à integridade, conforme os contratos técnicos existentes. A desativação por si não fecha caixa, cancela venda, descarta pendência, estorna valores ou ajusta estoque. Estoque, vendas, caixa e OS conservam suas invariantes transacionais. Processos internos usam capacidades restritas e preservam o escopo e as regras de integridade. Os links públicos de proposta de OS, sem sessão autenticada equivalente, observam imediatamente a configuração atual de `ORDENS_SERVICO` nas consultas e comandos. A resposta permanece neutra e a reativação não restaura links expirados, consumidos ou revogados.
+
+**MOD-01-R07 — Implantação incremental.** Fazer backfill explícito para empresas existentes, preservando capacidades disponíveis e histórico. Aplicar defaults de novas empresas na criação transacional, junto com a empresa e a primeira filial. Ausência, inconsistência ou invalidade da configuração esperada bloqueia a concessão de acesso modular. A #138 define e testa a transição controlada de sessões preexistentes, sem concessão implícita, e um plano de implantação e rollback que preserve os controles de segurança. Usar migrations versionadas. Preservar bancos, tabelas, empresas, históricos e registros de teste. Reset, drop, exclusão, limpeza automática e soft delete sem autorização específica ficam vedados.
+
+**MOD-01-R08 — Contrato HTTP.** Em operação autenticada, com contexto empresarial válido e demais autorizações aplicáveis satisfeitas, módulo necessário desabilitado retorna HTTP 403 com `code: MODULE_DISABLED` e `message: Este módulo não está habilitado para a empresa.` Preservar `{ statusCode, code, message, requestId }` e o código no BFF. Manter erros vigentes de autenticação, perfil, escopo, filial e estado operacional. A resposta não revela outro tenant ou recurso fora da autorização. Rotas públicas preservam respostas neutras conforme sua política.
+
+**MOD-01-R09 — Neutralidade e evolução.** Usar catálogo universal, mecanismos compartilhados onde houver compatibilidade e fluxos próprios por módulo. O dono de cada entidade realiza suas mutações por contrato interno, com adaptação incremental da organização existente. Um único frontend deriva as páginas e navegação das capacidades autorizadas. Telefonia e assistência técnica preservam seus fluxos. A loja de móveis fornece necessidades verificáveis como cliente piloto.
+
+### Critérios de aceite da fundação modular
+
+| ID | Evidência requerida na #138 |
+|---|---|
+| **MOD-01-CA01** | Duas empresas com configurações independentes. A mesma configuração vale em todas as suas filiais. Novas empresas recebem defaults disponíveis no commit de criação. Fundação permanece ativa e catálogo futuro indisponível não é ativável. |
+| **MOD-01-CA02** | Rejeitar grafo inválido, dependência ausente, retirada de pré-requisito e escrita concorrente incompatível. Confirmar uma única habilitação de Vendas e Caixa e venda sem cliente com Clientes desligado. Preservar VND-03/04, histórico de venda e regras próprias de OS. |
+| **MOD-01-CA03** | Somente Super Admin altera a configuração com justificativa e sem acesso operacional. Antes/depois e ator registrados apenas em alteração efetiva. Falha na auditoria ou na persistência reverte ambas. Segmento cadastral não muda o comportamento. |
+| **MOD-01-CA04** | Duas sessões de usuários distintos da mesma empresa podem ter fotografias válidas diferentes. Novo login recebe configuração coerente mesmo sob concorrência e reinício. Sessão única, revogação, bloqueios, inatividade, perfil, filiais e expiração continuam efetivos. |
+| **MOD-01-CA05** | API, BFF, URL direta, documentos, navegação, outras funcionalidades e agregações respeitam o módulo e o escopo autorizado. Resposta 403 com envelope e mensagem aprovados quando aplicável. Acesso fora de escopo não revela recurso ou empresa. |
+| **MOD-01-CA06** | Desativação com pendência preserva registros, saldo e ledger, sem fechamento de caixa nem estorno automático. A expiração técnica de reservas continua. Link público de OS é bloqueado imediatamente de forma neutra, e links inválidos não revivem. Reativar sem duplicar efeitos. |
+| **MOD-01-CA07** | Migrations limpas e incrementais preservam capacidades e vínculos, com backfill das empresas existentes, controle das sessões legadas, negação segura de configuração inválida e rollback compatível com a segurança. |
+
+### Cliente piloto e decisões pendentes
+
+Os identificadores a seguir ligam o levantamento a requisitos existentes e aos objetivos a especificar. A piloto exemplifica o uso do ERP. Seus fluxos não criam um catálogo, estoque ou caixa separado.
+
+| Origem na v0.5 | Proposta complementar | Destino e referência normativa | Issue relacionada | Estado e critério ou decisão ainda necessária |
+|---|---|---|---|---|
+| MOV-01 | 1 | 02 Domínios 07/08, VND-01–09, MOD-01-R01 | #84–92, #138 | Preservada. Demonstrar PDV de produto genérico com reservas, pagamento integral, estoque, caixa e histórico coerentes. |
+| MOV-02, M08 | 1 | 02 Domínio 08, VND-04, MOD-01-R10 | #139 | Incorporada. Um endereço completo por cliente, com bairro. Exigir deliberação sobre campos/obrigatoriedade, ausência de número, matriz de autorização e dados pessoais, correção de CPF/CNPJ e fotografias em documentos. Preservar a venda sem cliente ou endereço. |
+| MOV-03 | — | 02 Domínio 06, DC-01, MOD-01-R09/R10 | #137, #138 | Incorporada. Reutilizar produtos, categorias e escopos vigentes, com QUANTIDADE inteira ou UNIDADES por UUID e IMEI opcional. Cadastrar produto de móveis sem campos de telefonia obrigatórios. |
+| MOV-04, M04 | — | 02 MOD-01-R10, MOV-P02 | #141, #142 | Incorporada. Informar valor manual por entrega. Cobrança, rateio, limites e efeito no total da venda dependem de decisão. |
+| MOV-05, M09 | — | 01 §11.4, 02 MOD-01-R10, MOV-P04 | #142 | Incorporada como objetivo. Vincular NF-e e NFC-e à venda. Tipo aplicável, integração, emissão, falhas, contingência, cancelamento e homologação dependem de especificação fiscal com responsável, loja e contador. |
+| MOV-06, M01 | — | 02 MOD-01-R10, MOV-P03 | #141 | Incorporada. Orçamento convertível em venda, com PDF não fiscal contendo produtos de interesse, frete, total e observações. Estados, validade, permissões, preços, frete e efeitos da conversão em venda, estoque e caixa requerem aprovação. |
+| MOV-07, M06, M07 | — | 02 MOD-01-R10, MOV-P02/P05 | #142 | Incorporada. Agendamento, acompanhamento e romaneio imprimível para controle de carga e conferência no recebimento. Validar estados, transições, campos, agrupamento, vias, assinatura e reimpressão. |
+| MOV-08, M02 | — | 02 MOD-01-R10, MOV-P01/P03 | #142 | Incorporada. Registrar e acompanhar produtos sob encomenda conforme ciclo a especificar, preservando saldo e as pré-condições vigentes de pagamento e conclusão. |
+| WL-01, M10 | 1, 2, 5 | 02 Domínio 05, MOD-01-R02/R05/R10 | #140, #141, #142 | Incorporada. Configuração e publicação por Super Admin, tema por empresa no login, ambiente autenticado e documentos não fiscais, inclusive orçamento e romaneio, com fallback e acessibilidade. Pré-login depende de resolução segura de RN-094 × RNF-053. |
+| M03 | — | 02 VND-03, MOD-01-R10, MOV-P01 | #142 | Pendente. Confirmar condições e formas de pagamento da piloto. |
+| M05 | — | 02 MOD-01-R10, MOV-P02 | #142 | Pendente. Confirmar uma ou várias entregas por venda. |
+
+**MOD-01-R10 — Alcance da piloto.** Adotar os objetivos e limites da tabela. A jornada da v0.5 é candidata para validação. A ordem de conclusão da venda, baixa física, emissão fiscal e entrega exige especificação. Enquanto isso, VND-01–09 continuam aplicáveis, sem crediário, pagamento posterior, estoque negativo ou reserva fictícia na venda. Frete é requisito próprio e fica fora do ajuste comercial VND-02 até decisão específica.
+
+| Pendência | Situação e marco |
+|---|---|
+| MOV-P01 | Aberta na #142. M03, formas de pagamento, sinal/saldo, parcelamento próprio, cobrança e compatibilidade com VND-03 antes dos fluxos afetados. |
+| MOV-P02 | Aberta na #142, com contrato de orçamento na #141. M05, quantidade de entregas, divisão de itens e valores, frete, cobrança, total e estornos. |
+| MOV-P03 | Aberta na #141 para Orçamentos e na #142 para Encomendas. Estados, validade, disponibilidade, preço, conversão, reserva/baixa, atendimento, cancelamento e auditoria. |
+| MOV-P04 | Aberta na #142. Especificação, infraestrutura e homologação fiscal antes de emissão real ou substituição do ERP da piloto. |
+| MOV-P05 | Aberta na #139 para campos e autorização de Clientes e suas projeções, na #141 para dados do PDF e na #142 para entrega e romaneio. |
+| MOV-P06 | Resolvida no alcance funcional de MOD-01-R01–R08. A #138 verifica disponibilidade por superfície, escolhe representação relacional e da fotografia, mecanismo de concorrência, DTOs e rotas, migração/backfill, transição legada, rollback e provas de autorização e auditoria. As dependências de Orçamentos, Encomendas, Entregas e Fiscal permanecem abertas nas issues próprias. |
+| MOV-P07 | Aberta para deliberação comercial e jurídica. Preços, pacotes e titularidade fora da habilitação. A exclusividade de websites Fluxo em D09 não implica cessão de direitos. |
+
+### Rastreabilidade e diferenças da v0.5
+
+A v0.5 é um registro de levantamento e deliberação. Mantém-se a indicação histórica de D19 sobre a ausência de clientes produtivos segundo o responsável, sem tratá-la como inventário atual. MOD-01-R07 torna explícitos backfill, preservação de capacidades e transição de sessões, sem autorizar descarte de dados ou soft delete. A matriz candidata da v0.5 cede à matriz aprovada. Clientes passa a integração opcional explícita de Vendas e Caixa. As oito propostas completam o contrato de sessão, disponibilidade, auditoria, desativação e HTTP. Políticas aprovadas após as revisões usadas na v0.5, inclusive AUD-01–06 e identificação opcional por CPF/CNPJ, continuam vigentes. O recorte da #111 é histórico. O marco de 23/12 é demonstração local e 25/12 encerra a sprint, sem constituir liberação de produção ou revogar os gates de segurança e release das #108–110.
+
+Os IDs R e CA na tabela pertencem ao prefixo `MOD-01-`. As colunas 01, 02 e 03 remetem aos Documentos 01, 02 e 03. A tabela acima mapeia os itens MOV, WL e M01–M10.
+
+| Decisão original | Proposta complementar | Documento e seção de destino | ID de destino | Issue | Estado |
+|---|---|---|---|---|---|
+| D01 | — | 01 §2, 02 MOD-01 §Configuração | R09 | 137 | Incorporada |
+| D02 | 1 | 01 §5, 02 MOD-01 §Catálogo | R01 | 137 | Substituída pela confirmação Q01 |
+| D03 | 3 | 02 MOD-01 §Configuração | R03 | 138 | Substituída por Q03 e detalhada pela proposta 3 |
+| D04 | 4 | 01 §15, 02 Domínio 11 e §Pendências | R04, MOV-P07 | 137 | Pendente |
+| D04-A | 4 | 02 MOD-01 §Configuração, 03 §17.1 | R04 | 138 | Incorporada |
+| D05 | 4 | 02 MOD-01 §Configuração, 03 §17.1 | R04 | 138 | Incorporada |
+| D06 | — | 01 §§2/9, 02 MOD-01 §Configuração | R09 | 137 | Incorporada |
+| D07 | — | 03 §§4/17.1 | R09 | 138 | Incorporada |
+| D08 | 6 | 02 MOD-01 §Configuração | R06 | 138 | Preservada quanto a dados e histórico |
+| D09 | — | 01 §5, 02 MOD-01 §Catálogo | R01 | 137 | Incorporada |
+| D10 | 7 | 02 MOD-01 §Configuração, 03 §17.4 | R07 | 138 | Incorporada |
+| D11 | 1 | 01 §5, 02 MOD-01 §Catálogo | R01 | 138 | Incorporada |
+| D12 | 4 | 02 Domínio 03, §4 e MOD-01 §Configuração | R04 | 138 | Incorporada |
+| D13 | 1 | 02 MOD-01 §Catálogo, 03 §17.1 | R01 | 138 | Incorporada |
+| D14 | 8 | 02 MOD-01 §Configuração, 03 §17.3 | R06, R08 | 138 | Preservada com alcance de D25 |
+| D15 | 6 | 02 MOD-01 §Configuração, 03 §17.3 | R06 | 138 | Preservada com alcance de D25 |
+| D16 | 1 | 02 MOD-01 §Catálogo | R01, R02 | 138 | Incorporada conforme D23 e Q02 |
+| D17 | 1, 4 | 02 Domínio 08 e MOD-01 §§Catálogo/Configuração | R01, R04 | 138 | Incorporada |
+| D18 | 5 | 02 MOD-01 §Configuração, 03 §17.2 | R05 | 138 | Incorporada |
+| D19 | 7 | 02 MOD-01 §Configuração, 03 §17.4 | R07 | 138 | Substituída quanto à estratégia de migração. Manter declaração histórica sem presumir inventário atual |
+| D20 | 1 | 02 MOD-01 §Catálogo | R01 | 138 | Incorporada |
+| D21 | — | 01 §9, 02 Domínio 06 | R09 | 137 | Incorporada |
+| D22 | — | 03 §§4/17.1 | R09 | 138 | Incorporada |
+| D23 | 1, 2 | 02 MOD-01 §Catálogo | R01, R02 | 138 | Incorporada |
+| D24 | 3 | 02 MOD-01 §Configuração | R03 | 138 | Substituída por Q03 e detalhada pela proposta 3 |
+| D25 | 6 | 02 MOD-01 §Configuração, 03 §17.3 | R06 | 138 | Incorporada |
+| D26 | 5, 6 | 02 MOD-01 §Configuração, 03 §§17.2–17.3 | R05, R06 | 138 | Incorporada |
+| D27 | 5, 8 | 03 §§4/17.3, frontend/AGENTS | R05, R08, R09 | 138 | Incorporada |
+| D28 | — | 03 §4, backend/AGENTS | R09 | 137 | Preservada |
+| Q01 | 1 | 01 §5, 02 MOD-01 §Catálogo | R01 | 137 | Incorporada |
+| Q02 | 1 | 02 MOD-01 §Catálogo | R01, R02 | 138 | Incorporada |
+| Q03 | 3 | 02 MOD-01 §Configuração | R03 | 138 | Incorporada |
+| Q04 | 1, 4 | 02 Domínio 08 e MOD-01 §§Catálogo/Configuração | R01, R04 | 138 | Incorporada |
+| Q05 | 1 | 02 MOD-01 §Catálogo | R01 | 138 | Incorporada |
+| Q06 | 5, 6, 8 | 02 MOD-01 §Configuração, 03 §§17.2–17.3 | R05, R06, R08 | 138 | Incorporada |
+| — | 1 | 02 MOD-01 §Catálogo, 03 §17.1 | R01, CA01–02 | 138 | Incorporada |
+| — | 2 | 02 MOD-01 §Catálogo, 03 §17.1 | R02, CA01 | 138 | Incorporada |
+| — | 3 | 02 MOD-01 §Configuração | R03, CA03 | 138 | Incorporada |
+| — | 4 | 02 MOD-01 §Configuração, 03 §17.1 | R04, CA03 | 138 | Incorporada |
+| — | 5 | 02 MOD-01 §Configuração, 03 §17.2 | R05, CA04 | 138 | Incorporada |
+| — | 6 | 02 MOD-01 §Configuração, 03 §17.3 | R06, CA06 | 138 | Incorporada |
+| — | 7 | 02 MOD-01 §Configuração, 03 §17.4 | R07, CA07 | 138 | Incorporada |
+| — | 8 | 02 MOD-01 §Configuração, 03 §17.3 | R08, CA05 | 138 | Incorporada |

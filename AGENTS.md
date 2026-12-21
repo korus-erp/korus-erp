@@ -2,7 +2,7 @@
 
 ## 1. Visão geral do projeto
 
-- Trate o Korus como um sistema de gerenciamento de lojas de celulares da equipe `LTD.2026.2-031`.
+- Trate o Korus como o ERP modular de varejo especializado da equipe `LTD.2026.2-031`. Preserve as capacidades existentes de telefonia e assistência técnica e mantenha o núcleo neutro quanto ao segmento.
 - Desenvolva o produto de forma incremental conforme a Issue atual e os Domínios 01–11 do Documento 02; a limitação histórica à primeira entrega do Super Admin não restringe issues posteriores autorizadas.
 - Execute somente o objetivo da Issue ou da solicitação atual. Não antecipe funcionalidades, mesmo que apareçam em documentos de evolução futura.
 - Não invente requisitos. Ao encontrar ambiguidade, lacuna ou contradição documental que altere comportamento, dados, segurança ou escopo, registre o conflito e solicite esclarecimento antes de implementar a parte afetada.
@@ -22,6 +22,7 @@ Consulte as fontes conforme sua função:
 - Em caso de contradição, não escolha uma interpretação silenciosamente: identifique os trechos conflitantes e peça decisão ao responsável.
 - Considere a Issue como unidade de trabalho e valide seu alinhamento com a especificação oficial, conforme o protocolo acadêmico.
 - Antes de trabalhar em `frontend/`, leia também `frontend/AGENTS.md` e siga suas instruções locais válidas.
+- Ao alterar disponibilidade, dependências, sessões ou acesso modular, consulte o [MOD-01 vigente](docs/requisitos/02-catalogo-de-requisitos.md#adendo-mod-01--contrato-prioritário-da-issue-138) e suas garantias no Documento 03. A v0.5 é um registro histórico de levantamento e deliberação.
 
 ### Estado documental verificado em 05/11/2026
 
@@ -69,6 +70,11 @@ Em issues posteriores, consulte o Documento 02 e a autorização específica; es
 - Restrinja toda operação ao vínculo empresarial e ao escopo autorizado do usuário.
 - Aplique autorização e isolamento de dados no backend. Nunca confie apenas em filtros, rotas ocultas ou controles visuais do frontend.
 - Impeça leitura e alteração indevidas entre empresas, inclusive por identificadores manipulados, consultas, exportações e indicadores agregados.
+
+### Modularidade
+
+- Preserve a fundação obrigatória da Plataforma. Aplique a habilitação técnica por empresa, a matriz de dependências e a fotografia modular da sessão em conjunto com permissões e verificações vigentes. Somente Super Admin administra a configuração, com justificativa e auditoria atômica.
+- Separe habilitação técnica da contratação, precificação e cobrança SaaS. Crie extensões de catálogo ou comportamento específico apenas com requisito aprovado. Segmento cadastral permanece informativo.
 
 ### Bloqueios
 
