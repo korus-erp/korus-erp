@@ -33,15 +33,22 @@ App → Authorization → Auth → Database
 App → Database
 ```
 
-`src/app.module.ts` também registra módulos posteriores de administradores,
-dashboard, categorias, produtos, estoque, locais e unidades físicas. Consulte
-contratos, injeções e testes de cada módulo antes de alterá-lo.
+`src/app.module.ts` também registra módulos posteriores, incluindo administradores,
+dashboards, categorias, produtos, estoque, locais, unidades físicas, Ordens de
+Serviço, Caixa e Vendas. Consulte contratos, injeções e testes do módulo afetado.
 
 Contratos de auditoria e erros podem ser consumidos pelos módulos de negócio.
 Aplicação/domínio nunca importam implementações de persistência de outro módulo.
 Somente adaptadores de infraestrutura usam a fábrica Prisma de auditoria e os
 executores. Não criar `forwardRef`, ciclos ou dependências reversas de
 Database/Audit para módulos de negócio.
+
+## Fronteiras da fundação modular
+
+- Para alterar configuração, sessão ou acesso modular, leia o [MOD-01](../docs/requisitos/02-catalogo-de-requisitos.md#adendo-mod-01--contrato-prioritário-da-issue-138) e o [Documento 03 §17](../docs/arquitetura/03-arquitetura-tecnica-v1.4.md#17-garantias-técnicas-do-mod-01). Valide catálogos, disponibilidade e dependências no servidor. Preserve a propriedade das entidades e use contratos internos na mesma transação para mutações coordenadas.
+- Aplique a fotografia persistida no login aos pontos de entrada da operação. Revalide segurança, perfil e filial no executor autorizado, com RLS forçada e grants mínimos. Use capacidades restritas para gestão global e processos internos. Grave configuração e auditoria na mesma transação.
+- Preserve expiração técnica de reservas, efeitos transacionais e os contratos vigentes de Vendas, Caixa, Estoque e OS durante desativação. A autorização dos links públicos de OS considera a configuração atual da empresa.
+- Na #138, prove gates em HTTP/Fastify e RLS, concorrência configuração/login, backfill, rollback com auditoria e regressões transacionais em PostgreSQL real com runtime restrito.
 
 Controllers tratam transporte e delegam; serviços de aplicação coordenam regras,
 transações e auditoria; domínio protege invariantes; infraestrutura implementa

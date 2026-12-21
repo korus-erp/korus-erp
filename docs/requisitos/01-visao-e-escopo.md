@@ -1,12 +1,13 @@
 # Korus — Visão e Escopo do Produto
 
-**Versão:** 1.0 — Escopo aprovado pela equipe
+**Versão:** 1.1 — Evolução modular para o varejo especializado
+**Revisão 1.1 (21/12/2026):** MOD-01 aprovado funcionalmente por Matheus Pereira da Silva para a #137, com revisão técnica de Pedro Hayashida pendente.
 **Data:** 17/09/2026
 **Projeto:** Korus
 **Equipe:** LTD.2026.2-031
 **Integrantes:** 6
 **Status:** Visão e escopo definidos; requisitos detalhados no Documento 02, com pendências normativas explícitas
-**Prazo de referência:** Antes de 19/11/2026, sujeito à confirmação com a faculdade.
+**Prazo acadêmico registrado na v1.0:** Antes de 19/11/2026, sujeito à confirmação com a faculdade.
 
 ---
 
@@ -25,7 +26,7 @@ O documento servirá como referência para:
 * Criação das GitHub Issues.
 * Planejamento das sprints.
 
-As decisões de escopo aqui registradas estão aprovadas pela equipe.
+A aprovação da equipe refere-se ao escopo acadêmico da revisão 1.0. A evolução comercial da revisão 1.1 tem o alcance e o estado de aprovação registrados no cabeçalho e no [MOD-01 do Documento 02](02-catalogo-de-requisitos.md#adendo-mod-01--contrato-prioritário-da-issue-138).
 
 Detalhes de implementação, cálculos, fluxos excepcionais e critérios de aceite serão tratados nas especificações posteriores.
 
@@ -33,11 +34,11 @@ Detalhes de implementação, cálculos, fluxos excepcionais e critérios de acei
 
 # 2. Visão do produto
 
-O **Korus** será uma plataforma SaaS multi-tenant destinada ao gerenciamento de empresas que comercializam celulares, acessórios e outros produtos, além de prestarem serviços de manutenção.
+O **Korus** é um ERP modular multi-tenant para o varejo especializado. O núcleo usa as mesmas regras para empresas de diferentes segmentos e preserva as capacidades de telefonia, acessórios e assistência técnica.
 
 O sistema permitirá que empresas administrem uma ou mais filiais, gerenciem usuários, personalizem sua identidade visual e realizem operações comerciais.
 
-A plataforma contará com um ambiente administrativo global, denominado Super Admin, responsável pela administração dos clientes contratantes e do próprio SaaS.
+A plataforma conta com o Super Admin, ambiente global responsável pela administração de empresas, acessos e habilitação técnica de capacidades.
 
 ## 2.1 Objetivos
 
@@ -54,9 +55,9 @@ A plataforma contará com um ambiente administrativo global, denominado Super Ad
 
 ## 2.2 Público-alvo
 
-Empresas que comercializam celulares, acessórios e outros produtos do segmento de telefonia e que podem oferecer serviços de manutenção.
+Empresas do varejo especializado com uma ou mais filiais, incluindo lojas de celulares, acessórios e assistências técnicas. A loja de móveis é cliente piloto e fonte de requisitos. Segmento cadastral é opcional e informativo, sem efeito sobre módulos, permissões ou regras do núcleo.
 
-O sistema atenderá empresas com uma ou múltiplas filiais.
+O catálogo e os fluxos compartilhados atendem à piloto conforme os requisitos aprovados e a disponibilidade efetiva de cada capacidade.
 
 ---
 
@@ -97,7 +98,7 @@ A hierarquia anterior de empresas principais, franquias e empresas independentes
 
 Ao realizar login, o administrador da empresa poderá escolher qual filial deseja acessar.
 
-Dentro da filial selecionada, poderá executar todas as operações disponíveis.
+Dentro da filial selecionada, poderá executar operações autorizadas pelo perfil, pelos estados operacionais e pelas capacidades da sessão.
 
 Para acessar outra filial, utilizará um botão para encerrar o contexto da filial atual e selecionar outra.
 
@@ -130,7 +131,8 @@ Funcionalidades previstas:
 * Consultar indicadores administrativos.
 * Administrar bloqueios e acessos.
 * Consultar logs administrativos.
-* Gerenciar informações comerciais do SaaS, conforme as funcionalidades disponíveis.
+* Consultar e gerir a habilitação técnica de módulos por empresa, com justificativa, validação de dependências e auditoria.
+* Gerenciar informações comerciais do SaaS no recorte administrativo previsto no Domínio 11 do Documento 02.
 
 **Restrição obrigatória:** o Super Admin não poderá consultar vendas, estoque, clientes finais ou outros dados operacionais das empresas.
 
@@ -150,7 +152,7 @@ Poderá:
 * Filtrar logs por filial.
 * Criar e gerenciar categorias de produtos.
 * Selecionar qualquer filial de sua empresa.
-* Executar todas as operações da filial selecionada.
+* Executar operações autorizadas na filial selecionada, conforme as capacidades da sessão.
 * Consultar informações individuais e consolidadas.
 
 O administrador da empresa não poderá acessar outra empresa.
@@ -161,7 +163,7 @@ Responsável pelas atividades cotidianas da loja.
 
 Cada usuário operacional pertencerá a uma única filial.
 
-Suas atividades incluirão, conforme as permissões definidas:
+Suas atividades incluirão, conforme as permissões definidas e as capacidades da sessão:
 
 * Cadastrar e remover produtos.
 * Operar o estoque.
@@ -188,7 +190,7 @@ A arquitetura deverá permitir evolução futura dos perfis e permissões.
 
 # 5. Escopo do MVP
 
-A primeira entrega incluirá:
+O escopo acadêmico original da revisão 1.0 previa:
 
 1. Super Admin.
 2. Administração de empresas e filiais.
@@ -200,7 +202,19 @@ A primeira entrega incluirá:
 8. Ordem de Serviço.
 9. Auditoria.
 
-Esses módulos representam o escopo funcional aprovado.
+A evolução organiza o produto nos seguintes agrupamentos:
+
+| Agrupamento | Escopo |
+|---|---|
+| Plataforma | Fundação obrigatória com autenticação, sessões, multi-tenancy, empresas, filiais, usuários, permissões, auditoria, Super Admin e gestão de módulos. White-label é capacidade transversal habilitável. |
+| Negócio | Catálogo, Estoque, Clientes, Vendas e Caixa, Ordens de Serviço, Orçamentos, Encomendas, Entregas e Fiscal. |
+| Integrações | Comunicação externa, incluindo websites desenvolvidos exclusivamente pela Fluxo. Esta integração fica fora da implementação da sprint. |
+
+Os agrupamentos organizam responsabilidades. A habilitação é por módulo e empresa e independe de plano, preço ou segmento. Vendas e Caixa compartilham uma única habilitação. O Documento 02 define disponibilidade, defaults, dependências e autorização. Só se habilitam capacidades efetivamente disponíveis.
+
+## 5.1 Cliente piloto
+
+A entrega piloto prioriza o catálogo genérico e o PDV integrados a estoque e caixa já previstos, o cadastro compartilhado de clientes com endereço e bairro, a identidade visual e o orçamento com PDF não fiscal. O levantamento registra orçamento convertível em venda, encomendas, frete manual por entrega, agendamento, acompanhamento, romaneio e NF-e/NFC-e vinculadas à venda. Esses objetivos dependem dos contratos e da homologação aplicáveis. O Documento 02 mantém as decisões em aberto, inclusive as condições de pagamento da loja e a quantidade de entregas por venda.
 
 ---
 
@@ -215,10 +229,9 @@ O ambiente Super Admin deverá permitir:
 * Administrar convites de acesso.
 * Bloquear e desbloquear acessos.
 * Consultar logs de auditoria administrativos.
+* Gerenciar a configuração de módulos por empresa conforme MOD-01-R04, preservando o escopo administrativo.
 
-O dashboard já implementado no frontend utiliza dados mockados.
-
-A integração com backend e banco de dados deverá ser realizada durante o desenvolvimento.
+O registro inicial do dashboard descrevia dados simulados. A disponibilidade atual de indicadores depende dos contratos e da integração efetivamente verificada.
 
 O módulo deverá ser adaptado à hierarquia empresa–filial.
 
@@ -249,7 +262,7 @@ Os detalhes de criação automática, os dados obrigatórios e o fluxo de ativa�
 
 # 8. White-label
 
-O MVP deverá permitir personalização visual por empresa.
+A personalização visual é transversal e habilitável por empresa. Abrange as superfícies autorizadas de login, ambiente autenticado e documentos não fiscais, incluindo orçamento e romaneio quando disponíveis. O ambiente administrativo mantém a marca Korus. A personalização usa fallback padrão e preserva contraste e acessibilidade. A entrega de pré-login depende da resolução segura de RN-094 × RNF-053 na #140.
 
 A personalização incluirá:
 
@@ -267,11 +280,11 @@ A lista definitiva de componentes personalizáveis e suas propriedades será def
 
 # 9. Produtos e categorias
 
-O Korus terá um único módulo de produtos.
+O Korus tem um catálogo universal de produtos e categorias.
 
 Não haverá módulos independentes de produtos e aparelhos.
 
-Celulares, smartwatches, acessórios e outros itens serão cadastrados como produtos, respeitando as características aplicáveis a cada um.
+Celulares, smartwatches, acessórios, móveis e outros itens usam o mesmo catálogo. Extensões de atributos exigem requisitos próprios. IMEI permanece opcional na identificação da unidade física.
 
 ## 9.1 Categorias
 
@@ -405,7 +418,7 @@ A utilização de produtos em vendas ou ordens de serviço deverá respeitar as 
 
 # 11. Vendas e caixa
 
-O módulo deverá permitir registrar vendas e controlar as operações diárias do caixa.
+Vendas e Caixa compartilham uma habilitação e mantêm responsabilidades técnicas próprias. Os fluxos vigentes preservam pagamento integral na conclusão e permitem concluir a venda sem identificar o cliente.
 
 ## 11.1 Vendas
 
@@ -461,9 +474,7 @@ Os fluxos específicos serão definidos posteriormente.
 
 ## 11.4 Emissão fiscal
 
-A emissão de cupom fiscal não fará parte do MVP.
-
-Será tratada como implementação futura.
+A emissão fiscal ficou fora do MVP acadêmico original. O suporte a NF-e e NFC-e vinculadas à venda passa a objetivo da evolução do produto. Tipo aplicável, integração, regras de emissão e homologação dependem de levantamento com a loja e o contador. Os comprovantes existentes e o PDF de orçamento conservam caráter não fiscal.
 
 ---
 
@@ -471,7 +482,7 @@ Será tratada como implementação futura.
 
 O módulo de manutenção será denominado **Ordem de Serviço (OS)**.
 
-O MVP contemplará o fluxo completo de atendimento, incluindo serviços terceirizados.
+A capacidade habilitável preserva o fluxo completo de atendimento, inclusive serviços terceirizados, identificação própria do cliente, peças, recebimentos e garantia.
 
 ## 12.1 Informações levantadas
 
@@ -521,7 +532,7 @@ A gestão completa de compras não será exigida no MVP.
 
 ## 12.4 Terceirização
 
-A primeira entrega contemplará serviços executados por terceiros.
+O escopo original já previa serviços executados por terceiros, preservados na capacidade de OS.
 
 Os registros, estados, responsabilidades e movimentações envolvidos serão especificados posteriormente.
 
@@ -555,9 +566,11 @@ O tempo de inatividade será definido na especificação de segurança.
 
 Somente o administrador da empresa poderá encerrar sessões de outros usuários da sua empresa.
 
-O Super Admin poderá manter múltiplas sessões, conforme a política interna que será especificada.
+A regra vigente de sessão única também se aplica ao Super Admin, conforme CA-18 do Documento 02.
 
 As regras de revogação e validação de sessões deverão ser implementadas no backend.
+
+A configuração modular é capturada no login individual conforme MOD-01-R05. Alterações aplicam-se a novos logins. Os controles de segurança vigentes continuam efetivos durante toda a sessão.
 
 ---
 
@@ -586,7 +599,7 @@ Os eventos auditáveis, dados registrados e política de retenção serão espec
 
 O Korus será comercializado como SaaS.
 
-O modelo inicialmente previsto contempla:
+O planejamento acadêmico original contemplava:
 
 * Mensalidade do software.
 * Valores associados a usuários e acessos.
@@ -594,7 +607,7 @@ O modelo inicialmente previsto contempla:
 
 A emissão de boletos e a implementação completa do faturamento serão realizadas em entregas posteriores.
 
-As regras comerciais e a política de inadimplência ainda não estão aprovadas.
+A habilitação técnica prevista no MOD-01 é independente de contratação, planos, preços, mensalidades e cobrança. As regras comerciais da evolução e a política de inadimplência seguem pendentes nos marcos próprios.
 
 O sistema não deverá presumir inadimplência nem realizar bloqueios automáticos por cobrança sem regras específicas.
 
@@ -606,7 +619,7 @@ O sistema não deverá presumir inadimplência nem realizar bloqueios automátic
 | ----------------------------------------- | -------------------- |
 | Emissão de boletos                        | Implementação futura |
 | Faturamento completo do SaaS              | Implementação futura |
-| Emissão de cupom fiscal                   | Implementação futura |
+| Emissão fiscal                            | Fora do MVP original. Evolução a especificar e homologar conforme §11.4 |
 | Gestão completa de fornecedores e compras | Implementação futura |
 | Relatórios gerenciais avançados           | Implementação futura |
 | Fechamento mensal completo                | Implementação futura |
@@ -673,7 +686,7 @@ O sistema deverá garantir:
 * Proteção de credenciais.
 * Auditoria.
 
-A implementação técnica segue o Documento 03 — Arquitetura Técnica, cujo cabeçalho atual declara v1.9 no caminho histórico com sufixo v1.4, sem alterar o escopo funcional deste documento.
+A implementação técnica segue a revisão vigente do [Documento 03](../arquitetura/03-arquitetura-tecnica-v1.4.md), cujo caminho histórico mantém o sufixo v1.4.
 
 ---
 
@@ -687,7 +700,7 @@ A fundação foi validada por testes de persistência, HTTP/E2E e unitários, ma
 
 Após a fundação, o backend recebeu código, migrações e testes de Super Admin, convites, catálogo, unidades físicas, locais, estoque e SMTP. Esta revisão documental não executou testes e não valida esses avanços em produção. Vendas, reservas, caixa, OS e assinaturas não têm módulos de negócio identificados. A S04-01 aprovada por Matheus em 04/11/2026 é minuta de referência; OS-D01–OS-D10, revisão de Moretto/Hayashida e deliberação coletiva seguem pendentes.
 
-O estado real do repositório deverá ser verificado antes de novas alterações.
+O parágrafo anterior registra a inspeção de 05/11/2026. Em 21/12/2026, a base documental da #137 inclui código de Vendas, reservas, Caixa e OS. A presença de código e contratos não atesta a disponibilidade de toda capacidade nem o aceite do MOD-01.
 
 ---
 
@@ -744,7 +757,7 @@ A Sprint 1 foi executada. A minuta S04-01 registra a Sprint 04 unificada planeja
 
 # 21. Prazo
 
-A data de referência é 17/09/2026.
+A data de referência acadêmica da revisão 1.0 é 17/09/2026.
 
 A equipe acredita que a entrega deverá ocorrer antes de 19/11/2026.
 
@@ -752,11 +765,13 @@ O prazo oficial ainda precisa ser confirmado com a faculdade.
 
 Até essa confirmação, 19/11/2026 será utilizado apenas como referência de planejamento, não como data oficial de entrega.
 
+Na sprint comercial de 21–25/12/2026, 23/12 é o marco de demonstração local e 25/12 é o encerramento da sprint. A operação da piloto depende de homologação e das condições de release vigentes.
+
 ---
 
 # 22. Pontos reservados ao Documento 02
 
-A visão e o escopo estão definidos.
+A visão e o escopo modular ficam delimitados pelo MOD-01. As pendências da piloto e dos módulos futuros têm marcos próprios no Documento 02.
 
 Os itens abaixo representam detalhamentos necessários para transformar as funcionalidades em especificações implementáveis, sem reabrir o escopo aprovado.
 
@@ -828,7 +843,7 @@ Esses pontos deverão receber requisitos, regras e critérios de aceite específ
 
 # 23. Critério de encerramento da visão e escopo
 
-A equipe aprovou:
+Para a revisão 1.0, a equipe aprovou:
 
 * A visão do Korus.
 * O público-alvo.
@@ -844,25 +859,13 @@ A equipe aprovou:
 
 A data acadêmica permanece pendente de confirmação, sem impedir o encerramento da definição do produto.
 
-**O Documento 01 está concluído em termos de visão e escopo.**
+A revisão 1.1 registra a aprovação funcional de Matheus Pereira da Silva para a consolidação MOD-01. A revisão técnica permanece pendente.
 
 ---
 
 # 24. Próxima etapa
 
-O próximo documento será:
-
-**Documento 02 — Catálogo de Requisitos do Korus**
-
-O levantamento começará por:
-
-1. Multi-tenancy e hierarquia.
-2. Perfis e permissões.
-3. Autenticação e sessões.
-
-Depois serão especificados os demais módulos do MVP.
-
-As GitHub Issues serão criadas após a especificação das funcionalidades correspondentes.
+O Documento 02 reúne o contrato prioritário da #138 e os requisitos compartilhados com as #139–141. Cada issue implementa o recorte aprovado para suas capacidades e comprova o aceite correspondente.
 
 ---
 

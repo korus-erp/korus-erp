@@ -1,6 +1,7 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.11 — política de desenvolvimento local isolado (`LOGIN_RATE_LIMIT_ENABLED`) e diagnóstico de inicialização, sobre a versão 1.10
+**Versão:** 1.12 — garantias técnicas da fundação modular MOD-01
+**Revisão 1.12 (21/12/2026):** consolida as garantias do MOD-01 funcionalmente aprovadas por Matheus Pereira da Silva para a #137. Revisão técnica de Pedro Hayashida pendente.
 **Revisão 1.11:** revisão arquitetural autorizada por Matheus Pereira da Silva (@omaatheus) em 12/12/2026 para remover a dependência de proxy externo no desenvolvimento local isolado via `LOGIN_RATE_LIMIT_ENABLED`, mantendo a proteção habilitada por padrão e obrigatoriamente ativa em homologação e produção, além de diagnóstico determinístico de configuração na inicialização. DC-07 permanece parcialmente resolvida.
 **Revisão 1.10:** AUD-01–06 aprovadas funcionalmente por Matheus Pereira da Silva (@omaatheus) em 11/12/2026. Adequações e testes locais registrados na MVP-10; validação jurídica/de privacidade e revisão cruzada de Pedro Hayashida não presumidas.
 **Revisão 1.9:** política funcional e técnica aprovada por Matheus Pereira da Silva (@omaatheus) em 05/12/2026; revisão cruzada de Pedro Hayashida (@Hayasshida) prevista, sem aceite presumido. DC-07 parcialmente resolvida no recorte especificado; implementação e testes na MVP-03B (#71), sem homologação atestada.
@@ -8,7 +9,7 @@
 **Revisão 1.7:** permissões de envio e retorno de prestador externo aprovadas pelo responsável em 13/11/2026; preserva as decisões arquiteturais da versão 1.6.
 **Adendo CSV:** autorizado pelo responsável nesta solicitação em 25/10/2026.
 **Data de confirmação:** 21/09/2026  
-**Data de revisão normativa:** 12/12/2026
+**Data de revisão normativa:** 21/12/2026
 **Adendo DC-01:** aprovado pela equipe em 23/10/2026, referente à Issue #53
 **Adendo DC-10:** decisões de locais físicos aceitas pela equipe e procedimento de reconciliação confirmado por Pedro em 23/10/2026, referentes às issues #62/#55.
 **Consolidação S04-01 (DC-06):** especificação funcional de OS aprovada por Matheus Pereira da Silva em 04/11/2026, com readequação do rito de aceite e aprovação expressa dos cinco parâmetros residuais em 05/11/2026 (dispensada nova aprovação de Moretto e Hayashida; revisão técnica nas issues de implementação).
@@ -52,10 +53,10 @@ demais decisões normativas.
 
 ## 1. Objetivo, fontes e precedência
 
-Definir componentes, limites dos módulos, segurança, persistência, consistência, implantação e critérios de verificação para o Korus, SaaS multi-tenant de gestão de lojas de celulares, acessórios e assistência técnica.
+Definir componentes, limites dos módulos, segurança, persistência, consistência, implantação e critérios de verificação para o Korus, ERP modular multi-tenant de varejo especializado, incluindo telefonia e assistência técnica.
 
 - **Documento 01 — Visão e Escopo:** define o produto e o limite do MVP.
-- **Documento 02 — Catálogo de Requisitos, versão 1.7:** fonte normativa de RF, RN, RNF e CA, incluindo LF-01 (locais), RC-01 (reconciliação), CSV-01 (importação), VND-01–VND-09 (vendas/caixa) e LOGIN-RL-01 (login, com revisão de 12/12/2026 para desenvolvimento local isolado). P-07, P-08 e P-11 estão resolvidas nos respectivos alcances documentados; P-04 resolvida documentalmente; P-06 parcialmente resolvida; demais pendências mantêm seus marcos.
+- **Documento 02 — Catálogo de Requisitos vigente:** fonte normativa de RF, RN, RNF e CA, incluindo LF-01, RC-01, CSV-01, VND-01–09, AUD-01–06, LOGIN-RL-01 e [MOD-01](../requisitos/02-catalogo-de-requisitos.md#adendo-mod-01--contrato-prioritário-da-issue-138). P-07, P-08 e P-11 estão resolvidas nos respectivos alcances documentados, P-04 está resolvida documentalmente e P-06 permanece parcialmente resolvida. As demais pendências mantêm seus marcos.
 - **Documento 03:** define meios técnicos, sem alterar decisões funcionais. Documentos históricos de Super Admin não prevalecem sobre o Documento 02.
 - **`AGENTS.md` e estrutura real do repositório:** serão inspecionados antes da implementação, sem presumir seu conteúdo atual.
 
@@ -63,9 +64,9 @@ Divergências entre arquitetura e requisitos deverão ser registradas e delibera
 
 ## 2. Escopo preservado
 
-O MVP contempla os 11 domínios do Documento 02: multi-tenancy, autenticação, Super Admin, empresas/filiais, white-label, produtos/categorias, estoque/transferências, vendas/caixa, ordens de serviço, auditoria e assinaturas SaaS administrativas.
+O catálogo preserva os 11 domínios do MVP original. MOD-01 introduz o contrato de habilitação técnica por empresa e os agrupamentos Plataforma, Negócio e Integrações. Assinaturas administrativas preservam o recorte do Domínio 11 e suas pendências próprias. Contratação e cobrança por módulos ficam fora da fundação modular.
 
-Permanecem fora do MVP: acesso do Super Admin a dados operacionais e a registros individuais de filiais; emissão fiscal; integração bancária, boletos e registro de pagamentos de assinaturas; inadimplência e bloqueio financeiro automático; cálculo de lucro, margem e comissão; geração/impressão de códigos de barras; compras de fornecedores; autenticação forte de cliente por link de OS. RF-193 e RF-194 continuam reservados/cancelados. Não serão criados perfis além de Super Admin, administrador da empresa e operacional.
+Permanecem fora do MVP original o acesso do Super Admin a dados operacionais e a registros individuais de filiais, integração bancária, boletos, registro de pagamentos de assinaturas, inadimplência e bloqueio financeiro automático, cálculo de lucro, margem e comissão, geração/impressão de códigos de barras, compras de fornecedores e autenticação forte do cliente por link de OS. Emissão fiscal, antes excluída, passa a objetivo de evolução a especificar, assim como as capacidades de encomendas e entregas e o fluxo novo de orçamentos. RF-193 e RF-194 continuam reservados/cancelados. Os perfis seguem restritos a Super Admin, administrador da empresa e operacional.
 
 Enxugar este documento não reduz os fluxos obrigatórios do Documento 02: especificações de estados serão produzidas antes dos módulos correspondentes. A matriz de campos cadastrais editáveis por perfil foi formalizada no Documento 02, seção 4.1, pela decisão da Sprint 02.
 
@@ -103,18 +104,7 @@ Integrações do backend: e-mail e armazenamento controlado de arquivos.
 
 O frontend apresenta dados, formulários e estados de interface; não acessa o banco nem decide autorizações, saldos ou conclusões de operações. O backend valida entrada, identidade, permissão, estado e regras de negócio. O banco reforça integridade e isolamento.
 
-**Organização lógica proposta, não necessariamente existente:**
-
-```text
-frontend/src/{app,features,components,lib}
-backend/src/modules/{tenancy,auth,super-admin,companies,white-label,catalog,inventory,sales,service-orders,audit,subscriptions}
-backend/src/{common,infrastructure}
-backend/prisma/{schema.prisma,migrations}
-backend/test
-docs/{requisitos,arquitetura}
-```
-
-A estrutura real será preservada até inspeção e autorização para mudanças. O bootstrap da API deverá utilizar `FastifyAdapter`; nenhuma biblioteca ou middleware exclusivo de Express será pressuposto. Cada módulo expõe casos de uso/contratos internos; controllers tratam HTTP, serviços de aplicação coordenam transações, regras de domínio validam transições e componentes de persistência encapsulam consultas. Evitar dependências circulares e abstrações vazias. Vendas e OS não alteram estoque contornando seu módulo; auditoria é transversal. Comunicação entre módulos do monólito não exige HTTP interno.
+A organização em Plataforma, Negócio e Integrações define responsabilidades no monólito. Preservar a estrutura existente em `frontend/src/`, `backend/src/` e `backend/prisma/`, com evolução incremental por issue. O bootstrap usa `FastifyAdapter`. Controllers tratam HTTP, serviços de aplicação coordenam transações, regras de domínio validam transições e componentes de persistência encapsulam consultas. Cada módulo expõe serviços e contratos internos, com dependências acíclicas, e efetua as mutações de suas entidades. Vendas e OS delegam alterações de estoque ao módulo proprietário. Auditoria é transversal. Usar contratos internos na mesma transação quando o fluxo exigir atomicidade.
 
 ### 4.1. Programação Orientada a Objetos no backend
 
@@ -452,6 +442,7 @@ Executar integralmente LOGIN-RL-01-CA01–CA27 do Documento 02 com PostgreSQL 18
 | 09 — Ordens de serviço | RF-144–165 | §§ 6–8, 10 |
 | 10 — Auditoria | RF-166–178 | §§ 7, 9, 12 |
 | 11 — Assinaturas | RF-179–192 | §§ 8, 9, 12 |
+| MOD-01 — Fundação modular (#137 → #138) | MOD-01-R01–R10, MOD-01-CA01–CA07 | §§ 4, 5–7, 9–12, 17 |
 
 Esta é rastreabilidade **por domínio**, não comprovação de associação individual RF → RN/RNF/CA. P-09 e P-10 do Documento 02 continuam abertas nos respectivos marcos editoriais. O adendo transversal de segregação comercial e transferência excepcional é coberto expressamente nos §§ 5 e 9.
 
@@ -548,3 +539,37 @@ A inspeção PDF usa o grafo JSON do qpdf, incluindo trailer e dicionários XRef
 A aplicação inicia com anexos desabilitados. O modo de produção recusa habilitação enquanto persistirem os bloqueios de infraestrutura, segurança e privacidade. Os contratos e procedimentos de homologação estão no [contrato de Ordens de Serviço](../../backend/src/ordens-servico/CONTRATOS.md#anexos-privados-da-issue-66).
 
 **Revisão 1.10 — MVP-10 (12/12/2026):** complementa §9 e DC-08 com AUD-01–06 aprovadas por Matheus em 11/12/2026. Distingue decisão funcional, evidências técnicas e validação jurídica/de privacidade pendente. Preserva demais decisões, RLS e transações; não presume revisão cruzada de Pedro nem homologação de produção.
+
+## 17. Garantias técnicas do MOD-01
+
+Esta seção especifica as garantias de arquitetura do [MOD-01](../requisitos/02-catalogo-de-requisitos.md#adendo-mod-01--contrato-prioritário-da-issue-138) para a #138. A revisão mantém DA-01–04, DC-05, LOGIN-RL-01, AUD-01–06 e os gates de segurança e release. A #138 escolhe os detalhes físicos e verifica as superfícies efetivamente disponíveis.
+
+### 17.1 Configuração, fronteiras e auditoria
+
+- Manter catálogo de capacidades estáveis com disponibilidade e dependências declaradas independentemente da configuração do tenant. Persistir configuração relacional com unicidade por empresa e código de módulo, vínculo íntegro com empresa e domínio booleano. O catálogo poderá evoluir com controle explícito de disponibilidade e defaults.
+- Validar o grafo completo e o estado final no backend. Serializar ou detectar alterações concorrentes da mesma empresa, com nova validação na fronteira do commit e rejeição de escrita defasada. Preservar transações independentes entre empresas.
+- Autorizar Super Admin em operação administrativa global de finalidade restrita. Limitar consultas e mutações à configuração modular e aos metadados permitidos, por capacidades administrativas explicitamente autorizadas. Usar runtime com grants mínimos e RLS `ENABLE`/`FORCE` nas relações de tenant, sem `BYPASSRLS`, cliente Prisma irrestrito ou contexto persistente no pool. Preservar a separação do [ADR 0001](../adr/0001-separar-transacoes-globais-e-tenant-scoped.md).
+- Na mesma transação e conexão, gravar alteração efetiva, antes/depois, justificativa e auditoria administrativa. Derivar a autoria da sessão validada e aplicar minimização aos campos e à justificativa conforme §9. Uma falha em qualquer parte reverte a operação.
+- Preservar o proprietário de cada entidade. Adaptadores e participantes reutilizam a mesma `TransactionClient` autorizada para efeitos transacionais. O booleano único de Vendas e Caixa não exige fusão de serviços, tabelas ou ledgers. A relação de dependências de produto não prescreve imports NestJS nem chaves estrangeiras entre os módulos.
+
+### 17.2 Sessão opaca e consistência
+
+- Na fronteira de autenticação existente, capturar a configuração consistente já confirmada no banco e criar a sessão na mesma transação. Coordenar concorrência com a atualização administrativa para impedir fotografias parciais. A fotografia persistida no servidor é imutável durante a sessão. Snapshot relacional ou referência a uma versão imutável são escolhas da #138, com a mesma garantia de persistência e coerência após reinício.
+- Projetar em `GET /auth/session` as capacidades autorizadas derivadas da sessão validada. A API controla a autorização em cada operação. Cookies e headers atuam apenas conforme os contratos de transporte vigentes, sem autoridade sobre módulos. A troca de filial preserva a configuração da sessão e revalida seu escopo.
+- A configuração comercial da sessão é um requisito cumulativo com autenticação, revogação, expiração, sessão única, inatividade, perfil, permissões, bloqueios, vínculo e estado da filial. Preservar Origin/CSRF e rate limit existentes. Uma atualização modular não revoga sessões de outros usuários, e o próximo login do próprio usuário segue a política de revogação vigente.
+
+### 17.3 Fronteiras de acesso e operações internas
+
+- Nas operações humanas de tenant, revalidar sessão, escopo, estado operacional e capacidade no backend por meio da fronteira autorizada existente. Usar `AuthorizedTenantTransactionExecutor` para autorização e contexto RLS na mesma transação e conexão das consultas e efeitos protegidos. Validar todos os pontos de entrada, inclusive acessos cruzados por contratos de aplicação, arquivos, histórico, exportações e agregações. Aplicar a autorização antes de projetar dados, contagens ou existência de registros.
+- Preservar o contrato de erro MOD-01-R08, com 403, `MODULE_DISABLED`, mensagem padrão e `requestId`. O BFF de mesma origem preserva status e código e usa a sessão validada no contrato de backend. O frontend único usa capacidades autorizadas para menus, carregamento de widgets e acesso a páginas, com tratamento ao acessar URL direta e ao receber negação da API.
+- Chamadas técnicas de expiração e manutenção usam suas fronteiras restritas e escopos vigentes, sem autorização genérica para ação humana. A expiração de reservas continua. Preservar, inclusive em concorrência, locks, idempotência, rollback, saldos, ledger, ordens de serviço e integridade de dados. O toggle não inicia fechamento, cancelamento, ajuste ou estorno. Os links públicos de propostas de OS consultam a configuração atual da empresa vinculada pelo fluxo autorizado, inclusive na fronteira de execução dos comandos. Coordenar a decisão modular com a validação do link, com respostas neutras e preservação dos estados terminais de links expirados, consumidos ou revogados.
+- Em Clientes (#139), reutilizar o cadastro que atende ao PDV e o contrato de identificação opcional. Busca e cadastro exigem capacidade de Clientes, inclusive no fluxo de Vendas. Documentos próprios usam projeções históricas mínimas conforme MOD-01-R01, sem abrir consultas cadastrais por outro módulo. A identificação própria da OS continua preservada.
+- Em White-label (#140), usar projeção mínima da identidade publicada, com isolamento por empresa, fallback padrão e tokens semânticos. A #140 define resolução segura de tenant sem enumeração no pré-login, armazenamento seguro de mídia, tokens permitidos, publicação atômica e política de reimpressão, antes de liberar as superfícies afetadas. Documentos conservam sua autorização própria. O Super Admin conserva a marca Korus.
+- Em Orçamentos (#141), aplicar o gate ao cadastro, histórico e PDF. Tema é integração opcional com fallback padrão. Conversão requer autorização do destino e contrato aprovado de ciclo, frete, preços, reservas, estoque e caixa. Vendas continua responsável por sua conclusão. A definição das dependências do módulo fica na #141.
+
+### 17.4 Inicialização, migração e verificação
+
+- Inicializar defaults elegíveis na criação transacional da empresa e primeira filial. Fazer backfill explícito após inventário das capacidades existentes, preservando históricos e integrações em uso. Uma configuração ausente, inválida ou inconsistente falha de modo fechado nas operações modulares.
+- Preparar migrations incrementais, validação de registros e transição controlada para sessões anteriores à implantação. A #138 define uma estratégia verificável de transição e rollback que preserve dados e mantenha o controle de acesso durante a troca de versão. Registrar o efeito do rollback sobre alterações e sessões criadas após a ativação. Preservar a segurança vigente durante qualquer retomada.
+- Usar testes unitários para matriz, disponibilidade e defaults. Provar em PostgreSQL 18 real, com runtime restrito, as FKs e unicidades, RLS/grants, backfill, inicialização, concorrência configuração/login, coexistência de fotografias, reinício e rollback conjunto com auditoria. Cobrir expiração de reservas e regressões de Catálogo, Estoque, PDV, Caixa e OS.
+- Exercitar Fastify HTTP/E2E, BFF e frontend para 401/403/404/409 conforme contratos, `MODULE_DISABLED`, duas empresas, perfis e estados de filial, consulta direta e indireta, histórico, documentos, agregações e links públicos de OS. Evidenciar navegação e acessibilidade com capacidades reais autorizadas. Avaliar MOD-01-CA01–CA07 na #138, preservando as verificações e gates vigentes. A #137 documenta o contrato e seu escopo de teste.

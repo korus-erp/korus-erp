@@ -42,11 +42,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Mantenha mocks em `data/` e implementações mock em `services/`, ambos dentro da feature. Para integrar a API Node.js, implemente o mesmo contrato e troque somente o binding do ponto de composição.
 - Não misture mocks com respostas reais nem crie endpoints fictícios no frontend.
 
+## Capacidades modulares
+
+- Ao alterar sessão, navegação, páginas ou BFF de capacidades habilitáveis, consulte o [MOD-01](../docs/requisitos/02-catalogo-de-requisitos.md#adendo-mod-01--contrato-prioritário-da-issue-138) e o [Documento 03 §17](../docs/arquitetura/03-arquitetura-tecnica-v1.4.md#17-garantias-técnicas-do-mod-01).
+- Mantenha um único frontend. Derive navegação, páginas, widgets e ações das capacidades autorizadas da sessão. Oculte módulos desabilitados, proteja o acesso direto e evite consultar recursos que a sessão não autoriza. O backend decide e aplica a autorização final.
+- Preserve o HTTP 403 e o código `MODULE_DISABLED` do backend no BFF e apresente o estado de indisponibilidade conforme o envelope vigente. Preserve a semântica de autenticação e dos demais erros.
+
 ## White-label
 
 - Trate o shell e a marca do Super Admin como internos à Korus e separados de futuros ambientes de tenant.
 - Centralize configuração de marca em `src/config/` e consuma cores por tokens semânticos. Não espalhe valores de marca pelos componentes.
-- Um futuro tema de tenant deve fornecer seus próprios tokens sem alterar ou duplicar os componentes compartilhados. Não implemente resolução dinâmica de tenant sem requisito específico.
+- Trate `WHITE_LABEL` como capacidade transversal. Consuma somente o tema publicado e autorizado via tokens semânticos e use o fallback padrão quando aplicável. Reutilize componentes, mantendo acessibilidade e responsividade. A resolução de tenant no pré-login depende do contrato seguro da #140.
 
 ## Interação e acessibilidade
 
