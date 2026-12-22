@@ -8,5 +8,10 @@ export const getServerSession = cache(async function getServerSession() {
   const sessionCookie = (await cookies()).get(SESSION_COOKIE)?.value;
   const backendUrl = process.env.KORUS_BACKEND_URL ??
     (process.env.NODE_ENV === "production" ? undefined : "http://127.0.0.1:3333");
-  return consultSession(sessionCookie, backendUrl);
+  const session = await consultSession(sessionCookie, backendUrl);
+  if (session.status === "authenticated" &&
+    session.identity.perfil !== "SUPER_ADMIN" && !session.identity.capacidades) {
+    return { status: "unavailable" } as const;
+  }
+  return session;
 });

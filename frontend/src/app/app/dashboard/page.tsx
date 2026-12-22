@@ -19,7 +19,7 @@ export default async function AppDashboardPage({ searchParams }: { searchParams:
 
   return (
     <RouteAccess ambiente="empresa">
-      {contexto && <EmpresaDashboardScreen key={contexto.filial.status === "selecionada" ? contexto.filial.filialId : "consolidado"} contexto={contexto} />}
+      {contexto && session.status === "authenticated" && <EmpresaDashboardScreen capacidades={session.identity.capacidades ?? []} key={contexto.filial.status === "selecionada" ? contexto.filial.filialId : "consolidado"} contexto={contexto} />}
     </RouteAccess>
   );
 }

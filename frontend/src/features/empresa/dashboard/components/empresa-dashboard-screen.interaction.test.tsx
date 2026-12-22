@@ -40,7 +40,7 @@ test('operacional consulta apenas a filial vinculada e exibe métricas reais', a
   const contexto = criarContextoEmpresa({ usuarioId: 'usuario', perfil: 'OPERACIONAL',
     empresaId, filialId, empresaNomeFantasia: 'Loja Centro',
     filiaisAtivas: [{ id: filialId, nome: 'Centro' }] });
-  render(<EmpresaDashboardScreen contexto={contexto} />);
+  render(<EmpresaDashboardScreen contexto={contexto} capacidades={["CATALOGO", "ESTOQUE"]} />);
   expect(await screen.findByText('Celular real')).toBeTruthy();
   expect(screen.getByText('Criação de produtos')).toBeTruthy();
   expect(screen.getByText('Movimentações em trânsito')).toBeTruthy();
@@ -56,7 +56,7 @@ test('dashboard exibe somente os dados da plataforma quando os módulos estão d
     usuarioId: 'usuario', perfil: 'OPERACIONAL', empresaId, filialId,
     empresaNomeFantasia: 'Loja Centro', filiaisAtivas: [{ id: filialId, nome: 'Centro' }],
   });
-  render(<EmpresaDashboardScreen contexto={contexto} />);
+  render(<EmpresaDashboardScreen contexto={contexto} capacidades={[]} />);
   expect(await screen.findByText('Filiais ativas')).toBeTruthy();
   expect(screen.queryByText('Produtos ativos')).toBeNull();
   expect(screen.queryByText('Unidades disponíveis')).toBeNull();
@@ -73,7 +73,7 @@ test('administrador vê o mesmo dashboard consolidado com total de filiais ativa
   const contexto = criarContextoEmpresa({ usuarioId: 'admin', perfil: 'ADMINISTRADOR',
     empresaId, filialId: null, empresaNomeFantasia: 'Loja Centro',
     filiaisAtivas: [{ id: filialId, nome: 'Centro' }] });
-  render(<EmpresaDashboardScreen contexto={contexto} />);
+  render(<EmpresaDashboardScreen contexto={contexto} capacidades={["CATALOGO", "ESTOQUE"]} />);
   expect(await screen.findByText('Celular real')).toBeTruthy();
   expect(screen.getByText('Filiais ativas')).toBeTruthy();
   expect(screen.getByText('Total de filiais incluídas nesta visão')).toBeTruthy();

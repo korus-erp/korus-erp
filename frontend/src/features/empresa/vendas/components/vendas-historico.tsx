@@ -15,9 +15,10 @@ import { documentoClienteValido } from "../model/documento-cliente";
 import { dataVenda, rotuloVenda, estadosVenda } from "../model/historico";
 import { selectPdvInterativo } from "./select-pdv";
 
-export function VendasHistorico({ filialId, initialQuery = {} }: { filialId: string; initialQuery?: Record<string, string> }) {
+export function VendasHistorico({ filialId, clientesHabilitados, initialQuery = {} }: { filialId: string; clientesHabilitados: boolean; initialQuery?: Record<string, string> }) {
   const [filtros, setFiltros] = useState<Filtros>(() => {
     const source = typeof window === "undefined" ? new URLSearchParams(initialQuery) : new URLSearchParams(window.location.search);
+    if (!clientesHabilitados) source.delete("clienteId");
     return lerFiltrosVendas(source);
   });
   const [aplicados, setAplicados] = useState(filtros);
@@ -33,8 +34,8 @@ export function VendasHistorico({ filialId, initialQuery = {} }: { filialId: str
     async function carregar() {
       setOcupado(true); setErro(""); setDados(null);
       try {
-        let clienteId = aplicados.clienteId;
-        if (aplicados.documento.trim()) {
+        let clienteId = clientesHabilitados ? aplicados.clienteId : "";
+        if (clientesHabilitados && aplicados.documento.trim()) {
           const cliente = await buscarClienteHistorico(filialId, aplicados.documento.trim(), abort.signal);
           if (abort.signal.aborted || seq !== sequencia.current) return;
           if (!cliente) {
@@ -57,7 +58,7 @@ export function VendasHistorico({ filialId, initialQuery = {} }: { filialId: str
     }
     void carregar();
     return () => abort.abort();
-  }, [filialId, aplicados, revisao]);
+  }, [filialId, clientesHabilitados, aplicados, revisao]);
   function aplicar(novos: Filtros) {
     setFiltros(novos); setAplicados(novos);
   }
@@ -78,13 +79,13 @@ export function VendasHistorico({ filialId, initialQuery = {} }: { filialId: str
     <Card>
       <form className="grid gap-4 border-b border-line p-4 sm:grid-cols-2 xl:grid-cols-3" onSubmit={event => {
         event.preventDefault();
-        if (filtros.documento.trim() && !documentoClienteValido(filtros.documento)) { setErro("Informe um CPF ou CNPJ válido."); return; }
+        if (clientesHabilitados && filtros.documento.trim() && !documentoClienteValido(filtros.documento)) { setErro("Informe um CPF ou CNPJ válido."); return; }
         aplicar({ ...filtros, pagina: 1 });
       }}>
         <label className="grid gap-1 text-sm">Data inicial<Input type="date" value={filtros.inicio} max={filtros.fim || undefined} onChange={e => setFiltros({ ...filtros, inicio: e.target.value })} /></label>
         <label className="grid gap-1 text-sm">Data final<Input type="date" min={filtros.inicio || undefined} value={filtros.fim} onChange={e => setFiltros({ ...filtros, fim: e.target.value })} /></label>
         <label className="grid gap-1 text-sm">Situação<select className={selectPdvInterativo} value={filtros.estado} onChange={e => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todas</option>{Object.entries(estadosVenda).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-        <label className="grid gap-1 text-sm">CPF ou CNPJ<Input value={filtros.documento} maxLength={32} placeholder={filtros.clienteId ? "Cliente filtrado; Limpar para remover" : undefined} autoComplete="off" aria-invalid={erro === "Informe um CPF ou CNPJ válido."} aria-describedby={erro ? "historico-erro" : undefined} onChange={e => setFiltros({ ...filtros, documento: e.target.value, clienteId: "" })} /></label>
+        {clientesHabilitados && <label className="grid gap-1 text-sm">CPF ou CNPJ<Input value={filtros.documento} maxLength={32} placeholder={filtros.clienteId ? "Cliente filtrado; Limpar para remover" : undefined} autoComplete="off" aria-invalid={erro === "Informe um CPF ou CNPJ válido."} aria-describedby={erro ? "historico-erro" : undefined} onChange={e => setFiltros({ ...filtros, documento: e.target.value, clienteId: "" })} /></label>}
         <label className="grid gap-1 text-sm">Vendedor<select className={selectPdvInterativo} value={filtros.vendedorId || (filtros.vendedorNome ? "legado" : "")} onChange={e => setFiltros({ ...filtros, vendedorId: e.target.value, vendedorNome: "" })}>
           <option value="">Todos</option>
           {filtros.vendedorNome && <option value="legado" disabled>{filtros.vendedorNome}</option>}
@@ -96,10 +97,10 @@ export function VendasHistorico({ filialId, initialQuery = {} }: { filialId: str
       {erro && <div className="space-y-3 p-4"><p id="historico-erro" role="alert" className="text-sm text-danger">{erro}</p><Button variant="secondary" onClick={() => setRevisao(x => x + 1)}>Tentar novamente</Button></div>}
       {ocupado ? <LoadingState spinnerOnly message="Consultando vendas…" /> : dados && <>
         {!dados.itens.length ? <div className="p-4"><EmptyState title="Nenhuma venda encontrada" description="Revise os filtros ou inicie um atendimento." /></div> : <Table aria-label="Vendas da filial"><TableHeader><TableRow>
-          <TableHead>Venda</TableHead><TableHead>Data e hora</TableHead><TableHead mobileFullWidth>Cliente / documento</TableHead><TableHead>Vendedor</TableHead><TableHead>Total original</TableHead><TableHead>Situação</TableHead><TableHead mobileRole="actions">Ações</TableHead>
+          <TableHead>Venda</TableHead><TableHead>Data e hora</TableHead>{clientesHabilitados && <TableHead mobileFullWidth>Cliente / documento</TableHead>}<TableHead>Vendedor</TableHead><TableHead>Total original</TableHead><TableHead>Situação</TableHead><TableHead mobileRole="actions">Ações</TableHead>
         </TableRow></TableHeader><TableBody>{dados.itens.map(venda => <TableRow key={venda.id}>
           <TableCell>{rotuloVenda(venda.id)}</TableCell><TableCell>{dataVenda(venda.criadaEm)}</TableCell>
-          <TableCell>{venda.cliente?.nome || (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}<span className="block text-xs text-muted">{venda.cliente?.cpf ?? venda.cliente?.cnpj}</span></TableCell>
+          {clientesHabilitados && <TableCell>{venda.cliente?.nome || (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}<span className="block text-xs text-muted">{venda.cliente?.cpf ?? venda.cliente?.cnpj}</span></TableCell>}
           <TableCell>{venda.vendedor?.nome ?? "Nome indisponível"}</TableCell><TableCell>{venda.totalLiquido ? formatarSaldo(venda.totalLiquido) : "Em formação"}</TableCell><TableCell><VendaSituacao estado={venda.estado} /></TableCell>
           <TableCell><Link className="inline-flex min-h-11 items-center rounded-control px-3 font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary" href={`/app/vendas/${venda.id}?filialId=${filialId}&retorno=${encodeURIComponent("/app/vendas" + (typeof window === "undefined" ? "" : window.location.search))}`}>Detalhes<span className="sr-only"> de {rotuloVenda(venda.id)}</span></Link></TableCell>
         </TableRow>)}</TableBody></Table>}

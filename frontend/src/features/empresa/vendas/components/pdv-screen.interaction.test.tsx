@@ -22,7 +22,7 @@ test("revisar cliente repõe documento, nome e telefone informados", async () =>
     return Response.json({ ...venda, cliente: vinculado ? { id: "cliente", nome: "Ana", cpf: "***.***.***-25" } : null });
   }));
   const usuario = userEvent.setup();
-  render(<ToastProvider><PdvScreen filialId={filialId} vendedor="Marina" /></ToastProvider>);
+  render(<ToastProvider><PdvScreen clientesHabilitados filialId={filialId} vendedor="Marina" /></ToastProvider>);
   await usuario.selectOptions(await screen.findByLabelText("Caixa aberto"), caixa.id);
   await usuario.click(screen.getByRole("button", { name: "Iniciar atendimento" }));
   await usuario.click(await screen.findByRole("button", { name: "Identificar cliente" }));
@@ -51,7 +51,7 @@ test("só volta à seleção de caixa após confirmação e repete cancelamento 
   }));
 
   const usuario = userEvent.setup();
-  render(<ToastProvider><PdvScreen filialId={filialId} filialNome="Centro" vendedor="Marina" /></ToastProvider>);
+  render(<ToastProvider><PdvScreen clientesHabilitados filialId={filialId} filialNome="Centro" vendedor="Marina" /></ToastProvider>);
   await usuario.selectOptions(await screen.findByRole("combobox", { name: "Caixa aberto" }), caixa.id);
   await usuario.click(screen.getByRole("button", { name: "Iniciar atendimento" }));
   await usuario.click(await screen.findByRole("button", { name: "Cancelar atendimento" }));
@@ -68,4 +68,21 @@ test("só volta à seleção de caixa após confirmação e repete cancelamento 
     { chaveIdempotencia: expect.any(String), versaoEsperada: 2 },
     { chaveIdempotencia: cancelamentos[0].chaveIdempotencia, versaoEsperada: 2 },
   ]);
+});
+
+test("inicia atendimento sem controles ou consultas cadastrais quando Clientes está desabilitado", async () => {
+  const requisitar = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith("/api/empresa/caixas?")) return Response.json([caixa]);
+    return init?.method === "POST"
+      ? Response.json({ venda, repetida: false }, { status: 201 })
+      : Response.json(venda);
+  });
+  vi.stubGlobal("fetch", requisitar);
+  const usuario = userEvent.setup();
+  render(<ToastProvider><PdvScreen clientesHabilitados={false} filialId={filialId} vendedor="Marina" /></ToastProvider>);
+  await usuario.selectOptions(await screen.findByLabelText("Caixa aberto"), caixa.id);
+  await usuario.click(screen.getByRole("button", { name: "Iniciar atendimento" }));
+  await screen.findByRole("button", { name: "Cancelar atendimento" });
+  expect(screen.queryByRole("button", { name: /identificar cliente|revisar cliente/i })).toBeNull();
+  expect(requisitar.mock.calls.every(([url]) => !url.includes("cliente"))).toBe(true);
 });

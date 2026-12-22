@@ -29,6 +29,7 @@ export async function consultSession(
   backendUrl: string | undefined,
   request: typeof fetch = fetch,
   timeoutMs = SESSION_TIMEOUT_MS,
+  abortSignal?: AbortSignal,
 ): Promise<SessionResult> {
   if (!isSessionToken(sessionCookie)) {
     return { status: "unauthenticated" };
@@ -42,7 +43,9 @@ export async function consultSession(
       method: "GET",
       headers: { Cookie: `${SESSION_COOKIE}=${sessionCookie}` },
       cache: "no-store",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: abortSignal
+        ? AbortSignal.any([abortSignal, AbortSignal.timeout(timeoutMs)])
+        : AbortSignal.timeout(timeoutMs),
     });
     if (response.status === 401) return { status: "unauthenticated" };
     if (response.status === 403) return { status: "forbidden" };

@@ -38,7 +38,7 @@ const moeda = (valor: string, quantidade = 1) => {
 };
 const peloId = <T extends { id: string }>(itens: T[]) => Object.fromEntries(itens.map(item => [item.id, item]));
 
-export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, administrador = false, historico }: { filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; administrador?: boolean; historico?: ReactNode }) {
+export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, administrador = false, clientesHabilitados, historico }: { clientesHabilitados: boolean; filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; administrador?: boolean; historico?: ReactNode }) {
   const notify = useToast();
   const [caixas, setCaixas] = useState<CaixaResumo[] | null>(null);
   const [erroCaixas, setErroCaixas] = useState(false);
@@ -283,7 +283,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
   return <section className="min-w-0 space-y-5 pb-8">
     <header>
       <PageTitle>Ponto de venda</PageTitle>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Lance produtos, identifique o cliente e acompanhe as reservas da venda.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Lance produtos e acompanhe as reservas da venda.</p>
     </header>
     {!modal && mensagem}
     {administrador && <div className="flex justify-end"><Button variant="secondary" disabled={financeiroProtegido || ocupado || !!comandoIncerto} onClick={() => setFila(true)}><ShieldCheck size={16} aria-hidden="true" />Aprovações de descontos</Button></div>}
@@ -313,12 +313,12 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
         <strong>{rotuloCaixa(venda.caixaId)}</strong><span>{vendedor}</span>{filialNome && <span>{filialNome}</span>}
         {restante === 0 ? <Badge tone="warning">Prazo encerrado</Badge> : <VendaSituacao estado={venda.estado} />}
       </Card>
-      <Card className="grid items-center gap-4 p-4 sm:p-5 xl:sticky xl:top-2 xl:z-10 xl:grid-cols-[minmax(0,1fr)_minmax(15rem,auto)_minmax(15rem,.8fr)]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <Card className={`grid items-center gap-4 p-4 sm:p-5 xl:sticky xl:top-2 xl:z-10 ${clientesHabilitados ? "xl:grid-cols-[minmax(0,1fr)_minmax(15rem,auto)_minmax(15rem,.8fr)]" : "xl:grid-cols-2"}`}>
+        {clientesHabilitados && <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="font-semibold">Cliente</h2>
             <p className="text-sm text-muted">{venda.cliente ? [venda.cliente.nome, venda.cliente.cpf ?? venda.cliente.cnpj].filter(Boolean).join(" · ") : "Cliente não identificado"}</p></div>
           <Button variant="secondary" disabled={!editavel || ocupado || !!comandoIncerto} onClick={() => abrirModal("cliente")}>{venda.cliente ? "Revisar cliente" : "Identificar cliente"}</Button>
-        </div>
+        </div>}
         <div className="rounded-control bg-surface-secondary p-3 text-sm">
           <div className="flex items-center justify-between gap-3 font-semibold"><span className="flex items-center gap-2"><Clock size={16} />
             {restante === 0 ? "Prazo da reserva encerrado" : venda.itens.length && editavel ? "Reserva ativa" : "Sem reserva ativa"}</span>
@@ -369,7 +369,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
     </>}
     </div>
     {!venda && historico}
-    {venda && <PdvFinanceiro key={venda.id} venda={venda} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} vendedor={vendedor}
+    {venda && <PdvFinanceiro clientesHabilitados={clientesHabilitados} key={venda.id} venda={venda} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} vendedor={vendedor}
       checkout={checkout} onCheckout={setCheckout} onVenda={setVenda}
       onProtegido={setFinanceiroProtegido} bloqueado={ocupado || !!comandoIncerto}
       onNovo={() => { setCheckout(false); cadastroInformado.current = null; reiniciar(); }} />}
@@ -427,7 +427,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
             disabled={ocupado || !!comandoIncerto} onChange={event => setEscolha({ ...escolha, quantidade: event.target.value })} /></label>}
           <Button type="submit" disabled={(!editavel && !comandoIncerto) || !escolha.localId} loading={ocupado}>{escolha.item ? "Salvar alteração" : "Reservar item"}</Button>
         </form>}
-        {modal === "cliente" && venda && <form className="space-y-4" onSubmit={event => {
+        {clientesHabilitados && modal === "cliente" && venda && <form className="space-y-4" onSubmit={event => {
           event.preventDefault();
           const valor = documento.trim();
           if ((!editavel && !comandoIncerto) || !documentoClienteValido(valor)) { setErro("Informe um CPF ou CNPJ válido."); return; }

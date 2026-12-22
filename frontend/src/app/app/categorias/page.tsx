@@ -37,7 +37,7 @@ export default async function CategoriesPage({
     : requestedFilialId;
 
   return (
-    <RouteAccess ambiente="empresa">
+    <RouteAccess ambiente="empresa" capacidade="CATALOGO">
       {identity?.empresaId && identity.perfil !== "SUPER_ADMIN" && (
         <CategoriesScreen
           empresaId={identity.empresaId}

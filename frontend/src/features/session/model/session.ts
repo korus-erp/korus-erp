@@ -7,6 +7,10 @@ const codigosModulo = [
 
 export type CodigoModulo = (typeof codigosModulo)[number];
 
+export function isCodigoModulo(value: unknown): value is CodigoModulo {
+  return codigosModulo.some((codigo) => codigo === value);
+}
+
 export type IdentidadeAutenticada = {
   usuarioId: string;
   nome?: string;
@@ -41,7 +45,7 @@ export function isIdentidadeAutenticada(value: unknown): value is IdentidadeAute
   }
   if (identity.capacidades !== undefined) {
     if (!Array.isArray(identity.capacidades) ||
-      identity.capacidades.some((codigo: unknown) => !codigosModulo.some((valido) => valido === codigo)) ||
+      identity.capacidades.some((codigo: unknown) => !isCodigoModulo(codigo)) ||
       new Set(identity.capacidades).size !== identity.capacidades.length ||
       (identity.perfil === "SUPER_ADMIN" && identity.capacidades.length !== 0)) {
       return false;
