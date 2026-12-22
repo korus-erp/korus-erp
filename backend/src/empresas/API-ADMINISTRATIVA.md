@@ -124,8 +124,7 @@ Os tipos são `INDISPONIVEL`, `DEPENDENCIA_DESABILITADA` e
   "alteracoes": [
     { "codigo": "ESTOQUE", "habilitado": false },
     { "codigo": "VENDAS_CAIXA", "habilitado": false }
-  ],
-  "justificativa": "Revisão das capacidades operacionais"
+  ]
 }
 ```
 
@@ -133,15 +132,16 @@ O PATCH aplica apenas as alterações declaradas e valida a configuração compl
 A operação é válida mesmo com a empresa bloqueada. Uma versão defasada ou um
 estado incompatível retorna 409. Após conflito, consultar a versão atual e
 revisar a alteração. Valores iguais com versão atual retornam a configuração
-vigente, sem incrementar a versão ou gravar evento. A justificativa aparada
-deve ter 1 a 500 caracteres e excluir dados pessoais e credenciais.
+vigente, sem incrementar a versão ou gravar evento. O payload atual usa versão
+e alterações. Para compatibilidade, o backend ainda aceita `justificativa`
+opcional em clientes anteriores. Quando fornecida, a justificativa aparada usa
+1 a 500 caracteres e passa pela minimização de auditoria.
 
 Preservar o envelope `{ statusCode, code, message, requestId }`. DTO inválido
 retorna 400, sessão inválida 401, perfil ou origem indevidos 403, empresa ausente
 404 e configuração persistida inconsistente 500. As respostas das duas rotas
 usam `Cache-Control: no-store`. O evento `ALTERAR_MODULOS_EMPRESA` registra
-versões e booleanos alterados, ator global, empresa e justificativa minimizada
-no mesmo commit da mutação.
+versões e booleanos alterados, ator global e empresa no mesmo commit da mutação.
 
 A migration `20261221010000_fundacao_modular` inicializa a configuração no
 INSERT de empresa, na transação que cria a primeira filial e a auditoria.

@@ -389,6 +389,37 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     ).toBe('BLOQUEADA');
   });
 
+  it('audita habilitação e desabilitação confirmadas sem justificativa', async () => {
+    const empresa = await criarEmpresa();
+    const { headers, usuario } = await sessao('SUPER_ADMIN');
+    for (const [versao, habilitado] of [['1', false], ['2', true]] as const) {
+      const resposta = await app.inject({
+        method: 'PATCH',
+        url: `/super-admin/empresas/${empresa.id}/modulos`,
+        headers,
+        payload: { versaoEsperada: versao, alteracoes: [{ codigo: 'CLIENTES', habilitado }] },
+      });
+      expect(resposta.statusCode, resposta.body).toBe(200);
+      expect(resposta.json().versao).toBe(String(Number(versao) + 1));
+    }
+    const auditados = await eventos(empresa.id);
+    expect(auditados).toHaveLength(2);
+    for (const evento of auditados) {
+      expect(evento.atorUsuarioId).toBe(usuario.id);
+      expect(evento.depois).not.toHaveProperty('justificativa');
+    }
+    expect(auditados).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        antes: { versao: '1', modulos: { CLIENTES: true } },
+        depois: { versao: '2', modulos: { CLIENTES: false } },
+      }),
+      expect.objectContaining({
+        antes: { versao: '2', modulos: { CLIENTES: false } },
+        depois: { versao: '3', modulos: { CLIENTES: true } },
+      }),
+    ]));
+  });
+
   it('permite somente um PATCH concorrente e preserva sessões comerciais existentes', async () => {
     const empresa = await criarEmpresa();
     const a = await sessao('SUPER_ADMIN');

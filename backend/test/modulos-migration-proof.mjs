@@ -7,6 +7,7 @@ const target = '20261221010000_fundacao_modular';
 const whiteLabel = '20261222010000_white_label_administrativo';
 const fotografia = '20261222020000_fotografia_modular_sessao';
 const enforcement = '20261222030000_enforcement_operacional_os';
+const confirmacao = '20261222040000_modulos_justificativa_opcional';
 const dir = new URL('../prisma/migrations/', import.meta.url);
 const sql = (nome) =>
   readFileSync(new URL(nome + '/migration.sql', dir), 'utf8');
@@ -166,6 +167,26 @@ export async function proveModularMigration(migrationUrl) {
       public.korus_os_decidir_link(repeat('c',64)::char(64),1,'AUTORIZADA',gen_random_uuid()) AS decisao`)).rows,
     [{ consulta: null, decisao: { erro: 'INVALID' } }]);
     console.log('[migração de enforcement] Registros e configurações preservados. Fronteira pública mantém resposta neutra e helpers privados.');
+
+    const legadoDaConfirmacao = await snapshot();
+    await db.query(sql(confirmacao));
+    assert.deepEqual(await snapshot(), legadoDaConfirmacao);
+    assert.deepEqual(await configuracoes(), alterada);
+    await db.query('BEGIN');
+    await db.query('SELECT public.korus_admin_contexto($1)', [superAdmin]);
+    await db.query('SELECT public.korus_admin_alterar_modulos($1, 2, $2, NULL)', [
+      bloqueada, { CLIENTES: true },
+    ]);
+    await db.query('COMMIT');
+    const { rows: [evento] } = await db.query(
+      `SELECT ator_usuario_id, depois FROM public.eventos_auditoria
+       WHERE empresa_id=$1 AND depois->>'versao'='3'`,
+      [bloqueada],
+    );
+    assert.deepEqual(evento, {
+      ator_usuario_id: superAdmin, depois: { versao: '3', modulos: { CLIENTES: true } },
+    });
+    console.log('[migração de confirmação] Preserva histórico e audita o novo lote sem justificativa.');
   } finally {
     await db.query('ROLLBACK');
     db.release();

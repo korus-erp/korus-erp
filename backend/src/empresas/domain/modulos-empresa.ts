@@ -18,7 +18,7 @@ export type CodigoModulo = keyof typeof rotulos;
 export type AlteracaoModular = {
   versaoEsperada: bigint;
   alteracoes: Partial<Record<CodigoModulo, boolean>>;
-  justificativa: string;
+  justificativa: string | null;
 };
 
 export type ConfiguracaoModularPersistida = {
@@ -57,8 +57,9 @@ export function validarAlteracaoModular(
       'Informe as alterações dos módulos.',
     );
   }
-  const motivo = typeof justificativa === 'string' ? justificativa.trim() : '';
-  if (!motivo || Array.from(motivo).length > 500 || /\p{Cc}/u.test(motivo)) {
+  const motivo = typeof justificativa === 'string' ? justificativa.trim() : null;
+  if (justificativa !== undefined &&
+    (!motivo || Array.from(motivo).length > 500 || /\p{Cc}/u.test(motivo))) {
     throw new ApplicationError('VALIDATION', 'Justificativa inválida.');
   }
   const porCodigo: AlteracaoModular['alteracoes'] = {};

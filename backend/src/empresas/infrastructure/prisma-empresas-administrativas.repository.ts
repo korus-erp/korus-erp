@@ -70,7 +70,7 @@ class PrismaEmpresasAdministrativasTransaction {
     const alteracoes = JSON.stringify(comando.alteracoes);
     const [row] = await this.tx.$queryRaw<Array<{ dados: ConfiguracaoModularPersistida }>>`
       SELECT public.korus_admin_alterar_modulos(
-        ${id}::UUID, ${comando.versaoEsperada}::BIGINT, ${alteracoes}::JSONB, ${comando.justificativa}
+        ${id}::UUID, ${comando.versaoEsperada}::BIGINT, ${alteracoes}::JSONB, ${comando.justificativa}::TEXT
       ) AS dados
     `;
     return row.dados;

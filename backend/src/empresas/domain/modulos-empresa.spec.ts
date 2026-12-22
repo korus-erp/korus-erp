@@ -23,6 +23,17 @@ describe('alteração modular', () => {
     });
   });
 
+  it('aceita a confirmação atual sem justificativa', () => {
+    expect(validarAlteracaoModular({
+      versaoEsperada: '12',
+      alteracoes: comando.alteracoes,
+    })).toEqual({
+      versaoEsperada: 12n,
+      alteracoes: { CLIENTES: false },
+      justificativa: null,
+    });
+  });
+
   it.each([
     { versaoEsperada: 12 },
     { versaoEsperada: '0' },
