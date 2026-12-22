@@ -1,5 +1,7 @@
 import { limparBancoDePersistencia } from './limpeza-persistencia.fixture.js';
-import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
+import { prepararSemEntregaConcorrente, rastrearOperacoesDeTeste } from './persistence-lifecycle.js';
+import { it as casoVitest, type TestContext } from 'vitest';
+import type { InjectOptions } from 'fastify';
 import { Readable } from 'node:stream';
 import sharp from 'sharp';
 import { AnexosRepository, type Escopo } from '../src/ordens-servico/anexos/anexos.repository.js';
@@ -49,6 +51,24 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   let pool: Pool;
   let runtime: Pool;
   let senhaHash: string;
+  let sinalCaso: AbortSignal;
+  const operacoes = rastrearOperacoesDeTeste();
+
+  function executarCaso({ signal }: TestContext, executar: () => Promise<void>) {
+    sinalCaso = signal;
+    return operacoes.acompanhar(Promise.resolve().then(executar));
+  }
+
+  const it = Object.assign(
+    (nome: string, executar: () => Promise<void>, timeout?: number) =>
+      casoVitest(nome, (contexto) => executarCaso(contexto, executar), timeout),
+    {
+      each: <T>(casos: readonly T[]) =>
+        (nome: string, executar: (caso: T) => Promise<void>, timeout?: number) =>
+          casoVitest.for(casos)(nome, { timeout }, (caso, contexto) =>
+            executarCaso(contexto, () => executar(caso))),
+    },
+  );
   const objetos = new Map<string,Buffer>();
   const storage = {
     enabled: true,
@@ -87,19 +107,30 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     await app.init();
   });
 
-  beforeEach(async () => {
-    objetos.clear();
-    await prepararSemEntregaConcorrente(app, async () => {
-      await limparBancoDePersistencia(database);
-    });
-  });
+  beforeEach(({ signal }) =>
+    operacoes.prepararProximoCaso(signal, () =>
+      prepararSemEntregaConcorrente(app, async () => {
+        signal.throwIfAborted();
+        objetos.clear();
+        await limparBancoDePersistencia(database);
+      }),
+    ),
+  );
+
+  afterEach(() => operacoes.aguardar());
 
   afterAll(async () => {
+    await operacoes.aguardar();
     await app?.close();
     await database?.$disconnect();
     await pool?.end();
     await runtime?.end();
   });
+
+  function requisitar(opcoes: InjectOptions) {
+    sinalCaso.throwIfAborted();
+    return operacoes.acompanhar(app.inject(opcoes));
+  }
 
   async function tenant() {
     return database.$transaction(async (tx) => {
@@ -147,7 +178,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
         credencial: { create: { senhaHash } },
       },
     });
-    const response = await app.inject({
+    const response = await requisitar({
       method: 'POST',
       url: '/auth/login',
       headers: { origin },
@@ -199,7 +230,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     target: string,
     payload: Record<string, unknown>,
   ) {
-    return app.inject({ method: 'POST', url: target, headers, payload });
+    return requisitar({ method: 'POST', url: target, headers, payload });
   }
 
   async function withRuntimeContext<T>(
@@ -336,7 +367,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       rolbypassrls: false,
       relforcerowsecurity: true,
     });
-    await app.inject({
+    await requisitar({
       method: 'POST',
       url: '/auth/logout',
       headers: admin.headers,
@@ -378,7 +409,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       form.set('arquivo', new Blob([new Uint8Array(content)], { type }), nome);
       const request = new Response(form);
       const payload = Buffer.from(await request.arrayBuffer());
-      return app.inject({
+      return requisitar({
         method: 'POST',
         url: base,
         headers: {
@@ -406,13 +437,13 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const inativa =
       url(ctx.empresaId, dados.filiais[2].id) + '/' + osId + '/anexos';
     expect([403, 404]).toContain(
-      (await app.inject({ url: inativa, headers: admin.headers })).statusCode,
+      (await requisitar({ url: inativa, headers: admin.headers })).statusCode,
     );
     const consolidado =
       '/empresas/' + ctx.empresaId + '/ordens-servico/' + osId + '/anexos';
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'POST',
           url: consolidado,
           headers: admin.headers,
@@ -425,23 +456,23 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const id = envio.json().id;
     expect((await upload(admin.headers)).json().id).toBe(id);
     const view = base + '/' + id + '/visualizar';
-    const leitura = await app.inject({ url: view, headers: colega.headers });
+    const leitura = await requisitar({ url: view, headers: colega.headers });
     expect(leitura.statusCode).toBe(200);
     expect(leitura.headers['cache-control']).toContain('no-store');
     expect(leitura.rawPayload).toEqual([...objetos.values()].at(-1));
     for (const headers of [outra.headers, superAdmin.headers, {}]) {
       expect([401, 403, 404]).toContain(
-        (await app.inject({ url: view, headers })).statusCode,
+        (await requisitar({ url: view, headers })).statusCode,
       );
     }
     const logout = await session('OPERACIONAL', ctx.empresaId, ctx.filialId);
-    await app.inject({
+    await requisitar({
       method: 'POST',
       url: '/auth/logout',
       headers: logout.headers,
     });
     expect(
-      (await app.inject({ url: view, headers: logout.headers })).statusCode,
+      (await requisitar({ url: view, headers: logout.headers })).statusCode,
     ).toBe(401);
     const bloqueado = await session('OPERACIONAL', ctx.empresaId, ctx.filialId);
     await database.usuario.update({
@@ -449,13 +480,13 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       data: { estado: 'BLOQUEADA' },
     });
     expect([401, 403]).toContain(
-      (await app.inject({ url: view, headers: bloqueado.headers })).statusCode,
+      (await requisitar({ url: view, headers: bloqueado.headers })).statusCode,
     );
     const segundo = await tenant();
     const outro = await session('ADMINISTRADOR', segundo.empresa.id);
     expect(
       (
-        await app.inject({
+        await requisitar({
           url:
             url(segundo.empresa.id, segundo.filiais[0].id) +
             '/' +
@@ -467,7 +498,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     ).toBe(404);
     expect(
       (
-        await app.inject({
+        await requisitar({
           url: view,
           headers: { ...colega.headers, range: 'bytes=0-5' },
         })
@@ -475,7 +506,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     ).toBe(416);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'DELETE',
           url: base + '/' + id,
           headers: colega.headers,
@@ -484,7 +515,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       ).statusCode,
     ).toBe(400);
     const apagar = () =>
-      app.inject({
+      requisitar({
         method: 'DELETE',
         url: base + '/' + id,
         headers: colega.headers,
@@ -493,7 +524,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     storage.deleteObject.mockRejectedValueOnce(new Error('falha simulada'));
     expect((await apagar()).statusCode).toBe(202);
     expect(
-      (await app.inject({ url: view, headers: admin.headers })).statusCode,
+      (await requisitar({ url: view, headers: admin.headers })).statusCode,
     ).toBe(404);
     await database.ordemServicoAnexo.update({where:{id},data:{revisarEm:new Date(0)}});
     await app.get(ReconciliadorAnexos).executar();
@@ -539,10 +570,10 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(accepted.statusCode).toBe(201);
     const pdfId = accepted.json().id;
     const gets=storage.getObject.mock.calls.length;
-    expect((await app.inject({method:'HEAD',url:base+'/'+pdfId+'/download',headers:admin.headers})).statusCode).toBe(405);
-    expect((await app.inject({url:base+'/'+pdfId+'/visualizar',headers:admin.headers})).statusCode).toBe(400);
+    expect((await requisitar({method:'HEAD',url:base+'/'+pdfId+'/download',headers:admin.headers})).statusCode).toBe(405);
+    expect((await requisitar({url:base+'/'+pdfId+'/visualizar',headers:admin.headers})).statusCode).toBe(400);
     expect(storage.getObject.mock.calls).toHaveLength(gets);
-    const download = await app.inject({
+    const download = await requisitar({
       url: base + '/' + pdfId + '/download',
       headers: admin.headers,
     });
@@ -550,7 +581,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(download.headers['content-disposition']).toContain('attachment');
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'DELETE',
           url: base + '/' + pdfId,
           headers: admin.headers,
@@ -568,7 +599,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       data: { status: 'BLOQUEADA' },
     });
     expect([401, 403]).toContain(
-      (await app.inject({ url: base, headers: usuarioEmpresa.headers }))
+      (await requisitar({ url: base, headers: usuarioEmpresa.headers }))
         .statusCode,
     );
     await database.empresa.update({
@@ -597,7 +628,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       );
       const req = new Response(form),
         payload = Buffer.from(await req.arrayBuffer());
-      return app.inject({
+      return requisitar({
         method: 'POST',
         url: base,
         headers: {
@@ -683,12 +714,12 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     await expect(repo.reservar(scope,{...dados,chaveIdempotencia:randomUUID()})).rejects.toThrow();
     const op=await session('OPERACIONAL',ctx.empresaId,ctx.filialId);
     const base=url(ctx.empresaId,ctx.filialId)+'/'+osId+'/anexos';
-    expect((await app.inject({url:base,headers:op.headers})).statusCode).toBe(200);
-    expect((await app.inject({url:base+'/'+item.id+'/visualizar',headers:op.headers})).statusCode).toBe(200);
-    expect((await app.inject({url:base+'/'+item.id+'/download',headers:op.headers})).statusCode).toBe(200);
+    expect((await requisitar({url:base,headers:op.headers})).statusCode).toBe(200);
+    expect((await requisitar({url:base+'/'+item.id+'/visualizar',headers:op.headers})).statusCode).toBe(200);
+    expect((await requisitar({url:base+'/'+item.id+'/download',headers:op.headers})).statusCode).toBe(200);
     expect(await database.eventoAuditoria.count({where:{entidadeId:item.id,acao:'ANEXO_VISUALIZACAO'}})).toBe(0);
     expect(await database.eventoAuditoria.count({where:{entidadeId:item.id,acao:'ANEXO_DOWNLOAD'}})).toBe(1);
-    expect((await app.inject({method:'DELETE',url:base+'/'+item.id,headers:op.headers,payload:{justificativa:'teste'}})).statusCode).toBe(403);
+    expect((await requisitar({method:'DELETE',url:base+'/'+item.id,headers:op.headers,payload:{justificativa:'teste'}})).statusCode).toBe(403);
     await repo.excluir(scope,item.id,'Exclusão excepcional sintética');
     await expect(run(c=>c.query("UPDATE ordens_servico_anexos SET justificativa='adulterada',estado='EXCLUIDO',excluido_em=now() WHERE id=$1",[item.id]))).rejects.toMatchObject({code:'23514'});
     await repo.finalizar(scope,item.id);
@@ -2026,7 +2057,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       { observacao: nomePrestador, numeroVersao: 1, terceirizacaoId: prevista.id },
     );
     expect(saidaRepetida.statusCode).toBe(409);
-    const filaExterna = await app.inject({
+    const filaExterna = await requisitar({
       method: 'GET',
       url: `${target}?situacao=EM_TERCEIRO`,
       headers: tecnico.headers,
@@ -2069,7 +2100,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       { observacao: conferencia },
     );
     expect(retornoRepetido.statusCode).toBe(409);
-    const filaDepoisDoRetorno = await app.inject({
+    const filaDepoisDoRetorno = await requisitar({
       method: 'GET',
       url: `${target}?situacao=EM_TERCEIRO`,
       headers: tecnico.headers,
@@ -2096,7 +2127,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     });
     expect(eventos).toHaveLength(2);
     expect(JSON.stringify(eventos)).not.toContain(nomePrestador);
-    const detalhe = await app.inject({
+    const detalhe = await requisitar({
       method: 'GET',
       url: `${target}/${osId}`,
       headers: tecnico.headers,
@@ -2111,10 +2142,10 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     for (const value of ['pessoa@empresa.test', '529.982.247-25', IMEI]) expect(JSON.stringify(detalhe.json().custodia)).not.toContain(value);
     expect((await database.ordemServicoCustodiaTerceiroEvento.findFirstOrThrow({ where: { osId, tipo: 'RETORNO_FILIAL' } })).observacao).toBe(conferencia);
     const colega = await session('OPERACIONAL', dados.empresa.id, dados.filiais[0].id);
-    const historicoColega = await app.inject({ method: 'GET', url: `${target}/${osId}`, headers: colega.headers });
+    const historicoColega = await requisitar({ method: 'GET', url: `${target}/${osId}`, headers: colega.headers });
     expect(historicoColega.statusCode).toBe(200);
     expect(historicoColega.json().custodia).toEqual(detalhe.json().custodia);
-    const consolidado = await app.inject({
+    const consolidado = await requisitar({
       method: 'GET',
       url: `/empresas/${dados.empresa.id}/ordens-servico/${osId}`,
       headers: admin.headers,
@@ -2236,10 +2267,10 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const link = await post(admin.headers, `${base}/${osId}/propostas/${v2.id}/links`, { chaveIdempotencia: randomUUID() });
     expect(link.statusCode, link.body).toBe(201);
     const token = link.json().token as string;
-    const consulta = await app.inject({ method: 'GET', url: '/publico/ordens-servico/proposta', headers: { 'x-os-token': token } });
+    const consulta = await requisitar({ method: 'GET', url: '/publico/ordens-servico/proposta', headers: { 'x-os-token': token } });
     expect(consulta.statusCode, consulta.body).toBe(200);
     expect(consulta.json().terceirizacoes).toEqual([prevista]);
-    const autorizacao = await app.inject({ method: 'POST', url: '/publico/ordens-servico/proposta/decisao',
+    const autorizacao = await requisitar({ method: 'POST', url: '/publico/ordens-servico/proposta/decisao',
       headers: { origin, 'x-os-token': token }, payload: { numeroVersao: 2, tipo: 'AUTORIZADA', chaveIdempotencia: randomUUID() } });
     expect(autorizacao.statusCode, autorizacao.body).toBe(201);
     const decisao = await database.ordemServicoDecisao.findFirstOrThrow({ where: { propostaId: v2.id } });
@@ -3261,7 +3292,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const adminOutro = await session('ADMINISTRADOR', outro.empresa.id);
     const base = url(dados.empresa.id, dados.filiais[0].id);
     const consolidado = `/empresas/${dados.empresa.id}/ordens-servico`;
-    const vazio = await app.inject({
+    const vazio = await requisitar({
       method: 'GET',
       url: base,
       headers: admin.headers,
@@ -3285,7 +3316,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       `${consolidado}/${osId}`,
       `${base}/${randomUUID()}`,
     ]) {
-      const resposta = await app.inject({
+      const resposta = await requisitar({
         method: 'GET',
         url: target,
         headers: admin.headers,
@@ -3308,39 +3339,39 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       `${consolidado}?filialId=invalido`,
       `${base}/${randomUUID()}?busca=x`,
     ]) {
-      const resposta = await app.inject({
+      const resposta = await requisitar({
         method: 'GET',
         url: target,
         headers: admin.headers,
       });
       expect(resposta.statusCode, target).toBe(400);
     }
-    const filialAlheia = await app.inject({
+    const filialAlheia = await requisitar({
       method: 'GET',
       url: `${consolidado}?filialId=${outro.filiais[0].id}`,
       headers: admin.headers,
     });
     expect(filialAlheia.statusCode).toBe(403);
-    const inativa = await app.inject({
+    const inativa = await requisitar({
       method: 'GET',
       url: `${consolidado}?filialId=${dados.filiais[2].id}`,
       headers: admin.headers,
     });
     expect(inativa.statusCode).toBe(403);
-    const filialMalformada = await app.inject({
+    const filialMalformada = await requisitar({
       method: 'GET',
       url: url(dados.empresa.id, 'invalido'),
       headers: admin.headers,
     });
     expect(filialMalformada.statusCode).toBe(403);
     expect(filialMalformada.headers['cache-control']).toBe('no-store');
-    const osMalformada = await app.inject({
+    const osMalformada = await requisitar({
       method: 'GET',
       url: `${base}/invalido`,
       headers: admin.headers,
     });
     expect(osMalformada.json().code).toBe('VALIDATION');
-    const osInexistente = await app.inject({
+    const osInexistente = await requisitar({
       method: 'GET',
       url: `${base}/${randomUUID()}`,
       headers: admin.headers,
@@ -3348,7 +3379,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(osInexistente.json().code).toBe('NOT_FOUND');
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'GET',
           url: `${consolidado}?filialId=invalido`,
           headers: admin.headers,
@@ -3376,10 +3407,10 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       consolidado,
       `${consolidado}/${osId}`,
     ]) {
-      const semSessao = await app.inject({ method: 'GET', url: target });
+      const semSessao = await requisitar({ method: 'GET', url: target });
       expect(semSessao.statusCode, target).toBe(401);
       expect(semSessao.headers['cache-control'], target).toBe('no-store');
-      const superResposta = await app.inject({
+      const superResposta = await requisitar({
         method: 'GET',
         url: target,
         headers: superAdmin.headers,
@@ -3388,7 +3419,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       expect(superResposta.headers['cache-control'], target).toBe('no-store');
     }
     for (const target of [consolidado, `${consolidado}/${osId}`]) {
-      const resposta = await app.inject({
+      const resposta = await requisitar({
         method: 'GET',
         url: target,
         headers: operacional.headers,
@@ -3397,7 +3428,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       expect(resposta.headers['cache-control']).toBe('no-store');
     }
     for (const target of [outraFilial, `${outraFilial}/${osId}`]) {
-      const resposta = await app.inject({
+      const resposta = await requisitar({
         method: 'GET',
         url: target,
         headers: operacional.headers,
@@ -3405,7 +3436,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       expect(resposta.statusCode).toBe(403);
       expect(resposta.headers['cache-control']).toBe('no-store');
     }
-    const autorizado = await app.inject({
+    const autorizado = await requisitar({
       method: 'GET',
       url: filial,
       headers: admin.headers,
@@ -3458,7 +3489,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       recibos: await database.ordemServicoReciboEvento.count(),
       auditoria: await database.eventoAuditoria.count(),
     };
-    const lista = await app.inject({
+    const lista = await requisitar({
       method: 'GET',
       url: consolidado,
       headers: admin.headers,
@@ -3475,7 +3506,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
         b.criadaEm.localeCompare(a.criadaEm) || b.id.localeCompare(a.id),
     );
     expect(lista.json().itens).toEqual(ordenada);
-    const pagina = await app.inject({
+    const pagina = await requisitar({
       method: 'GET',
       url: `${consolidado}?pagina=2&limite=1`,
       headers: admin.headers,
@@ -3495,7 +3526,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
         os2,
       ],
     ]) {
-      const resposta = await app.inject({
+      const resposta = await requisitar({
         method: 'GET',
         url: `${consolidado}?${filtro}`,
         headers: admin.headers,
@@ -3506,13 +3537,13 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
         filtro,
       ).toEqual([esperado]);
     }
-    const semWildcard = await app.inject({
+    const semWildcard = await requisitar({
       method: 'GET',
       url: `${consolidado}?busca=marca_%25`,
       headers: admin.headers,
     });
     expect(semWildcard.json().itens).toEqual([]);
-    const detalhe = await app.inject({
+    const detalhe = await requisitar({
       method: 'GET',
       url: `${consolidado}/${os1}`,
       headers: admin.headers,
@@ -3533,14 +3564,14 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(JSON.stringify(detalhe.json())).not.toMatch(
       /chaveIdempotencia|hashConteudo|abertaPor|publicadaPor|geradoPor/,
     );
-    const detalheFilial = await app.inject({
+    const detalheFilial = await requisitar({
       method: 'GET',
       url: `${primeiraBase}/${os1}`,
       headers: admin.headers,
     });
     expect(detalheFilial.statusCode).toBe(200);
     expect(detalheFilial.json()).toEqual(detalhe.json());
-    const opLista = await app.inject({
+    const opLista = await requisitar({
       method: 'GET',
       url: primeiraBase,
       headers: operacional.headers,
@@ -3549,25 +3580,25 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(opLista.json().itens.map((item: { id: string }) => item.id)).toEqual(
       [os1],
     );
-    const opOutra = await app.inject({
+    const opOutra = await requisitar({
       method: 'GET',
       url: segundaBase,
       headers: operacional.headers,
     });
     expect(opOutra.statusCode).toBe(403);
-    const opConsolidada = await app.inject({
+    const opConsolidada = await requisitar({
       method: 'GET',
       url: consolidado,
       headers: operacional.headers,
     });
     expect(opConsolidada.statusCode).toBe(403);
-    const superLista = await app.inject({
+    const superLista = await requisitar({
       method: 'GET',
       url: consolidado,
       headers: superAdmin.headers,
     });
     expect(superLista.statusCode).toBe(403);
-    const superFilial = await app.inject({
+    const superFilial = await requisitar({
       method: 'GET',
       url: primeiraBase,
       headers: superAdmin.headers,
@@ -3606,7 +3637,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       data: { ativa: false },
     });
     const consolidado = `/empresas/${dados.empresa.id}/ordens-servico`;
-    const listaAtiva = await app.inject({
+    const listaAtiva = await requisitar({
       method: 'GET',
       url: consolidado,
       headers: admin.headers,
@@ -3615,13 +3646,13 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(
       listaAtiva.json().itens.map((item: { id: string }) => item.id),
     ).toEqual([osId]);
-    const detalheInativo = await app.inject({
+    const detalheInativo = await requisitar({
       method: 'GET',
       url: `${consolidado}/${criadaInativa.json().ordemServico.id}`,
       headers: admin.headers,
     });
     expect(detalheInativo.statusCode).toBe(404);
-    const filialInativa = await app.inject({
+    const filialInativa = await requisitar({
       method: 'GET',
       url: baseInativa,
       headers: admin.headers,
@@ -3783,7 +3814,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     });
     expect(resultado.total).toBe(0);
     expect(resultado.itens).toEqual([]);
-    const novaRequisicao = await app.inject({
+    const novaRequisicao = await requisitar({
       method: 'GET',
       url: url(dados.empresa.id, dados.filiais[0].id),
       headers: admin.headers,
@@ -3907,7 +3938,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(link.tokenHash).not.toBe(token);
     expect(link.expiraEm.getTime() - link.emitidoEm.getTime()).toBe(48 * 60 * 60 * 1000);
     const publicTarget = '/publico/ordens-servico/proposta';
-    const leitura = await app.inject({ method: 'GET', url: publicTarget,
+    const leitura = await requisitar({ method: 'GET', url: publicTarget,
       headers: { 'x-os-token': token } });
     expect(leitura.statusCode, leitura.body).toBe(200);
     expect(leitura.headers['cache-control']).toBe('no-store');
@@ -3916,28 +3947,28 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(JSON.stringify(leitura.json())).not.toContain('52998224725');
     expect(JSON.stringify(leitura.json())).not.toContain('João da Silva');
     expect(await database.ordemServicoDecisao.count()).toBe(0);
-    const leituraRepetida = await app.inject({ method: 'GET', url: publicTarget,
+    const leituraRepetida = await requisitar({ method: 'GET', url: publicTarget,
       headers: { 'x-os-token': token } });
     expect(leituraRepetida.statusCode).toBe(200);
     const comando = { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'RECUSADA' };
-    const versaoErrada = await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+    const versaoErrada = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
       headers: { origin, 'x-os-token': token }, payload: { ...comando, numeroVersao: 2 } });
     expect(versaoErrada.statusCode).toBe(404);
-    const decidida = await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+    const decidida = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
       headers: { origin, 'x-os-token': token }, payload: comando });
     expect(decidida.statusCode, decidida.body).toBe(201);
     expect(decidida.json()).toMatchObject({ situacao: 'RECUSADA_AGUARDANDO_RETIRADA', repetido: false });
     expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).situacao)
       .toBe('RECUSADA_AGUARDANDO_RETIRADA');
     expect((await database.ordemServicoLinkDecisao.findFirstOrThrow()).consumidoEm).not.toBeNull();
-    const apos = await app.inject({ method: 'GET', url: publicTarget,
+    const apos = await requisitar({ method: 'GET', url: publicTarget,
       headers: { 'x-os-token': token } });
     expect(apos.statusCode).toBe(404);
-    const replay = await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+    const replay = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
       headers: { origin, 'x-os-token': token }, payload: comando });
     expect(replay.statusCode).toBe(201);
     expect(replay.json().repetido).toBe(true);
-    const reuso = await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+    const reuso = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
       headers: { origin, 'x-os-token': token },
       payload: { ...comando, chaveIdempotencia: randomUUID() } });
     expect(reuso.statusCode).toBe(409);
@@ -3954,7 +3985,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(nova.statusCode, nova.body).toBe(201);
     expect(nova.json().proposta.numeroVersao).toBe(2);
     expect((await database.ordemServicoLinkDecisao.findFirstOrThrow()).revogadoEm).not.toBeNull();
-    const antiga = await app.inject({ method: 'POST', url: '/publico/ordens-servico/proposta/decisao',
+    const antiga = await requisitar({ method: 'POST', url: '/publico/ordens-servico/proposta/decisao',
       headers: { origin, 'x-os-token': emitido.json().token },
       payload: { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA' } });
     expect(antiga.statusCode).toBe(404);
@@ -4040,21 +4071,21 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       emitidoEm, expiraEm: new Date(emitidoEm.getTime() + 48 * 60 * 60 * 1000),
     } });
     const publicTarget = '/publico/ordens-servico/proposta';
-    expect((await app.inject({ method: 'GET', url: publicTarget,
+    expect((await requisitar({ method: 'GET', url: publicTarget,
       headers: { 'x-os-token': primeira.json().token } })).statusCode).toBe(404);
-    expect((await app.inject({ method: 'POST', url: `${publicTarget}/decisao`,
+    expect((await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
       headers: { origin, 'x-os-token': primeira.json().token },
       payload: { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA' } })).statusCode)
       .toBe(404);
     const segunda = await post(admin.headers, target, { chaveIdempotencia: randomUUID() });
     expect(segunda.statusCode, segunda.body).toBe(201);
-    expect((await app.inject({ method: 'GET', url: publicTarget,
+    expect((await requisitar({ method: 'GET', url: publicTarget,
       headers: { 'x-os-token': segunda.json().token } })).statusCode).toBe(200);
     const revogacao = await post(admin.headers,
       `${base}/${osId}/links/${segunda.json().linkId}/revogacao`,
       { chaveIdempotencia: randomUUID() });
     expect(revogacao.statusCode, revogacao.body).toBe(201);
-    expect((await app.inject({ method: 'GET', url: publicTarget,
+    expect((await requisitar({ method: 'GET', url: publicTarget,
       headers: { 'x-os-token': segunda.json().token } })).statusCode).toBe(404);
     expect(await database.eventoAuditoria.count({ where: { acao: 'REVOGAR_LINK_OS' } })).toBe(1);
     expect(await database.ordemServicoDecisao.count()).toBe(0);
@@ -4113,12 +4144,12 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const emitido = await post(admin.headers, emitir,
       { chaveIdempotencia: randomUUID() });
     expect(emitido.statusCode).toBe(201);
-    expect((await app.inject({ method: 'GET', url: '/publico/ordens-servico/proposta' })).statusCode)
+    expect((await requisitar({ method: 'GET', url: '/publico/ordens-servico/proposta' })).statusCode)
       .toBe(404);
     await database.filial.update({ where: { id: dados.filiais[0].id }, data: { ativa: false } });
-    expect((await app.inject({ method: 'GET', url: '/publico/ordens-servico/proposta',
+    expect((await requisitar({ method: 'GET', url: '/publico/ordens-servico/proposta',
       headers: { 'x-os-token': emitido.json().token } })).statusCode).toBe(404);
-    expect((await app.inject({ method: 'POST', url: '/publico/ordens-servico/proposta/decisao',
+    expect((await requisitar({ method: 'POST', url: '/publico/ordens-servico/proposta/decisao',
       headers: { origin, 'x-os-token': emitido.json().token },
       payload: { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA' } })).statusCode)
       .toBe(404);
@@ -4452,7 +4483,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       totalPago: '100.30',
       saldoRestante: '0.00',
     });
-    const consultarCaixa = (id: string) => app.inject({
+    const consultarCaixa = (id: string) => requisitar({
       method: 'GET', url: f.base + '/caixas/' + id, headers: f.admin.headers,
     });
     const [caixaDoSinal, caixaDoSaldo] = await Promise.all(f.caixas.map(consultarCaixa));
@@ -4467,7 +4498,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       estado: 'ABERTO',
       movimentos: [{ tipo: 'PAGAMENTO_OS', meio: 'DINHEIRO', valor: '100.20' }],
     });
-    const consulta = await app.inject({
+    const consulta = await requisitar({
       method: 'GET',
       url: f.osUrl + '/pagamentos',
       headers: f.operacional.headers,
@@ -4520,7 +4551,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(concorrentes.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual(
       [201, 409],
     );
-    const consulta = await app.inject({
+    const consulta = await requisitar({
       method: 'GET',
       url: f.osUrl + '/pagamentos',
       headers: f.operacional.headers,
@@ -5056,7 +5087,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect((await post(admin.headers, `${base}/ordens-servico`, comando)).json()).toMatchObject({
       ordemServico: { id: novaOs.id }, repetido: true,
     });
-    const origem = await app.inject({ method: 'GET', url: osUrl, headers: admin.headers });
+    const origem = await requisitar({ method: 'GET', url: osUrl, headers: admin.headers });
     expect(origem.statusCode, origem.body).toBe(200);
     expect(origem.json()).toMatchObject({
       situacao: 'ENCERRADA', motivoEncerramento: 'REPARO_REALIZADO',
@@ -5126,7 +5157,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       clienteIdentificacao: 'João', referenciaManifestacao: 'Recusou presencialmente',
     });
     expect(recusada.statusCode, recusada.body).toBe(201);
-    const consultar = () => app.inject({ method: 'GET', url: `${osUrl}/pagamentos`, headers: operador.headers });
+    const consultar = () => requisitar({ method: 'GET', url: `${osUrl}/pagamentos`, headers: operador.headers });
     expect((await consultar()).json()).toMatchObject({ valorTotal: '30.00', totalPago: '0.00', saldoRestante: '30.00', valorADevolver: '0.00' });
     const retirada = { chaveIdempotencia: randomUUID(), recebedorIdentificacao: 'João' };
     expect((await post(operador.headers, `${osUrl}/retirada`, retirada)).statusCode).toBe(409);
@@ -5141,7 +5172,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     });
     expect(recebido.statusCode, recebido.body).toBe(201);
     expect((await consultar()).json()).toMatchObject({ totalPago: '30.00', saldoRestante: '0.00' });
-    const detalhe = await app.inject({ method: 'GET', url: osUrl, headers: operador.headers });
+    const detalhe = await requisitar({ method: 'GET', url: osUrl, headers: operador.headers });
     expect(detalhe.json()).toMatchObject({ situacao: 'ENCERRADA', eventosFinanceiros: [
       { tipo: 'CONSENTIR_DIAGNOSTICO', dados: { textoApresentado: consentimento.textoApresentado } },
       { tipo: 'EXCECAO_RETIRADA' },
@@ -5168,9 +5199,9 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const retificado = await financeiro({ tipo: 'RETIFICAR_PAGAMENTO', pagamentoId, valor: '20.00', motivo: 'Parcela lançada por engano' });
     expect(retificado.statusCode, retificado.body).toBe(201);
     expect(retificado.json().evento.movimentoId).toBeNull();
-    const resumo = await app.inject({ method: 'GET', url: `${f.osUrl}/pagamentos`, headers: f.admin.headers });
+    const resumo = await requisitar({ method: 'GET', url: `${f.osUrl}/pagamentos`, headers: f.admin.headers });
     expect(resumo.json()).toMatchObject({ valorTotal: '60.00', totalPago: '40.00', saldoRestante: '20.00', valorADevolver: '0.00' });
-    const caixa = await app.inject({ method: 'GET', url: `${f.base}/caixas/${f.caixas[0]}`, headers: f.admin.headers });
+    const caixa = await requisitar({ method: 'GET', url: `${f.base}/caixas/${f.caixas[0]}`, headers: f.admin.headers });
     expect(caixa.json()).toMatchObject({
       retificacoesOs: [{ pagamentoId, valor: '20.00' }],
       movimentos: [expect.objectContaining({ tipo: 'PAGAMENTO_OS', valor: '100.00' })],
@@ -5281,7 +5312,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       }),
     ).toBe(1);
     expect(await database.caixaMovimento.count({ where: { osId } })).toBe(0);
-    const detalhe = await app.inject({
+    const detalhe = await requisitar({
       method: 'GET',
       url: `${base}/${osId}`,
       headers: admin.headers,
@@ -5733,7 +5764,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     });
     const reconciliacaoUrl = `${filialUrl}/estoque/reconciliacao/${produto.id}`;
     const diagnostico = (
-      await app.inject({
+      await requisitar({
         method: 'GET',
         url: reconciliacaoUrl,
         headers: admin.headers,
@@ -6686,7 +6717,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       produtoId: f.produto.id, localId: f.local.id,
     } })).quantidade).toBe(3);
     const operador = await session('OPERACIONAL', f.dados.empresa.id, f.dados.filiais[0].id);
-    const leitura = await app.inject({ method: 'GET', url: raiz, headers: operador.headers });
+    const leitura = await requisitar({ method: 'GET', url: raiz, headers: operador.headers });
     expect(leitura.statusCode, leitura.body).toBe(200);
     expect(leitura.json()).toMatchObject({
       total: 1,
@@ -6768,7 +6799,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       ordemServicoSituacao: 'AGUARDANDO_DECISAO',
       proposta: { numeroVersao: 2, situacao: 'AGUARDANDO_DECISAO' },
     });
-    const detalheAposV2 = await app.inject({
+    const detalheAposV2 = await requisitar({
       method: 'GET',
       url: `${f.base}/${f.osId}`,
       headers: f.admin.headers,
@@ -6829,9 +6860,9 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect((await post(concluida.admin.headers,
       `${raizConcluida}/${usoConcluido.json().uso.id}/estornos`,
       { ...comando, chaveIdempotencia: randomUUID() })).statusCode).toBe(409);
-    const leituraAlheia = await app.inject({ method: 'GET', url: raiz, headers: adminAlheio.headers });
+    const leituraAlheia = await requisitar({ method: 'GET', url: raiz, headers: adminAlheio.headers });
     expect(leituraAlheia.statusCode).toBe(403);
-    expect((await app.inject({ method: 'GET', url: raiz, headers: superAdmin.headers })).statusCode).toBe(403);
+    expect((await requisitar({ method: 'GET', url: raiz, headers: superAdmin.headers })).statusCode).toBe(403);
   });
 
   it('D13 falha de auditoria reverte estorno e permite retry da mesma chave', async () => {
@@ -6986,7 +7017,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
         randomUUID(), 'a'.repeat(64), adminAlheio.user.id,
       ]))).rejects.toThrow();
     expect(await database.ordemServicoPecaEstorno.count()).toBe(1);
-    expect((await app.inject({ method: 'GET', url: raiz, headers: adminAlheio.headers })).statusCode).toBe(403);
+    expect((await requisitar({ method: 'GET', url: raiz, headers: adminAlheio.headers })).statusCode).toBe(403);
   });
 
   it('D13 corrige unidades individualizadas sem duplicar identidade ou devolução', async () => {
@@ -7280,7 +7311,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     );
     expect(estornoUso3.statusCode, estornoUso3.body).toBe(201);
 
-    const pag1 = await app.inject({
+    const pag1 = await requisitar({
       method: 'GET',
       url: `${raiz}?pagina=1&limite=2&limiteHistorico=2`,
       headers: f.admin.headers,
@@ -7338,7 +7369,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       item1.estornos[0].conferencias.map((c: { id: string }) => c.id),
     ).toEqual([c1.json().conferencia.id, c2.json().conferencia.id]);
 
-    const pag2 = await app.inject({
+    const pag2 = await requisitar({
       method: 'GET',
       url: `${raiz}?pagina=2&limite=2&limiteHistorico=2`,
       headers: f.admin.headers,
@@ -7372,7 +7403,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
 
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'GET',
           url: `${raiz}?limiteHistorico=0`,
           headers: f.admin.headers,
@@ -7381,7 +7412,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     ).toBe(400);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'GET',
           url: `${raiz}?limiteHistorico=101`,
           headers: f.admin.headers,
@@ -7474,7 +7505,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       ).statusCode,
     ).toBe(409);
     const diagnosticoAposConsumo = (
-      await app.inject({
+      await requisitar({
         method: 'GET',
         url: `${filialUrl}/estoque/reconciliacao/${produto.id}`,
         headers: f.admin.headers,
@@ -8065,7 +8096,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     ).toBe(3);
 
     // 12. Consulta consolidada, histórico de movimentos e auditoria
-    const consulta = await app.inject({
+    const consulta = await requisitar({
       method: 'GET',
       url: `${base}/${osId}/pecas`,
       headers: tecnicoAtribuido.headers,
