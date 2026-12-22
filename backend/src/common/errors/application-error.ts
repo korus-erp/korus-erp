@@ -3,6 +3,7 @@ export type ErrorCategory =
   | 'NOT_FOUND'
   | 'AUTHENTICATION'
   | 'AUTHORIZATION'
+  | 'MODULE_DISABLED'
   | 'CONFLICT'
   | 'INTERNAL';
 
@@ -14,5 +15,12 @@ export class ApplicationError extends Error {
   ) {
     super(message);
     this.name = 'ApplicationError';
+  }
+}
+
+/** Use only with a fixed message intended for the user. */
+export class PublicValidationError extends ApplicationError {
+  constructor(readonly publicMessage: string) {
+    super('VALIDATION', publicMessage);
   }
 }

@@ -432,6 +432,8 @@ export const ModelName = {
   ModuloCatalogo: 'ModuloCatalogo',
   EmpresaConfiguracaoModular: 'EmpresaConfiguracaoModular',
   EmpresaModulo: 'EmpresaModulo',
+  WhiteLabelTema: 'WhiteLabelTema',
+  WhiteLabelMidia: 'WhiteLabelMidia',
   Filial: 'Filial',
   ImportacaoProdutos: 'ImportacaoProdutos',
   Categoria: 'Categoria',
@@ -521,6 +523,8 @@ export type TypeMap<
       | 'moduloCatalogo'
       | 'empresaConfiguracaoModular'
       | 'empresaModulo'
+      | 'whiteLabelTema'
+      | 'whiteLabelMidia'
       | 'filial'
       | 'importacaoProdutos'
       | 'categoria'
@@ -962,6 +966,158 @@ export type TypeMap<
           args: Prisma.EmpresaModuloCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.EmpresaModuloCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    WhiteLabelTema: {
+      payload: Prisma.$WhiteLabelTemaPayload<ExtArgs>;
+      fields: Prisma.WhiteLabelTemaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.WhiteLabelTemaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.WhiteLabelTemaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload>;
+        };
+        findFirst: {
+          args: Prisma.WhiteLabelTemaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.WhiteLabelTemaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload>;
+        };
+        findMany: {
+          args: Prisma.WhiteLabelTemaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload>[];
+        };
+        create: {
+          args: Prisma.WhiteLabelTemaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload>;
+        };
+        createMany: {
+          args: Prisma.WhiteLabelTemaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.WhiteLabelTemaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload>[];
+        };
+        delete: {
+          args: Prisma.WhiteLabelTemaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload>;
+        };
+        update: {
+          args: Prisma.WhiteLabelTemaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.WhiteLabelTemaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.WhiteLabelTemaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.WhiteLabelTemaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload>[];
+        };
+        upsert: {
+          args: Prisma.WhiteLabelTemaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelTemaPayload>;
+        };
+        aggregate: {
+          args: Prisma.WhiteLabelTemaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateWhiteLabelTema>;
+        };
+        groupBy: {
+          args: Prisma.WhiteLabelTemaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.WhiteLabelTemaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.WhiteLabelTemaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.WhiteLabelTemaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    WhiteLabelMidia: {
+      payload: Prisma.$WhiteLabelMidiaPayload<ExtArgs>;
+      fields: Prisma.WhiteLabelMidiaFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.WhiteLabelMidiaFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.WhiteLabelMidiaFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload>;
+        };
+        findFirst: {
+          args: Prisma.WhiteLabelMidiaFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.WhiteLabelMidiaFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload>;
+        };
+        findMany: {
+          args: Prisma.WhiteLabelMidiaFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload>[];
+        };
+        create: {
+          args: Prisma.WhiteLabelMidiaCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload>;
+        };
+        createMany: {
+          args: Prisma.WhiteLabelMidiaCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.WhiteLabelMidiaCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload>[];
+        };
+        delete: {
+          args: Prisma.WhiteLabelMidiaDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload>;
+        };
+        update: {
+          args: Prisma.WhiteLabelMidiaUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload>;
+        };
+        deleteMany: {
+          args: Prisma.WhiteLabelMidiaDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.WhiteLabelMidiaUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.WhiteLabelMidiaUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload>[];
+        };
+        upsert: {
+          args: Prisma.WhiteLabelMidiaUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$WhiteLabelMidiaPayload>;
+        };
+        aggregate: {
+          args: Prisma.WhiteLabelMidiaAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateWhiteLabelMidia>;
+        };
+        groupBy: {
+          args: Prisma.WhiteLabelMidiaGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.WhiteLabelMidiaGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.WhiteLabelMidiaCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.WhiteLabelMidiaCountAggregateOutputType>
             | number;
         };
       };
@@ -5768,6 +5924,38 @@ export const EmpresaModuloScalarFieldEnum = {
 export type EmpresaModuloScalarFieldEnum =
   (typeof EmpresaModuloScalarFieldEnum)[keyof typeof EmpresaModuloScalarFieldEnum];
 
+export const WhiteLabelTemaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  revisao: 'revisao',
+  rascunho: 'rascunho',
+  versaoPublicada: 'versaoPublicada',
+  publicado: 'publicado',
+  logoRascunhoId: 'logoRascunhoId',
+  faviconRascunhoId: 'faviconRascunhoId',
+  logoPublicadoId: 'logoPublicadoId',
+  faviconPublicadoId: 'faviconPublicadoId',
+} as const;
+
+export type WhiteLabelTemaScalarFieldEnum =
+  (typeof WhiteLabelTemaScalarFieldEnum)[keyof typeof WhiteLabelTemaScalarFieldEnum];
+
+export const WhiteLabelMidiaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  id: 'id',
+  tipo: 'tipo',
+  mime: 'mime',
+  tamanho: 'tamanho',
+  chaveObjeto: 'chaveObjeto',
+  etag: 'etag',
+  removendo: 'removendo',
+  revisarEm: 'revisarEm',
+  limpezaToken: 'limpezaToken',
+  criadaEm: 'criadaEm',
+} as const;
+
+export type WhiteLabelMidiaScalarFieldEnum =
+  (typeof WhiteLabelMidiaScalarFieldEnum)[keyof typeof WhiteLabelMidiaScalarFieldEnum];
+
 export const FilialScalarFieldEnum = {
   id: 'id',
   empresaId: 'empresaId',
@@ -6824,6 +7012,13 @@ export const SortOrder = {
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder];
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull,
+} as const;
+
+export type JsonNullValueInput =
+  (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput];
+
 export const NullableJsonNullValueInput = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -6831,13 +7026,6 @@ export const NullableJsonNullValueInput = {
 
 export type NullableJsonNullValueInput =
   (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput];
-
-export const JsonNullValueInput = {
-  JsonNull: JsonNull,
-} as const;
-
-export type JsonNullValueInput =
-  (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput];
 
 export const QueryMode = {
   default: 'default',
@@ -6953,6 +7141,22 @@ export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'Json'
+>;
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'QueryMode'
+>;
+
+/**
  * Reference to a field of type 'ProdutoCondicao'
  */
 export type EnumProdutoCondicaoFieldRefInput<$PrismaModel> = FieldRefInputType<
@@ -7033,22 +7237,6 @@ export type EnumAtorAuditoriaTipoFieldRefInput<$PrismaModel> =
  */
 export type ListEnumAtorAuditoriaTipoFieldRefInput<$PrismaModel> =
   FieldRefInputType<$PrismaModel, 'AtorAuditoriaTipo[]'>;
-
-/**
- * Reference to a field of type 'Json'
- */
-export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<
-  $PrismaModel,
-  'Json'
->;
-
-/**
- * Reference to a field of type 'QueryMode'
- */
-export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<
-  $PrismaModel,
-  'QueryMode'
->;
 
 /**
  * Reference to a field of type 'MovimentoEstoqueTipo'
@@ -7398,6 +7586,8 @@ export type GlobalOmitConfig = {
   moduloCatalogo?: Prisma.ModuloCatalogoOmit;
   empresaConfiguracaoModular?: Prisma.EmpresaConfiguracaoModularOmit;
   empresaModulo?: Prisma.EmpresaModuloOmit;
+  whiteLabelTema?: Prisma.WhiteLabelTemaOmit;
+  whiteLabelMidia?: Prisma.WhiteLabelMidiaOmit;
   filial?: Prisma.FilialOmit;
   importacaoProdutos?: Prisma.ImportacaoProdutosOmit;
   categoria?: Prisma.CategoriaOmit;

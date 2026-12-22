@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
+import { AuthorizationModule } from '../authorization/authorization.module.js';
+import { DatabaseModule } from '../database/database.module.js';
+import { PrismaWhiteLabelRepository } from './prisma-white-label.repository.js';
+import { WhiteLabelController } from './white-label.controller.js';
+import { WhiteLabelRepository } from './white-label.repository.js';
+import { WhiteLabelService } from './white-label.service.js';
+import { R2WhiteLabelStorage, WhiteLabelStorage } from './white-label.storage.js';
+import { WhiteLabelLimpeza } from './white-label-limpeza.js';
+
+@Module({
+  imports: [AuditModule, AuthorizationModule, DatabaseModule],
+  controllers: [WhiteLabelController],
+  providers: [
+    WhiteLabelService,
+    WhiteLabelLimpeza,
+    { provide: WhiteLabelRepository, useClass: PrismaWhiteLabelRepository },
+    { provide: WhiteLabelStorage, useClass: R2WhiteLabelStorage },
+  ],
+})
+export class WhiteLabelModule {}

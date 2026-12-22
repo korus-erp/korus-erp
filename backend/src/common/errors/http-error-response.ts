@@ -10,7 +10,7 @@ import {
   StorageUnavailableException,
   STORAGE_UNAVAILABLE_MESSAGE,
 } from './storage-unavailable.js';
-import { ApplicationError, type ErrorCategory } from './application-error.js';
+import { ApplicationError, PublicValidationError, type ErrorCategory } from './application-error.js';
 import { SaldoDinheiroInsuficienteError } from './saldo-dinheiro-insuficiente.js';
 
 const statuses: Record<ErrorCategory, number> = {
@@ -18,6 +18,7 @@ const statuses: Record<ErrorCategory, number> = {
   NOT_FOUND: 404,
   AUTHENTICATION: 401,
   AUTHORIZATION: 403,
+  MODULE_DISABLED: 403,
   CONFLICT: 409,
   INTERNAL: 500,
 };
@@ -27,6 +28,7 @@ const messages: Record<ErrorCategory, string> = {
   NOT_FOUND: 'Recurso não encontrado.',
   AUTHENTICATION: 'Autenticação necessária ou inválida.',
   AUTHORIZATION: 'Operação não permitida.',
+  MODULE_DISABLED: 'Este módulo não está habilitado para a empresa.',
   CONFLICT: 'A operação conflita com o estado atual do recurso.',
   INTERNAL: 'Não foi possível concluir a operação.',
 };
@@ -59,7 +61,9 @@ export function httpErrorResponse(error: unknown, requestId: string) {
     statusCode,
     code: error instanceof SaldoDinheiroInsuficienteError ? 'SALDO_INSUFICIENTE' : code,
     message:
-      error instanceof LoginLimitedException
+      error instanceof PublicValidationError
+        ? error.publicMessage
+        : error instanceof LoginLimitedException
         ? LOGIN_LIMIT_MESSAGE
         : error instanceof LoginUnavailableException
           ? LOGIN_UNAVAILABLE_MESSAGE

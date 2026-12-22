@@ -59,6 +59,8 @@ export const ModelName = {
   ModuloCatalogo: 'ModuloCatalogo',
   EmpresaConfiguracaoModular: 'EmpresaConfiguracaoModular',
   EmpresaModulo: 'EmpresaModulo',
+  WhiteLabelTema: 'WhiteLabelTema',
+  WhiteLabelMidia: 'WhiteLabelMidia',
   Filial: 'Filial',
   ImportacaoProdutos: 'ImportacaoProdutos',
   Categoria: 'Categoria',
@@ -189,6 +191,38 @@ export const EmpresaModuloScalarFieldEnum = {
 
 export type EmpresaModuloScalarFieldEnum =
   (typeof EmpresaModuloScalarFieldEnum)[keyof typeof EmpresaModuloScalarFieldEnum];
+
+export const WhiteLabelTemaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  revisao: 'revisao',
+  rascunho: 'rascunho',
+  versaoPublicada: 'versaoPublicada',
+  publicado: 'publicado',
+  logoRascunhoId: 'logoRascunhoId',
+  faviconRascunhoId: 'faviconRascunhoId',
+  logoPublicadoId: 'logoPublicadoId',
+  faviconPublicadoId: 'faviconPublicadoId',
+} as const;
+
+export type WhiteLabelTemaScalarFieldEnum =
+  (typeof WhiteLabelTemaScalarFieldEnum)[keyof typeof WhiteLabelTemaScalarFieldEnum];
+
+export const WhiteLabelMidiaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  id: 'id',
+  tipo: 'tipo',
+  mime: 'mime',
+  tamanho: 'tamanho',
+  chaveObjeto: 'chaveObjeto',
+  etag: 'etag',
+  removendo: 'removendo',
+  revisarEm: 'revisarEm',
+  limpezaToken: 'limpezaToken',
+  criadaEm: 'criadaEm',
+} as const;
+
+export type WhiteLabelMidiaScalarFieldEnum =
+  (typeof WhiteLabelMidiaScalarFieldEnum)[keyof typeof WhiteLabelMidiaScalarFieldEnum];
 
 export const FilialScalarFieldEnum = {
   id: 'id',
@@ -1246,6 +1280,13 @@ export const SortOrder = {
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder];
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull,
+} as const;
+
+export type JsonNullValueInput =
+  (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput];
+
 export const NullableJsonNullValueInput = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -1253,13 +1294,6 @@ export const NullableJsonNullValueInput = {
 
 export type NullableJsonNullValueInput =
   (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput];
-
-export const JsonNullValueInput = {
-  JsonNull: JsonNull,
-} as const;
-
-export type JsonNullValueInput =
-  (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput];
 
 export const QueryMode = {
   default: 'default',

@@ -9150,6 +9150,308 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Super Admin — White-label",
+      "description": "Faça login como Super Admin e use uma empresa de teste autorizada com White-label habilitado. Até a integração da #138, a consulta informa habilitado=false e as demais rotas retornam 403 MODULE_DISABLED. Consulte o White-label ao trocar de empresa ou após um conflito de revisão.",
+      "item": [
+        {
+          "name": "Consultar White-label",
+          "id": "e6690a2c-0de8-40ac-b236-115576a5960e",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.environment.set('whiteLabelRevisao', String(pm.response.json().revisao));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/white-label",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "white-label"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Preencha empresaId com a empresa de teste. A resposta informa a habilitação e a revisão atual."
+          },
+          "response": []
+        },
+        {
+          "name": "Editar rascunho",
+          "id": "f6dee6ed-6e79-40f1-a11f-c8859728d887",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.environment.set('whiteLabelRevisao', String(pm.response.json().revisao));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/white-label/rascunho",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "white-label",
+                "rascunho"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consulte a revisão atual antes de editar o nome no rascunho.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revisao\": {{whiteLabelRevisao}},\n  \"nome\": \"Empresa Exemplo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar prévia",
+          "id": "274d01ff-7c02-429f-b9a1-6d7d821857dc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.environment.set('whiteLabelRevisao', String(pm.response.json().revisao));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/white-label/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "white-label",
+                "preview"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Confira o tema do rascunho, o contraste e a presença de logo e favicon."
+          },
+          "response": []
+        },
+        {
+          "name": "Publicar tema",
+          "id": "2e44f889-e1e3-4f74-893b-d43da5a77674",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.environment.set('whiteLabelRevisao', String(pm.response.json().revisao));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/white-label/publicar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "white-label",
+                "publicar"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Confira a prévia antes de publicar a revisão atual na empresa de teste.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revisao\": {{whiteLabelRevisao}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enviar mídia do rascunho",
+          "id": "eabea909-f4e7-4c76-8e02-638a1d136808",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.environment.set('whiteLabelRevisao', String(pm.response.json().revisao));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "image/png"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/white-label/rascunho/{{whiteLabelTipo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "white-label",
+                "rascunho",
+                "{{whiteLabelTipo}}"
+              ],
+              "query": [
+                {
+                  "key": "revisao",
+                  "value": "{{whiteLabelRevisao}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Use logo ou favicon em whiteLabelTipo. Selecione o arquivo em Body → binary. Para WebP, ajuste Content-Type para image/webp.",
+            "body": {
+              "mode": "file",
+              "file": {
+                "src": ""
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Abrir mídia da prévia",
+          "id": "af90722d-fe4f-4737-9ede-08f50c3dd778",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Mídia PNG ou WebP', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\/(png|webp)(?:;|$)/i));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/white-label/preview/{{whiteLabelTipo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "white-label",
+                "preview",
+                "{{whiteLabelTipo}}"
+              ],
+              "query": [
+                {
+                  "key": "revisao",
+                  "value": "{{whiteLabelRevisao}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Use a revisão atual e selecione uma mídia presente no rascunho. Para salvar a imagem, use Send and Download."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

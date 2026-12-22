@@ -1579,14 +1579,6 @@ export type MovimentoEstoqueCreateunidadesIdsInput = {
   set: string[];
 };
 
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null;
-  increment?: number;
-  decrement?: number;
-  multiply?: number;
-  divide?: number;
-};
-
 export type MovimentoEstoqueUpdateunidadesIdsInput = {
   set?: string[];
   push?: string | string[];

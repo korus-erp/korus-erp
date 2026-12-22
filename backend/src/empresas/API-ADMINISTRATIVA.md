@@ -149,6 +149,9 @@ O backfill preenche apenas empresas sem configuração, preservando a
 disponibilidade anterior de OS para empresas existentes. Novas empresas
 recebem OS desligada. Sessões e enforcement operacional entram em checkpoint
 posterior. A prova incremental usa exclusivamente o banco sombra descartável.
+Após a integração com a developer, a prova aplica White-label antes da fundação
+modular e verifica a preservação de rascunho, publicação e mídia preexistentes.
+As migrations mantêm os nomes e o conteúdo SQL versionado.
 
 ```text
 npm run test:persistence:isolated -- --modulos-migration-proof

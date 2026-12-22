@@ -42,6 +42,16 @@ export type EmpresaConfiguracaoModular = Prisma.EmpresaConfiguracaoModularModel;
  */
 export type EmpresaModulo = Prisma.EmpresaModuloModel;
 /**
+ * Model WhiteLabelTema
+ *
+ */
+export type WhiteLabelTema = Prisma.WhiteLabelTemaModel;
+/**
+ * Model WhiteLabelMidia
+ *
+ */
+export type WhiteLabelMidia = Prisma.WhiteLabelMidiaModel;
+/**
  * Model Filial
  *
  */

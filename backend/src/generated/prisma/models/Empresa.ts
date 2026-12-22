@@ -214,6 +214,11 @@ export type EmpresaWhereInput = {
     Prisma.EmpresaConfiguracaoModularNullableScalarRelationFilter,
     Prisma.EmpresaConfiguracaoModularWhereInput
   > | null;
+  whiteLabelTema?: Prisma.XOR<
+    Prisma.WhiteLabelTemaNullableScalarRelationFilter,
+    Prisma.WhiteLabelTemaWhereInput
+  > | null;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaListRelationFilter;
   politicasReserva?: Prisma.PoliticaReservaListRelationFilter;
   politicasComerciais?: Prisma.PoliticaComercialVendaListRelationFilter;
   clientes?: Prisma.ClienteListRelationFilter;
@@ -245,6 +250,8 @@ export type EmpresaOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder;
   updatedAt?: Prisma.SortOrder;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularOrderByWithRelationInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaOrderByWithRelationInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaOrderByRelationAggregateInput;
   politicasReserva?: Prisma.PoliticaReservaOrderByRelationAggregateInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaOrderByRelationAggregateInput;
   clientes?: Prisma.ClienteOrderByRelationAggregateInput;
@@ -283,6 +290,11 @@ export type EmpresaWhereUniqueInput = Prisma.AtLeast<
       Prisma.EmpresaConfiguracaoModularNullableScalarRelationFilter,
       Prisma.EmpresaConfiguracaoModularWhereInput
     > | null;
+    whiteLabelTema?: Prisma.XOR<
+      Prisma.WhiteLabelTemaNullableScalarRelationFilter,
+      Prisma.WhiteLabelTemaWhereInput
+    > | null;
+    whiteLabelMidias?: Prisma.WhiteLabelMidiaListRelationFilter;
     politicasReserva?: Prisma.PoliticaReservaListRelationFilter;
     politicasComerciais?: Prisma.PoliticaComercialVendaListRelationFilter;
     clientes?: Prisma.ClienteListRelationFilter;
@@ -351,6 +363,8 @@ export type EmpresaCreateInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -382,6 +396,8 @@ export type EmpresaUncheckedCreateInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -414,6 +430,8 @@ export type EmpresaUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -446,6 +464,8 @@ export type EmpresaUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -576,6 +596,58 @@ export type EmpresaUpdateOneRequiredWithoutConfiguracaoModularNestedInput = {
       Prisma.EmpresaUpdateWithoutConfiguracaoModularInput
     >,
     Prisma.EmpresaUncheckedUpdateWithoutConfiguracaoModularInput
+  >;
+};
+
+export type EmpresaCreateNestedOneWithoutWhiteLabelTemaInput = {
+  create?: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutWhiteLabelTemaInput,
+    Prisma.EmpresaUncheckedCreateWithoutWhiteLabelTemaInput
+  >;
+  connectOrCreate?: Prisma.EmpresaCreateOrConnectWithoutWhiteLabelTemaInput;
+  connect?: Prisma.EmpresaWhereUniqueInput;
+};
+
+export type EmpresaUpdateOneRequiredWithoutWhiteLabelTemaNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutWhiteLabelTemaInput,
+    Prisma.EmpresaUncheckedCreateWithoutWhiteLabelTemaInput
+  >;
+  connectOrCreate?: Prisma.EmpresaCreateOrConnectWithoutWhiteLabelTemaInput;
+  upsert?: Prisma.EmpresaUpsertWithoutWhiteLabelTemaInput;
+  connect?: Prisma.EmpresaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.EmpresaUpdateToOneWithWhereWithoutWhiteLabelTemaInput,
+      Prisma.EmpresaUpdateWithoutWhiteLabelTemaInput
+    >,
+    Prisma.EmpresaUncheckedUpdateWithoutWhiteLabelTemaInput
+  >;
+};
+
+export type EmpresaCreateNestedOneWithoutWhiteLabelMidiasInput = {
+  create?: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutWhiteLabelMidiasInput,
+    Prisma.EmpresaUncheckedCreateWithoutWhiteLabelMidiasInput
+  >;
+  connectOrCreate?: Prisma.EmpresaCreateOrConnectWithoutWhiteLabelMidiasInput;
+  connect?: Prisma.EmpresaWhereUniqueInput;
+};
+
+export type EmpresaUpdateOneRequiredWithoutWhiteLabelMidiasNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutWhiteLabelMidiasInput,
+    Prisma.EmpresaUncheckedCreateWithoutWhiteLabelMidiasInput
+  >;
+  connectOrCreate?: Prisma.EmpresaCreateOrConnectWithoutWhiteLabelMidiasInput;
+  upsert?: Prisma.EmpresaUpsertWithoutWhiteLabelMidiasInput;
+  connect?: Prisma.EmpresaWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.EmpresaUpdateToOneWithWhereWithoutWhiteLabelMidiasInput,
+      Prisma.EmpresaUpdateWithoutWhiteLabelMidiasInput
+    >,
+    Prisma.EmpresaUncheckedUpdateWithoutWhiteLabelMidiasInput
   >;
 };
 
@@ -1086,6 +1158,8 @@ export type EmpresaCreateWithoutConfiguracaoModularInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -1116,6 +1190,8 @@ export type EmpresaUncheckedCreateWithoutConfiguracaoModularInput = {
   status?: $Enums.EmpresaStatus;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1175,6 +1251,8 @@ export type EmpresaUpdateWithoutConfiguracaoModularInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -1206,6 +1284,324 @@ export type EmpresaUncheckedUpdateWithoutConfiguracaoModularInput = {
     Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  chavesEstoque?: Prisma.ChaveEstoqueUncheckedUpdateManyWithoutEmpresaNestedInput;
+  chavesOs?: Prisma.ChaveOsUncheckedUpdateManyWithoutEmpresaNestedInput;
+  ordensServico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  filiais?: Prisma.FilialUncheckedUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutEmpresaNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutEmpresaNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutEmpresaNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
+};
+
+export type EmpresaCreateWithoutWhiteLabelTemaInput = {
+  segmento?: string | null;
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
+  id?: string;
+  status?: $Enums.EmpresaStatus;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
+  clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
+  caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutEmpresaInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutEmpresaInput;
+  chavesEstoque?: Prisma.ChaveEstoqueCreateNestedManyWithoutEmpresaInput;
+  chavesOs?: Prisma.ChaveOsCreateNestedManyWithoutEmpresaInput;
+  ordensServico?: Prisma.OrdemServicoCreateNestedManyWithoutEmpresaInput;
+  filiais?: Prisma.FilialCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaCreateNestedManyWithoutEmpresaInput;
+  produtos?: Prisma.ProdutoCreateNestedManyWithoutEmpresaInput;
+  saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutEmpresaInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutEmpresaInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutEmpresaInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutEmpresaInput;
+  usuarios?: Prisma.UsuarioCreateNestedManyWithoutEmpresaInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutEmpresaInput;
+};
+
+export type EmpresaUncheckedCreateWithoutWhiteLabelTemaInput = {
+  segmento?: string | null;
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
+  id?: string;
+  status?: $Enums.EmpresaStatus;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
+  clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
+  caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutEmpresaInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutEmpresaInput;
+  chavesEstoque?: Prisma.ChaveEstoqueUncheckedCreateNestedManyWithoutEmpresaInput;
+  chavesOs?: Prisma.ChaveOsUncheckedCreateNestedManyWithoutEmpresaInput;
+  ordensServico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutEmpresaInput;
+  filiais?: Prisma.FilialUncheckedCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaUncheckedCreateNestedManyWithoutEmpresaInput;
+  produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutEmpresaInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutEmpresaInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutEmpresaInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutEmpresaInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutEmpresaInput;
+  usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutEmpresaInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutEmpresaInput;
+};
+
+export type EmpresaCreateOrConnectWithoutWhiteLabelTemaInput = {
+  where: Prisma.EmpresaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutWhiteLabelTemaInput,
+    Prisma.EmpresaUncheckedCreateWithoutWhiteLabelTemaInput
+  >;
+};
+
+export type EmpresaUpsertWithoutWhiteLabelTemaInput = {
+  update: Prisma.XOR<
+    Prisma.EmpresaUpdateWithoutWhiteLabelTemaInput,
+    Prisma.EmpresaUncheckedUpdateWithoutWhiteLabelTemaInput
+  >;
+  create: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutWhiteLabelTemaInput,
+    Prisma.EmpresaUncheckedCreateWithoutWhiteLabelTemaInput
+  >;
+  where?: Prisma.EmpresaWhereInput;
+};
+
+export type EmpresaUpdateToOneWithWhereWithoutWhiteLabelTemaInput = {
+  where?: Prisma.EmpresaWhereInput;
+  data: Prisma.XOR<
+    Prisma.EmpresaUpdateWithoutWhiteLabelTemaInput,
+    Prisma.EmpresaUncheckedUpdateWithoutWhiteLabelTemaInput
+  >;
+};
+
+export type EmpresaUpdateWithoutWhiteLabelTemaInput = {
+  segmento?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  status?:
+    Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
+  clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
+  caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutEmpresaNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutEmpresaNestedInput;
+  chavesEstoque?: Prisma.ChaveEstoqueUpdateManyWithoutEmpresaNestedInput;
+  chavesOs?: Prisma.ChaveOsUpdateManyWithoutEmpresaNestedInput;
+  ordensServico?: Prisma.OrdemServicoUpdateManyWithoutEmpresaNestedInput;
+  filiais?: Prisma.FilialUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUpdateManyWithoutEmpresaNestedInput;
+  produtos?: Prisma.ProdutoUpdateManyWithoutEmpresaNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutEmpresaNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutEmpresaNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutEmpresaNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutEmpresaNestedInput;
+  usuarios?: Prisma.UsuarioUpdateManyWithoutEmpresaNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutEmpresaNestedInput;
+};
+
+export type EmpresaUncheckedUpdateWithoutWhiteLabelTemaInput = {
+  segmento?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  status?:
+    Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  caixas?: Prisma.CaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  chavesEstoque?: Prisma.ChaveEstoqueUncheckedUpdateManyWithoutEmpresaNestedInput;
+  chavesOs?: Prisma.ChaveOsUncheckedUpdateManyWithoutEmpresaNestedInput;
+  ordensServico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  filiais?: Prisma.FilialUncheckedUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutEmpresaNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutEmpresaNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutEmpresaNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutEmpresaNestedInput;
+  usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutEmpresaNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutEmpresaNestedInput;
+};
+
+export type EmpresaCreateWithoutWhiteLabelMidiasInput = {
+  segmento?: string | null;
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
+  id?: string;
+  status?: $Enums.EmpresaStatus;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
+  clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
+  caixas?: Prisma.CaixaCreateNestedManyWithoutEmpresaInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutEmpresaInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutEmpresaInput;
+  chavesEstoque?: Prisma.ChaveEstoqueCreateNestedManyWithoutEmpresaInput;
+  chavesOs?: Prisma.ChaveOsCreateNestedManyWithoutEmpresaInput;
+  ordensServico?: Prisma.OrdemServicoCreateNestedManyWithoutEmpresaInput;
+  filiais?: Prisma.FilialCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaCreateNestedManyWithoutEmpresaInput;
+  produtos?: Prisma.ProdutoCreateNestedManyWithoutEmpresaInput;
+  saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutEmpresaInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutEmpresaInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutEmpresaInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutEmpresaInput;
+  usuarios?: Prisma.UsuarioCreateNestedManyWithoutEmpresaInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutEmpresaInput;
+};
+
+export type EmpresaUncheckedCreateWithoutWhiteLabelMidiasInput = {
+  segmento?: string | null;
+  razaoSocial: string;
+  nomeFantasia: string;
+  cnpj: string;
+  id?: string;
+  status?: $Enums.EmpresaStatus;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
+  clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
+  caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutEmpresaInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutEmpresaInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutEmpresaInput;
+  chavesEstoque?: Prisma.ChaveEstoqueUncheckedCreateNestedManyWithoutEmpresaInput;
+  chavesOs?: Prisma.ChaveOsUncheckedCreateNestedManyWithoutEmpresaInput;
+  ordensServico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutEmpresaInput;
+  filiais?: Prisma.FilialUncheckedCreateNestedManyWithoutEmpresaInput;
+  categorias?: Prisma.CategoriaUncheckedCreateNestedManyWithoutEmpresaInput;
+  produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutEmpresaInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutEmpresaInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutEmpresaInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutEmpresaInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutEmpresaInput;
+  usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutEmpresaInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutEmpresaInput;
+};
+
+export type EmpresaCreateOrConnectWithoutWhiteLabelMidiasInput = {
+  where: Prisma.EmpresaWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutWhiteLabelMidiasInput,
+    Prisma.EmpresaUncheckedCreateWithoutWhiteLabelMidiasInput
+  >;
+};
+
+export type EmpresaUpsertWithoutWhiteLabelMidiasInput = {
+  update: Prisma.XOR<
+    Prisma.EmpresaUpdateWithoutWhiteLabelMidiasInput,
+    Prisma.EmpresaUncheckedUpdateWithoutWhiteLabelMidiasInput
+  >;
+  create: Prisma.XOR<
+    Prisma.EmpresaCreateWithoutWhiteLabelMidiasInput,
+    Prisma.EmpresaUncheckedCreateWithoutWhiteLabelMidiasInput
+  >;
+  where?: Prisma.EmpresaWhereInput;
+};
+
+export type EmpresaUpdateToOneWithWhereWithoutWhiteLabelMidiasInput = {
+  where?: Prisma.EmpresaWhereInput;
+  data: Prisma.XOR<
+    Prisma.EmpresaUpdateWithoutWhiteLabelMidiasInput,
+    Prisma.EmpresaUncheckedUpdateWithoutWhiteLabelMidiasInput
+  >;
+};
+
+export type EmpresaUpdateWithoutWhiteLabelMidiasInput = {
+  segmento?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  status?:
+    Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
+  clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
+  caixas?: Prisma.CaixaUpdateManyWithoutEmpresaNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutEmpresaNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutEmpresaNestedInput;
+  chavesEstoque?: Prisma.ChaveEstoqueUpdateManyWithoutEmpresaNestedInput;
+  chavesOs?: Prisma.ChaveOsUpdateManyWithoutEmpresaNestedInput;
+  ordensServico?: Prisma.OrdemServicoUpdateManyWithoutEmpresaNestedInput;
+  filiais?: Prisma.FilialUpdateManyWithoutEmpresaNestedInput;
+  categorias?: Prisma.CategoriaUpdateManyWithoutEmpresaNestedInput;
+  produtos?: Prisma.ProdutoUpdateManyWithoutEmpresaNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutEmpresaNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutEmpresaNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutEmpresaNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutEmpresaNestedInput;
+  usuarios?: Prisma.UsuarioUpdateManyWithoutEmpresaNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutEmpresaNestedInput;
+};
+
+export type EmpresaUncheckedUpdateWithoutWhiteLabelMidiasInput = {
+  segmento?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  razaoSocial?: Prisma.StringFieldUpdateOperationsInput | string;
+  nomeFantasia?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  status?:
+    Prisma.EnumEmpresaStatusFieldUpdateOperationsInput | $Enums.EmpresaStatus;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1237,6 +1633,8 @@ export type EmpresaCreateWithoutFiliaisInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -1267,6 +1665,8 @@ export type EmpresaUncheckedCreateWithoutFiliaisInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1326,6 +1726,8 @@ export type EmpresaUpdateWithoutFiliaisInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -1357,6 +1759,8 @@ export type EmpresaUncheckedUpdateWithoutFiliaisInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1387,6 +1791,8 @@ export type EmpresaCreateWithoutCategoriasInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -1417,6 +1823,8 @@ export type EmpresaUncheckedCreateWithoutCategoriasInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1476,6 +1884,8 @@ export type EmpresaUpdateWithoutCategoriasInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -1507,6 +1917,8 @@ export type EmpresaUncheckedUpdateWithoutCategoriasInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1537,6 +1949,8 @@ export type EmpresaCreateWithoutProdutosInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -1567,6 +1981,8 @@ export type EmpresaUncheckedCreateWithoutProdutosInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1626,6 +2042,8 @@ export type EmpresaUpdateWithoutProdutosInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -1657,6 +2075,8 @@ export type EmpresaUncheckedUpdateWithoutProdutosInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1687,6 +2107,8 @@ export type EmpresaCreateWithoutUnidadesFisicasInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -1717,6 +2139,8 @@ export type EmpresaUncheckedCreateWithoutUnidadesFisicasInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1776,6 +2200,8 @@ export type EmpresaUpdateWithoutUnidadesFisicasInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -1807,6 +2233,8 @@ export type EmpresaUncheckedUpdateWithoutUnidadesFisicasInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1837,6 +2265,8 @@ export type EmpresaCreateWithoutUsuariosInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -1867,6 +2297,8 @@ export type EmpresaUncheckedCreateWithoutUsuariosInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -1926,6 +2358,8 @@ export type EmpresaUpdateWithoutUsuariosInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -1957,6 +2391,8 @@ export type EmpresaUncheckedUpdateWithoutUsuariosInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -1987,6 +2423,8 @@ export type EmpresaCreateWithoutEventosAuditoriaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -2017,6 +2455,8 @@ export type EmpresaUncheckedCreateWithoutEventosAuditoriaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2076,6 +2516,8 @@ export type EmpresaUpdateWithoutEventosAuditoriaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -2107,6 +2549,8 @@ export type EmpresaUncheckedUpdateWithoutEventosAuditoriaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2137,6 +2581,8 @@ export type EmpresaCreateWithoutSaldosEstoqueInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -2167,6 +2613,8 @@ export type EmpresaUncheckedCreateWithoutSaldosEstoqueInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2226,6 +2674,8 @@ export type EmpresaUpdateWithoutSaldosEstoqueInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -2257,6 +2707,8 @@ export type EmpresaUncheckedUpdateWithoutSaldosEstoqueInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2287,6 +2739,8 @@ export type EmpresaCreateWithoutMovimentosEstoqueInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -2317,6 +2771,8 @@ export type EmpresaUncheckedCreateWithoutMovimentosEstoqueInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2376,6 +2832,8 @@ export type EmpresaUpdateWithoutMovimentosEstoqueInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -2407,6 +2865,8 @@ export type EmpresaUncheckedUpdateWithoutMovimentosEstoqueInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2437,6 +2897,8 @@ export type EmpresaCreateWithoutChavesEstoqueInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -2467,6 +2929,8 @@ export type EmpresaUncheckedCreateWithoutChavesEstoqueInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2526,6 +2990,8 @@ export type EmpresaUpdateWithoutChavesEstoqueInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -2557,6 +3023,8 @@ export type EmpresaUncheckedUpdateWithoutChavesEstoqueInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2587,6 +3055,8 @@ export type EmpresaCreateWithoutOrdensServicoInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -2617,6 +3087,8 @@ export type EmpresaUncheckedCreateWithoutOrdensServicoInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2676,6 +3148,8 @@ export type EmpresaUpdateWithoutOrdensServicoInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -2707,6 +3181,8 @@ export type EmpresaUncheckedUpdateWithoutOrdensServicoInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2737,6 +3213,8 @@ export type EmpresaCreateWithoutCaixasInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -2767,6 +3245,8 @@ export type EmpresaUncheckedCreateWithoutCaixasInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2826,6 +3306,8 @@ export type EmpresaUpdateWithoutCaixasInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -2857,6 +3339,8 @@ export type EmpresaUncheckedUpdateWithoutCaixasInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -2887,6 +3371,8 @@ export type EmpresaCreateWithoutChavesCaixaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -2917,6 +3403,8 @@ export type EmpresaUncheckedCreateWithoutChavesCaixaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -2976,6 +3464,8 @@ export type EmpresaUpdateWithoutChavesCaixaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -3007,6 +3497,8 @@ export type EmpresaUncheckedUpdateWithoutChavesCaixaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -3037,6 +3529,8 @@ export type EmpresaCreateWithoutMovimentosCaixaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -3067,6 +3561,8 @@ export type EmpresaUncheckedCreateWithoutMovimentosCaixaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -3126,6 +3622,8 @@ export type EmpresaUpdateWithoutMovimentosCaixaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -3157,6 +3655,8 @@ export type EmpresaUncheckedUpdateWithoutMovimentosCaixaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -3187,6 +3687,8 @@ export type EmpresaCreateWithoutFechamentosCaixaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -3217,6 +3719,8 @@ export type EmpresaUncheckedCreateWithoutFechamentosCaixaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -3276,6 +3780,8 @@ export type EmpresaUpdateWithoutFechamentosCaixaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -3307,6 +3813,8 @@ export type EmpresaUncheckedUpdateWithoutFechamentosCaixaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -3337,6 +3845,8 @@ export type EmpresaCreateWithoutPecasUtilizadasInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -3367,6 +3877,8 @@ export type EmpresaUncheckedCreateWithoutPecasUtilizadasInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -3426,6 +3938,8 @@ export type EmpresaUpdateWithoutPecasUtilizadasInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -3457,6 +3971,8 @@ export type EmpresaUncheckedUpdateWithoutPecasUtilizadasInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -3487,6 +4003,8 @@ export type EmpresaCreateWithoutChavesOsInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
@@ -3517,6 +4035,8 @@ export type EmpresaUncheckedCreateWithoutChavesOsInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -3576,6 +4096,8 @@ export type EmpresaUpdateWithoutChavesOsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
@@ -3607,6 +4129,8 @@ export type EmpresaUncheckedUpdateWithoutChavesOsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -3637,6 +4161,8 @@ export type EmpresaCreateWithoutClientesInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
@@ -3667,6 +4193,8 @@ export type EmpresaUncheckedCreateWithoutClientesInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -3726,6 +4254,8 @@ export type EmpresaUpdateWithoutClientesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
@@ -3757,6 +4287,8 @@ export type EmpresaUncheckedUpdateWithoutClientesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -3787,6 +4319,8 @@ export type EmpresaCreateWithoutPoliticasReservaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
@@ -3817,6 +4351,8 @@ export type EmpresaUncheckedCreateWithoutPoliticasReservaInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -3876,6 +4412,8 @@ export type EmpresaUpdateWithoutPoliticasReservaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
@@ -3907,6 +4445,8 @@ export type EmpresaUncheckedUpdateWithoutPoliticasReservaInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -3937,6 +4477,8 @@ export type EmpresaCreateWithoutPoliticasComerciaisInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutEmpresaInput;
@@ -3967,6 +4509,8 @@ export type EmpresaUncheckedCreateWithoutPoliticasComerciaisInput = {
   createdAt?: Date | string;
   updatedAt?: Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedCreateNestedOneWithoutEmpresaInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedCreateNestedManyWithoutEmpresaInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutEmpresaInput;
   clientes?: Prisma.ClienteUncheckedCreateNestedManyWithoutEmpresaInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutEmpresaInput;
@@ -4026,6 +4570,8 @@ export type EmpresaUpdateWithoutPoliticasComerciaisInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutEmpresaNestedInput;
@@ -4057,6 +4603,8 @@ export type EmpresaUncheckedUpdateWithoutPoliticasComerciaisInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   configuracaoModular?: Prisma.EmpresaConfiguracaoModularUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelTema?: Prisma.WhiteLabelTemaUncheckedUpdateOneWithoutEmpresaNestedInput;
+  whiteLabelMidias?: Prisma.WhiteLabelMidiaUncheckedUpdateManyWithoutEmpresaNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutEmpresaNestedInput;
   clientes?: Prisma.ClienteUncheckedUpdateManyWithoutEmpresaNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutEmpresaNestedInput;
@@ -4082,6 +4630,7 @@ export type EmpresaUncheckedUpdateWithoutPoliticasComerciaisInput = {
  */
 
 export type EmpresaCountOutputType = {
+  whiteLabelMidias: number;
   politicasReserva: number;
   politicasComerciais: number;
   clientes: number;
@@ -4107,6 +4656,7 @@ export type EmpresaCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  whiteLabelMidias?: boolean | EmpresaCountOutputTypeCountWhiteLabelMidiasArgs;
   politicasReserva?: boolean | EmpresaCountOutputTypeCountPoliticasReservaArgs;
   politicasComerciais?:
     boolean | EmpresaCountOutputTypeCountPoliticasComerciaisArgs;
@@ -4141,6 +4691,16 @@ export type EmpresaCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the EmpresaCountOutputType
    */
   select?: Prisma.EmpresaCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * EmpresaCountOutputType without action
+ */
+export type EmpresaCountOutputTypeCountWhiteLabelMidiasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.WhiteLabelMidiaWhereInput;
 };
 
 /**
@@ -4348,6 +4908,8 @@ export type EmpresaSelect<
     updatedAt?: boolean;
     configuracaoModular?:
       boolean | Prisma.Empresa$configuracaoModularArgs<ExtArgs>;
+    whiteLabelTema?: boolean | Prisma.Empresa$whiteLabelTemaArgs<ExtArgs>;
+    whiteLabelMidias?: boolean | Prisma.Empresa$whiteLabelMidiasArgs<ExtArgs>;
     politicasReserva?: boolean | Prisma.Empresa$politicasReservaArgs<ExtArgs>;
     politicasComerciais?:
       boolean | Prisma.Empresa$politicasComerciaisArgs<ExtArgs>;
@@ -4438,6 +5000,8 @@ export type EmpresaInclude<
 > = {
   configuracaoModular?:
     boolean | Prisma.Empresa$configuracaoModularArgs<ExtArgs>;
+  whiteLabelTema?: boolean | Prisma.Empresa$whiteLabelTemaArgs<ExtArgs>;
+  whiteLabelMidias?: boolean | Prisma.Empresa$whiteLabelMidiasArgs<ExtArgs>;
   politicasReserva?: boolean | Prisma.Empresa$politicasReservaArgs<ExtArgs>;
   politicasComerciais?:
     boolean | Prisma.Empresa$politicasComerciaisArgs<ExtArgs>;
@@ -4476,6 +5040,8 @@ export type $EmpresaPayload<
   name: 'Empresa';
   objects: {
     configuracaoModular: Prisma.$EmpresaConfiguracaoModularPayload<ExtArgs> | null;
+    whiteLabelTema: Prisma.$WhiteLabelTemaPayload<ExtArgs> | null;
+    whiteLabelMidias: Prisma.$WhiteLabelMidiaPayload<ExtArgs>[];
     politicasReserva: Prisma.$PoliticaReservaPayload<ExtArgs>[];
     politicasComerciais: Prisma.$PoliticaComercialVendaPayload<ExtArgs>[];
     clientes: Prisma.$ClientePayload<ExtArgs>[];
@@ -5070,6 +5636,30 @@ export interface Prisma__EmpresaClient<
     null,
     ExtArgs,
     GlobalOmitOptions
+  >;
+  whiteLabelTema<T extends Prisma.Empresa$whiteLabelTemaArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Empresa$whiteLabelTemaArgs<ExtArgs>>,
+  ): Prisma.Prisma__WhiteLabelTemaClient<
+    runtime.Types.Result.GetResult<
+      Prisma.$WhiteLabelTemaPayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
+  whiteLabelMidias<T extends Prisma.Empresa$whiteLabelMidiasArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Empresa$whiteLabelMidiasArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$WhiteLabelMidiaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
   >;
   politicasReserva<T extends Prisma.Empresa$politicasReservaArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.Empresa$politicasReservaArgs<ExtArgs>>,
@@ -5805,6 +6395,59 @@ export type Empresa$configuracaoModularArgs<
    */
   include?: Prisma.EmpresaConfiguracaoModularInclude<ExtArgs> | null;
   where?: Prisma.EmpresaConfiguracaoModularWhereInput;
+};
+
+/**
+ * Empresa.whiteLabelTema
+ */
+export type Empresa$whiteLabelTemaArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the WhiteLabelTema
+   */
+  select?: Prisma.WhiteLabelTemaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the WhiteLabelTema
+   */
+  omit?: Prisma.WhiteLabelTemaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhiteLabelTemaInclude<ExtArgs> | null;
+  where?: Prisma.WhiteLabelTemaWhereInput;
+};
+
+/**
+ * Empresa.whiteLabelMidias
+ */
+export type Empresa$whiteLabelMidiasArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the WhiteLabelMidia
+   */
+  select?: Prisma.WhiteLabelMidiaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the WhiteLabelMidia
+   */
+  omit?: Prisma.WhiteLabelMidiaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhiteLabelMidiaInclude<ExtArgs> | null;
+  where?: Prisma.WhiteLabelMidiaWhereInput;
+  orderBy?:
+    | Prisma.WhiteLabelMidiaOrderByWithRelationInput
+    | Prisma.WhiteLabelMidiaOrderByWithRelationInput[];
+  cursor?: Prisma.WhiteLabelMidiaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.WhiteLabelMidiaScalarFieldEnum
+    | Prisma.WhiteLabelMidiaScalarFieldEnum[];
 };
 
 /**

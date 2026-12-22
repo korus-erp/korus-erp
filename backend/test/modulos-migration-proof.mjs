@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { Pool } from 'pg';
 
 const target = '20261221010000_fundacao_modular';
+const whiteLabel = '20261222010000_white_label_administrativo';
 const dir = new URL('../prisma/migrations/', import.meta.url);
 const sql = (nome) =>
   readFileSync(new URL(nome + '/migration.sql', dir), 'utf8');
@@ -20,11 +21,14 @@ export async function proveModularMigration(migrationUrl) {
   const pool = new Pool({ connectionString: migrationUrl });
   const db = await pool.connect();
   try {
+    const servidor = await db.query('SHOW server_version_num');
+    assert.equal(Math.floor(Number(servidor.rows[0].server_version_num) / 10000), 18);
     for (const nome of readdirSync(dir)
       .sort()
       .filter((nome) => /^\d+_/.test(nome) && nome < target)) {
       await db.query(sql(nome));
     }
+    await db.query(sql(whiteLabel));
 
     const ativa = randomUUID(),
       bloqueada = randomUUID();
@@ -59,6 +63,18 @@ export async function proveModularMigration(migrationUrl) {
       entidade_id, resultado, escopo, empresa_id) VALUES ($1,'USUARIO',$2,'CRIAR_EMPRESA','EMPRESA',$3,'SUCESSO','ADMINISTRATIVO',$3)`,
       [randomUUID(), superAdmin, ativa],
     );
+    const logoId = randomUUID();
+    await db.query(
+      `INSERT INTO public.white_label_midias(empresa_id, id, tipo, mime, tamanho, chave_objeto, etag)
+      VALUES ($1,$2,'logo','image/png',128,'teste-incremental/logo','etag-sintetico')`,
+      [ativa, logoId],
+    );
+    await db.query(
+      `INSERT INTO public.white_label_temas(empresa_id, revisao, rascunho, versao_publicada,
+        publicado, logo_rascunho_id, logo_publicado_id)
+      VALUES ($1,2,$2,1,$3,$4,$4)`,
+      [ativa, { nomeExibicao: 'Rascunho sintético' }, { nomeExibicao: 'Marca sintética' }, logoId],
+    );
     await db.query('COMMIT');
 
     const snapshot = async () =>
@@ -68,7 +84,9 @@ export async function proveModularMigration(migrationUrl) {
       'filiais', (SELECT jsonb_agg(f ORDER BY id) FROM public.filiais f),
       'usuarios', (SELECT jsonb_agg(u ORDER BY id) FROM public.usuarios u),
       'sessoes', (SELECT jsonb_agg(s ORDER BY token_hash) FROM public.sessoes s),
-      'auditoria', (SELECT jsonb_agg(a ORDER BY id) FROM public.eventos_auditoria a)
+      'auditoria', (SELECT jsonb_agg(a ORDER BY id) FROM public.eventos_auditoria a),
+      'temas', (SELECT jsonb_agg(t ORDER BY empresa_id) FROM public.white_label_temas t),
+      'midias', (SELECT jsonb_agg(m ORDER BY empresa_id, id) FROM public.white_label_midias m)
     ) AS dados`)
       ).rows[0].dados;
     const legado = await snapshot();
@@ -113,8 +131,12 @@ export async function proveModularMigration(migrationUrl) {
     await db.query('SELECT public.korus_backfill_modulos()');
     await db.query('SELECT public.korus_backfill_modulos()');
     assert.deepEqual(await configuracoes(), alterada);
+    assert.deepEqual(await snapshot(), {
+      ...legado,
+      auditoria: (await snapshot()).auditoria,
+    });
     console.log(
-      '[migração modular] Backfill sobre empresas, filiais, sessão e auditoria preexistentes preservados. Reexecução sem alterações.',
+      '[migração modular] PostgreSQL 18: White-label → fundação modular. Empresas, filiais, sessão, auditoria, rascunho, publicação e mídia preexistentes preservados. Backfill idempotente.',
     );
   } finally {
     await db.query('ROLLBACK');
