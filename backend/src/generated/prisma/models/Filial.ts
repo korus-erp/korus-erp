@@ -650,10 +650,6 @@ export type FilialUncheckedUpdateManyWithoutEmpresaNestedInput = {
   deleteMany?: Prisma.FilialScalarWhereInput | Prisma.FilialScalarWhereInput[];
 };
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean;
-};
-
 export type FilialCreateNestedOneWithoutImportacoesProdutosInput = {
   create?: Prisma.XOR<
     Prisma.FilialCreateWithoutImportacoesProdutosInput,

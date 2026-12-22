@@ -9,6 +9,8 @@
  */
 export type * from './models/ConfiguracaoSmtp.js';
 export type * from './models/Empresa.js';
+export type * from './models/WhiteLabelTema.js';
+export type * from './models/WhiteLabelMidia.js';
 export type * from './models/Filial.js';
 export type * from './models/ImportacaoProdutos.js';
 export type * from './models/Categoria.js';

@@ -26,6 +26,13 @@ const values = {
   LOGIN_RATE_LIMIT_PAIR_WINDOW_SECONDS: '302',
 };
 
+const whiteLabelR2 = {
+  WHITE_LABEL_R2_ENDPOINT: 'https://00000000000000000000000000000000.r2.cloudflarestorage.com',
+  WHITE_LABEL_R2_BUCKET: 'white-label-teste',
+  WHITE_LABEL_R2_ACCESS_KEY_ID: 'chave-sintetica-white-label',
+  WHITE_LABEL_R2_SECRET_ACCESS_KEY: 'segredo-sintetico-white-label',
+};
+
 describe('entrada do backend com .env central isolado', () => {
   let directory: string;
   let configured: LoginRateLimitConfig | undefined;
@@ -55,7 +62,7 @@ describe('entrada do backend com .env central isolado', () => {
     vi.unstubAllEnvs();
     rmSync(directory, { recursive: true, force: true });
   });
-  function file(overrides: Partial<typeof values> = {}) {
+  function file(overrides: Partial<typeof values & typeof whiteLabelR2> = {}) {
     writeFileSync(
       join(directory, '.env'),
       Object.entries({ ...values, ...overrides })
@@ -63,6 +70,17 @@ describe('entrada do backend com .env central isolado', () => {
         .join('\n'),
     );
   }
+  it('carrega o R2 de White-label do .env central', async () => {
+    for (const key of Object.keys(whiteLabelR2)) vi.stubEnv(key, undefined);
+    file(whiteLabelR2);
+
+    await import('./main.js');
+
+    expect(configured).toBeDefined();
+    for (const [key, value] of Object.entries(whiteLabelR2)) {
+      expect(process.env[key], key).toBe(value);
+    }
+  });
   it('carrega os nove parâmetros do arquivo antes de iniciar', async () => {
     file();
     await import('./main.js');

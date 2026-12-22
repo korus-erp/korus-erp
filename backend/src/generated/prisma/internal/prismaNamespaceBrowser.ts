@@ -56,6 +56,8 @@ export const AnyNull = runtime.AnyNull;
 export const ModelName = {
   ConfiguracaoSmtp: 'ConfiguracaoSmtp',
   Empresa: 'Empresa',
+  WhiteLabelTema: 'WhiteLabelTema',
+  WhiteLabelMidia: 'WhiteLabelMidia',
   Filial: 'Filial',
   ImportacaoProdutos: 'ImportacaoProdutos',
   Categoria: 'Categoria',
@@ -158,6 +160,38 @@ export const EmpresaScalarFieldEnum = {
 
 export type EmpresaScalarFieldEnum =
   (typeof EmpresaScalarFieldEnum)[keyof typeof EmpresaScalarFieldEnum];
+
+export const WhiteLabelTemaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  revisao: 'revisao',
+  rascunho: 'rascunho',
+  versaoPublicada: 'versaoPublicada',
+  publicado: 'publicado',
+  logoRascunhoId: 'logoRascunhoId',
+  faviconRascunhoId: 'faviconRascunhoId',
+  logoPublicadoId: 'logoPublicadoId',
+  faviconPublicadoId: 'faviconPublicadoId',
+} as const;
+
+export type WhiteLabelTemaScalarFieldEnum =
+  (typeof WhiteLabelTemaScalarFieldEnum)[keyof typeof WhiteLabelTemaScalarFieldEnum];
+
+export const WhiteLabelMidiaScalarFieldEnum = {
+  empresaId: 'empresaId',
+  id: 'id',
+  tipo: 'tipo',
+  mime: 'mime',
+  tamanho: 'tamanho',
+  chaveObjeto: 'chaveObjeto',
+  etag: 'etag',
+  removendo: 'removendo',
+  revisarEm: 'revisarEm',
+  limpezaToken: 'limpezaToken',
+  criadaEm: 'criadaEm',
+} as const;
+
+export type WhiteLabelMidiaScalarFieldEnum =
+  (typeof WhiteLabelMidiaScalarFieldEnum)[keyof typeof WhiteLabelMidiaScalarFieldEnum];
 
 export const FilialScalarFieldEnum = {
   id: 'id',
@@ -1215,6 +1249,13 @@ export const SortOrder = {
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder];
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull,
+} as const;
+
+export type JsonNullValueInput =
+  (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput];
+
 export const NullableJsonNullValueInput = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -1223,26 +1264,12 @@ export const NullableJsonNullValueInput = {
 export type NullableJsonNullValueInput =
   (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput];
 
-export const JsonNullValueInput = {
-  JsonNull: JsonNull,
-} as const;
-
-export type JsonNullValueInput =
-  (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput];
-
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive',
 } as const;
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode];
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last',
-} as const;
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder];
 
 export const JsonNullValueFilter = {
   DbNull: DbNull,
@@ -1252,3 +1279,10 @@ export const JsonNullValueFilter = {
 
 export type JsonNullValueFilter =
   (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter];
+
+export const NullsOrder = {
+  first: 'first',
+  last: 'last',
+} as const;
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder];

@@ -11,6 +11,7 @@ import { DatabaseConfig } from './database/database-config.js';
 import { AuthConfig } from './auth/auth.config.js';
 import { configureAuthHttp } from './auth/auth-http.js';
 import { LoginRateLimitConfig } from './auth/login-rate-limit.config.js';
+import { configurarWhiteLabelHttp } from './white-label/white-label-http.js';
 
 type ApplicationLifecycle = {
   enableShutdownHooks(): unknown;
@@ -32,6 +33,7 @@ const createNestApplication: ApplicationFactory = async () => {
   try {
     await configureAuthHttp(app, app.get(AuthConfig));
     await configurarAnexosHttp(app);
+    configurarWhiteLabelHttp(app);
     return app;
   } catch (error) {
     await app.close();

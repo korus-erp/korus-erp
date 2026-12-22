@@ -169,6 +169,8 @@ enum CaixaComandoTipo {
 }
 
 model Empresa {
+  whiteLabelTema    WhiteLabelTema?
+  whiteLabelMidias  WhiteLabelMidia[]
   politicasReserva PoliticaReserva[]
   politicasComerciais PoliticaComercialVenda[]
   clientes Cliente[]
@@ -197,6 +199,48 @@ model Empresa {
   updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("empresas")
+}
+
+model WhiteLabelTema {
+  empresaId        String  @id @map("empresa_id") @db.Uuid
+  revisao          Int     @default(0)
+  rascunho         Json
+  versaoPublicada  Int?    @map("versao_publicada")
+  publicado        Json?
+  logoRascunhoId   String? @map("logo_rascunho_id") @db.Uuid
+  faviconRascunhoId String? @map("favicon_rascunho_id") @db.Uuid
+  logoPublicadoId  String? @map("logo_publicado_id") @db.Uuid
+  faviconPublicadoId String? @map("favicon_publicado_id") @db.Uuid
+  empresa          Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  logoRascunho     WhiteLabelMidia? @relation("LogoRascunho", fields: [empresaId, logoRascunhoId], references: [empresaId, id], onDelete: Restrict)
+  faviconRascunho  WhiteLabelMidia? @relation("FaviconRascunho", fields: [empresaId, faviconRascunhoId], references: [empresaId, id], onDelete: Restrict)
+  logoPublicado    WhiteLabelMidia? @relation("LogoPublicado", fields: [empresaId, logoPublicadoId], references: [empresaId, id], onDelete: Restrict)
+  faviconPublicado WhiteLabelMidia? @relation("FaviconPublicado", fields: [empresaId, faviconPublicadoId], references: [empresaId, id], onDelete: Restrict)
+
+  @@map("white_label_temas")
+}
+
+model WhiteLabelMidia {
+  empresaId   String   @map("empresa_id") @db.Uuid
+  id          String   @db.Uuid
+  tipo        String
+  mime        String
+  tamanho     Int
+  chaveObjeto String   @unique @map("chave_objeto")
+  etag        String?
+  removendo   Boolean  @default(false)
+  revisarEm   DateTime @default(now()) @map("revisar_em") @db.Timestamptz(6)
+  limpezaToken String? @map("limpeza_token") @db.Uuid
+  criadaEm    DateTime @default(now()) @map("criada_em") @db.Timestamptz(6)
+  empresa     Empresa  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  logosRascunho WhiteLabelTema[] @relation("LogoRascunho")
+  faviconsRascunho WhiteLabelTema[] @relation("FaviconRascunho")
+  logosPublicados WhiteLabelTema[] @relation("LogoPublicado")
+  faviconsPublicados WhiteLabelTema[] @relation("FaviconPublicado")
+
+  @@id([empresaId, id])
+  @@index([revisarEm])
+  @@map("white_label_midias")
 }
 
 model Filial {

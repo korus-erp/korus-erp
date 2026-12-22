@@ -139,6 +139,12 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
     {details && !editing && <>
       <Card className="p-5 sm:p-6"><h2 className="text-xl font-semibold text-ink">Resumo da empresa</h2><dl className="mt-6 grid gap-5 text-sm sm:grid-cols-2 lg:grid-cols-3"><div><dt className="text-muted">Razão social</dt><dd className="mt-1 font-semibold">{details.razaoSocial}</dd></div><div><dt className="text-muted">Nome fantasia</dt><dd className="mt-1 font-semibold">{details.nomeFantasia}</dd></div><div><dt className="text-muted">CNPJ</dt><dd className="mt-1 font-semibold">{formatMask(details.cnpj, "cnpj")}</dd></div><div><dt className="text-muted">Status</dt><dd className="mt-1 font-semibold">{details.status === "ATIVA" ? "Ativa" : "Bloqueada"}</dd></div><div><dt className="text-muted">Data de cadastro</dt><dd className="mt-1 font-semibold">{dateFormatter.format(new Date(details.createdAt))}</dd></div><div><dt className="text-muted">Última atualização</dt><dd className="mt-1 font-semibold">{dateFormatter.format(new Date(details.updatedAt))}</dd></div></dl></Card>
       <Card className="p-5 sm:p-6"><h2 className="text-xl font-semibold text-ink">Filiais</h2><p className="mt-4 text-sm text-muted">Indicadores de filiais indisponíveis no momento.</p></Card>
+      <Card className="p-5 sm:p-6">
+        <h2 className="text-xl font-semibold text-ink">Identidade visual</h2>
+        <Link href={`/admin/empresas/${id}/white-label`} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary">
+          Gerenciar identidade visual
+        </Link>
+      </Card>
       <AdministradoresSection empresa={details} returnHref={returnHref} />
     </>}
     {details && editing && <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,26rem)] lg:items-start"><Card className="p-5 sm:p-6">
