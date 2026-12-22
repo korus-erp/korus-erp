@@ -1,6 +1,6 @@
 # Cobertura das rotas HTTP
 
-Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. Contagem: **130 rotas únicas**, **130 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, total **147 requisições**. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
+Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. Contagem: **136 rotas únicas**, **136 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, total **153 requisições**. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
 
 | Controller | Método | Caminho completo | Pasta / requisição | Autenticação | Perfil ou permissão relevante | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -41,6 +41,12 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `EmpresasAdministrativasController` | `PATCH` | `/super-admin/empresas/:id` | Super Admin — empresas e contas / Editar empresa | Cookie korus_session | Super Admin. | Coberta |
 | `EmpresasAdministrativasController` | `POST` | `/super-admin/empresas/:id/bloquear` | Super Admin — empresas e contas / Bloquear empresa | Cookie korus_session | Super Admin. | Coberta |
 | `EmpresasAdministrativasController` | `POST` | `/super-admin/empresas/:id/desbloquear` | Super Admin — empresas e contas / Desbloquear empresa | Cookie korus_session | Super Admin. | Coberta |
+| `WhiteLabelController` | `GET` | `/super-admin/empresas/:id/white-label` | Super Admin — White-label / Consultar White-label | Cookie korus_session | Super Admin. | Coberta |
+| `WhiteLabelController` | `PATCH` | `/super-admin/empresas/:id/white-label/rascunho` | Super Admin — White-label / Editar rascunho | Cookie korus_session | Super Admin. White-label habilitado. | Coberta |
+| `WhiteLabelController` | `GET` | `/super-admin/empresas/:id/white-label/preview` | Super Admin — White-label / Consultar prévia | Cookie korus_session | Super Admin. White-label habilitado. | Coberta |
+| `WhiteLabelController` | `POST` | `/super-admin/empresas/:id/white-label/publicar` | Super Admin — White-label / Publicar tema | Cookie korus_session | Super Admin. White-label habilitado. | Coberta |
+| `WhiteLabelController` | `PUT` | `/super-admin/empresas/:id/white-label/rascunho/:tipo` | Super Admin — White-label / Enviar mídia do rascunho | Cookie korus_session | Super Admin. White-label habilitado. | Coberta |
+| `WhiteLabelController` | `GET` | `/super-admin/empresas/:id/white-label/preview/:tipo` | Super Admin — White-label / Abrir mídia da prévia | Cookie korus_session | Super Admin. White-label habilitado. | Coberta |
 | `EstoqueController` | `GET` | `/empresas/:empresaId/filiais/:filialId/estoque/reconciliacao/:produtoId` | Estoque, locais e unidades físicas / Consultar diagnóstico de reconciliação | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa; algumas escritas podem exigir Administrador. | Coberta |
 | `EstoqueController` | `POST` | `/empresas/:empresaId/filiais/:filialId/estoque/reconciliacao/:produtoId` | Estoque, locais e unidades físicas / Confirmar reconciliação | Cookie korus_session | Administrador na filial ativa. | Coberta |
 | `EstoqueController` | `GET` | `/empresas/:empresaId/filiais/:filialId/estoque/saldos` | Estoque, locais e unidades físicas / Listar saldos | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa; algumas escritas podem exigir Administrador. | Coberta |
