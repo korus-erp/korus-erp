@@ -1,6 +1,7 @@
 # Korus — Visão e Escopo do Produto
 
-**Versão:** 1.1 — Evolução modular para o varejo especializado
+**Versão:** 1.2 — Recorte de White-label (#76)
+**Revisão 1.2:** incorpora as decisões da #76 ao marco zero da #140.
 **Revisão 1.1 (21/12/2026):** MOD-01 aprovado funcionalmente por Matheus Pereira da Silva para a #137, com revisão técnica de Pedro Hayashida pendente.
 **Data:** 17/09/2026
 **Projeto:** Korus
@@ -262,7 +263,11 @@ Os detalhes de criação automática, os dados obrigatórios e o fluxo de ativa�
 
 # 8. White-label
 
-A personalização visual é transversal e habilitável por empresa. Abrange as superfícies autorizadas de login, ambiente autenticado e documentos não fiscais, incluindo orçamento e romaneio quando disponíveis. O ambiente administrativo mantém a marca Korus. A personalização usa fallback padrão e preserva contraste e acessibilidade. A entrega de pré-login depende da resolução segura de RN-094 × RNF-053 na #140.
+A personalização visual é uma capacidade transversal e opcional, habilitada por empresa e compartilhada por suas filiais. O Super Admin configura e publica o tema da empresa. A tela de login e o ambiente administrativo do Super Admin usam a marca Korus.
+
+A marca publicada pode aparecer a partir da primeira tela autenticada, nos documentos não fiscais autorizados, incluindo orçamento e romaneio quando disponíveis, e na página externa de autorização de OS após a validação do link da proposta. Impressões e reimpressões usam a marca publicada vigente, quando aplicável, e preservam as regras de conteúdo do documento. A marca Korus é o padrão na ausência de tema aplicável. A apresentação preserva contraste, acessibilidade e as autorizações próprias de cada superfície.
+
+O [contrato da #76](https://github.com/korus-erp/korus-erp/issues/76) fundamenta o [marco zero da #140](https://github.com/korus-erp/korus-erp/issues/140), com requisitos no Domínio 05 do Documento 02 e garantias no Documento 03.
 
 A personalização incluirá:
 
