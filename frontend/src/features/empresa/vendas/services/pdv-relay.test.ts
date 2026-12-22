@@ -19,7 +19,7 @@ function consultar(filial: string, origem = origin, filtro = { tipo: "produto", 
 test("consulta de produto do PDV devolve a projeção comercial sem custo", async () => {
   const send = vi.fn<typeof fetch>(async (url, options) => {
     if (String(url) === base + "/auth/session") return Response.json(sessao);
-    expect(String(url)).toBe([base, "empresas", empresaId, "filiais", filialId, "produtos", produtoId].join("/"));
+    expect(String(url)).toBe([base, "empresas", empresaId, "filiais", filialId, "produtos", produtoId].join("/") + "?paraVenda=true");
     expect(options?.method).toBe("GET");
     expect(new Headers(options?.headers).get("cookie")).toBe(cookie);
     return Response.json({ ...produto, precoCusto: "100.00", empresaId });

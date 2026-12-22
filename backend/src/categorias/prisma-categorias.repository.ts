@@ -78,7 +78,8 @@ export class PrismaCategoriasRepository extends CategoriasRepository {
     context: TenantAuthorizationContext,
     operation: (tx: CategoriasTransaction) => Promise<T>,
   ) {
-    const op = prismaTransactionOperation(async (tx) => {
+    const op = prismaTransactionOperation(async (tx, modulos) => {
+      await modulos.exigirCapacidade('CATALOGO');
       if (context.access === 'READ_WRITE')
         await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(${context.empresaId}), hashtext('catalogo-categorias'))) AS lock`;
       return operation(

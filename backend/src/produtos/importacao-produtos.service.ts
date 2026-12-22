@@ -61,50 +61,50 @@ export class ImportacaoProdutosService {
   ) {
     escrita(context);
     const comando = comandoCsv(input);
-    let arquivo: ReturnType<typeof lerCsv>;
-    try {
-      arquivo = lerCsv(comando.csv);
-    } catch (error) {
-      if (error instanceof CsvInvalido)
-        return { estado: 'REJEITADA', cabecalhos: [], erros: error.erros };
-      throw error;
-    }
-    const { cabecalhos, registros } = arquivo;
-    if (comando.modo === 'LIVRE' && !comando.mapa)
-      return { estado: 'MAPEAR', cabecalhos, erros: [] };
-    const mapa: MapaCsv =
-      comando.modo === 'DEFINIDO'
-        ? Object.fromEntries(
-            cabecalhos
-              .filter((c) => CAMPOS_CSV.includes(c as CampoCsv))
-              .map((c) => [c, c]),
-          )
-        : comando.mapa!;
-    const colunas = Object.values(mapa);
-    if (
-      !colunas.length ||
-      colunas.some((c) => !cabecalhos.includes(c)) ||
-      new Set(colunas).size !== colunas.length ||
-      (comando.modo === 'DEFINIDO' &&
-        cabecalhos.some((c) => !CAMPOS_CSV.includes(c as CampoCsv)))
-    )
-      return {
-        estado: 'REJEITADA',
-        cabecalhos,
-        erros: [
-          {
-            linha: 1,
-            motivo:
-              'Cabeçalho ou mapeamento inválido. Use cada coluna uma única vez.',
-          },
-        ],
-      };
-    // Canonical field order makes the fingerprint independent of JSON key order.
-    const identidade = hash([
-      comando.csv,
-      CAMPOS_CSV.map((c) => mapa[c] ?? null),
-    ]);
     return this.produtos.transaction(context, async (tx) => {
+      let arquivo: ReturnType<typeof lerCsv>;
+      try {
+        arquivo = lerCsv(comando.csv);
+      } catch (error) {
+        if (error instanceof CsvInvalido)
+          return { estado: 'REJEITADA', cabecalhos: [], erros: error.erros };
+        throw error;
+      }
+      const { cabecalhos, registros } = arquivo;
+      if (comando.modo === 'LIVRE' && !comando.mapa)
+        return { estado: 'MAPEAR', cabecalhos, erros: [] };
+      const mapa: MapaCsv =
+        comando.modo === 'DEFINIDO'
+          ? Object.fromEntries(
+              cabecalhos
+                .filter((c) => CAMPOS_CSV.includes(c as CampoCsv))
+                .map((c) => [c, c]),
+            )
+          : comando.mapa!;
+      const colunas = Object.values(mapa);
+      if (
+        !colunas.length ||
+        colunas.some((c) => !cabecalhos.includes(c)) ||
+        new Set(colunas).size !== colunas.length ||
+        (comando.modo === 'DEFINIDO' &&
+          cabecalhos.some((c) => !CAMPOS_CSV.includes(c as CampoCsv)))
+      )
+        return {
+          estado: 'REJEITADA',
+          cabecalhos,
+          erros: [
+            {
+              linha: 1,
+              motivo:
+                'Cabeçalho ou mapeamento inválido. Use cada coluna uma única vez.',
+            },
+          ],
+        };
+      // Canonical field order makes the fingerprint independent of JSON key order.
+      const identidade = hash([
+        comando.csv,
+        CAMPOS_CSV.map((c) => mapa[c] ?? null),
+      ]);
       await tx.bloquearImportacao();
       if (await tx.consultarImportacao(identidade))
         return { estado: 'JA_IMPORTADA', cabecalhos, erros: [] };

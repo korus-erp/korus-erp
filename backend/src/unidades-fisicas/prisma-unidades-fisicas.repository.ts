@@ -183,22 +183,25 @@ export class PrismaUnidadesFisicasRepository extends UnidadesFisicasRepository {
   transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: UnidadesFisicasTransaction) => Promise<T>,
+    paraVenda = false,
   ) {
     if (context.scope !== 'FILIAL')
       throw new ApplicationError(
         'AUTHORIZATION',
         'A operação exige contexto de filial autorizado.',
       );
-    const op = prismaTransactionOperation((tx) =>
-      operation(
+    const op = prismaTransactionOperation(async (tx, modulos) => {
+      await modulos.exigirCapacidade('ESTOQUE');
+      if (paraVenda) await modulos.exigirCapacidade('VENDAS_CAIXA');
+      return operation(
         new PrismaUnidadesFisicasTransaction(
           tx,
           context.empresaId,
           context.filialId,
           this.audit,
         ),
-      ),
-    );
+      );
+    });
     return context.access === 'READ_WRITE'
       ? this.transactions.write(context, op)
       : this.transactions.read(context, op);

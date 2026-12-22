@@ -101,12 +101,12 @@ describe('dashboard operacional com PostgreSQL e RLS', () => {
     });
   }
 
-  async function login(empresaId: string, filialId: string | null) {
+  async function login(empresaId: string | null, filialId: string | null) {
     const usuario = await database.usuario.create({
       data: {
         nome: 'Ator de teste',
         email: `${randomUUID()}@test`,
-        perfil: filialId ? 'OPERACIONAL' : 'ADMINISTRADOR',
+        perfil: empresaId ? (filialId ? 'OPERACIONAL' : 'ADMINISTRADOR') : 'SUPER_ADMIN',
         empresaId,
         filialId,
         estado: 'ATIVA',
@@ -127,6 +127,119 @@ describe('dashboard operacional com PostgreSQL e RLS', () => {
     if (!cookie) throw new Error('Cookie obrigatório.');
     return { usuario, headers: { cookie: `korus_session=${cookie.value}` } };
   }
+
+  it('aplica capacidades por sessão na API e omite os blocos do dashboard sem autorização', async () => {
+    const loja = await tenant();
+    const outra = await tenant();
+    const ator = await login(loja.empresa.id, null);
+    const global = await login(null, null);
+    const empresa = `/empresas/${loja.empresa.id}`;
+    const base = `${empresa}/filiais/${loja.filial.id}`;
+    const get = (headers: typeof ator.headers, url: string) =>
+      app.inject({ url, headers });
+    const alterar = async (
+      versaoEsperada: string,
+      codigos: string[],
+      habilitado: boolean,
+    ) => {
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/super-admin${empresa}/modulos`,
+        headers: { ...global.headers, origin },
+        payload: {
+          versaoEsperada,
+          justificativa: 'Teste de autorização operacional',
+          alteracoes: codigos.map((codigo) => ({ codigo, habilitado })),
+        },
+      });
+      expect(response.statusCode, response.body).toBe(200);
+    };
+
+    await alterar('1', ['VENDAS_CAIXA', 'ESTOQUE'], false);
+    const catalogo = await login(loja.empresa.id, null);
+    const painelCatalogo = await get(catalogo.headers, `${empresa}/dashboard?dias=7`);
+    expect(painelCatalogo.statusCode).toBe(200);
+    expect(painelCatalogo.json()).toEqual({
+      periodoDias: 7,
+      filiaisAtivas: 1,
+      produtosAtivos: 1,
+      produtosCriados: 1,
+      serie: expect.arrayContaining([expect.objectContaining({ produtos: 1 })]),
+    });
+    for (const dia of painelCatalogo.json().serie) {
+      expect(Object.keys(dia).sort()).toEqual(['dia', 'produtos']);
+    }
+
+    expect((await get(catalogo.headers, `${base}/produtos?paraVenda=true`)).json().code)
+      .toBe('MODULE_DISABLED');
+    expect((await get(catalogo.headers, `${base}/produtos/${loja.produto.id}?paraVenda=true`)).json().code)
+      .toBe('MODULE_DISABLED');
+    await alterar('2', ['CATALOGO'], false);
+    const limitado = await login(loja.empresa.id, null);
+    const op = await login(loja.empresa.id, loja.filial.id);
+    for (const path of [
+      'produtos', `produtos/${loja.produto.id}`, 'produtos/exportar',
+      'categorias', `categorias/${loja.categoria.id}`, 'locais',
+      'locais/saldos', 'locais/movimentos', 'estoque/saldos',
+      `estoque/saldos/${loja.produto.id}`, 'estoque/movimentos',
+      `estoque/reconciliacao/${loja.produto.id}`, 'unidades-fisicas',
+      'vendas', 'vendas/politica', 'vendas/aprovacoes', 'caixas',
+      'ordens-servico',
+    ]) {
+      const resposta = await get(limitado.headers, `${base}/${path}`);
+      expect(resposta.statusCode, path).toBe(403);
+      expect(resposta.json(), path).toMatchObject({
+        code: 'MODULE_DISABLED',
+        message: 'Este módulo não está habilitado para a empresa.',
+        requestId: expect.any(String),
+      });
+    }
+    const mutacoes = [
+      { method: 'POST' as const, path: 'produtos/importacao/previa',
+        payload: { modo: 'LIVRE', csv: 'Produto\nCapa' } },
+      { method: 'POST' as const, path: 'produtos/importacao/confirmar',
+        payload: { modo: 'DEFINIDO', csv: 'nome;precoVenda\nCapa;10.00' } },
+      { method: 'POST' as const, path: 'categorias', payload: { nome: 'Teste' } },
+      { method: 'PATCH' as const, path: `produtos/${loja.produto.id}`,
+        payload: { precoVenda: '101.00' } },
+      { method: 'DELETE' as const, path: `produtos/${loja.produto.id}` },
+      { method: 'POST' as const, path: 'locais', payload: { codigo: 'ESTANTE', descricao: 'Estante' } },
+    ];
+    for (const { method, path, payload } of mutacoes) {
+      const resposta = await app.inject({
+        method, url: `${base}/${path}`, headers: { ...limitado.headers, origin }, payload,
+      });
+      expect(resposta.statusCode, `${path} ${resposta.body}`).toBe(403);
+      expect(resposta.json().code).toBe('MODULE_DISABLED');
+    }
+    for (const path of ['categorias', 'ordens-servico']) {
+      expect((await get(limitado.headers, `${empresa}/${path}`)).json().code)
+        .toBe('MODULE_DISABLED');
+    }
+    expect((await get(op.headers, `${base}/vendas/politica`)).json().code)
+      .not.toBe('MODULE_DISABLED');
+    expect((await get(op.headers,
+      `/empresas/${outra.empresa.id}/filiais/${outra.filial.id}/produtos`)).json().code)
+      .not.toBe('MODULE_DISABLED');
+
+    expect((await get(ator.headers, `${base}/produtos/exportar`)).statusCode).toBe(200);
+    expect((await get(ator.headers, `${base}/estoque/movimentos`)).statusCode).toBe(200);
+    expect((await get(catalogo.headers, `${base}/produtos`)).statusCode).toBe(200);
+    const painel = await get(limitado.headers, `${empresa}/dashboard?dias=7`);
+    expect(painel.statusCode).toBe(200);
+    expect(painel.json()).toEqual({ periodoDias: 7, filiaisAtivas: 1 });
+
+    await alterar('3', ['CATALOGO', 'ESTOQUE', 'VENDAS_CAIXA'], true);
+    expect((await get(limitado.headers, `${base}/produtos`)).json().code)
+      .toBe('MODULE_DISABLED');
+    const reativado = await login(loja.empresa.id, null);
+    const produto = await get(reativado.headers, `${base}/produtos/${loja.produto.id}`);
+    expect(produto.statusCode, produto.body).toBe(200);
+    expect(produto.json()).toMatchObject({ id: loja.produto.id });
+    expect(await database.eventoAuditoria.count({
+      where: { entidadeId: loja.empresa.id, atorUsuarioId: global.usuario.id },
+    })).toBe(3);
+  });
 
   it('mostra apenas dados reais da filial autorizada e rejeita outra empresa', async () => {
     const own = await tenant();

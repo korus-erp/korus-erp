@@ -26,7 +26,7 @@ function Metric({ label, value, detail, icon: Icon }: { label: string; value: nu
 }
 
 function DailyChart({ title, description, serie, kind }: { title: string; description: string; serie: DashboardDia[]; kind: "produtos" | "movimentos" }) {
-  const values = serie.map((day) => kind === "produtos" ? day.produtos : day.entradas + day.saidas + day.ajustes);
+  const values = serie.map((day) => kind === "produtos" ? (day.produtos ?? 0) : (day.entradas ?? 0) + (day.saidas ?? 0) + (day.ajustes ?? 0));
   const total = values.reduce((sum, value) => sum + value, 0);
   const maximum = Math.max(1, ...values);
   return <Card className="min-w-0 p-5 sm:p-6">
@@ -39,7 +39,7 @@ function DailyChart({ title, description, serie, kind }: { title: string; descri
         <div className="mt-2 flex min-w-[30rem] justify-between text-xs text-muted"><span>{formatarDia(serie[0].dia)}</span><span>{formatarDia(serie[serie.length - 1].dia)}</span></div>
         <table className="sr-only"><caption>{title} por dia</caption><thead><tr><th scope="col">Data</th><th scope="col">Quantidade</th></tr></thead><tbody>{serie.map((day, index) => <tr key={day.dia}><th scope="row">{formatarDia(day.dia)}</th><td>{values[index]}</td></tr>)}</tbody></table>
       </div>}
-    {kind === "movimentos" && total > 0 && <p className="mt-4 text-xs text-muted">Entradas: {number.format(serie.reduce((n, d) => n + d.entradas, 0))} · Saídas: {number.format(serie.reduce((n, d) => n + d.saidas, 0))} · Ajustes: {number.format(serie.reduce((n, d) => n + d.ajustes, 0))}</p>}
+    {kind === "movimentos" && total > 0 && <p className="mt-4 text-xs text-muted">Entradas: {number.format(serie.reduce((n, d) => n + (d.entradas ?? 0), 0))} · Saídas: {number.format(serie.reduce((n, d) => n + (d.saidas ?? 0), 0))} · Ajustes: {number.format(serie.reduce((n, d) => n + (d.ajustes ?? 0), 0))}</p>}
   </Card>;
 }
 
@@ -48,17 +48,17 @@ export function DashboardContent({ data, contexto }: { data: DashboardData; cont
   const filialParam = contexto.perfil === "ADMINISTRADOR" && contexto.filial.status === "selecionada" ? `?filialId=${encodeURIComponent(contexto.filial.filialId)}` : "";
   return <div className="space-y-6">
     <div className={`grid gap-4 sm:grid-cols-2 ${consolidado ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
-      {consolidado && <Metric label="Filiais ativas" value={data.filiaisAtivas} detail="Total de filiais incluídas nesta visão" icon={Boxes} />}
-      <Metric label="Produtos ativos" value={data.produtosAtivos} detail={consolidado ? "Cadastros nas filiais ativas" : "Cadastros atuais nesta filial"} icon={Package} />
-      <Metric label="Produtos criados" value={data.produtosCriados} detail={`Últimos ${data.periodoDias} dias, inclusive excluídos depois`} icon={PackagePlus} />
-      <Metric label="Movimentações" value={data.movimentos} detail={`Registros dos últimos ${data.periodoDias} dias`} icon={Activity} />
-      <Metric label="Unidades disponíveis" value={data.unidadesDisponiveisLoja} detail="Estoque próprio na loja, saldo atual" icon={Boxes} />
+      {(consolidado || !data.serie) && <Metric label="Filiais ativas" value={data.filiaisAtivas} detail="Total de filiais incluídas nesta visão" icon={Boxes} />}
+      {data.produtosAtivos !== undefined && <Metric label="Produtos ativos" value={data.produtosAtivos} detail={consolidado ? "Cadastros nas filiais ativas" : "Cadastros atuais nesta filial"} icon={Package} />}
+      {data.produtosCriados !== undefined && <Metric label="Produtos criados" value={data.produtosCriados} detail={`Últimos ${data.periodoDias} dias, inclusive excluídos depois`} icon={PackagePlus} />}
+      {data.movimentos !== undefined && <Metric label="Movimentações" value={data.movimentos} detail={`Registros dos últimos ${data.periodoDias} dias`} icon={Activity} />}
+      {data.unidadesDisponiveisLoja !== undefined && <Metric label="Unidades disponíveis" value={data.unidadesDisponiveisLoja} detail="Estoque próprio na loja, saldo atual" icon={Boxes} />}
     </div>
-    <div className="grid gap-4 xl:grid-cols-2">
-      <DailyChart title="Criação de produtos" description="Cadastros por dia, no horário de Brasília" serie={data.serie} kind="produtos" />
-      <DailyChart title="Movimentações de estoque" description="Entradas, saídas e ajustes por dia" serie={data.serie} kind="movimentos" />
-    </div>
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+    {data.serie && <div className="grid gap-4 xl:grid-cols-2">
+      {data.produtosAtivos !== undefined && <DailyChart title="Criação de produtos" description="Cadastros por dia, no horário de Brasília" serie={data.serie} kind="produtos" />}
+      {data.movimentos !== undefined && <DailyChart title="Movimentações de estoque" description="Entradas, saídas e ajustes por dia" serie={data.serie} kind="movimentos" />}
+    </div>}
+    {data.recentes && <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
       <Card className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold text-ink">Movimentações recentes</h2><p className="mt-1 text-sm text-muted">Últimos registros {consolidado ? "das filiais ativas" : "da filial"}, independentemente do período selecionado</p></div>{!consolidado && <Link href={`/app/estoque${filialParam}`} className="inline-flex items-center gap-1 rounded-control text-sm font-semibold text-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">Ver histórico <ArrowRight size={16} aria-hidden="true" /></Link>}</div>
         {data.recentes.length === 0 ? <div className="mt-5"><EmptyState title="Nenhuma movimentação" description={consolidado ? "Ainda não há registros nas filiais ativas." : "Ainda não há entradas, saídas ou ajustes registrados nesta filial."} /></div> :
@@ -69,7 +69,7 @@ export function DashboardContent({ data, contexto }: { data: DashboardData; cont
           })}</ol>}
       </Card>
       <Card className="p-5 sm:p-6"><div className="flex items-start justify-between gap-3"><span className="grid size-9 place-items-center rounded-control bg-subtle text-muted"><Truck size={18} aria-hidden="true" /></span><Badge>Indisponível</Badge></div><h2 className="mt-4 text-base font-semibold text-ink">Movimentações em trânsito</h2><p className="mt-2 text-sm leading-6 text-muted">Estamos desenvolvendo uma nova funcionalidade, em breve um gráfico para exibir essas movimentações.</p></Card>
-    </div>
+    </div>}
   </div>;
 }
 

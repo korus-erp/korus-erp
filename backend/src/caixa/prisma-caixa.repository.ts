@@ -201,6 +201,7 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
     private readonly filialId: string,
     private readonly usuarioId: string,
     audit: PrismaAuditRepositoryFactory,
+    private readonly ordensServicoHabilitadas = false,
   ) {
     this.auditoria = audit.forTransaction(tx);
   }
@@ -485,6 +486,16 @@ export class PrismaCaixaTransaction implements CaixaPagamentoOsParticipant, Caix
     if (!caixa)
       throw new ApplicationError('NOT_FOUND', 'Caixa não encontrado.');
     const mapeado = mapearCaixa(caixa);
+    if (!this.ordensServicoHabilitadas) {
+      return {
+        ...mapeado,
+        movimentos: mapeado.movimentos.map((movimento) => ({
+          ...movimento,
+          osId: null,
+          motivo: movimento.osId ? null : movimento.motivo,
+        })),
+      };
+    }
     const pagamentos = mapeado.movimentos.filter(movimento => movimento.tipo === 'PAGAMENTO_OS').map(movimento => movimento.id);
     if (mapeado.fechadoEm === null || !pagamentos.length) return mapeado;
     const retificacoes = await this.tx.ordemServicoEventoFinanceiro.findMany({
@@ -555,17 +566,20 @@ export class PrismaCaixaRepository extends CaixaRepository {
         'A operação exige contexto de filial autorizado.',
       );
     }
-    const op = prismaTransactionOperation((tx) =>
-      operation(
+    const op = prismaTransactionOperation(async (tx, modulos) => {
+      await modulos.exigirCapacidade('VENDAS_CAIXA');
+      const ordensServicoHabilitadas = await modulos.possuiCapacidade('ORDENS_SERVICO');
+      return operation(
         new PrismaCaixaTransaction(
           tx,
           context.empresaId,
           context.filialId,
           context.usuarioId,
           this.audit,
+          ordensServicoHabilitadas,
         ),
-      ),
-    );
+      );
+    });
     if (options?.consistentSnapshot)
       return this.transactions.read(context, op, { sqlReadOnly: true, consistentSnapshot: true });
     return context.access === 'READ_WRITE'

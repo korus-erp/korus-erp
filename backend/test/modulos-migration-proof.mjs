@@ -6,6 +6,7 @@ import { Pool } from 'pg';
 const target = '20261221010000_fundacao_modular';
 const whiteLabel = '20261222010000_white_label_administrativo';
 const fotografia = '20261222020000_fotografia_modular_sessao';
+const enforcement = '20261222030000_enforcement_operacional_os';
 const dir = new URL('../prisma/migrations/', import.meta.url);
 const sql = (nome) =>
   readFileSync(new URL(nome + '/migration.sql', dir), 'utf8');
@@ -151,6 +152,20 @@ export async function proveModularMigration(migrationUrl) {
     assert.deepEqual((await db.query("SELECT capacidades FROM public.korus_auth_validar_com_fotografia(repeat('b',64),false)")).rows, [{ capacidades: [] }]);
     assert.deepEqual(await configuracoes(), alterada);
     console.log('[migração de sessões] Corte revogou somente a sessão de tenant legada. Sessão global e configurações preservadas.');
+    const antesDoEnforcement = await snapshot();
+    await db.query(sql(enforcement));
+    assert.deepEqual(await snapshot(), antesDoEnforcement);
+    assert.deepEqual(await configuracoes(), alterada);
+    const { rows: [acesso] } = await db.query(`SELECT
+      has_function_privilege('korus_runtime', 'public.korus_os_consultar_link(character)', 'EXECUTE') AS consulta,
+      has_function_privilege('korus_runtime', 'public.korus_os_decidir_link(character,integer,text,uuid)', 'EXECUTE') AS decisao,
+      has_function_privilege('korus_runtime', 'public.korus_os_capacidade_link(character)', 'EXECUTE') AS helper,
+      has_function_privilege('korus_runtime', 'public.korus_os_decidir_link_autorizado(character,integer,text,uuid)', 'EXECUTE') AS nucleo`);
+    assert.deepEqual(acesso, { consulta: true, decisao: true, helper: false, nucleo: false });
+    assert.deepEqual((await db.query(`SELECT public.korus_os_consultar_link(repeat('c',64)::char(64)) AS consulta,
+      public.korus_os_decidir_link(repeat('c',64)::char(64),1,'AUTORIZADA',gen_random_uuid()) AS decisao`)).rows,
+    [{ consulta: null, decisao: { erro: 'INVALID' } }]);
+    console.log('[migração de enforcement] Registros e configurações preservados. Fronteira pública mantém resposta neutra e helpers privados.');
   } finally {
     await db.query('ROLLBACK');
     db.release();

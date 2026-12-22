@@ -50,6 +50,20 @@ test('operacional consulta apenas a filial vinculada e exibe métricas reais', a
   expect(await screen.findByText('Últimos 7 dias, inclusive excluídos depois')).toBeTruthy();
 });
 
+test('dashboard exibe somente os dados da plataforma quando os módulos estão desabilitados', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ periodoDias: 30, filiaisAtivas: 1 }));
+  const contexto = criarContextoEmpresa({
+    usuarioId: 'usuario', perfil: 'OPERACIONAL', empresaId, filialId,
+    empresaNomeFantasia: 'Loja Centro', filiaisAtivas: [{ id: filialId, nome: 'Centro' }],
+  });
+  render(<EmpresaDashboardScreen contexto={contexto} />);
+  expect(await screen.findByText('Filiais ativas')).toBeTruthy();
+  expect(screen.queryByText('Produtos ativos')).toBeNull();
+  expect(screen.queryByText('Unidades disponíveis')).toBeNull();
+  expect(screen.queryByText('Movimentações recentes')).toBeNull();
+  expect(screen.queryByText('Criação de produtos')).toBeNull();
+});
+
 test('administrador vê o mesmo dashboard consolidado com total de filiais ativas', async () => {
   const request = vi.fn(async (input: RequestInfo | URL) => {
     expect(String(input)).toContain(`/empresas/${empresaId}/dashboard?dias=30`);

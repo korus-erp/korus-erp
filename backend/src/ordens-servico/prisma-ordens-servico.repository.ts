@@ -1362,7 +1362,8 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
       throw new ApplicationError('AUTHORIZATION', 'Filial obrigatória.');
     return this.transactions.read(
       context,
-      prismaTransactionOperation(async (tx) => {
+      prismaTransactionOperation(async (tx, modulos) => {
+        await modulos.exigirCapacidade('ORDENS_SERVICO');
         const where = {
           empresaId: context.empresaId,
           filialId: context.filialId,
@@ -1593,7 +1594,8 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
           : [...context.activeFilialIds];
     return this.transactions.read(
       context,
-      prismaTransactionOperation(async (tx) => {
+      prismaTransactionOperation(async (tx, modulos) => {
+        await modulos.exigirCapacidade('ORDENS_SERVICO');
         const trecho = filtros.busca?.replace(/[\\%_]/g, '\\$&');
         const where: Prisma.OrdemServicoWhereInput = {
           empresaId: context.empresaId,
@@ -1636,7 +1638,8 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
         : [...context.activeFilialIds];
     return this.transactions.read(
       context,
-      prismaTransactionOperation(async (tx) => {
+      prismaTransactionOperation(async (tx, modulos) => {
+        await modulos.exigirCapacidade('ORDENS_SERVICO');
         const os = await tx.ordemServico.findFirst({
           where: {
             id: osId,
@@ -1682,8 +1685,9 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
         'A operação exige contexto de filial autorizado.',
       );
     }
-    const op = prismaTransactionOperation((tx) =>
-      operation(
+    const op = prismaTransactionOperation(async (tx, modulos) => {
+      await modulos.exigirCapacidade('ORDENS_SERVICO');
+      return operation(
         new PrismaOrdemServicoTransaction(
           tx,
           context.empresaId,
@@ -1691,8 +1695,8 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
           context.usuarioId,
           this.audit,
         ),
-      ),
-    );
+      );
+    });
     return context.access === 'READ_WRITE'
       ? this.transactions.write(context, op)
       : this.transactions.read(context, op);

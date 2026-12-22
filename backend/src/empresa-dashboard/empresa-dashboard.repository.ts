@@ -2,10 +2,10 @@ import type { TenantAuthorizationContext } from '../authorization/authorization-
 
 export type DiaDashboard = {
   dia: string;
-  produtos: number;
-  entradas: number;
-  saidas: number;
-  ajustes: number;
+  produtos?: number;
+  entradas?: number;
+  saidas?: number;
+  ajustes?: number;
 };
 
 export type MovimentoRecenteDashboard = {
@@ -20,13 +20,13 @@ export type MovimentoRecenteDashboard = {
 
 export type DadosEmpresaDashboard = {
   periodoDias: number;
-  produtosAtivos: number;
-  produtosCriados: number;
-  movimentos: number;
-  unidadesDisponiveisLoja: number;
+  produtosAtivos?: number;
+  produtosCriados?: number;
+  movimentos?: number;
+  unidadesDisponiveisLoja?: number;
   filiaisAtivas: number;
-  serie: DiaDashboard[];
-  recentes: MovimentoRecenteDashboard[];
+  serie?: DiaDashboard[];
+  recentes?: MovimentoRecenteDashboard[];
 };
 
 export abstract class EmpresaDashboardRepository {

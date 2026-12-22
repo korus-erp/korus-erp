@@ -132,6 +132,6 @@ export class UnidadesFisicasService {
       pagina: pagina(query.pagina, 1, 100000),
       limite: pagina(query.limite, 20, 100),
     };
-    return this.unidades.transaction(context, (tx) => tx.listar(busca));
+    return this.unidades.transaction(context, (tx) => tx.listar(busca), busca.paraVenda);
   }
 }

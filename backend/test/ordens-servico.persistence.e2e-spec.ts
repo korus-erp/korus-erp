@@ -3,6 +3,7 @@ import { prepararSemEntregaConcorrente, rastrearOperacoesDeTeste } from './persi
 import { it as casoVitest, type TestContext } from 'vitest';
 import type { InjectOptions } from 'fastify';
 import { Readable } from 'node:stream';
+import { setTimeout as esperar } from 'node:timers/promises';
 import sharp from 'sharp';
 import { AnexosRepository, type Escopo } from '../src/ordens-servico/anexos/anexos.repository.js';
 import { hashToken } from '../src/auth/auth.service.js';
@@ -25,6 +26,7 @@ import { AppModule } from '../src/app.module.js';
 import { AuthorizedTenantTransactionExecutor } from '../src/authorization/authorized-transaction-executor.js';
 import type { TenantAuthorizationContext } from '../src/authorization/authorization-context.js';
 import { prismaTransactionOperation } from '../src/database/prisma-transaction-executors.js';
+import { sessaoInterna } from '../src/database/transaction-executors.js';
 import { DatabaseConfig } from '../src/database/database-config.js';
 import { AuthConfig } from '../src/auth/auth.config.js';
 import { configureAuthHttp } from '../src/auth/auth-http.js';
@@ -137,6 +139,10 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       const empresa = await tx.empresa.create({
         data: cadastroPersistidoParaTeste(),
       });
+      await tx.empresaModulo.update({
+        where: { empresaId_codigo: { empresaId: empresa.id, codigo: 'ORDENS_SERVICO' } },
+        data: { habilitado: true },
+      });
       const filiais = await Promise.all(
         ['Centro', 'Norte', 'Inativa'].map((nome, i) =>
           tx.filial.create({
@@ -187,8 +193,13 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(response.statusCode).toBe(200);
     const cookie = response.cookies.find((c) => c.name === 'korus_session');
     if (!cookie) throw new Error('Cookie obrigatório.');
+    const { id: sessaoId } = await database.sessao.findUniqueOrThrow({
+      where: { tokenHash: hashToken(cookie.value) },
+      select: { id: true },
+    });
     return {
       user,
+      sessaoId,
       headers: { origin, cookie: `korus_session=${cookie.value}` },
     };
   }
@@ -279,6 +290,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const { ctx, run, dados, admin } = await sqlContext();
     const osId = await run((c) => inserirRecepcaoSql(c, ctx));
     const context: FilialAuthorizationContext = {
+      [sessaoInterna]: admin.sessaoId,
       scope: 'FILIAL',
       access: 'READ_WRITE',
       perfil: 'ADMINISTRADOR',
@@ -521,6 +533,15 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
         headers: colega.headers,
         payload: { justificativa: 'Arquivo de teste duplicado' },
       });
+    expect((await alterarOs(superAdmin, ctx.empresaId, '1', false)).statusCode).toBe(200);
+    const limitado = await session('OPERACIONAL', ctx.empresaId, ctx.filialId);
+    const leiturasAntes = storage.getObject.mock.calls.length;
+    for (const destino of [view, base]) {
+      const negado = await requisitar({ url: destino, headers: limitado.headers });
+      expect(negado.statusCode, negado.body).toBe(403);
+      expect(negado.json().code).toBe('MODULE_DISABLED');
+    }
+    expect(storage.getObject.mock.calls.length).toBe(leiturasAntes);
     storage.deleteObject.mockRejectedValueOnce(new Error('falha simulada'));
     expect((await apagar()).statusCode).toBe(202);
     expect(
@@ -683,6 +704,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const osId=await run(c=>inserirRecepcaoSql(c,ctx));
     const repo=app.get(AnexosRepository);
     const scope:Escopo={osId,sessaoHash:hashToken(admin.headers.cookie.split('=')[1]),context:{
+      [sessaoInterna]: admin.sessaoId,
       scope:'FILIAL',access:'READ_WRITE',perfil:'ADMINISTRADOR',usuarioId:ctx.usuarioId,
       empresaId:ctx.empresaId as FilialAuthorizationContext['empresaId'],filialId:ctx.filialId as FilialAuthorizationContext['filialId'],
       state:{usuario:'ATIVA',empresa:'ATIVA',filial:'ATIVA'}}};
@@ -3892,6 +3914,111 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     return { dados, admin, base, osId, propostaId };
   }
 
+  function alterarOs(
+    superior: Awaited<ReturnType<typeof session>>,
+    empresaId: string,
+    versaoEsperada: string,
+    habilitado: boolean,
+  ) {
+    return requisitar({
+      method: 'PATCH',
+      url: `/super-admin/empresas/${empresaId}/modulos`,
+      headers: superior.headers,
+      payload: {
+        versaoEsperada,
+        justificativa: 'Teste da capacidade de Ordens de Serviço',
+        alteracoes: [{ codigo: 'ORDENS_SERVICO', habilitado }],
+      },
+    });
+  }
+
+  async function aguardarLinksBloqueados(pid: number) {
+    for (let tentativa = 0; tentativa < 150; tentativa++) {
+      const { rows: [{ total }] } = await pool.query<{ total: number }>(
+        `WITH RECURSIVE fila(pid) AS (
+          SELECT $1::int
+          UNION
+          SELECT a.pid FROM pg_stat_activity a JOIN fila f ON f.pid = ANY(pg_blocking_pids(a.pid))
+        ) SELECT count(*)::int - 1 AS total FROM fila`,
+        [pid],
+      );
+      if (total === 2) return;
+      await esperar(10, undefined, { signal: sinalCaso });
+    }
+    throw new Error('As duas operações públicas devem aguardar a transação modular.');
+  }
+
+  it('consulta e decisão públicas aguardam desativação e preservam uso único e recibo na reativação', async () => {
+    const { dados, admin, base, osId, propostaId } = await criarOsComProposta();
+    const superior = await session('SUPER_ADMIN', null);
+    const emitido = await post(admin.headers,
+      `${base}/${osId}/propostas/${propostaId}/links`,
+      { chaveIdempotencia: randomUUID() },
+    );
+    expect(emitido.statusCode, emitido.body).toBe(201);
+    const publico = '/publico/ordens-servico/proposta';
+    const headers = { origin, 'x-os-token': emitido.json().token as string };
+    const consultar = () => requisitar({ url: publico, headers });
+    const payload = { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'AUTORIZADA' };
+    const decidir = (body = payload) => post(headers, publico + '/decisao', body);
+    expect((await consultar()).statusCode).toBe(200);
+
+    const trx = await runtime.connect();
+    const pendentes: PromiseLike<Awaited<ReturnType<typeof requisitar>>>[] = [];
+    try {
+      await trx.query('BEGIN');
+      await trx.query('SELECT public.korus_admin_contexto($1)', [superior.user.id]);
+      await trx.query(
+        'SELECT public.korus_admin_alterar_modulos($1, 1, $2::jsonb, $3)',
+        [dados.empresa.id, JSON.stringify({ ORDENS_SERVICO: false }),
+          'Desativação concorrente com acesso por link'],
+      );
+      const { rows: [{ pid }] } = await trx.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+      pendentes.push(consultar(), decidir());
+      await aguardarLinksBloqueados(pid);
+      await trx.query('COMMIT');
+      for (const resposta of await Promise.all(pendentes)) {
+        expect(resposta.statusCode, resposta.body).toBe(404);
+        expect(resposta.body).not.toContain(propostaId);
+      }
+    } finally {
+      await trx.query('ROLLBACK');
+      trx.release();
+      await Promise.allSettled(pendentes);
+    }
+    expect(await database.ordemServicoDecisao.count({ where: { osId } })).toBe(0);
+    expect((await requisitar({ url: `${base}/${osId}`, headers: admin.headers })).statusCode)
+      .toBe(200);
+    const novo = await session('ADMINISTRADOR', dados.empresa.id);
+    const negado = await requisitar({ url: `${base}/${osId}`, headers: novo.headers });
+    expect(negado.statusCode, negado.body).toBe(403);
+    expect(negado.json().code).toBe('MODULE_DISABLED');
+
+    expect((await alterarOs(superior, dados.empresa.id, '2', true)).statusCode).toBe(200);
+    const decisao = await decidir();
+    expect(decisao.statusCode, decisao.body).toBe(201);
+    expect((await alterarOs(superior, dados.empresa.id, '3', false)).statusCode).toBe(200);
+    expect((await decidir()).statusCode).toBe(404);
+    expect((await alterarOs(superior, dados.empresa.id, '4', true)).statusCode).toBe(200);
+    expect((await consultar()).statusCode).toBe(404);
+    const repetida = await decidir();
+    expect(repetida.statusCode, repetida.body).toBe(201);
+    expect(repetida.json()).toMatchObject({ ...decisao.json(), repetido: true });
+    expect([404, 409]).toContain((await decidir({ ...payload, chaveIdempotencia: randomUUID() })).statusCode);
+    expect(await database.ordemServicoDecisao.count({ where: { osId } })).toBe(1);
+    for (const funcao of [
+      'korus_os_capacidade_link(character)',
+      'korus_os_consultar_link_autorizado(character)',
+      'korus_os_decidir_link_autorizado(character,integer,text,uuid)',
+    ]) {
+      const { rows: [{ permitido }] } = await runtime.query(
+        "SELECT has_function_privilege(current_user, $1, 'EXECUTE') AS permitido",
+        [funcao],
+      );
+      expect(permitido).toBe(false);
+    }
+  });
+
   it('decisão presencial aprova versão exata com autoria, recibo, auditoria e replay', async () => {
     const { admin, base, osId, propostaId } = await criarOsComProposta();
     const comando = {
@@ -4158,6 +4285,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   it('validador interno exige autorização da versão vigente na mesma transação', async () => {
     const { dados, admin, base, osId } = await criarOsComProposta();
     const contexto = { scope: 'FILIAL', access: 'READ_WRITE',
+      [sessaoInterna]: admin.sessaoId,
       usuarioId: admin.user.id, perfil: 'ADMINISTRADOR',
       empresaId: dados.empresa.id, filialId: dados.filiais[0].id,
       state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'ATIVA' },
