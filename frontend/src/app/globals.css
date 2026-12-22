@@ -370,14 +370,14 @@ a.sidebar-item:hover {
 }
 
 .sidebar-item-active {
-  background: var(--primary-soft);
+  background: var(--sidebar-active, var(--primary-soft));
   color: var(--sidebar-ink);
   font-weight: 650;
   box-shadow: inset 3px 0 0 var(--brand-primary-strong);
 }
 
 a.sidebar-item.sidebar-item-active:hover {
-  background: var(--primary-soft);
+  background: var(--sidebar-active, var(--primary-soft));
   color: var(--sidebar-ink);
 }
 
@@ -637,4 +637,9 @@ a.sidebar-item.sidebar-item-active:hover {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+[data-brand-header] {
+  background-color: var(--brand-header, var(--surface));
+  color: var(--brand-header-foreground, var(--ink));
 }

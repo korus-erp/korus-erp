@@ -8,7 +8,7 @@ const rascunho = {
   cabecalho: "PADRAO", cantos: "PADRAO",
 };
 const empresaId = "a1b4ff10-65af-40ca-b167-8dca2efffb15";
-const inicial = { habilitado: true, revisao: 1, rascunho, temLogo: false, temFavicon: false, publicada: null };
+const inicial = { revisao: 1, rascunho, temLogo: false, temFavicon: false, publicada: null };
 const tokens = { primariaForte: "#1C914D", textoPrimario: "#000000", fundoCabecalho: "#FFFFFF", textoCabecalho: "#000000" };
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });

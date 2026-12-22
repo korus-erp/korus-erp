@@ -6,6 +6,7 @@ import {
 import type {
   FilialAuthorizationContext,
   TenantAuthorizationContext,
+  TenantReadAuthorizationContext,
 } from './authorization-context.js';
 
 @Injectable()
@@ -13,7 +14,7 @@ export class AuthorizedTenantTransactionExecutor {
   constructor(private readonly transactions: TenantTransactionExecutor) {}
 
   read<T>(
-    context: TenantAuthorizationContext,
+    context: TenantReadAuthorizationContext,
     operation: TransactionOperation<T>,
     options?: {
       readonly sqlReadOnly?: boolean;

@@ -41,9 +41,9 @@ function dadosAuditaveis(tema: RegistroTema) {
   };
 }
 
-function consulta(tema: RegistroTema, habilitado: boolean, nomeEmpresa: string) {
+function consulta(tema: RegistroTema, nomeEmpresa: string) {
   return {
-    nomeEmpresa, habilitado, revisao: tema.revisao, rascunho: tema.rascunho,
+    nomeEmpresa, revisao: tema.revisao, rascunho: tema.rascunho,
     temLogo: tema.logoRascunhoId !== null, temFavicon: tema.faviconRascunhoId !== null,
     publicada: tema.publicado ? {
       tema: tema.publicado, versao: tema.versaoPublicada,
@@ -66,9 +66,6 @@ export class WhiteLabelService {
   }
 
   private async rascunho(tx: WhiteLabelTransaction, revisao?: number) {
-    if (!(await tx.habilitado())) {
-      throw new ApplicationError('MODULE_DISABLED', 'White-label desabilitado para a empresa.');
-    }
     const tema = (await tx.tema()) ?? inicial;
     if (revisao !== undefined && tema.revisao !== revisao) {
       throw new ApplicationError('CONFLICT', 'O rascunho foi alterado. Atualize para revisar as mudanças.');
@@ -91,12 +88,12 @@ export class WhiteLabelService {
         ...(antes.rascunho.nome !== depois.rascunho.nome && { nomeExibicaoAlterado: true }),
       },
     });
-    return consulta(depois, true, tx.nomeEmpresa);
+    return consulta(depois, tx.nomeEmpresa);
   }
 
   consultar(contexto: GlobalAuthorizationContext, empresaId: string) {
     return this.transacao(contexto, empresaId, false, async (tx) =>
-      consulta((await tx.tema()) ?? inicial, await tx.habilitado(), tx.nomeEmpresa));
+      consulta((await tx.tema()) ?? inicial, tx.nomeEmpresa));
   }
 
   editar(contexto: GlobalAuthorizationContext, empresaId: string, input: unknown) {

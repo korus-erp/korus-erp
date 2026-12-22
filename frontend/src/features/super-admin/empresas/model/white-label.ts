@@ -8,7 +8,6 @@ interface Rascunho {
 
 export interface ConfiguracaoWhiteLabel extends Rascunho {
   nomeEmpresa: string;
-  habilitado: boolean;
   rascunho: TemaWhiteLabel;
   publicada: { versao: number; tema: TemaWhiteLabel; temLogo: boolean; temFavicon: boolean } | null;
 }

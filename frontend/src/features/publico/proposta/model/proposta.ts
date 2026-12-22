@@ -1,3 +1,4 @@
+import type { TemaPublicado } from "@/config/white-label";
 import { formatarMoedaBRL } from "@/lib/moeda";
 
 export type TipoDecisao = "AUTORIZADA" | "RECUSADA";
@@ -13,6 +14,7 @@ export type PropostaPublica = {
   condicoesGarantia: string | null;
   terceirizacoes: { id: string; escopo: string; prestadorAcordado: string | null }[];
   expiraEm: string;
+  temaPublicado?: TemaPublicado | null;
 };
 export type ResultadoDecisao = { decisaoId: string; numeroVersao: number; situacao: "AUTORIZADA" | "RECUSADA_AGUARDANDO_RETIRADA"; repetido: boolean };
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);

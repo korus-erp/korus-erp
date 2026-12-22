@@ -1,3 +1,5 @@
+import { lerTemaPublicado, versaoPublicada } from "@/config/white-label";
+import { respostaMidia } from "@/lib/brand-media";
 import { resolveBackendBaseUrl } from "@/features/session/services/session-service";
 import { isPropostaPublica, isResultadoDecisao } from "../model/proposta";
 
@@ -46,6 +48,7 @@ export async function relayProposta(request: Request, backendUrl: string | undef
     }
     if (!isPropostaPublica(value)) return fail(503);
     const proposal = value;
+    const temaPublicado = lerTemaPublicado(proposal.temaPublicado);
     return Response.json({
       propostaId: proposal.propostaId, numeroVersao: proposal.numeroVersao, tipo: proposal.tipo,
       diagnostico: proposal.diagnostico, itens: proposal.itens.map(item => ({ descricao: item.descricao, quantidade: item.quantidade, valorUnitario: item.valorUnitario })),
@@ -53,6 +56,26 @@ export async function relayProposta(request: Request, backendUrl: string | undef
       ...(proposal.taxaDiagnostico !== undefined ? { taxaDiagnostico: proposal.taxaDiagnostico } : {}),
       terceirizacoes: proposal.terceirizacoes.map(item => ({ id: item.id, escopo: item.escopo, prestadorAcordado: item.prestadorAcordado })),
       expiraEm: proposal.expiraEm,
+      ...(temaPublicado && { temaPublicado: { ...temaPublicado, temFavicon: false } }),
     }, { headers });
+  } catch { return fail(503); }
+}
+
+export async function relayLogoProposta(request: Request, backendUrl: string | undefined, backendRequest: typeof fetch = fetch) {
+  const source = new URL(request.url);
+  const versao = source.searchParams.get("versao");
+  const token = request.headers.get("x-os-token");
+  if (source.searchParams.size !== 1 || !versao || !versaoPublicada(versao) ||
+      !token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return fail(404);
+  const base = resolveBackendBaseUrl(backendUrl);
+  if (!base) return fail(503);
+  const destino = new URL("/publico/ordens-servico/proposta/logo", base);
+  destino.searchParams.set("versao", versao);
+  try {
+    const response = await backendRequest(destino, {
+      headers: { "X-OS-Token": token }, cache: "no-store", redirect: "error",
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]),
+    });
+    return await respostaMidia(response) ?? fail(response.status === 404 ? 404 : 503);
   } catch { return fail(503); }
 }

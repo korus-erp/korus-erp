@@ -2,10 +2,12 @@
 import { gerarUuid } from "@/lib/uuid";
 
 import { useEffect, useRef, useState } from "react";
+import { brandStyle } from "@/config/brand";
+import { marcaPublicada } from "@/config/white-label";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatarMoedaBRL, tokenFromFragment, type PropostaPublica, type ResultadoDecisao, type TipoDecisao } from "../model/proposta";
-import { consultarProposta, decidirProposta, PropostaRequestError } from "../services/proposta-http";
+import { consultarLogoProposta, consultarProposta, decidirProposta, PropostaRequestError } from "../services/proposta-http";
 import { PropostaConsulta, PropostaEstado, PropostaHeader, PropostaResultado } from "./proposta-view";
 
 type Command = { chaveIdempotencia: string; numeroVersao: number; tipo: TipoDecisao };
@@ -17,6 +19,7 @@ export function PropostaScreen() {
   const lock = useRef(false);
   const [state, setState] = useState<State>("carregando");
   const [proposal, setProposal] = useState<PropostaPublica | null>(null);
+  const [logo, setLogo] = useState<{ proposta: PropostaPublica; url: string }>();
   const [result, setResult] = useState<ResultadoDecisao | null>(null);
   const [selected, setSelected] = useState<TipoDecisao | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -28,16 +31,28 @@ export function PropostaScreen() {
     if (window.location.hash || window.location.search) window.history.replaceState(window.history.state, "", window.location.pathname);
     if (!token.current) { setState("indisponivel"); return; }
     const controller = new AbortController();
+    let urlLogo: string | undefined;
+    const tokenDaConsulta = token.current;
     setState("carregando");
-    consultarProposta(token.current, fetch, controller.signal).then(value => {
+    consultarProposta(tokenDaConsulta, fetch, controller.signal).then(value => {
       if (controller.signal.aborted) return;
       setProposal(value);
       setState("pronta");
+      if (value.temaPublicado?.temLogo) {
+        void consultarLogoProposta(tokenDaConsulta, value.temaPublicado.versao, controller.signal).then(blob => {
+          if (!blob || controller.signal.aborted) return;
+          urlLogo = URL.createObjectURL(blob);
+          setLogo({ proposta: value, url: urlLogo });
+        }).catch(() => {});
+      }
     }, error => {
       if (controller.signal.aborted) return;
       setState(error instanceof PropostaRequestError && error.kind === "indisponivel" ? "indisponivel" : "erro");
     });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (urlLogo) URL.revokeObjectURL(urlLogo);
+    };
   }, [retry]);
 
   const choose = (type: TipoDecisao) => {
@@ -70,8 +85,12 @@ export function PropostaScreen() {
   };
   const action = selected === "AUTORIZADA" ? "autorização" : "recusa";
 
-  return <main className="min-h-dvh bg-app-bg text-ink">
-    <PropostaHeader />
+  const propostaVisivel = ["pronta", "incerto", "conflito", "concluida"].includes(state) ? proposal : null;
+  const marca = marcaPublicada(propostaVisivel?.temaPublicado, logo?.proposta === propostaVisivel ? logo.url : undefined);
+  const estilo = brandStyle(marca);
+
+  return <main style={estilo} className="min-h-dvh bg-app-bg text-ink">
+    <PropostaHeader marca={marca} />
     <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
       {state === "carregando" && <PropostaEstado tipo="carregando" />}
       {state === "indisponivel" && <PropostaEstado tipo="indisponivel" />}
@@ -81,7 +100,7 @@ export function PropostaScreen() {
       <p className="text-sm leading-6 text-muted">A decisão por link não cria uma conta no Korus nem comprova identidade pessoal.</p>
     </div>
     <Dialog open={confirmOpen} onOpenChange={open => { if (!busy) setConfirmOpen(open); }}>
-      <DialogContent onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
+      <DialogContent style={estilo} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
         <DialogHeader><DialogTitle>Confirmar {action} da versão {proposal?.numeroVersao}</DialogTitle><DialogDescription>Esta ação registra sua {action} da proposta apresentada, versão {proposal?.numeroVersao}.</DialogDescription></DialogHeader>
         <DialogBody><p className="text-sm">Valor total: {proposal ? formatarMoedaBRL(proposal.valorTotal) : ""}</p></DialogBody>
         <DialogFooter><Button variant="secondary" disabled={busy} onClick={() => setConfirmOpen(false)}>Cancelar</Button><Button loading={busy} onClick={decide}>Confirmar {action}</Button></DialogFooter>

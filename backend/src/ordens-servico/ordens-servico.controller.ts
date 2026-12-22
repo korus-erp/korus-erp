@@ -8,6 +8,7 @@ import {
   Post,
   Query,
   Req,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   RequireConsolidatedRead,
@@ -288,6 +289,16 @@ export class OrdensServicoLinkController {
   @Header('Referrer-Policy', 'no-referrer')
   consultar(@Headers('x-os-token') token: unknown) {
     return this.ordens.consultarLink(token);
+  }
+
+  @Get('logo')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('Referrer-Policy', 'no-referrer')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('Cross-Origin-Resource-Policy', 'same-origin')
+  async abrirLogo(@Headers('x-os-token') token: unknown, @Query('versao') versao: unknown) {
+    const { midia, stream } = await this.ordens.abrirLogoDoLink(token, versao);
+    return new StreamableFile(stream, { type: midia.mime, length: midia.tamanho });
   }
 
   @Post('decisao')

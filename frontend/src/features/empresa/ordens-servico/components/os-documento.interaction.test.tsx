@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import { marcaParaEmpresa } from "@/config/white-label";
+import { MarcaEmpresaProvider } from "@/features/empresa/white-label/components/marca-empresa";
 import { OsDocumentoScreen } from "./os-documento-screen";
 import { OsDetailScreen } from "./os-detail-screen";
 import { OsRequestError } from "../services/os-http";
@@ -70,6 +72,27 @@ test("impressão espera o carregamento do logotipo no documento direto", async (
   const imprimir = screen.getByRole<HTMLButtonElement>("button", { name: "Imprimir" });
   expect(imprimir.disabled).toBe(true);
   fireEvent.load(screen.getByRole("img", { name: "Korus" }));
+  await waitFor(() => expect(imprimir.disabled).toBe(false));
+  fireEvent.click(imprimir);
+  expect(print).toHaveBeenCalledTimes(1);
+});
+
+test("comprovante de OS usa a versão vigente e continua imprimível quando o logo falha", async () => {
+  const marca = marcaParaEmpresa(empresaId, {
+    versao: 8, temLogo: true, temFavicon: false,
+    tema: { nome: "Loja versão 8", primaria: "#42D674", secundaria: "#0F172A", cabecalho: "PADRAO", cantos: "RETOS" },
+    tokens: { primariaForte: "#339D5E", textoPrimario: "#000000", fundoCabecalho: "#FFFFFF", textoCabecalho: "#000000" },
+  });
+  render(<MarcaEmpresaProvider marca={marca}>
+    <OsDocumentoScreen osId={osId} documento="recebimento" filialIdSessao={filialId} empresaNomeFantasia="Loja Exemplo" filiaisAtivas={[]} />
+  </MarcaEmpresaProvider>);
+  const logo = screen.getByRole("img", { name: "Loja versão 8" });
+  expect(logo.getAttribute("src")).toContain("versao=8");
+  await screen.findByText(/O aparelho ficou sob responsabilidade/);
+  expect(screen.getByText("Tela trincada")).toBeTruthy();
+  fireEvent.error(logo);
+  fireEvent.load(screen.getByRole("img", { name: "Korus" }));
+  const imprimir = screen.getByRole<HTMLButtonElement>("button", { name: "Imprimir" });
   await waitFor(() => expect(imprimir.disabled).toBe(false));
   fireEvent.click(imprimir);
   expect(print).toHaveBeenCalledTimes(1);

@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { relayProposta } from "./proposta-relay";
+import { relayLogoProposta, relayProposta } from "./proposta-relay";
 
 const token = "a".repeat(43), id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const base = "http://127.0.0.1:3333";
@@ -46,4 +46,30 @@ test("links indisponíveis são indistintos; conflito permanece bloqueante", asy
   expect(await unavailable.json()).toEqual({ code: "REQUEST_FAILED" });
   const conflict = await relayProposta(post({ chaveIdempotencia: id, numeroVersao: 3, tipo: "AUTORIZADA" }), base, vi.fn().mockResolvedValue(new Response(null, { status: 409 })));
   expect(conflict.status).toBe(409);
+});
+
+test("repassa apenas a projeção publicada permitida na consulta da proposta", async () => {
+  const temaPublicado = {
+    versao: 7, temLogo: true, temFavicon: true, chaveObjeto: "privado",
+    tema: { nome: "Loja A", primaria: "#42D674", secundaria: "#0F172A", cabecalho: "PADRAO", cantos: "RETOS" },
+    tokens: { primariaForte: "#339D5E", textoPrimario: "#000000", fundoCabecalho: "#FFFFFF", textoCabecalho: "#000000" },
+  };
+  const upstream = vi.fn().mockResolvedValue(Response.json({ ...proposal, temaPublicado }));
+  const response = await relayProposta(get(), base, upstream);
+  const data = await response.json();
+  expect(data.temaPublicado).toEqual({
+    versao: 7, temLogo: true, temFavicon: false, tema: temaPublicado.tema, tokens: temaPublicado.tokens,
+  });
+});
+
+test("busca somente o logo da versão solicitada com o link no cabeçalho", async () => {
+  const backend = vi.fn().mockResolvedValue(new Response("imagem", { headers: { "Content-Type": "image/png" } }));
+  const response = await relayLogoProposta(get(`${url}/logo?versao=7`), base, backend);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(response.headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
+  expect(String(backend.mock.calls[0][0])).toBe(`${base}/publico/ordens-servico/proposta/logo?versao=7`);
+  expect(backend.mock.calls[0][1].headers).toEqual({ "X-OS-Token": token });
+  expect((await relayLogoProposta(get(`${url}/logo?versao=7&token=${token}`), base, backend)).status).toBe(404);
+  expect(backend).toHaveBeenCalledOnce();
 });

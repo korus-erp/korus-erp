@@ -19,6 +19,7 @@ import { Cpf } from '../common/cpf.js';
 import { normalizarConclusao, normalizarRetirada } from './encerramento.js';
 import { conferirAparelho, normalizarDecisaoGarantia, vigenciaDaGarantia, type RetornoGarantia } from './garantia.js';
 import { centavos, eventoPublico, normalizarEventoFinanceiro, saldos, type ComandoFinanceiro, type EstadoFinanceiro } from './financeiro.js';
+import { PublicacaoService, versaoDaMidia } from '../white-label/publicacao.service.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
 import { hashDoComando as hashUsoPeca, normalizarUsoPeca } from './peca.js';
 import {
@@ -251,6 +252,7 @@ export class OrdensServicoService {
   constructor(
     private readonly ordens: OrdensServicoRepository,
     private readonly estoque: EstoqueService,
+    private readonly publicacao: PublicacaoService,
   ) {}
 
   listar(context: TenantAuthorizationContext, input: unknown) {
@@ -1583,9 +1585,15 @@ export class OrdensServicoService {
   }
 
   async consultarLink(token: unknown) {
-    const proposta = await this.ordens.consultarLink(hashToken(token));
+    const hash = hashToken(token);
+    const proposta = await this.ordens.consultarLink(hash);
     if (!proposta) throw new ApplicationError('NOT_FOUND', 'Link indisponível.');
-    return proposta;
+    const temaPublicado = await this.publicacao.consultarPorLink(hash).catch(() => null);
+    return { ...proposta, temaPublicado };
+  }
+
+  abrirLogoDoLink(token: unknown, versao: unknown) {
+    return this.publicacao.abrirPorLink(hashToken(token), versaoDaMidia(versao));
   }
 
   decidirLink(token: unknown, input: unknown) {

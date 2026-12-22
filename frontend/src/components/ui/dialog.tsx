@@ -11,6 +11,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from "react";
+import { useBrandStyle } from "./brand-style-scope";
 import { cn } from "@/lib/utils";
 import { ToastDialogHost } from "./toast";
 
@@ -101,16 +102,18 @@ export const DialogContent = forwardRef<
   ComponentRef<typeof DialogPrimitive.Content>,
   ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { closeDisabled?: boolean }
 >(function DialogContent(
-  { children, className, onOpenAutoFocus, onCloseAutoFocus, closeDisabled = false, ...props },
+  { children, className, onOpenAutoFocus, onCloseAutoFocus, closeDisabled = false, style, ...props },
   ref,
 ) {
   const returnFocus = useRef<HTMLElement | null>(null);
+  const brandStyle = useBrandStyle(style);
 
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
       <DialogPrimitive.Content
         ref={ref}
+        style={brandStyle}
         className={cn(
           "fixed inset-x-0 top-[var(--dialog-viewport-top,0px)] bottom-[var(--dialog-viewport-bottom,0px)] z-50 m-auto flex h-fit max-h-[calc(var(--dialog-viewport-height,100dvh)-2rem)] w-[calc(100%-2rem)] min-w-0 max-w-lg flex-col overflow-hidden rounded-card border border-line bg-surface text-ink shadow-card focus:outline-none sm:max-h-[calc(var(--dialog-viewport-height,100dvh)-3rem)]",
           className,

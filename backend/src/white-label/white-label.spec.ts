@@ -11,23 +11,26 @@ const admin: GlobalAuthorizationContext = {
 };
 
 describe('edição administrativa de marca', () => {
-  it('permite consultar uma empresa desabilitada e suspende mudanças quando o módulo está desligado', async () => {
+  it('permite editar a identidade sem depender da configuração modular', async () => {
     const tx = {
       nomeEmpresa: 'Loja Central',
-      habilitado: async () => false,
       tema: async () => null,
-    } satisfies Pick<WhiteLabelTransaction, 'habilitado' | 'tema' | 'nomeEmpresa'>;
+      salvar: async () => {},
+      midia: async () => null,
+      reservar: async () => {},
+      confirmar: async () => {},
+      auditoria: { append: async () => {} },
+    } satisfies WhiteLabelTransaction;
     const repository: WhiteLabelRepository = {
       transacao: async (_contexto, _empresa, _bloquear, operacao) =>
-        operacao(tx as WhiteLabelTransaction),
+        operacao(tx),
     };
     const service = new WhiteLabelService(repository, {} as WhiteLabelStorage);
     await expect(service.consultar(admin, empresa)).resolves.toMatchObject({
-      habilitado: false,
       revisao: 0,
       publicada: null,
     });
     await expect(service.editar(admin, empresa, { revisao: 0, nome: 'Loja Central' }))
-      .rejects.toMatchObject({ category: 'MODULE_DISABLED' });
+      .resolves.toMatchObject({ revisao: 1, rascunho: { nome: 'Loja Central' } });
   });
 });

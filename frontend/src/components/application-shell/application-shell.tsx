@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import {
   Building2,
   ChevronDown,
@@ -23,7 +22,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { useMediaQuery } from "@/components/ui/use-media-query";
-import type { BrandConfig } from "@/config/brand";
+import { brandStyle, type BrandConfig } from "@/config/brand";
+import { BrandStyleScope } from "@/components/ui/brand-style-scope";
+import { BrandLogo } from "@/components/ui/brand-logo";
 import {
   isNavigationItemActive,
   preserveNavigationSearchParams,
@@ -91,7 +92,7 @@ function SidebarItem({
           aria-expanded={expanded}
           aria-controls={submenuId}
           title={collapsed ? label : undefined}
-          className={`sidebar-item cursor-pointer ${childActive ? "bg-subtle text-ink" : ""} ${collapsed ? "sidebar-item-collapsed" : ""}`}
+          className={`sidebar-item cursor-pointer ${childActive ? "sidebar-item-active" : ""} ${collapsed ? "sidebar-item-collapsed" : ""}`}
           onClick={() => setExpanded((value) => !value)}
         >
           <NavigationIcon aria-hidden="true" className="h-[1.125rem] w-[1.125rem] shrink-0" />
@@ -228,18 +229,10 @@ function ApplicationSidebar({
               : "grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-ink text-sm font-black text-white shadow-logo"
           }
         >
-          {logoUrl ? (
-            <Image
-              alt=""
-              className="object-contain"
-              fill
-              sizes={wideLogo ? "144px" : "32px"}
-              src={logoUrl}
-              unoptimized
-            />
-          ) : (
-            brand.shortName
-          )}
+          {logoUrl
+            ? <BrandLogo key={logoUrl} brand={brand} compact={!wideLogo}
+                className="h-full w-full rounded-control bg-[var(--brand-logo-background,transparent)] object-contain text-ink" />
+            : brand.shortName}
         </span>
 
         {onToggle && (
@@ -247,7 +240,7 @@ function ApplicationSidebar({
             aria-label={
               collapsed ? "Expandir menu lateral" : "Recolher menu lateral"
             }
-            className="absolute -right-3 top-[1.125rem] hidden h-7 w-7 rounded-full border-sidebar-line bg-surface text-sidebar-muted shadow-sm hover:bg-subtle hover:text-sidebar-ink lg:inline-flex"
+            className="absolute -right-3 top-[1.125rem] hidden h-7 w-7 rounded-full border-sidebar-line bg-surface text-ink shadow-sm hover:bg-subtle lg:inline-flex"
             onClick={onToggle}
             size="icon"
             title={
@@ -320,7 +313,7 @@ function ApplicationHeader({
 > & { onOpenMenu: () => void; menuButtonId: string }) {
   return (
     <header
-      data-shell-header
+      data-shell-header data-brand-header
       className="z-20 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0 lg:px-8"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -335,11 +328,11 @@ function ApplicationHeader({
           <Icon name="menu" />
         </Button>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-ink sm:text-base">
+          <p className="truncate text-sm font-semibold sm:text-base">
             {headerTitle}
           </p>
           {contextStatus && (
-            <p className="truncate text-xs text-muted">{contextStatus}</p>
+            <p className="truncate text-xs text-[var(--brand-header-foreground,var(--muted))]">{contextStatus}</p>
           )}
         </div>
       </div>
@@ -384,17 +377,7 @@ export function ApplicationShell({
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
 
-  const themeStyle = {
-    "--brand-primary": brand.colors.primary,
-    "--brand-primary-strong": brand.colors.primaryStrong,
-    "--brand-secondary": brand.colors.secondary,
-    "--brand-success": brand.colors.success,
-    "--brand-warning": brand.colors.warning,
-    "--brand-danger": brand.colors.danger,
-    "--brand-font-sans": brand.typography.sans,
-    "--brand-radius-card": brand.radius.card,
-    "--brand-radius-control": brand.radius.control,
-  } as CSSProperties;
+  const themeStyle = brandStyle(brand);
 
   const names = profileName?.trim().split(/\s+/) ?? [];
   const initials = [names[0], ...(names.length > 1 ? [names.at(-1)] : [])].map(word => Array.from(word ?? "")[0]).join("").toLocaleUpperCase("pt-BR") || "?";
@@ -412,7 +395,7 @@ export function ApplicationShell({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className={`group h-auto min-h-12 w-full gap-2 rounded-control border border-transparent p-1.5 text-sidebar-ink hover:border-sidebar-line hover:bg-sidebar-hover data-[state=open]:border-sidebar-line data-[state=open]:bg-sidebar-hover ${mobile || !sidebarCollapsed ? "justify-start" : "justify-center"}`} aria-label={`Menu da conta: ${profileName || "Nome indisponível"}, ${profileLabel}`}>
-              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-sidebar-ink ring-1 ring-primary/20">{initials}</span>
+              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-ink ring-1 ring-primary/20">{initials}</span>
               {(mobile || !sidebarCollapsed) && <>
                 <span className="min-w-0 flex-1 text-left">
                   <span className="block truncate text-sm font-semibold leading-5">{profileName?.trim() || "Nome indisponível"}</span>
@@ -441,6 +424,7 @@ export function ApplicationShell({
   );
 
   return (
+    <BrandStyleScope style={themeStyle}>
     <div
       className={`h-dvh overflow-hidden bg-surface text-ink ${className ?? ""}`}
       data-application-shell="true"
@@ -498,5 +482,6 @@ export function ApplicationShell({
         </main>
       </div>
     </div>
+    </BrandStyleScope>
   );
 }

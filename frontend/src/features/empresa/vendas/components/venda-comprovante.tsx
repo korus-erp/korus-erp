@@ -1,26 +1,30 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogBody, DialogClose, DialogFooter } from "@/components/ui/dialog";
-import { korusBrand } from "@/config/brand";
+import { brandStyle } from "@/config/brand";
+import { BrandLogo } from "@/components/ui/brand-logo";
+import { useMarcaDocumento } from "@/features/empresa/white-label/components/marca-empresa";
 import { formatarSaldo, meiosPagamento, rotuloCaixa } from "@/features/empresa/caixas/model/caixa";
 import { dataVenda, estadoVenda, rotuloVenda, type DetalheVenda, type OperacaoPos } from "../model/historico";
 import { centavos, decimal } from "../model/recebimento";
 import styles from "./venda-comprovante.module.css";
 
 export function VendaComprovante({ venda, empresaNome, filialNome, operacao, modal = false }: { modal?: boolean; venda: DetalheVenda; empresaNome: string; filialNome: string; operacao?: OperacaoPos }) {
-  const [marcaPronta, setMarcaPronta] = useState(false);
-  const [falhaMarca, setFalhaMarca] = useState(false);
+  const { marca, consultando } = useMarcaDocumento(modal);
+  const logo = marca.logoWideUrl ?? marca.name;
+  const [logoPronto, setLogoPronto] = useState<string>();
   const titulo = operacao
     ? operacao.acao === "CANCELAR_CONCLUIDA" ? "Comprovante de cancelamento" : "Comprovante de devolução"
     : "Comprovante de venda";
-  const imprimir = <Button disabled={!marcaPronta} onClick={() => window.print()}>Imprimir</Button>;
-  const comprovante = <div className="space-y-5 p-4">
+  const imprimir = <Button disabled={consultando || logoPronto !== logo} onClick={() => window.print()}>Imprimir</Button>;
+  const comprovante = <div style={brandStyle(marca)} className="space-y-5 p-4">
     {!modal && <div className={`${styles.actions} mx-auto flex max-w-xl flex-wrap items-center justify-between gap-3`}><p className="text-sm text-muted">Comprovante não fiscal · bobina de 80 mm</p>{imprimir}</div>}
     <article className={styles.receipt} aria-label={titulo + " não fiscal"}>
-      <header className="text-center">{falhaMarca ? <strong>Korus</strong> : <Image src={korusBrand.logoWideUrl ?? korusBrand.logoUrl!} alt={korusBrand.name} width={300} height={100} unoptimized priority onLoad={() => setMarcaPronta(true)} onError={() => { setFalhaMarca(true); setMarcaPronta(true); }} />}
+      <header className="border-b border-primary-strong pb-2 text-center">
+        <BrandLogo key={logo} brand={marca} onReady={() => setLogoPronto(logo)} />
+        {marca.colors.primaryForeground && <p className="font-bold">{marca.name}</p>}
         <h1>{titulo.toUpperCase()}</h1><p className="my-3 border-y-2 py-2 font-bold">SEM VALOR FISCAL</p><p>{empresaNome}</p><p>Filial: {filialNome}</p><p className="text-xs">Identificação cadastral atual</p></header>
       <section><p>{rotuloVenda(venda.id)}</p><p>Conclusão: {dataVenda(venda.concluidaEm!)}</p><p>Situação atual: {estadoVenda(venda.estado)}</p><p>Cliente: {venda.cliente?.nome ?? (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}</p>{venda.cliente && <p>Documento: {venda.cliente.cpf ?? venda.cliente.cnpj}</p>}<p>Vendedor: {venda.vendedor?.nome ?? "Nome indisponível"}</p><p>{rotuloCaixa(venda.caixaId)}</p></section>
       {operacao ? <>

@@ -9153,7 +9153,7 @@
     },
     {
       "name": "Super Admin — White-label",
-      "description": "Faça login como Super Admin e use uma empresa de teste autorizada com White-label habilitado. Até a integração da #138, a consulta informa habilitado=false e as demais rotas retornam 403 MODULE_DISABLED. Consulte o White-label ao trocar de empresa ou após um conflito de revisão.",
+      "description": "Faça login como Super Admin e use uma empresa de teste autorizada. No recorte da #102, a administração independe da habilitação modular, que será implementada na #138. Consulte o White-label ao trocar de empresa ou após um conflito de revisão.",
       "item": [
         {
           "name": "Consultar White-label",

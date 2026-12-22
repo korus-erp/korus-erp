@@ -7,16 +7,22 @@ import { WhiteLabelController } from './white-label.controller.js';
 import { WhiteLabelRepository } from './white-label.repository.js';
 import { WhiteLabelService } from './white-label.service.js';
 import { R2WhiteLabelStorage, WhiteLabelStorage } from './white-label.storage.js';
+import { PublicacaoController } from './publicacao.controller.js';
+import { PublicacaoRepository } from './publicacao.repository.js';
+import { PublicacaoService } from './publicacao.service.js';
 import { WhiteLabelLimpeza } from './white-label-limpeza.js';
 
 @Module({
   imports: [AuditModule, AuthorizationModule, DatabaseModule],
-  controllers: [WhiteLabelController],
+  controllers: [WhiteLabelController, PublicacaoController],
   providers: [
     WhiteLabelService,
+    PublicacaoRepository,
+    PublicacaoService,
     WhiteLabelLimpeza,
     { provide: WhiteLabelRepository, useClass: PrismaWhiteLabelRepository },
     { provide: WhiteLabelStorage, useClass: R2WhiteLabelStorage },
   ],
+  exports: [PublicacaoService],
 })
 export class WhiteLabelModule {}

@@ -1,8 +1,15 @@
 # Korus
 
-Vocabulário de domínio definido nos levantamentos de estoque da issue #62 e de ordens de serviço da issue #75.
+Vocabulário de domínio definido nos levantamentos de estoque da issue #62, de ordens de serviço da issue #75 e de white-label da issue #102.
 
 ## Linguagem
+
+**Tema publicado**:
+Identidade visual vigente da empresa após publicação pelo Super Admin. É comum às filiais da empresa e usada nas superfícies autorizadas previstas.
+_Evitar_: rascunho, prévia, tema por filial.
+
+**Marca padrão Korus**:
+Identidade usada no login, no ambiente Super Admin e em superfícies sem tema válido aplicável. Pode substituir apenas o ativo indisponível de um tema que continua válido.
 
 **Cliente identificado na venda**:
 Cliente final vinculado opcionalmente à venda por CPF ou CNPJ válido. A ausência desse vínculo nunca impede a conclusão da venda. Nome ou razão social e telefone são informações opcionais.

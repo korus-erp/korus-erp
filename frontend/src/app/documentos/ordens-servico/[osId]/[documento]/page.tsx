@@ -1,3 +1,5 @@
+import { MarcaEmpresaProvider } from "@/features/empresa/white-label/components/marca-empresa";
+import { getMarcaEmpresa } from "@/features/empresa/white-label/services/publicacao-servidor";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { OsDocumentoScreen } from "@/features/empresa/ordens-servico/components/os-documento-screen";
@@ -21,17 +23,18 @@ export default async function DocumentoPage({ params }: { params: Promise<{ osId
   const session = await getServerSession();
   const identity = session.status === "authenticated" ? session.identity : null;
   const empresa = identity && identity.perfil !== "SUPER_ADMIN" ? identity : null;
+  const { marca } = await getMarcaEmpresa();
   return (
     <RouteAccess ambiente="empresa">
       {empresa?.empresaId && (
-        <OsDocumentoScreen
+        <MarcaEmpresaProvider marca={marca}><OsDocumentoScreen
           key={`${route.osId}:${route.documento}`}
           osId={route.osId}
           documento={route.documento}
           filialIdSessao={empresa.perfil === "OPERACIONAL" ? empresa.filialId : null}
           empresaNomeFantasia={empresa.empresaNomeFantasia ?? null}
           filiaisAtivas={empresa.filiaisAtivas ?? []}
-        />
+        /></MarcaEmpresaProvider>
       )}
     </RouteAccess>
   );
