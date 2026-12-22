@@ -18,6 +18,8 @@ export default defineConfig({
       "src/features/empresa/categorias/components/*.interaction.test.tsx",
       "src/features/empresa/dashboard/components/*.interaction.test.tsx",
       "src/features/super-admin/empresas/components/*.interaction.test.tsx",
+      "src/features/super-admin/empresas/model/white-label.test.ts",
+      "src/features/super-admin/empresas/services/white-label-relay.test.ts",
       "src/features/super-admin/administradores/components/*.interaction.test.tsx",
       "src/features/super-admin/dashboard/components/*.interaction.test.tsx",
       "src/features/super-admin/email/**/*.interaction.test.tsx",

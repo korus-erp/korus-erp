@@ -1,5 +1,5 @@
 import { EntregarConfirmacoesService } from '../src/minha-conta/entregar-confirmacoes.service.js';
-import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
+import { prepararSemEntregaConcorrente, rastrearOperacoesDeTeste } from './persistence-lifecycle.js';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -69,4 +69,66 @@ it('mantém a preparação livre de entregas e retoma o processamento após falh
   } finally {
     await service.onModuleDestroy();
   }
+});
+
+it('aguarda as operações do caso abortado antes de preparar o próximo', async () => {
+  const operacoes = rastrearOperacoesDeTeste();
+  const respostaHttp = pendencia();
+  const fimDoCaso = pendencia();
+  const truncar = vi.fn();
+
+  const caso = operacoes.acompanhar(fimDoCaso.promise);
+  const prepararProximoCaso = operacoes.aguardar().then(truncar);
+  const requisicao = operacoes.acompanhar(respostaHttp.promise);
+  const erro = new Error('Caso abortado após iniciar a requisição');
+  fimDoCaso.reject(erro);
+  await expect(caso).rejects.toBe(erro);
+
+  try {
+    await vi.advanceTimersByTimeAsync(0);
+    expect(truncar).not.toHaveBeenCalled();
+  } finally {
+    respostaHttp.resolve();
+    await requisicao;
+  }
+
+  await prepararProximoCaso;
+  expect(truncar).toHaveBeenCalledOnce();
+});
+
+it('descarta a preparação cancelada e aguarda outra já iniciada', async () => {
+  const operacoes = rastrearOperacoesDeTeste();
+  const casoAnterior = pendencia();
+  const limpeza = pendencia();
+  const cancelada = new AbortController();
+  const iniciada = new AbortController();
+  const proximoCaso = new AbortController();
+  const truncarCancelado = vi.fn().mockResolvedValue(undefined);
+  const truncar = vi.fn(() => limpeza.promise);
+  const truncarProximo = vi.fn().mockResolvedValue(undefined);
+
+  void operacoes.acompanhar(casoAnterior.promise);
+  const preparacaoCancelada = operacoes.prepararProximoCaso(
+    cancelada.signal,
+    truncarCancelado,
+  );
+  const motivo = new Error('A preparação expirou enquanto aguardava');
+  cancelada.abort(motivo);
+  casoAnterior.resolve();
+  await expect(preparacaoCancelada).rejects.toBe(motivo);
+  expect(truncarCancelado).not.toHaveBeenCalled();
+
+  const preparacaoIniciada = operacoes.prepararProximoCaso(iniciada.signal, truncar);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(truncar).toHaveBeenCalledOnce();
+  iniciada.abort();
+  const proximaPreparacao = operacoes.prepararProximoCaso(proximoCaso.signal, truncarProximo);
+  try {
+    await vi.advanceTimersByTimeAsync(0);
+    expect(truncarProximo).not.toHaveBeenCalled();
+  } finally {
+    limpeza.resolve();
+    await Promise.all([preparacaoIniciada, proximaPreparacao]);
+  }
+  expect(truncarProximo).toHaveBeenCalledOnce();
 });

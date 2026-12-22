@@ -22,6 +22,7 @@ import { OrdensServicoModule } from './ordens-servico/ordens-servico.module.js';
 import { EmpresaDashboardModule } from './empresa-dashboard/empresa-dashboard.module.js';
 import { CaixaModule } from './caixa/caixa.module.js';
 import { VendasModule } from './vendas/vendas.module.js';
+import { WhiteLabelModule } from './white-label/white-label.module.js';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { VendasModule } from './vendas/vendas.module.js';
     OrdensServicoModule,
     CaixaModule,
     VendasModule,
+    WhiteLabelModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

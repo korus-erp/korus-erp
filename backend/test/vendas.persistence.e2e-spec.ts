@@ -1,7 +1,7 @@
 import { ExpirarVendasService } from '../src/vendas/expirar-vendas.service.js';
 import { VendasRepository } from '../src/vendas/vendas.repository.js';
 import type { FilialAuthorizationContext } from '../src/authorization/authorization-context.js';
-import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
+import { prepararSemEntregaConcorrente, rastrearOperacoesDeTeste } from './persistence-lifecycle.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -10,6 +10,9 @@ import {
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool, type PoolClient } from 'pg';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as esperar } from 'node:timers/promises';
+import type { InjectOptions } from 'fastify';
+import { it as casoVitest, type TestContext } from 'vitest';
 import {
   PrismaClient,
   type UsuarioPerfil,
@@ -20,6 +23,7 @@ import { configureAuthHttp } from '../src/auth/auth-http.js';
 import { criarHashDeSenha } from '../src/identidades/domain/senha.js';
 import { DatabaseConfig } from '../src/database/database-config.js';
 import { cadastroPersistidoParaTeste } from './empresa-cadastro.fixture.js';
+import { limparBancoDePersistencia } from './limpeza-persistencia.fixture.js';
 
 const origin = 'http://localhost:3000';
 
@@ -29,6 +33,25 @@ describe('vendas HTTP/PostgreSQL', () => {
   let pool: Pool;
   let runtime: Pool;
   let senhaHash: string;
+  let sinalCaso: AbortSignal;
+  const operacoes = rastrearOperacoesDeTeste();
+
+  function executarCaso({ signal }: TestContext, executar: () => Promise<void>) {
+    sinalCaso = signal;
+    // O prazo do Vitest encerra a espera do runner, mas a função pode continuar.
+    return operacoes.acompanhar(Promise.resolve().then(executar));
+  }
+
+  const it = Object.assign(
+    (nome: string, executar: () => Promise<void>, timeout?: number) =>
+      casoVitest(nome, (contexto) => executarCaso(contexto, executar), timeout),
+    {
+      each: <T>(casos: readonly T[]) =>
+        (nome: string, executar: (caso: T) => Promise<void>, timeout?: number) =>
+          casoVitest.for(casos)(nome, { timeout }, (caso, contexto) =>
+            executarCaso(contexto, () => executar(caso))),
+    },
+  );
 
   beforeAll(async () => {
     if (
@@ -57,32 +80,29 @@ describe('vendas HTTP/PostgreSQL', () => {
     await app.init();
   });
 
-  beforeEach(async () => {
-    await prepararSemEntregaConcorrente(app, async () => {
-      await database.$executeRaw`TRUNCATE TABLE public.inspecoes_venda, public.estornos_venda, public.itens_pos_venda, public.operacoes_pos_venda, public.pagamentos_venda, public.aprovacoes_comerciais_venda, public.politicas_comerciais_venda, public.reservas_venda, public.politicas_reserva, public.custos_itens_venda, public.itens_venda_unidades, public.itens_venda, public.chaves_vendas, public.vendas, public.clientes, public.login_limites, public.login_admissoes, public.login_telemetria, public.ordens_servico_anexos, public.trocas_email, public.ordens_servico_pecas_conferencias, public.ordens_servico_pecas_estornos, public.ordens_servico_pecas_utilizadas, public.caixa_fechamento_contagens, public.caixa_fechamentos,
-        public.ordens_servico_eventos_financeiros, public.caixa_movimentos, public.chaves_caixa, public.caixas,
-        public.ordens_servico_decisoes, public.ordens_servico_links_decisao,
-        public.importacoes_produtos, public.ordens_servico_identificadores,
-        public.ordens_servico_checklist_itens, public.ordens_servico_custodia_terceiros, public.ordens_servico_custodia_eventos,
-        public.ordens_servico_proposta_itens, public.ordens_servico_propostas,
-        public.ordens_servico_recibo_eventos, public.chaves_os,
-        public.ordens_servico, public.reconciliacoes_estoque, public.chaves_estoque,
-        public.movimentos_locais, public.saldos_locais, public.locais_estoque, public.escritas_saldo_estoque,
-        public.recuperacoes_senha, public.convites_administrador,
-        public.convite_limites, public.eventos_auditoria, public.eventos_autenticacao,
-        public.sessoes, public.usuario_filial_historico, public.usuario_credenciais,
-        public.usuarios, public.identificadores_imei, public.unidades_fisicas,
-        public.movimentos_estoque, public.saldos_estoque, public.produtos,
-        public.filiais, public.categorias, public.empresas`;
-    });
-  });
+  beforeEach(({ signal }) =>
+    operacoes.prepararProximoCaso(signal, () =>
+      prepararSemEntregaConcorrente(app, () => {
+        signal.throwIfAborted();
+        return limparBancoDePersistencia(database, 'vendas');
+      }),
+    ),
+  );
+
+  afterEach(() => operacoes.aguardar());
 
   afterAll(async () => {
+    await operacoes.aguardar();
     await app?.close();
     await database?.$disconnect();
     await pool?.end();
     await runtime?.end();
   });
+
+  function requisitar(opcoes: InjectOptions) {
+    sinalCaso.throwIfAborted();
+    return operacoes.acompanhar(app.inject(opcoes));
+  }
 
   async function tenant() {
     return database.$transaction(async (tx) => {
@@ -134,7 +154,7 @@ describe('vendas HTTP/PostgreSQL', () => {
   async function autenticar(
     user: Awaited<ReturnType<typeof database.usuario.create>>,
   ) {
-    const response = await app.inject({
+    const response = await requisitar({
       method: 'POST',
       url: '/auth/login',
       headers: { origin },
@@ -165,36 +185,39 @@ describe('vendas HTTP/PostgreSQL', () => {
     target: string,
     payload: Record<string, unknown>,
   ) {
-    return app.inject({ method: 'POST', url: target, headers, payload });
+    return requisitar({ method: 'POST', url: target, headers, payload });
   }
 
-  async function withRuntimeContext<T>(
+  function withRuntimeContext<T>(
     empresaId: string,
     filialId: string,
     usuarioId: string,
     operation: (client: PoolClient) => Promise<T>,
     perfil: 'ADMINISTRADOR' | 'OPERACIONAL' = 'ADMINISTRADOR',
   ): Promise<T> {
-    const client = await runtime.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(
-        `SELECT set_config('app.current_usuario_id', $1, true),
+    sinalCaso.throwIfAborted();
+    return operacoes.acompanhar((async () => {
+      const client = await runtime.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `SELECT set_config('app.current_usuario_id', $1, true),
                 set_config('app.current_perfil', $4, true),
                 set_config('app.current_empresa_id', $2, true),
                 set_config('app.current_filial_id', $3, true),
                 set_config('app.current_access', 'READ_WRITE', true)`,
-        [usuarioId, empresaId, filialId, perfil],
-      );
-      const result = await operation(client);
-      await client.query('COMMIT');
-      return result;
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+          [usuarioId, empresaId, filialId, perfil],
+        );
+        const result = await operation(client);
+        await client.query('COMMIT');
+        return result;
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+    })());
   }
 
   function entrada(produtoId: string, extra: Record<string, unknown> = {}) {
@@ -226,13 +249,13 @@ describe('vendas HTTP/PostgreSQL', () => {
     const caixaId: string = caixa.json().caixa.id;
     const iniciar = () => ({ chaveIdempotencia: randomUUID(), caixaId });
     const get = (url: string, headers = op.headers) =>
-      app.inject({ method: 'GET', url, headers });
+      requisitar({ method: 'GET', url, headers });
     const vincular = (
       id: string,
       payload: Record<string, unknown>,
       headers = op.headers,
     ) =>
-      app.inject({
+      requisitar({
         method: 'PUT',
         url: vendas + '/' + id + '/cliente',
         payload,
@@ -373,7 +396,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     ).toBe(1);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'POST',
           url: f.vendas,
           headers: { cookie: f.op.headers.cookie },
@@ -382,7 +405,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       ).statusCode,
     ).toBe(403);
     expect(
-      (await app.inject({ method: 'GET', url: f.vendas })).statusCode,
+      (await requisitar({ method: 'GET', url: f.vendas })).statusCode,
     ).toBe(401);
     expect(
       (await post(f.op.headers, f.vendas + '/' + id + '/itens', {})).statusCode,
@@ -472,7 +495,13 @@ describe('vendas HTTP/PostgreSQL', () => {
   function processador() {
     const job = new ExpirarVendasService();
     job.conectar(process.env.TEST_VENDAS_EXPIRACAO_URL!);
-    return job;
+    return {
+      executar: () => {
+        sinalCaso.throwIfAborted();
+        return operacoes.acompanhar(job.executar());
+      },
+      onModuleDestroy: () => job.onModuleDestroy(),
+    };
   }
 
   function controle(versaoEsperada: number) {
@@ -488,7 +517,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       url: string,
       payload: Record<string, unknown>,
       headers = f.op.headers,
-    ) => app.inject({ method: 'PUT', url, payload, headers });
+    ) => requisitar({ method: 'PUT', url, payload, headers });
     const politica = (
       payload: Record<string, unknown>,
       headers = f.admin.headers,
@@ -534,7 +563,7 @@ describe('vendas HTTP/PostgreSQL', () => {
         justificativa: 'Análise interna',
       });
     const editar = (versao: number, quantidade: number) =>
-      app.inject({
+      requisitar({
         method: 'PATCH',
         url: f.url + '/itens/' + itemId,
         headers: f.op.headers,
@@ -1407,7 +1436,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     async (caso) => {
       const f = await vendida(),
         d = f.devolucao();
-      await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+      await barreira(travarCaixa, f.caixaId, async (pid, confirmar) => {
         const primeira = f.enviar('devolucoes', d);
         const dono = await esperarBloqueio(pid);
         const segunda =
@@ -1427,7 +1456,7 @@ describe('vendas HTTP/PostgreSQL', () => {
                   )
                 : f.enviar('devolucoes', caso === 'replay' ? d : f.devolucao());
         await esperarBloqueio(dono);
-        await c.query('COMMIT');
+        await confirmar();
         const [a, b] = await Promise.all([primeira, segunda]);
         expect(a.statusCode, a.body).toBe(201);
         expect(b.statusCode, b.body).toBe(
@@ -1467,7 +1496,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       hash = 'b'.repeat(64),
       acao = 'DEVOLVER_VENDA';
 
-    await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+    await barreira(travarCaixa, f.caixaId, async (pid, confirmar) => {
       const sql = withRuntimeContext(
         f.empresaId,
         f.filialId,
@@ -1551,7 +1580,7 @@ describe('vendas HTTP/PostgreSQL', () => {
         http = f.enviar('devolucoes', { ...f.devolucao(), itens: [f.apta] });
         await esperarBloqueio(dono);
       } finally {
-        await c.query('COMMIT');
+        await confirmar();
         await resultadoSql;
         if (http) await http;
       }
@@ -1577,12 +1606,12 @@ describe('vendas HTTP/PostgreSQL', () => {
     await barreira(
       'SELECT id FROM produtos WHERE id=$1 FOR UPDATE',
       f.produtoId,
-      async (pid, c) => {
+      async (pid, confirmar) => {
         const primeira = resolver();
         const dono = await esperarBloqueio(pid);
         const segunda = resolver();
         await esperarBloqueio(dono);
-        await c.query('COMMIT');
+        await confirmar();
         expect((await primeira).statusCode).toBe(201);
         expect((await segunda).statusCode).toBe(409);
       },
@@ -1876,7 +1905,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     });
     const itemVendaId = inc.json().carrinho.itemId;
     const vendidas = ids.slice(0, 3);
-    const patch = await app.inject({
+    const patch = await requisitar({
       method: 'PATCH',
       headers: f.op.headers,
       url: f.url + '/itens/' + itemVendaId,
@@ -1954,12 +1983,12 @@ describe('vendas HTTP/PostgreSQL', () => {
       );
     }
     expect(await database.operacaoPosVenda.count()).toBe(0);
-    const a = await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+    const a = await barreira(travarCaixa, f.caixaId, async (pid, confirmar) => {
       const reposicao = devolver(d);
       const dono = await esperarBloqueio(pid);
       const outra = manual();
       await esperarBloqueio(dono);
-      await c.query('COMMIT');
+      await confirmar();
       const [retorno, duplicada] = await Promise.all([reposicao, outra]);
       expect(duplicada.statusCode, duplicada.body).toBe(409);
       return retorno;
@@ -2037,7 +2066,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       );
       expect(saida.statusCode, saida.body).toBe(201);
       const excluir = () =>
-        app.inject({
+        requisitar({
           method: 'DELETE',
           headers: f.admin.headers,
           url: f.base + '/produtos/' + f.produtoId,
@@ -2074,7 +2103,7 @@ describe('vendas HTTP/PostgreSQL', () => {
         ).toBe(201);
         await f.saldo(0, 0);
       } else {
-        await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+        await barreira(travarCaixa, f.caixaId, async (pid, confirmar) => {
           const primeira = f.enviar(
             'devolucoes',
             caso === 'pendência' ? d : { ...d, itens: [f.apta] },
@@ -2082,7 +2111,7 @@ describe('vendas HTTP/PostgreSQL', () => {
           const dono = await esperarBloqueio(pid);
           const segunda = excluir().then((r) => r);
           await esperarBloqueio(dono);
-          await c.query('COMMIT');
+          await confirmar();
           const [a, b] = await Promise.all([primeira, segunda]);
           expect(a.statusCode, a.body).toBe(201);
           expect(b.statusCode, b.body).toBe(409);
@@ -2101,14 +2130,12 @@ describe('vendas HTTP/PostgreSQL', () => {
         })
       ).json().id as string;
     const inativar = (id: string) =>
-      app
-        .inject({
-          method: 'PATCH',
-          url: f.base + '/locais/' + id,
-          headers: f.admin.headers,
-          payload: { ativo: false },
-        })
-        .then((r) => r);
+      requisitar({
+        method: 'PATCH',
+        url: f.base + '/locais/' + id,
+        headers: f.admin.headers,
+        payload: { ativo: false },
+      });
     const a = await local('A1'),
       b = await local('B1');
     expect((await inativar(a)).statusCode).toBe(200);
@@ -2118,12 +2145,12 @@ describe('vendas HTTP/PostgreSQL', () => {
         itens: [{ ...f.apta, localId }],
       });
     expect((await repor(a)).statusCode).toBe(409);
-    await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+    await barreira(travarCaixa, f.caixaId, async (pid, confirmar) => {
       const entrada = repor(b);
       const dono = await esperarBloqueio(pid);
       const outra = inativar(b);
       await esperarBloqueio(dono);
-      await c.query('COMMIT');
+      await confirmar();
       expect((await entrada).statusCode).toBe(201);
       expect((await outra).statusCode).toBe(409);
     });
@@ -2381,7 +2408,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     const f = await pronta();
     const adicional = await f.adicionar(f.id, { ...f.item, ...controle(3) });
     const removido = adicional.json().carrinho.itemId;
-    const remocao = await app.inject({
+    const remocao = await requisitar({
       method: 'DELETE',
       url: f.url + '/itens/' + removido,
       headers: {
@@ -2519,35 +2546,119 @@ describe('vendas HTTP/PostgreSQL', () => {
   }, 15000);
 
   async function esperarBloqueio(pid: number, ignorarPid = 0) {
+    const sinal = sinalCaso;
     const fim = Date.now() + 3000;
     do {
+      sinal.throwIfAborted();
       const r = await pool.query<{ pid: number }>(
         'SELECT pid FROM pg_stat_activity WHERE $1::int=ANY(pg_blocking_pids(pid)) AND pid <> $2',
         [pid, ignorarPid],
       );
       if (r.rows.length) return r.rows[0].pid;
-      await new Promise((resolve) => setTimeout(resolve, 15));
+      await esperar(15, undefined, { signal: sinal });
     } while (Date.now() < fim);
     throw new Error('Espera de lock não observada no PostgreSQL');
   }
   async function barreira<T>(
     consulta: string,
     id: string,
-    disputar: (pid: number, conexao: PoolClient) => Promise<T>,
+    disputar: (pid: number, confirmar: () => Promise<void>) => Promise<T>,
+    sinal = sinalCaso,
   ) {
+    sinal?.throwIfAborted();
     const conexao = await pool.connect();
+    let encerramento: Promise<void> | undefined;
+    const encerrar = (comando: 'COMMIT' | 'ROLLBACK') => {
+      encerramento ??= conexao.query(comando).then(() => undefined);
+      return encerramento;
+    };
+    const cancelar = () => {
+      // Libera os locks mesmo quando o callback ainda aguarda uma resposta HTTP.
+      void encerrar('ROLLBACK').catch(() => undefined);
+    };
     try {
+      sinal?.throwIfAborted();
       await conexao.query('BEGIN');
+      sinal?.throwIfAborted();
       const pid = (await conexao.query('SELECT pg_backend_pid() pid')).rows[0]
         .pid as number;
+      sinal?.throwIfAborted();
       await conexao.query(consulta, [id]);
-      return await disputar(pid, conexao);
+      sinal?.addEventListener('abort', cancelar, { once: true });
+      sinal?.throwIfAborted();
+      const resultado = await disputar(pid, () =>
+        encerrar(sinal?.aborted ? 'ROLLBACK' : 'COMMIT'),
+      );
+      sinal?.throwIfAborted();
+      return resultado;
     } finally {
-      await conexao.query('ROLLBACK');
-      conexao.release();
+      sinal?.removeEventListener('abort', cancelar);
+      await encerrar('ROLLBACK').then(
+        () => conexao.release(),
+        (erro: unknown) => {
+          conexao.release(true);
+          throw erro;
+        },
+      );
     }
   }
   const travarCaixa = 'SELECT id FROM caixas WHERE id=$1 FOR UPDATE';
+
+  it('limpeza de Vendas libera a barreira de um caso cancelado e aguarda o HTTP', async () => {
+    const f = await pronta();
+    const cancelamento = new AbortController();
+    let confirmarBloqueio!: () => void;
+    const bloqueioObservado = new Promise<void>((resolve) => {
+      confirmarBloqueio = resolve;
+    });
+    let liberarParaTeste: (() => Promise<unknown>) | undefined;
+    let respondeu = false;
+    let terminou = false;
+    let limite: ReturnType<typeof setTimeout> | undefined;
+
+    const encerramento = barreira(
+      travarCaixa,
+      f.caixaId,
+      async (pid, confirmar) => {
+        liberarParaTeste = confirmar;
+        const resposta = operacoes.acompanhar(f.concluir().then(() => {
+          respondeu = true;
+        }));
+        await esperarBloqueio(pid);
+        confirmarBloqueio();
+        return resposta;
+      },
+      cancelamento.signal,
+    )
+      .catch((erro: unknown) => erro)
+      .finally(() => { terminou = true; });
+
+    try {
+      await Promise.race([
+        bloqueioObservado,
+        encerramento.then((erro) => {
+          throw erro ?? new Error('A requisição terminou antes de aguardar o lock.');
+        }),
+      ]);
+      const motivo = new Error('Cancelamento controlado do caso de Vendas');
+      cancelamento.abort(motivo);
+      const resultado = await Promise.race([
+        encerramento,
+        new Promise<never>((_, reject) => {
+          limite = setTimeout(
+            () => reject(new Error('O cancelamento deixou a barreira aberta.')),
+            1_500,
+          );
+        }),
+      ]);
+      expect(resultado).toBe(motivo);
+      expect(respondeu).toBe(true);
+    } finally {
+      clearTimeout(limite);
+      if (!terminou) await liberarParaTeste?.();
+      await encerramento;
+    }
+  });
 
   it.each(['venda', 'fechamento'] as const)(
     'MVP-22 serializa conclusão, consumo de peça e fechamento com %s primeiro',
@@ -2599,7 +2710,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       const [venda, fechamento, consumo, pagamentoOs] = await barreira(
         travarCaixa,
         f.caixaId,
-        async (pid, conexao) => {
+        async (pid, confirmar) => {
           const primeira = acompanhar(vendaPrimeiro ? concluir() : fechar());
           const primeiroPid = await esperarBloqueio(pid);
           const segunda = acompanhar(vendaPrimeiro ? fechar() : concluir());
@@ -2609,7 +2720,7 @@ describe('vendas HTTP/PostgreSQL', () => {
           const consumoPid = await esperarBloqueio(vendaPid, vendaPrimeiro ? segundoPid : 0);
           const quarta = acompanhar(receberOs());
           await esperarBloqueio(consumoPid);
-          await conexao.query('COMMIT');
+          await confirmar();
           return Promise.all([
             vendaPrimeiro ? primeira : segunda,
             vendaPrimeiro ? segunda : primeira,
@@ -2669,7 +2780,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     'MVP-18 conclusão detém a venda contra %s',
     async (caso) => {
       const f = await pronta();
-      await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+      await barreira(travarCaixa, f.caixaId, async (pid, confirmar) => {
         const primeira = f.concluir();
         const dono = await esperarBloqueio(pid);
         const outra =
@@ -2683,7 +2794,7 @@ describe('vendas HTTP/PostgreSQL', () => {
                   ? f.politica(f.limites())
                   : f.fechar();
         await esperarBloqueio(dono);
-        await c.query('COMMIT');
+        await confirmar();
         const [a, b] = await Promise.all([primeira, outra]);
         expect(a.statusCode, a.body).toBe(200);
         expect(b.statusCode, b.body).toBe(
@@ -2735,7 +2846,7 @@ describe('vendas HTTP/PostgreSQL', () => {
               ]
             : ['SELECT id FROM produtos WHERE id=$1 FOR UPDATE', f.produtoId];
       try {
-        await barreira(sql, id, async (pid, c) => {
+        await barreira(sql, id, async (pid, confirmar) => {
           const primeira =
             caso === 'fechamento'
               ? f.fechar()
@@ -2747,7 +2858,7 @@ describe('vendas HTTP/PostgreSQL', () => {
           const dono = await esperarBloqueio(pid);
           const concluir = f.concluir();
           await esperarBloqueio(dono);
-          await c.query('COMMIT');
+          await confirmar();
           const a = await primeira;
           expect(typeof a === 'number' ? a : a.statusCode).toBe(
             caso === 'expiração' ? 1 : caso === 'fechamento' ? 201 : 200,
@@ -2790,12 +2901,12 @@ describe('vendas HTTP/PostgreSQL', () => {
     const job = processador();
     try {
       await prazoCurto(f.id);
-      await barreira(travarCaixa, f.caixaId, async (pid, c) => {
+      await barreira(travarCaixa, f.caixaId, async (pid, confirmar) => {
         const r = f.concluir();
         await esperarBloqueio(pid);
         await esperarPrazo(f.id);
         expect(await job.executar()).toBe(0);
-        await c.query('COMMIT');
+        await confirmar();
         expect((await r).statusCode).toBe(409);
       });
       await f.saldo(6, 2);
@@ -3142,7 +3253,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     ).toBe(409);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'DELETE',
           url: f.url + '/itens/' + f.itemId,
           headers: {
@@ -3211,7 +3322,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     expect((await f.ajustar(cmd)).statusCode).toBe(401);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'PUT',
           url: '/empresas/' + f.empresaId + '/vendas/politica',
           headers: f.admin.headers,
@@ -3687,7 +3798,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       prazoReservaMinutos: number,
       versaoEsperada = 0,
     ) =>
-      app.inject({
+      requisitar({
         method: 'PUT',
         url: politica,
         headers: f.admin.headers,
@@ -3718,7 +3829,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     });
     const url = f.url + '/itens/' + itensVenda.itemId;
     const editar = (versaoEsperada: number, quantidade: number) =>
-      app.inject({
+      requisitar({
         method: 'PATCH',
         url,
         headers: f.op.headers,
@@ -3745,7 +3856,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       }),
     ).toBe(1);
     const remover = () =>
-      app.inject({
+      requisitar({
         method: 'DELETE',
         url,
         headers: {
@@ -3755,7 +3866,7 @@ describe('vendas HTTP/PostgreSQL', () => {
         },
       });
     expect((await remover()).statusCode).toBe(409);
-    const resposta = await app.inject({
+    const resposta = await requisitar({
       method: 'DELETE',
       url,
       headers: {
@@ -3789,7 +3900,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       chaveIdempotencia: randomUUID(),
     };
     const configurar = (headers = f.admin.headers) =>
-      app.inject({
+      requisitar({
         method: 'PUT',
         url: f.vendas + '/politica',
         headers,
@@ -3814,7 +3925,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     });
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'DELETE',
           url: f.base + '/produtos/' + f.produtoId,
           headers: f.admin.headers,
@@ -3919,7 +4030,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     });
     expect(reservaDestino.statusCode, reservaDestino.body).toBe(201);
     await f.saldo(0, 4);
-    const inativar = await app.inject({
+    const inativar = await requisitar({
       method: 'PATCH',
       url: f.base + '/locais/' + destino,
       headers: f.admin.headers,
@@ -4068,7 +4179,6 @@ describe('vendas HTTP/PostgreSQL', () => {
       state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'ATIVA' },
     } as FilialAuthorizationContext;
     const job = processador();
-    const trava = await pool.connect();
     try {
       await repo.transaction(ctx, 'escrita', async (tx) => {
         expect(await tx.prepararConsumo(f.id, 2)).toHaveLength(1);
@@ -4081,23 +4191,25 @@ describe('vendas HTTP/PostgreSQL', () => {
         'UPDATE reservas_venda SET expira_em=v.expira_em FROM vendas v WHERE v.id=venda_id AND v.id=$1',
         [f.id],
       );
-      await trava.query('BEGIN');
-      await trava.query('SELECT id FROM produtos WHERE id=$1 FOR UPDATE', [
+      await barreira(
+        'SELECT id FROM produtos WHERE id=$1 FOR UPDATE',
         f.produtoId,
-      ]);
-      const final = repo.transaction(ctx, 'escrita', (tx) =>
-        tx.prepararConsumo(f.id, 2),
+        async (_pid, confirmar) => {
+          const final = repo.transaction(ctx, 'escrita', (tx) =>
+            tx.prepararConsumo(f.id, 2),
+          );
+          const rejeitada = operacoes.acompanhar(
+            expect(final).rejects.toThrow('Prazo da venda vencido'),
+          );
+          await esperar(800, undefined, { signal: sinalCaso });
+          expect(await job.executar()).toBe(0);
+          await confirmar();
+          await rejeitada;
+        },
       );
-      const rejeitada = expect(final).rejects.toThrow('Prazo da venda vencido');
-      await trava.query('SELECT pg_sleep(0.8)');
-      expect(await job.executar()).toBe(0);
-      await trava.query('COMMIT');
-      await rejeitada;
       expect(await job.executar()).toBe(1);
       await f.saldo(3, 0);
     } finally {
-      await trava.query('ROLLBACK');
-      trava.release();
       await job.onModuleDestroy();
     }
   });
@@ -4409,7 +4521,7 @@ describe('vendas HTTP/PostgreSQL', () => {
           .find((r) => r.statusCode === 201)!
           .json().carrinho;
         const editar = (versaoEsperada: number, outra: string) =>
-          app.inject({
+          requisitar({
             method: 'PATCH',
             url: vencedor.url + '/itens/' + original.itemId,
             headers: f.op.headers,
@@ -4437,7 +4549,7 @@ describe('vendas HTTP/PostgreSQL', () => {
         expect((await buscar(filtro)).itens).toEqual([
           expect.objectContaining({ id: segunda }),
         ]);
-        const ajuste = await app.inject({
+        const ajuste = await requisitar({
           method: 'PUT',
           url: vencedor.url + '/ajuste-comercial',
           headers: f.op.headers,
@@ -4887,7 +4999,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     const f = await loja();
     const superAdmin = await session('SUPER_ADMIN', null);
     const respostas = [
-      await app.inject({ method: 'GET', url: f.vendas }),
+      await requisitar({ method: 'GET', url: f.vendas }),
       await f.get(f.vendas, superAdmin.headers),
       await f.get(f.vendas + '?cpf=52998224725'),
       await f.get(f.vendas + '/' + randomUUID()),
@@ -4895,7 +5007,7 @@ describe('vendas HTTP/PostgreSQL', () => {
         caixaId: randomUUID(),
         chaveIdempotencia: randomUUID(),
       }),
-      await app.inject({
+      await requisitar({
         method: 'POST',
         url: f.vendas + '/clientes/busca',
         headers: { cookie: f.op.headers.cookie },

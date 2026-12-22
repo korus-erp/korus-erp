@@ -27,6 +27,16 @@ export type ConfiguracaoSmtp = Prisma.ConfiguracaoSmtpModel;
  */
 export type Empresa = Prisma.EmpresaModel;
 /**
+ * Model WhiteLabelTema
+ *
+ */
+export type WhiteLabelTema = Prisma.WhiteLabelTemaModel;
+/**
+ * Model WhiteLabelMidia
+ *
+ */
+export type WhiteLabelMidia = Prisma.WhiteLabelMidiaModel;
+/**
  * Model Filial
  *
  */
