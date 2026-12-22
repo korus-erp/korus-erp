@@ -56,6 +56,9 @@ export const AnyNull = runtime.AnyNull;
 export const ModelName = {
   ConfiguracaoSmtp: 'ConfiguracaoSmtp',
   Empresa: 'Empresa',
+  ModuloCatalogo: 'ModuloCatalogo',
+  EmpresaConfiguracaoModular: 'EmpresaConfiguracaoModular',
+  EmpresaModulo: 'EmpresaModulo',
   Filial: 'Filial',
   ImportacaoProdutos: 'ImportacaoProdutos',
   Categoria: 'Categoria',
@@ -147,6 +150,7 @@ export type ConfiguracaoSmtpScalarFieldEnum =
   (typeof ConfiguracaoSmtpScalarFieldEnum)[keyof typeof ConfiguracaoSmtpScalarFieldEnum];
 
 export const EmpresaScalarFieldEnum = {
+  segmento: 'segmento',
   razaoSocial: 'razaoSocial',
   nomeFantasia: 'nomeFantasia',
   cnpj: 'cnpj',
@@ -158,6 +162,33 @@ export const EmpresaScalarFieldEnum = {
 
 export type EmpresaScalarFieldEnum =
   (typeof EmpresaScalarFieldEnum)[keyof typeof EmpresaScalarFieldEnum];
+
+export const ModuloCatalogoScalarFieldEnum = {
+  codigo: 'codigo',
+  disponivel: 'disponivel',
+  padraoHabilitado: 'padraoHabilitado',
+} as const;
+
+export type ModuloCatalogoScalarFieldEnum =
+  (typeof ModuloCatalogoScalarFieldEnum)[keyof typeof ModuloCatalogoScalarFieldEnum];
+
+export const EmpresaConfiguracaoModularScalarFieldEnum = {
+  empresaId: 'empresaId',
+  versao: 'versao',
+  atualizadaEm: 'atualizadaEm',
+} as const;
+
+export type EmpresaConfiguracaoModularScalarFieldEnum =
+  (typeof EmpresaConfiguracaoModularScalarFieldEnum)[keyof typeof EmpresaConfiguracaoModularScalarFieldEnum];
+
+export const EmpresaModuloScalarFieldEnum = {
+  empresaId: 'empresaId',
+  codigo: 'codigo',
+  habilitado: 'habilitado',
+} as const;
+
+export type EmpresaModuloScalarFieldEnum =
+  (typeof EmpresaModuloScalarFieldEnum)[keyof typeof EmpresaModuloScalarFieldEnum];
 
 export const FilialScalarFieldEnum = {
   id: 'id',

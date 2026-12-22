@@ -169,6 +169,8 @@ enum CaixaComandoTipo {
 }
 
 model Empresa {
+  segmento          String? @db.VarChar(80)
+  configuracaoModular EmpresaConfiguracaoModular?
   politicasReserva PoliticaReserva[]
   politicasComerciais PoliticaComercialVenda[]
   clientes Cliente[]
@@ -197,6 +199,37 @@ model Empresa {
   updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("empresas")
+}
+
+model ModuloCatalogo {
+  codigo            String          @id @db.VarChar(32)
+  disponivel        Boolean
+  padraoHabilitado  Boolean         @map("padrao_habilitado")
+  empresas          EmpresaModulo[]
+
+  @@map("modulos_catalogo")
+}
+
+model EmpresaConfiguracaoModular {
+  empresaId    String          @id @map("empresa_id") @db.Uuid
+  versao       BigInt          @default(1)
+  atualizadaEm DateTime        @default(now()) @map("atualizada_em") @db.Timestamptz(3)
+  empresa      Empresa         @relation(fields: [empresaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  modulos      EmpresaModulo[]
+
+  @@map("empresas_configuracoes_modulares")
+}
+
+model EmpresaModulo {
+  empresaId    String                     @map("empresa_id") @db.Uuid
+  codigo       String                     @db.VarChar(32)
+  habilitado   Boolean
+  configuracao EmpresaConfiguracaoModular @relation(fields: [empresaId], references: [empresaId], onDelete: Restrict, onUpdate: Restrict)
+  modulo       ModuloCatalogo             @relation(fields: [codigo], references: [codigo], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([empresaId, codigo])
+  @@index([codigo, empresaId])
+  @@map("empresas_modulos")
 }
 
 model Filial {

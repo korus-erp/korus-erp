@@ -25,6 +25,7 @@ export default defineConfig({
       'test/administradores.persistence.e2e-spec.ts',
       'test/super-admin-dashboard.persistence.e2e-spec.ts',
       'test/empresas-administrativas.persistence.e2e-spec.ts',
+      'test/modulos-empresa.persistence.e2e-spec.ts',
       'test/audit.persistence.e2e-spec.ts',
       'test/authorization.persistence.e2e-spec.ts',
       'test/auth.persistence.e2e-spec.ts',

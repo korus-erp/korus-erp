@@ -70,7 +70,7 @@ describe('caixa HTTP/PostgreSQL', () => {
         public.sessoes, public.usuario_filial_historico, public.usuario_credenciais,
         public.usuarios, public.identificadores_imei, public.unidades_fisicas,
         public.movimentos_estoque, public.saldos_estoque, public.produtos,
-        public.filiais, public.categorias, public.empresas`;
+        public.filiais, public.categorias, public.empresas_modulos, public.empresas_configuracoes_modulares, public.empresas`;
     });
   });
 

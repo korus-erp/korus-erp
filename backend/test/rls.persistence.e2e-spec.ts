@@ -66,7 +66,7 @@ describe('isolamento RLS dos dados de tenant', () => {
         "saldos_estoque",
         "produtos",
         "filiais",
-        "categorias", "empresas"
+        "categorias", public.empresas_modulos, public.empresas_configuracoes_modulares, "empresas"
     `;
   });
 

@@ -1165,10 +1165,6 @@ export type ProdutoUncheckedUpdateManyWithoutCategoriaNestedInput = {
     Prisma.ProdutoScalarWhereInput | Prisma.ProdutoScalarWhereInput[];
 };
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null;
-};
-
 export type NullableEnumProdutoCondicaoFieldUpdateOperationsInput = {
   set?: $Enums.ProdutoCondicao | null;
 };

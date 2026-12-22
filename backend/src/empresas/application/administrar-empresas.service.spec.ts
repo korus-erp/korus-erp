@@ -27,6 +27,7 @@ const empresa = {
   nomeFantasia: 'Teste',
   cnpj: '11222333000181',
   status: 'ATIVA' as const,
+  segmento: null,
   createdAt: new Date('2026-10-07T12:00:00Z'),
   updatedAt: new Date('2026-10-07T12:00:00Z'),
 };
@@ -42,6 +43,8 @@ function setup() {
     criar: vi.fn().mockResolvedValue(empresa),
     listar: vi.fn(),
     consultar: vi.fn().mockResolvedValue(empresa),
+    consultarModulos: vi.fn(),
+    alterarModulos: vi.fn(),
     editar: vi.fn().mockResolvedValue(empresa),
     alterarStatus: vi.fn().mockResolvedValue(empresa),
     alterarEstadoConta: vi.fn().mockResolvedValue({
@@ -155,6 +158,7 @@ describe('cadastro administrativo de empresas', () => {
       razaoSocial: 'Empresa Teste',
       nomeFantasia: 'Novo nome',
       cnpj: '11222333000181',
+      segmento: null,
     });
     expect(tx.auditoria.append).toHaveBeenCalledWith(
       expect.objectContaining({

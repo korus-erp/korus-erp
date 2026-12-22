@@ -429,6 +429,9 @@ type FieldRefInputType<Model, FieldType> = Model extends never
 export const ModelName = {
   ConfiguracaoSmtp: 'ConfiguracaoSmtp',
   Empresa: 'Empresa',
+  ModuloCatalogo: 'ModuloCatalogo',
+  EmpresaConfiguracaoModular: 'EmpresaConfiguracaoModular',
+  EmpresaModulo: 'EmpresaModulo',
   Filial: 'Filial',
   ImportacaoProdutos: 'ImportacaoProdutos',
   Categoria: 'Categoria',
@@ -515,6 +518,9 @@ export type TypeMap<
     modelProps:
       | 'configuracaoSmtp'
       | 'empresa'
+      | 'moduloCatalogo'
+      | 'empresaConfiguracaoModular'
+      | 'empresaModulo'
       | 'filial'
       | 'importacaoProdutos'
       | 'categoria'
@@ -728,6 +734,234 @@ export type TypeMap<
           args: Prisma.EmpresaCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.EmpresaCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    ModuloCatalogo: {
+      payload: Prisma.$ModuloCatalogoPayload<ExtArgs>;
+      fields: Prisma.ModuloCatalogoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ModuloCatalogoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ModuloCatalogoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload>;
+        };
+        findFirst: {
+          args: Prisma.ModuloCatalogoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ModuloCatalogoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload>;
+        };
+        findMany: {
+          args: Prisma.ModuloCatalogoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload>[];
+        };
+        create: {
+          args: Prisma.ModuloCatalogoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload>;
+        };
+        createMany: {
+          args: Prisma.ModuloCatalogoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ModuloCatalogoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload>[];
+        };
+        delete: {
+          args: Prisma.ModuloCatalogoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload>;
+        };
+        update: {
+          args: Prisma.ModuloCatalogoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ModuloCatalogoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ModuloCatalogoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ModuloCatalogoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload>[];
+        };
+        upsert: {
+          args: Prisma.ModuloCatalogoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ModuloCatalogoPayload>;
+        };
+        aggregate: {
+          args: Prisma.ModuloCatalogoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateModuloCatalogo>;
+        };
+        groupBy: {
+          args: Prisma.ModuloCatalogoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ModuloCatalogoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ModuloCatalogoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ModuloCatalogoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    EmpresaConfiguracaoModular: {
+      payload: Prisma.$EmpresaConfiguracaoModularPayload<ExtArgs>;
+      fields: Prisma.EmpresaConfiguracaoModularFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.EmpresaConfiguracaoModularFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.EmpresaConfiguracaoModularFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload>;
+        };
+        findFirst: {
+          args: Prisma.EmpresaConfiguracaoModularFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.EmpresaConfiguracaoModularFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload>;
+        };
+        findMany: {
+          args: Prisma.EmpresaConfiguracaoModularFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload>[];
+        };
+        create: {
+          args: Prisma.EmpresaConfiguracaoModularCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload>;
+        };
+        createMany: {
+          args: Prisma.EmpresaConfiguracaoModularCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.EmpresaConfiguracaoModularCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload>[];
+        };
+        delete: {
+          args: Prisma.EmpresaConfiguracaoModularDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload>;
+        };
+        update: {
+          args: Prisma.EmpresaConfiguracaoModularUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload>;
+        };
+        deleteMany: {
+          args: Prisma.EmpresaConfiguracaoModularDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.EmpresaConfiguracaoModularUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.EmpresaConfiguracaoModularUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload>[];
+        };
+        upsert: {
+          args: Prisma.EmpresaConfiguracaoModularUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaConfiguracaoModularPayload>;
+        };
+        aggregate: {
+          args: Prisma.EmpresaConfiguracaoModularAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEmpresaConfiguracaoModular>;
+        };
+        groupBy: {
+          args: Prisma.EmpresaConfiguracaoModularGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.EmpresaConfiguracaoModularGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.EmpresaConfiguracaoModularCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.EmpresaConfiguracaoModularCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    EmpresaModulo: {
+      payload: Prisma.$EmpresaModuloPayload<ExtArgs>;
+      fields: Prisma.EmpresaModuloFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.EmpresaModuloFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.EmpresaModuloFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload>;
+        };
+        findFirst: {
+          args: Prisma.EmpresaModuloFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.EmpresaModuloFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload>;
+        };
+        findMany: {
+          args: Prisma.EmpresaModuloFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload>[];
+        };
+        create: {
+          args: Prisma.EmpresaModuloCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload>;
+        };
+        createMany: {
+          args: Prisma.EmpresaModuloCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.EmpresaModuloCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload>[];
+        };
+        delete: {
+          args: Prisma.EmpresaModuloDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload>;
+        };
+        update: {
+          args: Prisma.EmpresaModuloUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload>;
+        };
+        deleteMany: {
+          args: Prisma.EmpresaModuloDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.EmpresaModuloUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.EmpresaModuloUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload>[];
+        };
+        upsert: {
+          args: Prisma.EmpresaModuloUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmpresaModuloPayload>;
+        };
+        aggregate: {
+          args: Prisma.EmpresaModuloAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEmpresaModulo>;
+        };
+        groupBy: {
+          args: Prisma.EmpresaModuloGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.EmpresaModuloGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.EmpresaModuloCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.EmpresaModuloCountAggregateOutputType>
             | number;
         };
       };
@@ -5494,6 +5728,7 @@ export type ConfiguracaoSmtpScalarFieldEnum =
   (typeof ConfiguracaoSmtpScalarFieldEnum)[keyof typeof ConfiguracaoSmtpScalarFieldEnum];
 
 export const EmpresaScalarFieldEnum = {
+  segmento: 'segmento',
   razaoSocial: 'razaoSocial',
   nomeFantasia: 'nomeFantasia',
   cnpj: 'cnpj',
@@ -5505,6 +5740,33 @@ export const EmpresaScalarFieldEnum = {
 
 export type EmpresaScalarFieldEnum =
   (typeof EmpresaScalarFieldEnum)[keyof typeof EmpresaScalarFieldEnum];
+
+export const ModuloCatalogoScalarFieldEnum = {
+  codigo: 'codigo',
+  disponivel: 'disponivel',
+  padraoHabilitado: 'padraoHabilitado',
+} as const;
+
+export type ModuloCatalogoScalarFieldEnum =
+  (typeof ModuloCatalogoScalarFieldEnum)[keyof typeof ModuloCatalogoScalarFieldEnum];
+
+export const EmpresaConfiguracaoModularScalarFieldEnum = {
+  empresaId: 'empresaId',
+  versao: 'versao',
+  atualizadaEm: 'atualizadaEm',
+} as const;
+
+export type EmpresaConfiguracaoModularScalarFieldEnum =
+  (typeof EmpresaConfiguracaoModularScalarFieldEnum)[keyof typeof EmpresaConfiguracaoModularScalarFieldEnum];
+
+export const EmpresaModuloScalarFieldEnum = {
+  empresaId: 'empresaId',
+  codigo: 'codigo',
+  habilitado: 'habilitado',
+} as const;
+
+export type EmpresaModuloScalarFieldEnum =
+  (typeof EmpresaModuloScalarFieldEnum)[keyof typeof EmpresaModuloScalarFieldEnum];
 
 export const FilialScalarFieldEnum = {
   id: 'id',
@@ -6675,6 +6937,22 @@ export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
+ * Reference to a field of type 'BigInt'
+ */
+export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'BigInt'
+>;
+
+/**
+ * Reference to a field of type 'BigInt[]'
+ */
+export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'BigInt[]'
+>;
+
+/**
  * Reference to a field of type 'ProdutoCondicao'
  */
 export type EnumProdutoCondicaoFieldRefInput<$PrismaModel> = FieldRefInputType<
@@ -6913,22 +7191,6 @@ export type ListEnumPropostaTipoFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
- * Reference to a field of type 'BigInt'
- */
-export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<
-  $PrismaModel,
-  'BigInt'
->;
-
-/**
- * Reference to a field of type 'BigInt[]'
- */
-export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<
-  $PrismaModel,
-  'BigInt[]'
->;
-
-/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<
@@ -7133,6 +7395,9 @@ export type PrismaClientOptions =
 export type GlobalOmitConfig = {
   configuracaoSmtp?: Prisma.ConfiguracaoSmtpOmit;
   empresa?: Prisma.EmpresaOmit;
+  moduloCatalogo?: Prisma.ModuloCatalogoOmit;
+  empresaConfiguracaoModular?: Prisma.EmpresaConfiguracaoModularOmit;
+  empresaModulo?: Prisma.EmpresaModuloOmit;
   filial?: Prisma.FilialOmit;
   importacaoProdutos?: Prisma.ImportacaoProdutosOmit;
   categoria?: Prisma.CategoriaOmit;

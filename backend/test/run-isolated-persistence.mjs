@@ -305,11 +305,20 @@ try {
   );
   requireSuccess(tecnico, 'A preparação do papel técnico descartável');
   testEnvironment.TEST_VENDAS_EXPIRACAO_URL = `postgresql://teste_expiracao:${senhaTecnica}@127.0.0.1:${port}/${databaseName}`;
+  if (process.argv.includes('--os-migration-proof') && process.argv.includes('--modulos-migration-proof')) {
+    throw new Error('Execute as provas de migração separadamente no shadow descartável.');
+  }
   if (process.argv.includes('--os-migration-proof')) {
     const { proveOsMigration } = await import('./os-migration-proof.mjs');
     const shadowUrl = new URL(migrationUrl);
     shadowUrl.pathname = `/${databaseName}_shadow`;
     await proveOsMigration(shadowUrl.toString());
+  }
+  if (process.argv.includes('--modulos-migration-proof')) {
+    const { proveModularMigration } = await import('./modulos-migration-proof.mjs');
+    const shadowUrl = new URL(migrationUrl);
+    shadowUrl.pathname = `/${databaseName}_shadow`;
+    await proveModularMigration(shadowUrl.toString());
   }
   const baseline = runVitest(testEnvironment, true);
   requireSuccess(baseline, 'A suíte de persistência em banco limpo');

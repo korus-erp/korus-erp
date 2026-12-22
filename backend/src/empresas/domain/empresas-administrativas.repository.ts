@@ -5,11 +5,17 @@ import type {
   AdministradorCriado,
 } from '../../administradores/administradores.repository.js';
 
+import type {
+  AlteracaoModular,
+  ConfiguracaoModularPersistida,
+} from './modulos-empresa.js';
+
 export type EmpresaAdministrativa = {
   id: string;
   razaoSocial: string;
   nomeFantasia: string;
   cnpj: string;
+  segmento: string | null;
   status: 'ATIVA' | 'BLOQUEADA';
   createdAt: Date;
   updatedAt: Date;
@@ -26,7 +32,7 @@ export type AlteracaoEstadoConta = {
 export type CadastroEmpresa = Pick<
   EmpresaAdministrativa,
   'razaoSocial' | 'nomeFantasia' | 'cnpj'
->;
+> & { segmento?: string | null };
 export type CadastroPrimeiraFilial = {
   nome: string;
   cnpj: string;
@@ -57,6 +63,8 @@ export type EmpresasAdministrativasTransaction = {
     cadastro: CadastroEmpresa,
     filial: CadastroPrimeiraFilial,
   ): Promise<EmpresaAdministrativa>;
+  consultarModulos(id: string): Promise<ConfiguracaoModularPersistida>;
+  alterarModulos(id: string, comando: AlteracaoModular): Promise<ConfiguracaoModularPersistida>;
   listar(busca: BuscaEmpresas): Promise<PaginaEmpresas>;
   consultar(id: string, bloquear?: boolean): Promise<EmpresaAdministrativa>;
   editar(id: string, cadastro: CadastroEmpresa): Promise<EmpresaAdministrativa>;

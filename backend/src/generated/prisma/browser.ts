@@ -27,6 +27,21 @@ export type ConfiguracaoSmtp = Prisma.ConfiguracaoSmtpModel;
  */
 export type Empresa = Prisma.EmpresaModel;
 /**
+ * Model ModuloCatalogo
+ *
+ */
+export type ModuloCatalogo = Prisma.ModuloCatalogoModel;
+/**
+ * Model EmpresaConfiguracaoModular
+ *
+ */
+export type EmpresaConfiguracaoModular = Prisma.EmpresaConfiguracaoModularModel;
+/**
+ * Model EmpresaModulo
+ *
+ */
+export type EmpresaModulo = Prisma.EmpresaModuloModel;
+/**
  * Model Filial
  *
  */
