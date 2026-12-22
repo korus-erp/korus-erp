@@ -276,7 +276,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       });
       expect(sessao.usuarioId).toBe(user.id);
       expect(sessao.revokedAt).toBeNull();
-      expect(JSON.stringify(sessao)).not.toContain(raw);
+      expect(JSON.stringify({ ...sessao, versaoModular: sessao.versaoModular?.toString() })).not.toContain(raw);
       expect(response.json()).toEqual({
         usuarioId: user.id,
         perfil,
@@ -308,6 +308,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
         filialId: user.filialId,
         nome: 'Teste',
         empresaNomeFantasia: 'Empresa de Teste',
+        capacidades: ['CATALOGO', 'CLIENTES', 'ESTOQUE', 'VENDAS_CAIXA'],
         filiaisAtivas: [
           { id: user.filialTesteId, nome: 'Centro' },
           ...(perfil === 'ADMINISTRADOR'
@@ -341,6 +342,7 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
       empresaId: null,
       filialId: null,
       nome: 'Teste',
+      capacidades: [],
     });
   });
 

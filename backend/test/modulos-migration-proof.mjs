@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 
 const target = '20261221010000_fundacao_modular';
 const whiteLabel = '20261222010000_white_label_administrativo';
+const fotografia = '20261222020000_fotografia_modular_sessao';
 const dir = new URL('../prisma/migrations/', import.meta.url);
 const sql = (nome) =>
   readFileSync(new URL(nome + '/migration.sql', dir), 'utf8');
@@ -55,8 +56,8 @@ export async function proveModularMigration(migrationUrl) {
       [superAdmin, admin, ativa],
     );
     await db.query(
-      "INSERT INTO public.sessoes(token_hash, usuario_id) VALUES (repeat('a',64),$1)",
-      [admin],
+      "INSERT INTO public.sessoes(token_hash, usuario_id) VALUES (repeat('a',64),$1),(repeat('b',64),$2)",
+      [admin, superAdmin],
     );
     await db.query(
       `INSERT INTO public.eventos_auditoria(id, ator_tipo, ator_usuario_id, acao, entidade,
@@ -138,6 +139,18 @@ export async function proveModularMigration(migrationUrl) {
     console.log(
       '[migração modular] PostgreSQL 18: White-label → fundação modular. Empresas, filiais, sessão, auditoria, rascunho, publicação e mídia preexistentes preservados. Backfill idempotente.',
     );
+
+    await db.query(sql(fotografia));
+    const sessoes = await db.query(`SELECT usuario_id, id IS NOT NULL AS tem_id, versao_modular, revoked_at IS NOT NULL AS revogada
+      FROM public.sessoes ORDER BY token_hash`);
+    assert.deepEqual(sessoes.rows, [
+      { usuario_id: admin, tem_id: true, versao_modular: null, revogada: true },
+      { usuario_id: superAdmin, tem_id: true, versao_modular: null, revogada: false },
+    ]);
+    assert.equal((await db.query("SELECT 1 FROM public.korus_auth_validar_com_fotografia(repeat('a',64),false)")).rowCount, 0);
+    assert.deepEqual((await db.query("SELECT capacidades FROM public.korus_auth_validar_com_fotografia(repeat('b',64),false)")).rows, [{ capacidades: [] }]);
+    assert.deepEqual(await configuracoes(), alterada);
+    console.log('[migração de sessões] Corte revogou somente a sessão de tenant legada. Sessão global e configurações preservadas.');
   } finally {
     await db.query('ROLLBACK');
     db.release();

@@ -171,6 +171,7 @@ enum CaixaComandoTipo {
 model Empresa {
   segmento          String? @db.VarChar(80)
   configuracaoModular EmpresaConfiguracaoModular?
+  sessoesComFotografia Sessao[]
   whiteLabelTema    WhiteLabelTema?
   whiteLabelMidias  WhiteLabelMidia[]
   politicasReserva PoliticaReserva[]
@@ -208,6 +209,7 @@ model ModuloCatalogo {
   disponivel        Boolean
   padraoHabilitado  Boolean         @map("padrao_habilitado")
   empresas          EmpresaModulo[]
+  sessoes           SessaoModulo[]
 
   @@map("modulos_catalogo")
 }
@@ -525,6 +527,11 @@ model UsuarioCredencial {
 
 model Sessao {
   tokenHash      String    @id @map("token_hash") @db.Char(64)
+  id             String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresaSnapshotId String? @map("empresa_snapshot_id") @db.Uuid
+  versaoModular  BigInt?   @map("versao_modular")
+  empresaSnapshot Empresa? @relation(fields: [empresaSnapshotId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  modulos        SessaoModulo[]
   usuarioId      String    @map("usuario_id") @db.Uuid
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   lastActivityAt DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(3)
@@ -533,7 +540,21 @@ model Sessao {
 
   // A migration acrescenta unicidade parcial por usuario_id WHERE revoked_at IS NULL.
   @@index([usuarioId])
+  @@index([empresaSnapshotId])
+  @@unique([id, empresaSnapshotId])
   @@map("sessoes")
+}
+
+model SessaoModulo {
+  sessaoId  String         @map("sessao_id") @db.Uuid
+  empresaId String         @map("empresa_id") @db.Uuid
+  codigo    String         @db.VarChar(32)
+  sessao    Sessao         @relation(fields: [sessaoId, empresaId], references: [id, empresaSnapshotId], onDelete: Restrict, onUpdate: Restrict)
+  modulo    ModuloCatalogo @relation(fields: [codigo], references: [codigo], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([sessaoId, codigo])
+  @@index([codigo])
+  @@map("sessoes_modulos")
 }
 
 model EventoAutenticacao {

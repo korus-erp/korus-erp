@@ -10,6 +10,7 @@ export default defineConfig({
     fileParallelism: false,
     include: [
       'test/persistence-lifecycle.persistence.e2e-spec.ts',
+      'test/fotografia-modular.persistence.e2e-spec.ts',
       'test/white-label.persistence.e2e-spec.ts',
       'test/vendas.persistence.e2e-spec.ts',
       'test/login-bff.persistence.e2e-spec.mjs',

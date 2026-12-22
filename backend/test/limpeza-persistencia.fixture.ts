@@ -55,6 +55,7 @@ const tabelas = [
   'convite_limites',
   'eventos_auditoria',
   'eventos_autenticacao',
+  'sessoes_modulos',
   'sessoes',
   'usuario_filial_historico',
   'usuario_credenciais',

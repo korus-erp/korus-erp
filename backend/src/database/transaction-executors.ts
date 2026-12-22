@@ -23,7 +23,13 @@ export type TrustedFilialId = string & {
   readonly [trustedFilialIdBrand]: true;
 };
 
-export type TenantTransactionAuthorization = {
+// Internal, non-serializable link derived by the authentication repository.
+export const sessaoInterna = Symbol('sessaoInterna');
+
+export type VinculoDeSessao = { readonly [sessaoInterna]?: string };
+
+export type TenantTransactionAuthorization = VinculoDeSessao & {
+  readonly bloquearSessaoAoVerificarCapacidade?: boolean;
   usuarioId: string;
   perfil: 'ADMINISTRADOR' | 'OPERACIONAL';
   filialId: TrustedFilialId | null;

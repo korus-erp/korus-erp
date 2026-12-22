@@ -446,6 +446,7 @@ export const ModelName = {
   ConviteLimite: 'ConviteLimite',
   UsuarioCredencial: 'UsuarioCredencial',
   Sessao: 'Sessao',
+  SessaoModulo: 'SessaoModulo',
   EventoAutenticacao: 'EventoAutenticacao',
   EventoAuditoria: 'EventoAuditoria',
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
@@ -537,6 +538,7 @@ export type TypeMap<
       | 'conviteLimite'
       | 'usuarioCredencial'
       | 'sessao'
+      | 'sessaoModulo'
       | 'eventoAutenticacao'
       | 'eventoAuditoria'
       | 'usuarioFilialHistorico'
@@ -2030,6 +2032,82 @@ export type TypeMap<
           args: Prisma.SessaoCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.SessaoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    SessaoModulo: {
+      payload: Prisma.$SessaoModuloPayload<ExtArgs>;
+      fields: Prisma.SessaoModuloFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.SessaoModuloFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.SessaoModuloFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload>;
+        };
+        findFirst: {
+          args: Prisma.SessaoModuloFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.SessaoModuloFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload>;
+        };
+        findMany: {
+          args: Prisma.SessaoModuloFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload>[];
+        };
+        create: {
+          args: Prisma.SessaoModuloCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload>;
+        };
+        createMany: {
+          args: Prisma.SessaoModuloCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.SessaoModuloCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload>[];
+        };
+        delete: {
+          args: Prisma.SessaoModuloDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload>;
+        };
+        update: {
+          args: Prisma.SessaoModuloUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload>;
+        };
+        deleteMany: {
+          args: Prisma.SessaoModuloDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.SessaoModuloUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.SessaoModuloUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload>[];
+        };
+        upsert: {
+          args: Prisma.SessaoModuloUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SessaoModuloPayload>;
+        };
+        aggregate: {
+          args: Prisma.SessaoModuloAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSessaoModulo>;
+        };
+        groupBy: {
+          args: Prisma.SessaoModuloGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.SessaoModuloGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.SessaoModuloCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.SessaoModuloCountAggregateOutputType>
             | number;
         };
       };
@@ -6115,6 +6193,9 @@ export type UsuarioCredencialScalarFieldEnum =
 
 export const SessaoScalarFieldEnum = {
   tokenHash: 'tokenHash',
+  id: 'id',
+  empresaSnapshotId: 'empresaSnapshotId',
+  versaoModular: 'versaoModular',
   usuarioId: 'usuarioId',
   createdAt: 'createdAt',
   lastActivityAt: 'lastActivityAt',
@@ -6123,6 +6204,15 @@ export const SessaoScalarFieldEnum = {
 
 export type SessaoScalarFieldEnum =
   (typeof SessaoScalarFieldEnum)[keyof typeof SessaoScalarFieldEnum];
+
+export const SessaoModuloScalarFieldEnum = {
+  sessaoId: 'sessaoId',
+  empresaId: 'empresaId',
+  codigo: 'codigo',
+} as const;
+
+export type SessaoModuloScalarFieldEnum =
+  (typeof SessaoModuloScalarFieldEnum)[keyof typeof SessaoModuloScalarFieldEnum];
 
 export const EventoAutenticacaoScalarFieldEnum = {
   id: 'id',
@@ -7600,6 +7690,7 @@ export type GlobalOmitConfig = {
   conviteLimite?: Prisma.ConviteLimiteOmit;
   usuarioCredencial?: Prisma.UsuarioCredencialOmit;
   sessao?: Prisma.SessaoOmit;
+  sessaoModulo?: Prisma.SessaoModuloOmit;
   eventoAutenticacao?: Prisma.EventoAutenticacaoOmit;
   eventoAuditoria?: Prisma.EventoAuditoriaOmit;
   usuarioFilialHistorico?: Prisma.UsuarioFilialHistoricoOmit;

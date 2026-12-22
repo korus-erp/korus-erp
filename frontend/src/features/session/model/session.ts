@@ -1,5 +1,12 @@
 export type Perfil = "SUPER_ADMIN" | "ADMINISTRADOR" | "OPERACIONAL";
 
+const codigosModulo = [
+  "CATALOGO", "ESTOQUE", "CLIENTES", "VENDAS_CAIXA", "ORDENS_SERVICO",
+  "ORCAMENTOS", "ENCOMENDAS", "ENTREGAS", "FISCAL", "WHITE_LABEL",
+] as const;
+
+export type CodigoModulo = (typeof codigosModulo)[number];
+
 export type IdentidadeAutenticada = {
   usuarioId: string;
   nome?: string;
@@ -7,6 +14,7 @@ export type IdentidadeAutenticada = {
   empresaId: string | null;
   filialId: string | null;
   empresaNomeFantasia?: string;
+  capacidades?: readonly CodigoModulo[];
   filiaisAtivas?: readonly { id: string; nome: string }[];
 };
 
@@ -29,6 +37,14 @@ export function isIdentidadeAutenticada(value: unknown): value is IdentidadeAute
     for (const filial of identity.filiaisAtivas) {
       if (!filial || typeof filial !== "object" || typeof filial.id !== "string" || !filial.id || ids.has(filial.id) || typeof filial.nome !== "string" || !filial.nome.trim()) return false;
       ids.add(filial.id);
+    }
+  }
+  if (identity.capacidades !== undefined) {
+    if (!Array.isArray(identity.capacidades) ||
+      identity.capacidades.some((codigo: unknown) => !codigosModulo.some((valido) => valido === codigo)) ||
+      new Set(identity.capacidades).size !== identity.capacidades.length ||
+      (identity.perfil === "SUPER_ADMIN" && identity.capacidades.length !== 0)) {
+      return false;
     }
   }
   if (typeof identity.usuarioId !== "string" || !identity.usuarioId) return false;

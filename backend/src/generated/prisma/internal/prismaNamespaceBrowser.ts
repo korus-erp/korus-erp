@@ -73,6 +73,7 @@ export const ModelName = {
   ConviteLimite: 'ConviteLimite',
   UsuarioCredencial: 'UsuarioCredencial',
   Sessao: 'Sessao',
+  SessaoModulo: 'SessaoModulo',
   EventoAutenticacao: 'EventoAutenticacao',
   EventoAuditoria: 'EventoAuditoria',
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
@@ -383,6 +384,9 @@ export type UsuarioCredencialScalarFieldEnum =
 
 export const SessaoScalarFieldEnum = {
   tokenHash: 'tokenHash',
+  id: 'id',
+  empresaSnapshotId: 'empresaSnapshotId',
+  versaoModular: 'versaoModular',
   usuarioId: 'usuarioId',
   createdAt: 'createdAt',
   lastActivityAt: 'lastActivityAt',
@@ -391,6 +395,15 @@ export const SessaoScalarFieldEnum = {
 
 export type SessaoScalarFieldEnum =
   (typeof SessaoScalarFieldEnum)[keyof typeof SessaoScalarFieldEnum];
+
+export const SessaoModuloScalarFieldEnum = {
+  sessaoId: 'sessaoId',
+  empresaId: 'empresaId',
+  codigo: 'codigo',
+} as const;
+
+export type SessaoModuloScalarFieldEnum =
+  (typeof SessaoModuloScalarFieldEnum)[keyof typeof SessaoModuloScalarFieldEnum];
 
 export const EventoAutenticacaoScalarFieldEnum = {
   id: 'id',

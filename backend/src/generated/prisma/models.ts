@@ -26,6 +26,7 @@ export type * from './models/RecuperacaoSenha.js';
 export type * from './models/ConviteLimite.js';
 export type * from './models/UsuarioCredencial.js';
 export type * from './models/Sessao.js';
+export type * from './models/SessaoModulo.js';
 export type * from './models/EventoAutenticacao.js';
 export type * from './models/EventoAuditoria.js';
 export type * from './models/UsuarioFilialHistorico.js';

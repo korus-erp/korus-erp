@@ -1,7 +1,10 @@
 import { AuthService } from './auth.service.js';
 import type { AuthRepository } from './auth.repository.js';
 import { criarHashDeSenha } from '../identidades/domain/senha.js';
-import { InvalidAuthorizationContextError } from '../database/transaction-executors.js';
+import {
+  InvalidAuthorizationContextError,
+  sessaoInterna,
+} from '../database/transaction-executors.js';
 import type { TrustedEmpresaId } from '../database/transaction-executors.js';
 import { LoginRateLimitService } from './login-rate-limit.service.js';
 import { LoginRateLimitConfig } from './login-rate-limit.config.js';
@@ -44,8 +47,11 @@ describe('autenticação: proteção de falhas', () => {
       perfil: 'SUPER_ADMIN' as const,
       empresaId: null,
       filialId: null,
+      capacidades: [],
     };
-    await expect(service.consultarSessao(identity)).resolves.toEqual(identity);
+    await expect(
+      service.consultarSessao({ ...identity, [sessaoInterna]: 'sessao' }),
+    ).resolves.toEqual(identity);
     expect(repository.apresentacaoEmpresa).not.toHaveBeenCalled();
   });
 
@@ -55,6 +61,8 @@ describe('autenticação: proteção de falhas', () => {
       perfil: 'ADMINISTRADOR' as const,
       empresaId: 'empresa' as TrustedEmpresaId,
       filialId: null,
+      capacidades: [],
+      [sessaoInterna]: 'sessao',
     };
     repository.apresentacaoEmpresa
       .mockResolvedValueOnce(null)
@@ -73,6 +81,8 @@ describe('autenticação: proteção de falhas', () => {
       perfil: 'ADMINISTRADOR' as const,
       empresaId: 'empresa' as TrustedEmpresaId,
       filialId: null,
+      capacidades: [],
+      [sessaoInterna]: 'sessao',
     };
     repository.apresentacaoEmpresa.mockRejectedValueOnce(
       new Error('erro interno'),

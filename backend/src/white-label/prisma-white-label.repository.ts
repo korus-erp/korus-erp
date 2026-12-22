@@ -16,6 +16,17 @@ export abstract class WhiteLabelCapability {
   abstract habilitado(tx: Prisma.TransactionClient, empresaId: string): Promise<boolean>;
 }
 
+@Injectable()
+export class PrismaWhiteLabelCapability extends WhiteLabelCapability {
+  async habilitado(tx: Prisma.TransactionClient, empresaId: string): Promise<boolean> {
+    const [row] = await tx.$queryRaw<{ habilitado: boolean }[]>`
+      SELECT CASE WHEN NULLIF(current_setting('app.white_label_empresa_id', true), '')::UUID = ${empresaId}::UUID
+        THEN public.korus_white_label_capacidade_atual() ELSE false END AS habilitado
+    `;
+    return row?.habilitado === true;
+  }
+}
+
 function mapearMidia(row: WhiteLabelMidia): RegistroMidia {
   return {
     id: row.id, tipo: row.tipo as TipoMidia, mime: row.mime as MimeMarca,

@@ -176,6 +176,7 @@ export type ModuloCatalogoWhereInput = {
   disponivel?: Prisma.BoolFilter<'ModuloCatalogo'> | boolean;
   padraoHabilitado?: Prisma.BoolFilter<'ModuloCatalogo'> | boolean;
   empresas?: Prisma.EmpresaModuloListRelationFilter;
+  sessoes?: Prisma.SessaoModuloListRelationFilter;
 };
 
 export type ModuloCatalogoOrderByWithRelationInput = {
@@ -183,6 +184,7 @@ export type ModuloCatalogoOrderByWithRelationInput = {
   disponivel?: Prisma.SortOrder;
   padraoHabilitado?: Prisma.SortOrder;
   empresas?: Prisma.EmpresaModuloOrderByRelationAggregateInput;
+  sessoes?: Prisma.SessaoModuloOrderByRelationAggregateInput;
 };
 
 export type ModuloCatalogoWhereUniqueInput = Prisma.AtLeast<
@@ -194,6 +196,7 @@ export type ModuloCatalogoWhereUniqueInput = Prisma.AtLeast<
     disponivel?: Prisma.BoolFilter<'ModuloCatalogo'> | boolean;
     padraoHabilitado?: Prisma.BoolFilter<'ModuloCatalogo'> | boolean;
     empresas?: Prisma.EmpresaModuloListRelationFilter;
+    sessoes?: Prisma.SessaoModuloListRelationFilter;
   },
   'codigo'
 >;
@@ -226,6 +229,7 @@ export type ModuloCatalogoCreateInput = {
   disponivel: boolean;
   padraoHabilitado: boolean;
   empresas?: Prisma.EmpresaModuloCreateNestedManyWithoutModuloInput;
+  sessoes?: Prisma.SessaoModuloCreateNestedManyWithoutModuloInput;
 };
 
 export type ModuloCatalogoUncheckedCreateInput = {
@@ -233,6 +237,7 @@ export type ModuloCatalogoUncheckedCreateInput = {
   disponivel: boolean;
   padraoHabilitado: boolean;
   empresas?: Prisma.EmpresaModuloUncheckedCreateNestedManyWithoutModuloInput;
+  sessoes?: Prisma.SessaoModuloUncheckedCreateNestedManyWithoutModuloInput;
 };
 
 export type ModuloCatalogoUpdateInput = {
@@ -240,6 +245,7 @@ export type ModuloCatalogoUpdateInput = {
   disponivel?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   padraoHabilitado?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   empresas?: Prisma.EmpresaModuloUpdateManyWithoutModuloNestedInput;
+  sessoes?: Prisma.SessaoModuloUpdateManyWithoutModuloNestedInput;
 };
 
 export type ModuloCatalogoUncheckedUpdateInput = {
@@ -247,6 +253,7 @@ export type ModuloCatalogoUncheckedUpdateInput = {
   disponivel?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   padraoHabilitado?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   empresas?: Prisma.EmpresaModuloUncheckedUpdateManyWithoutModuloNestedInput;
+  sessoes?: Prisma.SessaoModuloUncheckedUpdateManyWithoutModuloNestedInput;
 };
 
 export type ModuloCatalogoCreateManyInput = {
@@ -320,16 +327,44 @@ export type ModuloCatalogoUpdateOneRequiredWithoutEmpresasNestedInput = {
   >;
 };
 
+export type ModuloCatalogoCreateNestedOneWithoutSessoesInput = {
+  create?: Prisma.XOR<
+    Prisma.ModuloCatalogoCreateWithoutSessoesInput,
+    Prisma.ModuloCatalogoUncheckedCreateWithoutSessoesInput
+  >;
+  connectOrCreate?: Prisma.ModuloCatalogoCreateOrConnectWithoutSessoesInput;
+  connect?: Prisma.ModuloCatalogoWhereUniqueInput;
+};
+
+export type ModuloCatalogoUpdateOneRequiredWithoutSessoesNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.ModuloCatalogoCreateWithoutSessoesInput,
+    Prisma.ModuloCatalogoUncheckedCreateWithoutSessoesInput
+  >;
+  connectOrCreate?: Prisma.ModuloCatalogoCreateOrConnectWithoutSessoesInput;
+  upsert?: Prisma.ModuloCatalogoUpsertWithoutSessoesInput;
+  connect?: Prisma.ModuloCatalogoWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.ModuloCatalogoUpdateToOneWithWhereWithoutSessoesInput,
+      Prisma.ModuloCatalogoUpdateWithoutSessoesInput
+    >,
+    Prisma.ModuloCatalogoUncheckedUpdateWithoutSessoesInput
+  >;
+};
+
 export type ModuloCatalogoCreateWithoutEmpresasInput = {
   codigo: string;
   disponivel: boolean;
   padraoHabilitado: boolean;
+  sessoes?: Prisma.SessaoModuloCreateNestedManyWithoutModuloInput;
 };
 
 export type ModuloCatalogoUncheckedCreateWithoutEmpresasInput = {
   codigo: string;
   disponivel: boolean;
   padraoHabilitado: boolean;
+  sessoes?: Prisma.SessaoModuloUncheckedCreateNestedManyWithoutModuloInput;
 };
 
 export type ModuloCatalogoCreateOrConnectWithoutEmpresasInput = {
@@ -364,12 +399,70 @@ export type ModuloCatalogoUpdateWithoutEmpresasInput = {
   codigo?: Prisma.StringFieldUpdateOperationsInput | string;
   disponivel?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   padraoHabilitado?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  sessoes?: Prisma.SessaoModuloUpdateManyWithoutModuloNestedInput;
 };
 
 export type ModuloCatalogoUncheckedUpdateWithoutEmpresasInput = {
   codigo?: Prisma.StringFieldUpdateOperationsInput | string;
   disponivel?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   padraoHabilitado?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  sessoes?: Prisma.SessaoModuloUncheckedUpdateManyWithoutModuloNestedInput;
+};
+
+export type ModuloCatalogoCreateWithoutSessoesInput = {
+  codigo: string;
+  disponivel: boolean;
+  padraoHabilitado: boolean;
+  empresas?: Prisma.EmpresaModuloCreateNestedManyWithoutModuloInput;
+};
+
+export type ModuloCatalogoUncheckedCreateWithoutSessoesInput = {
+  codigo: string;
+  disponivel: boolean;
+  padraoHabilitado: boolean;
+  empresas?: Prisma.EmpresaModuloUncheckedCreateNestedManyWithoutModuloInput;
+};
+
+export type ModuloCatalogoCreateOrConnectWithoutSessoesInput = {
+  where: Prisma.ModuloCatalogoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.ModuloCatalogoCreateWithoutSessoesInput,
+    Prisma.ModuloCatalogoUncheckedCreateWithoutSessoesInput
+  >;
+};
+
+export type ModuloCatalogoUpsertWithoutSessoesInput = {
+  update: Prisma.XOR<
+    Prisma.ModuloCatalogoUpdateWithoutSessoesInput,
+    Prisma.ModuloCatalogoUncheckedUpdateWithoutSessoesInput
+  >;
+  create: Prisma.XOR<
+    Prisma.ModuloCatalogoCreateWithoutSessoesInput,
+    Prisma.ModuloCatalogoUncheckedCreateWithoutSessoesInput
+  >;
+  where?: Prisma.ModuloCatalogoWhereInput;
+};
+
+export type ModuloCatalogoUpdateToOneWithWhereWithoutSessoesInput = {
+  where?: Prisma.ModuloCatalogoWhereInput;
+  data: Prisma.XOR<
+    Prisma.ModuloCatalogoUpdateWithoutSessoesInput,
+    Prisma.ModuloCatalogoUncheckedUpdateWithoutSessoesInput
+  >;
+};
+
+export type ModuloCatalogoUpdateWithoutSessoesInput = {
+  codigo?: Prisma.StringFieldUpdateOperationsInput | string;
+  disponivel?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  padraoHabilitado?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresas?: Prisma.EmpresaModuloUpdateManyWithoutModuloNestedInput;
+};
+
+export type ModuloCatalogoUncheckedUpdateWithoutSessoesInput = {
+  codigo?: Prisma.StringFieldUpdateOperationsInput | string;
+  disponivel?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  padraoHabilitado?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresas?: Prisma.EmpresaModuloUncheckedUpdateManyWithoutModuloNestedInput;
 };
 
 /**
@@ -378,6 +471,7 @@ export type ModuloCatalogoUncheckedUpdateWithoutEmpresasInput = {
 
 export type ModuloCatalogoCountOutputType = {
   empresas: number;
+  sessoes: number;
 };
 
 export type ModuloCatalogoCountOutputTypeSelect<
@@ -385,6 +479,7 @@ export type ModuloCatalogoCountOutputTypeSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   empresas?: boolean | ModuloCatalogoCountOutputTypeCountEmpresasArgs;
+  sessoes?: boolean | ModuloCatalogoCountOutputTypeCountSessoesArgs;
 };
 
 /**
@@ -410,6 +505,16 @@ export type ModuloCatalogoCountOutputTypeCountEmpresasArgs<
   where?: Prisma.EmpresaModuloWhereInput;
 };
 
+/**
+ * ModuloCatalogoCountOutputType without action
+ */
+export type ModuloCatalogoCountOutputTypeCountSessoesArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.SessaoModuloWhereInput;
+};
+
 export type ModuloCatalogoSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -419,6 +524,7 @@ export type ModuloCatalogoSelect<
     disponivel?: boolean;
     padraoHabilitado?: boolean;
     empresas?: boolean | Prisma.ModuloCatalogo$empresasArgs<ExtArgs>;
+    sessoes?: boolean | Prisma.ModuloCatalogo$sessoesArgs<ExtArgs>;
     _count?: boolean | Prisma.ModuloCatalogoCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['moduloCatalogo']
@@ -466,6 +572,7 @@ export type ModuloCatalogoInclude<
     runtime.Types.Extensions.DefaultArgs,
 > = {
   empresas?: boolean | Prisma.ModuloCatalogo$empresasArgs<ExtArgs>;
+  sessoes?: boolean | Prisma.ModuloCatalogo$sessoesArgs<ExtArgs>;
   _count?: boolean | Prisma.ModuloCatalogoCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type ModuloCatalogoIncludeCreateManyAndReturn<
@@ -484,6 +591,7 @@ export type $ModuloCatalogoPayload<
   name: 'ModuloCatalogo';
   objects: {
     empresas: Prisma.$EmpresaModuloPayload<ExtArgs>[];
+    sessoes: Prisma.$SessaoModuloPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
@@ -1063,6 +1171,17 @@ export interface Prisma__ModuloCatalogoClient<
       >
     | Null
   >;
+  sessoes<T extends Prisma.ModuloCatalogo$sessoesArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.ModuloCatalogo$sessoesArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$SessaoModuloPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1597,6 +1716,36 @@ export type ModuloCatalogo$empresasArgs<
   skip?: number;
   distinct?:
     Prisma.EmpresaModuloScalarFieldEnum | Prisma.EmpresaModuloScalarFieldEnum[];
+};
+
+/**
+ * ModuloCatalogo.sessoes
+ */
+export type ModuloCatalogo$sessoesArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the SessaoModulo
+   */
+  select?: Prisma.SessaoModuloSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the SessaoModulo
+   */
+  omit?: Prisma.SessaoModuloOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SessaoModuloInclude<ExtArgs> | null;
+  where?: Prisma.SessaoModuloWhereInput;
+  orderBy?:
+    | Prisma.SessaoModuloOrderByWithRelationInput
+    | Prisma.SessaoModuloOrderByWithRelationInput[];
+  cursor?: Prisma.SessaoModuloWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.SessaoModuloScalarFieldEnum | Prisma.SessaoModuloScalarFieldEnum[];
 };
 
 /**
