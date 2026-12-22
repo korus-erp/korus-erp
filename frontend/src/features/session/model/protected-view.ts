@@ -3,6 +3,7 @@ import {
   destinoDoPerfil,
   resolveAccess,
   type Ambiente,
+  type CodigoModulo,
   type IdentidadeAutenticada,
   type SessionResult,
 } from "./session.ts";
@@ -19,11 +20,13 @@ export async function protectedView(
   ambiente: Ambiente,
   children: ReactNode,
   shell?: Shell,
+  capacidade?: CodigoModulo,
 ): Promise<
   | { status: "allowed"; content: ReactNode }
   | { status: "login" }
   | { status: "redirect"; destination: string }
   | { status: "denied" }
+  | { status: "module-disabled" }
   | { status: "unavailable" }
 > {
   const sessionResult = await session;
@@ -42,6 +45,11 @@ export async function protectedView(
   if (access === "unavailable") return { status: "unavailable" };
   if (sessionResult.status !== "authenticated") {
     return { status: "unavailable" };
+  }
+  if (capacidade) {
+    const { capacidades } = sessionResult.identity;
+    if (!capacidades) return { status: "unavailable" };
+    if (!capacidades.includes(capacidade)) return { status: "module-disabled" };
   }
   return {
     status: "allowed",

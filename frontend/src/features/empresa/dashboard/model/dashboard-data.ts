@@ -1,9 +1,9 @@
 export type DashboardDia = {
   dia: string;
-  produtos: number;
-  entradas: number;
-  saidas: number;
-  ajustes: number;
+  produtos?: number;
+  entradas?: number;
+  saidas?: number;
+  ajustes?: number;
 };
 
 export type DashboardMovimento = {
@@ -18,13 +18,13 @@ export type DashboardMovimento = {
 
 export type DashboardData = {
   periodoDias: 7 | 30;
-  produtosAtivos: number;
-  produtosCriados: number;
-  movimentos: number;
-  unidadesDisponiveisLoja: number;
+  produtosAtivos?: number;
+  produtosCriados?: number;
+  movimentos?: number;
+  unidadesDisponiveisLoja?: number;
   filiaisAtivas: number;
-  serie: DashboardDia[];
-  recentes: DashboardMovimento[];
+  serie?: DashboardDia[];
+  recentes?: DashboardMovimento[];
 };
 
 const contador = (value: unknown): value is number =>
@@ -35,17 +35,22 @@ const diaValido = (value: unknown): value is string =>
 export function isDashboardData(value: unknown): value is DashboardData {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const data = value as Record<string, unknown>;
+  const catalogo = data.produtosAtivos !== undefined;
+  const estoque = data.movimentos !== undefined;
+  const permitido = (habilitado: boolean, value: unknown) =>
+    habilitado ? contador(value) : value === undefined;
   return (data.periodoDias === 7 || data.periodoDias === 30) &&
-    contador(data.produtosAtivos) && contador(data.produtosCriados) &&
-    contador(data.movimentos) && contador(data.unidadesDisponiveisLoja) &&
+    permitido(catalogo, data.produtosAtivos) && permitido(catalogo, data.produtosCriados) &&
+    permitido(estoque, data.movimentos) && permitido(estoque, data.unidadesDisponiveisLoja) &&
     contador(data.filiaisAtivas) &&
-    Array.isArray(data.serie) && data.serie.length === data.periodoDias &&
+    (catalogo || estoque ? Array.isArray(data.serie) && data.serie.length === data.periodoDias &&
     data.serie.every((item: unknown) => {
       if (!item || typeof item !== 'object') return false;
       const day = item as Record<string, unknown>;
-      return diaValido(day.dia) && contador(day.produtos) &&
-        contador(day.entradas) && contador(day.saidas) && contador(day.ajustes);
-    }) && Array.isArray(data.recentes) && data.recentes.length <= 6 &&
+      return diaValido(day.dia) && permitido(catalogo, day.produtos) &&
+        permitido(estoque, day.entradas) && permitido(estoque, day.saidas) && permitido(estoque, day.ajustes);
+    }) : data.serie === undefined) &&
+    (estoque ? Array.isArray(data.recentes) && data.recentes.length <= 6 &&
     data.recentes.every((item: unknown) => {
       if (!item || typeof item !== 'object') return false;
       const movement = item as Record<string, unknown>;
@@ -57,7 +62,7 @@ export function isDashboardData(value: unknown): value is DashboardData {
         contador(movement.quantidade) &&
         typeof movement.ocorridoEm === 'string' &&
         !Number.isNaN(Date.parse(movement.ocorridoEm));
-    });
+    }) : data.recentes === undefined);
 }
 
 export function formatarDia(dia: string): string {

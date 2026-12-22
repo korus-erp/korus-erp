@@ -9,7 +9,7 @@ import type { DetalheVenda } from "../model/historico";
 import { solicitarPdv } from "../services/pdv-http";
 import { VendaComprovante } from "./venda-comprovante";
 
-type DocumentoProps = { vendaId: string; filialId: string; empresaNome: string; filialNome: string; operacaoId?: string };
+type DocumentoProps = { clientesHabilitados: boolean; vendaId: string; filialId: string; empresaNome: string; filialNome: string; operacaoId?: string };
 
 export function VendaDocumentoDialog({ onClose, ...props }: DocumentoProps & { onClose: () => void }) {
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
@@ -23,7 +23,7 @@ export function VendaDocumentoDialog({ onClose, ...props }: DocumentoProps & { o
   </Dialog>;
 }
 
-export function VendaDocumentoScreen({ vendaId, filialId, empresaNome, filialNome, operacaoId, modal = false }: DocumentoProps & { modal?: boolean }) {
+export function VendaDocumentoScreen({ vendaId, filialId, empresaNome, filialNome, operacaoId, clientesHabilitados, modal = false }: DocumentoProps & { modal?: boolean }) {
   const [venda, setVenda] = useState<DetalheVenda | null>(null);
   const [erro, setErro] = useState(false);
   const [tentativa, setTentativa] = useState(0);
@@ -37,7 +37,7 @@ export function VendaDocumentoScreen({ vendaId, filialId, empresaNome, filialNom
   }, [filialId, vendaId, tentativa]);
   const operacao = venda?.posVenda?.find(op => op.id === operacaoId);
   const falhou = erro || (venda && operacaoId && !operacao);
-  if (venda && !falhou) return <VendaComprovante venda={venda} empresaNome={empresaNome} filialNome={filialNome} operacao={operacao} modal={modal} />;
+  if (venda && !falhou) return <VendaComprovante clientesHabilitados={clientesHabilitados} venda={venda} empresaNome={empresaNome} filialNome={filialNome} operacao={operacao} modal={modal} />;
   const estado = falhou ? <ErrorState onRetry={() => { setErro(false); setVenda(null); setTentativa(t => t + 1); }} title="Comprovante indisponível" description="Confira a filial, seu acesso e se a venda foi concluída." /> : <LoadingState message="Consultando comprovante…" />;
   return modal ? <>
     <DialogBody>{estado}</DialogBody>

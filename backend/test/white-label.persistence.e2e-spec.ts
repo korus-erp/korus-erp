@@ -1,4 +1,3 @@
-import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -62,16 +61,6 @@ class StorageTeste extends WhiteLabelStorage {
   }
 }
 
-@Global()
-@Module({
-  providers: [{
-    provide: WhiteLabelCapability,
-    useValue: { habilitado: (_: unknown, empresaId: string) => Promise.resolve(habilitadas.has(empresaId)) },
-  }],
-  exports: [WhiteLabelCapability],
-})
-class HabilitacaoTeste {}
-
 describe('White-label administrativo com PostgreSQL e RLS', () => {
   let app: NestFastifyApplication;
   let fixture: PrismaClient;
@@ -86,11 +75,14 @@ describe('White-label administrativo com PostgreSQL e RLS', () => {
     runtime = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
     fixture = new PrismaClient({ adapter: new PrismaPg(pool) });
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
-    const modulo = await Test.createTestingModule({ imports: [HabilitacaoTeste, AppModule] })
+    const modulo = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(DatabaseConfig).useValue({ url: process.env.TEST_DATABASE_URL })
       .overrideProvider(AuthConfig).useValue(config)
       .overrideProvider(PrismaAuditRepositoryFactory).useClass(AuditoriaTeste)
-      .overrideProvider(WhiteLabelStorage).useClass(StorageTeste).compile();
+      .overrideProvider(WhiteLabelStorage).useClass(StorageTeste)
+      .overrideProvider(WhiteLabelCapability).useValue({
+        habilitado: (_: unknown, empresaId: string) => Promise.resolve(habilitadas.has(empresaId)),
+      }).compile();
     app = modulo.createNestApplication<NestFastifyApplication>(new FastifyAdapter(), { logger: false });
     await configureAuthHttp(app, config);
     configurarWhiteLabelHttp(app);

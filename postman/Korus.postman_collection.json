@@ -1293,6 +1293,107 @@
               }
             }
           ]
+        },
+        {
+          "id": "1f694ca4-7ec2-4781-af0d-455f44acbe35",
+          "name": "Consultar módulos da empresa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/modulos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "modulos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consultar módulos da empresa. GET /super-admin/empresas/:id/modulos. Super Admin. Retorna catálogo efetivo, versão atual, dependências e impedimentos. Fonte: backend/src/empresas/empresas-administrativas.controller.ts (consultarModulos)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "facd2608-9b54-4501-a4e0-b906dea3fe6c",
+          "name": "Alterar módulos da empresa",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/modulos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "modulos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Alterar módulos da empresa. PATCH /super-admin/empresas/:id/modulos. Super Admin. Aplica lote explícito com controle otimista de versão (versaoEsperada) e auditoria atômica. Fonte: backend/src/empresas/empresas-administrativas.controller.ts (alterarModulos).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versaoEsperada\": \"1\",\n  \"alteracoes\": [\n    {\n      \"codigo\": \"ORDENS_SERVICO\",\n      \"habilitado\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

@@ -57,6 +57,21 @@ export type ConfiguracaoSmtp = Prisma.ConfiguracaoSmtpModel;
  */
 export type Empresa = Prisma.EmpresaModel;
 /**
+ * Model ModuloCatalogo
+ *
+ */
+export type ModuloCatalogo = Prisma.ModuloCatalogoModel;
+/**
+ * Model EmpresaConfiguracaoModular
+ *
+ */
+export type EmpresaConfiguracaoModular = Prisma.EmpresaConfiguracaoModularModel;
+/**
+ * Model EmpresaModulo
+ *
+ */
+export type EmpresaModulo = Prisma.EmpresaModuloModel;
+/**
  * Model WhiteLabelTema
  *
  */
@@ -126,6 +141,11 @@ export type UsuarioCredencial = Prisma.UsuarioCredencialModel;
  *
  */
 export type Sessao = Prisma.SessaoModel;
+/**
+ * Model SessaoModulo
+ *
+ */
+export type SessaoModulo = Prisma.SessaoModuloModel;
 /**
  * Model EventoAutenticacao
  *

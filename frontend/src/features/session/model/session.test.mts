@@ -81,3 +81,12 @@ test("valida dados de apresentação da sessão sem aceitar nomes ou opções ma
   assert.equal(isIdentidadeAutenticada({ ...tenant, filiaisAtivas: [{ id: "f", nome: null }] }), false);
   assert.equal(isIdentidadeAutenticada({ ...tenant, filiaisAtivas: [tenant.filiaisAtivas[0], tenant.filiaisAtivas[0]] }), false);
 });
+
+test("aceita a fotografia modular e rejeita códigos inválidos", () => {
+  const tenant = { ...identity, perfil: "ADMINISTRADOR", empresaId: "e" };
+  assert.equal(isIdentidadeAutenticada({ ...tenant, capacidades: ["CATALOGO", "ESTOQUE"] }), true);
+  assert.equal(isIdentidadeAutenticada({ ...tenant, capacidades: [] }), true);
+  assert.equal(isIdentidadeAutenticada({ ...tenant, capacidades: ["CATALOGO", "CATALOGO"] }), false);
+  assert.equal(isIdentidadeAutenticada({ ...tenant, capacidades: ["OUTRO"] }), false);
+  assert.equal(isIdentidadeAutenticada({ ...identity, capacidades: ["CATALOGO"] }), false);
+});

@@ -4,7 +4,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import type { TrustedEmpresaId } from '../database/transaction-executors.js';
+import { sessaoInterna, type TrustedEmpresaId } from '../database/transaction-executors.js';
 import type { AuthorizationRequest } from './authorization-context.js';
 import { AuthorizationRepository } from './authorization.repository.js';
 
@@ -25,6 +25,7 @@ export class ConsolidatedReadGuard implements CanActivate {
     }
     request.authorizationContext = {
       scope: 'CONSOLIDATED',
+      [sessaoInterna]: request.identidade[sessaoInterna],
       access: 'READ_ONLY',
       usuarioId,
       perfil,

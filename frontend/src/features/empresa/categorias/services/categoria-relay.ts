@@ -5,6 +5,7 @@ import {
   hasOnlySingleParams,
   isUuid,
   relayEmpresaGet,
+  relayModuleDisabled,
   validPaginationParams,
 } from "../../services/empresa-get-relay.ts";
 import { isCategoria, normalizeCategoriaInput } from "../model/categoria.ts";
@@ -113,6 +114,8 @@ async function relayMutation(
   } catch {
     return fail(503, "SERVICE_UNAVAILABLE");
   }
+  const modulo = await relayModuleDisabled(response);
+  if (modulo) return modulo;
   if (response.status === 400) return fail(400, "INVALID_REQUEST");
   if (response.status === 401) return fail(401, "SESSION_INVALID");
   if (response.status === 403) return fail(403, "ACCESS_DENIED");

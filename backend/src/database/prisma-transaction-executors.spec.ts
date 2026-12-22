@@ -1,6 +1,7 @@
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from './prisma.service.js';
 import {
+  type AutorizacaoModular,
   PrismaGlobalTransactionExecutor,
   PrismaInternalTenantTransactionExecutor,
   PrismaTenantTransactionExecutor,
@@ -41,13 +42,23 @@ describe('executores transacionais Prisma', () => {
     const transaction = {} as Prisma.TransactionClient;
     const { database, executeTransaction } = databaseDouble(transaction);
     const executor = new PrismaGlobalTransactionExecutor(database);
-    const operation = vi.fn().mockResolvedValue('resultado');
+    const operation = vi.fn(
+      async (_tx: Prisma.TransactionClient, modulos: AutorizacaoModular) => {
+        await expect(
+          modulos.possuiCapacidade('CATALOGO'),
+        ).rejects.toBeInstanceOf(InvalidAuthorizationContextError);
+        return 'resultado';
+      },
+    );
 
     await expect(
       executor.execute(prismaTransactionOperation(operation)),
     ).resolves.toBe('resultado');
     expect(executeTransaction).toHaveBeenCalledOnce();
-    expect(operation).toHaveBeenCalledWith(transaction);
+    expect(operation).toHaveBeenCalledWith(transaction, {
+      possuiCapacidade: expect.any(Function),
+      exigirCapacidade: expect.any(Function),
+    });
   });
 
   it('aplica o contexto antes de executar a operação tenant-scoped', async () => {
@@ -68,7 +79,10 @@ describe('executores transacionais Prisma', () => {
 
     expect(queryRaw).toHaveBeenCalledOnce();
     expect(queryRaw.mock.calls[0]?.[1]).toBe(EMPRESA_A);
-    expect(operation).toHaveBeenCalledWith(transaction);
+    expect(operation).toHaveBeenCalledWith(transaction, {
+      possuiCapacidade: expect.any(Function),
+      exigirCapacidade: expect.any(Function),
+    });
     expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       operation.mock.invocationCallOrder[0],
     );

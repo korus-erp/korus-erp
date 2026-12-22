@@ -1,6 +1,6 @@
 import { readSessionToken, SESSION_COOKIE } from "../../../session/services/session-cookie.ts";
 import { resolveBackendBaseUrl } from "../../../session/services/session-service.ts";
-import { hasOnlySingleParams, isUuid, validPaginationParams } from "../../services/empresa-get-relay.ts";
+import { hasOnlySingleParams, isUuid, relayModuleDisabled, validPaginationParams } from "../../services/empresa-get-relay.ts";
 import { readJsonBody } from "../../services/request-body.ts";
 import { isProduto, isProdutoExcluido } from "../model/produto.ts";
 import { normalizeProdutoInput } from "../model/produto-input.ts";
@@ -78,6 +78,8 @@ export async function relayCatalogoItem(
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(timeoutMs),
     });
   } catch { return fail(503, "SERVICE_UNAVAILABLE"); }
+  const modulo = await relayModuleDisabled(response);
+  if (modulo) return modulo;
   const errors: Record<number, string> = { 400: "INVALID_REQUEST", 401: "SESSION_INVALID", 403: "ACCESS_DENIED", 404: "NOT_FOUND", 409: "CONFLICT" };
   if (errors[response.status]) return fail(response.status, errors[response.status]);
   const expected = method === "POST" ? 201 : 200;

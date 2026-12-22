@@ -44,5 +44,6 @@ export abstract class UnidadesFisicasRepository {
   abstract transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: UnidadesFisicasTransaction) => Promise<T>,
+    paraVenda?: boolean,
   ): Promise<T>;
 }

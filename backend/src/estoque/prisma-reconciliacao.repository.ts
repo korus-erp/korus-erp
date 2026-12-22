@@ -268,10 +268,11 @@ export class PrismaReconciliacaoRepository extends ReconciliacaoRepository {
   ) {
     if (context.scope !== 'FILIAL')
       throw new ApplicationError('AUTHORIZATION', 'Filial obrigatória.');
-    return this.transactions.read(
+    return this.transactions.write(
       context,
-      prismaTransactionOperation((tx) =>
-        operation(
+      prismaTransactionOperation(async (tx, modulos) => {
+        await modulos.exigirCapacidade('ESTOQUE');
+        return operation(
           new PrismaReconciliacaoTransaction(
             tx,
             context.empresaId,
@@ -279,8 +280,8 @@ export class PrismaReconciliacaoRepository extends ReconciliacaoRepository {
             context.usuarioId,
             this.audit,
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }

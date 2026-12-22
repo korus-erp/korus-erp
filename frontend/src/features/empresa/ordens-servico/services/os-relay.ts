@@ -2,7 +2,7 @@ import { consultSession, resolveBackendBaseUrl } from "../../../session/services
 import { readSessionToken, SESSION_COOKIE } from "../../../session/services/session-cookie";
 import { readJsonBody } from "../../services/request-body";
 import { isUuid } from "../../model/identifiers";
-import { hasOnlySingleParams, validPaginationParams } from "../../services/empresa-get-relay";
+import { hasOnlySingleParams, relayModuleDisabled, validPaginationParams } from "../../services/empresa-get-relay";
 import { cpfValido, situacoes, validarProposta, validarRecepcao, type PropostaInput, type Recepcao } from "../model/os";
 import { caminhoCorrecaoPeca, comandosOs, type ComandoCorrecaoPeca } from "../model/operacao";
 
@@ -171,6 +171,8 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
   }
   try {
     const response = await backendRequest(dest, { method: request.method, headers: { Cookie: `${SESSION_COOKIE}=${token}`, ...(!read ? { Origin: source.origin, "Content-Type": "application/json" } : {}) }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000), ...(!read ? { body: JSON.stringify(body) } : {}) });
+    const modulo = await relayModuleDisabled(response);
+    if (modulo) return modulo;
     if (!response.ok) return fail([400, 401, 403, 404, 409].includes(response.status) ? response.status : 503);
     const payload = await response.json();
     const projected = target.kind === "pecas" ? projetarPecas(payload) : target.kind === "pagamentos" ? projetarPagamentos(payload, identity.perfil === "ADMINISTRADOR") : payload;

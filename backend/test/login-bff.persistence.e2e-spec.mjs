@@ -322,6 +322,7 @@ describe('login local isolado sem proxy externo: relay BFF → HTTP Fastify → 
       status: 'authenticated',
       identity: {
         usuarioId: userId,
+        capacidades: [],
         nome: 'Dev Local',
         perfil: 'SUPER_ADMIN',
         empresaId: null,

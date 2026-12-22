@@ -9,6 +9,9 @@
  */
 export type * from './models/ConfiguracaoSmtp.js';
 export type * from './models/Empresa.js';
+export type * from './models/ModuloCatalogo.js';
+export type * from './models/EmpresaConfiguracaoModular.js';
+export type * from './models/EmpresaModulo.js';
 export type * from './models/WhiteLabelTema.js';
 export type * from './models/WhiteLabelMidia.js';
 export type * from './models/Filial.js';
@@ -23,6 +26,7 @@ export type * from './models/RecuperacaoSenha.js';
 export type * from './models/ConviteLimite.js';
 export type * from './models/UsuarioCredencial.js';
 export type * from './models/Sessao.js';
+export type * from './models/SessaoModulo.js';
 export type * from './models/EventoAutenticacao.js';
 export type * from './models/EventoAuditoria.js';
 export type * from './models/UsuarioFilialHistorico.js';

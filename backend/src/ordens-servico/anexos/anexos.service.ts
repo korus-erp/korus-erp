@@ -26,15 +26,10 @@ export class AnexosService {
     private readonly storage: ObjectStorage,
     private readonly limite: LimiteProcessamento,
   ) {}
-  disponivel() {
-    if (!this.storage.enabled) throw new StorageUnavailableException();
-  }
   listar(s: Escopo) {
-    this.disponivel();
     return this.repo.listar(s);
   }
   async enviar(s: Escopo, req: FastifyRequest) {
-    this.disponivel();
     await this.repo.autorizar(s);
     return this.limite.receber(s.context.empresaId, async () => {
       const { bytes, mime, ...dados } = await lerMultipart(req);
@@ -84,7 +79,6 @@ export class AnexosService {
     });
   }
   async abrir(s: Escopo, id: string, download: boolean) {
-    this.disponivel();
     const item = await this.repo.obter(s, id);
     if (!download && item.mime === 'application/pdf')
       throw new BadRequestException();
@@ -106,7 +100,6 @@ export class AnexosService {
     }
   }
   async excluir(s: Escopo, id: string, justificativa: string) {
-    this.disponivel();
     const item = await this.repo.excluir(s, id, justificativa);
     if (item.estado === 'EXCLUIDO') return { estado: 'EXCLUIDO' };
     if (item.estado === 'PENDENTE_EXCLUSAO')

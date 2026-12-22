@@ -120,6 +120,10 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         const empresa = await tx.empresa.create({
           data: cadastroPersistidoParaTeste(),
         });
+        await tx.empresaModulo.update({
+          where: { empresaId_codigo: { empresaId: empresa.id, codigo: 'ORDENS_SERVICO' } },
+          data: { habilitado: true },
+        });
         const filiais = [];
         for (const [index, nome] of nomes.entries())
           filiais.push(
@@ -1054,4 +1058,43 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     },
     16 * 60_000,
   );
+  it('BFF preserva o envelope real de módulo desabilitado em leituras e comandos', async () => {
+    await session('SUPER_ADMIN');
+    const anterior = await session('OPERACIONAL');
+    const baseCatalogo = `/api/empresa/empresas/${empresaId}/filiais/${filialId}`;
+    const desabilitada = await fetch(backendUrl + `/super-admin/empresas/${empresaId}/modulos`, {
+      method: 'PATCH',
+      headers: { cookie: cookies.get('SUPER_ADMIN'), origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        versaoEsperada: '1',
+        justificativa: 'Validação dos relays operacionais',
+        alteracoes: ['ORDENS_SERVICO', 'VENDAS_CAIXA', 'ESTOQUE', 'CATALOGO']
+          .map((codigo) => ({ codigo, habilitado: false })),
+      }),
+    });
+    expect(desabilitada.status).toBe(200);
+    expect((await anterior(baseCatalogo + '/produtos')).status).toBe(200);
+    const atual = await session('OPERACIONAL');
+    const respostas = [
+      await atual(baseCatalogo + '/produtos'),
+      await atual(baseCatalogo + '/produtos/exportar'),
+      await atual(baseCatalogo + '/produtos/importacao/previa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ modo: 'LIVRE', csv: 'Produto\nCapa' }),
+      }),
+      await atual(`/api/empresa/estoque/movimentos?filialId=${filialId}`),
+      await atual(`/api/empresa/ordens-servico?filialId=${filialId}`),
+    ];
+    for (const resposta of respostas) {
+      expect(resposta.status).toBe(403);
+      expect(resposta.headers.get('cache-control')).toBe('no-store');
+      expect(await resposta.json()).toEqual({
+        statusCode: 403,
+        code: 'MODULE_DISABLED',
+        message: 'Este módulo não está habilitado para a empresa.',
+        requestId: expect.any(String),
+      });
+    }
+  });
 });

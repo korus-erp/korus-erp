@@ -1,6 +1,6 @@
 # White-label administrativo
 
-A API da #101 implementa a fronteira administrativa da [#76](https://github.com/korus-erp/korus-erp/issues/76). O integrador da #138 fornece `WhiteLabelCapability`, consultando a capacidade vigente na transação administrativa da empresa. Até a integração, a consulta exibe White-label desabilitado e as demais operações seguem o erro `403 MODULE_DISABLED`. O valor padrão é fechado. A tela administrativa e a autenticação mantêm a marca Korus.
+A API da #101 implementa a fronteira administrativa da [#76](https://github.com/korus-erp/korus-erp/issues/76). `WhiteLabelCapability` consulta a capacidade vigente na mesma transação administrativa da empresa autorizada. Enquanto `WHITE_LABEL` estiver indisponível, ou se a configuração estiver ausente ou inválida, a consulta exibe White-label desabilitado e as demais operações retornam `403 MODULE_DISABLED`. A tela administrativa e a autenticação mantêm a marca Korus.
 
 ## Transporte
 

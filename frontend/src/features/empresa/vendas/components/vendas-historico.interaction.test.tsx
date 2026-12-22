@@ -12,7 +12,7 @@ test("envia o dia inteiro no mesmo fuso local em que o histórico mostra a venda
     return Response.json({ itens: [], total: 0, pagina: 1, limite: 20 });
   }));
   window.history.replaceState({}, "", "/app/vendas?inicio=2026-12-16&fim=2026-12-16");
-  render(<VendasHistorico filialId="filial" />);
+  render(<VendasHistorico clientesHabilitados filialId="filial" />);
   await screen.findByText("Nenhuma venda encontrada");
   const params = new URL(requests[0], window.location.origin).searchParams;
   expect(params.get("inicioEm")).toBe(new Date("2026-12-16T00:00:00").toISOString());
@@ -34,7 +34,7 @@ test("histórico pesquisa CPF por POST e usa o cliente encontrado no filtro", as
     return Response.json({ itens: [], total: 0, pagina: 1, limite: 20 });
   }));
   const user = userEvent.setup();
-  render(<VendasHistorico filialId="filial" />);
+  render(<VendasHistorico clientesHabilitados filialId="filial" />);
   await screen.findByText("Nenhuma venda encontrada");
   await user.type(screen.getByLabelText("CPF ou CNPJ"), "52998224725");
   await user.click(screen.getByRole("button", { name: "Pesquisar" }));
@@ -50,7 +50,7 @@ test("ficha mobile preserva campos longos e alterna para tabela sem duplicar aç
   vi.stubGlobal("matchMedia", () => ({ matches: mobile, addEventListener: (_: string, fn: () => void) => listeners.add(fn), removeEventListener: (_: string, fn: () => void) => listeners.delete(fn) }));
   const nome = "Cliente com nome extenso para conferir a preservação integral do conteúdo";
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ total: 1, pagina: 1, limite: 20, itens: [{ id: "venda-12345678", criadaEm: "2026-12-16T12:00:00Z", estado: "CONCLUIDA", vendedor: { nome: "Ana" }, cliente: { nome, cpf: "529.982.247-25" }, totalLiquido: "89.80" }] })));
-  render(<VendasHistorico filialId="filial" />);
+  render(<VendasHistorico clientesHabilitados filialId="filial" />);
   await screen.findByRole("heading", { name: "Venda 12345678" });
   expect(screen.getByText(nome)).toBeTruthy();
   expect(screen.getByText("529.982.247-25")).toBeTruthy();
@@ -71,9 +71,23 @@ test("resume todos os resultados do filtro e filtra pelo identificador seleciona
     })),
   }));
   vi.stubGlobal("fetch", fetch);
-  render(<VendasHistorico filialId="filial" />);
+  render(<VendasHistorico clientesHabilitados filialId="filial" />);
   expect((await screen.findByText("Vendas exibidas")).parentElement?.textContent).toContain("30");
   await userEvent.selectOptions(screen.getByLabelText("Vendedor"), "vendedor-2");
   await userEvent.click(screen.getByRole("button", { name: "Pesquisar" }));
   expect(String(fetch.mock.calls.at(-1)?.[0])).toContain("vendedorId=vendedor-2");
+});
+
+test("ignora filtro cadastral salvo e mostra o histórico de vendas sem a coluna Cliente", async () => {
+  window.history.replaceState(null, "", "/app/vendas?clienteId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+  const requisitar = vi.fn(async () => Response.json({
+    itens: [], total: 0, pagina: 1, limite: 20,
+    resumo: { concluidas: 0, comDevolucao: 0, canceladas: 0 },
+  }));
+  vi.stubGlobal("fetch", requisitar);
+  render(<VendasHistorico clientesHabilitados={false} filialId="filial" />);
+  await screen.findByText("Nenhuma venda encontrada");
+  expect(screen.queryByLabelText("CPF ou CNPJ")).toBeNull();
+  expect(window.location.search).not.toContain("clienteId");
+  expect(requisitar).toHaveBeenCalledTimes(1);
 });

@@ -74,10 +74,15 @@ export class ProdutosController {
   }
 
   @Get(':id')
-  consultar(@Req() req: AuthorizationRequest, @Param('id') id: string) {
+  consultar(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Query('paraVenda') paraVenda: unknown,
+  ) {
     return this.produtos.consultar(
       req.authorizationContext as TenantAuthorizationContext,
       id,
+      paraVenda,
     );
   }
 

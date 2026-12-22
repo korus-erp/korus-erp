@@ -38,6 +38,26 @@ function errorResponse(status: number, code: string): Response {
   );
 }
 
+export async function relayModuleDisabled(
+  response: Response,
+  headers: HeadersInit = { "Cache-Control": "no-store" },
+): Promise<Response | null> {
+  if (response.status !== 403) return null;
+
+  const body: unknown = await response.json().catch(() => null);
+  if (!body || typeof body !== "object" ||
+    !("code" in body) || body.code !== "MODULE_DISABLED" ||
+    !("requestId" in body) || typeof body.requestId !== "string") {
+    return null;
+  }
+  return Response.json({
+    statusCode: 403,
+    code: body.code,
+    message: "Este módulo não está habilitado para a empresa.",
+    requestId: body.requestId,
+  }, { status: 403, headers });
+}
+
 export async function relayEmpresaGet(
   request: Request,
   backendUrl: string | undefined,
@@ -71,7 +91,8 @@ export async function relayEmpresaGet(
 
   if (response.status === 400) return errorResponse(400, "INVALID_QUERY");
   if (response.status === 401) return errorResponse(401, "SESSION_INVALID");
-  if (response.status === 403) return errorResponse(403, "ACCESS_DENIED");
+  if (response.status === 403)
+    return (await relayModuleDisabled(response)) ?? errorResponse(403, "ACCESS_DENIED");
   if (response.status === 404) return errorResponse(404, "NOT_FOUND");
   if (!response.ok) return errorResponse(503, "SERVICE_UNAVAILABLE");
 

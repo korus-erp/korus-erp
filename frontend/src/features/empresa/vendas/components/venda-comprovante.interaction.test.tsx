@@ -11,7 +11,7 @@ test("comprovante identifica ausência de valor fiscal e só imprime após a mar
     itens: [{ id: "item", nomeProduto: "Cabo histórico", quantidade: 2, precoUnitario: "49.90" }], subtotal: "99.80", comercial: { totalLiquido: "89.80", valorMonetario: "10.00", ajuste: { tipo: "DESCONTO" } },
     troco: "10.20", pagamentos: [{ id: "p", meio: "DINHEIRO", recebido: "100.00", liquido: "89.80", parcelas: null }], rateios: [{ itemId: "item", liquido: "89.80" }], posVenda: [],
   } as unknown as DetalheVenda;
-  render(<VendaComprovante venda={venda} empresaNome="Loja real" filialNome="Centro" />);
+  render(<VendaComprovante clientesHabilitados venda={venda} empresaNome="Loja real" filialNome="Centro" />);
   expect(screen.getByText("SEM VALOR FISCAL")).toBeTruthy();
   expect(screen.getByText("Loja real")).toBeTruthy();
   expect(screen.getByText("Cabo histórico")).toBeTruthy();

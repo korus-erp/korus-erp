@@ -1,3 +1,5 @@
+import { hashToken } from '../src/auth/auth.service.js';
+import { sessaoInterna } from '../src/database/transaction-executors.js';
 import { ExpirarVendasService } from '../src/vendas/expirar-vendas.service.js';
 import { VendasRepository } from '../src/vendas/vendas.repository.js';
 import type { FilialAuthorizationContext } from '../src/authorization/authorization-context.js';
@@ -109,6 +111,10 @@ describe('vendas HTTP/PostgreSQL', () => {
       const empresa = await tx.empresa.create({
         data: cadastroPersistidoParaTeste(),
       });
+      await tx.empresaModulo.update({
+        where: { empresaId_codigo: { empresaId: empresa.id, codigo: 'ORDENS_SERVICO' } },
+        data: { habilitado: true },
+      });
       const filiais = await Promise.all(
         ['Centro', 'Norte', 'Inativa'].map((nome, i) =>
           tx.filial.create({
@@ -165,8 +171,13 @@ describe('vendas HTTP/PostgreSQL', () => {
       (item) => item.name === 'korus_session',
     );
     if (!cookie) throw new Error('Cookie obrigatório.');
+    const { id: sessaoId } = await database.sessao.findUniqueOrThrow({
+      where: { tokenHash: hashToken(cookie.value) },
+      select: { id: true },
+    });
     return {
       user,
+      sessaoId,
       headers: { origin, cookie: `korus_session=${cookie.value}` },
     };
   }
@@ -581,6 +592,7 @@ describe('vendas HTTP/PostgreSQL', () => {
           access: 'READ_WRITE',
           perfil: 'OPERACIONAL',
           usuarioId: f.op.user.id,
+          [sessaoInterna]: f.op.sessaoId,
           empresaId: f.empresaId,
           filialId: f.filialId,
           state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'ATIVA' },
@@ -625,6 +637,111 @@ describe('vendas HTTP/PostgreSQL', () => {
       });
     return { ...f, cmd, concluir, fechar };
   }
+
+  async function desabilitar(empresaId: string, codigos: string[], versaoEsperada = '1') {
+    const global = await session('SUPER_ADMIN', null);
+    const response = await requisitar({
+      method: 'PATCH',
+      url: `/super-admin/empresas/${empresaId}/modulos`,
+      headers: global.headers,
+      payload: {
+        versaoEsperada,
+        justificativa: 'Desabilitação no checkpoint operacional',
+        alteracoes: codigos.map((codigo) => ({ codigo, habilitado: false })),
+      },
+    });
+    expect(response.statusCode, response.body).toBe(200);
+  }
+
+  it('mantém o PDV sem Clientes e protege cadastro, vínculos e replay', async () => {
+    const f = await pronta();
+    const editar = await f.abrir();
+    const vinculo = cliente();
+    const salvo = await f.vincular(editar, vinculo);
+    expect(salvo.statusCode, salvo.body).toBe(200);
+    const clienteId = salvo.json().venda.clienteId;
+
+    await desabilitar(f.empresaId, ['ORDENS_SERVICO', 'CLIENTES']);
+    const atual = await session('ADMINISTRADOR', f.empresaId);
+    const novoOperador = await session('OPERACIONAL', f.empresaId, f.filialId);
+    for (const resposta of [
+      await post(atual.headers, f.vendas + '/clientes/busca', { cpf: vinculo.cpf }),
+      await f.get(f.vendas + '?clienteId=' + clienteId, atual.headers),
+      await f.vincular(editar, { ...vinculo, ...controle(2) }, atual.headers),
+    ]) {
+      expect(resposta.statusCode, resposta.body).toBe(403);
+      expect(resposta.json().code).toBe('MODULE_DISABLED');
+    }
+    const anterior = await f.get(f.url);
+    expect(anterior.json().cliente.cpf).toBe(vinculo.cpf);
+    for (const resposta of [
+      await f.get(f.url, atual.headers),
+      await f.get(f.vendas, atual.headers),
+    ]) {
+      expect(resposta.statusCode, resposta.body).toBe(200);
+      expect(resposta.body).not.toContain(clienteId);
+      expect(resposta.body).not.toContain(vinculo.cpf);
+    }
+
+    const ligada = await f.concluir(f.cmd, atual.headers);
+    expect(ligada.statusCode, ligada.body).toBe(200);
+    expect(ligada.json().venda.clienteId).toBeNull();
+    expect((await database.venda.findUniqueOrThrow({ where: { id: f.id } })).clienteId)
+      .toBe(clienteId);
+    const replay = await f.concluir(f.cmd, atual.headers);
+    expect(replay.statusCode, replay.body).toBe(200);
+    expect(replay.json()).toMatchObject({ repetida: true, venda: { clienteId: null } });
+    const removida = await f.vincular(editar, { ...controle(2), documento: null }, atual.headers);
+    expect(removida.statusCode, removida.body).toBe(200);
+
+    const anonima = await post(novoOperador.headers, f.vendas, f.iniciar());
+    expect(anonima.statusCode, anonima.body).toBe(201);
+    const url = f.vendas + '/' + anonima.json().venda.id;
+    const adicionar = await post(novoOperador.headers, url + '/itens', {
+      ...f.item, ...controle(1),
+    });
+    expect(adicionar.statusCode, adicionar.body).toBe(201);
+    const concluida = await post(novoOperador.headers, url + '/conclusao', {
+      ...controle(2), pagamentos: [{ meio: 'DINHEIRO', valorRecebido: '12.35' }],
+    });
+    expect(concluida.statusCode, concluida.body).toBe(200);
+    expect(concluida.json().venda).toMatchObject({ clienteId: null, estado: 'CONCLUIDA' });
+  });
+
+  it('mantém caixa aberto e expira apenas reserva vencida após desabilitar Vendas e Caixa', async () => {
+    const f = await carrinho();
+    const adicionada = await f.adicionar();
+    expect(adicionada.statusCode, adicionada.body).toBe(201);
+    const outra = await f.abrir();
+    const outraReserva = await f.adicionar(outra, { ...f.item, ...controle(1) });
+    expect(outraReserva.statusCode, outraReserva.body).toBe(201);
+    await desabilitar(f.empresaId, ['ORDENS_SERVICO', 'VENDAS_CAIXA']);
+    const atual = await session('ADMINISTRADOR', f.empresaId);
+    const detalheCaixa = f.base + '/caixas/' + f.caixaId;
+    for (const resposta of [
+      await f.get(f.url, atual.headers),
+      await f.get(f.url + '/historico', atual.headers),
+      await f.get(detalheCaixa, atual.headers),
+      await post(atual.headers, f.vendas, f.iniciar()),
+    ]) {
+      expect(resposta.statusCode, resposta.body).toBe(403);
+      expect(resposta.json().code).toBe('MODULE_DISABLED');
+    }
+    expect((await f.get(detalheCaixa, f.admin.headers)).json().estado).toBe('ABERTO');
+    expect((await f.get(f.url)).json().estado).toBe('EM_ANDAMENTO');
+    const job = processador();
+    try {
+      await f.vencer();
+      expect(await job.executar()).toBe(1);
+    } finally {
+      await job.onModuleDestroy();
+    }
+    await f.saldo(2, 1);
+    expect((await f.get(f.url)).json().estado).toBe('EXPIRADA');
+    expect((await f.get(f.vendas + '/' + outra)).json().estado).toBe('EM_ANDAMENTO');
+    expect(await database.caixaMovimento.count()).toBe(0);
+    expect((await f.get(detalheCaixa, f.admin.headers)).json().estado).toBe('ABERTO');
+  });
 
   it('MVP-21 consulta nomes, total histórico e documento completo com filtro de vendedor e isolamento', async () => {
     const f = await pronta();
@@ -944,6 +1061,36 @@ describe('vendas HTTP/PostgreSQL', () => {
       ['PAGAMENTO_OS', 'PIX', '8.03', null, os.id],
       ['SANGRIA', 'DINHEIRO', '12.04', null, null],
       ['ESTORNO_VENDA', 'DINHEIRO', '12.35', f.id, null],
+    ]));
+
+    await desabilitar(f.empresaId, ['ORDENS_SERVICO']);
+    const semOs = await session('ADMINISTRADOR', f.empresaId);
+    const extratoReduzido = await f.get(caixa, semOs.headers);
+    expect(extratoReduzido.statusCode, extratoReduzido.body).toBe(200);
+    expect(extratoReduzido.body).not.toContain(os.id);
+    expect(extratoReduzido.json()).toMatchObject({
+      vendasLiquidas: '24.70',
+      fechamento: { contagens: quadro },
+      movimentos: expect.arrayContaining([
+        expect.objectContaining({ tipo: 'PAGAMENTO_OS', valor: '2.02', ordemServicoId: null }),
+        expect.objectContaining({ tipo: 'PAGAMENTO_OS', valor: '8.03', ordemServicoId: null }),
+      ]),
+    });
+    expect(await database.caixaMovimento.count({ where: { osId: os.id } })).toBe(2);
+
+    await desabilitar(f.empresaId, ['VENDAS_CAIXA'], '2');
+    const apenasEstoque = await session('ADMINISTRADOR', f.empresaId);
+    const historico = f.base + '/estoque/movimentos?produtoId=' + f.produtoId;
+    const anterior = await f.get(historico, f.admin.headers);
+    expect(anterior.json().itens).toEqual(expect.arrayContaining([
+      expect.objectContaining({ vendaId: f.id, quantidade: 2 }),
+    ]));
+    const atual = await f.get(historico, apenasEstoque.headers);
+    expect(atual.statusCode, atual.body).toBe(200);
+    expect(atual.body).not.toContain(f.id);
+    expect(atual.body).not.toContain(misturadaId);
+    expect(atual.json().itens).toEqual(expect.arrayContaining([
+      expect.objectContaining({ tipo: 'SAIDA', quantidade: 2 }),
     ]));
   }, 15000);
 
@@ -4174,6 +4321,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       access: 'READ_WRITE',
       perfil: 'OPERACIONAL',
       usuarioId: f.op.user.id,
+      [sessaoInterna]: f.op.sessaoId,
       empresaId: f.empresaId,
       filialId: f.filialId,
       state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'ATIVA' },

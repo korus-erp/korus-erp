@@ -54,7 +54,8 @@ conforme decisão informada para a integração do PR #46. Contas em
 }
 ```
 
-Todos esses campos são obrigatórios. Strings são aparadas e CNPJ é normalizado
+Os campos do exemplo são obrigatórios. O cadastro também aceita `segmento` opcional.
+Strings são aparadas e CNPJ é normalizado
 e validado pelo componente de domínio existente, incluindo dígitos verificadores
 e formato alfanumérico. A primeira filial deve compartilhar o CNPJ da empresa
 ou possuir CNPJ próprio com a mesma raiz. Empresa nasce `ATIVA`, filial nasce
@@ -69,7 +70,7 @@ Veja [convites e ativação](../administradores/CONVITES.md).
 ## Respostas e consulta
 
 Consulta e edição retornam exclusivamente `id`, `razaoSocial`,
-`nomeFantasia`, `cnpj`, `status`, `createdAt` e `updatedAt`. Datas do contrato
+`nomeFantasia`, `cnpj`, `segmento`, `status`, `createdAt` e `updatedAt`. Datas do contrato
 HTTP usam ISO 8601; a apresentação em português deve formatá-las como
 `DD/MM/AAAA`. Nenhuma resposta contém registro individual, identificador ou
 cadastro de filial, credenciais ou dados operacionais. O cadastro retorna também
@@ -86,8 +87,10 @@ Não existe seleção de empresa/filial operacional por parâmetro de consulta.
 
 ## Edição e integridade
 
-PATCH aceita um ou mais de `razaoSocial`, `nomeFantasia` e `cnpj`. Campos omitidos
-são preservados; objeto vazio, nulos e campos fora da matriz recebem 400.
+PATCH aceita um ou mais de `razaoSocial`, `nomeFantasia`, `cnpj` e `segmento`.
+Campos omitidos são preservados. Segmento é informativo, tem até 80 caracteres
+e pode ser limpo com `null` ou texto vazio. Objeto vazio, nulos nos demais
+campos e campos fora da matriz recebem 400.
 Estado é somente leitura nestas APIs; bloqueio/desbloqueio pertence à Issue #36.
 Empresas bloqueadas continuam consultáveis e editáveis pelo Super Admin.
 
@@ -104,6 +107,55 @@ no banco; a linha do usuário recebe lock compartilhado durante a transação. O
 novas permissões de leitura de filiais nem acesso irrestrito ao Prisma.
 Veja [CREATE FUNCTION, PostgreSQL 18](https://www.postgresql.org/docs/18/sql-createfunction.html)
 para as regras de segurança das funções `SECURITY DEFINER`.
+
+## Configuração modular — Issue #138, checkpoint 2
+
+`GET /super-admin/empresas/:id/modulos` e `PATCH /super-admin/empresas/:id/modulos`
+retornam 200 com `{ empresaId, versao, modulos }`. A versão é uma string
+decimal positiva. Cada módulo contém `codigo`, `rotulo`, `disponivel`,
+`habilitado`, `dependencias`, `impedimentosAtivacao` e `impedimentosDesativacao`.
+Um impedimento contém `tipo` e, quando se refere a outro módulo, seu `codigo`.
+Os tipos são `INDISPONIVEL`, `DEPENDENCIA_DESABILITADA` e
+`DEPENDENTE_HABILITADO`. A Fundação é obrigatória e fica fora da lista editável.
+
+```json
+{
+  "versaoEsperada": "1",
+  "alteracoes": [
+    { "codigo": "ESTOQUE", "habilitado": false },
+    { "codigo": "VENDAS_CAIXA", "habilitado": false }
+  ]
+}
+```
+
+O PATCH aplica apenas as alterações declaradas e valida a configuração completa.
+A operação é válida mesmo com a empresa bloqueada. Uma versão defasada ou um
+estado incompatível retorna 409. Após conflito, consultar a versão atual e
+revisar a alteração. Valores iguais com versão atual retornam a configuração
+vigente, sem incrementar a versão ou gravar evento. O payload atual usa versão
+e alterações. Para compatibilidade, o backend ainda aceita `justificativa`
+opcional em clientes anteriores. Quando fornecida, a justificativa aparada usa
+1 a 500 caracteres e passa pela minimização de auditoria.
+
+Preservar o envelope `{ statusCode, code, message, requestId }`. DTO inválido
+retorna 400, sessão inválida 401, perfil ou origem indevidos 403, empresa ausente
+404 e configuração persistida inconsistente 500. As respostas das duas rotas
+usam `Cache-Control: no-store`. O evento `ALTERAR_MODULOS_EMPRESA` registra
+versões e booleanos alterados, ator global e empresa no mesmo commit da mutação.
+
+A migration `20261221010000_fundacao_modular` inicializa a configuração no
+INSERT de empresa, na transação que cria a primeira filial e a auditoria.
+O backfill preenche apenas empresas sem configuração, preservando a
+disponibilidade anterior de OS para empresas existentes. Novas empresas
+recebem OS desligada. Sessões e enforcement operacional entram em checkpoint
+posterior. A prova incremental usa exclusivamente o banco sombra descartável.
+Após a integração com a developer, a prova aplica White-label antes da fundação
+modular e verifica a preservação de rascunho, publicação e mídia preexistentes.
+As migrations mantêm os nomes e o conteúdo SQL versionado.
+
+```text
+npm run test:persistence:isolated -- --modulos-migration-proof
+```
 
 ## Migração de instalações existentes
 

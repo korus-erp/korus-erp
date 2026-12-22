@@ -6,6 +6,7 @@ import {
   readSessionToken,
   SESSION_COOKIE,
 } from "../../../session/services/session-cookie.ts";
+import { relayModuleDisabled } from "../../services/empresa-get-relay";
 import { readJsonBody } from "../../services/request-body.ts";
 import { isUuid } from "../../model/identifiers.ts";
 
@@ -92,6 +93,8 @@ export async function relayEstoque(
       },
       ...(!consulta ? { body: JSON.stringify(body) } : {}),
     });
+    const modulo = await relayModuleDisabled(result);
+    if (modulo) return modulo;
     if (!result.ok)
       return fail(
         [400, 401, 403, 404, 409].includes(result.status) ? result.status : 503,

@@ -1,8 +1,9 @@
 import type { FastifyRequest } from 'fastify';
-import type { IdentidadeAutenticada } from '../auth/auth.repository.js';
+import type { SessaoValidada } from '../auth/auth.repository.js';
 import type {
   TrustedEmpresaId,
   TrustedFilialId,
+  VinculoDeSessao,
 } from '../database/transaction-executors.js';
 
 export type GlobalAuthorizationContext = {
@@ -16,7 +17,7 @@ export type GlobalAuthorizationContext = {
   };
 };
 
-export type FilialAuthorizationContext = {
+export type FilialAuthorizationContext = VinculoDeSessao & {
   scope: 'FILIAL';
   access: 'READ_WRITE';
   usuarioId: string;
@@ -30,7 +31,7 @@ export type FilialAuthorizationContext = {
   };
 };
 
-export type ConsolidatedAuthorizationContext = {
+export type ConsolidatedAuthorizationContext = VinculoDeSessao & {
   scope: 'CONSOLIDATED';
   access: 'READ_ONLY';
   usuarioId: string;
@@ -52,6 +53,6 @@ export type AuthorizationContext =
   GlobalAuthorizationContext | TenantAuthorizationContext;
 
 export type AuthorizationRequest = FastifyRequest & {
-  identidade: IdentidadeAutenticada;
+  identidade: SessaoValidada;
   authorizationContext: AuthorizationContext;
 };

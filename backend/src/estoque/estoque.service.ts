@@ -177,7 +177,7 @@ export class EstoqueService {
 
   listarSaldos(context: TenantAuthorizationContext, input: unknown) {
     const busca = parseBuscaSaldos(input);
-    return this.estoque.transaction(context, (tx) => tx.listarSaldos(busca));
+    return this.estoque.transaction(context, (tx) => tx.listarSaldos(busca), busca.paraVenda);
   }
 
   consultarSaldo(context: TenantAuthorizationContext, produtoId: string) {
@@ -296,6 +296,24 @@ export class EstoqueService {
     const existente = await tx.buscarMovimentoPorChave(
       comando.chaveIdempotencia,
     );
+    if (participante === null) {
+      if (
+        comando.operacaoVinculadaId &&
+        (await tx.referenciaDeVenda(comando.operacaoVinculadaId))
+      )
+        throw new ApplicationError(
+          'CONFLICT',
+          'Referência de venda reservada.',
+        );
+      if (
+        comando.operacaoVinculadaId &&
+        (await tx.referenciaDeOs(comando.operacaoVinculadaId))
+      )
+        throw new ApplicationError(
+          'CONFLICT',
+          'Devolução de OS exige conferência autorizada.',
+        );
+    }
     if (existente) {
       if (
         existente.hashConteudo !== hashConteudo ||
@@ -322,22 +340,6 @@ export class EstoqueService {
         : null,
     );
     if (participante === null) {
-      if (
-        comando.operacaoVinculadaId &&
-        (await tx.referenciaDeVenda(comando.operacaoVinculadaId))
-      )
-        throw new ApplicationError(
-          'CONFLICT',
-          'Referência de venda reservada.',
-        );
-      if (
-        comando.operacaoVinculadaId &&
-        (await tx.referenciaDeOs(comando.operacaoVinculadaId))
-      )
-        throw new ApplicationError(
-          'CONFLICT',
-          'Devolução de OS exige conferência autorizada.',
-        );
       if (
         comando.sentido === 'AUMENTO' &&
         comando.unidadesIds?.length &&

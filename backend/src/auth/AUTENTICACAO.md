@@ -6,10 +6,54 @@ vigente após a #71, aplica-se o [contrato MVP-03B](#implementação-mvp-03b--is
 ## Contrato HTTP
 
 - `POST /auth/login`: JSON `{ "email": "...", "senha": "..." }`; sucesso 200 com `usuarioId`, `perfil`, `empresaId`, `filialId` e cookie. Campos adicionais são rejeitados (400). E-mail é aparado, sem alterar a comparação exata já usada pela identidade existente.
-- `GET /auth/session`: protegido por `SessionGuard`; retorna os identificadores validados e `nome`, obtido do cadastro do próprio usuário (200). Para Administrador e Operacional também inclui a apresentação empresarial já autorizada (`empresaNomeFantasia` e `filiaisAtivas`). O nome serve apenas para apresentação, nunca para autorização. Não há hash/token no corpo.
+- `GET /auth/session`: protegido por `SessionGuard`; retorna os identificadores validados e `nome`, obtido do cadastro do próprio usuário (200). Para Administrador e Operacional também inclui a apresentação empresarial já autorizada (`empresaNomeFantasia` e `filiaisAtivas`). O nome serve apenas para apresentação. `capacidades` contém os códigos da fotografia da sessão. Super Admin recebe `[]`. Respostas de sessão usam `no-store` e o corpo exclui identificador interno, hash e token.
 - `POST /auth/logout`: valida e revoga atomicamente; sucesso 204. Cookie ausente, inválido, revogado ou expirado retorna 401. Toda chamada de logout remove o cookie; repetições não alteram o histórico nem restauram acesso.
 - Falhas de login, incluindo estado/vínculo não permitido, usam o mesmo 401. O serviço lança `E-mail ou senha inválidos.`, mas o filtro global vigente publica `Autenticação necessária ou inválida.` no envelope `{ statusCode, code, message, requestId }`. Indisponibilidade de persistência retorna 503 sem SQL, parâmetros ou detalhes internos. O BFF traduz 401 para `INVALID_CREDENTIALS` e o formulário apresenta `E-mail ou senha inválidos.`.
 - `SessionGuard` autentica e revalida conta, perfil, empresa e filial operacional. Endpoints de negócio continuam responsáveis pela autorização do caso de uso. `identidade.empresaId` é a fonte confiável para `TenantTransactionExecutor`, que aplica RLS na mesma transação/conexão. Super Admin recebe empresa/filial nulas; autenticar não lhe concede acesso operacional.
+
+## Fotografia modular — Issue #138
+
+Os caminhos com e sem rate limit convergem em `korus_auth_login`. O login
+valida usuário, revisão de credencial e vínculos. Mantém a trava compartilhada
+sobre empresa e filial ativa quando aplicável, depois sobre a linha de
+configuração modular. O ajuste administrativo usa trava exclusiva nessa
+última linha. A captura copia a versão e os códigos habilitados na transação
+que revoga a sessão anterior, cria a nova sessão e registra LOGIN. Configuração
+ausente ou inválida causa rollback e 503. Uma fotografia com versão e nenhum
+código é válida. Alterações comerciais afetam somente os próximos logins.
+
+`korus_auth_validar_com_fotografia` reaproveita a validação do token e a
+renovação de atividade. A aplicação transporta a referência interna da sessão
+no contexto autorizado, com projeção explícita em `GET /auth/session`.
+Uma visita a outra filial autorizada preserva a fotografia.
+
+A migration `20261222020000_fotografia_modular_sessao` revoga sessões de tenant
+anteriores à captura uma única vez. Preserva registros históricos e sessões
+globais, e exige novo login dos tenants no corte. Validar a ordem de migração
+com `npm run test:persistence:isolated -- --modulos-migration-proof`.
+Na implantação futura, coordenar o binário e a migration em uma janela.
+Corrigir incompatibilidades por migration de avanço. Na recuperação, manter
+fechadas as superfícies que perderiam a verificação modular.
+
+### Contrato para operações de tenant
+
+No callback de `prismaTransactionOperation((tx, modulos) => ...)` entregue
+ao `AuthorizedTenantTransactionExecutor`, verificar permissões de perfil,
+filial e recurso aplicáveis antes de consultar `modulos.exigirCapacidade(codigo)`.
+Use `modulos.possuiCapacidade(codigo)` para projeções opcionais. Ambos revalidam
+o escopo e a sessão exata na mesma transação, a partir da fotografia persistida.
+`MODULE_DISABLED` indica capacidade ausente em sessão e escopo válidos.
+Contexto inválido resulta na negação geral de autorização. Use a API dentro
+do callback e antes do efeito protegido. Operações de leitura suportam
+`READ ONLY` sem escrita ou lock de linha. Em escrita, a verificação mantém
+travas de usuário, empresa, filial e sessão até o commit. As políticas RLS e as
+permissões do módulo proprietário continuam vigentes.
+
+A configuração administrativa atual de White-label é consultada no contexto
+global do alvo já autorizado. Para serializar com o PATCH modular, ambas as
+operações adquirem a trava da empresa antes da trava da configuração.
+A apresentação de tenant usará a fotografia da
+sessão quando integrada. Links públicos terão verificação própria.
 
 ## Credenciais, token e ciclo de vida
 

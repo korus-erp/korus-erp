@@ -17,7 +17,7 @@ const venda: VendaDetalhe = {
 
 test("montagem mantém o ajuste original e o fechamento compacto da variante C", async () => {
   const usuario = userEvent.setup();
-  render(<PdvFinanceiro venda={venda} filialId="filial" vendedor="Ana" checkout={false} onCheckout={vi.fn()}
+  render(<PdvFinanceiro clientesHabilitados venda={venda} filialId="filial" vendedor="Ana" checkout={false} onCheckout={vi.fn()}
     onVenda={vi.fn()} onNovo={vi.fn()} onProtegido={vi.fn()} bloqueado={false} />);
   expect(screen.getByRole("heading", { name: "Ajuste comercial" })).toBeTruthy();
   expect(screen.getByText("Uma condição para toda a venda")).toBeTruthy();
@@ -42,7 +42,7 @@ test("conclui sem cliente com PIX e dinheiro, preservando o comando após respos
     }, repetida: true });
   }));
   const usuario = userEvent.setup();
-  render(<PdvFinanceiro venda={venda} filialId="filial" vendedor="Ana" checkout onCheckout={vi.fn()}
+  render(<PdvFinanceiro clientesHabilitados venda={venda} filialId="filial" vendedor="Ana" checkout onCheckout={vi.fn()}
     onVenda={vi.fn()} onNovo={vi.fn()} onProtegido={vi.fn()} bloqueado={false} />);
   await usuario.type(screen.getByLabelText("Valor do lançamento"), "60");
   await usuario.click(screen.getByLabelText("Confirmo o recebimento realizado externamente"));

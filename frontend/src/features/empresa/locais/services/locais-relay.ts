@@ -1,6 +1,8 @@
 import { consultSession, resolveBackendBaseUrl } from "@/features/session/services/session-service";
 import { readSessionToken, SESSION_COOKIE } from "@/features/session/services/session-cookie";
 
+import { relayModuleDisabled } from "../../services/empresa-get-relay";
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function fail(status: number) {
   return Response.json({ code: status === 409 ? "CONFLICT" : "REQUEST_FAILED" },
@@ -72,6 +74,8 @@ export async function relayLocais(request: Request, path: string[], backendUrl: 
     const result = await backendRequest(destination, { method: request.method,
       headers: { Cookie: `${SESSION_COOKIE}=${token}`, ...(mutation ? { Origin: origin!, "Content-Type": "application/json" } : {}) },
       ...(mutation ? { body } : {}), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000) });
+    const modulo = await relayModuleDisabled(result);
+    if (modulo) return modulo;
     if (!result.ok) return fail([400, 401, 403, 404, 409].includes(result.status) ? result.status : 503);
     return Response.json(await result.json(), { status: result.status, headers: { "Cache-Control": "no-store" } });
   } catch { return fail(503); }

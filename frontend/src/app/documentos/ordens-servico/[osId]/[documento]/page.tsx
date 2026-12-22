@@ -22,7 +22,7 @@ export default async function DocumentoPage({ params }: { params: Promise<{ osId
   const identity = session.status === "authenticated" ? session.identity : null;
   const empresa = identity && identity.perfil !== "SUPER_ADMIN" ? identity : null;
   return (
-    <RouteAccess ambiente="empresa">
+    <RouteAccess ambiente="empresa" capacidade="ORDENS_SERVICO">
       {empresa?.empresaId && (
         <OsDocumentoScreen
           key={`${route.osId}:${route.documento}`}

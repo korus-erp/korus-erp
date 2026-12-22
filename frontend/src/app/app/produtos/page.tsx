@@ -33,7 +33,7 @@ export default async function ProductsPage({
   );
 
   return (
-    <RouteAccess ambiente="empresa">
+    <RouteAccess ambiente="empresa" capacidade="CATALOGO">
       {identity?.empresaId && identity.perfil !== "SUPER_ADMIN" && (
         <ProductsScreen
           empresaId={identity.empresaId}

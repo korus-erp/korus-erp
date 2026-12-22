@@ -28,7 +28,7 @@ function Valor({ label, valor, destaque = false }: { label: string; valor: strin
     <dt className="min-w-0 break-words">{label}</dt><dd className="shrink-0 text-right font-semibold tabular-nums">{valor}</dd>
   </div>;
 }
-export function VendaDetalheScreen({ vendaId, filialId, filialNome, empresaNome = "Nome da empresa indisponível", administrador, returnHref, usuarioId }: { vendaId: string; filialId: string; filialNome: string; empresaNome?: string; administrador: boolean; returnHref?: string; usuarioId: string }) {
+export function VendaDetalheScreen({ vendaId, filialId, filialNome, empresaNome = "Nome da empresa indisponível", administrador, returnHref, usuarioId, clientesHabilitados }: { clientesHabilitados: boolean; vendaId: string; filialId: string; filialNome: string; empresaNome?: string; administrador: boolean; returnHref?: string; usuarioId: string }) {
   const [venda, setVenda] = useState<DetalheVenda | null>(null);
   const [erro, setErro] = useState(false);
   const [revisao, setRevisao] = useState(0);
@@ -74,7 +74,7 @@ export function VendaDetalheScreen({ vendaId, filialId, filialNome, empresaNome 
     {erro ? <Card><ErrorState onRetry={atualizar} title="Venda indisponível nesta filial" description="Confira seu acesso e a filial selecionada." /></Card> : !venda ? <LoadingState message="Consultando venda…" /> : <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
         <Card className="space-y-4 p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Identificação</h2><VendaSituacao estado={venda.estado} /></div>
-          <dl className="grid grid-cols-2 gap-4"><Dado label="Data de criação">{dataVenda(venda.criadaEm)}</Dado><Dado label="Conclusão">{venda.concluidaEm ? dataVenda(venda.concluidaEm) : "Não concluída"}</Dado><Dado label="Filial">{filialNome}</Dado><Dado label="Vendedor">{venda.vendedor?.nome ?? "Nome indisponível"}</Dado><Dado label="Cliente">{venda.cliente?.nome ?? (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}</Dado><Dado label="CPF/CNPJ">{venda.cliente?.cpf ?? venda.cliente?.cnpj ?? "Não informado"}</Dado><Dado label="Caixa original"><Link className="text-primary underline" href={`/app/caixas?filialId=${filialId}`}>{rotuloCaixa(venda.caixaId)}</Link></Dado></dl>
+          <dl className="grid grid-cols-2 gap-4"><Dado label="Data de criação">{dataVenda(venda.criadaEm)}</Dado><Dado label="Conclusão">{venda.concluidaEm ? dataVenda(venda.concluidaEm) : "Não concluída"}</Dado><Dado label="Filial">{filialNome}</Dado><Dado label="Vendedor">{venda.vendedor?.nome ?? "Nome indisponível"}</Dado>{clientesHabilitados && <><Dado label="Cliente">{venda.cliente?.nome ?? (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}</Dado><Dado label="CPF/CNPJ">{venda.cliente?.cpf ?? venda.cliente?.cnpj ?? "Não informado"}</Dado></>}<Dado label="Caixa original"><Link className="text-primary underline" href={`/app/caixas?filialId=${filialId}`}>{rotuloCaixa(venda.caixaId)}</Link></Dado></dl>
         </Card>
         <Card className="min-w-0">
           <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-4">
@@ -160,6 +160,6 @@ export function VendaDetalheScreen({ vendaId, filialId, filialNome, empresaNome 
       </aside>
     </div>}
     {modal && venda && <PosVendaDialog venda={venda} filialId={filialId} usuarioId={usuarioId} {...modal} onClose={fecharPosVenda} onSuccess={operacaoId => { setModal(null); if (operacaoId) setDocumento({ operacaoId }); setPendente(false); setSucesso("Operação registrada. Venda, estoque e caixa serão consultados novamente."); atualizar(); }} />}
-    {documento && <VendaDocumentoDialog vendaId={vendaId} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} {...documento} onClose={() => setDocumento(null)} />}
+    {documento && <VendaDocumentoDialog clientesHabilitados={clientesHabilitados} vendaId={vendaId} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} {...documento} onClose={() => setDocumento(null)} />}
   </section>;
 }

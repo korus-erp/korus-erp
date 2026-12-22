@@ -99,5 +99,6 @@ export abstract class ProdutosRepository {
   abstract transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: ProdutosTransaction) => Promise<T>,
+    paraVenda?: boolean,
   ): Promise<T>;
 }

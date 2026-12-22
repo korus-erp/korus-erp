@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Param,
   Patch,
   Post,
@@ -41,6 +42,22 @@ export class EmpresasAdministrativasController {
       id,
     );
   }
+  @Get(':id/modulos')
+  @Header('Cache-Control', 'no-store')
+  consultarModulos(@Req() request: AuthorizationRequest, @Param('id') id: string) {
+    return this.empresas.consultarModulos(
+      request.authorizationContext as GlobalAuthorizationContext, id,
+    );
+  }
+
+  @Patch(':id/modulos')
+  @Header('Cache-Control', 'no-store')
+  alterarModulos(@Req() request: AuthorizationRequest, @Param('id') id: string, @Body() body: unknown) {
+    return this.empresas.alterarModulos(
+      request.authorizationContext as GlobalAuthorizationContext, id, body,
+    );
+  }
+
   @Patch(':id')
   editar(
     @Req() request: AuthorizationRequest,

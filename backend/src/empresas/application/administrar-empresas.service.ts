@@ -9,7 +9,8 @@ import { assertGlobalAuthorization } from '../../authorization/assert-global-aut
 import { ApplicationError } from '../../common/errors/application-error.js';
 import { isValidUuid } from '../../database/transaction-executors.js';
 import { Cnpj } from '../domain/cnpj.js';
-import { normalizarCadastroEmpresa } from '../domain/cadastro-empresa.js';
+import { normalizarCadastroEmpresa, normalizarSegmento } from '../domain/cadastro-empresa.js';
+import { configuracaoModularPublica, validarAlteracaoModular } from '../domain/modulos-empresa.js';
 import { validarJustificativaAdministrativa } from '../domain/justificativa-administrativa.js';
 import {
   EmpresasAdministrativasRepository,
@@ -49,6 +50,7 @@ function validarCadastroEmpresa(input: unknown): {
     'razaoSocial',
     'nomeFantasia',
     'cnpj',
+    'segmento',
     'primeiraFilial',
     'administrador',
   ]);
@@ -62,6 +64,7 @@ function validarCadastroEmpresa(input: unknown): {
     razaoSocial: body.razaoSocial,
     nomeFantasia: body.nomeFantasia,
     cnpj: body.cnpj,
+    segmento: body.segmento,
     primeiraFilial: {
       nome: filial.nome,
       cnpj: filial.cnpj,
@@ -90,6 +93,7 @@ function alteracoes(empresa: EmpresaAdministrativa) {
     nomeFantasia: empresa.nomeFantasia,
     cnpj: empresa.cnpj,
     status: empresa.status,
+    segmentoInformado: empresa.segmento !== null,
   };
 }
 
@@ -166,6 +170,29 @@ export class AdministrarEmpresasService {
     return this.empresas.transaction(context, (tx) => tx.consultar(id));
   }
 
+  async consultarModulos(context: GlobalAuthorizationContext, id: string) {
+    assertGlobalAuthorization(context);
+    idValido(id);
+    return this.empresas.transaction(context, async (tx) =>
+      configuracaoModularPublica(await tx.consultarModulos(id)),
+    );
+  }
+
+  async alterarModulos(
+    context: GlobalAuthorizationContext,
+    id: string,
+    input: unknown,
+  ) {
+    assertGlobalAuthorization(context);
+    idValido(id);
+    const comando = validarAlteracaoModular(
+      objeto(input, ['versaoEsperada', 'alteracoes', 'justificativa']),
+    );
+    return this.empresas.transaction(context, async (tx) =>
+      configuracaoModularPublica(await tx.alterarModulos(id, comando)),
+    );
+  }
+
   async editar(
     context: GlobalAuthorizationContext,
     id: string,
@@ -173,7 +200,7 @@ export class AdministrarEmpresasService {
   ) {
     assertGlobalAuthorization(context);
     idValido(id);
-    const body = objeto(input, ['razaoSocial', 'nomeFantasia', 'cnpj']);
+    const body = objeto(input, ['razaoSocial', 'nomeFantasia', 'cnpj', 'segmento']);
     if (!Object.keys(body).length)
       throw new ApplicationError('VALIDATION', 'Edição vazia.');
     // Validate supplied fields before opening the transaction. Omitted fields retain their value.
@@ -184,12 +211,15 @@ export class AdministrarEmpresasService {
       patch.nomeFantasia = texto(body.nomeFantasia);
     if (Object.hasOwn(body, 'cnpj'))
       patch.cnpj = Cnpj.from(texto(body.cnpj)).value;
+    if (Object.hasOwn(body, 'segmento'))
+      patch.segmento = normalizarSegmento(body.segmento);
     return this.empresas.transaction(context, async (tx) => {
       const antes = await tx.consultar(id, true);
       const empresa = await tx.editar(id, {
         razaoSocial: antes.razaoSocial,
         nomeFantasia: antes.nomeFantasia,
         cnpj: antes.cnpj,
+        segmento: antes.segmento,
         ...patch,
       });
       await tx.auditoria.append({
@@ -202,7 +232,10 @@ export class AdministrarEmpresasService {
         empresaId: id,
         filialId: null,
         antes: alteracoes(antes),
-        depois: alteracoes(empresa),
+        depois: {
+          ...alteracoes(empresa),
+          segmentoAlterado: antes.segmento !== empresa.segmento,
+        },
       });
       return empresa;
     });

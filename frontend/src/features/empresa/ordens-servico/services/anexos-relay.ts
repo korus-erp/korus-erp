@@ -7,6 +7,7 @@ import {
   SESSION_COOKIE,
 } from "../../../session/services/session-cookie";
 import { isUuid } from "../../model/identifiers";
+import { relayModuleDisabled } from "../../services/empresa-get-relay";
 import { readJsonBody } from "../../services/request-body";
 
 const privacy = {
@@ -148,8 +149,10 @@ export async function relayAnexos(
   }
   try {
     const upstream = await fetcher(new URL(path, base), options);
+    const modulo = await relayModuleDisabled(upstream, privacy);
+    if (modulo) return modulo;
     if (!upstream.ok) {
-      await upstream.body?.cancel();
+      if (!upstream.bodyUsed) await upstream.body?.cancel();
       return fail(upstream.status);
     }
     if (binary) {

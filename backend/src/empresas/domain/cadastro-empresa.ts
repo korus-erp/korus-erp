@@ -5,6 +5,7 @@ type CadastroInicialInput = {
   razaoSocial: unknown;
   nomeFantasia: unknown;
   cnpj: unknown;
+  segmento?: unknown;
   primeiraFilial: {
     nome: unknown;
     cnpj: unknown;
@@ -26,12 +27,25 @@ function campoObrigatorio(
   return value.trim();
 }
 
+export function normalizarSegmento(value: unknown): string | null {
+  if (value === null) return null;
+  if (typeof value !== 'string') {
+    throw new ApplicationError('VALIDATION', 'Segmento inválido.');
+  }
+  const segmento = value.trim();
+  if (Array.from(segmento).length > 80 || /\p{Cc}/u.test(segmento)) {
+    throw new ApplicationError('VALIDATION', 'Segmento inválido.');
+  }
+  return segmento || null;
+}
+
 /** Shared cadastral invariants; HTTP rejects extra fields before entering here. */
 export function normalizarCadastroEmpresa(input: CadastroInicialInput) {
   const empresa = {
     razaoSocial: campoObrigatorio(input.razaoSocial, 'empresa'),
     nomeFantasia: campoObrigatorio(input.nomeFantasia, 'empresa'),
     cnpj: Cnpj.from(campoObrigatorio(input.cnpj, 'empresa')).value,
+    ...(input.segmento === undefined ? {} : { segmento: normalizarSegmento(input.segmento) }),
   };
   const primeiraFilial = {
     nome: campoObrigatorio(input.primeiraFilial.nome, 'filial'),

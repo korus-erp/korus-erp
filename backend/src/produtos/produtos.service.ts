@@ -237,12 +237,13 @@ export class ProdutosService {
       busca.categoriaId = query.categoriaId;
     }
     if (query.condicao !== undefined) busca.condicao = condicao(query.condicao);
-    return this.produtos.transaction(context, (tx) => tx.listar(busca));
+    return this.produtos.transaction(context, (tx) => tx.listar(busca), busca.paraVenda);
   }
 
-  consultar(context: TenantAuthorizationContext, id: string) {
+  consultar(context: TenantAuthorizationContext, id: string, paraVenda?: unknown) {
     idValido(id);
-    return this.produtos.transaction(context, (tx) => tx.consultar(id));
+    const consultaPdv = filtroVenda(paraVenda);
+    return this.produtos.transaction(context, (tx) => tx.consultar(id), consultaPdv);
   }
 
   criar(context: TenantAuthorizationContext, input: unknown) {

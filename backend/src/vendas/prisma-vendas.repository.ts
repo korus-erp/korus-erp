@@ -16,7 +16,7 @@ import type { FilialAuthorizationContext } from '../authorization/authorization-
 import type { CaixaPagamentoVendaParticipant } from '../caixa/caixa.repository.js';
 import { PrismaCaixaTransaction } from '../caixa/prisma-caixa.repository.js';
 import { ApplicationError } from '../common/errors/application-error.js';
-import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
+import { prismaTransactionOperation, type AutorizacaoModular } from '../database/prisma-transaction-executors.js';
 import { randomUUID } from 'node:crypto';
 import { PrismaEstoqueTransaction } from '../estoque/prisma-estoque.repository.js';
 import {
@@ -78,6 +78,8 @@ class PrismaVendasTransaction implements VendasTransaction {
     private readonly ctx: FilialAuthorizationContext,
     audit: PrismaAuditRepositoryFactory,
     motor: EstoqueService,
+    private readonly modulos: AutorizacaoModular,
+    readonly clientesHabilitados: boolean,
   ) {
     const { empresaId, filialId, usuarioId } = ctx;
     this.escopo = { empresaId, filialId };
@@ -106,6 +108,10 @@ class PrismaVendasTransaction implements VendasTransaction {
       motor,
       this.auditoria,
     );
+  }
+
+  exigirClientes() {
+    return this.modulos.exigirCapacidade('CLIENTES');
   }
 
   async buscarChave(chaveIdempotencia: string) {
@@ -313,7 +319,10 @@ class PrismaVendasTransaction implements VendasTransaction {
   async concluir(atual: Venda, comando: Conclusao, hashConteudo: string) {
     const { id: vendaId, caixaId, clienteId } = atual;
     if (clienteId) {
-      const cliente = await this.buscarCliente({ id: clienteId });
+      const cliente = await this.tx.cliente.findFirst({
+        where: { id: clienteId, empresaId: this.ctx.empresaId },
+        select: { cpf: true, cnpj: true },
+      });
       if (cliente?.cpf) Cpf.from(cliente.cpf);
       else if (cliente?.cnpj) Cnpj.from(cliente.cnpj);
       else throw new ApplicationError('CONFLICT', 'Cadastro indisponível.');
@@ -616,6 +625,7 @@ class PrismaVendasTransaction implements VendasTransaction {
 
   async listar(filtro: Filtro) {
     const { inicio, fim, estado, vendedorId, vendedorNome, clienteId } = filtro;
+    if (clienteId !== undefined) await this.exigirClientes();
     const espera = 'AGUARDANDO_APROVACAO_DESCONTO';
     const { efetiva } = await this.comercial.politicas();
     const agora = await this.reservas.agora();
@@ -650,7 +660,9 @@ class PrismaVendasTransaction implements VendasTransaction {
       select: {
         ...cabecalho,
         aprovacoes: { where: pendencia, select: { id: true } },
-        cliente: { select: { id: true, nome: true, cpf: true, cnpj: true, telefone: true } },
+        cliente: this.clientesHabilitados
+          ? { select: { id: true, nome: true, cpf: true, cnpj: true, telefone: true } }
+          : false,
         itens: { where: { removidoEm: null }, select: { liquido: true } },
       },
       orderBy: [{ criadaEm: 'desc' }, { id: 'desc' }],
@@ -660,7 +672,8 @@ class PrismaVendasTransaction implements VendasTransaction {
       itens: itens.map(({ aprovacoes, cliente, itens: linhas, ...venda }) => ({
         ...venda,
         vendedor: { nome: nomes.get(venda.vendedorId) ?? null },
-        cliente: clientePublico(cliente),
+        clienteId: this.clientesHabilitados ? venda.clienteId : null,
+        cliente: clientePublico(cliente ?? null),
         totalLiquido: venda.concluidaEm ? decimal(linhas.reduce((s, i) => s + centavos(i.liquido!.toFixed(2)), 0n)) : null,
         estado: venda.estado === espera &&
         (!aprovacoes.length || !venda.expiraEm || venda.expiraEm <= agora)
@@ -806,9 +819,13 @@ export class PrismaVendasRepository extends VendasRepository {
     modo: 'leitura' | 'escrita',
     fn: (tx: VendasTransaction) => Promise<T>,
   ) {
-    const op = prismaTransactionOperation((tx) =>
-      fn(new PrismaVendasTransaction(tx, ctx, this.audit, this.motor)),
-    );
+    const op = prismaTransactionOperation(async (tx, modulos) => {
+      await modulos.exigirCapacidade('VENDAS_CAIXA');
+      const clientesHabilitados = await modulos.possuiCapacidade('CLIENTES');
+      return fn(new PrismaVendasTransaction(
+        tx, ctx, this.audit, this.motor, modulos, clientesHabilitados,
+      ));
+    });
     return modo === 'leitura'
       ? this.executor.read(ctx, op, {
           consistentSnapshot: true,

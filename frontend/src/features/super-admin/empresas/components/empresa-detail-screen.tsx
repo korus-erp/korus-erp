@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { MaskedInput, formatMask } from "@/components/ui/masked-input";
 import { ErrorState, LoadingState } from "@/components/ui/states";
 import { Textarea } from "@/components/ui/textarea";
+import { ModulosEmpresaSection } from "./modulos-empresa-section";
 import { AdministradoresSection } from "@/features/super-admin/administradores/components/administradores-section";
 import { companyPatch, normalizeCnpj, type EmpresaFields } from "../model/empresa-cadastro";
 import type { EmpresaListItem } from "../model/empresa-list-item";
@@ -145,6 +146,7 @@ export function EmpresaDetailScreen({ id, editing = false, returnHref = "/admin/
           Gerenciar identidade visual
         </Link>
       </Card>
+      <ModulosEmpresaSection key={id} empresaId={id} />
       <AdministradoresSection empresa={details} returnHref={returnHref} />
     </>}
     {details && editing && <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,26rem)] lg:items-start"><Card className="p-5 sm:p-6">

@@ -20,6 +20,11 @@ import {
   type PaginaEmpresas,
 } from '../domain/empresas-administrativas.repository.js';
 
+import type {
+  AlteracaoModular,
+  ConfiguracaoModularPersistida,
+} from '../domain/modulos-empresa.js';
+
 type EmpresaJson = Omit<EmpresaAdministrativa, 'createdAt' | 'updatedAt'> & {
   createdAt: string;
   updatedAt: string;
@@ -30,6 +35,7 @@ function empresaFromJson(value: EmpresaJson): EmpresaAdministrativa {
     razaoSocial: value.razaoSocial,
     nomeFantasia: value.nomeFantasia,
     cnpj: value.cnpj,
+    segmento: value.segmento,
     status: value.status,
     createdAt: new Date(value.createdAt),
     updatedAt: new Date(value.updatedAt),
@@ -51,8 +57,23 @@ class PrismaEmpresasAdministrativasTransaction {
   async criar(dados: CadastroEmpresa, filial: CadastroPrimeiraFilial) {
     const [row] = await this.tx.$queryRaw<
       Array<{ dados: EmpresaJson }>
-    >`SELECT public.korus_admin_criar_empresa(${dados.razaoSocial}, ${dados.nomeFantasia}, ${dados.cnpj}, ${filial.nome}, ${filial.cnpj}, ${filial.endereco}, ${filial.contato}) AS dados`;
+    >`SELECT public.korus_admin_criar_empresa(${dados.razaoSocial}, ${dados.nomeFantasia}, ${dados.cnpj}, ${filial.nome}, ${filial.cnpj}, ${filial.endereco}, ${filial.contato}, ${dados.segmento ?? null}) AS dados`;
     return empresaFromJson(row.dados);
+  }
+  async consultarModulos(id: string) {
+    const [row] = await this.tx.$queryRaw<Array<{ dados: ConfiguracaoModularPersistida }>>`
+      SELECT public.korus_admin_consultar_modulos(${id}::UUID) AS dados
+    `;
+    return row.dados;
+  }
+  async alterarModulos(id: string, comando: AlteracaoModular) {
+    const alteracoes = JSON.stringify(comando.alteracoes);
+    const [row] = await this.tx.$queryRaw<Array<{ dados: ConfiguracaoModularPersistida }>>`
+      SELECT public.korus_admin_alterar_modulos(
+        ${id}::UUID, ${comando.versaoEsperada}::BIGINT, ${alteracoes}::JSONB, ${comando.justificativa}::TEXT
+      ) AS dados
+    `;
+    return row.dados;
   }
   async listar(busca: BuscaEmpresas): Promise<PaginaEmpresas> {
     const [row] = await this.tx.$queryRaw<
@@ -74,7 +95,7 @@ class PrismaEmpresasAdministrativasTransaction {
   async editar(id: string, dados: CadastroEmpresa) {
     const [row] = await this.tx.$queryRaw<
       Array<{ dados: EmpresaJson }>
-    >`SELECT public.korus_admin_editar_empresa(${id}::UUID, ${dados.razaoSocial}, ${dados.nomeFantasia}, ${dados.cnpj}) AS dados`;
+    >`SELECT public.korus_admin_editar_empresa(${id}::UUID, ${dados.razaoSocial}, ${dados.nomeFantasia}, ${dados.cnpj}, ${dados.segmento ?? null}) AS dados`;
     return empresaFromJson(row.dados);
   }
   async alterarStatus(id: string, status: EmpresaAdministrativa['status']) {
