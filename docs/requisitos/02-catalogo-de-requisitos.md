@@ -1,6 +1,7 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.10 — MOD-01, fundação modular do varejo especializado
+**Versão:** 1.11 — Contrato de White-label (#76)
+**Revisão 1.11:** incorpora as decisões da #76 sobre login, tema publicado, mídia, reimpressão e habilitação, com execução e aceite no marco zero da #140.
 **Revisão 1.10 (21/12/2026):** decisões da consolidação e oito propostas complementares aprovadas funcionalmente por Matheus Pereira da Silva para a #137. Revisão técnica de Pedro Hayashida pendente.
 **Revisão 1.9:** decisão confirmada pelo responsável em 16/12/2026: cliente sempre opcional na venda e, quando identificado, CPF ou CNPJ válido (inclusive alfanumérico) no mesmo campo. As referências RF-120, RN-147, CA-69 e VND-01/03/04/09 abaixo refletem esta decisão; o contrato HTTP implementado está em `backend/src/vendas/CONTRATOS.md`. A regra de identificação da OS não foi modificada.
 **Revisão 1.8:** revisão pontual autorizada por Matheus Pereira da Silva (@omaatheus) em 12/12/2026 para eliminar a dependência de proxy externo no desenvolvimento local isolado via configuração privada `LOGIN_RATE_LIMIT_ENABLED`, mantendo a proteção habilitada por padrão e obrigatoriamente ativa em homologação e produção. P-06 permanece parcialmente resolvida.
@@ -217,7 +218,7 @@ Permanecem excluídos dados operacionais e cadastro individual de filial para Su
 - **CA-15** — Administrador só vê sessões próprias da empresa.
 - **CA-16** — Bloqueio de conta encerra sessão.
 - **CA-17** — Bloqueio de empresa encerra sessões.
-- **CA-18** — Transferência de filial invalida sessão; Inativação invalida sessão operacional; Reativação exige novo login; Troca de filial admin mantém sessão; E-mail duplicado global é recusado; Pré-login aplica identidade da empresa sem expor conta inexistente; Super Admin também possui sessão única; Usuário desativado não acessa; Sem limite global artificial por empresa.
+- **CA-18** — Transferência de filial invalida sessão. Inativação invalida sessão operacional. Reativação exige novo login. Troca de filial pelo administrador mantém a sessão. E-mail duplicado global é recusado. O login usa a marca Korus e preserva respostas neutras quanto a existência, empresa e perfil da conta. Super Admin também possui sessão única. Usuário desativado não acessa. As sessões da empresa seguem os limites individuais previstos, sem teto global por empresa.
 
 #### Adendo normativo LOGIN-RL-01 — rate limit de login (MVP-03A, 05/12/2026)
 
@@ -454,7 +455,7 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 
 ### Domínio 05 — White-label
 
-`WHITE_LABEL` é capacidade transversal por empresa. Aplicar MOD-01-R02, R05 e R06 à apresentação autenticada e aos documentos autorizados. A entrega de pré-login depende da resolução de RN-094 × RNF-053 na #140, com identidade padrão até definição de um contrato seguro.
+`WHITE_LABEL` é capacidade transversal por empresa. Aplicar MOD-01-R02, R05 e R06 à apresentação autenticada e aos documentos autorizados. O [contrato da #76](https://github.com/korus-erp/korus-erp/issues/76) resolve RN-094 × RNF-053 com a marca Korus no login e a marca da empresa a partir da primeira tela autenticada. A [#140](https://github.com/korus-erp/korus-erp/issues/140) implementa e verifica as superfícies do seu recorte.
 
 #### Requisitos funcionais
 
@@ -469,10 +470,10 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 - **RF-076** — Configurar aparência de cards e formulários.
 - **RF-077** — Pré-visualizar sem publicar.
 - **RF-078** — Publicar configuração explicitamente.
-- **RF-079** — Aplicar identidade na tela de login.
-- **RF-080** — Aplicar identidade no sistema autenticado.
-- **RF-081** — Aplicar identidade em comprovantes e documentos OS.
-- **RF-082** — Aplicar identidade em página externa de autorização OS.
+- **RF-079** — Exibir a marca Korus durante o login.
+- **RF-080** — Aplicar o tema publicado a partir da primeira tela autenticada da empresa, conforme a sessão e a habilitação aplicável.
+- **RF-081** — Aplicar identidade em comprovantes e demais documentos não fiscais autorizados, incluindo OS, orçamento e romaneio quando disponíveis.
+- **RF-082** — Aplicar identidade na página externa de autorização de OS após validar o link da proposta.
 - **RF-083** — Aplicar identidade padrão Korus na ausência de configuração.
 
 #### Regras de negócio
@@ -487,11 +488,11 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 - **RN-091** — Publicação substitui configuração ativa de modo consistente.
 - **RN-092** — Tema altera apresentação, nunca autorização.
 - **RN-093** — Logo e favicon são arquivos controlados.
-- **RN-094** — Pré-login identifica empresa pelo e-mail antes da senha.
-- **RN-095** — E-mail global único determina tenant sem ambiguidade.
+- **RN-094** — O login apresenta a marca Korus. A identidade visual da empresa no sistema é derivada da empresa da sessão validada após a autenticação.
+- **RN-095** — O e-mail é globalmente único para identificação de conta na autenticação. Seu preenchimento não revela empresa, perfil ou existência da conta antes da autenticação.
 - **RN-096** — Conta Super Admin não se confunde com conta tenant.
-- **RN-097** — Tema se aplica aos documentos não fiscais.
-- **RN-098** — Tema se aplica à página externa de autorização OS.
+- **RN-097** — Impressões e reimpressões não fiscais usam o tema publicado vigente autorizado. As regras de conteúdo e histórico do documento são preservadas. PDFs já exportados conservam a apresentação da geração original.
+- **RN-098** — A página externa de autorização de OS usa o tema publicado vigente da empresa vinculada à proposta após a validação do link, dentro das autorizações da própria OS.
 - **RN-099** — Tema padrão é Korus.
 - **RN-100** — Filiais compartilham identidade da empresa.
 
@@ -504,7 +505,7 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 - **RNF-049** — Preservar funcionamento com tema padrão.
 - **RNF-050** — Manter acessibilidade visual.
 - **RNF-051** — Não alterar regras de negócio por tema.
-- **RNF-052** — Proteger identificação de tenant no pré-login.
+- **RNF-052** — Preservar a neutralidade da interface e das respostas no pré-login quanto à empresa e ao perfil vinculados à conta.
 - **RNF-053** — Evitar enumeração de e-mail.
 - **RNF-054** — Carregar tema sem exposição de segredo.
 - **RNF-055** — Auditar alterações e publicações.
@@ -516,11 +517,18 @@ resultado; aceite não comprova entrega na caixa do destinatário.
 - **CA-37** — Admin não edita tema.
 - **CA-38** — Preview não muda produção.
 - **CA-39** — Publicação aplica tema.
-- **CA-40** — Login exibe identidade correta.
+- **CA-40** — A marca Korus permanece durante o login. Ao informar e-mails de conta de empresa, Super Admin ou conta inexistente, a apresentação e as respostas anteriores à autenticação não revelam vínculo, perfil ou existência da conta.
 - **CA-41** — Sistema autenticado exibe identidade.
 - **CA-42** — Comprovantes usam identidade.
 - **CA-43** — Página externa OS usa identidade.
 - **CA-44** — Tema padrão funciona sem personalização.
+
+#### Recorte aprovado na #76
+
+- **Personalização.** Nome de exibição em texto simples de até 80 caracteres, logo, favicon, cores primária e secundária, cabeçalho e navegação com fundo padrão ou cor secundária, botões, cards e formulários com cantos padrão ou retos. Texto, interação e foco usam cores derivadas pelo sistema. Erro, alerta e sucesso mantêm os estilos do produto. A publicação exige WCAG 2.2 AA nas combinações aplicáveis, com contraste mínimo de 4,5:1 para texto comum, 3:1 para texto grande e 3:1 para informações visuais necessárias à identificação de controles e estados. Preservar teclado, foco visível, semântica e estrutura.
+- **Mídia.** Aceitar logo PNG ou WebP estático, até 2 MiB e 2.048 pixels por eixo, e favicon PNG quadrado, de 32 a 512 pixels por lado e até 256 KiB. Validar tipo real, dimensões e integridade no servidor, recodificar a imagem e remover metadados antes de armazenar.
+- **Edição e publicação.** Cada empresa tem um rascunho e uma versão publicada vigente quando houver publicação. O Super Admin pode pré-visualizar o rascunho de forma isolada e publicar diretamente. Uma edição concorrente torna a revisão anterior desatualizada. O servidor valida o rascunho e seus ativos e grava publicação e auditoria em conjunto. Em caso de falha, a versão publicada anterior permanece em uso.
+- **Habilitação.** Com o módulo desabilitado, o Super Admin pode consultar a configuração. Edição, upload, prévia e publicação ficam suspensos, com preservação do rascunho e da publicação. No ambiente autenticado e nas impressões por ele iniciadas, a habilitação vem da fotografia modular da sessão. Uma sessão habilitada usa a versão publicada vigente ao recarregar a página. A página externa de autorização de OS consulta a configuração atual após validar o link. Onde a desativação se aplica, usar a marca Korus. A reativação volta a apresentar a última versão publicada quando a superfície estiver autorizada e o tema e seus ativos estiverem válidos.
 
 ### Domínio 06 — Produtos e categorias
 
@@ -1719,7 +1727,7 @@ A [#137](https://github.com/korus-erp/korus-erp/issues/137) consolida as decisõ
 | Negócio | Encomendas | `ENCOMENDAS` | false | A especificar | — | Prevista | A especificar |
 | Negócio | Entregas | `ENTREGAS` | false | A especificar | — | Prevista | A especificar |
 | Negócio | Fiscal | `FISCAL` | false | A especificar | — | Prevista | A especificar |
-| Plataforma | White-label | `WHITE_LABEL` | false | Nenhuma | — | A verificar na #140 antes de habilitar para a piloto | Administração do tema e projeções autorizadas no sistema, login e documentos |
+| Plataforma | White-label | `WHITE_LABEL` | false | Nenhuma | — | A verificar na #140 antes de habilitar para a piloto | Administração do tema e projeções autorizadas no sistema autenticado, documentos não fiscais e página externa de autorização de OS |
 
 O backend valida a configuração integral, com grafo explícito e acíclico. Rejeita ativação sem pré-requisito e retirada de pré-requisito de dependente que permaneça ativo. Alterações em conjunto exigem seleção explícita e estado final válido. Dependências e dependentes jamais sofrem alteração automática em cascata. Vendas e Caixa compartilham uma habilitação por empresa, com responsabilidades técnicas próprias.
 
@@ -1773,7 +1781,7 @@ Os identificadores a seguir ligam o levantamento a requisitos existentes e aos o
 | MOV-06, M01 | — | 02 MOD-01-R10, MOV-P03 | #141 | Incorporada. Orçamento convertível em venda, com PDF não fiscal contendo produtos de interesse, frete, total e observações. Estados, validade, permissões, preços, frete e efeitos da conversão em venda, estoque e caixa requerem aprovação. |
 | MOV-07, M06, M07 | — | 02 MOD-01-R10, MOV-P02/P05 | #142 | Incorporada. Agendamento, acompanhamento e romaneio imprimível para controle de carga e conferência no recebimento. Validar estados, transições, campos, agrupamento, vias, assinatura e reimpressão. |
 | MOV-08, M02 | — | 02 MOD-01-R10, MOV-P01/P03 | #142 | Incorporada. Registrar e acompanhar produtos sob encomenda conforme ciclo a especificar, preservando saldo e as pré-condições vigentes de pagamento e conclusão. |
-| WL-01, M10 | 1, 2, 5 | 02 Domínio 05, MOD-01-R02/R05/R10 | #140, #141, #142 | Incorporada. Configuração e publicação por Super Admin, tema por empresa no login, ambiente autenticado e documentos não fiscais, inclusive orçamento e romaneio, com fallback e acessibilidade. Pré-login depende de resolução segura de RN-094 × RNF-053. |
+| WL-01, M10 | 1, 2, 5 | 02 Domínio 05, MOD-01-R02/R05/R06/R10 | #76, #140, #141, #142 | Incorporada com a decisão da #76. Marca Korus no login e no ambiente do Super Admin. Tema publicado por empresa no ambiente autenticado, nos documentos não fiscais autorizados, incluindo orçamento e romaneio quando disponíveis, e na página externa da OS com link válido. |
 | M03 | — | 02 VND-03, MOD-01-R10, MOV-P01 | #142 | Pendente. Confirmar condições e formas de pagamento da piloto. |
 | M05 | — | 02 MOD-01-R10, MOV-P02 | #142 | Pendente. Confirmar uma ou várias entregas por venda. |
 
