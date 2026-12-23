@@ -10,7 +10,7 @@ test("detalhe operacional exibe snapshots e histórico sem ações administrativ
   } : { id: "venda", caixaId: "caixa", criadaEm: "2026-12-16T12:00:00Z", concluidaEm: "2026-12-16T12:00:00Z", vendedor: { nome: "Ana" }, estado: "CONCLUIDA", versao: 4, cliente: null,
     itens: [{ id: "item", nomeProduto: "Nome histórico do cabo", localDescricao: "Depósito principal", quantidade: 2, precoUnitario: "49.90", unidadesIds: [] }], subtotal: "99.80", pagamentos: [], rateios: [{ itemId: "item", ajusteRateado: "0.00", liquido: "99.80", devolvida: 0 }], posVenda: [], troco: "0.00",
   })));
-  render(<VendaDetalheScreen vendaId="venda" filialId="filial" usuarioId="usuario" filialNome="Centro" administrador={false} />);
+  render(<VendaDetalheScreen clientesHabilitados vendaId="venda" filialId="filial" usuarioId="usuario" filialNome="Centro" administrador={false} />);
   const itens = within(await screen.findByRole("table", { name: "Itens originais da venda" }));
   expect(itens.getByRole("columnheader", { name: "Local de origem" })).toBeTruthy();
   expect(itens.getByRole("cell", { name: "Depósito principal" })).toBeTruthy();
@@ -36,7 +36,7 @@ test("recupera cancelamento terminal com resposta perdida mesmo sem inspeções 
     return Response.json({ id: "venda", caixaId: "caixa", criadaEm: "2026-12-16T12:00:00Z", concluidaEm: "2026-12-16T12:00:00Z", estado: "CANCELADA", versao: 5, itens: [], pagamentos: [], rateios: [], posVenda: [{ id: "operacao", acao: "CANCELAR_CONCLUIDA", ocorridoEm: "2026-12-16T12:00:00Z", caixaId: "caixa", justificativa: "Compra duplicada", total: "0.00", itens: [], estornos: [] }], subtotal: "0.00" });
   }));
   const user = userEvent.setup();
-  render(<VendaDetalheScreen vendaId="venda" filialId="filial" usuarioId="usuario" filialNome="Centro" administrador />);
+  render(<VendaDetalheScreen clientesHabilitados vendaId="venda" filialId="filial" usuarioId="usuario" filialNome="Centro" administrador />);
   await user.click(await screen.findByRole("button", { name: "Recuperar operação pendente" }));
   await user.click(screen.getByRole("button", { name: "Voltar ao detalhe" }));
   expect(enviados).toEqual([]);

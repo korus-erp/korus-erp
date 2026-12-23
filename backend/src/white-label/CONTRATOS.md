@@ -1,6 +1,6 @@
 # White-label administrativo
 
-A API da #101 implementa a fronteira administrativa da [#76](https://github.com/korus-erp/korus-erp/issues/76). No recorte da #102, a administração independe da habilitação modular, cuja integração pertence à #138. A tela administrativa e a autenticação mantêm a marca Korus.
+A API da #101 implementa a fronteira administrativa da [#76](https://github.com/korus-erp/korus-erp/issues/76). `WhiteLabelCapability` consulta a capacidade vigente na mesma transação administrativa da empresa autorizada. Enquanto `WHITE_LABEL` estiver indisponível, ou se a configuração estiver ausente ou inválida, a consulta exibe White-label desabilitado e as demais operações retornam `403 MODULE_DISABLED`. A tela administrativa e a autenticação mantêm a marca Korus.
 
 ## Transporte
 
@@ -15,7 +15,7 @@ Configurar no backend `WHITE_LABEL_R2_ENDPOINT`, `WHITE_LABEL_R2_BUCKET`, `WHITE
 
 ## Consumo da publicação (#102)
 
-- `GET /empresa/white-label/publicado` retorna a empresa da sessão e a versão, o tema visual, os tokens semânticos e a indicação de ativos presentes. A projeção é nula quando não há publicação válida. Administrador e Operacional leem a sua própria empresa por sessão revalidada e transação autorizada.
-- `GET /empresa/white-label/publicado/:tipo?empresa=…&versao=…` serve logo ou favicon. A empresa informada identifica o recurso esperado e deve corresponder à sessão. Uma versão substituída ou uma mídia ausente resulta em indisponibilidade do ativo.
-- `GET /publico/ordens-servico/proposta` valida o link uma vez e consulta a projeção da empresa associada à OS na mesma transação. `GET /publico/ordens-servico/proposta/logo?versao=…` revalida o link recebido no cabeçalho `X-OS-Token` e serve somente o logo da versão vigente aplicável.
+- `GET /empresa/white-label/publicado` retorna a empresa da sessão e a versão, o tema visual, os tokens semânticos e a indicação de ativos presentes. A projeção é nula quando a fotografia modular não admite White-label ou quando não há publicação válida. Administrador e Operacional leem a sua própria empresa por sessão revalidada e transação autorizada.
+- `GET /empresa/white-label/publicado/:tipo?empresa=…&versao=…` serve logo ou favicon com a capacidade na fotografia modular. A empresa informada deve corresponder à sessão. Uma versão substituída ou uma mídia ausente resulta em indisponibilidade do ativo. A falta da capacidade retorna `403 MODULE_DISABLED`.
+- `GET /publico/ordens-servico/proposta` valida o link e consulta a projeção da empresa associada à OS na mesma transação. A configuração vigente da empresa determina se a proposta válida recebe marca. `GET /publico/ordens-servico/proposta/logo?versao=…` revalida o link recebido no cabeçalho `X-OS-Token` e serve somente o logo da versão vigente aplicável.
 - As respostas de mídia usam cache privado desabilitado. Chaves de armazenamento, referências de rascunho e credenciais ficam restritas ao servidor. O botão de impressão consulta a publicação vigente antes de emitir cada comprovante. Uma referência publicada inválida resulta em projeção nula, com a marca padrão Korus na apresentação.

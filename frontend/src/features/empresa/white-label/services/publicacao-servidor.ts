@@ -8,7 +8,8 @@ import { resolverMarcaEmpresa } from "../model/publicacao";
 
 export const getMarcaEmpresa = cache(async () => {
   const sessao = await getServerSession();
-  const empresaId = sessao.status === "authenticated" && sessao.identity.perfil !== "SUPER_ADMIN"
+  const empresaId = sessao.status === "authenticated" && sessao.identity.perfil !== "SUPER_ADMIN" &&
+    sessao.identity.capacidades?.includes("WHITE_LABEL")
     ? sessao.identity.empresaId : null;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const dados = empresaId && isSessionToken(token) ? (await consultarPublicacao(token)).dados : null;

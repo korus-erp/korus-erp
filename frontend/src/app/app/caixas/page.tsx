@@ -3,13 +3,17 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
 import { PageTitle } from "@/components/ui/page-title";
 import { isUuid } from "@/features/empresa/model/identifiers";
+import { RouteAccess } from "@/features/session/components/route-access";
 import { getServerSession } from "@/features/session/services/server-session";
 
 export const metadata = { title: "Caixas | Korus" };
 
 export default async function CaixasPage({ searchParams }: { searchParams: Promise<{ filialId?: string | string[] }> }) {
   const [session, query] = await Promise.all([getServerSession(), searchParams]);
-  if (session.status !== "authenticated" || session.identity.perfil === "SUPER_ADMIN") return null;
+  if (session.status !== "authenticated" || session.identity.perfil === "SUPER_ADMIN" ||
+    !session.identity.capacidades?.includes("VENDAS_CAIXA")) {
+    return <RouteAccess ambiente="empresa" capacidade="VENDAS_CAIXA">{null}</RouteAccess>;
+  }
   const { identity } = session;
   const filialId = identity.perfil === "OPERACIONAL" ? identity.filialId : query.filialId;
   if (typeof filialId !== "string" || !isUuid(filialId)) {

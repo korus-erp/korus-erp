@@ -10,6 +10,7 @@ export type CriarEmpresaInput = {
   razaoSocial: string;
   nomeFantasia: string;
   cnpj: string;
+  segmento?: string | null;
   primeiraFilial: {
     nome: string;
     cnpj: string;
@@ -54,6 +55,7 @@ export class CriarEmpresaService {
           nomeFantasia,
           cnpj,
           status: empresa.status,
+          ...(cadastro.segmento ? { segmentoInformado: true } : {}),
           primeiraFilialCriada: true,
         },
       });

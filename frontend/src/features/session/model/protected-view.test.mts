@@ -157,3 +157,25 @@ test("destinos de perfil não produzem loop de redirecionamento", async () => {
     "super-admin", restricted, Shell,
   )).status, "allowed");
 });
+
+
+test("SSR diferencia fotografia vazia, resposta ausente e sessão autorizada", async () => {
+  let renderizacoes = 0;
+  function TelaOperacional() {
+    renderizacoes++;
+    return createElement("p", null, "Dados protegidos");
+  }
+  const tela = createElement(TelaOperacional);
+  const base = identity("OPERACIONAL");
+  const resolver = (identidade: IdentidadeAutenticada) => protectedView(
+    Promise.resolve({ status: "authenticated", identity: identidade }),
+    "empresa", tela, undefined, "ORDENS_SERVICO",
+  );
+  assert.deepEqual(await resolver({ ...base, capacidades: [] }), { status: "module-disabled" });
+  assert.deepEqual(await resolver(base), { status: "unavailable" });
+  assert.equal(renderizacoes, 0);
+  const permitido = await resolver({ ...base, capacidades: ["ORDENS_SERVICO"] });
+  assert.equal(permitido.status, "allowed");
+  if (permitido.status === "allowed") assert.match(renderToStaticMarkup(permitido.content), /Dados protegidos/);
+  assert.equal(renderizacoes, 1);
+});

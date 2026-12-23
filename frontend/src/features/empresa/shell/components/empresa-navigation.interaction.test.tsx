@@ -26,7 +26,7 @@ function Shell({
       brand={brand}
       headerTitle="Empresa autenticada"
       navigationLabel="Navegação da empresa"
-      navigationItems={empresaNavigationForPerfil(perfil)}
+      navigationItems={empresaNavigationForPerfil(perfil, ["CATALOGO", "ESTOQUE", "VENDAS_CAIXA", "ORDENS_SERVICO"])}
       profileAction={<button>Sair</button>}
       accountHref="/app/minha-conta"
       profileLabel="Administrador"
@@ -155,7 +155,7 @@ test.each(["Super Admin", "Administrador", "Operacional"])("rodapé mobile de %s
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("max-width"), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   const user = userEvent.setup();
   const view = render(<ApplicationShell brand={korusBrand} headerTitle="Korus" navigationLabel="Navegação"
-    navigationItems={empresaNavigationForPerfil("OPERACIONAL")} profileAction={<button>Sair</button>}
+    navigationItems={empresaNavigationForPerfil("OPERACIONAL", ["CATALOGO", "ESTOQUE", "VENDAS_CAIXA", "ORDENS_SERVICO"])} profileAction={<button>Sair</button>}
     accountHref="/app/minha-conta" profileLabel={perfil} profileName="Ana Oliveira"><p>Conteúdo</p></ApplicationShell>);
   expect(view.container.querySelector("[data-shell-header]")?.textContent).not.toContain("Sair");
   const opener = screen.getByRole("button", { name: "Abrir menu principal" });

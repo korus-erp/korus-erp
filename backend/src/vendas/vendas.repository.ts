@@ -92,6 +92,8 @@ export type Comercial = ReturnType<typeof calcular> & {
 };
 
 export interface VendasTransaction {
+  readonly clientesHabilitados: boolean;
+  exigirClientes(): Promise<void>;
   nomesResponsaveis(): Promise<Map<string, string>>;
   posVenda: {
     executar(

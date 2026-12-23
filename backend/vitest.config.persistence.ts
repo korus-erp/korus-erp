@@ -9,6 +9,8 @@ export default defineConfig({
     root: './',
     fileParallelism: false,
     include: [
+      'test/persistence-lifecycle.persistence.e2e-spec.ts',
+      'test/fotografia-modular.persistence.e2e-spec.ts',
       'test/white-label.persistence.e2e-spec.ts',
       'test/vendas.persistence.e2e-spec.ts',
       'test/login-bff.persistence.e2e-spec.mjs',
@@ -26,6 +28,7 @@ export default defineConfig({
       'test/administradores.persistence.e2e-spec.ts',
       'test/super-admin-dashboard.persistence.e2e-spec.ts',
       'test/empresas-administrativas.persistence.e2e-spec.ts',
+      'test/modulos-empresa.persistence.e2e-spec.ts',
       'test/audit.persistence.e2e-spec.ts',
       'test/authorization.persistence.e2e-spec.ts',
       'test/auth.persistence.e2e-spec.ts',

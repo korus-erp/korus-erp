@@ -17,7 +17,8 @@ const campo = "grid min-w-0 gap-1.5 text-sm font-medium";
 type Comando = { path: string; method: string; body: Record<string, unknown> };
 type Confirmacao = { comercial: { totalLiquido: string }; dinheiroRecebido: string; troco: string };
 
-export function PdvFinanceiro({ venda, filialId, filialNome = "Filial ativa", empresaNome = "Nome da empresa indisponível", vendedor, checkout, onCheckout, onVenda, onNovo, bloqueado, onProtegido }: {
+export function PdvFinanceiro({ venda, filialId, filialNome = "Filial ativa", empresaNome = "Nome da empresa indisponível", vendedor, checkout, onCheckout, onVenda, onNovo, bloqueado, onProtegido, clientesHabilitados }: {
+  clientesHabilitados: boolean;
   venda: VendaDetalhe; filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; checkout: boolean;
   onCheckout: (valor: boolean) => void; onVenda: (venda: VendaDetalhe) => void; onNovo: () => void;
   bloqueado: boolean;
@@ -154,7 +155,7 @@ export function PdvFinanceiro({ venda, filialId, filialNome = "Filial ativa", em
 
   const comprovante = <>
     <Button variant="secondary" onClick={() => setDocumentoAberto(true)}>Comprovante da venda</Button>
-    {documentoAberto && <VendaDocumentoDialog vendaId={venda.id} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} onClose={() => setDocumentoAberto(false)} />}
+    {documentoAberto && <VendaDocumentoDialog clientesHabilitados={clientesHabilitados} vendaId={venda.id} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} onClose={() => setDocumentoAberto(false)} />}
   </>;
   if (sucesso) return <Card className="mx-auto max-w-2xl space-y-5 p-6" role="status">
     <h1 tabIndex={-1} ref={titulo} className="text-2xl font-semibold">Venda concluída</h1>

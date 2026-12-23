@@ -43,3 +43,13 @@ test("somente administrador recebe navegação de usuários", () => {
     false,
   );
 });
+
+test("uma fotografia vazia mantém a fundação e Vendas e Caixa compartilham autorização", () => {
+  assert.deepEqual(empresaNavigationForPerfil("OPERACIONAL", []).map(({ href }) => href), ["/app/dashboard"]);
+  const vendas = empresaNavigationForPerfil("ADMINISTRADOR", ["CATALOGO", "ESTOQUE", "VENDAS_CAIXA"]);
+  assert.equal(vendas.some(({ href }) => href === "/app/vendas"), true);
+  assert.equal(vendas.some(({ href }) => href === "/app/caixas"), true);
+  assert.equal(vendas.some(({ href }) => href === "/app/ordens-servico"), false);
+  const outros = empresaNavigationForPerfil("OPERACIONAL", ["CLIENTES", "WHITE_LABEL", "FISCAL", "ORCAMENTOS", "ENCOMENDAS", "ENTREGAS"]);
+  assert.equal(outros.length, 1);
+});

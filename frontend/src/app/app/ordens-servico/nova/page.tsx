@@ -7,5 +7,5 @@ export default async function NovaOsPage({ searchParams }: { searchParams: Promi
   const identity = session.status === "authenticated" ? session.identity : null;
   const filialId = identity?.perfil === "OPERACIONAL" ? identity.filialId : typeof raw.filialId === "string" ? raw.filialId : null;
   const origemGarantiaId = typeof raw.origemGarantia === "string" ? raw.origemGarantia : undefined;
-  return <RouteAccess ambiente="empresa">{identity?.empresaId && identity.perfil !== "SUPER_ADMIN" && <OsOpenScreen key={`${filialId}:${origemGarantiaId}`} anexosHabilitados={process.env.OS_ATTACHMENTS_ENABLED === "true" && process.env.NODE_ENV !== "production"} filialId={filialId} origemGarantiaId={origemGarantiaId} />}</RouteAccess>;
+  return <RouteAccess ambiente="empresa" capacidade="ORDENS_SERVICO">{identity?.empresaId && identity.perfil !== "SUPER_ADMIN" && <OsOpenScreen key={`${filialId}:${origemGarantiaId}`} anexosHabilitados={process.env.OS_ATTACHMENTS_ENABLED === "true" && process.env.NODE_ENV !== "production"} filialId={filialId} origemGarantiaId={origemGarantiaId} />}</RouteAccess>;
 }

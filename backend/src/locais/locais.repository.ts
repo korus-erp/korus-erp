@@ -104,5 +104,6 @@ export abstract class LocaisRepository {
   abstract transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: LocaisTransaction) => Promise<T>,
+    paraVenda?: boolean,
   ): Promise<T>;
 }

@@ -2,6 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import {
   GlobalTransactionExecutor,
   TenantTransactionExecutor,
+  sessaoInterna,
   type TrustedEmpresaId,
   type TrustedFilialId,
 } from '../database/transaction-executors.js';
@@ -12,6 +13,7 @@ import {
   type CredencialLogin,
   type CredencialVerificada,
   type IdentidadeAutenticada,
+  type SessaoValidada,
 } from './auth.repository.js';
 import { LoginRateLimitConfig } from './login-rate-limit.config.js';
 
@@ -21,6 +23,11 @@ type IdentidadePersistida = {
   perfil: IdentidadeAutenticada['perfil'];
   empresa_id: string | null;
   filial_id: string | null;
+};
+
+type SessaoPersistida = IdentidadePersistida & {
+  sessao_id: string;
+  capacidades: SessaoValidada['capacidades'];
 };
 
 // Only the fixed database authentication functions supply these validated claims.
@@ -151,14 +158,19 @@ export class PrismaAuthRepository extends AuthRepository {
   validarSessao(
     tokenHash: string,
     logout: boolean,
-  ): Promise<IdentidadeAutenticada | null> {
+  ): Promise<SessaoValidada | null> {
     return this.transactions.execute(
       prismaTransactionOperation(async (tx) => {
-        const rows = await tx.$queryRaw<IdentidadePersistida[]>`
-        SELECT * FROM public.korus_auth_validar_com_nome(${tokenHash}, ${logout})
-      `;
+        const [row] = await tx.$queryRaw<SessaoPersistida[]>`
+          SELECT * FROM public.korus_auth_validar_com_fotografia(${tokenHash}, ${logout})
+        `;
         // Commit even when invalid, so an observed expiration stays revoked.
-        return identidade(rows[0]);
+        const validada = identidade(row);
+        return validada && {
+          ...validada,
+          [sessaoInterna]: row.sessao_id,
+          capacidades: row.capacidades,
+        };
       }),
     );
   }

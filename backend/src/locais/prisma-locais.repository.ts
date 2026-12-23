@@ -280,11 +280,14 @@ export class PrismaLocaisRepository extends LocaisRepository {
   transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: LocaisTransaction) => Promise<T>,
+    paraVenda = false,
   ) {
     if (context.scope !== 'FILIAL')
       throw new ApplicationError('AUTHORIZATION', 'Filial obrigatória.');
-    const op = prismaTransactionOperation((tx) =>
-      operation(
+    const op = prismaTransactionOperation(async (tx, modulos) => {
+      await modulos.exigirCapacidade('ESTOQUE');
+      if (paraVenda) await modulos.exigirCapacidade('VENDAS_CAIXA');
+      return operation(
         new PrismaLocaisTransaction(
           tx,
           context.empresaId,
@@ -292,8 +295,8 @@ export class PrismaLocaisRepository extends LocaisRepository {
           context.usuarioId,
           this.audit,
         ),
-      ),
-    );
+      );
+    });
     return context.access === 'READ_WRITE'
       ? this.transactions.write(context, op)
       : this.transactions.read(context, op);

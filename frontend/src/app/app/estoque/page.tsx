@@ -39,7 +39,7 @@ export default async function EstoquePage({
     if (typeof query[key] === "string") inicial[key] = query[key];
   }
   return (
-    <RouteAccess ambiente="empresa">
+    <RouteAccess ambiente="empresa" capacidade="ESTOQUE">
       {session.status === "authenticated" &&
         session.identity.perfil !== "SUPER_ADMIN" &&
         session.identity.empresaId && (

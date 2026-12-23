@@ -172,6 +172,8 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     private readonly filialId: string,
     private readonly usuarioId: string,
     audit: PrismaAuditRepositoryFactory,
+    private readonly vendasHabilitadas = false,
+    private readonly ordensServicoHabilitadas = false,
   ) {
     this.auditoria = audit.forTransaction(tx);
     this.unidades = new PrismaComposicaoUnidades(tx, empresaId, filialId);
@@ -560,18 +562,38 @@ export class PrismaEstoqueTransaction implements EstoqueTransaction {
     const nomes = new Map(
       autores.map((autor) => [autor.id, autor.responsavel]),
     );
+    const referenciasOcultas = new Set<string>();
+    if (!this.ordensServicoHabilitadas) {
+      const ids = [...new Set(itens.flatMap(({ operacaoVinculadaId }) =>
+        operacaoVinculadaId ? [operacaoVinculadaId] : [],
+      ))];
+      if (ids.length) {
+        const referencias = await this.tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM unnest(${ids}::uuid[]) AS operacoes(id)
+          WHERE public.korus_estoque_operacao_vinculada_os(id)`;
+        for (const { id } of referencias) referenciasOcultas.add(id);
+      }
+    }
     return {
-      itens: itens.map((item) => ({
-        ...movimentoPublico(contratoMovimento(item)),
-        justificativa:
-          item.justificativa === null
+      itens: itens.map((item) => {
+        const vendaOculta = !this.vendasHabilitadas && !!(item.vendaId || item.inspecaoVendaId);
+        const osOculta = !!item.operacaoVinculadaId && referenciasOcultas.has(item.operacaoVinculadaId);
+        const projetado = vendaOculta || osOculta
+          ? { ...item, vendaId: null, itemVendaId: null, operacaoVinculadaId: null,
+              origem: null, destino: null, justificativa: null, observacao: null }
+          : item;
+        return {
+          ...movimentoPublico(contratoMovimento(projetado)),
+          justificativa: projetado.justificativa === null
             ? null
-            : minimizeAuditText(item.justificativa),
-        observacao:
-          item.observacao === null ? null : minimizeAuditText(item.observacao),
-        local: item.local?.descricao ?? null,
-        responsavel: nomes.get(item.id) ?? 'Responsável indisponível',
-      })),
+            : minimizeAuditText(projetado.justificativa),
+          observacao: projetado.observacao === null
+            ? null
+            : minimizeAuditText(projetado.observacao),
+          local: item.local?.descricao ?? null,
+          responsavel: nomes.get(item.id) ?? 'Responsável indisponível',
+        };
+      }),
       total,
       pagina: busca.pagina,
       limite: busca.limite,
@@ -591,6 +613,7 @@ export class PrismaEstoqueRepository extends EstoqueRepository {
   transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: EstoqueTransaction) => Promise<T>,
+    paraVenda = false,
   ) {
     if (context.scope !== 'FILIAL') {
       throw new ApplicationError(
@@ -598,17 +621,23 @@ export class PrismaEstoqueRepository extends EstoqueRepository {
         'A operação exige contexto de filial autorizado.',
       );
     }
-    const op = prismaTransactionOperation((tx) =>
-      operation(
+    const op = prismaTransactionOperation(async (tx, modulos) => {
+      await modulos.exigirCapacidade('ESTOQUE');
+      if (paraVenda) await modulos.exigirCapacidade('VENDAS_CAIXA');
+      const vendasHabilitadas = await modulos.possuiCapacidade('VENDAS_CAIXA');
+      const ordensServicoHabilitadas = await modulos.possuiCapacidade('ORDENS_SERVICO');
+      return operation(
         new PrismaEstoqueTransaction(
           tx,
           context.empresaId,
           context.filialId,
           context.usuarioId,
           this.audit,
+          vendasHabilitadas,
+          ordensServicoHabilitadas,
         ),
-      ),
-    );
+      );
+    });
     return context.access === 'READ_WRITE'
       ? this.transactions.write(context, op)
       : this.transactions.read(context, op);

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
 import type { GlobalAuthorizationContext } from '../authorization/authorization-context.js';
 import { ApplicationError } from '../common/errors/application-error.js';
@@ -10,6 +10,22 @@ import { validarRascunho } from './tema.js';
 import {
   WhiteLabelRepository, type RegistroMidia, type RegistroTema, type WhiteLabelTransaction,
 } from './white-label.repository.js';
+
+/** MOD-01 supplies the current company capacity using the same transaction. */
+export abstract class WhiteLabelCapability {
+  abstract habilitado(tx: Prisma.TransactionClient, empresaId: string): Promise<boolean>;
+}
+
+@Injectable()
+export class PrismaWhiteLabelCapability extends WhiteLabelCapability {
+  async habilitado(tx: Prisma.TransactionClient, empresaId: string): Promise<boolean> {
+    const [row] = await tx.$queryRaw<{ habilitado: boolean }[]>`
+      SELECT CASE WHEN NULLIF(current_setting('app.white_label_empresa_id', true), '')::UUID = ${empresaId}::UUID
+        THEN public.korus_white_label_capacidade_atual() ELSE false END AS habilitado
+    `;
+    return row?.habilitado === true;
+  }
+}
 
 function mapearMidia(row: WhiteLabelMidia): RegistroMidia {
   return {
@@ -25,8 +41,13 @@ class PrismaWhiteLabelTransaction implements WhiteLabelTransaction {
     private readonly empresaId: string,
     readonly nomeEmpresa: string,
     audit: PrismaAuditRepositoryFactory,
+    private readonly capability?: WhiteLabelCapability,
   ) {
     this.auditoria = audit.forTransaction(tx);
+  }
+
+  async habilitado() {
+    return (await this.capability?.habilitado(this.tx, this.empresaId)) === true;
   }
 
   async tema() {
@@ -79,6 +100,7 @@ export class PrismaWhiteLabelRepository extends WhiteLabelRepository {
   constructor(
     private readonly executor: GlobalTransactionExecutor,
     private readonly audit: PrismaAuditRepositoryFactory,
+    @Optional() private readonly capability?: WhiteLabelCapability,
   ) { super(); }
 
   async transacao<T>(
@@ -92,7 +114,7 @@ export class PrismaWhiteLabelRepository extends WhiteLabelRepository {
           SELECT public.korus_admin_consultar_empresa(${empresaId}::UUID, ${bloquear})->>'nomeFantasia' AS nome
         `;
         await tx.$queryRaw`SELECT set_config('app.white_label_empresa_id', ${empresaId}, true)`;
-        return operacao(new PrismaWhiteLabelTransaction(tx, empresaId, empresa.nome, this.audit));
+        return operacao(new PrismaWhiteLabelTransaction(tx, empresaId, empresa.nome, this.audit, this.capability));
       }));
     } catch (erro) {
       if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === 'P2010') {

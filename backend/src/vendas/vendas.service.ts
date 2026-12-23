@@ -35,7 +35,12 @@ function autorizarEdicao(ctx: FilialAuthorizationContext, venda: Venda) {
     throw new ApplicationError('AUTHORIZATION', 'Carrinho de outro vendedor.');
 }
 
-function resultado(venda: Venda, registro: Registro, repetida: boolean) {
+function resultado(
+  venda: Venda,
+  registro: Registro,
+  repetida: boolean,
+  clientesHabilitados: boolean,
+) {
   return {
     venda: {
       id: venda.id,
@@ -43,7 +48,7 @@ function resultado(venda: Venda, registro: Registro, repetida: boolean) {
       caixaId: venda.caixaId,
       estado: registro.estado,
       versao: registro.versao,
-      clienteId: registro.clienteId,
+      clienteId: clientesHabilitados ? registro.clienteId : null,
       expiraEm: registro.expiraEm,
       criadaEm: venda.criadaEm,
     },
@@ -139,7 +144,7 @@ export class VendasService {
           anterior.hashConteudo !== hashConteudo
         )
           throw new ApplicationError('CONFLICT', 'Chave incompatível.');
-        return resultado(await tx.consultar(anterior.vendaId), anterior, true);
+        return resultado(await tx.consultar(anterior.vendaId), anterior, true, tx.clientesHabilitados);
       }
       const antes = await tx.consultar(comando.vendaId, true);
       const { venda, resultado: snapshot, inspecoesAuditadas } = await tx.posVenda.executar(
@@ -180,7 +185,7 @@ export class VendasService {
           inspecoes: inspecoesAuditadas,
         },
       });
-      return resultado(venda, registro, false);
+      return resultado(venda, registro, false, tx.clientesHabilitados);
     });
   }
   politica(ctx: FilialAuthorizationContext) {
@@ -241,7 +246,10 @@ export class VendasService {
           throw new ApplicationError('CONFLICT', 'Chave incompatível.');
         const venda = await tx.consultar(anterior.vendaId);
         autorizarEdicao(ctx, venda);
-        return resultado(venda, anterior, true);
+        if (comando.acao === 'VINCULAR_CLIENTE' && comando.cliente) {
+          await tx.exigirClientes();
+        }
+        return resultado(venda, anterior, true, tx.clientesHabilitados);
       }
 
       let venda: Venda;
@@ -268,6 +276,9 @@ export class VendasService {
       } else {
         const original = await tx.consultar(comando.vendaId, true);
         autorizarEdicao(ctx, original);
+        if (comando.acao === 'VINCULAR_CLIENTE' && comando.cliente) {
+          await tx.exigirClientes();
+        }
         const atual =
           comando.acao === 'CONCLUIR_VENDA'
             ? original
@@ -371,7 +382,7 @@ export class VendasService {
         },
       });
       await tx.validarVigencia(venda);
-      return resultado(venda, registro, false);
+      return resultado(venda, registro, false, tx.clientesHabilitados);
     });
   }
 
@@ -388,7 +399,7 @@ export class VendasService {
     const vendaId = uuid(id);
     return this.repo.transaction(ctx, 'leitura', async (tx) => {
       const venda = await tx.consultar(vendaId);
-      const cliente = venda.clienteId
+      const cliente = tx.clientesHabilitados && venda.clienteId
         ? await tx.buscarCliente({ id: venda.clienteId })
         : null;
       const carrinho = await tx.carrinho(vendaId);
@@ -402,6 +413,7 @@ export class VendasService {
           comercial.estadoAprovacao === 'INVALIDADA'
             ? 'EM_ANDAMENTO'
             : venda.estado,
+        clienteId: tx.clientesHabilitados ? venda.clienteId : null,
         cliente: clientePublico(cliente),
         ...carrinho,
         ...(venda.concluidaEm ? await tx.posVenda.detalhe(vendaId) : {}),
@@ -412,9 +424,10 @@ export class VendasService {
 
   buscar(ctx: FilialAuthorizationContext, body: unknown) {
     const documento = buscaDocumento(body);
-    return this.repo.transaction(ctx, 'leitura', async (tx) => ({
-      cliente: clientePublico(await tx.buscarCliente(documento)),
-    }));
+    return this.repo.transaction(ctx, 'leitura', async (tx) => {
+      await tx.exigirClientes();
+      return { cliente: clientePublico(await tx.buscarCliente(documento)) };
+    });
   }
 
   historico(ctx: FilialAuthorizationContext, id: string, query: unknown) {

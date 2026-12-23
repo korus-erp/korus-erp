@@ -12,10 +12,9 @@ const venda = { id: "venda", caixaId: "caixa", criadaEm: "2026-12-16T12:00:00Z",
     itens: [{ id: "item", nomeProduto: "Cabo histórico", quantidade: 2, precoUnitario: "49.90" }], subtotal: "99.80", comercial: { totalLiquido: "89.80", valorMonetario: "10.00", ajuste: { tipo: "DESCONTO" } },
     troco: "10.20", pagamentos: [{ id: "p", meio: "DINHEIRO", recebido: "100.00", liquido: "89.80", parcelas: null }], rateios: [{ itemId: "item", liquido: "89.80" }], posVenda: [],
   } as unknown as DetalheVenda;
-
 test("comprovante identifica ausência de valor fiscal e só imprime após a marca carregar", async () => {
   const print = vi.spyOn(window, "print").mockImplementation(() => {});
-  render(<VendaComprovante venda={venda} empresaNome="Loja real" filialNome="Centro" />);
+  render(<VendaComprovante clientesHabilitados venda={venda} empresaNome="Loja real" filialNome="Centro" />);
   expect(screen.getByText("SEM VALOR FISCAL")).toBeTruthy();
   expect(screen.getByText("Loja real")).toBeTruthy();
   expect(screen.getByText("Cabo histórico")).toBeTruthy();
@@ -42,7 +41,7 @@ test("atualiza a publicação a cada impressão com o comprovante aberto e prese
   render(<MarcaEmpresaProvider marca={korusBrand} empresaId={empresa}>
     <Dialog open><DialogContent>
       <DialogTitle>Comprovante</DialogTitle><DialogDescription>Documento da venda</DialogDescription>
-      <VendaComprovante modal venda={venda} empresaNome="Loja real" filialNome="Centro" />
+      <VendaComprovante modal clientesHabilitados venda={venda} empresaNome="Loja real" filialNome="Centro" />
     </DialogContent></Dialog>
   </MarcaEmpresaProvider>);
   const botao = () => screen.getByRole<HTMLButtonElement>("button", { name: "Imprimir" });

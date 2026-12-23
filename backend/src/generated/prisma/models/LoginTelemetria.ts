@@ -470,14 +470,6 @@ export type FloatFieldUpdateOperationsInput = {
   divide?: number;
 };
 
-export type NullableBigIntFieldUpdateOperationsInput = {
-  set?: bigint | number | null;
-  increment?: bigint | number;
-  decrement?: bigint | number;
-  multiply?: bigint | number;
-  divide?: bigint | number;
-};
-
 export type LoginTelemetriaSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,

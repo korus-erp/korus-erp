@@ -1,6 +1,6 @@
 import { consultSession, resolveBackendBaseUrl } from "../../../session/services/session-service.ts";
 import { readSessionToken, SESSION_COOKIE } from "../../../session/services/session-cookie.ts";
-import { hasOnlySingleParams, isUuid, validPaginationParams } from "../../services/empresa-get-relay.ts";
+import { hasOnlySingleParams, isUuid, relayModuleDisabled, validPaginationParams } from "../../services/empresa-get-relay.ts";
 import { readJsonBody } from "../../services/request-body.ts";
 
 const noStore = { "Cache-Control": "no-store" };
@@ -68,6 +68,8 @@ export async function relayCaixas(
       headers: { Cookie: `${SESSION_COOKIE}=${token}`, ...(!read ? { Origin: source.origin, "Content-Type": "application/json" } : {}) },
       body, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000),
     });
+    const modulo = await relayModuleDisabled(response);
+    if (modulo) return modulo;
     if (response.status === 409 && operacao === "sangrias") {
       const error = await response.json().catch(() => null);
       if (error?.code === "SALDO_INSUFICIENTE")

@@ -30,7 +30,7 @@ export function EmpresaShell({
       contextControl={control}
       headerTitle={!marca.colors.primaryForeground ? contexto.empresaNomeFantasia ?? "Nome fantasia indisponível" : marca.name}
       navigationLabel="Navegação da empresa"
-      navigationItems={empresaNavigationForPerfil(contexto.perfil)}
+      navigationItems={empresaNavigationForPerfil(contexto.perfil, identity.capacidades)}
       profileAction={<LogoutMenuItem />}
       accountHref="/app/minha-conta"
       profileLabel={rotuloDoPerfil(contexto.perfil)}

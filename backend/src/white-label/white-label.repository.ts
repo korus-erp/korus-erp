@@ -33,6 +33,7 @@ export interface RegistroPublicacao {
 export interface WhiteLabelTransaction {
   readonly auditoria: AuditRepository;
   readonly nomeEmpresa: string;
+  habilitado(): Promise<boolean>;
   tema(): Promise<RegistroTema | null>;
   salvar(tema: RegistroTema): Promise<void>;
   midia(id: string): Promise<RegistroMidia | null>;

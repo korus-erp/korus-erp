@@ -16,7 +16,9 @@ export class PublicacaoRepository {
   porSessao(contexto: TenantReadAuthorizationContext): Promise<RegistroPublicacao | null>;
   porSessao(contexto: TenantReadAuthorizationContext, tipo: TipoMidia, versao: number): Promise<RegistroMidia | null>;
   porSessao(contexto: TenantReadAuthorizationContext, tipo?: TipoMidia, versao?: number) {
-    return this.tenant.read(contexto, prismaTransactionOperation(async (tx) => {
+    return this.tenant.read(contexto, prismaTransactionOperation(async (tx, modulos) => {
+      if (tipo) await modulos.exigirCapacidade('WHITE_LABEL');
+      else if (!(await modulos.possuiCapacidade('WHITE_LABEL'))) return null;
       const [row] = await tx.$queryRaw<{ resultado: RegistroPublicacao | RegistroMidia | null }[]>`
         SELECT public.korus_white_label_publicado(${tipo ?? null}::TEXT, ${versao ?? null}::INTEGER) AS resultado
       `;

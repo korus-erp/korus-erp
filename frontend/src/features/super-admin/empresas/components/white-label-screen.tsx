@@ -118,6 +118,10 @@ export function WhiteLabelScreen({ empresaId }: { empresaId: string }) {
       setErro(e instanceof Error ? e.message : "Não foi possível concluir a operação.");
       if (e instanceof WhiteLabelRequestError && [400, 413, 415].includes(e.status)) setCampoComErro(campo);
       if (e instanceof WhiteLabelRequestError && e.status === 409) setConflito(true);
+      if (e instanceof WhiteLabelRequestError && e.codigo === "MODULE_DISABLED") {
+        setDados((anterior) => anterior && { ...anterior, habilitado: false });
+        setPrevia(undefined);
+      }
     } finally {
       trava.current = false;
       setOcupado(false);
@@ -217,12 +221,13 @@ export function WhiteLabelScreen({ empresaId }: { empresaId: string }) {
             {dados.publicada ? `Publicação vigente: revisão ${dados.publicada.versao}` : "Esta empresa ainda não tem tema publicado."}
           </p>
         </div>
+        {!dados.habilitado && <p className="text-sm text-muted" role="status">White-label desabilitado. A configuração está disponível para consulta.</p>}
         {erro && <p id="wl-erro" className="text-sm text-danger" role="alert">{erro}</p>}
         {feedback && <p className="text-sm text-success" role="status">{feedback}</p>}
         {ocupado && <p className="text-sm text-muted" role="status">Processando a alteração…</p>}
         {conflito && <Button type="button" variant="secondary" onClick={recarregar}>Recarregar versão do servidor</Button>}
         <form onSubmit={salvar} aria-busy={ocupado}>
-          <fieldset disabled={ocupado || conflito} className="space-y-5"
+          <fieldset disabled={!dados.habilitado || ocupado || conflito} className="space-y-5"
             aria-describedby={campoComErro === "tema" ? "wl-erro" : undefined}>
             <div className="space-y-2">
               <Label htmlFor="wl-nome">Nome de exibição</Label>
@@ -255,23 +260,23 @@ export function WhiteLabelScreen({ empresaId }: { empresaId: string }) {
                   aria-describedby={campoComErro === "logo" ? "wl-logo-ajuda wl-erro" : "wl-logo-ajuda"}
                   onChange={(e) => setLogo(e.currentTarget.files?.[0])} />
                 <p id="wl-logo-ajuda" className="text-sm text-muted">{dados.temLogo ? "Logo configurado. " : ""}PNG ou WebP, até 2 MiB e 2.048 pixels por lado.</p>
-                <Button variant="secondary" disabled={!logo || ocupado || conflito} onClick={() => enviar("logo", logo)}>Enviar logo</Button>
+                <Button variant="secondary" disabled={!logo || !dados.habilitado || ocupado || conflito} onClick={() => enviar("logo", logo)}>Enviar logo</Button>
               </div>
               <div className="space-y-2"><Label htmlFor="wl-favicon">Favicon</Label>
                 <Input ref={faviconInput} id="wl-favicon" type="file" accept="image/png" aria-invalid={campoComErro === "favicon"}
                   aria-describedby={campoComErro === "favicon" ? "wl-favicon-ajuda wl-erro" : "wl-favicon-ajuda"}
                   onChange={(e) => setFavicon(e.currentTarget.files?.[0])} />
                 <p id="wl-favicon-ajuda" className="text-sm text-muted">{dados.temFavicon ? "Favicon configurado. " : ""}PNG quadrado, de 32 a 512 pixels por lado, até 256 KiB.</p>
-                <Button variant="secondary" disabled={!favicon || ocupado || conflito} onClick={() => enviar("favicon", favicon)}>Enviar favicon</Button>
+                <Button variant="secondary" disabled={!favicon || !dados.habilitado || ocupado || conflito} onClick={() => enviar("favicon", favicon)}>Enviar favicon</Button>
               </div>
             </div>
             {alterado && <p className="text-sm text-muted">Salve as alterações do rascunho para abrir a prévia ou publicar.</p>}
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" variant="secondary" disabled={ocupado || conflito || !alterado}>Salvar rascunho</Button>
-              <Button type="button" variant="secondary" disabled={ocupado || conflito || alterado}
+              <Button type="submit" variant="secondary" disabled={!dados.habilitado || ocupado || conflito || !alterado}>Salvar rascunho</Button>
+              <Button type="button" variant="secondary" disabled={!dados.habilitado || ocupado || conflito || alterado}
                 onClick={() => void operar(async () => setPrevia(await whiteLabel.previa(empresaId)))}>Abrir prévia</Button>
               <DialogTrigger asChild>
-                <Button ref={publicarTrigger} type="button" disabled={ocupado || conflito || alterado}>Publicar tema</Button>
+                <Button ref={publicarTrigger} type="button" disabled={!dados.habilitado || ocupado || conflito || alterado}>Publicar tema</Button>
               </DialogTrigger>
             </div>
           </fieldset>

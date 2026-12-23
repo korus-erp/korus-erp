@@ -1,6 +1,6 @@
 import { consultSession, resolveBackendBaseUrl } from "../../../session/services/session-service.ts";
 import { readSessionToken, SESSION_COOKIE } from "../../../session/services/session-cookie.ts";
-import { hasOnlySingleParams, isUuid } from "../../services/empresa-get-relay.ts";
+import { hasOnlySingleParams, isUuid, relayModuleDisabled } from "../../services/empresa-get-relay.ts";
 import { readJsonBody } from "../../services/request-body.ts";
 
 const noStore = { "Cache-Control": "no-store" };
@@ -35,7 +35,9 @@ function destinoConsulta(input: Record<string, unknown>) {
     return { recurso: tipo === "imei" ? "unidades-fisicas" : "produtos", query };
   }
   if (typeof produtoId !== "string" || !isUuid(produtoId)) return null;
-  if (tipo === "produto") return { recurso: "produtos/" + produtoId, query: new URLSearchParams() };
+  if (tipo === "produto") {
+    return { recurso: "produtos/" + produtoId, query: new URLSearchParams({ paraVenda: "true" }) };
+  }
   query.set("produtoId", produtoId);
   if (tipo === "saldos") return { recurso: "locais/saldos", query };
   if (tipo === "unidades") {
@@ -116,6 +118,8 @@ export async function relayPdv(request: Request, backend: string | undefined, pa
       method: consulta ? "GET" : method, headers, body, cache: "no-store",
       redirect: "error", signal: AbortSignal.timeout(20_000),
     });
+    const modulo = await relayModuleDisabled(response);
+    if (modulo) return modulo;
     if (!response.ok) return fail([400, 401, 403, 404, 409, 429].includes(response.status) ? response.status : 503);
     const data = await response.json();
     if (detalheProduto) {

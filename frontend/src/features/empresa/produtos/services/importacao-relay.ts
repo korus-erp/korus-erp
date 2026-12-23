@@ -4,6 +4,7 @@ import {
 } from "../../../session/services/session-cookie.ts";
 import { resolveBackendBaseUrl } from "../../../session/services/session-service.ts";
 import { isUuid } from "../../model/identifiers.ts";
+import { relayModuleDisabled } from "../../services/empresa-get-relay.ts";
 import { readJsonBody } from "../../services/request-body.ts";
 import { isResultadoImportacao } from "../model/importacao.ts";
 
@@ -67,6 +68,8 @@ export async function relayImportacao(
   } catch {
     return fail(503);
   }
+  const modulo = await relayModuleDisabled(response);
+  if (modulo) return modulo;
   if ([400, 401, 403, 404, 409, 413].includes(response.status))
     return fail(response.status);
   if (response.status !== (exportar ? 200 : 201)) return fail(503);

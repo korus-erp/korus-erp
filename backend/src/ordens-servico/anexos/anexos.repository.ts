@@ -18,6 +18,7 @@ import { prismaTransactionOperation } from '../../database/prisma-transaction-ex
 import { PrismaAuditRepositoryFactory } from '../../audit/infrastructure/prisma-audit.repository.js';
 import { extensoes } from './arquivo.js';
 import { ObjectStorage } from '../../infraestrutura/object-storage.js';
+import { StorageUnavailableException } from '../../common/errors/storage-unavailable.js';
 
 export type Escopo = {
   context: FilialAuthorizationContext;
@@ -68,7 +69,7 @@ export class AnexosRepository {
     const { context, osId, sessaoHash } = scope;
     return this.executor.write(
       context,
-      prismaTransactionOperation(async (tx) => {
+      prismaTransactionOperation(async (tx, modulos) => {
         const identidade = await tx.$queryRaw<
           { usuario_id: string }[]
         >`SELECT usuario_id FROM public.korus_auth_validar(${sessaoHash},false)`;
@@ -83,6 +84,8 @@ export class AnexosRepository {
           select: { id: true },
         });
         if (!os) throw new NotFoundException();
+        await modulos.exigirCapacidade('ORDENS_SERVICO');
+        if (!this.storage.enabled) throw new StorageUnavailableException();
         return callback(tx);
       }),
     );

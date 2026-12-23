@@ -2,11 +2,11 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { AuthService } from './auth.service.js';
 import { SESSION_COOKIE } from './session-cookie.js';
-import type { IdentidadeAutenticada } from './auth.repository.js';
+import type { SessaoValidada } from './auth.repository.js';
 
 export type AuthenticatedRequest = FastifyRequest & {
   cookies: Record<string, string | undefined>;
-  identidade: IdentidadeAutenticada;
+  identidade: SessaoValidada;
 };
 
 @Injectable()

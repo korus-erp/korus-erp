@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import {
   TenantTransactionExecutor,
+  sessaoInterna,
   type TransactionOperation,
 } from '../database/transaction-executors.js';
 import type {
@@ -29,6 +30,9 @@ export class AuthorizedTenantTransactionExecutor {
         perfil: context.perfil,
         filialId: context.filialId,
         access: context.access,
+        ...(context[sessaoInterna]
+          ? { [sessaoInterna]: context[sessaoInterna] }
+          : {}),
       },
       options?.sqlReadOnly || options?.consistentSnapshot
         ? {
@@ -54,6 +58,12 @@ export class AuthorizedTenantTransactionExecutor {
       perfil: filialContext.perfil,
       filialId: filialContext.filialId,
       access: filialContext.access,
+      ...(filialContext[sessaoInterna]
+        ? {
+            [sessaoInterna]: filialContext[sessaoInterna],
+            bloquearSessaoAoVerificarCapacidade: true,
+          }
+        : {}),
     });
   }
 }

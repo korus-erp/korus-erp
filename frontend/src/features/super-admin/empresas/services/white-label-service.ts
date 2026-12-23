@@ -21,7 +21,8 @@ async function requisitar<T>(destino: string, init?: RequestInit): Promise<T> {
     if (resposta.status === 409) mensagem = "O rascunho foi alterado. Recarregue a versão atual antes de continuar.";
     if (resposta.status === 401) mensagem = "Sua sessão expirou. Entre novamente.";
     if (resposta.status === 404) mensagem = "A empresa ou o recurso não foi encontrado.";
-    if (resposta.status === 403) mensagem = "Seu perfil não permite esta operação.";
+    if (resposta.status === 403) mensagem = data?.code === "MODULE_DISABLED"
+      ? "Este módulo não está habilitado para a empresa." : "Seu perfil não permite esta operação.";
     if ([400, 413, 415].includes(resposta.status)) mensagem = data?.message ?? "Confira os dados ou o arquivo informado.";
     throw new WhiteLabelRequestError(resposta.status, data?.code, mensagem);
   }

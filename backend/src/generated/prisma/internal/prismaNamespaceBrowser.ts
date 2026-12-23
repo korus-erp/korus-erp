@@ -56,6 +56,9 @@ export const AnyNull = runtime.AnyNull;
 export const ModelName = {
   ConfiguracaoSmtp: 'ConfiguracaoSmtp',
   Empresa: 'Empresa',
+  ModuloCatalogo: 'ModuloCatalogo',
+  EmpresaConfiguracaoModular: 'EmpresaConfiguracaoModular',
+  EmpresaModulo: 'EmpresaModulo',
   WhiteLabelTema: 'WhiteLabelTema',
   WhiteLabelMidia: 'WhiteLabelMidia',
   Filial: 'Filial',
@@ -70,6 +73,7 @@ export const ModelName = {
   ConviteLimite: 'ConviteLimite',
   UsuarioCredencial: 'UsuarioCredencial',
   Sessao: 'Sessao',
+  SessaoModulo: 'SessaoModulo',
   EventoAutenticacao: 'EventoAutenticacao',
   EventoAuditoria: 'EventoAuditoria',
   UsuarioFilialHistorico: 'UsuarioFilialHistorico',
@@ -149,6 +153,7 @@ export type ConfiguracaoSmtpScalarFieldEnum =
   (typeof ConfiguracaoSmtpScalarFieldEnum)[keyof typeof ConfiguracaoSmtpScalarFieldEnum];
 
 export const EmpresaScalarFieldEnum = {
+  segmento: 'segmento',
   razaoSocial: 'razaoSocial',
   nomeFantasia: 'nomeFantasia',
   cnpj: 'cnpj',
@@ -160,6 +165,33 @@ export const EmpresaScalarFieldEnum = {
 
 export type EmpresaScalarFieldEnum =
   (typeof EmpresaScalarFieldEnum)[keyof typeof EmpresaScalarFieldEnum];
+
+export const ModuloCatalogoScalarFieldEnum = {
+  codigo: 'codigo',
+  disponivel: 'disponivel',
+  padraoHabilitado: 'padraoHabilitado',
+} as const;
+
+export type ModuloCatalogoScalarFieldEnum =
+  (typeof ModuloCatalogoScalarFieldEnum)[keyof typeof ModuloCatalogoScalarFieldEnum];
+
+export const EmpresaConfiguracaoModularScalarFieldEnum = {
+  empresaId: 'empresaId',
+  versao: 'versao',
+  atualizadaEm: 'atualizadaEm',
+} as const;
+
+export type EmpresaConfiguracaoModularScalarFieldEnum =
+  (typeof EmpresaConfiguracaoModularScalarFieldEnum)[keyof typeof EmpresaConfiguracaoModularScalarFieldEnum];
+
+export const EmpresaModuloScalarFieldEnum = {
+  empresaId: 'empresaId',
+  codigo: 'codigo',
+  habilitado: 'habilitado',
+} as const;
+
+export type EmpresaModuloScalarFieldEnum =
+  (typeof EmpresaModuloScalarFieldEnum)[keyof typeof EmpresaModuloScalarFieldEnum];
 
 export const WhiteLabelTemaScalarFieldEnum = {
   empresaId: 'empresaId',
@@ -352,6 +384,9 @@ export type UsuarioCredencialScalarFieldEnum =
 
 export const SessaoScalarFieldEnum = {
   tokenHash: 'tokenHash',
+  id: 'id',
+  empresaSnapshotId: 'empresaSnapshotId',
+  versaoModular: 'versaoModular',
   usuarioId: 'usuarioId',
   createdAt: 'createdAt',
   lastActivityAt: 'lastActivityAt',
@@ -360,6 +395,15 @@ export const SessaoScalarFieldEnum = {
 
 export type SessaoScalarFieldEnum =
   (typeof SessaoScalarFieldEnum)[keyof typeof SessaoScalarFieldEnum];
+
+export const SessaoModuloScalarFieldEnum = {
+  sessaoId: 'sessaoId',
+  empresaId: 'empresaId',
+  codigo: 'codigo',
+} as const;
+
+export type SessaoModuloScalarFieldEnum =
+  (typeof SessaoModuloScalarFieldEnum)[keyof typeof SessaoModuloScalarFieldEnum];
 
 export const EventoAutenticacaoScalarFieldEnum = {
   id: 'id',
@@ -1271,6 +1315,13 @@ export const QueryMode = {
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode];
 
+export const NullsOrder = {
+  first: 'first',
+  last: 'last',
+} as const;
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder];
+
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -1279,10 +1330,3 @@ export const JsonNullValueFilter = {
 
 export type JsonNullValueFilter =
   (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter];
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last',
-} as const;
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder];

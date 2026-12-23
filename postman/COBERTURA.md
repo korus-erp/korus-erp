@@ -41,6 +41,8 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `EmpresasAdministrativasController` | `PATCH` | `/super-admin/empresas/:id` | Super Admin — empresas e contas / Editar empresa | Cookie korus_session | Super Admin. | Coberta |
 | `EmpresasAdministrativasController` | `POST` | `/super-admin/empresas/:id/bloquear` | Super Admin — empresas e contas / Bloquear empresa | Cookie korus_session | Super Admin. | Coberta |
 | `EmpresasAdministrativasController` | `POST` | `/super-admin/empresas/:id/desbloquear` | Super Admin — empresas e contas / Desbloquear empresa | Cookie korus_session | Super Admin. | Coberta |
+| `EmpresasAdministrativasController` | `GET` | `/super-admin/empresas/:id/modulos` | Super Admin — empresas e contas / Consultar módulos da empresa | Cookie korus_session | Super Admin. | Coberta |
+| `EmpresasAdministrativasController` | `PATCH` | `/super-admin/empresas/:id/modulos` | Super Admin — empresas e contas / Alterar módulos da empresa | Cookie korus_session | Super Admin. | Coberta |
 | `WhiteLabelController` | `GET` | `/super-admin/empresas/:id/white-label` | Super Admin — White-label / Consultar White-label | Cookie korus_session | Super Admin. | Coberta |
 | `WhiteLabelController` | `PATCH` | `/super-admin/empresas/:id/white-label/rascunho` | Super Admin — White-label / Editar rascunho | Cookie korus_session | Super Admin. White-label habilitado. | Coberta |
 | `WhiteLabelController` | `GET` | `/super-admin/empresas/:id/white-label/preview` | Super Admin — White-label / Consultar prévia | Cookie korus_session | Super Admin. White-label habilitado. | Coberta |

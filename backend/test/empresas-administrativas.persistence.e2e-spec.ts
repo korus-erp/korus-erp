@@ -43,6 +43,7 @@ const campos = [
   'id',
   'nomeFantasia',
   'razaoSocial',
+  'segmento',
   'status',
   'updatedAt',
 ];

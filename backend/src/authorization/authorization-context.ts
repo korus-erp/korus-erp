@@ -1,9 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
-import type { IdentidadeAutenticada } from '../auth/auth.repository.js';
-import type {
-  TrustedEmpresaId,
-  TrustedFilialId,
+import type { SessaoValidada } from '../auth/auth.repository.js';
+import {
+  sessaoInterna,
+  type TrustedEmpresaId,
+  type TrustedFilialId,
+  type VinculoDeSessao,
 } from '../database/transaction-executors.js';
 
 export type GlobalAuthorizationContext = {
@@ -17,7 +19,7 @@ export type GlobalAuthorizationContext = {
   };
 };
 
-export type FilialAuthorizationContext = {
+export type FilialAuthorizationContext = VinculoDeSessao & {
   scope: 'FILIAL';
   access: 'READ_WRITE';
   usuarioId: string;
@@ -31,7 +33,7 @@ export type FilialAuthorizationContext = {
   };
 };
 
-export type ConsolidatedAuthorizationContext = {
+export type ConsolidatedAuthorizationContext = VinculoDeSessao & {
   scope: 'CONSOLIDATED';
   access: 'READ_ONLY';
   usuarioId: string;
@@ -53,16 +55,14 @@ export type AuthorizationContext =
   GlobalAuthorizationContext | TenantAuthorizationContext;
 
 export type AuthorizationRequest = FastifyRequest & {
-  identidade: IdentidadeAutenticada;
+  identidade: SessaoValidada;
   authorizationContext: AuthorizationContext;
 };
-
-
 export type TenantReadAuthorizationContext =
   | FilialAuthorizationContext
   | Omit<ConsolidatedAuthorizationContext, 'activeFilialIds'>;
 
-export function contextoDeLeituraDaSessao(identidade: IdentidadeAutenticada): TenantReadAuthorizationContext {
+export function contextoDeLeituraDaSessao(identidade: SessaoValidada): TenantReadAuthorizationContext {
   const { usuarioId, perfil, empresaId, filialId } = identidade;
   if (!empresaId || perfil === 'SUPER_ADMIN' || (perfil === 'OPERACIONAL' && !filialId)) {
     throw new ForbiddenException('Contexto de empresa não autorizado.');
@@ -71,12 +71,14 @@ export function contextoDeLeituraDaSessao(identidade: IdentidadeAutenticada): Te
   if (perfil === 'OPERACIONAL') {
     return {
       scope: 'FILIAL', access: 'READ_WRITE', usuarioId, perfil, empresaId: empresa,
+      [sessaoInterna]: identidade[sessaoInterna],
       filialId: filialId as TrustedFilialId,
       state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'ATIVA' },
     };
   }
   return {
     scope: 'CONSOLIDATED', access: 'READ_ONLY', usuarioId, perfil, empresaId: empresa, filialId: null,
+    [sessaoInterna]: identidade[sessaoInterna],
     state: { usuario: 'ATIVA', empresa: 'ATIVA', filial: 'SOMENTE_ATIVAS' },
   };
 }

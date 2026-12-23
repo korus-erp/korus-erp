@@ -11,7 +11,7 @@ import { verificarSenha } from '../identidades/domain/senha.js';
 import { InvalidAuthorizationContextError } from '../database/transaction-executors.js';
 import {
   AuthRepository,
-  type IdentidadeAutenticada,
+  type SessaoValidada,
 } from './auth.repository.js';
 
 // Same scrypt work for an unknown identity; this is not an account credential.
@@ -27,8 +27,10 @@ export class AuthService {
     private readonly telemetry: LoginTelemetry,
   ) {}
 
-  async consultarSessao(identity: IdentidadeAutenticada) {
-    if (identity.perfil === 'SUPER_ADMIN') return identity;
+  async consultarSessao(identity: SessaoValidada) {
+    const { usuarioId, perfil, empresaId, filialId, nome, capacidades } = identity;
+    const publica = { usuarioId, perfil, empresaId, filialId, ...(nome ? { nome } : {}), capacidades };
+    if (perfil === 'SUPER_ADMIN') return publica;
     const apresentacao = await this.persistir(async () => {
       try {
         return await this.repository.apresentacaoEmpresa(identity);
@@ -39,7 +41,7 @@ export class AuthService {
     });
     if (!apresentacao)
       throw new UnauthorizedException('Sessão inválida ou expirada.');
-    return { ...identity, ...apresentacao };
+    return { ...publica, ...apresentacao };
   }
 
   async login(email: string, senha: string, ip: string | null) {

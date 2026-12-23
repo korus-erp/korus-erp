@@ -115,7 +115,7 @@ export class LocaisService {
   }
   listarSaldos(context: TenantAuthorizationContext, input: unknown) {
     const busca = buscaEstoque(input, true);
-    return this.locais.transaction(context, (tx) => tx.listarSaldos(busca));
+    return this.locais.transaction(context, (tx) => tx.listarSaldos(busca), busca.paraVenda);
   }
   listarMovimentos(context: TenantAuthorizationContext, input: unknown) {
     const busca = buscaEstoque(input);

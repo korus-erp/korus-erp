@@ -144,5 +144,6 @@ export abstract class EstoqueRepository {
   abstract transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: EstoqueTransaction) => Promise<T>,
+    paraVenda?: boolean,
   ): Promise<T>;
 }

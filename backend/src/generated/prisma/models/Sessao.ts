@@ -20,12 +20,25 @@ export type SessaoModel =
 
 export type AggregateSessao = {
   _count: SessaoCountAggregateOutputType | null;
+  _avg: SessaoAvgAggregateOutputType | null;
+  _sum: SessaoSumAggregateOutputType | null;
   _min: SessaoMinAggregateOutputType | null;
   _max: SessaoMaxAggregateOutputType | null;
 };
 
+export type SessaoAvgAggregateOutputType = {
+  versaoModular: number | null;
+};
+
+export type SessaoSumAggregateOutputType = {
+  versaoModular: bigint | null;
+};
+
 export type SessaoMinAggregateOutputType = {
   tokenHash: string | null;
+  id: string | null;
+  empresaSnapshotId: string | null;
+  versaoModular: bigint | null;
   usuarioId: string | null;
   createdAt: Date | null;
   lastActivityAt: Date | null;
@@ -34,6 +47,9 @@ export type SessaoMinAggregateOutputType = {
 
 export type SessaoMaxAggregateOutputType = {
   tokenHash: string | null;
+  id: string | null;
+  empresaSnapshotId: string | null;
+  versaoModular: bigint | null;
   usuarioId: string | null;
   createdAt: Date | null;
   lastActivityAt: Date | null;
@@ -42,6 +58,9 @@ export type SessaoMaxAggregateOutputType = {
 
 export type SessaoCountAggregateOutputType = {
   tokenHash: number;
+  id: number;
+  empresaSnapshotId: number;
+  versaoModular: number;
   usuarioId: number;
   createdAt: number;
   lastActivityAt: number;
@@ -49,8 +68,19 @@ export type SessaoCountAggregateOutputType = {
   _all: number;
 };
 
+export type SessaoAvgAggregateInputType = {
+  versaoModular?: true;
+};
+
+export type SessaoSumAggregateInputType = {
+  versaoModular?: true;
+};
+
 export type SessaoMinAggregateInputType = {
   tokenHash?: true;
+  id?: true;
+  empresaSnapshotId?: true;
+  versaoModular?: true;
   usuarioId?: true;
   createdAt?: true;
   lastActivityAt?: true;
@@ -59,6 +89,9 @@ export type SessaoMinAggregateInputType = {
 
 export type SessaoMaxAggregateInputType = {
   tokenHash?: true;
+  id?: true;
+  empresaSnapshotId?: true;
+  versaoModular?: true;
   usuarioId?: true;
   createdAt?: true;
   lastActivityAt?: true;
@@ -67,6 +100,9 @@ export type SessaoMaxAggregateInputType = {
 
 export type SessaoCountAggregateInputType = {
   tokenHash?: true;
+  id?: true;
+  empresaSnapshotId?: true;
+  versaoModular?: true;
   usuarioId?: true;
   createdAt?: true;
   lastActivityAt?: true;
@@ -117,6 +153,18 @@ export type SessaoAggregateArgs<
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    *
+   * Select which fields to average
+   **/
+  _avg?: SessaoAvgAggregateInputType;
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to sum
+   **/
+  _sum?: SessaoSumAggregateInputType;
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
    * Select which fields to find the minimum value
    **/
   _min?: SessaoMinAggregateInputType;
@@ -149,17 +197,24 @@ export type SessaoGroupByArgs<
   take?: number;
   skip?: number;
   _count?: SessaoCountAggregateInputType | true;
+  _avg?: SessaoAvgAggregateInputType;
+  _sum?: SessaoSumAggregateInputType;
   _min?: SessaoMinAggregateInputType;
   _max?: SessaoMaxAggregateInputType;
 };
 
 export type SessaoGroupByOutputType = {
   tokenHash: string;
+  id: string;
+  empresaSnapshotId: string | null;
+  versaoModular: bigint | null;
   usuarioId: string;
   createdAt: Date;
   lastActivityAt: Date;
   revokedAt: Date | null;
   _count: SessaoCountAggregateOutputType | null;
+  _avg: SessaoAvgAggregateOutputType | null;
+  _sum: SessaoSumAggregateOutputType | null;
   _min: SessaoMinAggregateOutputType | null;
   _max: SessaoMaxAggregateOutputType | null;
 };
@@ -182,10 +237,19 @@ export type SessaoWhereInput = {
   OR?: Prisma.SessaoWhereInput[];
   NOT?: Prisma.SessaoWhereInput | Prisma.SessaoWhereInput[];
   tokenHash?: Prisma.StringFilter<'Sessao'> | string;
+  id?: Prisma.UuidFilter<'Sessao'> | string;
+  empresaSnapshotId?: Prisma.UuidNullableFilter<'Sessao'> | string | null;
+  versaoModular?:
+    Prisma.BigIntNullableFilter<'Sessao'> | bigint | number | null;
   usuarioId?: Prisma.UuidFilter<'Sessao'> | string;
   createdAt?: Prisma.DateTimeFilter<'Sessao'> | Date | string;
   lastActivityAt?: Prisma.DateTimeFilter<'Sessao'> | Date | string;
   revokedAt?: Prisma.DateTimeNullableFilter<'Sessao'> | Date | string | null;
+  empresaSnapshot?: Prisma.XOR<
+    Prisma.EmpresaNullableScalarRelationFilter,
+    Prisma.EmpresaWhereInput
+  > | null;
+  modulos?: Prisma.SessaoModuloListRelationFilter;
   usuario?: Prisma.XOR<
     Prisma.UsuarioScalarRelationFilter,
     Prisma.UsuarioWhereInput
@@ -194,40 +258,60 @@ export type SessaoWhereInput = {
 
 export type SessaoOrderByWithRelationInput = {
   tokenHash?: Prisma.SortOrder;
+  id?: Prisma.SortOrder;
+  empresaSnapshotId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  versaoModular?: Prisma.SortOrderInput | Prisma.SortOrder;
   usuarioId?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   lastActivityAt?: Prisma.SortOrder;
   revokedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
+  empresaSnapshot?: Prisma.EmpresaOrderByWithRelationInput;
+  modulos?: Prisma.SessaoModuloOrderByRelationAggregateInput;
   usuario?: Prisma.UsuarioOrderByWithRelationInput;
 };
 
 export type SessaoWhereUniqueInput = Prisma.AtLeast<
   {
     tokenHash?: string;
+    id?: string;
+    id_empresaSnapshotId?: Prisma.SessaoIdEmpresaSnapshotIdCompoundUniqueInput;
     AND?: Prisma.SessaoWhereInput | Prisma.SessaoWhereInput[];
     OR?: Prisma.SessaoWhereInput[];
     NOT?: Prisma.SessaoWhereInput | Prisma.SessaoWhereInput[];
+    empresaSnapshotId?: Prisma.UuidNullableFilter<'Sessao'> | string | null;
+    versaoModular?:
+      Prisma.BigIntNullableFilter<'Sessao'> | bigint | number | null;
     usuarioId?: Prisma.UuidFilter<'Sessao'> | string;
     createdAt?: Prisma.DateTimeFilter<'Sessao'> | Date | string;
     lastActivityAt?: Prisma.DateTimeFilter<'Sessao'> | Date | string;
     revokedAt?: Prisma.DateTimeNullableFilter<'Sessao'> | Date | string | null;
+    empresaSnapshot?: Prisma.XOR<
+      Prisma.EmpresaNullableScalarRelationFilter,
+      Prisma.EmpresaWhereInput
+    > | null;
+    modulos?: Prisma.SessaoModuloListRelationFilter;
     usuario?: Prisma.XOR<
       Prisma.UsuarioScalarRelationFilter,
       Prisma.UsuarioWhereInput
     >;
   },
-  'tokenHash'
+  'tokenHash' | 'id' | 'id_empresaSnapshotId'
 >;
 
 export type SessaoOrderByWithAggregationInput = {
   tokenHash?: Prisma.SortOrder;
+  id?: Prisma.SortOrder;
+  empresaSnapshotId?: Prisma.SortOrderInput | Prisma.SortOrder;
+  versaoModular?: Prisma.SortOrderInput | Prisma.SortOrder;
   usuarioId?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   lastActivityAt?: Prisma.SortOrder;
   revokedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
   _count?: Prisma.SessaoCountOrderByAggregateInput;
+  _avg?: Prisma.SessaoAvgOrderByAggregateInput;
   _max?: Prisma.SessaoMaxOrderByAggregateInput;
   _min?: Prisma.SessaoMinOrderByAggregateInput;
+  _sum?: Prisma.SessaoSumOrderByAggregateInput;
 };
 
 export type SessaoScalarWhereWithAggregatesInput = {
@@ -239,6 +323,14 @@ export type SessaoScalarWhereWithAggregatesInput = {
     | Prisma.SessaoScalarWhereWithAggregatesInput
     | Prisma.SessaoScalarWhereWithAggregatesInput[];
   tokenHash?: Prisma.StringWithAggregatesFilter<'Sessao'> | string;
+  id?: Prisma.UuidWithAggregatesFilter<'Sessao'> | string;
+  empresaSnapshotId?:
+    Prisma.UuidNullableWithAggregatesFilter<'Sessao'> | string | null;
+  versaoModular?:
+    | Prisma.BigIntNullableWithAggregatesFilter<'Sessao'>
+    | bigint
+    | number
+    | null;
   usuarioId?: Prisma.UuidWithAggregatesFilter<'Sessao'> | string;
   createdAt?: Prisma.DateTimeWithAggregatesFilter<'Sessao'> | Date | string;
   lastActivityAt?:
@@ -252,40 +344,62 @@ export type SessaoScalarWhereWithAggregatesInput = {
 
 export type SessaoCreateInput = {
   tokenHash: string;
+  id?: string;
+  versaoModular?: bigint | number | null;
   createdAt?: Date | string;
   lastActivityAt?: Date | string;
   revokedAt?: Date | string | null;
+  empresaSnapshot?: Prisma.EmpresaCreateNestedOneWithoutSessoesComFotografiaInput;
+  modulos?: Prisma.SessaoModuloCreateNestedManyWithoutSessaoInput;
   usuario: Prisma.UsuarioCreateNestedOneWithoutSessoesInput;
 };
 
 export type SessaoUncheckedCreateInput = {
   tokenHash: string;
+  id?: string;
+  empresaSnapshotId?: string | null;
+  versaoModular?: bigint | number | null;
   usuarioId: string;
   createdAt?: Date | string;
   lastActivityAt?: Date | string;
   revokedAt?: Date | string | null;
+  modulos?: Prisma.SessaoModuloUncheckedCreateNestedManyWithoutSessaoInput;
 };
 
 export type SessaoUpdateInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   revokedAt?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  empresaSnapshot?: Prisma.EmpresaUpdateOneWithoutSessoesComFotografiaNestedInput;
+  modulos?: Prisma.SessaoModuloUpdateManyWithoutSessaoNestedInput;
   usuario?: Prisma.UsuarioUpdateOneRequiredWithoutSessoesNestedInput;
 };
 
 export type SessaoUncheckedUpdateInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaSnapshotId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
   usuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   revokedAt?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  modulos?: Prisma.SessaoModuloUncheckedUpdateManyWithoutSessaoNestedInput;
 };
 
 export type SessaoCreateManyInput = {
   tokenHash: string;
+  id?: string;
+  empresaSnapshotId?: string | null;
+  versaoModular?: bigint | number | null;
   usuarioId: string;
   createdAt?: Date | string;
   lastActivityAt?: Date | string;
@@ -294,6 +408,9 @@ export type SessaoCreateManyInput = {
 
 export type SessaoUpdateManyMutationInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   revokedAt?:
@@ -302,6 +419,11 @@ export type SessaoUpdateManyMutationInput = {
 
 export type SessaoUncheckedUpdateManyInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaSnapshotId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
   usuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -319,16 +441,31 @@ export type SessaoOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder;
 };
 
+export type SessaoIdEmpresaSnapshotIdCompoundUniqueInput = {
+  id: string;
+  empresaSnapshotId: string;
+};
+
 export type SessaoCountOrderByAggregateInput = {
   tokenHash?: Prisma.SortOrder;
+  id?: Prisma.SortOrder;
+  empresaSnapshotId?: Prisma.SortOrder;
+  versaoModular?: Prisma.SortOrder;
   usuarioId?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   lastActivityAt?: Prisma.SortOrder;
   revokedAt?: Prisma.SortOrder;
 };
 
+export type SessaoAvgOrderByAggregateInput = {
+  versaoModular?: Prisma.SortOrder;
+};
+
 export type SessaoMaxOrderByAggregateInput = {
   tokenHash?: Prisma.SortOrder;
+  id?: Prisma.SortOrder;
+  empresaSnapshotId?: Prisma.SortOrder;
+  versaoModular?: Prisma.SortOrder;
   usuarioId?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   lastActivityAt?: Prisma.SortOrder;
@@ -337,10 +474,108 @@ export type SessaoMaxOrderByAggregateInput = {
 
 export type SessaoMinOrderByAggregateInput = {
   tokenHash?: Prisma.SortOrder;
+  id?: Prisma.SortOrder;
+  empresaSnapshotId?: Prisma.SortOrder;
+  versaoModular?: Prisma.SortOrder;
   usuarioId?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   lastActivityAt?: Prisma.SortOrder;
   revokedAt?: Prisma.SortOrder;
+};
+
+export type SessaoSumOrderByAggregateInput = {
+  versaoModular?: Prisma.SortOrder;
+};
+
+export type SessaoScalarRelationFilter = {
+  is?: Prisma.SessaoWhereInput;
+  isNot?: Prisma.SessaoWhereInput;
+};
+
+export type SessaoCreateNestedManyWithoutEmpresaSnapshotInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.SessaoCreateWithoutEmpresaSnapshotInput,
+        Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput
+      >
+    | Prisma.SessaoCreateWithoutEmpresaSnapshotInput[]
+    | Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput[];
+  connectOrCreate?:
+    | Prisma.SessaoCreateOrConnectWithoutEmpresaSnapshotInput
+    | Prisma.SessaoCreateOrConnectWithoutEmpresaSnapshotInput[];
+  createMany?: Prisma.SessaoCreateManyEmpresaSnapshotInputEnvelope;
+  connect?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+};
+
+export type SessaoUncheckedCreateNestedManyWithoutEmpresaSnapshotInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.SessaoCreateWithoutEmpresaSnapshotInput,
+        Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput
+      >
+    | Prisma.SessaoCreateWithoutEmpresaSnapshotInput[]
+    | Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput[];
+  connectOrCreate?:
+    | Prisma.SessaoCreateOrConnectWithoutEmpresaSnapshotInput
+    | Prisma.SessaoCreateOrConnectWithoutEmpresaSnapshotInput[];
+  createMany?: Prisma.SessaoCreateManyEmpresaSnapshotInputEnvelope;
+  connect?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+};
+
+export type SessaoUpdateManyWithoutEmpresaSnapshotNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.SessaoCreateWithoutEmpresaSnapshotInput,
+        Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput
+      >
+    | Prisma.SessaoCreateWithoutEmpresaSnapshotInput[]
+    | Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput[];
+  connectOrCreate?:
+    | Prisma.SessaoCreateOrConnectWithoutEmpresaSnapshotInput
+    | Prisma.SessaoCreateOrConnectWithoutEmpresaSnapshotInput[];
+  upsert?:
+    | Prisma.SessaoUpsertWithWhereUniqueWithoutEmpresaSnapshotInput
+    | Prisma.SessaoUpsertWithWhereUniqueWithoutEmpresaSnapshotInput[];
+  createMany?: Prisma.SessaoCreateManyEmpresaSnapshotInputEnvelope;
+  set?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+  disconnect?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+  delete?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+  connect?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+  update?:
+    | Prisma.SessaoUpdateWithWhereUniqueWithoutEmpresaSnapshotInput
+    | Prisma.SessaoUpdateWithWhereUniqueWithoutEmpresaSnapshotInput[];
+  updateMany?:
+    | Prisma.SessaoUpdateManyWithWhereWithoutEmpresaSnapshotInput
+    | Prisma.SessaoUpdateManyWithWhereWithoutEmpresaSnapshotInput[];
+  deleteMany?: Prisma.SessaoScalarWhereInput | Prisma.SessaoScalarWhereInput[];
+};
+
+export type SessaoUncheckedUpdateManyWithoutEmpresaSnapshotNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.SessaoCreateWithoutEmpresaSnapshotInput,
+        Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput
+      >
+    | Prisma.SessaoCreateWithoutEmpresaSnapshotInput[]
+    | Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput[];
+  connectOrCreate?:
+    | Prisma.SessaoCreateOrConnectWithoutEmpresaSnapshotInput
+    | Prisma.SessaoCreateOrConnectWithoutEmpresaSnapshotInput[];
+  upsert?:
+    | Prisma.SessaoUpsertWithWhereUniqueWithoutEmpresaSnapshotInput
+    | Prisma.SessaoUpsertWithWhereUniqueWithoutEmpresaSnapshotInput[];
+  createMany?: Prisma.SessaoCreateManyEmpresaSnapshotInputEnvelope;
+  set?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+  disconnect?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+  delete?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+  connect?: Prisma.SessaoWhereUniqueInput | Prisma.SessaoWhereUniqueInput[];
+  update?:
+    | Prisma.SessaoUpdateWithWhereUniqueWithoutEmpresaSnapshotInput
+    | Prisma.SessaoUpdateWithWhereUniqueWithoutEmpresaSnapshotInput[];
+  updateMany?:
+    | Prisma.SessaoUpdateManyWithWhereWithoutEmpresaSnapshotInput
+    | Prisma.SessaoUpdateManyWithWhereWithoutEmpresaSnapshotInput[];
+  deleteMany?: Prisma.SessaoScalarWhereInput | Prisma.SessaoScalarWhereInput[];
 };
 
 export type SessaoCreateNestedManyWithoutUsuarioInput = {
@@ -429,18 +664,140 @@ export type SessaoUncheckedUpdateManyWithoutUsuarioNestedInput = {
   deleteMany?: Prisma.SessaoScalarWhereInput | Prisma.SessaoScalarWhereInput[];
 };
 
-export type SessaoCreateWithoutUsuarioInput = {
+export type NullableBigIntFieldUpdateOperationsInput = {
+  set?: bigint | number | null;
+  increment?: bigint | number;
+  decrement?: bigint | number;
+  multiply?: bigint | number;
+  divide?: bigint | number;
+};
+
+export type SessaoCreateNestedOneWithoutModulosInput = {
+  create?: Prisma.XOR<
+    Prisma.SessaoCreateWithoutModulosInput,
+    Prisma.SessaoUncheckedCreateWithoutModulosInput
+  >;
+  connectOrCreate?: Prisma.SessaoCreateOrConnectWithoutModulosInput;
+  connect?: Prisma.SessaoWhereUniqueInput;
+};
+
+export type SessaoUpdateOneRequiredWithoutModulosNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.SessaoCreateWithoutModulosInput,
+    Prisma.SessaoUncheckedCreateWithoutModulosInput
+  >;
+  connectOrCreate?: Prisma.SessaoCreateOrConnectWithoutModulosInput;
+  upsert?: Prisma.SessaoUpsertWithoutModulosInput;
+  connect?: Prisma.SessaoWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.SessaoUpdateToOneWithWhereWithoutModulosInput,
+      Prisma.SessaoUpdateWithoutModulosInput
+    >,
+    Prisma.SessaoUncheckedUpdateWithoutModulosInput
+  >;
+};
+
+export type SessaoCreateWithoutEmpresaSnapshotInput = {
   tokenHash: string;
+  id?: string;
+  versaoModular?: bigint | number | null;
   createdAt?: Date | string;
   lastActivityAt?: Date | string;
   revokedAt?: Date | string | null;
+  modulos?: Prisma.SessaoModuloCreateNestedManyWithoutSessaoInput;
+  usuario: Prisma.UsuarioCreateNestedOneWithoutSessoesInput;
+};
+
+export type SessaoUncheckedCreateWithoutEmpresaSnapshotInput = {
+  tokenHash: string;
+  id?: string;
+  versaoModular?: bigint | number | null;
+  usuarioId: string;
+  createdAt?: Date | string;
+  lastActivityAt?: Date | string;
+  revokedAt?: Date | string | null;
+  modulos?: Prisma.SessaoModuloUncheckedCreateNestedManyWithoutSessaoInput;
+};
+
+export type SessaoCreateOrConnectWithoutEmpresaSnapshotInput = {
+  where: Prisma.SessaoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.SessaoCreateWithoutEmpresaSnapshotInput,
+    Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput
+  >;
+};
+
+export type SessaoCreateManyEmpresaSnapshotInputEnvelope = {
+  data:
+    | Prisma.SessaoCreateManyEmpresaSnapshotInput
+    | Prisma.SessaoCreateManyEmpresaSnapshotInput[];
+  skipDuplicates?: boolean;
+};
+
+export type SessaoUpsertWithWhereUniqueWithoutEmpresaSnapshotInput = {
+  where: Prisma.SessaoWhereUniqueInput;
+  update: Prisma.XOR<
+    Prisma.SessaoUpdateWithoutEmpresaSnapshotInput,
+    Prisma.SessaoUncheckedUpdateWithoutEmpresaSnapshotInput
+  >;
+  create: Prisma.XOR<
+    Prisma.SessaoCreateWithoutEmpresaSnapshotInput,
+    Prisma.SessaoUncheckedCreateWithoutEmpresaSnapshotInput
+  >;
+};
+
+export type SessaoUpdateWithWhereUniqueWithoutEmpresaSnapshotInput = {
+  where: Prisma.SessaoWhereUniqueInput;
+  data: Prisma.XOR<
+    Prisma.SessaoUpdateWithoutEmpresaSnapshotInput,
+    Prisma.SessaoUncheckedUpdateWithoutEmpresaSnapshotInput
+  >;
+};
+
+export type SessaoUpdateManyWithWhereWithoutEmpresaSnapshotInput = {
+  where: Prisma.SessaoScalarWhereInput;
+  data: Prisma.XOR<
+    Prisma.SessaoUpdateManyMutationInput,
+    Prisma.SessaoUncheckedUpdateManyWithoutEmpresaSnapshotInput
+  >;
+};
+
+export type SessaoScalarWhereInput = {
+  AND?: Prisma.SessaoScalarWhereInput | Prisma.SessaoScalarWhereInput[];
+  OR?: Prisma.SessaoScalarWhereInput[];
+  NOT?: Prisma.SessaoScalarWhereInput | Prisma.SessaoScalarWhereInput[];
+  tokenHash?: Prisma.StringFilter<'Sessao'> | string;
+  id?: Prisma.UuidFilter<'Sessao'> | string;
+  empresaSnapshotId?: Prisma.UuidNullableFilter<'Sessao'> | string | null;
+  versaoModular?:
+    Prisma.BigIntNullableFilter<'Sessao'> | bigint | number | null;
+  usuarioId?: Prisma.UuidFilter<'Sessao'> | string;
+  createdAt?: Prisma.DateTimeFilter<'Sessao'> | Date | string;
+  lastActivityAt?: Prisma.DateTimeFilter<'Sessao'> | Date | string;
+  revokedAt?: Prisma.DateTimeNullableFilter<'Sessao'> | Date | string | null;
+};
+
+export type SessaoCreateWithoutUsuarioInput = {
+  tokenHash: string;
+  id?: string;
+  versaoModular?: bigint | number | null;
+  createdAt?: Date | string;
+  lastActivityAt?: Date | string;
+  revokedAt?: Date | string | null;
+  empresaSnapshot?: Prisma.EmpresaCreateNestedOneWithoutSessoesComFotografiaInput;
+  modulos?: Prisma.SessaoModuloCreateNestedManyWithoutSessaoInput;
 };
 
 export type SessaoUncheckedCreateWithoutUsuarioInput = {
   tokenHash: string;
+  id?: string;
+  empresaSnapshotId?: string | null;
+  versaoModular?: bigint | number | null;
   createdAt?: Date | string;
   lastActivityAt?: Date | string;
   revokedAt?: Date | string | null;
+  modulos?: Prisma.SessaoModuloUncheckedCreateNestedManyWithoutSessaoInput;
 };
 
 export type SessaoCreateOrConnectWithoutUsuarioInput = {
@@ -485,19 +842,136 @@ export type SessaoUpdateManyWithWhereWithoutUsuarioInput = {
   >;
 };
 
-export type SessaoScalarWhereInput = {
-  AND?: Prisma.SessaoScalarWhereInput | Prisma.SessaoScalarWhereInput[];
-  OR?: Prisma.SessaoScalarWhereInput[];
-  NOT?: Prisma.SessaoScalarWhereInput | Prisma.SessaoScalarWhereInput[];
-  tokenHash?: Prisma.StringFilter<'Sessao'> | string;
-  usuarioId?: Prisma.UuidFilter<'Sessao'> | string;
-  createdAt?: Prisma.DateTimeFilter<'Sessao'> | Date | string;
-  lastActivityAt?: Prisma.DateTimeFilter<'Sessao'> | Date | string;
-  revokedAt?: Prisma.DateTimeNullableFilter<'Sessao'> | Date | string | null;
+export type SessaoCreateWithoutModulosInput = {
+  tokenHash: string;
+  id?: string;
+  versaoModular?: bigint | number | null;
+  createdAt?: Date | string;
+  lastActivityAt?: Date | string;
+  revokedAt?: Date | string | null;
+  empresaSnapshot?: Prisma.EmpresaCreateNestedOneWithoutSessoesComFotografiaInput;
+  usuario: Prisma.UsuarioCreateNestedOneWithoutSessoesInput;
+};
+
+export type SessaoUncheckedCreateWithoutModulosInput = {
+  tokenHash: string;
+  id?: string;
+  empresaSnapshotId?: string | null;
+  versaoModular?: bigint | number | null;
+  usuarioId: string;
+  createdAt?: Date | string;
+  lastActivityAt?: Date | string;
+  revokedAt?: Date | string | null;
+};
+
+export type SessaoCreateOrConnectWithoutModulosInput = {
+  where: Prisma.SessaoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.SessaoCreateWithoutModulosInput,
+    Prisma.SessaoUncheckedCreateWithoutModulosInput
+  >;
+};
+
+export type SessaoUpsertWithoutModulosInput = {
+  update: Prisma.XOR<
+    Prisma.SessaoUpdateWithoutModulosInput,
+    Prisma.SessaoUncheckedUpdateWithoutModulosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.SessaoCreateWithoutModulosInput,
+    Prisma.SessaoUncheckedCreateWithoutModulosInput
+  >;
+  where?: Prisma.SessaoWhereInput;
+};
+
+export type SessaoUpdateToOneWithWhereWithoutModulosInput = {
+  where?: Prisma.SessaoWhereInput;
+  data: Prisma.XOR<
+    Prisma.SessaoUpdateWithoutModulosInput,
+    Prisma.SessaoUncheckedUpdateWithoutModulosInput
+  >;
+};
+
+export type SessaoUpdateWithoutModulosInput = {
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  revokedAt?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  empresaSnapshot?: Prisma.EmpresaUpdateOneWithoutSessoesComFotografiaNestedInput;
+  usuario?: Prisma.UsuarioUpdateOneRequiredWithoutSessoesNestedInput;
+};
+
+export type SessaoUncheckedUpdateWithoutModulosInput = {
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaSnapshotId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+  usuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  revokedAt?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+};
+
+export type SessaoCreateManyEmpresaSnapshotInput = {
+  tokenHash: string;
+  id?: string;
+  versaoModular?: bigint | number | null;
+  usuarioId: string;
+  createdAt?: Date | string;
+  lastActivityAt?: Date | string;
+  revokedAt?: Date | string | null;
+};
+
+export type SessaoUpdateWithoutEmpresaSnapshotInput = {
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  revokedAt?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  modulos?: Prisma.SessaoModuloUpdateManyWithoutSessaoNestedInput;
+  usuario?: Prisma.UsuarioUpdateOneRequiredWithoutSessoesNestedInput;
+};
+
+export type SessaoUncheckedUpdateWithoutEmpresaSnapshotInput = {
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+  usuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  revokedAt?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  modulos?: Prisma.SessaoModuloUncheckedUpdateManyWithoutSessaoNestedInput;
+};
+
+export type SessaoUncheckedUpdateManyWithoutEmpresaSnapshotInput = {
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+  usuarioId?: Prisma.StringFieldUpdateOperationsInput | string;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  revokedAt?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 };
 
 export type SessaoCreateManyUsuarioInput = {
   tokenHash: string;
+  id?: string;
+  empresaSnapshotId?: string | null;
+  versaoModular?: bigint | number | null;
   createdAt?: Date | string;
   lastActivityAt?: Date | string;
   revokedAt?: Date | string | null;
@@ -505,26 +979,80 @@ export type SessaoCreateManyUsuarioInput = {
 
 export type SessaoUpdateWithoutUsuarioInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   revokedAt?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  empresaSnapshot?: Prisma.EmpresaUpdateOneWithoutSessoesComFotografiaNestedInput;
+  modulos?: Prisma.SessaoModuloUpdateManyWithoutSessaoNestedInput;
 };
 
 export type SessaoUncheckedUpdateWithoutUsuarioInput = {
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaSnapshotId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  revokedAt?:
+    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+  modulos?: Prisma.SessaoModuloUncheckedUpdateManyWithoutSessaoNestedInput;
+};
+
+export type SessaoUncheckedUpdateManyWithoutUsuarioInput = {
+  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaSnapshotId?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  versaoModular?:
+    Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   revokedAt?:
     Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 };
 
-export type SessaoUncheckedUpdateManyWithoutUsuarioInput = {
-  tokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  lastActivityAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-  revokedAt?:
-    Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+/**
+ * Count Type SessaoCountOutputType
+ */
+
+export type SessaoCountOutputType = {
+  modulos: number;
+};
+
+export type SessaoCountOutputTypeSelect<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  modulos?: boolean | SessaoCountOutputTypeCountModulosArgs;
+};
+
+/**
+ * SessaoCountOutputType without action
+ */
+export type SessaoCountOutputTypeDefaultArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the SessaoCountOutputType
+   */
+  select?: Prisma.SessaoCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * SessaoCountOutputType without action
+ */
+export type SessaoCountOutputTypeCountModulosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.SessaoModuloWhereInput;
 };
 
 export type SessaoSelect<
@@ -533,11 +1061,17 @@ export type SessaoSelect<
 > = runtime.Types.Extensions.GetSelect<
   {
     tokenHash?: boolean;
+    id?: boolean;
+    empresaSnapshotId?: boolean;
+    versaoModular?: boolean;
     usuarioId?: boolean;
     createdAt?: boolean;
     lastActivityAt?: boolean;
     revokedAt?: boolean;
+    empresaSnapshot?: boolean | Prisma.Sessao$empresaSnapshotArgs<ExtArgs>;
+    modulos?: boolean | Prisma.Sessao$modulosArgs<ExtArgs>;
     usuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+    _count?: boolean | Prisma.SessaoCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['sessao']
 >;
@@ -548,10 +1082,14 @@ export type SessaoSelectCreateManyAndReturn<
 > = runtime.Types.Extensions.GetSelect<
   {
     tokenHash?: boolean;
+    id?: boolean;
+    empresaSnapshotId?: boolean;
+    versaoModular?: boolean;
     usuarioId?: boolean;
     createdAt?: boolean;
     lastActivityAt?: boolean;
     revokedAt?: boolean;
+    empresaSnapshot?: boolean | Prisma.Sessao$empresaSnapshotArgs<ExtArgs>;
     usuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['sessao']
@@ -563,10 +1101,14 @@ export type SessaoSelectUpdateManyAndReturn<
 > = runtime.Types.Extensions.GetSelect<
   {
     tokenHash?: boolean;
+    id?: boolean;
+    empresaSnapshotId?: boolean;
+    versaoModular?: boolean;
     usuarioId?: boolean;
     createdAt?: boolean;
     lastActivityAt?: boolean;
     revokedAt?: boolean;
+    empresaSnapshot?: boolean | Prisma.Sessao$empresaSnapshotArgs<ExtArgs>;
     usuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['sessao']
@@ -574,6 +1116,9 @@ export type SessaoSelectUpdateManyAndReturn<
 
 export type SessaoSelectScalar = {
   tokenHash?: boolean;
+  id?: boolean;
+  empresaSnapshotId?: boolean;
+  versaoModular?: boolean;
   usuarioId?: boolean;
   createdAt?: boolean;
   lastActivityAt?: boolean;
@@ -584,25 +1129,37 @@ export type SessaoOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-  'tokenHash' | 'usuarioId' | 'createdAt' | 'lastActivityAt' | 'revokedAt',
+  | 'tokenHash'
+  | 'id'
+  | 'empresaSnapshotId'
+  | 'versaoModular'
+  | 'usuarioId'
+  | 'createdAt'
+  | 'lastActivityAt'
+  | 'revokedAt',
   ExtArgs['result']['sessao']
 >;
 export type SessaoInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  empresaSnapshot?: boolean | Prisma.Sessao$empresaSnapshotArgs<ExtArgs>;
+  modulos?: boolean | Prisma.Sessao$modulosArgs<ExtArgs>;
   usuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
+  _count?: boolean | Prisma.SessaoCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type SessaoIncludeCreateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  empresaSnapshot?: boolean | Prisma.Sessao$empresaSnapshotArgs<ExtArgs>;
   usuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
 };
 export type SessaoIncludeUpdateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  empresaSnapshot?: boolean | Prisma.Sessao$empresaSnapshotArgs<ExtArgs>;
   usuario?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
 };
 
@@ -612,11 +1169,16 @@ export type $SessaoPayload<
 > = {
   name: 'Sessao';
   objects: {
+    empresaSnapshot: Prisma.$EmpresaPayload<ExtArgs> | null;
+    modulos: Prisma.$SessaoModuloPayload<ExtArgs>[];
     usuario: Prisma.$UsuarioPayload<ExtArgs>;
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
       tokenHash: string;
+      id: string;
+      empresaSnapshotId: string | null;
+      versaoModular: bigint | null;
       usuarioId: string;
       createdAt: Date;
       lastActivityAt: Date;
@@ -1171,6 +1733,30 @@ export interface Prisma__SessaoClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  empresaSnapshot<T extends Prisma.Sessao$empresaSnapshotArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Sessao$empresaSnapshotArgs<ExtArgs>>,
+  ): Prisma.Prisma__EmpresaClient<
+    runtime.Types.Result.GetResult<
+      Prisma.$EmpresaPayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
+  modulos<T extends Prisma.Sessao$modulosArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Sessao$modulosArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$SessaoModuloPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   usuario<T extends Prisma.UsuarioDefaultArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.UsuarioDefaultArgs<ExtArgs>>,
   ): Prisma.Prisma__UsuarioClient<
@@ -1222,6 +1808,9 @@ export interface Prisma__SessaoClient<
  */
 export interface SessaoFieldRefs {
   readonly tokenHash: Prisma.FieldRef<'Sessao', 'String'>;
+  readonly id: Prisma.FieldRef<'Sessao', 'String'>;
+  readonly empresaSnapshotId: Prisma.FieldRef<'Sessao', 'String'>;
+  readonly versaoModular: Prisma.FieldRef<'Sessao', 'BigInt'>;
   readonly usuarioId: Prisma.FieldRef<'Sessao', 'String'>;
   readonly createdAt: Prisma.FieldRef<'Sessao', 'DateTime'>;
   readonly lastActivityAt: Prisma.FieldRef<'Sessao', 'DateTime'>;
@@ -1683,6 +2272,58 @@ export type SessaoDeleteManyArgs<
    * Limit how many Sessaos to delete.
    */
   limit?: number;
+};
+
+/**
+ * Sessao.empresaSnapshot
+ */
+export type Sessao$empresaSnapshotArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Empresa
+   */
+  select?: Prisma.EmpresaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Empresa
+   */
+  omit?: Prisma.EmpresaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EmpresaInclude<ExtArgs> | null;
+  where?: Prisma.EmpresaWhereInput;
+};
+
+/**
+ * Sessao.modulos
+ */
+export type Sessao$modulosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the SessaoModulo
+   */
+  select?: Prisma.SessaoModuloSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the SessaoModulo
+   */
+  omit?: Prisma.SessaoModuloOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SessaoModuloInclude<ExtArgs> | null;
+  where?: Prisma.SessaoModuloWhereInput;
+  orderBy?:
+    | Prisma.SessaoModuloOrderByWithRelationInput
+    | Prisma.SessaoModuloOrderByWithRelationInput[];
+  cursor?: Prisma.SessaoModuloWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.SessaoModuloScalarFieldEnum | Prisma.SessaoModuloScalarFieldEnum[];
 };
 
 /**

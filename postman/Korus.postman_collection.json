@@ -1293,6 +1293,107 @@
               }
             }
           ]
+        },
+        {
+          "id": "1f694ca4-7ec2-4781-af0d-455f44acbe35",
+          "name": "Consultar módulos da empresa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/modulos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "modulos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consultar módulos da empresa. GET /super-admin/empresas/:id/modulos. Super Admin. Retorna catálogo efetivo, versão atual, dependências e impedimentos. Fonte: backend/src/empresas/empresas-administrativas.controller.ts (consultarModulos)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "facd2608-9b54-4501-a4e0-b906dea3fe6c",
+          "name": "Alterar módulos da empresa",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/super-admin/empresas/{{empresaId}}/modulos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "super-admin",
+                "empresas",
+                "{{empresaId}}",
+                "modulos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Alterar módulos da empresa. PATCH /super-admin/empresas/:id/modulos. Super Admin. Aplica lote explícito com controle otimista de versão (versaoEsperada) e auditoria atômica. Fonte: backend/src/empresas/empresas-administrativas.controller.ts (alterarModulos).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versaoEsperada\": \"1\",\n  \"alteracoes\": [\n    {\n      \"codigo\": \"ORDENS_SERVICO\",\n      \"habilitado\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -9153,7 +9254,7 @@
     },
     {
       "name": "Super Admin — White-label",
-      "description": "Faça login como Super Admin e use uma empresa de teste autorizada. No recorte da #102, a administração independe da habilitação modular, que será implementada na #138. Consulte o White-label ao trocar de empresa ou após um conflito de revisão.",
+      "description": "Faça login como Super Admin e use uma empresa de teste autorizada. Com White-label desligado ou indisponível, a configuração pode ser consultada e as operações de edição, mídia do rascunho, prévia e publicação retornam 403 MODULE_DISABLED. Consulte o White-label ao trocar de empresa ou após um conflito de revisão.",
       "item": [
         {
           "name": "Consultar White-label",

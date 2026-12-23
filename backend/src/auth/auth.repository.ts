@@ -1,4 +1,5 @@
-import type { TrustedEmpresaId } from '../database/transaction-executors.js';
+import { sessaoInterna, type TrustedEmpresaId } from '../database/transaction-executors.js';
+import type { CodigoModulo } from '../empresas/domain/modulos-empresa.js';
 
 export type IdentidadeAutenticada = {
   usuarioId: string;
@@ -6,6 +7,11 @@ export type IdentidadeAutenticada = {
   perfil: 'SUPER_ADMIN' | 'ADMINISTRADOR' | 'OPERACIONAL';
   empresaId: TrustedEmpresaId | null;
   filialId: string | null;
+};
+
+export type SessaoValidada = IdentidadeAutenticada & {
+  readonly [sessaoInterna]: string;
+  readonly capacidades: readonly CodigoModulo[];
 };
 
 export type CredencialLogin = {
@@ -38,5 +44,5 @@ export abstract class AuthRepository {
   abstract validarSessao(
     tokenHash: string,
     logout: boolean,
-  ): Promise<IdentidadeAutenticada | null>;
+  ): Promise<SessaoValidada | null>;
 }

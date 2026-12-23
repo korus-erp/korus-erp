@@ -9,7 +9,7 @@ import type {
   TrustedEmpresaId,
   TrustedFilialId,
 } from '../database/transaction-executors.js';
-import { isValidUuid } from '../database/transaction-executors.js';
+import { isValidUuid, sessaoInterna } from '../database/transaction-executors.js';
 import type { AuthorizationRequest } from './authorization-context.js';
 import { FILIAL_PARAM } from './authorization.metadata.js';
 import { AuthorizationRepository } from './authorization.repository.js';
@@ -47,6 +47,7 @@ export class FilialGuard implements CanActivate {
     }
     request.authorizationContext = {
       scope: 'FILIAL',
+      [sessaoInterna]: request.identidade[sessaoInterna],
       access: 'READ_WRITE',
       usuarioId,
       perfil,

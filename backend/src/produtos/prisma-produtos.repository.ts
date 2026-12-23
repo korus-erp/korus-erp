@@ -402,6 +402,7 @@ export class PrismaProdutosRepository extends ProdutosRepository {
   transaction<T>(
     context: TenantAuthorizationContext,
     operation: (tx: ProdutosTransaction) => Promise<T>,
+    paraVenda = false,
   ) {
     if (context.scope !== 'FILIAL') {
       throw new ApplicationError(
@@ -409,16 +410,18 @@ export class PrismaProdutosRepository extends ProdutosRepository {
         'A operação exige contexto de filial autorizado.',
       );
     }
-    const op = prismaTransactionOperation((tx) =>
-      operation(
+    const op = prismaTransactionOperation(async (tx, modulos) => {
+      await modulos.exigirCapacidade('CATALOGO');
+      if (paraVenda) await modulos.exigirCapacidade('VENDAS_CAIXA');
+      return operation(
         new PrismaProdutosTransaction(
           tx,
           context.empresaId,
           context.filialId,
           this.audit,
         ),
-      ),
-    );
+      );
+    });
     return context.access === 'READ_WRITE'
       ? this.transactions.write(context, op)
       : this.transactions.read(context, op);

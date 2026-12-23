@@ -788,10 +788,6 @@ export type WhiteLabelMidiaUpdateOneWithoutFaviconsPublicadosNestedInput = {
   >;
 };
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean;
-};
-
 export type WhiteLabelMidiaCreateWithoutEmpresaInput = {
   id: string;
   tipo: string;

@@ -2,6 +2,7 @@ import { versaoPublicada } from "@/config/white-label";
 import { respostaMidia } from "@/lib/brand-media";
 import { readSessionToken, SESSION_COOKIE } from "@/features/session/services/session-cookie";
 import { basePublicacao } from "@/features/empresa/white-label/services/publicacao-http";
+import { relayModuleDisabled } from "@/features/empresa/services/empresa-get-relay";
 
 export async function GET(request: Request, { params }: { params: Promise<{ tipo: string }> }) {
   const { tipo } = await params;
@@ -25,7 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tipo
       headers: { Cookie: `${SESSION_COOKIE}=${token}` }, cache: "no-store", redirect: "error",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]),
     });
-    return await respostaMidia(response, tipo === "favicon") ?? fallback();
+    return await relayModuleDisabled(response, headers) ?? await respostaMidia(response, tipo === "favicon") ?? fallback();
   } catch {
     return fallback();
   }
