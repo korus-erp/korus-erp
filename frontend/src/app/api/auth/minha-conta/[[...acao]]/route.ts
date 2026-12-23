@@ -2,8 +2,10 @@ import { resolveBackendBaseUrl } from "@/features/session/services/session-servi
 import {
   clearedSessionCookie,
   readSessionToken,
+  requiresSecureSessionCookie,
   SESSION_COOKIE,
 } from "@/features/session/services/session-cookie";
+import { resolveLoginProxy } from "@/features/session/services/login-proxy";
 
 const operations = new Map([
   ["", "GET"],
@@ -32,6 +34,15 @@ async function relay(request: Request, { params }: Context) {
         : "http://127.0.0.1:3333"),
   );
   if (!base) return empty(503);
+  let proxyHeaders: Record<string, string> = {};
+  if (action === "senha" || action === "trocas-email") {
+    const proxy = resolveLoginProxy(request, url.origin, base.origin, process.env);
+    if (!proxy.ok) {
+      headers.set("Retry-After", "30");
+      return empty(503);
+    }
+    proxyHeaders = proxy.headers;
+  }
   try {
     const endpoint = new URL(
       "/auth/minha-conta" + (action ? "/" + action : ""),
@@ -41,6 +52,7 @@ async function relay(request: Request, { params }: Context) {
       method: request.method,
       headers: {
         Cookie: `${SESSION_COOKIE}=${token}`,
+        ...proxyHeaders,
         ...(write
           ? { Origin: url.origin, "Content-Type": "application/json" }
           : {}),
@@ -53,7 +65,7 @@ async function relay(request: Request, { params }: Context) {
     if (result.status === 401 || result.status === 204)
       headers.set(
         "Set-Cookie",
-        clearedSessionCookie(url.protocol === "https:"),
+        clearedSessionCookie(requiresSecureSessionCookie(url)),
       );
     if (!result.ok || result.status === 204) return empty(result.status);
     const data = await result.json();

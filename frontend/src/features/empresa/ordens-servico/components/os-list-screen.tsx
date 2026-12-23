@@ -12,20 +12,31 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatarData, situacoes, situacaoTexto, type Pagina } from "../model/os";
 import { listarOs, mensagemOs, OsRequestError } from "../services/os-http";
-export function OsListScreen({ filialId, administrador, query }: { empresaId: string; filialId: string | null; administrador: boolean; query: string }) {
+import { useOsFiltros } from "./os-filtros-context";
+export function OsListScreen({ usuarioId, filialId, administrador, query }: { usuarioId: string; filialId: string | null; administrador: boolean; query: string }) {
   const router = useRouter();
+  const filtrosOs = useOsFiltros();
   const initial = new URLSearchParams(query);
-  const [busca, setBusca] = useState(initial.get("busca") ?? ""), [cpf, setCpf] = useState(initial.get("cpf") ?? ""), [situacao, setSituacao] = useState(initial.get("situacao") ?? "");
+  const aplicado = filtrosOs.consultar(initial.get("filtro"), usuarioId);
+  const [busca, setBusca] = useState(aplicado?.busca ?? ""), [cpf, setCpf] = useState(aplicado?.cpf ?? ""), [situacao, setSituacao] = useState(initial.get("situacao") ?? "");
   const [data, setData] = useState<Pagina | null>(null), [error, setError] = useState<string | null>(null), [retry, setRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController(), filters = new URLSearchParams(query);
     filters.delete("filialId");
     filters.delete("contextoFiliais");
+    filters.delete("filtro");
+    if (aplicado?.busca) filters.set("busca", aplicado.busca);
+    if (aplicado?.cpf) filters.set("cpf", aplicado.cpf);
     listarOs(filialId, filters, fetch, controller.signal).then(value => { if (!controller.signal.aborted) { setData(value); setError(null); } }, reason => { if (!controller.signal.aborted) setError(mensagemOs(reason)); });
     return () => controller.abort();
-  }, [filialId, query, retry]);
+  }, [filialId, query, retry, aplicado]);
   const change = (patch: Record<string, string>) => { const p = new URLSearchParams(query); for (const [key, value] of Object.entries(patch)) { if (value) p.set(key, value); else p.delete(key); } router.push(`/app/ordens-servico?${p}`); };
-  const filter = (event: FormEvent) => { event.preventDefault(); change({ busca: busca.trim(), cpf: cpf.trim(), situacao, pagina: "" }); };
+  const filter = (event: FormEvent) => {
+    event.preventDefault();
+    const valores = { busca: busca.trim(), cpf: cpf.trim() };
+    const filtro = valores.busca || valores.cpf ? filtrosOs.salvar(usuarioId, valores) : "";
+    change({ filtro, situacao, pagina: "" });
+  };
   const current = Number(initial.get("pagina") ?? "1");
   return <main className="space-y-6">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><PageTitle>Ordens de serviço</PageTitle><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{administrador && !filialId ? "Consulte as ordens de serviço de todas as filiais ativas. Selecione uma filial para abrir uma nova ordem." : "Consulte e acompanhe as ordens de serviço da filial ativa."}</p></div>{filialId && <Link className="inline-flex min-h-10 items-center rounded-control bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary-strong" href={`/app/ordens-servico/nova?filialId=${encodeURIComponent(filialId)}`}>Abrir Ordem de Serviço</Link>}</header>

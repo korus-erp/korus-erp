@@ -38,6 +38,23 @@ test("204 confirma logout e propaga a limpeza protegida do backend", async () =>
   assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
 
+test("logout em HTTPS exige que a limpeza recebida tenha o atributo Secure", async () => {
+  const origin = "https://app.example.test";
+  const request = new Request(`${origin}/api/auth/logout`, {
+    method: "POST",
+    headers: { Cookie: `korus_session=${token}`, Origin: origin },
+  });
+  for (const secure of [false, true]) {
+    const response = await relayLogout(request, "https://api.example.test", async () =>
+      new Response(null, { status: 204, headers: {
+        "Set-Cookie": secure ? clearedCookie + "; Secure" : clearedCookie,
+      } }),
+    );
+    assert.equal(response.status, secure ? 204 : 503);
+    assert.equal(response.headers.get("Set-Cookie"), secure ? clearedCookie + "; Secure" : null);
+  }
+});
+
 test("401 distingue sessão já revogada ou expirada e ainda limpa o cookie", async () => {
   const backendRequest: typeof fetch = async () => Response.json(
     { message: "Sessão inválida ou expirada." },

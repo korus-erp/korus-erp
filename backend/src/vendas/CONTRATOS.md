@@ -138,14 +138,18 @@ O servidor confere a chave por empresa antes da versão. Mesma filial, autor aut
 
 ## Consultas do PDV
 
-Na mesma base de filial, substituir `vendas` pelo recurso da tabela. Usar GET com `paraVenda=true`. Omissão ou `false` mantém o contrato administrativo. Os filtros novos `codigoBarras` e `imei` exigem o modo de venda. Paginação como acima, após a seleção de elegíveis.
+Na mesma base de filial, substituir `vendas` pelo recurso da tabela. Usar GET com `paraVenda=true`. Omissão ou `false` mantém o contrato administrativo. `codigoBarras` exige o modo de venda. Paginação após a seleção de elegíveis.
 
 | Recurso | Filtros adicionais | Campos por item |
 |---|---|---|
 | `produtos` | `busca` por trecho literal do nome sem distinguir caixa, `codigoBarras` exato, preservando zeros | id, nome, controleEstoque, codigoBarras, precoVenda |
-| `unidades-fisicas` | `produtoId`, `imei` exato validado pelo catálogo | id, produtoId, localAtualId, imeis |
+| `unidades-fisicas` | `produtoId` | id, produtoId, localAtualId, imeis |
 | `locais/saldos` | `produtoId`, `localId` | produtoId, localId, produto, local, quantidade física, disponivel, reservado |
 | `estoque/saldos` | `produtoId`, `localId`, `classificacao` | produtoId, produto (id, nome, codigoBarras), classificacao, fisico, disponivel, reservado, emTransito, atualizadoEm nulo, localId e local quando filtrado por local |
+
+Para IMEI exato, enviar `POST /unidades-fisicas/busca` com origem autorizada e corpo JSON com `imei` e, opcionalmente, `produtoId`, `pagina` e `limite` como strings. A rota aplica disponibilidade para venda e retorna a mesma página, com HTTP 200 e `Cache-Control: no-store`.
+
+O PDV pode consultar o mesmo termo como código de barras, IMEI e nome. Para um termo de 15 dígitos, as consultas de produto também usam JSON em `POST /produtos/busca`, com os filtros `codigoBarras`, `busca`, `pagina` e `limite` como strings. O GET em modo de venda rejeita esses termos para evitar o envio de IMEI pela URL.
 
 Em produtos, categoria e condição são filtros administrativos. Ordenação por nome e ID, por UUID nas unidades e por nome, produto e local nos saldos locais. Somente produtos vigentes com saldo livre próprio na loja e local ativo. O filtro de unidades aplica RC-01, confere localização e classificação. UUID identifica a unidade com zero ou vários IMEIs. Cada local oferece o físico menos as reservas ativas. A busca omite locais esgotados e UUIDs reservados. Um produto parcialmente livre continua visível. A soma da filial inclui o físico e o reservado dos locais esgotados. O trânsito fica separado.
 

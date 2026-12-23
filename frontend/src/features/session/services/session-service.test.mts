@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { consultSession, SESSION_TIMEOUT_MS } from "./session-service.ts";
+import { consultSession, resolveBackendBaseUrl, SESSION_TIMEOUT_MS } from "./session-service.ts";
 
 const backendUrl = "http://127.0.0.1:3333";
 const cookie = "a".repeat(43);
 const identity = { usuarioId: "usuario-1", perfil: "SUPER_ADMIN", empresaId: null, filialId: null };
+
+test("exige HTTPS no backend de produção e aceita HTTP local em desenvolvimento", () => {
+  assert.equal(resolveBackendBaseUrl(backendUrl, "production"), undefined);
+  assert.equal(resolveBackendBaseUrl("https://api.example.test", "production")?.origin, "https://api.example.test");
+  assert.equal(resolveBackendBaseUrl(backendUrl, "development")?.origin, backendUrl);
+});
 
 test("consulta a sessão real pelo cookie recebido no SSR, sem cache", async () => {
   let calls = 0;

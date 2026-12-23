@@ -10,10 +10,12 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB}
       KORUS_MIGRATOR_PASSWORD: ${KORUS_MIGRATOR_PASSWORD:?Defina KORUS_MIGRATOR_PASSWORD}
       KORUS_RUNTIME_PASSWORD: ${KORUS_RUNTIME_PASSWORD:?Defina KORUS_RUNTIME_PASSWORD}
+      KORUS_VENDAS_EXPIRACAO_PASSWORD: ${KORUS_VENDAS_EXPIRACAO_PASSWORD:?Defina KORUS_VENDAS_EXPIRACAO_PASSWORD}
       KORUS_SHADOW_DB: ${KORUS_SHADOW_DB:-korus_shadow}
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./postgres/init/10-korus-roles.sh:/docker-entrypoint-initdb.d/10-korus-roles.sh:ro
+      - ./postgres/provision-vendas-expiracao-role.sql:/docker-entrypoint-initdb.d/20-vendas-expiracao.sql:ro
     shm_size: 128m
     mem_limit: 640m
     command:
@@ -25,7 +27,7 @@ services:
       - -c
       - work_mem=4MB
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -41,10 +43,16 @@ services:
       NODE_ENV: production
       PORT: "3333"
       DATABASE_URL: ${DATABASE_URL:?Defina DATABASE_URL}
+      VENDAS_EXPIRACAO_DATABASE_URL: ${VENDAS_EXPIRACAO_DATABASE_URL:?Defina VENDAS_EXPIRACAO_DATABASE_URL}
       KORUS_BACKEND_URL: ${KORUS_BACKEND_URL:-http://127.0.0.1:3333}
       KORUS_PUBLIC_BACKEND_URL: ${KORUS_PUBLIC_BACKEND_URL:?Defina KORUS_PUBLIC_BACKEND_URL}
       AUTH_TRUSTED_ORIGINS: ${AUTH_TRUSTED_ORIGINS:?Defina AUTH_TRUSTED_ORIGINS}
       AUTH_COOKIE_SECURE: "true"
+      OS_ATTACHMENTS_ENABLED: "false"
+      WHITE_LABEL_R2_ENDPOINT: ${WHITE_LABEL_R2_ENDPOINT:?Defina WHITE_LABEL_R2_ENDPOINT}
+      WHITE_LABEL_R2_BUCKET: ${WHITE_LABEL_R2_BUCKET:?Defina WHITE_LABEL_R2_BUCKET}
+      WHITE_LABEL_R2_ACCESS_KEY_ID: ${WHITE_LABEL_R2_ACCESS_KEY_ID:?Defina WHITE_LABEL_R2_ACCESS_KEY_ID}
+      WHITE_LABEL_R2_SECRET_ACCESS_KEY: ${WHITE_LABEL_R2_SECRET_ACCESS_KEY:?Defina WHITE_LABEL_R2_SECRET_ACCESS_KEY}
       LOGIN_RATE_LIMIT_ENABLED: ${LOGIN_RATE_LIMIT_ENABLED:-true}
       LOGIN_RATE_LIMIT_HMAC_SECRET: ${LOGIN_RATE_LIMIT_HMAC_SECRET:?Defina LOGIN_RATE_LIMIT_HMAC_SECRET}
       BFF_PROXY_SECRET: ${BFF_PROXY_SECRET:?Defina BFF_PROXY_SECRET}
@@ -57,7 +65,7 @@ services:
       LOGIN_RATE_LIMIT_PAIR_WINDOW_SECONDS: ${LOGIN_RATE_LIMIT_PAIR_WINDOW_SECONDS:-300}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}

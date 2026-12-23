@@ -190,6 +190,35 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
     return app.inject({method: body ? acao === '/nome' ? 'PATCH' : 'POST' : 'GET',
       url:'/auth/minha-conta'+acao,headers:{origin},cookies:{korus_session:cookie},payload:body});
   }
+  it('preserva limites independentes de Minha Conta com dois clientes do BFF no mesmo ingresso', async () => {
+    const primeiro = await criarUsuario();
+    const segundo = await criarUsuario();
+    const sessaoA = token(await login(primeiro.email));
+    const sessaoB = token(await login(segundo.email));
+    const trocar = (sessao: string, ip: string, senhaAtual: string) => app.inject({
+      method: 'POST',
+      url: '/auth/minha-conta/senha',
+      headers: { origin, 'x-korus-bff': '1', 'x-korus-bff-secret': process.env.BFF_PROXY_SECRET!, 'x-korus-client-ip': ip },
+      cookies: { korus_session: sessao },
+      payload: { senhaAtual, novaSenha: 'NovaSenha123' },
+    });
+    for (let tentativa = 0; tentativa < 5; tentativa++) {
+      expect((await trocar(sessaoA, '192.0.2.11', 'senha-sintetica-incorreta')).statusCode).toBe(403);
+    }
+    expect((await trocar(sessaoA, '192.0.2.11', senha)).statusCode).toBe(429);
+    expect((await trocar(sessaoB, '192.0.2.12', senha)).statusCode).toBe(204);
+  }, 15000);
+
+  it('entrega proteções HTTP em sessão e fluxos públicos, inclusive em erros', async () => {
+    for (const url of ['/auth/session', '/auth/ativacao/validar', '/auth/recuperacao', '/publico/ordens-servico/proposta']) {
+      const method = url === '/auth/ativacao/validar' || url === '/auth/recuperacao' ? 'POST' : 'GET';
+      const resposta = await app.inject({ method, url });
+      expect(resposta.headers).toMatchObject({
+        'cache-control': 'no-store', 'referrer-policy': 'no-referrer',
+        'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff',
+      });
+    }
+  });
   it.each(['SUPER_ADMIN','ADMINISTRADOR','OPERACIONAL'] as const)('Minha conta de %s mantém nome e revoga senha atomicamente',async perfil=>{
     const u=await criarUsuario(perfil);
     const raw=token(await login(u.email));
@@ -229,12 +258,17 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
   });
   it.each(['expirado','duplicado','administrativo','limite','auditoria'])('protege e-mail no cenário %s',async caso=>{
     const u=await criarUsuario(), outro=await criarUsuario();
-    const raw=token(await login(u.email)), novo=caso==='duplicado'?outro.email:'novo@korus.test';
+    let raw=token(await login(u.email));
+    const novo=caso==='duplicado'?outro.email:'novo@korus.test';
     const provas=await pedido(raw,novo);
     if(caso==='expirado')await database.trocaEmail.update({where:{usuarioId:u.id},data:{expiraEm:new Date(0)}});
     if(caso==='administrativo') {
       await database.usuario.update({where:{id:u.id},data:{email:'temporario@korus.test'}});
       await database.usuario.update({where:{id:u.id},data:{email:u.email}});
+      expect((await conta(raw,'/trocas-email/confirmar',provas)).statusCode).toBe(401);
+      const novoLogin = await login(u.email);
+      expect(novoLogin.statusCode).toBe(200);
+      raw = token(novoLogin);
     }
     if(caso==='limite')for(let i=0;i<5;i++)expect((await conta(raw,'/trocas-email/confirmar',{...provas,confirmacaoAtual:'invalido'})).statusCode).toBe(400);
     if(caso==='auditoria')await pool.query("ALTER TABLE public.eventos_auditoria ADD CONSTRAINT recusar_troca_teste CHECK (acao <> 'ALTERAR_PROPRIO_EMAIL') NOT VALID");
@@ -923,14 +957,10 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
     const original = await database.usuarioCredencial.findUniqueOrThrow({
       where: { usuarioId: user.id },
     });
-    const writer = await runtime.connect();
+    const writer = await pool.connect();
     try {
       await writer.query('BEGIN');
-      await writer.query(
-        "SELECT set_config('app.current_empresa_id', $1, true)",
-        [user.empresaId],
-      );
-      // Same timestamp/hash and an explicit old version still rotate the revision.
+      // O migrator tem permissão de escrever. A versão ainda é gerada pela trigger.
       const result = await writer.query(
         'UPDATE public.usuario_credenciais SET versao=$1 WHERE usuario_id=$2 RETURNING versao',
         [original.versao, user.id],

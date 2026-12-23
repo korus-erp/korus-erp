@@ -8,7 +8,7 @@ import { caminhoCorrecaoPeca, comandosOs, type ComandoCorrecaoPeca } from "../mo
 
 const fail = (status: number) => Response.json({ code: status === 409 ? "CONFLICT" : "REQUEST_FAILED" }, { status, headers: { "Cache-Control": "no-store" } });
 type Target =
-  | { kind: "lista" }
+  | { kind: "lista" | "busca" }
   | { kind: "detalhe"; osId: string }
   | { kind: "caixas" }
   | { kind: "comando"; osId: string; comando: (typeof comandosOs)[number] }
@@ -115,17 +115,18 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
   const osId = "osId" in target ? target.osId : undefined;
   const operation = target.kind === "comando";
   const correcao = target.kind === "correcao-peca";
+  const busca = target.kind === "busca";
   if (operation && !comandosOs.includes(target.comando)) return fail(404);
-  const postOnly = target.kind === "proposta" || operation || correcao;
+  const postOnly = target.kind === "proposta" || operation || correcao || busca;
   const readOnly = target.kind === "pecas" || target.kind === "pagamentos" || target.kind === "caixas";
   if (!read && !(target.kind === "lista" || postOnly)) return fail(405);
   if (postOnly && read) return fail(405);
   if (readOnly && !read) return fail(405);
   if (osId && !isUuid(osId)) return fail(400);
   if (correcao && !isUuid(target.referenciaId)) return fail(400);
-  if (!osId && target.kind !== "lista" && target.kind !== "caixas") return fail(400);
+  if (!osId && target.kind !== "lista" && target.kind !== "caixas" && !busca) return fail(400);
   const allowed = target.kind === "caixas" ? ["filialId", "estado"] : target.kind === "lista"
-    ? read ? ["filialId", "pagina", "limite", "situacao", "cpf", "busca"] : ["filialId"]
+    ? read ? ["filialId", "pagina", "limite", "situacao"] : ["filialId"]
     : target.kind === "pecas"
       ? ["filialId", "pagina", "limite", "limiteHistorico"]
       : ["filialId"];
@@ -139,8 +140,6 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
   if (readOnly && !filialId) return fail(400);
   if (target.kind === "caixas" && params.get("estado") !== "ABERTO") return fail(400);
   if (params.has("situacao") && !situacoes.includes(params.get("situacao") as (typeof situacoes)[number])) return fail(400);
-  if (params.has("cpf") && !cpfValido(params.get("cpf") ?? "")) return fail(400);
-  if (params.has("busca") && (!params.get("busca")?.trim() || (params.get("busca")?.trim().length ?? 0) > 100)) return fail(400);
   if (!read && request.headers.get("origin") !== source.origin) return fail(403);
   if (!read && request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") return fail(400);
   const token = readSessionToken(request.headers.get("cookie"));
@@ -148,13 +147,13 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
   const session = await consultSession(token, backendUrl, backendRequest);
   if (session.status !== "authenticated") return fail(session.status === "unavailable" ? 503 : 401);
   const identity = session.identity;
-  if (identity.perfil === "SUPER_ADMIN" || !identity.empresaId || (!read && !filialId)) return fail(403);
+  if (identity.perfil === "SUPER_ADMIN" || !identity.empresaId || (!read && !busca && !filialId)) return fail(403);
   if ((correcao || (operation && ["tecnico", "garantia/decisao"].includes(target.comando))) && identity.perfil !== "ADMINISTRADOR") return fail(403);
   if (identity.perfil === "OPERACIONAL" && (!filialId || identity.filialId?.toLowerCase() !== filialId.toLowerCase())) return fail(403);
   if (identity.perfil === "ADMINISTRADOR" && filialId && (!identity.filiaisAtivas || !identity.filiaisAtivas.some(f => f.id.toLowerCase() === filialId.toLowerCase()))) return fail(403);
   const base = resolveBackendBaseUrl(backendUrl);
   if (!base) return fail(503);
-  const suffix = correcao ? `/${caminhoCorrecaoPeca(target.comando, target.referenciaId)}` : operation ? `/${target.comando}` : target.kind === "proposta" ? "/propostas" : target.kind === "pecas" ? "/pecas" : target.kind === "pagamentos" ? "/pagamentos" : "";
+  const suffix = correcao ? `/${caminhoCorrecaoPeca(target.comando, target.referenciaId)}` : operation ? `/${target.comando}` : target.kind === "proposta" ? "/propostas" : target.kind === "pecas" ? "/pecas" : target.kind === "pagamentos" ? "/pagamentos" : busca ? "/busca" : "";
   const path = `/empresas/${identity.empresaId}${filialId ? `/filiais/${filialId}` : ""}/${target.kind === "caixas" ? "caixas" : "ordens-servico"}${osId ? `/${osId}` : ""}${suffix}`;
   const dest = new URL(path, base);
   params.delete("filialId");
@@ -164,10 +163,22 @@ export async function relayOs(request: Request, backendUrl: string | undefined, 
     body = await readJsonBody(request, 20_000);
     if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400);
     const command = body as Record<string, unknown>;
-    const idempotent = !operation || ["pagamentos", "pecas", "retirada", "execucao/concluir", "decisoes/presencial", "garantia/decisao", "financeiro/eventos"].includes(target.comando);
-    if (idempotent && (typeof command.chaveIdempotencia !== "string" || !isUuid(command.chaveIdempotencia))) return fail(400);
-    try { if (!operation && !correcao && (target.kind === "proposta" ? validarProposta(body as PropostaInput) : validarRecepcao(body as Recepcao))) return fail(400); }
-    catch { return fail(400); }
+    if (busca) {
+      const filtros = new URLSearchParams();
+      for (const [campo, valor] of Object.entries(command)) {
+        if (typeof valor !== "string") return fail(400);
+        filtros.set(campo, valor);
+      }
+      if (!hasOnlySingleParams(filtros, ["pagina", "limite", "situacao", "cpf", "busca"]) || !validPaginationParams(filtros)) return fail(400);
+      if (filtros.has("situacao") && !situacoes.includes(filtros.get("situacao") as (typeof situacoes)[number])) return fail(400);
+      if (filtros.has("cpf") && !cpfValido(filtros.get("cpf") ?? "")) return fail(400);
+      if (filtros.has("busca") && (!filtros.get("busca")?.trim() || (filtros.get("busca")?.trim().length ?? 0) > 100)) return fail(400);
+    } else {
+      const idempotent = !operation || ["pagamentos", "pecas", "retirada", "execucao/concluir", "decisoes/presencial", "garantia/decisao", "financeiro/eventos"].includes(target.comando);
+      if (idempotent && (typeof command.chaveIdempotencia !== "string" || !isUuid(command.chaveIdempotencia))) return fail(400);
+      try { if (!operation && !correcao && (target.kind === "proposta" ? validarProposta(body as PropostaInput) : validarRecepcao(body as Recepcao))) return fail(400); }
+      catch { return fail(400); }
+    }
   }
   try {
     const response = await backendRequest(dest, { method: request.method, headers: { Cookie: `${SESSION_COOKIE}=${token}`, ...(!read ? { Origin: source.origin, "Content-Type": "application/json" } : {}) }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000), ...(!read ? { body: JSON.stringify(body) } : {}) });

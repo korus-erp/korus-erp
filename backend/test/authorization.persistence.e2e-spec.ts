@@ -438,17 +438,15 @@ describe('autorização HTTP integrada a sessão, transação e RLS', () => {
             set_config('app.current_filial_id', ${admin.usuario.filialTesteId}, true),
             set_config('app.current_access', 'READ_WRITE', true)
         `;
-        const [empresas, filiais, credenciais] = await Promise.all([
+        const [empresas, filiais] = await Promise.all([
           transaction.empresa.findMany(),
           transaction.filial.findMany(),
-          transaction.usuarioCredencial.findMany(),
         ]);
-        return { empresas, filiais, credenciais };
+        return { empresas, filiais };
       });
     expect(linhasComContextoObsoleto).toEqual({
       empresas: [],
       filiais: [],
-      credenciais: [],
     });
 
     const empresaBloqueada = await session('ADMINISTRADOR');

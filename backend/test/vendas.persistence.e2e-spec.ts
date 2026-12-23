@@ -4572,6 +4572,11 @@ describe('vendas HTTP/PostgreSQL', () => {
     expect((await buscar(lista + '&codigoBarras=1234')).total).toBe(0);
     expect((await buscar(lista + '&codigoBarras=001234')).total).toBe(1);
     const unidades = 'unidades-fisicas?paraVenda=true';
+    const buscarImei = async (imei: string) => {
+      const resposta = await post(f.op.headers, base + '/unidades-fisicas/busca', { imei });
+      expect(resposta.statusCode, resposta.body).toBe(200);
+      return resposta.json();
+    };
     for (const [nome, imeis] of [
       ['Smartphone', ['490154203237518']],
       ['Peça individual', []],
@@ -4615,7 +4620,7 @@ describe('vendas HTTP/PostgreSQL', () => {
       if (imeis.length === 2) {
         const vendas = await Promise.all(
           imeis.map(async (imei) => {
-            const u = (await buscar(unidades + '&imei=' + imei)).itens[0];
+            const u = (await buscarImei(imei)).itens[0];
             expect(u.id).toBe(id);
             const v = await post(f.op.headers, f.vendas, f.iniciar());
             return { url: f.vendas + '/' + v.json().venda.id, unidadeId: u.id };
@@ -4769,7 +4774,7 @@ describe('vendas HTTP/PostgreSQL', () => {
         expect((await buscar(filtro)).total).toBe(3);
       }
     }
-    expect((await buscar(unidades + '&imei=490154203237518')).itens).toEqual([
+    expect((await buscarImei('490154203237518')).itens).toEqual([
       expect.objectContaining({ imeis: ['490154203237518'] }),
     ]);
     expect((await buscar(lista + '&limite=2')).total).toBe(6);
@@ -4777,7 +4782,7 @@ describe('vendas HTTP/PostgreSQL', () => {
     const outra = await loja();
     expect(
       (
-        await outra.get(outra.base + '/' + unidades + '&imei=490154203237518')
+        await post(outra.op.headers, outra.base + '/unidades-fisicas/busca', { imei: '490154203237518' })
       ).json().total,
     ).toBe(0);
     expect(
@@ -4785,9 +4790,9 @@ describe('vendas HTTP/PostgreSQL', () => {
         await outra.get(outra.base + '/' + lista + '&codigoBarras=001234')
       ).json().total,
     ).toBe(0);
-    expect((await f.get(base + '/' + unidades + '&imei=123')).statusCode).toBe(
-      400,
-    );
+    expect((await post(f.op.headers, base + '/unidades-fisicas/busca', { imei: '123' })).statusCode).toBe(400);
+    expect((await f.get(base + '/' + unidades + '&imei=490154203237518')).statusCode).toBe(400);
+    expect((await post({ ...f.op.headers, origin: 'https://invalida.example' }, base + '/unidades-fisicas/busca', { imei: '490154203237518' })).statusCode).toBe(403);
     expect(
       (await buscar('locais/saldos?paraVenda=true&produtoId=' + sofa)).itens[0],
     ).toMatchObject({ quantidade: 3, disponivel: 3, reservado: 0 });
@@ -4795,6 +4800,17 @@ describe('vendas HTTP/PostgreSQL', () => {
       (await buscar('estoque/saldos?paraVenda=true&produtoId=' + sofa))
         .itens[0],
     ).toMatchObject({ fisico: 3, disponivel: 3, reservado: 0 });
+
+    const codigoLongo = '490154203237518';
+    const produtoLongo = await criar(codigoLongo, 'QUANTIDADE', codigoLongo);
+    await receber(produtoLongo);
+    for (const campo of ['codigoBarras', 'busca']) {
+      const resposta = await post(f.op.headers, base + '/produtos/busca', { [campo]: codigoLongo });
+      expect(resposta.statusCode, resposta.body).toBe(200);
+      expect(resposta.headers['cache-control']).toBe('no-store');
+      expect(resposta.json().itens).toEqual([expect.objectContaining({ id: produtoLongo })]);
+      expect((await f.get(`${base}/${lista}&${campo}=${codigoLongo}`)).statusCode).toBe(400);
+    }
   }, 15000);
 
   it('valida somente o alvo técnico conhecido, sem sessão, leitura geral ou escrita', async () => {

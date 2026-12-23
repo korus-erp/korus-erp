@@ -4,16 +4,19 @@ import {
   Get,
   Header,
   Headers,
+  HttpCode,
   Param,
   Post,
   Query,
   Req,
+  SetMetadata,
   StreamableFile,
 } from '@nestjs/common';
 import {
   RequireConsolidatedRead,
   RequireFilialAccess,
 } from '../authorization/authorization.decorators.js';
+import { CONSOLIDATED_READ_POST } from '../authorization/authorization.metadata.js';
 import type {
   AuthorizationRequest,
   TenantAuthorizationContext,
@@ -32,6 +35,13 @@ export class OrdensServicoController {
       req.authorizationContext as TenantAuthorizationContext,
       query,
     );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  @Post('busca')
+  buscar(@Req() req: AuthorizationRequest, @Body() body: unknown) {
+    return this.ordens.listar(req.authorizationContext as TenantAuthorizationContext, body, true);
   }
 
   @Header('Cache-Control', 'no-store')
@@ -321,6 +331,14 @@ export class OrdensServicoConsolidadoController {
       req.authorizationContext as TenantAuthorizationContext,
       query,
     );
+  }
+
+  @SetMetadata(CONSOLIDATED_READ_POST, true)
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  @Post('busca')
+  buscar(@Req() req: AuthorizationRequest, @Body() body: unknown) {
+    return this.ordens.listar(req.authorizationContext as TenantAuthorizationContext, body, true);
   }
 
   @Header('Cache-Control', 'no-store')

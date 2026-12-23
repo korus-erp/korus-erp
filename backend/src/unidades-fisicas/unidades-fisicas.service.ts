@@ -110,22 +110,10 @@ export class UnidadesFisicasService {
   }
 
   listar(context: TenantAuthorizationContext, input: unknown) {
-    const query = objeto(input, [
-      'produtoId',
-      'pagina',
-      'limite',
-      'paraVenda',
-      'imei',
-    ]);
+    const query = objeto(input, ['produtoId', 'pagina', 'limite', 'paraVenda']);
     const paraVenda = filtroVenda(query.paraVenda);
-    if (!paraVenda && query.imei !== undefined)
-      throw new ApplicationError(
-        'VALIDATION',
-        'Busca exige disponibilidade para venda.',
-      );
     const busca = {
       paraVenda,
-      imei: query.imei === undefined ? undefined : Imei.criar(query.imei).valor,
       ...(query.produtoId === undefined
         ? {}
         : { produtoId: uuid(query.produtoId) }),
@@ -133,5 +121,17 @@ export class UnidadesFisicasService {
       limite: pagina(query.limite, 20, 100),
     };
     return this.unidades.transaction(context, (tx) => tx.listar(busca), busca.paraVenda);
+  }
+
+  buscarPorImei(context: TenantAuthorizationContext, input: unknown) {
+    const body = objeto(input, ['imei', 'produtoId', 'pagina', 'limite']);
+    const busca = {
+      paraVenda: true,
+      imei: Imei.criar(body.imei).valor,
+      ...(body.produtoId === undefined ? {} : { produtoId: uuid(body.produtoId) }),
+      pagina: pagina(body.pagina, 1, 100000),
+      limite: pagina(body.limite, 20, 100),
+    };
+    return this.unidades.transaction(context, (tx) => tx.listar(busca), true);
   }
 }

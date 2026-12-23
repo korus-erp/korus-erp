@@ -9,6 +9,12 @@ import { canonicalIp } from './login-ip.js';
 export class LoginOrigin {
   constructor(private readonly config: LoginRateLimitConfig) {}
 
+  resolveForAttempt(request: FastifyRequest): string {
+    const ip = this.resolve(request) ?? canonicalIp(request.socket.remoteAddress);
+    if (!ip) throw new LoginUnavailableException();
+    return ip;
+  }
+
   resolve(
     request: Pick<FastifyRequest, 'headers' | 'raw' | 'socket' | 'protocol'>,
   ): string | null {

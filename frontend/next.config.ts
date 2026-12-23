@@ -25,6 +25,19 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      ...["/api/:path*", "/app/:path*", "/admin/:path*", "/login", "/ativar",
+        "/recuperar-senha", "/nova-senha", "/proposta-os"].map(source => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      })),
+      {
         source: "/documentos/:path*",
         headers: [
           { key: "Cache-Control", value: "no-store, no-cache, must-revalidate, proxy-revalidate" },

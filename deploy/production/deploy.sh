@@ -25,6 +25,11 @@ old_tag=""
 "${compose[@]}" config --quiet
 "${compose[@]}" pull api migrator postgres
 "${compose[@]}" up -d --wait postgres
+"${compose[@]}" exec -T postgres sh -ec '
+  : "${KORUS_VENDAS_EXPIRACAO_PASSWORD:?Defina a senha técnica de expiração}"
+  psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    -f /docker-entrypoint-initdb.d/20-vendas-expiracao.sql
+'
 
 # Em uma t3.small, parar a API durante a migration evita três processos
 # pesados concorrendo pela memória. Isso provoca uma breve indisponibilidade.

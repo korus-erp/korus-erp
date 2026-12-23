@@ -31,6 +31,7 @@ async function requestActivation(
       body: JSON.stringify(body),
       credentials: "omit",
       cache: "no-store",
+      redirect: "error",
       signal: signal
         ? AbortSignal.any([signal, AbortSignal.timeout(10_000)])
         : AbortSignal.timeout(10_000),

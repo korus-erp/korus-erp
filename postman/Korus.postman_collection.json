@@ -3141,6 +3141,68 @@
           ]
         },
         {
+          "id": "1f259c23-15d6-4af9-8334-b37b43359ca0",
+          "name": "Buscar produto para venda",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/produtos/busca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "produtos",
+                "busca"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Busca de produtos disponíveis para venda na filial autorizada. Envia termos do PDV no corpo JSON, inclusive os que podem corresponder a IMEI.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoBarras\": \"490154203237518\",\n  \"pagina\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Página de resultados', () => pm.expect(pm.response.json().itens).to.be.an('array'));",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "id": "b71a43a6-d37e-5bd1-b86e-a72756167e3f",
           "name": "Consultar produto",
           "request": {
@@ -4249,6 +4311,68 @@
           ]
         },
         {
+          "id": "fe583443-c73c-4e3a-962b-c916b140e6b8",
+          "name": "Buscar unidade física por IMEI",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/unidades-fisicas/busca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "unidades-fisicas",
+                "busca"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Busca na filial autorizada por IMEI exato entre unidades disponíveis para venda. Envia IMEI em JSON.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imei\": \"490154203237518\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Página de resultados', () => pm.expect(pm.response.json().itens).to.be.an('array'));",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "id": "33311c97-d491-54e7-90d1-3f0865d637f7",
           "name": "Consultar unidade física",
           "request": {
@@ -4728,16 +4852,6 @@
                   "key": "situacao",
                   "value": "",
                   "disabled": true
-                },
-                {
-                  "key": "cpf",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "busca",
-                  "value": "",
-                  "disabled": true
                 }
               ]
             },
@@ -4754,6 +4868,68 @@
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "cec1ea27-acf0-4b74-b4d8-8ab15d655fb4",
+          "name": "Buscar OS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/ordens-servico/busca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "ordens-servico",
+                "busca"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Busca da filial por CPF ou trecho de nome do cliente, marca ou modelo. Envia filtros em JSON.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"52998224725\",\n  \"pagina\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Página de resultados', () => pm.expect(pm.response.json().itens).to.be.an('array'));",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
                 ]
               }
             }
@@ -5910,16 +6086,6 @@
                   "disabled": true
                 },
                 {
-                  "key": "cpf",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "busca",
-                  "value": "",
-                  "disabled": true
-                },
-                {
                   "key": "filialId",
                   "value": "{{filialId}}",
                   "disabled": true
@@ -5939,6 +6105,66 @@
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eb175a32-5931-44eb-9203-56794288f737",
+          "name": "Buscar OS — consolidado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/ordens-servico/busca",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "ordens-servico",
+                "busca"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Busca do Administrador nas filiais ativas da empresa. Envia filtros em JSON.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"52998224725\",\n  \"pagina\": \"1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Página de resultados', () => pm.expect(pm.response.json().itens).to.be.an('array'));",
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
                 ]
               }
             }

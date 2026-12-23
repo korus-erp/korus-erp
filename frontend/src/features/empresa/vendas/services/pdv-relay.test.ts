@@ -10,11 +10,31 @@ const cookie = "korus_session=" + "a".repeat(43);
 const sessao = { perfil: "OPERACIONAL", usuarioId: produtoId, empresaId, filialId };
 const produto = { id: produtoId, nome: "Celular", codigoBarras: null, precoVenda: "299.00", controleEstoque: "UNIDADES" };
 
-function consultar(filial: string, origem = origin, filtro = { tipo: "produto", produtoId }) {
+function consultar(filial: string, origem = origin, filtro: Record<string, unknown> = { tipo: "produto", produtoId }) {
   return new Request(origin + "/api/empresa/pdv/consulta?filialId=" + filial, {
     method: "POST", headers: { cookie, origin: origem, "content-type": "application/json" }, body: JSON.stringify(filtro),
   });
 }
+
+test.each([
+  ["codigo", "produtos", "codigoBarras"],
+  ["imei", "unidades-fisicas", "imei"],
+  ["nome", "produtos", "busca"],
+] as const)("encaminha termo de 15 dígitos somente no corpo durante a busca por %s", async (tipo, recurso, campo) => {
+  const imei = "490154203237518";
+  const request = consultar(filialId, origin, { tipo, termo: imei, pagina: 2 });
+  expect(request.url).not.toContain(imei);
+  const send = vi.fn<typeof fetch>(async (url, options) => {
+    if (String(url) === base + "/auth/session") return Response.json(sessao);
+    expect(String(url)).toBe(`${base}/empresas/${empresaId}/filiais/${filialId}/${recurso}/busca`);
+    expect(options?.method).toBe("POST");
+    expect(new Headers(options?.headers).get("origin")).toBe(origin);
+    expect(new Headers(options?.headers).get("content-type")).toBe("application/json");
+    expect(JSON.parse(String(options?.body))).toEqual({ [campo]: imei, pagina: "2", limite: "50" });
+    return Response.json({ itens: [], total: 0, pagina: 2, limite: 50 });
+  });
+  expect((await relayPdv(request, base, ["consulta"], send)).status).toBe(200);
+});
 
 test("consulta de produto do PDV devolve a projeção comercial sem custo", async () => {
   const send = vi.fn<typeof fetch>(async (url, options) => {

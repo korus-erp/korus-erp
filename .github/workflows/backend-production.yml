@@ -90,6 +90,7 @@ jobs:
           mkdir -p /tmp/korus-release/postgres/init
           cp deploy/production/compose.yaml deploy/production/deploy.sh /tmp/korus-release/
           cp docker/postgres/init/10-korus-roles.sh /tmp/korus-release/postgres/init/
+          cp docker/postgres/provision-vendas-expiracao-role.sql /tmp/korus-release/postgres/
           tar -czf /tmp/korus-config.tgz -C /tmp/korus-release .
           payload="$(base64 -w0 /tmp/korus-config.tgz)"
           script="set -euo pipefail; install -d -m 700 /opt/korus; printf '%s' '$payload' | base64 -d | tar -xz -C /opt/korus; chmod 700 /opt/korus/deploy.sh; /opt/korus/deploy.sh '${GITHUB_SHA}'"

@@ -6,7 +6,8 @@
 : "${KORUS_RUNTIME_PASSWORD:?KORUS_RUNTIME_PASSWORD is required}"
 : "${KORUS_SHADOW_DB:?KORUS_SHADOW_DB is required}"
 
-if [ "$POSTGRES_USER" = "korus_migrator" ] || [ "$POSTGRES_USER" = "korus_runtime" ]; then
+if [ "$POSTGRES_USER" = "korus_migrator" ] || [ "$POSTGRES_USER" = "korus_runtime" ] ||
+   [ "$POSTGRES_USER" = "korus_vendas_expiracao_login" ] || [ "$POSTGRES_USER" = "korus_vendas_expiracao" ]; then
   echo "POSTGRES_USER must be distinct from the Korus migration and runtime roles." >&2
   false
 fi

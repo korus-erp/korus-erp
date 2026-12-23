@@ -56,6 +56,7 @@ test("a ficha muda no breakpoint e mantém os detalhes e comandos da peça em um
   mocks.listarPecas.mockResolvedValue(historico);
   render(<OsParts data={data} filialId={filial} administrador tecnico disabled={false} revision={0} preparar={vi.fn()} />);
   await screen.findByText("Tela · Balcão");
+  await waitFor(() => expect(listeners.size).toBeGreaterThan(0));
   act(() => { mobile = true; listeners.forEach(listener => listener()); });
   expect(screen.getByRole("heading", { name: "Tela" })).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Inapta para reposição" })).toBeTruthy();

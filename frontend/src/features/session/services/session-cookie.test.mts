@@ -4,8 +4,18 @@ import {
   clearedSessionCookie,
   isActiveSessionSetCookie,
   isClearedSessionSetCookie,
+  requiresSecureSessionCookie,
   readSessionToken,
 } from "./session-cookie.ts";
+
+test("exige Secure em produção inclusive para encerramento e URL interna HTTP", () => {
+  const secure = requiresSecureSessionCookie(new URL("http://localhost"), "production");
+  assert.equal(isClearedSessionSetCookie(clearedSessionCookie(false), secure), false);
+  assert.equal(isClearedSessionSetCookie(clearedSessionCookie(true), secure), true);
+  const active = `korus_session=${"a".repeat(43)}; Path=/; HttpOnly; SameSite=Lax`;
+  assert.equal(isActiveSessionSetCookie(active, secure), false);
+  assert.equal(isActiveSessionSetCookie(active + "; Secure", secure), true);
+});
 
 const token = "a".repeat(43);
 

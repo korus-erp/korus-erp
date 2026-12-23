@@ -16,7 +16,7 @@ export class SmtpTransport {
       socket.on('error', () => {});
       const transport = nodemailer.createTransport({
         host, socket, port: config.port, secure: config.secure, requireTLS: config.requireTLS,
-        auth: config.auth, tls: { servername: config.host },
+        auth: config.auth, tls: { servername: config.host, rejectUnauthorized: true },
         connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 10_000, dnsTimeout: 10_000,
         logger: false, debug: false, disableFileAccess: true, disableUrlAccess: true,
       });

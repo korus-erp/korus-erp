@@ -167,6 +167,25 @@ describe('API de operacionais, RLS, histórico e convites em PostgreSQL real', (
     return { origin, cookie: `korus_session=${cookie.value}` };
   }
   const base = () => `/empresas/${empresaId}/filiais/${filialId}/usuarios`;
+
+  it('revoga a sessão somente após mudança efetiva de e-mail administrativo', async () => {
+    const { id } = (await criar()).json();
+    await ativar(id);
+    const sessao = await login('op@empresa.test');
+    const consultar = (credenciais: typeof sessao) =>
+      app.inject({ method: 'GET', url: '/auth/session', headers: credenciais });
+    const editar = (email: string, nome: string) =>
+      app.inject({ method: 'PATCH', url: `${base()}/${id}`, headers, payload: { nome, email } });
+
+    expect((await consultar(sessao)).statusCode).toBe(200);
+    expect((await editar('op@empresa.test', 'Nome atualizado')).statusCode).toBe(200);
+    expect((await consultar(sessao)).statusCode).toBe(200);
+    expect((await editar('novo.operacional@empresa.test', 'Nome atualizado')).statusCode).toBe(200);
+    expect((await consultar(sessao)).statusCode).toBe(401);
+    expect(await database.sessao.count({ where: { usuarioId: id, revokedAt: { not: null } } })).toBe(1);
+    const novoLogin = await login('novo.operacional@empresa.test');
+    expect((await consultar(novoLogin)).json().usuarioId).toBe(id);
+  });
   it('MVP-10: minimiza auditoria SQL sem alterar os contratos de gestão de operacionais', async () => {
     const created = await criar('privado@empresa.test');
     expect(created.statusCode).toBe(201);

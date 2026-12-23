@@ -1,6 +1,6 @@
 # Unidades físicas e identificadores IMEI — Issue #53
 
-O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção operacional de `GET /unidades-fisicas?paraVenda=true` da #84 com filtro exato de IMEI, identidade primária por UUID e `imeis: string[]` ordenados (`[]` quando a unidade não possui IMEI). A consulta padrão preserva os filtros e campos abaixo.
+O [contrato do PDV](../vendas/CONTRATOS.md#consultas-do-pdv) detalha a projeção operacional de `GET /unidades-fisicas?paraVenda=true` e de `POST /unidades-fisicas/busca`, ambos na filial autorizada. A busca por IMEI exato recebe `imei` no corpo JSON, aplica disponibilidade para venda e retorna HTTP 200 com `Cache-Control: no-store`. A unidade usa UUID e tem `imeis: string[]` ordenados (`[]` quando não possui IMEI).
 
 ## Decisão de validação e rastreabilidade
 

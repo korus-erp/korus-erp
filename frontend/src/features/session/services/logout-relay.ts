@@ -3,6 +3,7 @@ import {
   clearedSessionCookie,
   isClearedSessionSetCookie,
   readSessionToken,
+  requiresSecureSessionCookie,
   SESSION_COOKIE,
 } from "./session-cookie.ts";
 
@@ -25,6 +26,7 @@ export async function relayLogout(
   timeoutMs = LOGOUT_RELAY_TIMEOUT_MS,
 ): Promise<Response> {
   const requestUrl = new URL(request.url);
+  const secure = requiresSecureSessionCookie(requestUrl);
   const origin = request.headers.get("origin");
   if (!origin || origin !== requestUrl.origin) {
     return responseWithCode(403, "ORIGIN_NOT_ALLOWED");
@@ -35,7 +37,7 @@ export async function relayLogout(
     return responseWithCode(
       401,
       "SESSION_INVALID",
-      clearedSessionCookie(requestUrl.protocol === "https:"),
+      clearedSessionCookie(secure),
     );
   }
 
@@ -63,7 +65,7 @@ export async function relayLogout(
   }
 
   const clearedCookie = response.headers.get("set-cookie");
-  if (!isClearedSessionSetCookie(clearedCookie)) {
+  if (!isClearedSessionSetCookie(clearedCookie, secure)) {
     return responseWithCode(503, "SERVICE_UNAVAILABLE");
   }
 

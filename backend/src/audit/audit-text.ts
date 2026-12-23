@@ -5,6 +5,10 @@
 export function minimizeAuditText(value: string): string {
   return value
     .replace(
+      /\bauthorization\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|(?:bearer|basic|negotiate|ntlm)[ \t]+[^\s,;]+)/gi,
+      '[SEGREDO OMITIDO]',
+    )
+    .replace(
       /\b(?:senha|password|token|cookie|authorization|segredo|secret|api[_ -]?key|cvv|cvc)\s*[:=]\s*[^\s,;]+/gi,
       '[SEGREDO OMITIDO]',
     )

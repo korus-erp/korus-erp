@@ -16,6 +16,7 @@ import {
   type AuthenticatedRequest,
 } from '../auth/session.guard.js';
 import { AuthConfig } from '../auth/auth.config.js';
+import { LoginOrigin } from '../auth/login-origin.js';
 import { cookieOptions, SESSION_COOKIE } from '../auth/auth-http.js';
 import { hashToken } from '../auth/auth.service.js';
 import type { FastifyReply } from 'fastify';
@@ -27,13 +28,13 @@ export class ContaController {
   constructor(
     private readonly conta: ContaService,
     private readonly config: AuthConfig,
+    private readonly origem: LoginOrigin,
   ) {}
   private titular(r: AuthenticatedRequest) {
     if (Object.keys(r.query ?? {}).length) throw new BadRequestException();
     return {
       sessao: hashToken(r.cookies[SESSION_COOKIE]!),
       id: r.identidade.usuarioId,
-      ip: r.ip,
     };
   }
   @Get()
@@ -50,7 +51,7 @@ export class ContaController {
   @HttpCode(202)
   @Header('Cache-Control', 'no-store')
   solicitar(@Req() r: AuthenticatedRequest, @Body() body: unknown) {
-    return this.conta.solicitar(this.titular(r), body);
+    return this.conta.solicitar({ ...this.titular(r), ip: this.origem.resolveForAttempt(r) }, body);
   }
   @Post('trocas-email/confirmar')
   @HttpCode(204)
@@ -71,7 +72,7 @@ export class ContaController {
     @Body() body: unknown,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    await this.conta.senha(this.titular(r), body);
+    await this.conta.senha({ ...this.titular(r), ip: this.origem.resolveForAttempt(r) }, body);
     reply.clearCookie(SESSION_COOKIE, cookieOptions(this.config, r));
   }
 }

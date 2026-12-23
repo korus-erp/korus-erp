@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
 import { RequireFilialAccess } from '../authorization/authorization.decorators.js';
 import type {
   AuthorizationRequest,
@@ -32,6 +32,16 @@ export class UnidadesFisicasController {
     return this.unidades.consultar(
       req.authorizationContext as TenantAuthorizationContext,
       id,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  @Post('busca')
+  buscar(@Req() req: AuthorizationRequest, @Body() body: unknown) {
+    return this.unidades.buscarPorImei(
+      req.authorizationContext as TenantAuthorizationContext,
+      body,
     );
   }
 }

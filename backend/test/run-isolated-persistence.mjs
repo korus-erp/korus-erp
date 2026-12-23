@@ -312,26 +312,29 @@ try {
   }
   // Credencial efêmera e sem privilégios comerciais, somente no cluster descartável.
   const senhaTecnica = randomBytes(24).toString('hex');
-  const tecnico = runCompose(
-    [
-      'exec',
-      '-T',
-      'postgres',
-      'psql',
-      '-U',
-      'korus_test_admin',
-      '-d',
-      databaseName,
-      '-v',
-      'ON_ERROR_STOP=1',
-    ],
-    {
-      input: `CREATE ROLE teste_expiracao LOGIN NOINHERIT PASSWORD '${senhaTecnica}';
-      GRANT korus_vendas_expiracao TO teste_expiracao;`,
-    },
+  const provisionamento = readFileSync(
+    join(repositoryDirectory, 'docker/postgres/provision-vendas-expiracao-role.sql'),
+    'utf8',
   );
-  requireSuccess(tecnico, 'A preparação do papel técnico descartável');
-  testEnvironment.TEST_VENDAS_EXPIRACAO_URL = `postgresql://teste_expiracao:${senhaTecnica}@127.0.0.1:${port}/${databaseName}`;
+  for (const etapa of ['provisionamento', 'reaplicação']) {
+    const tecnico = runCompose(
+      ['exec', '-T', '-e', `KORUS_VENDAS_EXPIRACAO_PASSWORD=${senhaTecnica}`,
+        'postgres', 'psql', '-U', 'korus_test_admin', '-d', databaseName, '-v', 'ON_ERROR_STOP=1'],
+      { input: provisionamento },
+    );
+    if (tecnico.status !== 0) console.error(tecnico.stderr);
+    requireSuccess(tecnico, `A etapa de ${etapa} do papel técnico descartável`);
+  }
+  testEnvironment.TEST_VENDAS_EXPIRACAO_URL = `postgresql://korus_vendas_expiracao_login:${senhaTecnica}@127.0.0.1:${port}/${databaseName}`;
+  if (process.argv.includes('--checkpoint2-migration-proof')) {
+    if (process.argv.includes('--os-migration-proof') || process.argv.includes('--modulos-migration-proof') || process.argv.includes('--vendas-migration-proof')) {
+      throw new Error('Execute a prova do Checkpoint 2 separadamente no shadow descartável.');
+    }
+    const { proveCheckpoint2Migration } = await import('./checkpoint2-migration-proof.mjs');
+    const shadowUrl = new URL(migrationUrl);
+    shadowUrl.pathname = `/${databaseName}_shadow`;
+    await proveCheckpoint2Migration(shadowUrl.toString());
+  }
   if (process.argv.includes('--os-migration-proof') && process.argv.includes('--modulos-migration-proof')) {
     throw new Error('Execute as provas de migração separadamente no shadow descartável.');
   }

@@ -16,6 +16,7 @@ import type {
   GlobalAuthorizationContext,
 } from '../authorization/authorization-context.js';
 import { AdministradoresService } from './administradores.service.js';
+import { LoginOrigin } from '../auth/login-origin.js';
 
 @Controller('super-admin')
 @RequireGlobalAccess()
@@ -85,17 +86,20 @@ export class AdministradoresController {
 
 @Controller('auth')
 export class AtivacaoAdministradorController {
-  constructor(private readonly service: AdministradoresService) {}
+  constructor(
+    private readonly service: AdministradoresService,
+    private readonly origem: LoginOrigin,
+  ) {}
   @Post('ativacao/validar')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   validar(@Req() request: FastifyRequest, @Body() input: unknown) {
-    return this.service.validarConvite(input, request.ip);
+    return this.service.validarConvite(input, this.origem.resolveForAttempt(request));
   }
   @Post('ativacao')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   ativar(@Req() request: FastifyRequest, @Body() input: unknown) {
-    return this.service.ativar(input, request.ip);
+    return this.service.ativar(input, this.origem.resolveForAttempt(request));
   }
 }
