@@ -1,5 +1,6 @@
 import {
   filtrosClientes,
+  paginaBuscaExata,
   type ClienteDetalhe,
   type ClienteEditavel,
   type ConsultaClientes,
@@ -40,7 +41,11 @@ function corpo(method: "POST" | "PATCH", dados: object): RequestInit {
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados) };
 }
 
-export function listarClientes(ctx: Contexto, consulta: ConsultaClientes, signal: AbortSignal) {
+export async function listarClientes(ctx: Contexto, consulta: ConsultaClientes, signal: AbortSignal) {
+  if (consulta.documento) {
+    const { cliente } = await buscarCliente(ctx, consulta.documento, signal);
+    return paginaBuscaExata(cliente, consulta.busca);
+  }
   return requisitar<PaginaClientes>(`${base(ctx)}?${filtrosClientes(consulta)}`, { signal });
 }
 

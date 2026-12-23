@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Plus, Search } from "lucide-react";
+import { MoreHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -14,6 +14,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageTitle } from "@/components/ui/page-title";
@@ -35,11 +41,11 @@ import {
   filtrosClientes,
   pareceDadoCadastral,
   type ClienteDetalhe,
+  type ClienteResumo,
   type ConsultaClientes,
   type PaginaClientes,
 } from "../model/cliente";
 import {
-  buscarCliente,
   cadastrarCliente,
   ClientesRequestError,
   consultarCliente,
@@ -48,16 +54,67 @@ import {
 } from "../services/clientes-http";
 import { ClienteForm } from "./cliente-form";
 
+type TipoCadastro = "detalhe" | "editar";
+
 type DialogState =
   | { tipo: "carregando" }
   | { tipo: "erro"; mensagem: string }
   | { tipo: "criar" }
-  | { tipo: "detalhe" | "editar"; cliente: ClienteDetalhe };
+  | { tipo: TipoCadastro; cliente: ClienteDetalhe };
 
 type Lista =
   | { status: "carregando" }
   | { status: "erro"; mensagem: string }
   | { status: "pronta"; dados: PaginaClientes };
+
+function AcoesCliente({ cliente, filialId, vendasHabilitadas, abrirCadastro }: {
+  cliente: ClienteResumo;
+  filialId: string | null;
+  vendasHabilitadas: boolean;
+  abrirCadastro: (id: string, tipo: TipoCadastro, origem: HTMLButtonElement | null) => void;
+}) {
+  const menu = useRef<HTMLButtonElement>(null);
+  const identificacao = cliente.nome ?? documentoFormatado(cliente);
+  return (
+    <div className="flex flex-wrap items-center gap-3 xl:justify-end">
+      <Button
+        className="min-h-11"
+        variant="secondary"
+        aria-label={filialId ? `Editar ${identificacao}` : `Ver detalhes de ${identificacao}`}
+        onClick={(event) => abrirCadastro(cliente.id, filialId ? "editar" : "detalhe", event.currentTarget)}
+      >
+        {filialId ? "Editar" : "Ver detalhes"}
+      </Button>
+      {filialId && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              ref={menu}
+              aria-label={`Mais ações para ${identificacao}`}
+              className="min-h-11 min-w-11"
+              size="icon"
+              variant="ghost"
+            >
+              <MoreHorizontal aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => abrirCadastro(cliente.id, "detalhe", menu.current)}>
+              Ver detalhes
+            </DropdownMenuItem>
+            {vendasHabilitadas && (
+              <DropdownMenuItem asChild>
+                <Link href={`/app/vendas/nova?filialId=${filialId}&selecaoCliente=${cliente.id}`}>
+                  Usar cliente no PDV
+                </Link>
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+}
 
 export function ClientesScreen({
   empresaId,
@@ -79,6 +136,8 @@ export function ClientesScreen({
   const [lista, setLista] = useState<Lista>({ status: "carregando" });
   const [revisao, setRevisao] = useState(0);
   const [dialog, setDialog] = useState<DialogState>();
+  const campoBusca = useRef<HTMLInputElement>(null);
+  const origemDialogo = useRef<HTMLButtonElement | null>(null);
   const detalhe = useRef<AbortController | null>(null);
   const salvando = useRef(false);
   const ctx = { empresaId, filialId };
@@ -107,6 +166,9 @@ export function ClientesScreen({
     function restaurar() {
       const query = consultaInicial(new URLSearchParams(window.location.search));
       setBusca(query.busca);
+      setDocumento("");
+      setErroBusca(false);
+      setErroDocumento(false);
       setConsulta(query);
       setLista({ status: "carregando" });
     }
@@ -122,7 +184,7 @@ export function ClientesScreen({
     url.searchParams.delete("busca");
     url.searchParams.delete("pagina");
     filtrosClientes(query).forEach((value, key) => url.searchParams.set(key, value));
-    window.history.pushState(null, "", url);
+    if (url.href !== window.location.href) window.history.pushState(null, "", url);
     setLista({ status: "carregando" });
     setConsulta(query);
   }
@@ -138,34 +200,39 @@ export function ClientesScreen({
     setDialog(undefined);
   }
 
-  async function mostrar(operacao: (signal: AbortSignal) => Promise<ClienteDetalhe | null>) {
+  async function mostrarCadastro(id: string, tipo: TipoCadastro, origem: HTMLButtonElement | null) {
     detalhe.current?.abort();
     const controller = new AbortController();
     detalhe.current = controller;
+    origemDialogo.current = origem;
     setDialog({ tipo: "carregando" });
     try {
-      const cliente = await operacao(controller.signal);
-      if (!controller.signal.aborted)
-        setDialog(
-          cliente
-            ? { tipo: "detalhe", cliente }
-            : { tipo: "erro", mensagem: "Nenhum cliente encontrado para esse documento." },
-        );
+      const cliente = await consultarCliente(ctx, id, controller.signal);
+      if (!controller.signal.aborted) setDialog({ tipo, cliente });
     } catch {
       if (!controller.signal.aborted)
         setDialog({ tipo: "erro", mensagem: "Não foi possível consultar o cliente." });
     }
   }
 
-  function pesquisarDocumento(event: FormEvent<HTMLFormElement>) {
+  function pesquisar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const valor = documento.trim();
-    if (!documentoClienteValido(valor)) {
-      setErroDocumento(true);
-      return;
-    }
+    const nome = busca.trim();
+    const documentoDigitado = documento.trim();
+    const nomeInvalido = pareceDadoCadastral(nome);
+    const documentoInvalido = !!documentoDigitado && !documentoClienteValido(documentoDigitado);
+    setErroBusca(nomeInvalido);
+    setErroDocumento(documentoInvalido);
+    if (nomeInvalido || documentoInvalido) return;
+    atualizar({ pagina: 1, busca: nome, documento: documentoDigitado });
+  }
+
+  function limparFiltros() {
+    setBusca("");
+    setDocumento("");
+    setErroBusca(false);
     setErroDocumento(false);
-    void mostrar(async (signal) => (await buscarCliente(ctx, valor, signal)).cliente);
+    atualizar({ pagina: 1, busca: "" });
   }
 
   const pagina = lista.status === "pronta" ? lista.dados : undefined;
@@ -182,7 +249,10 @@ export function ClientesScreen({
           </p>
         </div>
         {filialId && (
-          <Button onClick={() => setDialog({ tipo: "criar" })}>
+          <Button onClick={(event) => {
+            origemDialogo.current = event.currentTarget;
+            setDialog({ tipo: "criar" });
+          }}>
             <Plus aria-hidden />
             Cadastrar cliente
           </Button>
@@ -197,72 +267,59 @@ export function ClientesScreen({
         </Card>
       )}
       <Card className="min-w-0 overflow-hidden">
-        <div className="grid min-w-0 grid-cols-1 gap-4 border-b border-line p-4 lg:grid-cols-2">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (pareceDadoCadastral(busca)) {
-                setErroBusca(true);
-                return;
-              }
-              setErroBusca(false);
-              atualizar({ pagina: 1, busca: busca.trim() });
-            }}
-          >
-            <Label htmlFor="clientes-busca">Nome ou razão social</Label>
-            <div className="flex min-w-0 gap-2">
-              <Input
-                id="clientes-busca"
-                className="min-w-0 flex-1"
-                value={busca}
-                onChange={(event) => {
-                  setBusca(event.target.value);
-                  setErroBusca(false);
-                }}
-                aria-invalid={erroBusca}
-                aria-describedby={erroBusca ? "clientes-busca-erro" : undefined}
-                maxLength={120}
-                placeholder="Buscar por nome"
-              />
-              <Button type="submit" variant="secondary">
-                <Search aria-hidden />
-                Buscar
-              </Button>
-            </div>
+        <form
+          className="grid min-w-0 gap-4 border-b border-line p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto_auto]"
+          onSubmit={pesquisar}
+        >
+          <div className="min-w-0 space-y-2">
+            <Label className="block" htmlFor="clientes-busca">Nome ou razão social</Label>
+            <Input
+              ref={campoBusca}
+              id="clientes-busca"
+              type="search"
+              value={busca}
+              onChange={(event) => {
+                setBusca(event.target.value);
+                setErroBusca(false);
+              }}
+              aria-invalid={erroBusca}
+              aria-describedby={erroBusca ? "clientes-busca-erro" : undefined}
+              maxLength={120}
+              placeholder="Buscar por nome"
+            />
             {erroBusca && (
               <p id="clientes-busca-erro" role="alert" className="mt-1 text-sm text-danger">
                 Use o nome ou a razão social neste campo.
               </p>
             )}
-          </form>
-          <form onSubmit={pesquisarDocumento}>
-            <Label htmlFor="clientes-documento">CPF ou CNPJ</Label>
-            <div className="flex min-w-0 gap-2">
-              <Input
-                id="clientes-documento"
-                className="min-w-0 flex-1"
-                value={documento}
-                onChange={(event) => {
-                  setDocumento(event.target.value);
-                  setErroDocumento(false);
-                }}
-                required
-                maxLength={32}
-                autoComplete="off"
-                aria-invalid={erroDocumento}
-                aria-describedby={erroDocumento ? "clientes-documento-erro" : undefined}
-              />
-              <Button type="submit" variant="secondary">
-                Localizar
-              </Button>
-            </div>
+          </div>
+          <div className="min-w-0 space-y-2">
+            <Label className="block" htmlFor="clientes-documento">CPF ou CNPJ</Label>
+            <Input
+              id="clientes-documento"
+              value={documento}
+              onChange={(event) => {
+                setDocumento(event.target.value);
+                setErroDocumento(false);
+              }}
+              maxLength={32}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              aria-invalid={erroDocumento}
+              aria-describedby={erroDocumento ? "clientes-documento-erro" : undefined}
+            />
             {erroDocumento && (
               <p id="clientes-documento-erro" role="alert" className="mt-1 text-sm text-danger">
                 Informe um CPF ou CNPJ válido.
               </p>
             )}
-          </form>
-        </div>
+          </div>
+          <Button className="lg:self-start lg:mt-7" type="submit">Buscar</Button>
+          <Button className="lg:self-start lg:mt-7" type="button" variant="ghost" onClick={limparFiltros}>
+            Limpar filtros
+          </Button>
+        </form>
         {lista.status === "carregando" && <LoadingState message="Consultando clientes…" />}
         {lista.status === "erro" && (
           <ErrorState
@@ -285,7 +342,7 @@ export function ClientesScreen({
                 <TableHead>Nome ou razão social</TableHead>
                 <TableHead>CPF ou CNPJ</TableHead>
                 <TableHead>Bairro</TableHead>
-                <TableHead mobileRole="actions">Ações</TableHead>
+                <TableHead className="text-right" mobileRole="actions">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -295,23 +352,19 @@ export function ClientesScreen({
                   <TableCell>{documentoFormatado(item)}</TableCell>
                   <TableCell>{item.bairro ?? "Não informado"}</TableCell>
                   <TableCell>
-                    <Button
-                      className="min-h-11"
-                      variant="secondary"
-                      aria-label={`Ver ${item.nome ?? documentoFormatado(item)}`}
-                      onClick={() =>
-                        void mostrar((signal) => consultarCliente(ctx, item.id, signal))
-                      }
-                    >
-                      Ver cadastro
-                    </Button>
+                    <AcoesCliente
+                      cliente={item}
+                      filialId={filialId}
+                      vendasHabilitadas={vendasHabilitadas}
+                      abrirCadastro={mostrarCadastro}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-        {pagina && pagina.total > pagina.limite && (
+        {pagina && (pagina.pagina > 1 || pagina.total > pagina.limite) && (
           <nav
             aria-label="Paginação de clientes"
             className="flex flex-wrap items-center justify-between gap-2 border-t border-line p-4"
@@ -344,7 +397,14 @@ export function ClientesScreen({
           if (!open) fechar();
         }}
       >
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent
+          className="sm:max-w-2xl"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const origem = origemDialogo.current;
+            (origem?.isConnected ? origem : campoBusca.current)?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>
               {dialog?.tipo === "criar"
@@ -410,14 +470,6 @@ export function ClientesScreen({
                 <Button variant="secondary" onClick={fechar}>
                   Fechar
                 </Button>
-                {filialId && vendasHabilitadas && (
-                  <Link
-                    className="inline-flex min-h-11 items-center rounded-control border border-line px-4 text-sm font-semibold hover:bg-subtle focus-visible:outline-2 focus-visible:outline-primary-strong"
-                    href={`/app/vendas/nova?filialId=${filialId}&selecaoCliente=${cliente.id}`}
-                  >
-                    Abrir no PDV
-                  </Link>
-                )}
                 {filialId && (
                   <Button onClick={() => setDialog({ tipo: "editar", cliente })}>Editar</Button>
                 )}
@@ -443,7 +495,7 @@ export function ClientesScreen({
                         ...dados,
                         documento,
                       });
-                setDialog({ tipo: "detalhe", cliente: salvo });
+                setDialog(cliente ? undefined : { tipo: "detalhe", cliente: salvo });
                 recarregar();
                 toast({
                   type: "success",

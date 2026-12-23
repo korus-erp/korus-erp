@@ -22,7 +22,7 @@ export type ClienteDetalhe = Omit<ClienteResumo, "bairro"> & {
   versao: number;
 };
 
-export type ConsultaClientes = { busca: string; pagina: number };
+export type ConsultaClientes = { busca: string; pagina: number; documento?: string };
 
 export type PaginaClientes = {
   itens: ClienteResumo[];
@@ -92,6 +92,21 @@ export function filtrosClientes({ busca, pagina }: ConsultaClientes) {
   if (busca) params.set("busca", busca);
   if (pagina > 1) params.set("pagina", String(pagina));
   return params;
+}
+
+export function paginaBuscaExata(cliente: ClienteDetalhe | null, busca: string): PaginaClientes {
+  const trecho = new RegExp(busca.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "iu");
+  const itens: ClienteResumo[] = [];
+  if (cliente && (!busca || (cliente.nome && trecho.test(cliente.nome)))) {
+    itens.push({
+      id: cliente.id,
+      cpf: cliente.cpf,
+      cnpj: cliente.cnpj,
+      nome: cliente.nome,
+      bairro: cliente.endereco?.bairro ?? null,
+    });
+  }
+  return { itens, total: itens.length, pagina: 1, limite: 1 };
 }
 
 export type ValoresFormCliente = Record<string, FormDataEntryValue>;

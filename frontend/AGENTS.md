@@ -103,12 +103,23 @@ Nas interfaces destinadas ao usuário final, deve-se priorizar a exibição de n
 - `Dialog` e `DropdownMenu` devem preservar o comportamento acessível fornecido pelas primitives headless adotadas.
 - Features devem consumir essas primitives e não recriar localmente semântica, gerenciamento de foco, atalhos de teclado ou estados comuns.
 
+### Ações por registro nas listagens
+
+- Use a última coluna da tabela, **Ações**, alinhada à direita. Na ficha mobile, use o rodapé da ficha. Mantenha a ação principal visível com um rótulo textual, como **Editar** ou **Ver detalhes**, conforme a tarefa da tela e a permissão do usuário. Use `Button` com variante `secondary` para comandos e preserve a semântica de link para navegação.
+- Agrupe as ações secundárias em `DropdownMenu` com botão `ghost`, ícone de reticências horizontais e nome acessível contextual, como “Mais ações para Maria Silva”. Se houver uma única ação disponível, apresente-a diretamente.
+- Coloque ações sensíveis no fim do menu e preserve suas confirmações. Mantenha as permissões e os estados de disponibilidade da tela. Preserve a navegação por teclado e o retorno de foco ao botão do menu ao fechar com `Esc`.
+
+### Filtros de listagem
+
+- Use um formulário de filtros acima dos resultados, no mesmo `Card` da listagem e da paginação. Use rótulos persistentes nos campos e siga Produtos e Empresas como referência para os controles **Buscar** (`primary`, `type="submit"`) e **Limpar filtros** (`ghost`, `type="button"`).
+- **Buscar** aplica os filtros preenchidos ao grid. **Limpar filtros** limpa os campos e restaura os resultados. Ambas as ações voltam à primeira página e preservam o contexto autorizado da listagem, como a filial selecionada.
+
 ### Listagens mobile — Ficha organizada
 
 Padrão aprovado: [C — Ficha organizada](https://www.figma.com/design/RKBxL8k1x26qEXaMhYStkY/Korus-Design?node-id=43-420).
 
-- Ao criar ou alterar listagens de registros, use a ficha abaixo de 1280px, considerando a área ocupada pela sidebar. Preserve a apresentação desktop existente.
-- Mantenha filtros, resultados e paginação no mesmo `Card`, com borda `line`, raio `card`, fundo `surface` e divisórias entre registros. Cada ficha recebe 16px de padding; não acrescente bordas independentes a cada registro.
+- Ao criar ou alterar listagens de registros, use a ficha abaixo de 1280px, considerando a área ocupada pela sidebar. Preserve a apresentação desktop ao adaptar uma listagem para mobile.
+- Use borda `line`, raio `card` e fundo `surface` no `Card` da listagem. Separe os registros por divisórias no mesmo `Card`. Cada ficha recebe 16px de padding.
 - Apresente a identidade principal no topo, em 16px semibold, seguida de campos em duas colunas iguais, com gap de 16px. Rótulos usam 12px `muted`; valores usam 14px `ink`. Textos secundários da identidade mantêm seu estilo original.
 - Campos extensos, como e-mail, motivo e observação, ocupam ambas as colunas. Permita quebra de palavras e valores longos; preserve todos os dados e estados, sem truncamento ou rolagem horizontal.
 - Coloque ações por último, em largura completa, com gap de 12px, quebra de linha e alvos de pelo menos 44px de altura. Preserve nomes acessíveis, foco, destinos, confirmações, permissões e processamento.

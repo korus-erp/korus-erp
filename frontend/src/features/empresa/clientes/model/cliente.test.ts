@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { alteracoesCliente, consultaInicial, pareceDadoCadastral } from "./cliente";
+import { alteracoesCliente, consultaInicial, paginaBuscaExata, pareceDadoCadastral } from "./cliente";
 
 test("um campo de endereço editado preserva os outros campos da versão revisada", () => {
   const original = {
@@ -30,4 +30,23 @@ test("a busca por nome não persiste documento ou telefone nos filtros", () => {
   expect(consultaInicial(new URLSearchParams({ busca: "Loja 24 Horas" })).busca).toBe(
     "Loja 24 Horas",
   );
+});
+
+test("combina a busca exata com trechos literais do nome, sem diferenciar maiúsculas", () => {
+  const cliente = {
+    id: "cliente",
+    cpf: null,
+    cnpj: "12ABC34501DE35",
+    nome: "Comercial (ΟΣ)",
+    telefone: null,
+    endereco: null,
+    versao: 1,
+  };
+  expect(paginaBuscaExata(cliente, "Σ)").itens).toEqual([
+    { id: "cliente", cpf: null, cnpj: "12ABC34501DE35", nome: "Comercial (ΟΣ)", bairro: null },
+  ]);
+  expect(paginaBuscaExata(cliente, ".").total).toBe(0);
+  expect(paginaBuscaExata({ ...cliente, nome: null }, "Comercial").total).toBe(0);
+  expect(paginaBuscaExata({ ...cliente, nome: null }, "").total).toBe(1);
+  expect(paginaBuscaExata(null, "").total).toBe(0);
 });
