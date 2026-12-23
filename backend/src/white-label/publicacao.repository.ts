@@ -4,14 +4,7 @@ import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized
 import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
 import { GlobalTransactionExecutor } from '../database/transaction-executors.js';
 import type { TipoMidia } from './midia.js';
-import type { RegistroMidia } from './white-label.repository.js';
-
-export interface RegistroPublicacao {
-  versao: number;
-  tema: unknown;
-  temLogo: boolean;
-  temFavicon?: boolean;
-}
+import type { RegistroMidia, RegistroPublicacao } from './white-label.repository.js';
 
 @Injectable()
 export class PublicacaoRepository {
@@ -31,13 +24,11 @@ export class PublicacaoRepository {
     }), { sqlReadOnly: true });
   }
 
-  porLink(hash: string): Promise<RegistroPublicacao | null>;
-  porLink(hash: string, versao: number): Promise<RegistroMidia | null>;
-  porLink(hash: string, versao?: number) {
+  logoPorLink(hash: string, versao: number) {
     return this.global.execute(prismaTransactionOperation(async (tx) => {
-      const [row] = await tx.$queryRaw<{ resultado: RegistroPublicacao | RegistroMidia | null }[]>`
+      const [row] = await tx.$queryRaw<{ resultado: RegistroMidia | null }[]>`
         SELECT public.korus_white_label_proposta(
-          ${hash}::CHAR(64), ${versao === undefined ? null : 'logo'}::TEXT, ${versao ?? null}::INTEGER
+          ${hash}::CHAR(64), 'logo'::TEXT, ${versao}::INTEGER
         ) AS resultado
       `;
       return row.resultado;

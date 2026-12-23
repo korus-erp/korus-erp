@@ -21,8 +21,8 @@ export function OsGarantia({ data, filialId, administrador, disabled, preparar }
 
   return <Card className="space-y-3 p-4 sm:p-5">
     <h2 className="text-lg font-semibold">Retorno em garantia</h2>
-    <p><Link className="text-primary underline" href={href(retorno.origemId)}>Ver atendimento anterior</Link></p>
-    {retorno.origemId !== retorno.raizId && <p><Link className="text-primary underline" href={href(retorno.raizId)}>Ver primeira OS da garantia</Link></p>}
+    <p><Link className="text-interactive underline" href={href(retorno.origemId)}>Ver atendimento anterior</Link></p>
+    {retorno.origemId !== retorno.raizId && <p><Link className="text-interactive underline" href={href(retorno.raizId)}>Ver primeira OS da garantia</Link></p>}
     <p>Entregante: {retorno.entregante}</p>
     <p>Vigência na solicitação: {vigenciaGarantiaTexto[retorno.vigencia]}</p>
     {retorno.titularidadeDivergente && <p>Divergência de titularidade registrada na recepção.</p>}

@@ -27,7 +27,8 @@ test("comprovante identifica ausência de valor fiscal e só imprime após a mar
 });
 
 
-test("ao reabrir para imprimir usa a publicação vigente e permite fallback sem alterar os itens históricos", async () => {
+test("atualiza a publicação a cada impressão com o comprovante aberto e preserva os itens históricos", async () => {
+  const print = vi.spyOn(window, "print").mockImplementation(() => {});
   const empresa = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const resposta = (versao: number, nome: string, empresaAtual = empresa) => Response.json({ empresa: empresaAtual, publicacao: {
     versao, temLogo: true, temFavicon: false,
@@ -38,26 +39,26 @@ test("ao reabrir para imprimir usa a publicação vigente e permite fallback sem
     .mockResolvedValueOnce(resposta(8, "Loja versão 8"))
     .mockResolvedValueOnce(resposta(8, "Outra empresa", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"));
   vi.stubGlobal("fetch", buscar);
-  const modal = () => render(<MarcaEmpresaProvider marca={korusBrand} empresaId={empresa}>
+  render(<MarcaEmpresaProvider marca={korusBrand} empresaId={empresa}>
     <Dialog open><DialogContent>
       <DialogTitle>Comprovante</DialogTitle><DialogDescription>Documento da venda</DialogDescription>
       <VendaComprovante modal venda={venda} empresaNome="Loja real" filialNome="Centro" />
     </DialogContent></Dialog>
   </MarcaEmpresaProvider>);
-  const inicial = modal();
-  expect((await screen.findByRole("img", { name: "Loja versão 7" })).getAttribute("src")).toContain("versao=7");
-  inicial.unmount();
-  const reimpressao = modal();
+  const botao = () => screen.getByRole<HTMLButtonElement>("button", { name: "Imprimir" });
+  const inicial = await screen.findByRole("img", { name: "Loja versão 7" });
+  expect(inicial.getAttribute("src")).toContain("versao=7");
+  fireEvent.load(inicial);
+  await userEvent.click(botao());
   const atual = await screen.findByRole("img", { name: "Loja versão 8" });
   expect(atual.getAttribute("src")).toContain("versao=8");
+  expect(print).not.toHaveBeenCalled();
   expect(screen.getByText("Cabo histórico")).toBeTruthy();
   fireEvent.error(atual);
+  expect(screen.queryByText("Loja versão 8")).toBeNull();
   fireEvent.load(screen.getByRole("img", { name: "Korus" }));
-  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Imprimir" }).disabled).toBe(false));
-  reimpressao.unmount();
-  modal();
-  fireEvent.load(screen.getByRole("img", { name: "Korus" }));
-  await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Imprimir" }).disabled).toBe(false));
+  await waitFor(() => expect(print).toHaveBeenCalledOnce());
+  await userEvent.click(botao());
+  await waitFor(() => expect(print).toHaveBeenCalledTimes(2));
   expect(screen.queryByText("Outra empresa")).toBeNull();
-
 });

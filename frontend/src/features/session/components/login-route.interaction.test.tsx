@@ -1,11 +1,15 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { POST } from "@/app/api/auth/login/route";
 import { POST as logoutPOST } from "@/app/api/auth/logout/route";
+import LoginPage from "@/app/login/page";
 
 const secret = "ab".repeat(32);
 const cookie = `korus_session=${"a".repeat(43)}; Path=/; HttpOnly; SameSite=Lax`;
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
+
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 function request() {
   vi.stubEnv("NODE_ENV", "test");
@@ -22,6 +26,38 @@ function request() {
     body: JSON.stringify({ email: "pessoa@teste.com", senha: "Senha123" }),
   });
 }
+
+test("login mantém a marca Korus e o erro neutro nos três casos de conta", async () => {
+  const requisicao = request();
+  const respostas: { status: number; corpo: unknown; sessao: string | null }[] = [];
+  const upstream = vi.fn().mockImplementation(() => Promise.resolve(Response.json({
+    statusCode: 401, code: "AUTHENTICATION", message: "Autenticação necessária ou inválida.", requestId: "sintetico",
+  }, { status: 401 })));
+  vi.stubGlobal("fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (url !== "/api/auth/login") return upstream(url, init);
+    const resposta = await POST(new Request(requisicao.url, { ...init, headers: requisicao.headers }));
+    respostas.push({ status: resposta.status, corpo: await resposta.clone().json(), sessao: resposta.headers.get("set-cookie") });
+    return resposta;
+  });
+  render(<LoginPage />);
+  const logos = () => screen.getAllByRole("img", { name: "Korus" }).map((imagem) => imagem.getAttribute("src"));
+  const marcaKorus = logos();
+  expect(marcaKorus.every((url) => url?.includes("korus-extenso"))).toBe(true);
+
+  for (const email of ["gerente@empresa.test", "super-admin@korus.test", "inexistente@teste.com"]) {
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: email } });
+    fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "SenhaInvalida123" } });
+    expect(logos()).toEqual(marcaKorus);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Entrar na plataforma" })); });
+    expect(logos()).toEqual(marcaKorus);
+    expect(screen.getByRole("alert").textContent).toBe("E-mail ou senha inválidos.");
+  }
+
+  expect(respostas).toEqual(Array.from({ length: 3 }, () => ({ status: 401, corpo: { code: "INVALID_CREDENTIALS" }, sessao: null })));
+  expect(upstream.mock.calls.map(([, init]) => JSON.parse(init.body).email)).toEqual([
+    "gerente@empresa.test", "super-admin@korus.test", "inexistente@teste.com",
+  ]);
+});
 
 // The actual route and relay run together; only the upstream transport is a
 // fixture. This is not a running Next server or verification of provider ingress.

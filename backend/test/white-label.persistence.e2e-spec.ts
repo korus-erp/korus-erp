@@ -231,6 +231,24 @@ describe('White-label administrativo com PostgreSQL e RLS', () => {
     });
     expect(publicacaoFinal.statusCode).toBe(200);
     const tenant = await entrar(empresa.id);
+    const projetar = () => app.inject({
+      method: 'GET', url: '/empresa/white-label/publicado', headers: tenant,
+    });
+    expect((await projetar()).json()).toEqual({
+      empresa: empresa.id,
+      publicacao: expect.objectContaining({ versao: 3, temFavicon: true }),
+    });
+    const publicado = await fixture.whiteLabelTema.findUniqueOrThrow({ where: { empresaId: empresa.id } });
+    const midiaPublicada = { empresaId: empresa.id, id: publicado.faviconPublicadoId! };
+    const { etag } = await fixture.whiteLabelMidia.findFirstOrThrow({ where: midiaPublicada });
+    await fixture.whiteLabelMidia.updateMany({ where: midiaPublicada, data: { etag: null } });
+    try {
+      const semMarca = await projetar();
+      expect(semMarca.statusCode).toBe(200);
+      expect(semMarca.json()).toEqual({ empresa: empresa.id, publicacao: null });
+    } finally {
+      await fixture.whiteLabelMidia.updateMany({ where: midiaPublicada, data: { etag } });
+    }
     const favicon = (versao: number, alvo = empresa.id) => app.inject({
       method: 'GET', url: `/empresa/white-label/publicado/favicon?empresa=${alvo}&versao=${versao}`, headers: tenant,
     });

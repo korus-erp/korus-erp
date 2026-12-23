@@ -19,7 +19,7 @@ import { PosVendaDialog } from "./pos-venda-dialog";
 import { VendaDocumentoDialog } from "./venda-documento-screen";
 import { PosVendaHistorico } from "./pos-venda-historico";
 
-const link = "inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-primary underline focus-visible:outline-2 focus-visible:outline-primary";
+const link = "inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-interactive underline focus-visible:outline-2 focus-visible:outline-interactive";
 function Dado({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="min-w-0 break-words"><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 text-sm">{children}</dd></div>;
 }
@@ -74,7 +74,7 @@ export function VendaDetalheScreen({ vendaId, filialId, filialNome, empresaNome 
     {erro ? <Card><ErrorState onRetry={atualizar} title="Venda indisponível nesta filial" description="Confira seu acesso e a filial selecionada." /></Card> : !venda ? <LoadingState message="Consultando venda…" /> : <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
         <Card className="space-y-4 p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Identificação</h2><VendaSituacao estado={venda.estado} /></div>
-          <dl className="grid grid-cols-2 gap-4"><Dado label="Data de criação">{dataVenda(venda.criadaEm)}</Dado><Dado label="Conclusão">{venda.concluidaEm ? dataVenda(venda.concluidaEm) : "Não concluída"}</Dado><Dado label="Filial">{filialNome}</Dado><Dado label="Vendedor">{venda.vendedor?.nome ?? "Nome indisponível"}</Dado><Dado label="Cliente">{venda.cliente?.nome ?? (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}</Dado><Dado label="CPF/CNPJ">{venda.cliente?.cpf ?? venda.cliente?.cnpj ?? "Não informado"}</Dado><Dado label="Caixa original"><Link className="text-primary underline" href={`/app/caixas?filialId=${filialId}`}>{rotuloCaixa(venda.caixaId)}</Link></Dado></dl>
+          <dl className="grid grid-cols-2 gap-4"><Dado label="Data de criação">{dataVenda(venda.criadaEm)}</Dado><Dado label="Conclusão">{venda.concluidaEm ? dataVenda(venda.concluidaEm) : "Não concluída"}</Dado><Dado label="Filial">{filialNome}</Dado><Dado label="Vendedor">{venda.vendedor?.nome ?? "Nome indisponível"}</Dado><Dado label="Cliente">{venda.cliente?.nome ?? (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}</Dado><Dado label="CPF/CNPJ">{venda.cliente?.cpf ?? venda.cliente?.cnpj ?? "Não informado"}</Dado><Dado label="Caixa original"><Link className="text-interactive underline" href={`/app/caixas?filialId=${filialId}`}>{rotuloCaixa(venda.caixaId)}</Link></Dado></dl>
         </Card>
         <Card className="min-w-0">
           <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-4">

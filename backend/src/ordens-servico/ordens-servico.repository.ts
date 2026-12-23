@@ -2,6 +2,7 @@ import type { CaixaPagamentoOsParticipant, CaixaMovimentoPersistido } from '../c
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import type { EstoqueTransaction } from '../estoque/estoque.repository.js';
+import type { RegistroPublicacao } from '../white-label/white-label.repository.js';
 import type {
   OrdemServicoSituacao,
   OsCustodiaEventoTipo,
@@ -494,6 +495,7 @@ export type ConsultaLink = {
   condicoesGarantia: string | null;
   terceirizacoes: TerceirizacaoProposta[];
   expiraEm: string;
+  temaPublicado: RegistroPublicacao | null;
 };
 
 export abstract class OrdensServicoRepository {

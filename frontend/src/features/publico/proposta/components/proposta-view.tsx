@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatarMoedaBRL, type PropostaPublica, type ResultadoDecisao, type TipoDecisao } from "../model/proposta";
 
-export function PropostaHeader({ marca }: { marca: BrandConfig }) {
+export function PropostaHeader({ marca, onBrandFailure }: { marca: BrandConfig; onBrandFailure: () => void }) {
   return <header data-brand-header className="border-b border-line bg-surface">
     <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
       <div className="min-w-0">
-        <BrandLogo key={marca.logoWideUrl ?? marca.name} brand={marca} className="max-h-14 w-36 shrink-0 rounded-control bg-surface object-contain sm:w-44" />
+        <BrandLogo key={marca.logoWideUrl ?? marca.name} brand={marca} onBrandFailure={onBrandFailure} className="max-h-14 w-36 shrink-0 rounded-control bg-surface object-contain sm:w-44" />
         {marca.colors.primaryForeground && <p className="break-words font-semibold">{marca.name}</p>}
       </div>
       <p className="text-right text-sm font-medium">Orçamento de serviço</p>

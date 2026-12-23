@@ -26,7 +26,7 @@ import {
 type Escolha = { produto: Produto; saldos: Saldo[]; localId: string; quantidade: string;
   unidades: Unidade[]; selecionadas: string[]; item?: ItemVenda; leitura?: Unidade };
 type Modal = "busca" | "item" | "cliente" | "cancelar";
-const selectClass = "min-h-11 w-full rounded-control border border-line bg-surface py-2 pl-3 pr-10 focus-visible:outline-2 focus-visible:outline-primary";
+const selectClass = "min-h-11 w-full rounded-control border border-line bg-surface py-2 pl-3 pr-10 focus-visible:outline-2 focus-visible:outline-interactive";
 const campo = "grid gap-1.5 text-sm font-medium";
 const erroOperacaoPendente = "Repita a operação anterior para confirmar o resultado.";
 const erroPadrao = "Não foi possível completar a operação. Tente novamente.";

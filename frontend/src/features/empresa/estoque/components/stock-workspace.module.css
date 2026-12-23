@@ -48,7 +48,7 @@
   background: transparent;
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--brand-primary-strong);
+  color: var(--ink);
 }
 .workspace table button:hover:not(:disabled) {
   background: var(--subtle);
@@ -131,7 +131,7 @@
   color: var(--muted);
 }
 .lookup > summary:focus-visible {
-  outline: 2px solid var(--brand-primary-strong);
+  outline: 2px solid var(--ink);
   outline-offset: 4px;
 }
 .registrationWorkspace > .lookup .filters {
@@ -235,7 +235,7 @@
   height: 1.9375rem;
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--primary-soft) 25%, white);
-  color: var(--brand-primary-strong);
+  color: var(--ink);
 }
 .note {
   display: flex;
@@ -345,7 +345,7 @@
   height: 1.1875rem;
   padding: 0.625rem;
   border-radius: 0.75rem;
-  color: var(--brand-primary-strong);
+  color: var(--ink);
   background: color-mix(in srgb, var(--primary-soft) 20%, white);
 }
 .stat span {
@@ -457,7 +457,7 @@
   gap: 0.375rem;
   padding: 0.375rem 0.5625rem;
   border-radius: 0.4375rem;
-  color: var(--brand-primary-strong);
+  color: var(--ink);
   font-size: 0.75rem;
   font-weight: 500;
 }

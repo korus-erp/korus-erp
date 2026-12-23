@@ -26,8 +26,10 @@ export class PublicacaoController {
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cross-Origin-Resource-Policy', 'same-origin')
   async abrir(@Req() req: AuthenticatedRequest, @Param('tipo') tipo: string, @Query('versao') versao: unknown, @Query('empresa') empresa: unknown) {
-    if (empresa !== req.identidade.empresaId || (tipo !== 'logo' && tipo !== 'favicon')) throw new ApplicationError('NOT_FOUND', 'Mídia publicada indisponível.');
-    const { midia, stream } = await this.publicacao.abrir(contextoDeLeituraDaSessao(req.identidade), tipo, versaoDaMidia(versao));
+    if (tipo !== 'logo' && tipo !== 'favicon') throw new ApplicationError('NOT_FOUND', 'Mídia publicada indisponível.');
+    const { midia, stream } = await this.publicacao.abrir(
+      contextoDeLeituraDaSessao(req.identidade), empresa, tipo, versaoDaMidia(versao),
+    );
     return new StreamableFile(stream, { type: midia.mime, length: midia.tamanho });
   }
 }

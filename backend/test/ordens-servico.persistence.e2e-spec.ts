@@ -3945,6 +3945,11 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     await database.whiteLabelTema.update({ where: { empresaId }, data: { revisao: 8, versaoPublicada: 8 } });
     expect((await logo(7)).statusCode).toBe(404);
     expect((await logo(8)).statusCode).toBe(200);
+    await database.whiteLabelMidia.updateMany({ where: { empresaId, id: midia.id }, data: { etag: null } });
+    const semMarca = await app.inject({ method: 'GET', url: publicTarget, headers: { 'x-os-token': token } });
+    expect(semMarca.statusCode).toBe(200);
+    expect(semMarca.json()).toMatchObject({ propostaId, temaPublicado: null });
+    expect((await logo(8)).statusCode).toBe(404);
     expect(JSON.stringify(leitura.json())).not.toContain('52998224725');
     expect(JSON.stringify(leitura.json())).not.toContain('João da Silva');
     expect(await database.ordemServicoDecisao.count()).toBe(0);

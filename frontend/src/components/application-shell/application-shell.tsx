@@ -36,6 +36,7 @@ type ApplicationShellProps = {
   contentBackground?: "surface" | "app";
   className?: string;
   brand: BrandConfig;
+  onBrandFailure?: () => void;
   children: ReactNode;
   contextControl?: ReactNode;
   contextStatus?: string;
@@ -181,6 +182,7 @@ function SidebarItem({
 function ApplicationSidebar({
   activePathname,
   brand,
+  onBrandFailure,
   collapsed = false,
   navigationLabel,
   navigationItems,
@@ -191,6 +193,7 @@ function ApplicationSidebar({
 }: {
   activePathname?: string;
   brand: BrandConfig;
+  onBrandFailure?: () => void;
   collapsed?: boolean;
   navigationLabel: string;
   navigationItems: readonly ApplicationNavigationItem[];
@@ -230,7 +233,7 @@ function ApplicationSidebar({
           }
         >
           {logoUrl
-            ? <BrandLogo key={logoUrl} brand={brand} compact={!wideLogo}
+            ? <BrandLogo key={logoUrl} brand={brand} compact={!wideLogo} onBrandFailure={onBrandFailure}
                 className="h-full w-full rounded-control bg-[var(--brand-logo-background,transparent)] object-contain text-ink" />
             : brand.shortName}
         </span>
@@ -346,6 +349,7 @@ export function ApplicationShell({
   contentBackground = "surface",
   className,
   brand,
+  onBrandFailure,
   children,
   contextControl,
   contextStatus,
@@ -386,6 +390,7 @@ export function ApplicationShell({
     <ApplicationSidebar
       activePathname={activeNavigationHref}
       brand={brand}
+      onBrandFailure={onBrandFailure}
       collapsed={mobile ? false : sidebarCollapsed}
       navigationLabel={navigationLabel}
       navigationItems={navigationItems}

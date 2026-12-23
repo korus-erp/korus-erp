@@ -1654,7 +1654,7 @@ export class PrismaOrdensServicoRepository extends OrdensServicoRepository {
   consultarLink(tokenHash: string): Promise<ConsultaLink | null> {
     return this.globalTransactions.execute(prismaTransactionOperation(async (tx) => {
       const rows = await tx.$queryRaw<Array<{ resultado: ConsultaLink | null }>>`
-        SELECT public.korus_os_consultar_link(${tokenHash}::CHAR(64)) AS resultado`;
+        SELECT public.korus_os_consultar_link_com_marca(${tokenHash}::CHAR(64)) AS resultado`;
       return rows[0]?.resultado ?? null;
     }));
   }

@@ -10,7 +10,7 @@ import { formatMask } from "@/components/ui/masked-input-model";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { brandStyle, type BrandConfig } from "@/config/brand";
 import { BrandLogo } from "@/components/ui/brand-logo";
-import { useMarcaDocumento } from "@/features/empresa/white-label/components/marca-empresa";
+import { useMarcaDocumento } from "@/features/empresa/white-label/hooks/use-marca-documento";
 import { formatarMoedaBRL } from "@/lib/moeda";
 import { formatarSaldo } from "../../caixas/model/caixa";
 import {
@@ -64,9 +64,9 @@ const saldoOu = (valor: string | null | undefined) => valor == null ? "Não info
 const cpfOu = (value: string | undefined) => value ? formatMask(value, "cpf") : "Não registrado";
 const telefoneOu = (value: string | undefined) => value ? formatMask(value, "phone") : "Não registrado";
 
-function DocumentoHeader({ documento, empresa, filial, osId, geradoEm, marca, onLogoReady }: { documento: DocumentoTipo; empresa: string; filial: string; osId: string; geradoEm: Date; marca: BrandConfig; onLogoReady: () => void }) {
+function DocumentoHeader({ documento, empresa, filial, osId, geradoEm, marca, onLogoReady, onLogoFailure }: { documento: DocumentoTipo; empresa: string; filial: string; osId: string; geradoEm: Date; marca: BrandConfig; onLogoReady: () => void; onLogoFailure: () => void }) {
   return <header className="space-y-3 border-b border-primary-strong pb-4">
-    <BrandLogo key={marca.logoWideUrl ?? marca.name} brand={marca} onReady={onLogoReady} className="block h-12 w-auto max-w-full object-contain object-left print:h-12" />
+    <BrandLogo key={marca.logoWideUrl ?? marca.name} brand={marca} onReady={onLogoReady} onBrandFailure={onLogoFailure} className="block h-12 w-auto max-w-full object-contain object-left print:h-12" />
     {marca.colors.primaryForeground && <p className="font-semibold">{marca.name}</p>}
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><PageTitle>{documentoTexto[documento]}</PageTitle><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Dados cadastrais atuais: {empresa} · {filial}</p></div>
@@ -235,9 +235,6 @@ export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNome
   const [pagamentosLoading, setPagamentosLoading] = useState(documento === "evolucao");
   const [retry, setRetry] = useState(0);
   const [geradoEm] = useState(() => new Date());
-  const { marca, consultando } = useMarcaDocumento(modo === "modal");
-  const logo = marca.logoWideUrl ?? marca.name;
-  const [logoPronto, setLogoPronto] = useState<string>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -276,7 +273,8 @@ export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNome
   const filial = detalhe ? filiaisAtivas.find((item) => item.id === detalhe.filialId)?.nome ?? null : null;
   const pronto = detalhe !== null && !pecasLoading && !pagamentosLoading;
   const disponivel = detalhe !== null && (documento === "recebimento" ? reciboV1(detalhe) !== null : documento === "garantia" ? podeEmitirGarantia(detalhe) : true);
-  const podeImprimir = pronto && disponivel && !detailError && !consultando && logoPronto === logo;
+  const { marca, podeImprimir, preparando, imprimir, onLogoReady, onLogoFailure } =
+    useMarcaDocumento(modo === "modal", pronto && disponivel && !detailError);
   const backHref = detalhe ? `/app/ordens-servico/${encodeURIComponent(osId)}?filialId=${encodeURIComponent(detalhe.filialId)}` : `/app/ordens-servico/${encodeURIComponent(osId)}`;
   const recarregar = () => {
     setDetailError(null);
@@ -291,7 +289,7 @@ export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNome
   };
 
   const conteudo = <div style={brandStyle(marca)} className={`documento-impresso mx-auto w-full max-w-4xl space-y-6 bg-white p-4 text-ink md:p-8 print:max-w-none print:p-0${modo === "modal" ? " documento-modal-print" : ""}`}>
-    <DocumentoHeader documento={documento} empresa={empresaNomeFantasia?.trim() || "Empresa não identificada"} filial={filial ?? "Filial não identificada"} osId={osId} geradoEm={geradoEm} marca={marca} onLogoReady={() => setLogoPronto(logo)} />
+    <DocumentoHeader documento={documento} empresa={empresaNomeFantasia?.trim() || "Empresa não identificada"} filial={filial ?? "Filial não identificada"} osId={osId} geradoEm={geradoEm} marca={marca} onLogoReady={onLogoReady} onLogoFailure={onLogoFailure} />
     {disponivel && detalhe && (detalhe.retornoGarantia || detalhe.retornosGarantia?.length || detalhe.garantia) ? <Secao titulo="Referências da garantia">
       {detalhe.garantia?.prazoDias && <p>Prazo individual: {detalhe.garantia.prazoDias} dias corridos.</p>}
       {detalhe.motivoEncerramento === "REPARO_REALIZADO" && <p>Vigência da garantia deste reparo: {vigenciaGarantiaTexto[detalhe.garantia?.vigencia ?? "INDETERMINAVEL"]}</p>}
@@ -324,14 +322,14 @@ export function OsDocumentoScreen({ osId, documento, filialIdSessao, empresaNome
     </DialogBody>
     <div className="documento-modal-ui flex shrink-0 flex-col-reverse gap-2 border-t border-line px-4 py-3 sm:flex-row sm:justify-end">
       <Button variant="secondary" onClick={onClose}>Fechar</Button>
-      <Button onClick={() => window.print()} disabled={!podeImprimir}>Imprimir</Button>
+      <Button onClick={imprimir} disabled={!podeImprimir} loading={preparando}>Imprimir</Button>
     </div>
   </>;
 
   return <main className="mx-auto max-w-4xl space-y-6 p-4 md:p-8 print:max-w-none print:p-0">
     <div className="documento-controles flex flex-wrap items-center justify-between gap-3 print:hidden">
       <Link prefetch={false} href={backHref} className="inline-flex min-h-10 items-center rounded-control border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong">Voltar para a OS</Link>
-      <Button onClick={() => window.print()} disabled={!podeImprimir}>Imprimir</Button>
+      <Button onClick={imprimir} disabled={!podeImprimir} loading={preparando}>Imprimir</Button>
     </div>
     {conteudo}
   </main>;

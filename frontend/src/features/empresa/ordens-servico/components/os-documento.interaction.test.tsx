@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { marcaParaEmpresa } from "@/config/white-label";
+import { korusBrand } from "@/config/brand";
 import { MarcaEmpresaProvider } from "@/features/empresa/white-label/components/marca-empresa";
 import { OsDocumentoScreen } from "./os-documento-screen";
 import { OsDetailScreen } from "./os-detail-screen";
@@ -49,7 +49,7 @@ beforeEach(() => {
   mocks.consultarPagamentos.mockResolvedValue(pagamentos);
   mocks.listarPecasDocumento.mockResolvedValue(paginaPecas);
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
 function renderDocumento(documento: "recebimento" | "evolucao" | "garantia", value: Detalhe = detalhe()) {
   mocks.consultarOs.mockResolvedValueOnce(value);
@@ -78,24 +78,29 @@ test("impressão espera o carregamento do logotipo no documento direto", async (
 });
 
 test("comprovante de OS usa a versão vigente e continua imprimível quando o logo falha", async () => {
-  const marca = marcaParaEmpresa(empresaId, {
+  const publicacao = {
     versao: 8, temLogo: true, temFavicon: false,
-    tema: { nome: "Loja versão 8", primaria: "#42D674", secundaria: "#0F172A", cabecalho: "PADRAO", cantos: "RETOS" },
+    tema: { nome: "Loja versão 8", primaria: "#42D674", secundaria: "#0F172A", cabecalho: "PADRAO", cantos: "RETOS" } as const,
     tokens: { primariaForte: "#339D5E", textoPrimario: "#000000", fundoCabecalho: "#FFFFFF", textoCabecalho: "#000000" },
-  });
-  render(<MarcaEmpresaProvider marca={marca}>
+  };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ empresa: empresaId, publicacao })));
+  render(<MarcaEmpresaProvider marca={korusBrand} empresaId={empresaId}>
     <OsDocumentoScreen osId={osId} documento="recebimento" filialIdSessao={filialId} empresaNomeFantasia="Loja Exemplo" filiaisAtivas={[]} />
   </MarcaEmpresaProvider>);
-  const logo = screen.getByRole("img", { name: "Loja versão 8" });
-  expect(logo.getAttribute("src")).toContain("versao=8");
   await screen.findByText(/O aparelho ficou sob responsabilidade/);
-  expect(screen.getByText("Tela trincada")).toBeTruthy();
-  fireEvent.error(logo);
   fireEvent.load(screen.getByRole("img", { name: "Korus" }));
-  const imprimir = screen.getByRole<HTMLButtonElement>("button", { name: "Imprimir" });
-  await waitFor(() => expect(imprimir.disabled).toBe(false));
-  fireEvent.click(imprimir);
-  expect(print).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Imprimir" }));
+  const logo = await screen.findByRole("img", { name: "Loja versão 8" });
+  expect(logo.getAttribute("src")).toContain("versao=8");
+  expect(screen.getByRole("button", { name: "Imprimir" }).getAttribute("aria-busy")).toBe("true");
+  expect(print).not.toHaveBeenCalled();
+  fireEvent.error(logo);
+  expect(screen.queryByText("Loja versão 8")).toBeNull();
+  expect(screen.getByText("Tela trincada")).toBeTruthy();
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  expect(print).not.toHaveBeenCalled();
+  fireEvent.load(screen.getByRole("img", { name: "Korus" }));
+  await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
 });
 
 test("recebimento usa o snapshot v1 e não busca dados atuais de peças ou pagamentos", async () => {

@@ -62,7 +62,10 @@ export function brandStyle(brand: BrandConfig): CSSProperties {
     "--brand-font-sans": brand.typography.sans,
     "--brand-radius-card": brand.radius.card,
     "--brand-radius-control": brand.radius.control,
-    ...(brand.colors.primaryForeground && { "--primary-soft": "color-mix(in srgb, var(--brand-primary) 20%, white)" }),
+    ...(brand.colors.primaryForeground && {
+      "--primary-soft": "color-mix(in srgb, var(--brand-primary) 20%, white)",
+      "--brand-focus": "var(--ink)",
+    }),
     ...(brand.colors.header && {
       "--brand-logo-background": "var(--surface)",
       "--brand-header": brand.colors.header,

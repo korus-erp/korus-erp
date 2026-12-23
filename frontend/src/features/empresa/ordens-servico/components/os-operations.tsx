@@ -111,9 +111,9 @@ export function OsOperations({ data, filialId, administrador, usuarioId, onRefre
       {data.garantia?.prazoDias && <p>Prazo individual: {data.garantia.prazoDias} dias corridos.</p>}
       {data.situacao === "ENCERRADA" && data.motivoEncerramento === "REPARO_REALIZADO" && <>
         <p>{vigenciaGarantiaTexto[data.garantia?.vigencia ?? "INDETERMINAVEL"]}</p>
-        {!disabled && <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline" href={`/app/ordens-servico/nova?filialId=${encodeURIComponent(filialId)}&origemGarantia=${encodeURIComponent(data.id)}`}>Abrir retorno em garantia</Link>}
+        {!disabled && <Link className="inline-flex min-h-11 items-center font-semibold text-interactive underline" href={`/app/ordens-servico/nova?filialId=${encodeURIComponent(filialId)}&origemGarantia=${encodeURIComponent(data.id)}`}>Abrir retorno em garantia</Link>}
       </>}
-      {data.retornosGarantia?.map(retorno => <p key={retorno.id}><Link className="text-primary underline" href={`/app/ordens-servico/${retorno.id}?filialId=${encodeURIComponent(filialId)}`}>Retorno de {formatarData(retorno.criadaEm)}</Link></p>)}
+      {data.retornosGarantia?.map(retorno => <p key={retorno.id}><Link className="text-interactive underline" href={`/app/ordens-servico/${retorno.id}?filialId=${encodeURIComponent(filialId)}`}>Retorno de {formatarData(retorno.criadaEm)}</Link></p>)}
     </Card>
     <Dialog open={!!prepared} onOpenChange={open => { if (!busy && !open) setPrepared(null); }}><DialogContent onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
       <DialogHeader><DialogTitle>{prepared?.titulo}</DialogTitle><DialogDescription>{prepared?.efeito}</DialogDescription></DialogHeader>

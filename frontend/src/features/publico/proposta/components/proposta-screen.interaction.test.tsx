@@ -10,7 +10,7 @@ const token = "a".repeat(43), id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const proposal = { propostaId: id, numeroVersao: 4, tipo: "ORCAMENTO", diagnostico: "Troca de tela", itens: [{ descricao: "Tela", quantidade: 1, valorUnitario: "299.90" }], valorTotal: "299.90", condicoes: "Prazo de 2 dias", condicoesGarantia: "90 dias", terceirizacoes: [{ id, escopo: "Serviço externo", prestadorAcordado: "Oficina A" }], expiraEm: "2026-11-18T12:00:00Z" };
 const result = { decisaoId: id, numeroVersao: 4, situacao: "AUTORIZADA", repetido: false };
 function open(fragment = `#token=${token}`) { window.history.replaceState({}, "", `/proposta-os${fragment}`); render(<PropostaScreen />); }
-afterEach(() => { cleanup(); vi.clearAllMocks(); window.history.replaceState({}, "", "/"); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); window.history.replaceState({}, "", "/"); });
 
 test("leitura mostra somente proposta pública e exige confirmação para autorizar", async () => {
   mocks.consultarProposta.mockResolvedValue(proposal);
@@ -131,20 +131,29 @@ test("falha de comunicação apresenta recuperação sem concluir decisão", asy
 });
 
 
-test("aplica tokens da publicação e usa Korus no logo quando a mídia da versão fica indisponível", async () => {
+test.each([false, true])("aplica a marca publicada ou Korus conforme a disponibilidade do logo (logo indisponível: %s)", async (indisponivel) => {
   mocks.consultarProposta.mockResolvedValue({ ...proposal, temaPublicado: {
     versao: 7, temLogo: true, temFavicon: false,
     tema: { nome: "Loja Azul", primaria: "#8FDAFE", secundaria: "#112244", cabecalho: "SECUNDARIA", cantos: "RETOS" },
     tokens: { primariaForte: "#6999BE", textoPrimario: "#000000", fundoCabecalho: "#112244", textoCabecalho: "#FFFFFF" },
   } });
-  mocks.consultarLogoProposta.mockResolvedValue(null);
+  vi.stubGlobal("URL", class extends URL {
+    static createObjectURL() { return "blob:logo-publicado"; }
+    static revokeObjectURL() {}
+  });
+  mocks.consultarLogoProposta.mockResolvedValue(indisponivel ? null : new Blob([], { type: "image/png" }));
   open();
-  expect(await screen.findByText("Loja Azul")).toBeTruthy();
+  const logo = await screen.findByRole("img", { name: indisponivel ? "Korus" : "Loja Azul" });
   expect(mocks.consultarLogoProposta).toHaveBeenCalledWith(token, 7, expect.any(AbortSignal));
   const estilo = screen.getByRole("main").style;
-  expect(estilo.getPropertyValue("--brand-primary")).toBe("#8FDAFE");
-  expect(estilo.getPropertyValue("--brand-header")).toBe("#112244");
-  expect(estilo.getPropertyValue("--brand-radius-control")).toBe("0");
-  expect(screen.getByRole("img", { name: "Korus" })).toBeTruthy();
+  expect(logo.getAttribute("src")).toBe(indisponivel ? "/assets/brand/korus-extenso-preto.svg" : "blob:logo-publicado");
+  expect(estilo.getPropertyValue("--brand-primary")).toBe(indisponivel ? "var(--korus-green-500)" : "#8FDAFE");
+  expect(estilo.getPropertyValue("--brand-header")).toBe(indisponivel ? "" : "#112244");
+  expect(estilo.getPropertyValue("--brand-radius-control")).toBe(indisponivel ? "0.75rem" : "0");
   expect(screen.getByRole("button", { name: "Autorizar orçamento" })).toBeTruthy();
+  if (!indisponivel) {
+    fireEvent.error(logo);
+    expect(await screen.findByRole("img", { name: "Korus" })).toBeTruthy();
+    expect(screen.queryByText("Loja Azul")).toBeNull();
+  }
 });

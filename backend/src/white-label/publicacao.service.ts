@@ -2,12 +2,12 @@ import { Injectable } from '@nestjs/common';
 import type { TenantReadAuthorizationContext } from '../authorization/authorization-context.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import type { TipoMidia } from './midia.js';
-import { PublicacaoRepository, type RegistroPublicacao } from './publicacao.repository.js';
+import { PublicacaoRepository } from './publicacao.repository.js';
 import { TemaInvalidoError, temaPadrao, validarPublicacao, validarRascunho } from './tema.js';
-import type { RegistroMidia } from './white-label.repository.js';
+import type { RegistroMidia, RegistroPublicacao } from './white-label.repository.js';
 import { WhiteLabelStorage } from './white-label.storage.js';
 
-function projetar(registro: RegistroPublicacao | null) {
+export function projetarPublicacao(registro: RegistroPublicacao | null) {
   if (!registro || !registro.tema || typeof registro.tema !== 'object' ||
       !Object.keys(temaPadrao).every((campo) => Object.hasOwn(registro.tema as object, campo))) return null;
   try {
@@ -34,19 +34,18 @@ export class PublicacaoService {
   constructor(private readonly repository: PublicacaoRepository, private readonly storage: WhiteLabelStorage) {}
 
   async consultar(contexto: TenantReadAuthorizationContext) {
-    return projetar(await this.repository.porSessao(contexto));
+    return projetarPublicacao(await this.repository.porSessao(contexto));
   }
 
-  async consultarPorLink(hash: string) {
-    return projetar(await this.repository.porLink(hash));
-  }
-
-  abrir(contexto: TenantReadAuthorizationContext, tipo: TipoMidia, versao: number) {
+  abrir(contexto: TenantReadAuthorizationContext, empresaEsperada: unknown, tipo: TipoMidia, versao: number) {
+    if (empresaEsperada !== contexto.empresaId) {
+      throw new ApplicationError('NOT_FOUND', 'Mídia publicada indisponível.');
+    }
     return this.entregar(this.repository.porSessao(contexto, tipo, versao));
   }
 
   abrirPorLink(hash: string, versao: number) {
-    return this.entregar(this.repository.porLink(hash, versao));
+    return this.entregar(this.repository.logoPorLink(hash, versao));
   }
 
   private async entregar(pendente: Promise<RegistroMidia | null>) {

@@ -366,19 +366,20 @@ describe('autenticação HTTP e sessões em PostgreSQL real', () => {
     expect(permissions.rows[0].public_execute).toBe(false);
   });
 
-  it('senha incorreta e e-mail inexistente retornam a mesma resposta sem criar sessão', async () => {
-    const user = await criarUsuario();
-    const invalida = await login(user.email, 'incorreta');
-    const ausente = await login('inexistente@korus.test');
-    expect(invalida.statusCode).toBe(401);
-    // Correlation differs per request; every authentication outcome field stays
-    // identical so an unknown email cannot be distinguished from a bad password.
-    expect(invalida.json().requestId).toEqual(expect.any(String));
-    expect(ausente.json()).toEqual({
-      ...invalida.json(),
-      requestId: expect.any(String),
-    });
-    expect(invalida.headers['set-cookie']).toBeUndefined();
+  it('login HTTP dá a mesma resposta para conta empresarial, Super Admin e conta inexistente', async () => {
+    const empresa = await criarUsuario('ADMINISTRADOR');
+    const superAdmin = await criarUsuario('SUPER_ADMIN');
+    for (const email of [empresa.email, superAdmin.email, 'inexistente@korus.test']) {
+      const resposta = await login(email, 'SenhaInvalida123');
+      expect(resposta.statusCode).toBe(401);
+      expect(resposta.json()).toEqual({
+        statusCode: 401,
+        code: 'AUTHENTICATION',
+        message: 'Autenticação necessária ou inválida.',
+        requestId: expect.any(String),
+      });
+      expect(resposta.headers['set-cookie']).toBeUndefined();
+    }
     expect(await database.sessao.count()).toBe(0);
   });
 

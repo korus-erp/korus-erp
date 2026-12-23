@@ -19,7 +19,7 @@ import { Cpf } from '../common/cpf.js';
 import { normalizarConclusao, normalizarRetirada } from './encerramento.js';
 import { conferirAparelho, normalizarDecisaoGarantia, vigenciaDaGarantia, type RetornoGarantia } from './garantia.js';
 import { centavos, eventoPublico, normalizarEventoFinanceiro, saldos, type ComandoFinanceiro, type EstadoFinanceiro } from './financeiro.js';
-import { PublicacaoService, versaoDaMidia } from '../white-label/publicacao.service.js';
+import { projetarPublicacao, PublicacaoService, versaoDaMidia } from '../white-label/publicacao.service.js';
 import { hashToken, normalizarChave, normalizarDecisao, uuid } from './decisao.js';
 import { hashDoComando as hashUsoPeca, normalizarUsoPeca } from './peca.js';
 import {
@@ -1585,11 +1585,10 @@ export class OrdensServicoService {
   }
 
   async consultarLink(token: unknown) {
-    const hash = hashToken(token);
-    const proposta = await this.ordens.consultarLink(hash);
-    if (!proposta) throw new ApplicationError('NOT_FOUND', 'Link indisponível.');
-    const temaPublicado = await this.publicacao.consultarPorLink(hash).catch(() => null);
-    return { ...proposta, temaPublicado };
+    const leitura = await this.ordens.consultarLink(hashToken(token));
+    if (!leitura) throw new ApplicationError('NOT_FOUND', 'Link indisponível.');
+    const { temaPublicado, ...proposta } = leitura;
+    return { ...proposta, temaPublicado: projetarPublicacao(temaPublicado) };
   }
 
   abrirLogoDoLink(token: unknown, versao: unknown) {

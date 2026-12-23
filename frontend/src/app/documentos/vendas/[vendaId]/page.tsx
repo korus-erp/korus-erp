@@ -18,5 +18,5 @@ export default async function ComprovantePage({ params, searchParams }: { params
   const filial = filiais.find(f => f.id === filialId);
   const valido = typeof filialId === "string" && isUuid(filialId) && (identity?.perfil === "OPERACIONAL" || !!filial);
   const { marca } = await getMarcaEmpresa();
-  return <RouteAccess ambiente="empresa">{identity && (valido ? <MarcaEmpresaProvider marca={marca}><VendaDocumentoScreen vendaId={route.vendaId} filialId={filialId as string} filialNome={filial?.nome ?? "Filial ativa"} empresaNome={identity.empresaNomeFantasia ?? "Nome da empresa indisponível"} /></MarcaEmpresaProvider> : <p role="alert">Selecione uma filial ativa no histórico para emitir o comprovante.</p>)}</RouteAccess>;
+  return <RouteAccess ambiente="empresa">{identity && (valido ? <MarcaEmpresaProvider marca={marca} empresaId={identity.empresaId}><VendaDocumentoScreen vendaId={route.vendaId} filialId={filialId as string} filialNome={filial?.nome ?? "Filial ativa"} empresaNome={identity.empresaNomeFantasia ?? "Nome da empresa indisponível"} /></MarcaEmpresaProvider> : <p role="alert">Selecione uma filial ativa no histórico para emitir o comprovante.</p>)}</RouteAccess>;
 }

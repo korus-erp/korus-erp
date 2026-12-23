@@ -1,8 +1,7 @@
 import "server-only";
-import { lerTemaPublicado } from "@/config/white-label";
-import { isUuid } from "@/features/empresa/model/identifiers";
 import { SESSION_COOKIE } from "@/features/session/services/session-cookie";
 import { resolveBackendBaseUrl } from "@/features/session/services/session-service";
+import { lerPublicacaoEmpresa } from "../model/publicacao";
 
 export function basePublicacao() {
   return resolveBackendBaseUrl(process.env.KORUS_BACKEND_URL ??
@@ -19,9 +18,8 @@ export async function consultarPublicacao(token: string, signal?: AbortSignal) {
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     if (!resposta.ok) return { status: resposta.status, dados: null };
-    const resultado = await resposta.json();
-    if (typeof resultado?.empresa !== "string" || !isUuid(resultado.empresa)) return { status: 503, dados: null };
-    return { status: 200, dados: { empresa: resultado.empresa as string, publicacao: lerTemaPublicado(resultado.publicacao) } };
+    const dados = lerPublicacaoEmpresa(await resposta.json());
+    return dados ? { status: 200, dados } : { status: 503, dados: null };
   } catch {
     return { status: 503, dados: null };
   }

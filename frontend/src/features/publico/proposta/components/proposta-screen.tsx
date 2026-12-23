@@ -86,11 +86,13 @@ export function PropostaScreen() {
   const action = selected === "AUTORIZADA" ? "autorização" : "recusa";
 
   const propostaVisivel = ["pronta", "incerto", "conflito", "concluida"].includes(state) ? proposal : null;
-  const marca = marcaPublicada(propostaVisivel?.temaPublicado, logo?.proposta === propostaVisivel ? logo.url : undefined);
+  const tema = propostaVisivel?.temaPublicado;
+  const logoUrl = logo?.proposta === propostaVisivel ? logo.url : undefined;
+  const marca = marcaPublicada(tema?.temLogo && !logoUrl ? null : tema, logoUrl);
   const estilo = brandStyle(marca);
 
   return <main style={estilo} className="min-h-dvh bg-app-bg text-ink">
-    <PropostaHeader marca={marca} />
+    <PropostaHeader marca={marca} onBrandFailure={() => setLogo(undefined)} />
     <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
       {state === "carregando" && <PropostaEstado tipo="carregando" />}
       {state === "indisponivel" && <PropostaEstado tipo="indisponivel" />}

@@ -20,12 +20,13 @@ export function EmpresaShell({
   children: ReactNode;
   identity: IdentidadeAutenticada;
 }) {
-  const marca = useMarcaEmpresa();
+  const { marca, onBrandFailure } = useMarcaEmpresa();
   const contexto = criarContextoEmpresa(identity);
 
   return (
     <FilialContextControl identity={identity} renderShell={(control, ready, error) => <LogoutProvider><ApplicationShell
       brand={marca}
+      onBrandFailure={onBrandFailure}
       contextControl={control}
       headerTitle={!marca.colors.primaryForeground ? contexto.empresaNomeFantasia ?? "Nome fantasia indisponível" : marca.name}
       navigationLabel="Navegação da empresa"

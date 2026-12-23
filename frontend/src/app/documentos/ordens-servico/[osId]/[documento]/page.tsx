@@ -27,7 +27,7 @@ export default async function DocumentoPage({ params }: { params: Promise<{ osId
   return (
     <RouteAccess ambiente="empresa">
       {empresa?.empresaId && (
-        <MarcaEmpresaProvider marca={marca}><OsDocumentoScreen
+        <MarcaEmpresaProvider marca={marca} empresaId={empresa.empresaId}><OsDocumentoScreen
           key={`${route.osId}:${route.documento}`}
           osId={route.osId}
           documento={route.documento}
