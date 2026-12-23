@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 
@@ -13,6 +14,7 @@ const vitestCli = fileURLToPath(
 );
 const regressionTestName =
   'isola leituras dos tenants A e B mesmo sem filtro explícito';
+const smokeClientes = process.argv.includes('--clientes-browser-smoke');
 const suffix = randomBytes(6).toString('hex');
 const projectName = `korus-issue7-${suffix}`;
 const databaseName = `korus_test_${suffix}`;
@@ -55,6 +57,28 @@ function requireSuccess(result, action) {
       `${action} falhou com código ${result.status ?? 'desconhecido'}.`,
     );
   }
+}
+
+function ambiente() {
+  console.log(`[isolado] Node ${process.version} (${process.platform}/${process.arch}).`);
+  const engine = run('docker', ['version', '--format', 'cliente {{.Client.Version}}, engine {{.Server.Version}}']);
+  requireSuccess(engine, 'O acesso ao Docker Engine');
+  const compose = runCompose(['version', '--short']);
+  requireSuccess(compose, 'A verificação do Docker Compose');
+  console.log(`[isolado] Docker ${engine.stdout.trim()}, Compose ${compose.stdout.trim()}.`);
+}
+
+async function origemBrowser() {
+  const server = createServer();
+  await new Promise((aceitar, rejeitar) => {
+    server.once('error', rejeitar);
+    server.listen(0, 'localhost', aceitar);
+  });
+  const { port } = server.address();
+  await new Promise((aceitar, rejeitar) => {
+    server.close((erro) => erro ? rejeitar(erro) : aceitar());
+  });
+  return `http://localhost:${port}`;
 }
 
 // Compose's socket healthcheck can succeed during the temporary init server.
@@ -213,7 +237,10 @@ async function proveOsRegressionSensitivity(testEnvironment, migrationUrl) {
 }
 
 let containerStarted = false;
+let composeIniciado = false;
 try {
+  ambiente();
+  composeIniciado = true;
   console.log(`[isolado] Iniciando PostgreSQL descartável (${projectName}).`);
   const up = runCompose(['up', '-d', '--wait', 'postgres'], {
     stdio: 'inherit',
@@ -320,8 +347,25 @@ try {
     shadowUrl.pathname = `/${databaseName}_shadow`;
     await proveModularMigration(shadowUrl.toString());
   }
-  const baseline = runVitest(testEnvironment, true);
+  if (smokeClientes) {
+    testEnvironment.KORUS_BROWSER_CLIENTES = '1';
+    testEnvironment.KORUS_BROWSER_ORIGIN = await origemBrowser();
+    testEnvironment.KORUS_BROWSER_CAPTURES_DIR = resolve(
+      process.env.KORUS_BROWSER_OUTPUT_DIR ?? tmpdir(),
+      `korus-clientes-${suffix}`,
+    );
+    testEnvironment.BFF_PROXY_SECRET = randomBytes(32).toString('hex');
+  }
+  const baseline = smokeClientes
+    ? runVitest(testEnvironment, true, 'captura a listagem de Clientes em desktop e mobile',
+        undefined, './test/catalogo-bff.persistence.e2e-spec.mjs')
+    : runVitest(testEnvironment, true);
   requireSuccess(baseline, 'A suíte de persistência em banco limpo');
+  if (smokeClientes) {
+    console.log(
+      `[smoke] Desktop 1440×1000 e mobile 390×850 verificados. Capturas sintéticas em ${testEnvironment.KORUS_BROWSER_CAPTURES_DIR}`,
+    );
+  }
 
   if (process.argv.includes('--os-regression-proof')) {
     await proveOsRegressionSensitivity(testEnvironment, migrationUrl);
@@ -337,11 +381,13 @@ try {
   if (containerStarted) {
     console.log(`\n[isolado] Removendo contêiner e volume (${projectName}).`);
   }
-  const down = runCompose(['down', '--volumes', '--remove-orphans'], {
-    stdio: 'inherit',
-  });
-  if (down.status !== 0) {
-    console.error('A limpeza do PostgreSQL descartável falhou.');
-    process.exitCode = 1;
+  if (composeIniciado) {
+    const down = runCompose(['down', '--volumes', '--remove-orphans'], {
+      stdio: 'inherit',
+    });
+    if (down.status !== 0) {
+      console.error('A limpeza do PostgreSQL descartável falhou.');
+      process.exitCode = 1;
+    }
   }
 }

@@ -229,6 +229,11 @@ export function ClientesScreen({
                 Buscar
               </Button>
             </div>
+            {erroBusca && (
+              <p id="clientes-busca-erro" role="alert" className="mt-1 text-sm text-danger">
+                Use o nome ou a razão social neste campo.
+              </p>
+            )}
           </form>
           <form onSubmit={pesquisarDocumento}>
             <Label htmlFor="clientes-documento">CPF ou CNPJ</Label>

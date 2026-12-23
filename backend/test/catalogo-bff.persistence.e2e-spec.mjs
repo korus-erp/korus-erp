@@ -1056,6 +1056,14 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
       expect(await consultarUnidade(empresaId, filialId, unidades[1], undefined, admin)).toMatchObject({ localAtualId: null });
     }
   });
+  it.skipIf(process.env.KORUS_BROWSER_CLIENTES !== '1')(
+    'captura a listagem de Clientes em desktop e mobile',
+    async () => {
+      const { smokeClientes } = await import('./clientes-browser-smoke.mjs');
+      await smokeClientes({ origem: origin, backendUrl, empresaId, filialId, email: emails.OPERACIONAL });
+    },
+    180_000,
+  );
   it.skipIf(process.env.KORUS_BROWSER_SMOKE !== '1')(
     'mantém somente o ambiente descartável disponível para smoke no navegador',
     async () => {
