@@ -6592,7 +6592,12 @@
                   "pm.test('Headers de confidencialidade', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Referrer-Policy')).to.eql('no-referrer'); });",
                   "pm.test('Projeção pública limitada', () => { const b=pm.response.json(); pm.expect(b).to.have.property('propostaId'); pm.expect(b).to.have.property('numeroVersao'); const proibidos=new Set(['cpf','telefone','cliente','aparelho','token','chaveIdempotencia','hash','senha']); const percorrer=v => { if (Array.isArray(v)) return v.forEach(percorrer); if (v && typeof v==='object') Object.entries(v).forEach(([k,x]) => { pm.expect(proibidos.has(k)).to.eql(false); percorrer(x); }); }; percorrer(b); });",
                   "if (pm.environment.get('numeroVersao')) pm.test('Versão esperada', () => pm.expect(pm.response.json().numeroVersao).to.eql(Number(pm.environment.get('numeroVersao'))));",
-                  "if (pm.response.code === 200) pm.environment.set('numeroVersao',String(pm.response.json().numeroVersao));"
+                  "if (pm.response.code === 200) pm.environment.set('numeroVersao',String(pm.response.json().numeroVersao));",
+                  "pm.environment.unset('osTemaPublicadoVersao');",
+                  "if (pm.response.code === 200) {",
+                  "  const tema = pm.response.json().temaPublicado;",
+                  "  if (tema?.temLogo) pm.environment.set('osTemaPublicadoVersao', String(tema.versao));",
+                  "}"
                 ]
               }
             }
@@ -6600,6 +6605,57 @@
           "protocolProfileBehavior": {
             "disableCookies": true
           }
+        },
+        {
+          "id": "a239e83c-414b-4a18-a240-d6346e5693ed",
+          "name": "Abrir logo da proposta pública",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-OS-Token",
+                "value": "{{osPublicToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/publico/ordens-servico/proposta/logo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publico",
+                "ordens-servico",
+                "proposta",
+                "logo"
+              ],
+              "query": [
+                {
+                  "key": "versao",
+                  "value": "{{osTemaPublicadoVersao}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consulte a proposta com o mesmo token antes de abrir o logo. A consulta captura temaPublicado.versao se houver logo. A leitura exige link vigente, White-label habilitado e mídia na versão publicada. A mídia indisponível retorna 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Mídia PNG ou WebP', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\/(png|webp)(?:;|$)/i));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "response": []
         },
         {
           "id": "6add8271-d4cb-51d0-917c-13598547ea9c",
@@ -9550,6 +9606,101 @@
             },
             "description": "Use a revisão atual e selecione uma mídia presente no rascunho. Para salvar a imagem, use Send and Download."
           },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Empresa — Tema publicado",
+      "description": "Faça login como Administrador ou Operacional de uma empresa de teste. As requisições autenticadas usam a sessão no cookie jar do Postman.",
+      "item": [
+        {
+          "id": "0f65a13a-950a-46fa-9f23-158771127a4f",
+          "name": "Consultar tema publicado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/empresa/white-label/publicado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresa",
+                "white-label",
+                "publicado"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consulta a publicação da empresa da sessão. Retorna 200 com publicacao nula quando o White-label está desabilitado na sessão ou não há publicação disponível."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Publicação da empresa da sessão', () => { const corpo = pm.response.json(); pm.expect(corpo.empresa).to.eql(pm.environment.get('empresaId')); pm.expect(corpo).to.have.property('publicacao'); });",
+                  "pm.environment.unset('whiteLabelVersaoPublicada');",
+                  "if (pm.response.code === 200) {",
+                  "  const publicacao = pm.response.json().publicacao;",
+                  "  if (publicacao) pm.environment.set('whiteLabelVersaoPublicada', String(publicacao.versao));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "id": "d831fe00-80c6-4523-9ef4-6de5ae978c3a",
+          "name": "Abrir mídia publicada",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/empresa/white-label/publicado/{{whiteLabelTipo}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresa",
+                "white-label",
+                "publicado",
+                "{{whiteLabelTipo}}"
+              ],
+              "query": [
+                {
+                  "key": "empresa",
+                  "value": "{{empresaId}}"
+                },
+                {
+                  "key": "versao",
+                  "value": "{{whiteLabelVersaoPublicada}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consulte o tema publicado com a mesma sessão e use logo ou favicon em whiteLabelTipo conforme temLogo e temFavicon. White-label desabilitado na sessão retorna 403 MODULE_DISABLED. Mídia ausente ou versão divergente retorna 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Mídia PNG ou WebP', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\/(png|webp)(?:;|$)/i));"
+                ]
+              }
+            }
+          ],
           "response": []
         }
       ]

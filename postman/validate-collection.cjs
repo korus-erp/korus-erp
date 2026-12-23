@@ -23,6 +23,7 @@ const routeVariables = {
   AnexosController: { id: 'anexoId', modo: 'modoAnexo' },
   EmpresasAdministrativasController: { id: 'empresaId' },
   WhiteLabelController: { id: 'empresaId', tipo: 'whiteLabelTipo' },
+  PublicacaoController: { tipo: 'whiteLabelTipo' },
   ContasAdministrativasController: { id: 'usuarioId' },
   OperacionaisController: { id: 'usuarioId' },
   CategoriasController: { id: 'categoriaId' },
