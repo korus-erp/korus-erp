@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RecordActions } from "@/components/ui/record-actions";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -473,35 +474,13 @@ export function ProductsScreen({
                         {produto.codigoBarras ?? "Não informado"}
                       </TableCell>
                       <TableCell>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="ghost"
-                            aria-label={`Editar ${produto.nome}`}
-                            onClick={() => {
-                              setEditor({ produto });
-                            }}
-                          >
-                            Editar
-                          </Button>
-                          {produto.controleEstoque === "UNIDADES" && (
-                            <Button
-                              variant="ghost"
-                              aria-label={`Unidades de ${produto.nome}`}
-                              onClick={() => setUnits(produto)}
-                            >
-                              Unidades
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            aria-label={`Excluir ${produto.nome}`}
-                            onClick={() => {
-                              setDeleting(produto);
-                            }}
-                          >
-                            Excluir
-                          </Button>
-                        </div>
+                        <RecordActions record={produto.nome} actions={[
+                          { label: "Editar", ariaLabel: `Editar ${produto.nome}`, onAction: () => setEditor({ produto }) },
+                          produto.controleEstoque === "UNIDADES" && {
+                            label: "Unidades", ariaLabel: `Unidades de ${produto.nome}`, onAction: () => setUnits(produto),
+                          },
+                          { label: "Excluir", ariaLabel: `Excluir ${produto.nome}`, destructive: true, onAction: () => setDeleting(produto) },
+                        ]} />
                       </TableCell>
                     </TableRow>
                   ))}

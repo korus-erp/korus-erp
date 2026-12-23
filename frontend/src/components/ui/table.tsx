@@ -51,7 +51,10 @@ export const Table = forwardRef<
         {rows.map((row, index) => {
           const cells = tableParts(row.props.children);
           const title = cells[titleColumn];
-          const actions = cells.flatMap((cell, column) => columns[column]?.props.mobileRole === "actions" ? [<Fragment key={cell.key ?? column}>{cell.props.children}</Fragment>] : []);
+          const actions = cells.flatMap((cell, column) =>
+            columns[column]?.props.mobileRole === "actions" && Children.toArray(cell.props.children).length
+              ? [<Fragment key={cell.key ?? column}>{cell.props.children}</Fragment>]
+              : []);
           return <li key={row.key ?? index} className="p-4">
             <RecordCardContent title={title?.props.children} titleLabel={columns[titleColumn]?.props.children}
               fields={cells.flatMap((cell, column) => column === titleColumn || columns[column]?.props.mobileRole === "actions" ? [] : [{
@@ -142,6 +145,7 @@ export const TableHead = forwardRef<
   HTMLTableCellElement,
   TableHeadProps
 >(function TableHead({ className, scope = "col", ...props }, ref) {
+  const actions = props.mobileRole === "actions";
   delete props.mobileRole;
   delete props.mobileFullWidth;
   return (
@@ -149,6 +153,7 @@ export const TableHead = forwardRef<
       ref={ref}
       className={cn(
         "h-10 px-4 text-left align-middle text-xs font-semibold text-muted",
+        actions && "text-right",
         className,
       )}
       scope={scope}

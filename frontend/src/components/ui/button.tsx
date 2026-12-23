@@ -22,6 +22,15 @@ const sizeClasses = {
 export type ButtonVariant = keyof typeof variantClasses;
 export type ButtonSize = keyof typeof sizeClasses;
 
+export function buttonClassName(variant: ButtonVariant, size: ButtonSize, className?: string) {
+  return cn(
+    "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control font-semibold transition-[background-color,border-color,color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60",
+    variantClasses[variant],
+    sizeClasses[size],
+    className,
+  );
+}
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
   size?: ButtonSize;
@@ -47,14 +56,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       {...props}
       ref={ref}
-      aria-busy={loading || undefined}
+      aria-busy={loading || props["aria-busy"]}
       aria-disabled={isDisabled || undefined}
-      className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control font-semibold transition-[background-color,border-color,color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60",
-        variantClasses[variant],
-        sizeClasses[size],
-        className,
-      )}
+      className={buttonClassName(variant, size, className)}
       disabled={isDisabled}
       type={type}
     >

@@ -121,8 +121,8 @@ test("exclusão lógica exige confirmação, preserva produto no conflito e evit
   }));
   const user = userEvent.setup();
   render(<ProductsScreen empresaId={empresaId} filialIdVinculada={filialId} initialQuery={initialQuery} perfil="OPERACIONAL" />);
-  const trigger = await screen.findByRole("button", { name: "Excluir Telefone X" });
-  trigger.focus(); await user.keyboard("{Enter}");
+  const trigger = await screen.findByRole("button", { name: "Mais ações para Telefone X" });
+  trigger.focus(); await user.keyboard("{Enter}{End}{Enter}");
   let dialog = within(screen.getByRole("dialog"));
   expect(writes).toBe(0);
   await user.click(dialog.getByRole("button", { name: "Confirmar exclusão" }));
@@ -131,6 +131,7 @@ test("exclusão lógica exige confirmação, preserva produto no conflito e evit
   await user.click(dialog.getByRole("button", { name: "Cancelar" }));
   expect(document.activeElement).toBe(trigger);
   await user.click(trigger);
+  await user.click(screen.getByRole("menuitem", { name: "Excluir Telefone X" }));
   dialog = within(screen.getByRole("dialog"));
   await user.click(dialog.getByRole("button", { name: "Confirmar exclusão" }));
   await user.click(dialog.getByRole("button", { name: "Excluindo…" }));
@@ -186,7 +187,8 @@ test("unidades validam IMEI, exigem confirmação e tratam colisão neutra prese
   vi.stubGlobal("fetch", request);
   const user = userEvent.setup();
   render(<ProductsScreen empresaId={empresaId} filialIdVinculada={filialId} initialQuery={initialQuery} perfil="OPERACIONAL" />);
-  await user.click(await screen.findByRole("button", { name: "Unidades de Telefone X" }));
+  await user.click(await screen.findByRole("button", { name: "Mais ações para Telefone X" }));
+  await user.click(screen.getByRole("menuitem", { name: "Unidades de Telefone X" }));
   const dialog = within(screen.getByRole("dialog"));
   expect(await dialog.findByText("Nenhuma unidade registrada")).toBeTruthy();
   const input = dialog.getByLabelText("IMEIs (opcionais, um por linha)");
@@ -218,7 +220,8 @@ test("registra identidade sem IMEI, sem afirmar entrada no estoque, e atualiza a
   }));
   const user = userEvent.setup();
   render(<ProductsScreen empresaId={empresaId} filialIdVinculada={null} initialQuery={initialQuery} perfil="ADMINISTRADOR" />);
-  await user.click(await screen.findByRole("button", { name: "Unidades de Telefone X" }));
+  await user.click(await screen.findByRole("button", { name: "Mais ações para Telefone X" }));
+  await user.click(screen.getByRole("menuitem", { name: "Unidades de Telefone X" }));
   const dialog = within(screen.getByRole("dialog"));
   await dialog.findByText("Nenhuma unidade registrada");
   await user.click(dialog.getByRole("button", { name: "Registrar unidade" }));

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { OsParts } from "./os-parts";
 import { OsOperations } from "./os-operations";
@@ -106,10 +107,17 @@ test("estorna e confere somente as unidades físicas ainda elegíveis, identific
   mocks.locaisRequest.mockResolvedValue({ itens: [], total: 0, pagina: 1, limite: 100 });
   const preparar = vi.fn();
   render(<OsParts data={data} filialId={filial} administrador tecnico disabled={false} revision={0} preparar={preparar} />);
-  fireEvent.click(await screen.findByRole("button", { name: "Estornar peça" }));
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Mais ações para Tela" }));
+  await user.click(screen.getByRole("menuitem", { name: "Estornar peça" }));
   const unidade = await screen.findByRole("checkbox", { name: imeis[3] });
+  expect(document.activeElement?.contains(unidade)).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Cancelar preenchimento" }));
+  const estornar = screen.getByRole("button", { name: "Estornar peça" });
+  expect(document.activeElement).toBe(estornar);
+  await user.keyboard("{Enter}");
   expect(screen.queryByRole("checkbox", { name: imeis[0] })).toBeNull();
-  fireEvent.click(unidade);
+  fireEvent.click(screen.getByRole("checkbox", { name: imeis[3] }));
   fireEvent.change(screen.getByLabelText("Motivo do estorno"), { target: { value: "Peça retirada fisicamente" } });
   fireEvent.click(screen.getByRole("button", { name: "Revisar estorno" }));
   expect(preparar.mock.calls[0][0]).toMatchObject({ referenciaId: usoId, input: { quantidade: 1, unidadesIds: [unidades[3]] } });

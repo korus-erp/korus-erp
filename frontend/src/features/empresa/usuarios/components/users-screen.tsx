@@ -13,6 +13,7 @@ import {
 } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { RecordActions } from "@/components/ui/record-actions";
 import { Card } from "@/components/ui/card";
 import { PageTitle } from "@/components/ui/page-title";
 import { SectionTabs } from "@/components/ui/section-tabs";
@@ -81,8 +82,6 @@ type View<T> =
   | { status: "error"; message: string };
 const navigationLinkClass =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-control border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong focus-visible:ring-offset-2";
-const tableLinkClass =
-  "inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control bg-transparent px-4 py-2 text-sm font-semibold text-ink transition-[background-color,border-color,color,opacity] duration-150 hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
 function Situacao({ usuario }: { usuario: Operacional }) {
   return (
     <Badge
@@ -638,60 +637,31 @@ export function UsersScreen({
                           <Situacao usuario={u} />
                         </TableCell>
                         <TableCell>
-                          <div className="flex gap-2">
-                            <Link
-                              id={`consultar-${u.id}`}
-                              href={href(query, {
-                                id: u.id,
-                                filialId: u.filialId,
-                              })}
-                              className={tableLinkClass}
-                              aria-label={`Consultar usuário ${u.nome}`}
-                              onClick={(event) =>
-                                followLink(event, () => consult(u))
-                              }
-                            >
-                              Consultar
-                            </Link>
-                            {canWrite &&
-                              u.filialId === filialIdAtiva &&
-                              u.estado === "PENDENTE_ATIVACAO" && (
-                                <Button
-                                  variant="ghost"
-                                  aria-label={`Solicitar convite para ${u.nome}`}
-                                  disabled={inviting}
-                                  onClick={() => {
-                                    setInviteError(null);
-                                    setCadastroConcluido(false);
-                                    setCreated(u);
-                                  }}
-                                >
-                                  Solicitar convite
-                                </Button>
-                              )}
-                            {canWrite &&
-                              u.filialId === filialIdAtiva &&
-                              (u.estado === "ATIVA" ||
-                                u.estado === "BLOQUEADA") && (
-                                <Button
-                                  variant="ghost"
-                                  aria-label={`${u.estado === "ATIVA" ? "Bloquear" : "Desbloquear"} usuário ${u.nome}`}
-                                  onClick={() =>
-                                    setAccessChange({
-                                      usuario: u,
-                                      acao:
-                                        u.estado === "ATIVA"
-                                          ? "bloquear"
-                                          : "desbloquear",
-                                    })
-                                  }
-                                >
-                                  {u.estado === "ATIVA"
-                                    ? "Bloquear"
-                                    : "Desbloquear"}
-                                </Button>
-                              )}
-                          </div>
+                          <RecordActions record={u.nome} actions={[
+                            {
+                              label: "Consultar",
+                              id: `consultar-${u.id}`,
+                              href: href(query, { id: u.id, filialId: u.filialId }),
+                              ariaLabel: `Consultar usuário ${u.nome}`,
+                              onClick: event => followLink(event, () => consult(u)),
+                            },
+                            canWrite && u.filialId === filialIdAtiva && u.estado === "PENDENTE_ATIVACAO" && {
+                              label: "Solicitar convite",
+                              ariaLabel: `Solicitar convite para ${u.nome}`,
+                              disabled: inviting,
+                              onAction: () => {
+                                setInviteError(null);
+                                setCadastroConcluido(false);
+                                setCreated(u);
+                              },
+                            },
+                            canWrite && u.filialId === filialIdAtiva && (u.estado === "ATIVA" || u.estado === "BLOQUEADA") && {
+                              label: u.estado === "ATIVA" ? "Bloquear" : "Desbloquear",
+                              ariaLabel: `${u.estado === "ATIVA" ? "Bloquear" : "Desbloquear"} usuário ${u.nome}`,
+                              destructive: u.estado === "ATIVA",
+                              onAction: () => setAccessChange({ usuario: u, acao: u.estado === "ATIVA" ? "bloquear" : "desbloquear" }),
+                            },
+                          ]} />
                         </TableCell>
                       </TableRow>
                     ))}

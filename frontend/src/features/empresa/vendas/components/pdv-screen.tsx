@@ -12,6 +12,8 @@ import { MaskedInput } from "@/components/ui/masked-input";
 import { PageTitle } from "@/components/ui/page-title";
 import { EmptyState, LoadingState } from "@/components/ui/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { RecordActions } from "@/components/ui/record-actions";
+import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { useToast } from "@/components/ui/toast";
 import { caixaUrl, listarCaixas } from "@/features/empresa/caixas/services/caixas-http";
 import { formatarDataCaixa, formatarSaldo, rotuloCaixa, type CaixaResumo } from "@/features/empresa/caixas/model/caixa";
@@ -39,6 +41,10 @@ const moeda = (valor: string, quantidade = 1) => {
   return formatarSaldo(String(centavos / cem) + "." + String(centavos % cem).padStart(2, "0"));
 };
 const peloId = <T extends { id: string }>(itens: T[]) => Object.fromEntries(itens.map(item => [item.id, item]));
+
+function assinaturaComando(path: string, method: string, versao: number | undefined, dados: Record<string, unknown> = {}) {
+  return JSON.stringify([path, method, versao, dados]);
+}
 
 export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, administrador = false, clientesHabilitados, historico, clienteSelecionado: selecao }: { clientesHabilitados: boolean; filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; administrador?: boolean; historico?: ReactNode; clienteSelecionado?: { empresaId: string; id: string } }) {
   const notify = useToast();
@@ -168,7 +174,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
 
   async function comando(path: string, method: string, dados: Record<string, unknown> = {}) {
     const versaoEsperada = venda?.versao;
-    const assinatura = JSON.stringify([path, method, versaoEsperada, dados]);
+    const assinatura = assinaturaComando(path, method, versaoEsperada, dados);
     const anterior = comandoIncerto;
     if (anterior && anterior.assinatura !== assinatura) {
       throw new Error(erroOperacaoPendente);
@@ -374,8 +380,24 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
             <TableHead>Produto</TableHead><TableHead>Local</TableHead><TableHead mobileFullWidth>Unidade física</TableHead>
             <TableHead>Qtd.</TableHead><TableHead>Preço unitário</TableHead><TableHead>Total do item</TableHead>
             <TableHead>Reserva</TableHead><TableHead mobileRole="actions">Ações</TableHead>
-          </TableRow></TableHeader><TableBody>{venda.itens.map(item =>
-            <TableRow key={item.id}>
+          </TableRow></TableHeader><TableBody>{venda.itens.map(item => {
+            const caminhoItem = `/${venda.id}/itens/${item.id}`;
+            const remocaoPendente = comandoIncerto?.assinatura === assinaturaComando(caminhoItem, "DELETE", venda.versao);
+            const editar = {
+              label: "Editar", disabled: !editavel || ocupado || !!comandoIncerto,
+              onAction: () => void executar(() => carregarEscolha({
+                id: item.produtoId, nome: item.nomeProduto, controleEstoque: item.controleEstoque,
+                precoVenda: item.precoUnitario, codigoBarras: produtosConhecidos[item.produtoId]?.codigoBarras ?? null,
+              }, item)),
+            };
+            const remover = {
+              label: "Remover", destructive: true, loading: ocupado, disabled: !editavel && !comandoIncerto,
+              onAction: () => void executar(async () => {
+                await aplicar(await comando(caminhoItem, "DELETE"));
+                notify({ type: "success", title: "Item removido e reserva liberada" });
+              }),
+            };
+            return <TableRow key={item.id}>
               <TableCell>{item.nomeProduto}{produtosConhecidos[item.produtoId]?.codigoBarras &&
                 <span className="block text-xs text-muted">{produtosConhecidos[item.produtoId].codigoBarras}</span>}</TableCell>
               <TableCell>{locais[item.localId] ?? "Local de estoque"}</TableCell>
@@ -383,17 +405,9 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
               <TableCell>{item.quantidade}</TableCell><TableCell>{formatarSaldo(item.precoUnitario)}</TableCell>
               <TableCell>{moeda(item.precoUnitario, item.quantidade)}</TableCell>
               <TableCell>{restante === 0 ? "Prazo encerrado" : item.reservas.some(reserva => reserva.estado === "ATIVA") ? "Ativa" : "Encerrada"}</TableCell>
-              <TableCell><div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="secondary" disabled={!editavel || ocupado || !!comandoIncerto} onClick={() => void executar(() => carregarEscolha({
-                  id: item.produtoId, nome: item.nomeProduto, controleEstoque: item.controleEstoque,
-                  precoVenda: item.precoUnitario, codigoBarras: produtosConhecidos[item.produtoId]?.codigoBarras ?? null,
-                }, item))}>Editar</Button>
-                <Button size="sm" variant="secondary" loading={ocupado} disabled={!editavel && !comandoIncerto} onClick={() => void executar(async () => {
-                  await aplicar(await comando("/" + venda.id + "/itens/" + item.id, "DELETE"));
-                  notify({ type: "success", title: "Item removido e reserva liberada" });
-                })}>Remover</Button>
-              </div></TableCell>
-            </TableRow>)}</TableBody></Table>}
+              <TableCell><RecordActions record={item.nomeProduto} actions={remocaoPendente ? [remover, editar] : [editar, remover]} /></TableCell>
+            </TableRow>;
+          })}</TableBody></Table>}
       </Card>
     </>}
     </div>
@@ -424,11 +438,18 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
               onChange={event => setBusca(event.target.value)} maxLength={120} disabled={ocupado} />
             <Button type="submit" loading={ocupado} disabled={!busca.trim()}><Search size={16} />Buscar</Button>
           </form>
-          {resultados && (resultados.length ? <ul className="divide-y divide-line">{resultados.map(produto =>
-            <li key={produto.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <div><strong>{produto.nome}</strong><p className="text-sm text-muted">{produto.precoVenda ? formatarSaldo(produto.precoVenda) : "Preço indisponível"}</p></div>
-              <Button variant="secondary" disabled={ocupado} onClick={() => void executar(() => carregarEscolha(produto))}>Selecionar</Button>
-            </li>)}</ul> : <EmptyState title="Produto não encontrado ou indisponível" description="Confira a busca e tente novamente." />)}
+          {resultados && (resultados.length ? <ul aria-label="Produtos encontrados" className="divide-y divide-line rounded-card border border-line">
+            {resultados.map(produto => {
+              const preco = produto.precoVenda ? formatarSaldo(produto.precoVenda) : "Preço indisponível";
+              const actions = <RecordActions record={produto.nome} actions={[
+                { label: "Selecionar", disabled: ocupado, onAction: () => void executar(() => carregarEscolha(produto)) },
+              ]} />;
+              return <li key={produto.id} className="px-4 xl:grid xl:grid-cols-[1fr_auto] xl:items-center xl:gap-3 xl:py-3">
+                <ResponsiveRecordContent title={produto.nome} titleLabel="Produto" fields={[{ label: "Preço", value: preco }]}
+                  actions={actions} desktop={<><div><strong>{produto.nome}</strong><p className="text-sm text-muted">{preco}</p></div>{actions}</>} />
+              </li>;
+            })}
+          </ul> : <EmptyState title="Produto não encontrado ou indisponível" description="Confira a busca e tente novamente." />)}
         </>}
         {modal === "item" && escolha && <form className="space-y-4" onSubmit={event => { event.preventDefault(); confirmarItem(escolha); }}>
           <p className="font-semibold">{escolha.produto.nome}</p>

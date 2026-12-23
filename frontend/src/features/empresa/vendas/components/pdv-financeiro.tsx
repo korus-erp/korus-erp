@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { VendaDocumentoDialog } from "./venda-documento-screen";
-import { ArrowLeft, ArrowRight, Banknote, Check, CreditCard, QrCode, RefreshCw, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Banknote, Check, CreditCard, QrCode, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { RecordActions } from "@/components/ui/record-actions";
+import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -203,11 +205,30 @@ export function PdvFinanceiro({ venda, filialId, filialNome = "Filial ativa", em
               aria-invalid={erro.startsWith("Confirme manualmente")} aria-describedby={erro ? "recebimento-erro" : undefined} />Confirmo o recebimento realizado externamente</label>}
             <Button disabled={!valor} onClick={incluir}>Incluir recebimento</Button>
           </fieldset>
-          <ol aria-label="Composição de pagamentos" className="divide-y divide-line border-y border-line">{pagamentos.map((p, i) => <li key={i} className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-4 text-sm">
-            <div className="min-w-0"><p className="font-semibold">{i + 1}. {meiosPagamento[p.meio]} <span className="ml-2 tabular-nums">{formatarSaldo(p.valor)}</span></p><p className="mt-1 text-xs text-muted">{p.parcelas ? `${p.parcelas} parcelas · aproximadamente ${dinheiro(centavos(p.valor) / BigInt(p.parcelas))} por parcela` : p.meio === "DINHEIRO" ? "Valor recebido em espécie" : "Recebimento confirmado manualmente"}</p></div>
-            <div className="flex gap-2"><Button variant="secondary" size="sm" disabled={protegido || bloqueado} onClick={() => {
-              setMeio(p.meio); setValor(p.valor); setParcelas(String(p.parcelas ?? 1)); setConfirmado(p.meio !== "DINHEIRO"); setPagamentos(pagamentos.filter((_, n) => n !== i));
-            }}>Revisar</Button><Button variant="ghost" size="icon" disabled={protegido || bloqueado} aria-label={`Remover recebimento ${i + 1}`} onClick={() => setPagamentos(pagamentos.filter((_, n) => n !== i))}><Trash2 size={16} /></Button></div></li>)}</ol>
+          <ol aria-label="Composição de pagamentos" className="divide-y divide-line rounded-card border border-line">{pagamentos.map((p, i) => {
+            const title = `${i + 1}. ${meiosPagamento[p.meio]}`;
+            const valor = formatarSaldo(p.valor);
+            const recebimento = p.parcelas ? `${p.parcelas} parcelas · aproximadamente ${dinheiro(centavos(p.valor) / BigInt(p.parcelas))} por parcela`
+              : p.meio === "DINHEIRO" ? "Valor recebido em espécie" : "Recebimento confirmado manualmente";
+            const remover = () => setPagamentos(pagamentos.filter((_, n) => n !== i));
+            const actions = <RecordActions record={`recebimento ${i + 1} (${meiosPagamento[p.meio]})`} actions={[
+              {
+                label: "Revisar", disabled: protegido || bloqueado,
+                onAction: () => {
+                  setMeio(p.meio); setValor(p.valor); setParcelas(String(p.parcelas ?? 1)); setConfirmado(p.meio !== "DINHEIRO"); remover();
+                },
+              },
+              { label: "Remover", ariaLabel: `Remover recebimento ${i + 1}`, disabled: protegido || bloqueado, destructive: true, onAction: remover },
+            ]} />;
+            return <li key={i} className="min-w-0 px-4 text-sm xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-3 xl:py-4">
+              <ResponsiveRecordContent title={title} titleLabel="Recebimento" fields={[
+                { label: "Valor", value: valor }, { label: "Recebimento", value: recebimento, fullWidth: true },
+              ]} actions={actions} desktop={<><div className="min-w-0">
+                <p className="font-semibold">{title} <span className="ml-2 tabular-nums">{valor}</span></p>
+                <p className="mt-1 text-xs text-muted">{recebimento}</p>
+              </div>{actions}</>} />
+            </li>;
+          })}</ol>
           {!pagamentos.length && <div className="py-5 text-center"><p className="font-medium">{centavos(total) === BigInt(0) ? "Total zero autorizado" : "Nenhum recebimento informado"}</p><p className="mt-2 text-sm text-muted">Combine meios ou receba o total em um único lançamento.</p></div>}
           {!!pagamentos.length && <p className="text-xs text-muted">Remover um lançamento não estorna um recebimento externo.</p>}
         </Card><Card className="min-w-0 p-5"><h2 className="font-semibold">Produtos da venda</h2><ul className="divide-y divide-line">{venda.itens.map(i => <li key={i.id} className="flex justify-between gap-3 py-3 text-sm"><span className="min-w-0 break-words">{i.quantidade} × {i.nomeProduto}</span><strong className="shrink-0">{dinheiro(centavos(i.precoUnitario) * BigInt(i.quantidade))}</strong></li>)}</ul></Card></div>

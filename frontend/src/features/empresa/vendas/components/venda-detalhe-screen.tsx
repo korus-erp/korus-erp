@@ -65,11 +65,6 @@ export function VendaDetalheScreen({ vendaId, filialId, filialNome, empresaNome 
       {finalizada && <Button variant="secondary" onClick={() => setDocumento({})}>Comprovante da venda</Button>}
       {administrador && venda && <><Button variant="secondary" disabled={!devolvivel} onClick={() => setModal({ modo: "parcial" })}>Devolução parcial</Button><Button variant="secondary" disabled={!devolvivel} onClick={() => setModal({ modo: "integral" })}>Devolução integral</Button><Button variant="destructive" disabled={pendente || !finalizada || venda.estado !== "CONCLUIDA"} onClick={() => setModal({ modo: "cancelar" })}>Cancelar venda</Button></>}
       </div>
-      {!!venda?.posVenda?.length && <div className="flex flex-wrap gap-3 border-t border-line pt-3" aria-label="Comprovantes das operações" role="group">
-        {venda.posVenda.map((op, index) => <Button key={op.id} variant="secondary" onClick={() => setDocumento({ operacaoId: op.id })}>
-          {op.acao === "CANCELAR_CONCLUIDA" ? "Comprovante de cancelamento" : "Comprovante de devolução"} {index + 1}
-        </Button>)}
-      </div>}
     </Card>
     {erro ? <Card><ErrorState onRetry={atualizar} title="Venda indisponível nesta filial" description="Confira seu acesso e a filial selecionada." /></Card> : !venda ? <LoadingState message="Consultando venda…" /> : <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
@@ -114,7 +109,9 @@ export function VendaDetalheScreen({ vendaId, filialId, filialNome, empresaNome 
           })}</ol>
           <nav aria-label="Paginação do histórico" className="flex flex-wrap items-center gap-3 border-t border-line p-4"><Button variant="secondary" disabled={pagina <= 1} onClick={() => mudarPagina(pagina - 1)}>Eventos anteriores</Button><span className="text-sm">Página {pagina} de {Math.max(1, Math.ceil(historico.total / historico.limite))}</span><Button variant="secondary" disabled={pagina * historico.limite >= historico.total} onClick={() => mudarPagina(pagina + 1)}>Próximos eventos</Button></nav>
         </>}</Card>
-        {!!venda.posVenda?.length && <PosVendaHistorico venda={venda} onInspecionar={administrador && !pendente ? origem => setModal({ modo: "inspecionar", origem }) : undefined} />}
+        {!!venda.posVenda?.length && <PosVendaHistorico venda={venda}
+          onComprovante={operacaoId => setDocumento({ operacaoId })}
+          onInspecionar={administrador && !pendente ? origem => setModal({ modo: "inspecionar", origem }) : undefined} />}
       </div>
       <aside className="min-w-0 space-y-5">
         <Card className="space-y-3 border-l-4 border-l-primary p-5"><p className="text-sm text-muted">Total original</p><strong className="text-3xl tabular-nums">{formatarSaldo(venda.comercial?.totalLiquido ?? venda.subtotal)}</strong><div><VendaSituacao estado={venda.estado} /></div></Card>

@@ -3,6 +3,8 @@ import { gerarUuid } from "@/lib/uuid";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { RecordActions } from "@/components/ui/record-actions";
+import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,7 +115,18 @@ export function OsOperations({ data, filialId, administrador, usuarioId, onRefre
         <p>{vigenciaGarantiaTexto[data.garantia?.vigencia ?? "INDETERMINAVEL"]}</p>
         {!disabled && <Link className="inline-flex min-h-11 items-center font-semibold text-interactive underline" href={`/app/ordens-servico/nova?filialId=${encodeURIComponent(filialId)}&origemGarantia=${encodeURIComponent(data.id)}`}>Abrir retorno em garantia</Link>}
       </>}
-      {data.retornosGarantia?.map(retorno => <p key={retorno.id}><Link className="text-interactive underline" href={`/app/ordens-servico/${retorno.id}?filialId=${encodeURIComponent(filialId)}`}>Retorno de {formatarData(retorno.criadaEm)}</Link></p>)}
+      {!!data.retornosGarantia?.length && <ul aria-label="Retornos em garantia" className="divide-y divide-line rounded-control border border-line">
+        {data.retornosGarantia.map(retorno => {
+          const title = `Retorno de ${formatarData(retorno.criadaEm)}`;
+          const actions = <RecordActions record={title} actions={[{
+            label: "Ver retorno", ariaLabel: `Ver ${title.toLowerCase()}`,
+            href: `/app/ordens-servico/${retorno.id}?filialId=${encodeURIComponent(filialId)}`,
+          }]} />;
+          return <li key={retorno.id} className="px-4 xl:grid xl:grid-cols-[1fr_auto] xl:items-center xl:gap-3 xl:py-2">
+            <ResponsiveRecordContent title={title} fields={[]} actions={actions} desktop={<><p>{title}</p>{actions}</>} />
+          </li>;
+        })}
+      </ul>}
     </Card>
     <Dialog open={!!prepared} onOpenChange={open => { if (!busy && !open) setPrepared(null); }}><DialogContent onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => { if (busy) event.preventDefault(); }}>
       <DialogHeader><DialogTitle>{prepared?.titulo}</DialogTitle><DialogDescription>{prepared?.efeito}</DialogDescription></DialogHeader>

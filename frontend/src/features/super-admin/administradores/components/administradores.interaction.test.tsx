@@ -233,7 +233,7 @@ test("detalhe da empresa exibe administradores reais e liga às páginas própri
   render(<EmpresaDetailScreen id={company.id} />);
   await screen.findByRole("heading", { name: "Detalhes da empresa" });
   await screen.findByText("Ana");
-  expect(screen.getByRole("link", { name: "Ver administrador Ana" }).getAttribute("href"))
+  expect(screen.getByRole("link", { name: "Ver usuário administrador Ana" }).getAttribute("href"))
     .toContain(`/admin/empresas/${company.id}/administradores/${first.id}`);
   expect(screen.getByRole("link", { name: "Novo administrador" }).getAttribute("href"))
     .toContain(`/admin/empresas/${company.id}/administradores/novo`);

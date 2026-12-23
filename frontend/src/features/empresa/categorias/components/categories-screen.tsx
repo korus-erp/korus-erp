@@ -3,7 +3,7 @@
 import { useToast } from "@/components/ui/toast";
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
 
-import { Pencil, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -12,6 +12,7 @@ import {
   type FormEvent,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { RecordActions } from "@/components/ui/record-actions";
 import { Card } from "@/components/ui/card";
 import { PageTitle } from "@/components/ui/page-title";
 import {
@@ -365,16 +366,12 @@ export function CategoriesScreen({
                   </TableCell>
                   {canManage && (
                     <TableCell className="text-right">
-                      <Button
-                        aria-label={`Editar categoria ${categoria.nome}`}
-                        disabled={!mutationEnabled}
-                        onClick={() => openEdit(categoria)}
-                        size="sm"
-                        variant="ghost"
-                      >
-                        <Pencil aria-hidden="true" className="h-4 w-4" />
-                        Editar
-                      </Button>
+                      <RecordActions record={categoria.nome} actions={[{
+                        label: "Editar",
+                        ariaLabel: `Editar categoria ${categoria.nome}`,
+                        disabled: !mutationEnabled,
+                        onAction: () => openEdit(categoria),
+                      }]} />
                     </TableCell>
                   )}
                 </TableRow>

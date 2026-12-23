@@ -116,14 +116,14 @@ body {
 }
 
 .record-card-actions,
-.record-card-actions > .flex {
+.record-card-actions > .flex:not(.record-actions) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   justify-content: flex-start;
 }
 
-.record-card-actions :is(button, a) {
+.record-card-actions :is(button, a):not(.record-actions *) {
   min-height: 2.75rem;
   max-width: 100%;
   white-space: normal;

@@ -17,7 +17,6 @@ import {
   ArrowRightLeft,
   History,
   Search,
-  Pencil,
   Lock,
   Info,
   ArrowRight,
@@ -59,6 +58,7 @@ import { SectionPanel, SectionTabs } from "@/components/ui/section-tabs";
 import { AvailabilitySummary } from "@/features/empresa/estoque/components/availability-summary";
 import { DistributionTable } from "./distribution-table";
 import { RecordDetails } from "@/components/ui/record-details";
+import { RecordActions } from "@/components/ui/record-actions";
 import styles from "@/features/empresa/estoque/components/stock-workspace.module.css";
 import { PageTitle } from "@/components/ui/page-title";
 const abas = [
@@ -523,6 +523,7 @@ export function LocaisScreen({
     );
   }
   const blocked = loading || busy;
+  const podeGerenciarLocais = administrador && locais.itens.some(local => !local.protegido);
   const saldoOrigem =
     distribuicao && origem
       ? (distribuicao.find((s) => s.localId === origem)?.disponivel ?? 0)
@@ -652,7 +653,7 @@ export function LocaisScreen({
                       <TableHead className="w-40">Código</TableHead>
                       <TableHead mobileRole="title">Descrição</TableHead>
                       <TableHead className="w-40">Situação</TableHead>
-                      <TableHead className="w-52 text-right" mobileRole="actions">Ações</TableHead>
+                      {podeGerenciarLocais && <TableHead mobileRole="actions">Ações</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -678,49 +679,31 @@ export function LocaisScreen({
                             >
                               {l.ativo ? "Ativo" : "Inativo"}
                             </Badge>
+                            {l.protegido ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2 py-1 text-xs text-muted">
+                                <Lock size={13} aria-hidden="true" />Local protegido
+                              </span>
+                            ) : !administrador && <span className="text-sm text-muted">Somente leitura</span>}
                           </div>
                         </TableCell>
-                        <TableCell>
-                          {administrador && !l.protegido ? (
-                            <div className="flex justify-end gap-2">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                aria-label={`Editar ${l.codigo}`}
-                                disabled={blocked}
-                                onClick={() => {
-                                  setEdicao(l);
-                                  setCodigo(l.codigo);
-                                  setDescricao(l.descricao);
-                                  setEditorAberto(true);
-                                }}
-                              >
-                                <Pencil size={14} aria-hidden="true" />
-                                Editar
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                aria-label={`${l.ativo ? "Inativar" : "Reativar"} ${l.codigo}`}
-                                disabled={blocked}
-                                onClick={() => setConfirmacao(l)}
-                              >
-                                {l.ativo ? "Inativar" : "Reativar"}
-                              </Button>
-                            </div>
-                          ) : (
-                            <span className="block text-right text-sm text-muted">
-                              {l.protegido ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2 py-1 text-xs">
-                                  <Lock size={13} aria-hidden="true" />
-                                  Local protegido
-                                </span>
-                              ) : (
-                                "Somente leitura"
-                              )}
-                            </span>
-                          )}
-                        </TableCell>
+                        {podeGerenciarLocais && <TableCell>
+                          {!l.protegido && <RecordActions record={`${l.descricao} (${l.codigo})`} actions={[
+                            {
+                              label: "Editar", ariaLabel: `Editar ${l.codigo}`, disabled: blocked,
+                              onAction: () => {
+                                setEdicao(l);
+                                setCodigo(l.codigo);
+                                setDescricao(l.descricao);
+                                setEditorAberto(true);
+                              },
+                            },
+                            {
+                              label: l.ativo ? "Inativar" : "Reativar",
+                              ariaLabel: `${l.ativo ? "Inativar" : "Reativar"} ${l.codigo}`,
+                              disabled: blocked, destructive: l.ativo, onAction: () => setConfirmacao(l),
+                            },
+                          ]} />}
+                        </TableCell>}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -1275,7 +1258,7 @@ export function LocaisScreen({
                           key={t}
                           mobileRole={t === "Ações" ? "actions" : t === "Produto" ? "title" : undefined}
                           className={
-                            t === "Quantidade" || t === "Ação"
+                            t === "Quantidade"
                               ? "text-right"
                               : undefined
                           }
@@ -1312,25 +1295,14 @@ export function LocaisScreen({
                         </TableCell>
                         <TableCell>{m.responsavel}</TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setDetalhe(m)}
-                          >
-                            Detalhes
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            disabled={
-                              blocked ||
-                              produtos.find((p) => p.id === m.produtoId)
-                                ?.controleEstoque === "UNIDADES"
-                            }
-                            onClick={() => corrigir(m)}
-                          >
-                            Corrigir movimentação
-                          </Button>
+                          <RecordActions record={`movimentação de ${m.produto} em ${new Date(m.ocorridoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`} actions={[
+                            { label: "Detalhes", onAction: () => setDetalhe(m) },
+                            {
+                              label: "Corrigir movimentação",
+                              disabled: blocked || produtos.find(p => p.id === m.produtoId)?.controleEstoque === "UNIDADES",
+                              onAction: () => corrigir(m),
+                            },
+                          ]} />
                         </TableCell>
                       </TableRow>
                     ))}

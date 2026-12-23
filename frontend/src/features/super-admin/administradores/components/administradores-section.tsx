@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { RecordActions } from "@/components/ui/record-actions";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AdministradoresPage, AdministradorEstado } from "../model/administrador";
@@ -54,7 +55,10 @@ export function AdministradoresSection({ empresa, returnHref }: { empresa: { id:
     {view.status === "error" && <ErrorState title="Não foi possível carregar os administradores" onRetry={() => { setView({ status: "loading" }); setRefresh((value) => value + 1); }} />}
     {page && page.itens.length === 0 && <div className="p-5"><EmptyState title={page.total ? "Nenhum administrador nesta página" : "Nenhum administrador cadastrado"} description="Não há contas administrativas para exibir." />{page.total > 0 && <Button className="mt-3" variant="secondary" onClick={() => changePage(1)}>Voltar à primeira página</Button>}</div>}
     {page && page.itens.length > 0 && <div className="overflow-x-auto"><Table aria-label="Administradores" className="min-w-[42rem]"><TableHeader><TableRow><TableHead>Nome</TableHead><TableHead mobileFullWidth>E-mail</TableHead><TableHead>Estado da conta</TableHead><TableHead className="text-right" mobileRole="actions">Ações</TableHead></TableRow></TableHeader><TableBody>
-      {page.itens.map((item) => <TableRow key={item.id}><TableCell className="font-semibold">{item.nome}</TableCell><TableCell>{item.email}</TableCell><TableCell><Badge tone={states[item.estado].tone}>{states[item.estado].label}</Badge></TableCell><TableCell className="text-right"><Link href={`/admin/empresas/${empresa.id}/administradores/${item.id}${query}`} aria-label={`Ver administrador ${item.nome}`} className="inline-flex min-h-8 cursor-pointer items-center rounded-control px-3 py-1.5 text-xs font-semibold text-success hover:underline focus-visible:outline-2 focus-visible:outline-primary">Ver usuário</Link></TableCell></TableRow>)}
+      {page.itens.map((item) => <TableRow key={item.id}><TableCell className="font-semibold">{item.nome}</TableCell><TableCell>{item.email}</TableCell><TableCell><Badge tone={states[item.estado].tone}>{states[item.estado].label}</Badge></TableCell><TableCell><RecordActions record={item.nome} actions={[{
+        label: "Ver usuário", ariaLabel: `Ver usuário administrador ${item.nome}`,
+        href: `/admin/empresas/${empresa.id}/administradores/${item.id}${query}`,
+      }]} /></TableCell></TableRow>)}
     </TableBody></Table></div>}
     {page && page.total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4 text-sm text-muted"><span>Exibindo {page.itens.length} de {page.total} administradores</span><div className="flex items-center gap-3"><Button size="sm" variant="ghost" disabled={pageNumber <= 1} onClick={() => changePage(pageNumber - 1)}>Anterior</Button><span>Página {pageNumber} de {totalPages}</span><Button size="sm" variant="ghost" disabled={pageNumber >= totalPages} onClick={() => changePage(pageNumber + 1)}>Próxima</Button></div></div>}
   </Card>;

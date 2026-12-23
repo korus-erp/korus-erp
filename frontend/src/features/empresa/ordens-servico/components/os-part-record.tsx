@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { RecordActions } from "@/components/ui/record-actions";
 import { RecordCardContent, ResponsiveRecordContent } from "@/components/ui/record-card";
 import type { ItemPecaDocumento } from "../model/documentos";
 import { unidadesRestantes } from "../model/operacao";
@@ -23,7 +23,9 @@ export function OsPartRecord({ item, empresaId, filialId, podeCorrigir, disabled
   const [formulario, setFormulario] = useState<string | null>(null);
   const [consultaImeis, setConsultaImeis] = useState(0);
   const [identificacoes, setIdentificacoes] = useState<{ chave: string; imeis: Map<string, string>; incompletas: number }>();
-  const botaoAtivo = useRef<HTMLButtonElement | null>(null);
+  const origemFormulario = useRef<{ botao: HTMLButtonElement; referencia: string } | null>(null);
+  const botaoEstorno = useRef<HTMLButtonElement>(null);
+  const formularioAtivo = useRef<HTMLDivElement>(null);
   const linha = useRef<HTMLLIElement>(null);
   const recuperarFoco = useRef(false);
   const id = useId();
@@ -32,6 +34,7 @@ export function OsPartRecord({ item, empresaId, filialId, podeCorrigir, disabled
   const chave = `${empresaId}:${filialId}:${idsUnidades}:${consultaImeis}`;
   const identificacao = identificacoes?.chave === chave ? identificacoes : undefined;
   const identificando = !!idsUnidades && consultaImeis > 0 && !identificacao;
+  const podeConsultarImeis = !!idsUnidades && (!identificacao || identificacao.incompletas > 0);
 
   useEffect(() => {
     if (!consultaImeis || !idsUnidades || !produtoId) return;
@@ -44,10 +47,15 @@ export function OsPartRecord({ item, empresaId, filialId, podeCorrigir, disabled
   }, [chave, consultaImeis, empresaId, filialId, idsUnidades, produtoId]);
 
   useEffect(() => {
+    if (formulario) formularioAtivo.current?.focus();
+  }, [formulario]);
+
+  useEffect(() => {
     if (disabled || formulario || !recuperarFoco.current) return;
     recuperarFoco.current = false;
-    const botao = botaoAtivo.current;
-    if (botao?.isConnected && !botao.disabled) botao.focus();
+    const origem = origemFormulario.current;
+    const botao = origem?.botao.isConnected ? origem.botao : origem?.referencia === "estorno" ? botaoEstorno.current : null;
+    if (botao && !botao.disabled) botao.focus();
     else linha.current?.focus();
   }, [disabled, formulario]);
 
@@ -55,7 +63,7 @@ export function OsPartRecord({ item, empresaId, filialId, podeCorrigir, disabled
   const identificarUnidades = (unidades: string[]) => identificacao ? unidades.map(identificarUnidade).join(" · ") : unidades.length;
   const abrir = (referencia: string, botao: HTMLButtonElement) => {
     setFormulario(formulario === referencia ? null : referencia);
-    botaoAtivo.current = botao;
+    origemFormulario.current = { botao, referencia };
     if (idsUnidades && !consultaImeis) setConsultaImeis(1);
   };
   const fechar = () => {
@@ -111,9 +119,13 @@ export function OsPartRecord({ item, empresaId, filialId, podeCorrigir, disabled
             {estorno.totalConferencias > estorno.conferencias.length && <p>Exibindo {estorno.conferencias.length} de {estorno.totalConferencias} conferências.</p>}
             {podeCorrigir && estorno.quantidadePendente > 0 && <div className="flex w-full flex-wrap gap-3">
               {elegiveis?.length === 0 ? <p>O histórico disponível não identifica todas as unidades pendentes de conferência.</p> :
-                <Button variant="secondary" className="min-h-11" disabled={disabled} aria-expanded={formulario === estorno.id} aria-controls={formulario === estorno.id ? `${id}-${estorno.id}` : undefined} onClick={e => abrir(estorno.id, e.currentTarget)}>Conferir peças estornadas</Button>}
+                <RecordActions record={`estorno de ${item.produtoNome}`} actions={[{
+                  label: "Conferir peças estornadas", disabled, expanded: formulario === estorno.id,
+                  controls: formulario === estorno.id ? `${id}-${estorno.id}` : undefined,
+                  onAction: origem => abrir(estorno.id, origem),
+                }]} />}
             </div>}
-            {podeCorrigir && formulario === estorno.id && <div id={`${id}-${estorno.id}`}>
+            {podeCorrigir && formulario === estorno.id && <div id={`${id}-${estorno.id}`} ref={formularioAtivo} tabIndex={-1} className="rounded-control focus-visible:outline-2 focus-visible:outline-focus">
               <OsPartCorrectionForm {...formProps} tipo="conferencia-peca" referenciaId={estorno.id} maximo={estorno.quantidadePendente} unidadesElegiveis={elegiveis} />
             </div>}
           </li>;
@@ -121,13 +133,20 @@ export function OsPartRecord({ item, empresaId, filialId, podeCorrigir, disabled
       </ul>}
       {historico.totalEstornos > historico.estornos.length && <p>Exibindo {historico.estornos.length} de {historico.totalEstornos} estornos.</p>}
       {!!identificacao?.incompletas && <p role="alert">Não foi possível consultar a identificação de todas as unidades.</p>}
-      <div className="flex w-full flex-wrap gap-3 empty:hidden">
-        {idsUnidades && (!identificacao || identificacao.incompletas > 0) && <Button variant="secondary" className="min-h-11" loading={identificando} disabled={disabled} onClick={() => setConsultaImeis(n => n + 1)}>{consultaImeis ? "Consultar IMEIs novamente" : "Consultar IMEIs"}</Button>}
-        {podeCorrigir && saldoEstornavel > 0 && (elegiveisEstorno?.length === 0 ?
-          <p>O histórico disponível não identifica todas as unidades elegíveis para estorno.</p> :
-          <Button variant="secondary" className="min-h-11" disabled={disabled} aria-expanded={formulario === "estorno"} aria-controls={formulario === "estorno" ? `${id}-estorno` : undefined} onClick={e => abrir("estorno", e.currentTarget)}>Estornar peça</Button>)}
-      </div>
-      {podeCorrigir && formulario === "estorno" && <div id={`${id}-estorno`}>
+      {podeCorrigir && saldoEstornavel > 0 && elegiveisEstorno?.length === 0 &&
+        <p>O histórico disponível não identifica todas as unidades elegíveis para estorno.</p>}
+      <RecordActions record={item.produtoNome} primaryButtonRef={podeConsultarImeis ? undefined : botaoEstorno} actions={[
+        podeConsultarImeis && {
+          label: consultaImeis ? "Consultar IMEIs novamente" : "Consultar IMEIs",
+          loading: identificando, disabled, onAction: () => setConsultaImeis(n => n + 1),
+        },
+        podeCorrigir && saldoEstornavel > 0 && elegiveisEstorno?.length !== 0 && {
+          label: "Estornar peça", destructive: true, disabled, expanded: formulario === "estorno",
+          controls: formulario === "estorno" ? `${id}-estorno` : undefined,
+          onAction: origem => abrir("estorno", origem),
+        },
+      ]} />
+      {podeCorrigir && formulario === "estorno" && <div id={`${id}-estorno`} ref={formularioAtivo} tabIndex={-1} className="rounded-control focus-visible:outline-2 focus-visible:outline-focus">
         <OsPartCorrectionForm {...formProps} tipo="estorno-peca" referenciaId={item.usoId} maximo={saldoEstornavel} unidadesElegiveis={elegiveisEstorno} />
       </div>}
     </div>}

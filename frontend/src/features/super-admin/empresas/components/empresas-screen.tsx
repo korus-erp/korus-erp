@@ -3,7 +3,7 @@
 import { useToast } from "@/components/ui/toast";
 import { useFeedbackState } from "@/components/ui/use-feedback-state";
 
-import { Ban, LockOpen, MoreHorizontal, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -15,9 +15,7 @@ import {
   Dialog, DialogBody, DialogContent, DialogDescription,
   DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { RecordActions } from "@/components/ui/record-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MaskedInput, formatMask } from "@/components/ui/masked-input";
@@ -66,22 +64,14 @@ function EmpresaActions({ empresa, href, busy, onStatusChange }: {
   busy: boolean;
   onStatusChange: (empresa: EmpresaListItem) => void;
 }) {
-  return <div className="flex flex-wrap items-center justify-between gap-2 xl:justify-end">
-    <Link href={href} className="inline-flex min-h-10 items-center text-sm font-semibold text-success hover:underline focus-visible:outline-2 focus-visible:outline-primary">Ver detalhes<span className="sr-only"> de {empresa.nomeFantasia}</span></Link>
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button aria-label={`Ações da empresa ${empresa.nomeFantasia}`} disabled={busy} size="icon" variant="ghost">
-          <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem asChild><Link href={href}>Consultar cadastro</Link></DropdownMenuItem>
-        <DropdownMenuItem className={empresa.status === "ATIVA" ? "text-danger" : "text-success"} onSelect={() => onStatusChange(empresa)}>
-          {empresa.status === "ATIVA" ? <><Ban aria-hidden="true" className="h-4 w-4" />Bloquear empresa</> : <><LockOpen aria-hidden="true" className="h-4 w-4" />Desbloquear empresa</>}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </div>;
+  return <RecordActions record={empresa.nomeFantasia} menuDisabled={busy} actions={[
+    { label: "Ver detalhes", ariaLabel: `Ver detalhes de ${empresa.nomeFantasia}`, href },
+    {
+      label: empresa.status === "ATIVA" ? "Bloquear empresa" : "Desbloquear empresa",
+      destructive: empresa.status === "ATIVA",
+      onAction: () => onStatusChange(empresa),
+    },
+  ]} />;
 }
 
 export function EmpresasScreen({ initialQuery }: { initialQuery: EmpresasQuery }) {

@@ -48,4 +48,8 @@ test("recupera cancelamento terminal com resposta perdida mesmo sem inspeções 
   expect(await within(screen.getByRole("dialog", { name: "Comprovante da operação" })).findByText("COMPROVANTE DE CANCELAMENTO")).toBeTruthy();
   expect(enviados).toEqual([comando.body]);
   expect(sessionStorage.length).toBe(0);
+  await user.click(within(screen.getByRole("dialog", { name: "Comprovante da operação" })).getByRole("button", { name: "Voltar" }));
+  await user.click(screen.getByRole("button", { name: "Ver comprovante de cancelamento 1" }));
+  expect(await within(screen.getByRole("dialog", { name: "Comprovante da operação" })).findByText("COMPROVANTE DE CANCELAMENTO")).toBeTruthy();
+  expect(enviados).toEqual([comando.body]);
 });

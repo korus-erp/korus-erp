@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { RecordActions } from "@/components/ui/record-actions";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { VendaSituacao } from "./venda-situacao";
@@ -102,7 +102,10 @@ export function VendasHistorico({ filialId, clientesHabilitados, initialQuery = 
           <TableCell>{rotuloVenda(venda.id)}</TableCell><TableCell>{dataVenda(venda.criadaEm)}</TableCell>
           {clientesHabilitados && <TableCell>{venda.cliente?.nome || (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}<span className="block text-xs text-muted">{venda.cliente?.cpf ?? venda.cliente?.cnpj}</span></TableCell>}
           <TableCell>{venda.vendedor?.nome ?? "Nome indisponível"}</TableCell><TableCell>{venda.totalLiquido ? formatarSaldo(venda.totalLiquido) : "Em formação"}</TableCell><TableCell><VendaSituacao estado={venda.estado} /></TableCell>
-          <TableCell><Link className="inline-flex min-h-11 items-center rounded-control px-3 font-semibold text-interactive underline focus-visible:outline-2 focus-visible:outline-interactive" href={`/app/vendas/${venda.id}?filialId=${filialId}&retorno=${encodeURIComponent("/app/vendas" + (typeof window === "undefined" ? "" : window.location.search))}`}>Detalhes<span className="sr-only"> de {rotuloVenda(venda.id)}</span></Link></TableCell>
+          <TableCell><RecordActions record={rotuloVenda(venda.id)} actions={[{
+            label: "Detalhes", ariaLabel: `Detalhes de ${rotuloVenda(venda.id)}`,
+            href: `/app/vendas/${venda.id}?filialId=${filialId}&retorno=${encodeURIComponent("/app/vendas" + (typeof window === "undefined" ? "" : window.location.search))}`,
+          }]} /></TableCell>
         </TableRow>)}</TableBody></Table>}
         <nav aria-label="Paginação de vendas" className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4 text-sm"><span>{dados.total} venda(s) encontrada(s) · Página {dados.pagina} de {Math.max(1, Math.ceil(dados.total / dados.limite))}</span>
           <div className="flex gap-3"><Button variant="secondary" disabled={dados.pagina <= 1} onClick={() => aplicar({ ...aplicados, pagina: aplicados.pagina - 1 })}>Anterior</Button><Button variant="secondary" disabled={dados.pagina * dados.limite >= dados.total} onClick={() => aplicar({ ...aplicados, pagina: aplicados.pagina + 1 })}>Próxima</Button></div></nav>
