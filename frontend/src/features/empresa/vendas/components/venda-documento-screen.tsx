@@ -29,7 +29,7 @@ export function VendaDocumentoScreen({ vendaId, filialId, empresaNome, filialNom
   const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
-    solicitarPdv<DetalheVenda>(filialId, "/" + vendaId, { signal: abort.signal }).then(v => {
+    solicitarPdv<DetalheVenda>(filialId, "/" + vendaId + "/comprovante", { signal: abort.signal }).then(v => {
       if (!v.concluidaEm || !v.pagamentos || !v.rateios) throw new Error("Venda sem conclusão");
       if (!abort.signal.aborted) setVenda(v);
     }).catch(() => { if (!abort.signal.aborted) setErro(true); });

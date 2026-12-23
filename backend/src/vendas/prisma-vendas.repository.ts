@@ -1,3 +1,4 @@
+import { inserirCliente } from '../clientes/inserir-cliente.js';
 import { EstoqueService } from '../estoque/estoque.service.js';
 import { PrismaPosVenda } from './prisma-pos-venda.js';
 import { Cpf } from '../common/cpf.js';
@@ -548,6 +549,16 @@ class PrismaVendasTransaction implements VendasTransaction {
     };
   }
 
+  async identificacaoNaConclusao(id: string) {
+    const row = await this.tx.venda.findFirst({
+      where: { ...this.escopo, id },
+      select: { clienteNomeConclusao: true, clienteDocumentoConclusao: true },
+    });
+    return row?.clienteDocumentoConclusao
+      ? { nome: row.clienteNomeConclusao, documento: row.clienteDocumentoConclusao }
+      : null;
+  }
+
   buscarCliente(filtro: { id: string } | { cpf: string } | { cnpj: string }) {
     return this.tx.cliente.findFirst({
       where: { empresaId: this.ctx.empresaId, ...filtro },
@@ -568,11 +579,7 @@ class PrismaVendasTransaction implements VendasTransaction {
   private async identificarCliente(cliente: IdentificacaoCliente) {
     const cpf = cliente.cpf ?? null;
     const cnpj = cliente.cnpj ?? null;
-    const [inserido] = await this.tx.$queryRaw<{ id: string }[]>`
-      INSERT INTO public.clientes(id,empresa_id,cpf,cnpj,nome,telefone)
-      VALUES(gen_random_uuid(),${this.ctx.empresaId}::uuid,${cpf},${cnpj},${cliente.nome},${cliente.telefone})
-      ON CONFLICT (empresa_id, ${cpf === null ? Prisma.sql`cnpj` : Prisma.sql`cpf`}) DO NOTHING
-      RETURNING id`;
+    const inserido = await inserirCliente(this.tx, this.ctx.empresaId, cliente);
     let clienteId: string;
     let alteracao: AlteracaoCliente = {
       clienteCriado: false,

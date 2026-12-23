@@ -76,7 +76,8 @@ export class ApplicationExceptionFilter implements ExceptionFilter {
         /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?ordens-servico(?:\/[^/]+)?$/.test(
           pathname,
         )) ||
-      /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?vendas(?:\/.*)?$/.test(pathname)
+      /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?vendas(?:\/.*)?$/.test(pathname) ||
+      /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?clientes(?:\/.*)?$/.test(pathname)
     ) {
       reply.header('Cache-Control', 'no-store');
     }

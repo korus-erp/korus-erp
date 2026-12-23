@@ -15,7 +15,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/components/ui/toast";
 import { caixaUrl, listarCaixas } from "@/features/empresa/caixas/services/caixas-http";
 import { formatarDataCaixa, formatarSaldo, rotuloCaixa, type CaixaResumo } from "@/features/empresa/caixas/model/caixa";
-import { documentoClienteValido } from "../model/documento-cliente";
+import { documentoClienteValido } from "../../model/documento-cliente";
+import { consultarCliente } from "@/features/empresa/clientes/services/clientes-http";
+import { documentoFormatado } from "@/features/empresa/clientes/model/cliente";
 import { PdvFinanceiro } from "./pdv-financeiro";
 import { PdvAprovacoes } from "./pdv-aprovacoes";
 import {
@@ -38,7 +40,7 @@ const moeda = (valor: string, quantidade = 1) => {
 };
 const peloId = <T extends { id: string }>(itens: T[]) => Object.fromEntries(itens.map(item => [item.id, item]));
 
-export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, administrador = false, clientesHabilitados, historico }: { clientesHabilitados: boolean; filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; administrador?: boolean; historico?: ReactNode }) {
+export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, administrador = false, clientesHabilitados, historico, clienteSelecionado: selecao }: { clientesHabilitados: boolean; filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; administrador?: boolean; historico?: ReactNode; clienteSelecionado?: { empresaId: string; id: string } }) {
   const notify = useToast();
   const [caixas, setCaixas] = useState<CaixaResumo[] | null>(null);
   const [erroCaixas, setErroCaixas] = useState(false);
@@ -58,6 +60,11 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
   const [escolha, setEscolha] = useState<Escolha | null>(null);
   const [documento, setDocumento] = useState("");
   const [nome, setNome] = useState("");
+  const [selecaoCarregada, setClienteSelecionado] = useState<{ id: string; empresaId: string; filialId: string; documento: string; nome: string }>();
+  const selecaoClienteId = selecao?.id;
+  const empresaClienteId = selecao?.empresaId;
+  const clienteSelecionado = selecaoCarregada && selecaoCarregada.id === selecaoClienteId &&
+    selecaoCarregada.empresaId === empresaClienteId && selecaoCarregada.filialId === filialId ? selecaoCarregada : undefined;
   const [telefone, setTelefone] = useState("");
   const [locais, setLocais] = useState<Record<string, string>>({});
   const [unidadesConhecidas, setUnidadesConhecidas] = useState<Record<string, Unidade>>({});
@@ -74,6 +81,22 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
       .catch(() => { if (!controller.signal.aborted) setErroCaixas(true); });
     return () => controller.abort();
   }, [filialId, revisaoCaixas]);
+
+  useEffect(() => {
+    if (!clientesHabilitados || !selecaoClienteId || !empresaClienteId) return;
+    const controller = new AbortController();
+    void consultarCliente({ empresaId: empresaClienteId, filialId }, selecaoClienteId, controller.signal)
+      .then((cliente) => {
+        if (!controller.signal.aborted) {
+          const documento = documentoFormatado(cliente);
+          if (documento) setClienteSelecionado({ id: cliente.id, empresaId: empresaClienteId, filialId, documento, nome: cliente.nome ?? "" });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setErro("Não foi possível carregar o cliente selecionado. O atendimento pode continuar.");
+      });
+    return () => controller.abort();
+  }, [clientesHabilitados, empresaClienteId, filialId, selecaoClienteId]);
 
   const expiraEm = venda?.expiraEm;
   useEffect(() => {
@@ -267,8 +290,8 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
     setErro("");
     setModal(tipo);
     if (tipo === "cliente") {
-      setDocumento(venda?.cliente ? cadastroInformado.current?.documento ?? "" : "");
-      setNome(venda?.cliente?.nome ?? cadastroInformado.current?.nome ?? "");
+      setDocumento(venda?.cliente ? cadastroInformado.current?.documento ?? "" : clienteSelecionado?.documento ?? "");
+      setNome(venda?.cliente?.nome ?? cadastroInformado.current?.nome ?? clienteSelecionado?.nome ?? "");
       setTelefone(venda?.cliente ? cadastroInformado.current?.telefone ?? "" : "");
     }
   }
@@ -286,6 +309,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
       <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Lance produtos e acompanhe as reservas da venda.</p>
     </header>
     {!modal && mensagem}
+    {clientesHabilitados && clienteSelecionado && !venda?.cliente && <p className="text-sm text-muted" role="status">Cliente selecionado para vincular: {clienteSelecionado.nome || clienteSelecionado.documento}</p>}
     {administrador && <div className="flex justify-end"><Button variant="secondary" disabled={financeiroProtegido || ocupado || !!comandoIncerto} onClick={() => setFila(true)}><ShieldCheck size={16} aria-hidden="true" />Aprovações de descontos</Button></div>}
     <div className="space-y-5" hidden={checkout || venda?.estado === "CONCLUIDA"} inert={financeiroProtegido || undefined}>
     {!venda ? <Card className="space-y-4 p-5">
@@ -317,7 +341,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
         {clientesHabilitados && <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="font-semibold">Cliente</h2>
             <p className="text-sm text-muted">{venda.cliente ? [venda.cliente.nome, venda.cliente.cpf ?? venda.cliente.cnpj].filter(Boolean).join(" · ") : "Cliente não identificado"}</p></div>
-          <Button variant="secondary" disabled={!editavel || ocupado || !!comandoIncerto} onClick={() => abrirModal("cliente")}>{venda.cliente ? "Revisar cliente" : "Identificar cliente"}</Button>
+          <Button variant="secondary" disabled={!editavel || ocupado || !!comandoIncerto} onClick={() => abrirModal("cliente")}>{venda.cliente ? "Revisar cliente" : clienteSelecionado ? "Vincular cliente selecionado" : "Identificar cliente"}</Button>
         </div>}
         <div className="rounded-control bg-surface-secondary p-3 text-sm">
           <div className="flex items-center justify-between gap-3 font-semibold"><span className="flex items-center gap-2"><Clock size={16} />
@@ -434,6 +458,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
           void executar(async () => {
             await aplicar(await comando("/" + venda.id + "/cliente", "PUT", { documento: valor, ...(nome.trim() ? { nome: nome.trim() } : {}), ...(telefone ? { telefone } : {}) }));
             cadastroInformado.current = { documento: valor, nome, telefone };
+            setClienteSelecionado(undefined);
             setModal(null);
             notify({ type: "success", title: "Cliente identificado" });
           });

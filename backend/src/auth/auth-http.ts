@@ -35,7 +35,7 @@ export async function configureAuthHttp(
     .getInstance()
     .addHook('onRequest', async (request, reply) => {
       if (
-        /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?vendas(?:\/.*)?$/.test(
+        /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?(?:vendas|clientes)(?:\/.*)?$/.test(
           request.url.split('?')[0] ?? '',
         )
       ) {

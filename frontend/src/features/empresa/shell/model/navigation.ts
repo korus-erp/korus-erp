@@ -9,6 +9,7 @@ const entradas: readonly (ApplicationNavigationItem & { capacidade?: CodigoModul
   { label: "Categorias", icon: "tag", href: "/app/categorias", capacidade: "CATALOGO" },
   { label: "Ordens de serviço", icon: "package", href: "/app/ordens-servico", capacidade: "ORDENS_SERVICO" },
   { label: "Caixas", icon: "package", href: "/app/caixas", capacidade: "VENDAS_CAIXA" },
+  { label: "Clientes", icon: "users", href: "/app/clientes", capacidade: "CLIENTES" },
   { label: "Vendas / PDV", icon: "tag", href: "/app/vendas", capacidade: "VENDAS_CAIXA" },
   {
     label: "Estoque",

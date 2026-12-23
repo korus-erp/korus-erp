@@ -708,6 +708,32 @@ describe('vendas HTTP/PostgreSQL', () => {
     expect(concluida.json().venda).toMatchObject({ clienteId: null, estado: 'CONCLUIDA' });
   });
 
+  it('fixa a identificação do comprovante e a minimiza com Clientes desligado', async () => {
+    const f = await pronta();
+    expect((await f.concluir()).statusCode).toBe(200);
+    const clienteId = (await f.get(f.url)).json().cliente.id;
+    const alteracao = await requisitar({
+      method: 'PATCH', url: `${f.base}/clientes/${clienteId}`, headers: f.admin.headers,
+      payload: { versaoEsperada: 1, nome: 'Nome atualizado no cadastro' },
+    });
+    expect(alteracao.statusCode, alteracao.body).toBe(200);
+    expect((await f.get(f.url)).json().cliente.nome).toBe('Nome atualizado no cadastro');
+    const documento = await f.get(f.url + '/comprovante');
+    expect(documento.statusCode, documento.body).toBe(200);
+    expect(documento.json()).toMatchObject({ cliente: null, clienteId: null,
+      identificacaoComprovante: { nome: 'Ana', documento: '529.982.247-25', origem: 'CONCLUSAO' } });
+    await desabilitar(f.empresaId, ['ORDENS_SERVICO', 'CLIENTES']);
+    const novo = await session('ADMINISTRADOR', f.empresaId);
+    const minimizado = await f.get(f.url + '/comprovante', novo.headers);
+    expect(minimizado.statusCode, minimizado.body).toBe(200);
+    expect(minimizado.json().identificacaoComprovante).toEqual({
+      nome: 'Ana', documento: '***.***.***-25', origem: 'CONCLUSAO',
+    });
+    const detalhe = await f.get(f.url, novo.headers);
+    expect(detalhe.json()).toMatchObject({ cliente: null, clienteId: null });
+    expect(detalhe.json()).not.toHaveProperty('identificacaoComprovante');
+  });
+
   it('mantém caixa aberto e expira apenas reserva vencida após desabilitar Vendas e Caixa', async () => {
     const f = await carrinho();
     const adicionada = await f.adicionar();

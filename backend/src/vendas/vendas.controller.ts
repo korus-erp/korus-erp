@@ -206,6 +206,12 @@ export class VendasController {
     return this.vendas.consultar(req.authorizationContext, id);
   }
 
+  @Get(':vendaId/comprovante')
+  @Header('Cache-Control', 'no-store')
+  comprovante(@Req() req: RequestFilial, @Param('vendaId') id: string) {
+    return this.vendas.comprovante(req.authorizationContext, id);
+  }
+
   @Put(':vendaId/cliente')
   @Header('Cache-Control', 'no-store')
   vincular(

@@ -1,3 +1,5 @@
+import { Reflector } from '@nestjs/core';
+import { CONSOLIDATED_READ_POST } from './authorization.metadata.js';
 import {
   CanActivate,
   ExecutionContext,
@@ -10,11 +12,13 @@ import { AuthorizationRepository } from './authorization.repository.js';
 
 @Injectable()
 export class ConsolidatedReadGuard implements CanActivate {
-  constructor(private readonly repository: AuthorizationRepository) {}
+  constructor(private readonly repository: AuthorizationRepository, private readonly reflector: Reflector) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthorizationRequest>();
-    if (!['GET', 'HEAD'].includes(request.method)) {
+    const consultaPost = request.method === 'POST' &&
+      this.reflector.get<boolean>(CONSOLIDATED_READ_POST, context.getHandler()) === true;
+    if (!consultaPost && !['GET', 'HEAD'].includes(request.method)) {
       throw new ForbiddenException(
         'O contexto consolidado permite somente leitura.',
       );

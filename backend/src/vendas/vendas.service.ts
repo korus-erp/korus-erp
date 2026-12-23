@@ -1,3 +1,4 @@
+import { formatarDocumentoCliente, mascararDocumentoCliente } from '../clientes/cliente-dados.js';
 import { Injectable } from '@nestjs/common';
 import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
 import { ApplicationError } from '../common/errors/application-error.js';
@@ -395,13 +396,28 @@ export class VendasService {
     }));
   }
 
-  consultar(ctx: FilialAuthorizationContext, id: string) {
+  comprovante(ctx: FilialAuthorizationContext, id: string) {
+    return this.consultar(ctx, id, true);
+  }
+
+  consultar(ctx: FilialAuthorizationContext, id: string, paraComprovante = false) {
     const vendaId = uuid(id);
     return this.repo.transaction(ctx, 'leitura', async (tx) => {
       const venda = await tx.consultar(vendaId);
-      const cliente = tx.clientesHabilitados && venda.clienteId
+      if (paraComprovante && !venda.concluidaEm)
+        throw new ApplicationError('CONFLICT', 'Venda ainda não concluída.');
+      const fotografia = paraComprovante ? await tx.identificacaoNaConclusao(vendaId) : null;
+      const cliente = !fotografia && tx.clientesHabilitados && venda.clienteId
         ? await tx.buscarCliente({ id: venda.clienteId })
         : null;
+      const cadastro = clientePublico(cliente);
+      const documentoAtual = cadastro && ('cpf' in cadastro ? cadastro.cpf : cadastro.cnpj);
+      const identificacaoComprovante = fotografia ? {
+        nome: fotografia.nome,
+        documento: tx.clientesHabilitados ? formatarDocumentoCliente(fotografia.documento)
+          : mascararDocumentoCliente(fotografia.documento),
+        origem: 'CONCLUSAO',
+      } : documentoAtual ? { nome: cadastro?.nome ?? null, documento: documentoAtual, origem: 'CADASTRO_ATUAL' } : null;
       const carrinho = await tx.carrinho(vendaId);
       const comercial = await tx.detalheComercial(venda, carrinho.itens);
       const nomes = await tx.nomesResponsaveis();
@@ -413,8 +429,9 @@ export class VendasService {
           comercial.estadoAprovacao === 'INVALIDADA'
             ? 'EM_ANDAMENTO'
             : venda.estado,
-        clienteId: tx.clientesHabilitados ? venda.clienteId : null,
-        cliente: clientePublico(cliente),
+        clienteId: !paraComprovante && tx.clientesHabilitados ? venda.clienteId : null,
+        cliente: paraComprovante ? null : cadastro,
+        ...(paraComprovante ? { identificacaoComprovante } : {}),
         ...carrinho,
         ...(venda.concluidaEm ? await tx.posVenda.detalhe(vendaId) : {}),
         comercial,

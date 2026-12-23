@@ -1,3 +1,4 @@
+import { relayClientes } from '../../frontend/src/features/empresa/clientes/services/clientes-relay.ts';
 import { limparBancoDePersistencia } from './limpeza-persistencia.fixture.js';
 import { Readable } from 'node:stream';
 import { PDFDocument } from 'pdf-lib';
@@ -218,6 +219,8 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
       const empresa = parts[4];
       const filial = parts[6];
       const recurso = parts[7];
+      if (parts[5] === 'clientes') return relayClientes(request, backendUrl, { empresaId: empresa, recurso: parts.slice(6) });
+      if (recurso === 'clientes') return relayClientes(request, backendUrl, { empresaId: empresa, filialId: filial, recurso: parts.slice(8) });
       const id = parts[8];
       if (recurso === 'produtos' && (id === 'importacao' || id === 'exportar'))
         return relayImportacao(request, backendUrl, empresa, filial, id === 'exportar' ? 'exportar' : parts[9]);
@@ -246,6 +249,33 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     pagina: 1,
     limite: 20,
   });
+  it('cadastra e localiza o mesmo CPF pelo BFF real com endereço e bairro', async () => {
+    const browser = await session('OPERACIONAL');
+    const body = {
+      documento: '529.982.247-25', nome: 'Cliente BFF', telefone: null,
+      endereco: { cep: '01310-100', logradouro: 'Avenida Paulista', numero: null,
+        complemento: null, bairro: 'Bela Vista', cidade: 'São Paulo', uf: 'SP' },
+    };
+    const url = `/api/empresa/empresas/${empresaId}/filiais/${filialId}/clientes`;
+    const cadastrado = await browser(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    expect(cadastrado.status).toBe(201);
+    const cliente = await cadastrado.json();
+    const resposta = await browser(url + '/busca', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ documento: body.documento }),
+    });
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get('Cache-Control')).toBe('no-store');
+    expect(await resposta.json()).toMatchObject({ cliente: { id: cliente.id, endereco: { bairro: 'Bela Vista' } } });
+    const selecionado = await browser(url + '/selecao', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ documento: body.documento }),
+    });
+    expect(await selecionado.json()).toEqual({ cliente: { id: cliente.id, nome: 'Cliente BFF', documento: '***.***.***-25' } });
+  });
+
   it('anexos: transporta 10.000.000 bytes pelo relay e pelo HTTP real com cookie HttpOnly', async () => {
     vi.stubEnv('OS_ATTACHMENTS_ENABLED','true');
     await session('OPERACIONAL');

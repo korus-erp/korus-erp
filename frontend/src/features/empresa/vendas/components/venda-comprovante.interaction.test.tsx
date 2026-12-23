@@ -61,3 +61,15 @@ test("atualiza a publicação a cada impressão com o comprovante aberto e prese
   await waitFor(() => expect(print).toHaveBeenCalledTimes(2));
   expect(screen.queryByText("Outra empresa")).toBeNull();
 });
+
+test("comprovante exibe a fotografia mascarada sem depender do módulo Clientes", () => {
+  const venda = {
+    id: "venda", caixaId: "caixa", concluidaEm: "2026-12-16T12:00:00Z",
+    estado: "CONCLUIDA", vendedor: { nome: "Vendedora" }, cliente: null, itens: [],
+    subtotal: "0.00", pagamentos: [], rateios: [],
+    identificacaoComprovante: { nome: "Ana", documento: "***.***.***-25", origem: "CONCLUSAO" },
+  } as unknown as DetalheVenda;
+  render(<VendaComprovante clientesHabilitados={false} venda={venda} empresaNome="Loja teste" filialNome="Centro" />);
+  expect(screen.getByText("Cliente: Ana")).toBeTruthy();
+  expect(screen.getByText("Documento: ***.***.***-25")).toBeTruthy();
+});

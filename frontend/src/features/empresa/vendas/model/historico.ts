@@ -33,5 +33,6 @@ export type DetalheVenda = VendaDetalhe & Omit<CabecalhoVenda, "totalLiquido"> &
   troco?: string; dinheiroRecebido?: string; pagamentos?: PagamentoVenda[];
   rateios?: { itemId: string; ajusteRateado: string; liquido: string; devolvida: number; remanescente: number; valorDevolvido: string; unidades: { unidadeId: string; liquido: string }[] }[];
   posVenda?: OperacaoPos[];
+  identificacaoComprovante?: { nome: string | null; documento: string; origem: "CONCLUSAO" | "CADASTRO_ATUAL" } | null;
 };
 export type EventoVenda = { acao: string; versao: number; atorUsuarioId: string | null; atorNome?: string | null; ocorridoEm: string; comercial?: { estadoAprovacao?: string; aprovacaoId?: string | null }; posVenda?: { total: string } };

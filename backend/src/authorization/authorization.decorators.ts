@@ -8,6 +8,7 @@ import { GlobalContextGuard } from './global-context.guard.js';
 import { ProfileGuard } from './profile.guard.js';
 import {
   EMPRESA_PARAM,
+  CONSOLIDATED_READ_POST,
   FILIAL_PARAM,
   REQUIRED_PROFILES,
 } from './authorization.metadata.js';
@@ -37,9 +38,10 @@ export function RequireFilialAccess(
   );
 }
 
-export function RequireConsolidatedRead(empresaParam = 'empresaId') {
+export function RequireConsolidatedRead(empresaParam = 'empresaId', options?: { consultaPost?: boolean }) {
   return applyDecorators(
     RequireProfiles('ADMINISTRADOR'),
+    SetMetadata(CONSOLIDATED_READ_POST, options?.consultaPost === true),
     SetMetadata(EMPRESA_PARAM, empresaParam),
     UseGuards(SessionGuard, ProfileGuard, EmpresaGuard, ConsolidatedReadGuard),
   );

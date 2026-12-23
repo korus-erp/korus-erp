@@ -1,3 +1,4 @@
+import { normalizarDocumentoCliente, normalizarNomeCliente, normalizarTelefoneCliente } from '../clientes/cliente-dados.js';
 import {
   centavos,
   decimal,
@@ -7,7 +8,6 @@ import {
 import { createHash } from 'node:crypto';
 import { selecaoUnidades } from '../estoque/composicao-unidades.js';
 import { Cpf } from '../common/cpf.js';
-import { Cnpj } from '../empresas/domain/cnpj.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { isValidUuid } from '../database/transaction-executors.js';
 import { VendaEstado } from '../generated/prisma/enums.js';
@@ -46,11 +46,7 @@ function documentoCliente(body: Record<string, unknown>) {
     if ('documento' in body) invalido();
     return { cpf: cpf(body.cpf) };
   }
-  const valor = body.documento;
-  if (typeof valor !== 'string' || valor.length > 32) invalido();
-  if (/^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/.test(valor.trim()))
-    return { cpf: cpf(valor) };
-  return { cnpj: Cnpj.from(valor).value };
+  return normalizarDocumentoCliente(body.documento, invalido);
 }
 
 export function buscaDocumento(input: unknown) {
@@ -83,23 +79,8 @@ export function vincularCliente(id: string, input: unknown) {
     versao >= 2147483647
   )
     invalido();
-  let nome = null;
-  if (body.nome != null) {
-    if (
-      typeof body.nome !== 'string' ||
-      !body.nome.trim() ||
-      body.nome.trim().length > 120 ||
-      Array.from(body.nome).some((c) => c.charCodeAt(0) < 32)
-    )
-      invalido();
-    nome = body.nome.trim();
-  }
-  let telefone = null;
-  if (body.telefone != null) {
-    if (typeof body.telefone !== 'string') invalido();
-    telefone = body.telefone.replace(/[() .-]/g, '');
-    if (!/^[1-9]\d{9,10}$/.test(telefone)) invalido();
-  }
+  const nome = normalizarNomeCliente(body.nome, invalido);
+  const telefone = normalizarTelefoneCliente(body.telefone, invalido);
   if (body.documento === null && ['cpf', 'nome', 'telefone'].some((campo) => campo in body))
     invalido();
   return {

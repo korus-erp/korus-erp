@@ -29,6 +29,8 @@ export default async function NovaVendaPage({ searchParams }: { searchParams: Pr
   }
   const filtros = Object.fromEntries(["inicio", "fim", "estado", "vendedorId", "vendedorNome", "clienteId", "pagina"].flatMap(nome => typeof query[nome] === "string" ? [[nome, query[nome]]] : []));
   return <PdvScreen key={identity.usuarioId + ":" + filialId} filialId={filialId}
-    clientesHabilitados={clientesHabilitados} filialNome={filial?.nome} empresaNome={identity.empresaNomeFantasia ?? undefined} vendedor={identity.nome ?? "Operador"} administrador={identity.perfil === "ADMINISTRADOR"}
+    clientesHabilitados={clientesHabilitados}
+    clienteSelecionado={clientesHabilitados && identity.empresaId && typeof query.selecaoCliente === "string" && isUuid(query.selecaoCliente) ? { empresaId: identity.empresaId, id: query.selecaoCliente } : undefined}
+    filialNome={filial?.nome} empresaNome={identity.empresaNomeFantasia ?? undefined} vendedor={identity.nome ?? "Operador"} administrador={identity.perfil === "ADMINISTRADOR"}
     historico={<VendasHistorico filialId={filialId} clientesHabilitados={clientesHabilitados} initialQuery={filtros} />} />;
 }

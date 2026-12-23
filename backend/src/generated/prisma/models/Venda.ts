@@ -43,6 +43,8 @@ export type VendaSumAggregateOutputType = {
 };
 
 export type VendaMinAggregateOutputType = {
+  clienteNomeConclusao: string | null;
+  clienteDocumentoConclusao: string | null;
   concluidaPor: string | null;
   dinheiroRecebido: runtime.Decimal | null;
   troco: runtime.Decimal | null;
@@ -66,6 +68,8 @@ export type VendaMinAggregateOutputType = {
 };
 
 export type VendaMaxAggregateOutputType = {
+  clienteNomeConclusao: string | null;
+  clienteDocumentoConclusao: string | null;
   concluidaPor: string | null;
   dinheiroRecebido: runtime.Decimal | null;
   troco: runtime.Decimal | null;
@@ -89,6 +93,8 @@ export type VendaMaxAggregateOutputType = {
 };
 
 export type VendaCountAggregateOutputType = {
+  clienteNomeConclusao: number;
+  clienteDocumentoConclusao: number;
   concluidaPor: number;
   comercial: number;
   dinheiroRecebido: number;
@@ -130,6 +136,8 @@ export type VendaSumAggregateInputType = {
 };
 
 export type VendaMinAggregateInputType = {
+  clienteNomeConclusao?: true;
+  clienteDocumentoConclusao?: true;
   concluidaPor?: true;
   dinheiroRecebido?: true;
   troco?: true;
@@ -153,6 +161,8 @@ export type VendaMinAggregateInputType = {
 };
 
 export type VendaMaxAggregateInputType = {
+  clienteNomeConclusao?: true;
+  clienteDocumentoConclusao?: true;
   concluidaPor?: true;
   dinheiroRecebido?: true;
   troco?: true;
@@ -176,6 +186,8 @@ export type VendaMaxAggregateInputType = {
 };
 
 export type VendaCountAggregateInputType = {
+  clienteNomeConclusao?: true;
+  clienteDocumentoConclusao?: true;
   concluidaPor?: true;
   comercial?: true;
   dinheiroRecebido?: true;
@@ -294,6 +306,8 @@ export type VendaGroupByArgs<
 };
 
 export type VendaGroupByOutputType = {
+  clienteNomeConclusao: string | null;
+  clienteDocumentoConclusao: string | null;
   concluidaPor: string | null;
   comercial: runtime.JsonValue | null;
   dinheiroRecebido: runtime.Decimal | null;
@@ -339,6 +353,9 @@ export type VendaWhereInput = {
   AND?: Prisma.VendaWhereInput | Prisma.VendaWhereInput[];
   OR?: Prisma.VendaWhereInput[];
   NOT?: Prisma.VendaWhereInput | Prisma.VendaWhereInput[];
+  clienteNomeConclusao?: Prisma.StringNullableFilter<'Venda'> | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.StringNullableFilter<'Venda'> | string | null;
   concluidaPor?: Prisma.UuidNullableFilter<'Venda'> | string | null;
   comercial?: Prisma.JsonNullableFilter<'Venda'>;
   dinheiroRecebido?:
@@ -399,6 +416,8 @@ export type VendaWhereInput = {
 };
 
 export type VendaOrderByWithRelationInput = {
+  clienteNomeConclusao?: Prisma.SortOrderInput | Prisma.SortOrder;
+  clienteDocumentoConclusao?: Prisma.SortOrderInput | Prisma.SortOrder;
   concluidaPor?: Prisma.SortOrderInput | Prisma.SortOrder;
   comercial?: Prisma.SortOrderInput | Prisma.SortOrder;
   dinheiroRecebido?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -439,6 +458,9 @@ export type VendaWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.VendaWhereInput | Prisma.VendaWhereInput[];
     OR?: Prisma.VendaWhereInput[];
     NOT?: Prisma.VendaWhereInput | Prisma.VendaWhereInput[];
+    clienteNomeConclusao?: Prisma.StringNullableFilter<'Venda'> | string | null;
+    clienteDocumentoConclusao?:
+      Prisma.StringNullableFilter<'Venda'> | string | null;
     concluidaPor?: Prisma.UuidNullableFilter<'Venda'> | string | null;
     comercial?: Prisma.JsonNullableFilter<'Venda'>;
     dinheiroRecebido?:
@@ -503,6 +525,8 @@ export type VendaWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type VendaOrderByWithAggregationInput = {
+  clienteNomeConclusao?: Prisma.SortOrderInput | Prisma.SortOrder;
+  clienteDocumentoConclusao?: Prisma.SortOrderInput | Prisma.SortOrder;
   concluidaPor?: Prisma.SortOrderInput | Prisma.SortOrder;
   comercial?: Prisma.SortOrderInput | Prisma.SortOrder;
   dinheiroRecebido?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -539,6 +563,10 @@ export type VendaScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.VendaScalarWhereWithAggregatesInput
     | Prisma.VendaScalarWhereWithAggregatesInput[];
+  clienteNomeConclusao?:
+    Prisma.StringNullableWithAggregatesFilter<'Venda'> | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.StringNullableWithAggregatesFilter<'Venda'> | string | null;
   concluidaPor?:
     Prisma.UuidNullableWithAggregatesFilter<'Venda'> | string | null;
   comercial?: Prisma.JsonNullableWithAggregatesFilter<'Venda'>;
@@ -588,6 +616,8 @@ export type VendaScalarWhereWithAggregatesInput = {
 };
 
 export type VendaCreateInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -618,6 +648,8 @@ export type VendaCreateInput = {
 };
 
 export type VendaUncheckedCreateInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -649,6 +681,10 @@ export type VendaUncheckedCreateInput = {
 };
 
 export type VendaUpdateInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -700,6 +736,10 @@ export type VendaUpdateInput = {
 };
 
 export type VendaUncheckedUpdateInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -752,6 +792,8 @@ export type VendaUncheckedUpdateInput = {
 };
 
 export type VendaCreateManyInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -778,6 +820,10 @@ export type VendaCreateManyInput = {
 };
 
 export type VendaUpdateManyMutationInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -820,6 +866,10 @@ export type VendaUpdateManyMutationInput = {
 };
 
 export type VendaUncheckedUpdateManyInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -890,6 +940,8 @@ export type VendaIdEmpresaIdFilialIdCompoundUniqueInput = {
 };
 
 export type VendaCountOrderByAggregateInput = {
+  clienteNomeConclusao?: Prisma.SortOrder;
+  clienteDocumentoConclusao?: Prisma.SortOrder;
   concluidaPor?: Prisma.SortOrder;
   comercial?: Prisma.SortOrder;
   dinheiroRecebido?: Prisma.SortOrder;
@@ -922,6 +974,8 @@ export type VendaAvgOrderByAggregateInput = {
 };
 
 export type VendaMaxOrderByAggregateInput = {
+  clienteNomeConclusao?: Prisma.SortOrder;
+  clienteDocumentoConclusao?: Prisma.SortOrder;
   concluidaPor?: Prisma.SortOrder;
   dinheiroRecebido?: Prisma.SortOrder;
   troco?: Prisma.SortOrder;
@@ -945,6 +999,8 @@ export type VendaMaxOrderByAggregateInput = {
 };
 
 export type VendaMinOrderByAggregateInput = {
+  clienteNomeConclusao?: Prisma.SortOrder;
+  clienteDocumentoConclusao?: Prisma.SortOrder;
   concluidaPor?: Prisma.SortOrder;
   dinheiroRecebido?: Prisma.SortOrder;
   troco?: Prisma.SortOrder;
@@ -1459,6 +1515,8 @@ export type VendaUpdateOneRequiredWithoutPosVendaNestedInput = {
 };
 
 export type VendaCreateWithoutFilialInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1488,6 +1546,8 @@ export type VendaCreateWithoutFilialInput = {
 };
 
 export type VendaUncheckedCreateWithoutFilialInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1561,6 +1621,9 @@ export type VendaScalarWhereInput = {
   AND?: Prisma.VendaScalarWhereInput | Prisma.VendaScalarWhereInput[];
   OR?: Prisma.VendaScalarWhereInput[];
   NOT?: Prisma.VendaScalarWhereInput | Prisma.VendaScalarWhereInput[];
+  clienteNomeConclusao?: Prisma.StringNullableFilter<'Venda'> | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.StringNullableFilter<'Venda'> | string | null;
   concluidaPor?: Prisma.UuidNullableFilter<'Venda'> | string | null;
   comercial?: Prisma.JsonNullableFilter<'Venda'>;
   dinheiroRecebido?:
@@ -1603,6 +1666,8 @@ export type VendaScalarWhereInput = {
 };
 
 export type VendaCreateWithoutVendedorInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1632,6 +1697,8 @@ export type VendaCreateWithoutVendedorInput = {
 };
 
 export type VendaUncheckedCreateWithoutVendedorInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1703,6 +1770,8 @@ export type VendaUpdateManyWithWhereWithoutVendedorInput = {
 };
 
 export type VendaCreateWithoutCaixaInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1732,6 +1801,8 @@ export type VendaCreateWithoutCaixaInput = {
 };
 
 export type VendaUncheckedCreateWithoutCaixaInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1801,6 +1872,8 @@ export type VendaUpdateManyWithWhereWithoutCaixaInput = {
 };
 
 export type VendaCreateWithoutClienteInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1830,6 +1903,8 @@ export type VendaCreateWithoutClienteInput = {
 };
 
 export type VendaUncheckedCreateWithoutClienteInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1901,6 +1976,8 @@ export type VendaUpdateManyWithWhereWithoutClienteInput = {
 };
 
 export type VendaCreateWithoutPagamentosInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1930,6 +2007,8 @@ export type VendaCreateWithoutPagamentosInput = {
 };
 
 export type VendaUncheckedCreateWithoutPagamentosInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -1988,6 +2067,10 @@ export type VendaUpdateToOneWithWhereWithoutPagamentosInput = {
 };
 
 export type VendaUpdateWithoutPagamentosInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2038,6 +2121,10 @@ export type VendaUpdateWithoutPagamentosInput = {
 };
 
 export type VendaUncheckedUpdateWithoutPagamentosInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2089,6 +2176,8 @@ export type VendaUncheckedUpdateWithoutPagamentosInput = {
 };
 
 export type VendaCreateWithoutComandosInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -2118,6 +2207,8 @@ export type VendaCreateWithoutComandosInput = {
 };
 
 export type VendaUncheckedCreateWithoutComandosInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -2176,6 +2267,10 @@ export type VendaUpdateToOneWithWhereWithoutComandosInput = {
 };
 
 export type VendaUpdateWithoutComandosInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2226,6 +2321,10 @@ export type VendaUpdateWithoutComandosInput = {
 };
 
 export type VendaUncheckedUpdateWithoutComandosInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2277,6 +2376,8 @@ export type VendaUncheckedUpdateWithoutComandosInput = {
 };
 
 export type VendaCreateWithoutItensInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -2306,6 +2407,8 @@ export type VendaCreateWithoutItensInput = {
 };
 
 export type VendaUncheckedCreateWithoutItensInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -2364,6 +2467,10 @@ export type VendaUpdateToOneWithWhereWithoutItensInput = {
 };
 
 export type VendaUpdateWithoutItensInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2414,6 +2521,10 @@ export type VendaUpdateWithoutItensInput = {
 };
 
 export type VendaUncheckedUpdateWithoutItensInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2465,6 +2576,8 @@ export type VendaUncheckedUpdateWithoutItensInput = {
 };
 
 export type VendaCreateWithoutAprovacoesInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -2494,6 +2607,8 @@ export type VendaCreateWithoutAprovacoesInput = {
 };
 
 export type VendaUncheckedCreateWithoutAprovacoesInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -2552,6 +2667,10 @@ export type VendaUpdateToOneWithWhereWithoutAprovacoesInput = {
 };
 
 export type VendaUpdateWithoutAprovacoesInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2602,6 +2721,10 @@ export type VendaUpdateWithoutAprovacoesInput = {
 };
 
 export type VendaUncheckedUpdateWithoutAprovacoesInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2653,6 +2776,8 @@ export type VendaUncheckedUpdateWithoutAprovacoesInput = {
 };
 
 export type VendaCreateWithoutPosVendaInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -2682,6 +2807,8 @@ export type VendaCreateWithoutPosVendaInput = {
 };
 
 export type VendaUncheckedCreateWithoutPosVendaInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -2740,6 +2867,10 @@ export type VendaUpdateToOneWithWhereWithoutPosVendaInput = {
 };
 
 export type VendaUpdateWithoutPosVendaInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2790,6 +2921,10 @@ export type VendaUpdateWithoutPosVendaInput = {
 };
 
 export type VendaUncheckedUpdateWithoutPosVendaInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2841,6 +2976,8 @@ export type VendaUncheckedUpdateWithoutPosVendaInput = {
 };
 
 export type VendaCreateManyFilialInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -2865,6 +3002,10 @@ export type VendaCreateManyFilialInput = {
 };
 
 export type VendaUpdateWithoutFilialInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2915,6 +3056,10 @@ export type VendaUpdateWithoutFilialInput = {
 };
 
 export type VendaUncheckedUpdateWithoutFilialInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -2965,6 +3110,10 @@ export type VendaUncheckedUpdateWithoutFilialInput = {
 };
 
 export type VendaUncheckedUpdateManyWithoutFilialInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3010,6 +3159,8 @@ export type VendaUncheckedUpdateManyWithoutFilialInput = {
 };
 
 export type VendaCreateManyVendedorInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -3034,6 +3185,10 @@ export type VendaCreateManyVendedorInput = {
 };
 
 export type VendaUpdateWithoutVendedorInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3084,6 +3239,10 @@ export type VendaUpdateWithoutVendedorInput = {
 };
 
 export type VendaUncheckedUpdateWithoutVendedorInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3134,6 +3293,10 @@ export type VendaUncheckedUpdateWithoutVendedorInput = {
 };
 
 export type VendaUncheckedUpdateManyWithoutVendedorInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3179,6 +3342,8 @@ export type VendaUncheckedUpdateManyWithoutVendedorInput = {
 };
 
 export type VendaCreateManyCaixaInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -3202,6 +3367,10 @@ export type VendaCreateManyCaixaInput = {
 };
 
 export type VendaUpdateWithoutCaixaInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3252,6 +3421,10 @@ export type VendaUpdateWithoutCaixaInput = {
 };
 
 export type VendaUncheckedUpdateWithoutCaixaInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3301,6 +3474,10 @@ export type VendaUncheckedUpdateWithoutCaixaInput = {
 };
 
 export type VendaUncheckedUpdateManyWithoutCaixaInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3345,6 +3522,8 @@ export type VendaUncheckedUpdateManyWithoutCaixaInput = {
 };
 
 export type VendaCreateManyClienteInput = {
+  clienteNomeConclusao?: string | null;
+  clienteDocumentoConclusao?: string | null;
   concluidaPor?: string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
   dinheiroRecebido?:
@@ -3369,6 +3548,10 @@ export type VendaCreateManyClienteInput = {
 };
 
 export type VendaUpdateWithoutClienteInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3419,6 +3602,10 @@ export type VendaUpdateWithoutClienteInput = {
 };
 
 export type VendaUncheckedUpdateWithoutClienteInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3469,6 +3656,10 @@ export type VendaUncheckedUpdateWithoutClienteInput = {
 };
 
 export type VendaUncheckedUpdateManyWithoutClienteInput = {
+  clienteNomeConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  clienteDocumentoConclusao?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   concluidaPor?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   comercial?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -3604,6 +3795,8 @@ export type VendaSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    clienteNomeConclusao?: boolean;
+    clienteDocumentoConclusao?: boolean;
     concluidaPor?: boolean;
     comercial?: boolean;
     dinheiroRecebido?: boolean;
@@ -3644,6 +3837,8 @@ export type VendaSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    clienteNomeConclusao?: boolean;
+    clienteDocumentoConclusao?: boolean;
     concluidaPor?: boolean;
     comercial?: boolean;
     dinheiroRecebido?: boolean;
@@ -3678,6 +3873,8 @@ export type VendaSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    clienteNomeConclusao?: boolean;
+    clienteDocumentoConclusao?: boolean;
     concluidaPor?: boolean;
     comercial?: boolean;
     dinheiroRecebido?: boolean;
@@ -3708,6 +3905,8 @@ export type VendaSelectUpdateManyAndReturn<
 >;
 
 export type VendaSelectScalar = {
+  clienteNomeConclusao?: boolean;
+  clienteDocumentoConclusao?: boolean;
   concluidaPor?: boolean;
   comercial?: boolean;
   dinheiroRecebido?: boolean;
@@ -3735,6 +3934,8 @@ export type VendaOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'clienteNomeConclusao'
+  | 'clienteDocumentoConclusao'
   | 'concluidaPor'
   | 'comercial'
   | 'dinheiroRecebido'
@@ -3810,6 +4011,8 @@ export type $VendaPayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      clienteNomeConclusao: string | null;
+      clienteDocumentoConclusao: string | null;
       concluidaPor: string | null;
       comercial: runtime.JsonValue | null;
       dinheiroRecebido: runtime.Decimal | null;
@@ -3975,8 +4178,8 @@ export interface VendaDelegate<
    * // Get first 10 Vendas
    * const vendas = await prisma.venda.findMany({ take: 10 })
    *
-   * // Only select the `concluidaPor`
-   * const vendaWithConcluidaPorOnly = await prisma.venda.findMany({ select: { concluidaPor: true } })
+   * // Only select the `clienteNomeConclusao`
+   * const vendaWithClienteNomeConclusaoOnly = await prisma.venda.findMany({ select: { clienteNomeConclusao: true } })
    *
    */
   findMany<T extends VendaFindManyArgs>(
@@ -4043,9 +4246,9 @@ export interface VendaDelegate<
    *   ]
    * })
    *
-   * // Create many Vendas and only return the `concluidaPor`
-   * const vendaWithConcluidaPorOnly = await prisma.venda.createManyAndReturn({
-   *   select: { concluidaPor: true },
+   * // Create many Vendas and only return the `clienteNomeConclusao`
+   * const vendaWithClienteNomeConclusaoOnly = await prisma.venda.createManyAndReturn({
+   *   select: { clienteNomeConclusao: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -4171,9 +4374,9 @@ export interface VendaDelegate<
    *   ]
    * })
    *
-   * // Update zero or more Vendas and only return the `concluidaPor`
-   * const vendaWithConcluidaPorOnly = await prisma.venda.updateManyAndReturn({
-   *   select: { concluidaPor: true },
+   * // Update zero or more Vendas and only return the `clienteNomeConclusao`
+   * const vendaWithClienteNomeConclusaoOnly = await prisma.venda.updateManyAndReturn({
+   *   select: { clienteNomeConclusao: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -4527,6 +4730,8 @@ export interface Prisma__VendaClient<
  * Fields of the Venda model
  */
 export interface VendaFieldRefs {
+  readonly clienteNomeConclusao: Prisma.FieldRef<'Venda', 'String'>;
+  readonly clienteDocumentoConclusao: Prisma.FieldRef<'Venda', 'String'>;
   readonly concluidaPor: Prisma.FieldRef<'Venda', 'String'>;
   readonly comercial: Prisma.FieldRef<'Venda', 'Json'>;
   readonly dinheiroRecebido: Prisma.FieldRef<'Venda', 'Decimal'>;

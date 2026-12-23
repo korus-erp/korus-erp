@@ -188,6 +188,7 @@ export interface VendasTransaction {
     venda: Venda,
     cliente: IdentificacaoCliente | null,
   ): Promise<{ venda: Venda; alteracao: AlteracaoCliente | null }>;
+  identificacaoNaConclusao(id: string): Promise<{ nome: string | null; documento: string } | null>;
   buscarCliente(
     filtro: { cpf: string } | { cnpj: string } | { id: string },
   ): Promise<Cliente | null>;
