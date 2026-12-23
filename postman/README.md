@@ -45,6 +45,10 @@ Após o teste público, limpe `osPublicToken`, `conviteToken`, `recuperacaoToken
 - **Minha Conta:** faça login com a conta de teste que será alterada. Use `novoEmail` para uma segunda caixa controlada e preencha `confirmacaoAtual` e `confirmacaoNova` localmente com o par mais recente. Confirmação de e-mail e troca de senha retornam 204 e encerram a sessão. Apague as confirmações e senhas antes de compartilhar ou exportar o environment. [Contrato de Minha Conta](../backend/src/minha-conta/MINHA-CONTA.md)
 - **Anexos privados de OS:** use somente um ambiente de teste autorizado com a funcionalidade habilitada e uma OS fictícia. Para enviar, selecione um arquivo sintético no campo multipart `arquivo`, escolha a etapa e aplique a rotina de chave idempotente. O sucesso 201 captura `anexoId`. Para abrir um anexo ativo já existente, preencha `anexoId` a partir da listagem. Escolha `modoAnexo=download` para baixar ou `modoAnexo=visualizar` para abrir uma imagem. Faça a exclusão apenas quando quiser alterar o cenário de teste. [Contrato de anexos](../backend/src/ordens-servico/CONTRATOS.md#anexos-privados-da-issue-66)
 
+## Tema publicado
+
+A collection chama o backend diretamente. No frontend, as rotas `/api/empresa/white-label/publicado` e `/api/empresa/white-label/publicado/:tipo` encaminham o cookie da sessão. A rota `/api/publico/ordens-servico/proposta/logo` encaminha `X-OS-Token`. Ao receber `404` do backend para o favicon, o frontend responde com `302` para a marca padrão do Korus.
+
 ## Atualização do inventário
 
 1. No PR de cada módulo, confira o contrato e os decorators do controller. Para cada endpoint da API, mantenha um item de inventário na collection e uma linha em [COBERTURA.md](COBERTURA.md). Use no Postman URLs estruturadas com o host `{{baseUrl}}`.

@@ -9687,7 +9687,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Consulte o tema publicado com a mesma sessão e use logo ou favicon em whiteLabelTipo conforme temLogo e temFavicon. White-label desabilitado na sessão retorna 403 MODULE_DISABLED. Mídia ausente ou versão divergente retorna 404."
+            "description": "Consulte o tema publicado com a mesma sessão e use logo ou favicon em whiteLabelTipo conforme temLogo e temFavicon. O logo é PNG ou WebP e o favicon é PNG. White-label desabilitado na sessão retorna 403 MODULE_DISABLED. Mídia ausente ou versão divergente retorna 404."
           },
           "event": [
             {
@@ -9696,7 +9696,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Mídia PNG ou WebP', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\/(png|webp)(?:;|$)/i));"
+                  "const formato = pm.variables.get('whiteLabelTipo') === 'favicon' ? /^image\\/png(?:;|$)/i : /^image\\/(png|webp)(?:;|$)/i;",
+                  "pm.test('Formato da mídia publicada', () => pm.expect(pm.response.headers.get('Content-Type')).to.match(formato));"
                 ]
               }
             }
