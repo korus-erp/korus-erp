@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 
 const readAppFile = (relativePath: string) =>
@@ -27,6 +27,18 @@ test("mantém os shells atrás dos limites autenticados de cada ambiente", async
   assert.match(adminDashboardPage, /DashboardScreen/);
   assert.match(empresaDashboardPage, /RouteAccess ambiente="empresa"/);
   assert.match(empresaDashboardPage, /EmpresaDashboardScreen/);
+});
+
+test("o favicon global fica fora da convenção que acrescenta um ícone em /app", async () => {
+  const [rootLayout, appLayout] = await Promise.all([
+    readAppFile("./layout.tsx"),
+    readAppFile("./app/layout.tsx"),
+  ]);
+
+  await access(new URL("../../public/favicon.ico", import.meta.url));
+  await assert.rejects(access(new URL("./favicon.ico", import.meta.url)), { code: "ENOENT" });
+  assert.match(rootLayout, /icons:\s*\{\s*icon:\s*\{\s*url:\s*"\/favicon\.ico"/);
+  assert.match(appLayout, /icons:\s*\{\s*icon:\s*\[\s*\]\s*\}/);
 });
 
 test("reutiliza o núcleo responsivo sem duplicar os shells por ambiente", async () => {

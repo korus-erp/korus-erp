@@ -12,3 +12,10 @@ A API da #101 implementa a fronteira administrativa da [#76](https://github.com/
 ## Storage
 
 Configurar no backend `WHITE_LABEL_R2_ENDPOINT`, `WHITE_LABEL_R2_BUCKET`, `WHITE_LABEL_R2_ACCESS_KEY_ID` e `WHITE_LABEL_R2_SECRET_ACCESS_KEY`. Usar bucket privado e credencial próprios com permissão restrita aos objetos de White-label. A configuração é necessária para operações que acessam mídia. A entrega autenticada do tema ao ambiente da empresa, aos documentos e à página externa de OS pertence à #102.
+
+## Consumo da publicação (#102)
+
+- `GET /empresa/white-label/publicado` retorna a empresa da sessão e a versão, o tema visual, os tokens semânticos e a indicação de ativos presentes. A projeção é nula quando a fotografia modular não admite White-label ou quando não há publicação válida. Administrador e Operacional leem a sua própria empresa por sessão revalidada e transação autorizada.
+- `GET /empresa/white-label/publicado/:tipo?empresa=…&versao=…` serve logo ou favicon com a capacidade na fotografia modular. A empresa informada deve corresponder à sessão. Uma versão substituída ou uma mídia ausente resulta em indisponibilidade do ativo. A falta da capacidade retorna `403 MODULE_DISABLED`.
+- `GET /publico/ordens-servico/proposta` valida o link e consulta a projeção da empresa associada à OS na mesma transação. A configuração vigente da empresa determina se a proposta válida recebe marca. `GET /publico/ordens-servico/proposta/logo?versao=…` revalida o link recebido no cabeçalho `X-OS-Token` e serve somente o logo da versão vigente aplicável.
+- As respostas de mídia usam cache privado desabilitado. Chaves de armazenamento, referências de rascunho e credenciais ficam restritas ao servidor. O botão de impressão consulta a publicação vigente antes de emitir cada comprovante. Uma referência publicada inválida resulta em projeção nula, com a marca padrão Korus na apresentação.

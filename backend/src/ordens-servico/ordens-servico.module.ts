@@ -3,6 +3,7 @@ import { AnexosController } from './anexos/anexos.controller.js';
 import { AnexosRepository } from './anexos/anexos.repository.js';
 import { AnexosService, ReconciliadorAnexos } from './anexos/anexos.service.js';
 import { LimiteProcessamento } from './anexos/arquivo.js';
+import { WhiteLabelModule } from '../white-label/white-label.module.js';
 import { Module } from '@nestjs/common';
 import { AuthorizationModule } from '../authorization/authorization.module.js';
 import { AuditModule } from '../audit/audit.module.js';
@@ -18,7 +19,7 @@ import { OrdensServicoService } from './ordens-servico.service.js';
 import { PrismaOrdensServicoRepository } from './prisma-ordens-servico.repository.js';
 
 @Module({
-  imports: [AuthorizationModule, AuditModule, DatabaseModule, EstoqueModule],
+  imports: [AuthorizationModule, AuditModule, DatabaseModule, EstoqueModule, WhiteLabelModule],
   controllers: [
     AnexosController,
     OrdensServicoController,

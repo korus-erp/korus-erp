@@ -53,6 +53,8 @@
   --color-primary: var(--brand-primary);
   --color-primary-strong: var(--brand-primary-strong);
   --color-primary-foreground: var(--brand-primary-foreground);
+  --color-interactive: var(--ink);
+  --color-focus: var(--brand-focus, var(--brand-primary-strong));
   --color-primary-soft: var(--primary-soft);
   --color-accent: var(--accent);
   --color-highlight: var(--highlight);
@@ -340,7 +342,7 @@ a {
 button:focus-visible,
 select:focus-visible,
 a:focus-visible {
-  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--brand-primary-strong);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--brand-focus, var(--brand-primary-strong));
 }
 
 .sidebar-item {
@@ -370,14 +372,14 @@ a.sidebar-item:hover {
 }
 
 .sidebar-item-active {
-  background: var(--primary-soft);
+  background: var(--sidebar-active, var(--primary-soft));
   color: var(--sidebar-ink);
   font-weight: 650;
   box-shadow: inset 3px 0 0 var(--brand-primary-strong);
 }
 
 a.sidebar-item.sidebar-item-active:hover {
-  background: var(--primary-soft);
+  background: var(--sidebar-active, var(--primary-soft));
   color: var(--sidebar-ink);
 }
 
@@ -637,4 +639,9 @@ a.sidebar-item.sidebar-item-active:hover {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+[data-brand-header] {
+  background-color: var(--brand-header, var(--surface));
+  color: var(--brand-header-foreground, var(--ink));
 }

@@ -57,7 +57,7 @@ import type { Pagina, Saldo } from "../model/estoque";
 import { estoqueRequest } from "../services/estoque-http";
 
 export const selectClass =
-  "min-h-10 w-full cursor-pointer rounded-control border border-line bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed";
+  "min-h-10 w-full cursor-pointer rounded-control border border-line bg-surface px-3 text-ink focus-visible:outline-2 focus-visible:outline-interactive disabled:cursor-not-allowed";
 
 export function MovimentoForm({
   empresaId,
@@ -732,7 +732,7 @@ export function MovimentoForm({
               )}
               {confirmacao?.unidadesIds && (
                 <details className="rounded-control border border-line p-4">
-                  <summary className="cursor-pointer rounded-control text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary">
+                  <summary className="cursor-pointer rounded-control text-sm font-medium focus-visible:outline-2 focus-visible:outline-interactive">
                     Unidades selecionadas ({confirmacao.unidadesIds.length})
                   </summary>
                   <ul className="mt-3 max-h-40 space-y-2 overflow-y-auto text-sm">

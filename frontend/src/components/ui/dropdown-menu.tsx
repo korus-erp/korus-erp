@@ -8,6 +8,7 @@ import {
   type ComponentRef,
   type HTMLAttributes,
 } from "react";
+import { useBrandStyle } from "./brand-style-scope";
 import { cn } from "@/lib/utils";
 
 const contentClasses =
@@ -33,15 +34,18 @@ export const DropdownMenuContent = forwardRef<
     className,
     collisionPadding = 8,
     sideOffset = 4,
+    style,
     ...props
   },
   ref,
 ) {
+  const brandStyle = useBrandStyle(style);
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         ref={ref}
         className={cn(contentClasses, className)}
+        style={brandStyle}
         collisionPadding={collisionPadding}
         sideOffset={sideOffset}
         {...props}
@@ -229,15 +233,18 @@ export const DropdownMenuSubContent = forwardRef<
     className,
     collisionPadding = 8,
     sideOffset = 4,
+    style,
     ...props
   },
   ref,
 ) {
+  const brandStyle = useBrandStyle(style);
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.SubContent
         ref={ref}
         className={cn(contentClasses, className)}
+        style={brandStyle}
         collisionPadding={collisionPadding}
         sideOffset={sideOffset}
         {...props}

@@ -19,6 +19,7 @@ import {
   type PaginaPecas,
   type ResultadoDecisao,
 } from './ordens-servico.repository.js';
+import type { PublicacaoService } from '../white-label/publicacao.service.js';
 import { OrdensServicoService } from './ordens-servico.service.js';
 
 const uuid = '11111111-1111-4111-8111-111111111111';
@@ -93,7 +94,7 @@ function context(
 describe('atribuição técnica da OS', () => {
   it('nega a atribuição por OPERACIONAL antes de abrir uma transação', () => {
     const repository = new RepositoryStub();
-    const service = new OrdensServicoService(repository, {} as EstoqueService);
+    const service = new OrdensServicoService(repository, {} as EstoqueService, {} as PublicacaoService);
 
     expect(() =>
       service.atribuirTecnico(context('OPERACIONAL'), uuid, {
@@ -105,7 +106,7 @@ describe('atribuição técnica da OS', () => {
 
   it('rejeita campos de atribuição não contratados antes da transação', () => {
     const repository = new RepositoryStub();
-    const service = new OrdensServicoService(repository, {} as EstoqueService);
+    const service = new OrdensServicoService(repository, {} as EstoqueService, {} as PublicacaoService);
 
     expect(() =>
       service.atribuirTecnico(context('ADMINISTRADOR'), uuid, {

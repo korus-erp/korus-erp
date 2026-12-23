@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ApplicationShell } from "@/components/application-shell/application-shell";
 import { LoadingState } from "@/components/ui/states";
-import { korusBrand } from "@/config/brand";
+import { useMarcaEmpresa } from "@/features/empresa/white-label/components/marca-empresa";
 import { LogoutMenuItem, LogoutProvider } from "@/features/session/components/logout-button";
 import type { IdentidadeAutenticada } from "@/features/session/model/session";
 import { FilialContextControl } from "./filial-context-control";
@@ -20,13 +20,15 @@ export function EmpresaShell({
   children: ReactNode;
   identity: IdentidadeAutenticada;
 }) {
+  const { marca, onBrandFailure } = useMarcaEmpresa();
   const contexto = criarContextoEmpresa(identity);
 
   return (
     <FilialContextControl identity={identity} renderShell={(control, ready, error) => <LogoutProvider><ApplicationShell
-      brand={korusBrand}
+      brand={marca}
+      onBrandFailure={onBrandFailure}
       contextControl={control}
-      headerTitle={contexto.empresaNomeFantasia ?? "Nome fantasia indisponível"}
+      headerTitle={!marca.colors.primaryForeground ? contexto.empresaNomeFantasia ?? "Nome fantasia indisponível" : marca.name}
       navigationLabel="Navegação da empresa"
       navigationItems={empresaNavigationForPerfil(contexto.perfil, identity.capacidades)}
       profileAction={<LogoutMenuItem />}

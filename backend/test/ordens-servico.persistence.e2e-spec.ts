@@ -7,6 +7,8 @@ import { setTimeout as esperar } from 'node:timers/promises';
 import sharp from 'sharp';
 import { AnexosRepository, type Escopo } from '../src/ordens-servico/anexos/anexos.repository.js';
 import { hashToken } from '../src/auth/auth.service.js';
+import { temaPadrao } from '../src/white-label/tema.js';
+import { WhiteLabelStorage } from '../src/white-label/white-label.storage.js';
 import { ObjectStorage } from '../src/infraestrutura/object-storage.js';
 import { configurarAnexosHttp } from '../src/ordens-servico/anexos/anexos-http.js';
 import { ReconciliadorAnexos } from '../src/ordens-servico/anexos/anexos.service.js';
@@ -95,6 +97,12 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ObjectStorage).useValue(storage)
+      .overrideProvider(WhiteLabelStorage).useValue({
+        configurado: false,
+        ler: async () => Readable.from([await sharp({
+          create: { width: 32, height: 32, channels: 3, background: 'green' },
+        }).png().toBuffer()]),
+      })
       .overrideProvider(DatabaseConfig)
       .useValue({ url: process.env.TEST_DATABASE_URL })
       .overrideProvider(AuthConfig)
@@ -992,6 +1000,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       a.localeCompare(b))).toEqual([
       'korus_os_bloquear_para_recebimento',
       'korus_os_consultar_link',
+      'korus_os_consultar_link_com_marca',
       'korus_os_decidir_link',
       'korus_os_decidir_presencial',
       'korus_os_emitir_link',
@@ -4054,7 +4063,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
   });
 
   it('link consulta só proposta, GET não decide e POST consome com versão exata', async () => {
-    const { admin, base, osId, propostaId } = await criarOsComProposta();
+    const { dados, admin, base, osId, propostaId } = await criarOsComProposta();
     const emitido = await post(admin.headers,
       `${base}/${osId}/propostas/${propostaId}/links`,
       { chaveIdempotencia: randomUUID() });
@@ -4064,41 +4073,89 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     const link = await database.ordemServicoLinkDecisao.findFirstOrThrow();
     expect(link.tokenHash).not.toBe(token);
     expect(link.expiraEm.getTime() - link.emitidoEm.getTime()).toBe(48 * 60 * 60 * 1000);
-    const publicTarget = '/publico/ordens-servico/proposta';
-    const leitura = await requisitar({ method: 'GET', url: publicTarget,
-      headers: { 'x-os-token': token } });
-    expect(leitura.statusCode, leitura.body).toBe(200);
-    expect(leitura.headers['cache-control']).toBe('no-store');
-    expect(leitura.headers['referrer-policy']).toBe('no-referrer');
-    expect(leitura.json()).toMatchObject({ propostaId, numeroVersao: 1 });
-    expect(JSON.stringify(leitura.json())).not.toContain('52998224725');
-    expect(JSON.stringify(leitura.json())).not.toContain('João da Silva');
-    expect(await database.ordemServicoDecisao.count()).toBe(0);
-    const leituraRepetida = await requisitar({ method: 'GET', url: publicTarget,
-      headers: { 'x-os-token': token } });
-    expect(leituraRepetida.statusCode).toBe(200);
-    const comando = { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'RECUSADA' };
-    const versaoErrada = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
-      headers: { origin, 'x-os-token': token }, payload: { ...comando, numeroVersao: 2 } });
-    expect(versaoErrada.statusCode).toBe(404);
-    const decidida = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
-      headers: { origin, 'x-os-token': token }, payload: comando });
-    expect(decidida.statusCode, decidida.body).toBe(201);
-    expect(decidida.json()).toMatchObject({ situacao: 'RECUSADA_AGUARDANDO_RETIRADA', repetido: false });
-    expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).situacao)
-      .toBe('RECUSADA_AGUARDANDO_RETIRADA');
-    expect((await database.ordemServicoLinkDecisao.findFirstOrThrow()).consumidoEm).not.toBeNull();
-    const apos = await requisitar({ method: 'GET', url: publicTarget,
-      headers: { 'x-os-token': token } });
-    expect(apos.statusCode).toBe(404);
-    const replay = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
-      headers: { origin, 'x-os-token': token }, payload: comando });
-    expect(replay.statusCode).toBe(201);
-    expect(replay.json().repetido).toBe(true);
-    const reuso = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
-      headers: { origin, 'x-os-token': token },
-      payload: { ...comando, chaveIdempotencia: randomUUID() } });
-    expect(reuso.statusCode).toBe(409);
+    const empresaId = dados.empresa.id;
+    const { rows: [catalogoMarca] } = await pool.query<{ disponivel: boolean }>(
+      "SELECT disponivel FROM public.modulos_catalogo WHERE codigo = 'WHITE_LABEL'",
+    );
+    await pool.query("UPDATE public.modulos_catalogo SET disponivel = true WHERE codigo = 'WHITE_LABEL'");
+    try {
+      await pool.query("UPDATE public.empresas_modulos SET habilitado = true WHERE empresa_id = $1 AND codigo = 'WHITE_LABEL'", [empresaId]);
+      const midia = await database.whiteLabelMidia.create({ data: {
+        empresaId, id: randomUUID(), tipo: 'logo', mime: 'image/png', tamanho: (await sharp({
+          create: { width: 32, height: 32, channels: 3, background: 'green' },
+        }).png().toBuffer()).length,
+        chaveObjeto: 'objeto-privado', etag: 'validado',
+      } });
+      const tema = { ...temaPadrao, nome: 'Marca da proposta' };
+      await database.whiteLabelTema.create({ data: {
+        empresaId, revisao: 7, versaoPublicada: 7, rascunho: { ...tema, nome: 'Rascunho privado' },
+        publicado: tema, logoPublicadoId: midia.id,
+      } });
+      const publicTarget = '/publico/ordens-servico/proposta';
+      const leitura = await requisitar({ method: 'GET', url: publicTarget,
+        headers: { 'x-os-token': token } });
+      expect(leitura.statusCode, leitura.body).toBe(200);
+      expect(leitura.headers['cache-control']).toBe('no-store');
+      expect(leitura.headers['referrer-policy']).toBe('no-referrer');
+      expect(leitura.json()).toMatchObject({
+        propostaId, numeroVersao: 1, temaPublicado: { versao: 7, tema: { nome: 'Marca da proposta' }, temLogo: true },
+      });
+      expect(leitura.body).not.toContain('Rascunho privado');
+      expect(leitura.body).not.toContain('objeto-privado');
+      const logo = (versao: number, acesso = token) => requisitar({
+        method: 'GET', url: `${publicTarget}/logo?versao=${versao}`, headers: { 'x-os-token': acesso },
+      });
+      expect((await logo(7)).headers['content-type']).toBe('image/png');
+      expect((await logo(7, 'x'.repeat(43))).statusCode).toBe(404);
+      await database.whiteLabelTema.update({ where: { empresaId }, data: { revisao: 8, versaoPublicada: 8 } });
+      expect((await logo(7)).statusCode).toBe(404);
+      expect((await logo(8)).statusCode).toBe(200);
+      await pool.query("UPDATE public.empresas_modulos SET habilitado = false WHERE empresa_id = $1 AND codigo = 'WHITE_LABEL'", [empresaId]);
+      const semMarca = await requisitar({ method: 'GET', url: publicTarget, headers: { 'x-os-token': token } });
+      expect(semMarca.statusCode).toBe(200);
+      expect(semMarca.json()).toMatchObject({ propostaId, temaPublicado: null });
+      expect((await logo(8)).statusCode).toBe(404);
+      await pool.query("UPDATE public.empresas_modulos SET habilitado = true WHERE empresa_id = $1 AND codigo = 'WHITE_LABEL'", [empresaId]);
+      expect((await logo(8)).statusCode).toBe(200);
+      await database.whiteLabelMidia.updateMany({ where: { empresaId, id: midia.id }, data: { etag: null } });
+      const comMidiaInvalida = await requisitar({ method: 'GET', url: publicTarget, headers: { 'x-os-token': token } });
+      expect(comMidiaInvalida.statusCode).toBe(200);
+      expect(comMidiaInvalida.json()).toMatchObject({ propostaId, temaPublicado: null });
+      expect((await logo(8)).statusCode).toBe(404);
+      await database.whiteLabelMidia.updateMany({ where: { empresaId, id: midia.id }, data: { etag: midia.etag } });
+      expect(JSON.stringify(leitura.json())).not.toContain('52998224725');
+      expect(JSON.stringify(leitura.json())).not.toContain('João da Silva');
+      expect(await database.ordemServicoDecisao.count()).toBe(0);
+      const leituraRepetida = await requisitar({ method: 'GET', url: publicTarget,
+        headers: { 'x-os-token': token } });
+      expect(leituraRepetida.statusCode).toBe(200);
+      const comando = { chaveIdempotencia: randomUUID(), numeroVersao: 1, tipo: 'RECUSADA' };
+      const versaoErrada = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
+        headers: { origin, 'x-os-token': token }, payload: { ...comando, numeroVersao: 2 } });
+      expect(versaoErrada.statusCode).toBe(404);
+      const decidida = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
+        headers: { origin, 'x-os-token': token }, payload: comando });
+      expect(decidida.statusCode, decidida.body).toBe(201);
+      expect(decidida.json()).toMatchObject({ situacao: 'RECUSADA_AGUARDANDO_RETIRADA', repetido: false });
+      expect((await database.ordemServico.findUniqueOrThrow({ where: { id: osId } })).situacao)
+        .toBe('RECUSADA_AGUARDANDO_RETIRADA');
+      expect((await database.ordemServicoLinkDecisao.findFirstOrThrow()).consumidoEm).not.toBeNull();
+      const apos = await requisitar({ method: 'GET', url: publicTarget,
+        headers: { 'x-os-token': token } });
+      expect(apos.statusCode).toBe(404);
+      expect((await logo(8)).statusCode).toBe(404);
+      const replay = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
+        headers: { origin, 'x-os-token': token }, payload: comando });
+      expect(replay.statusCode).toBe(201);
+      expect(replay.json().repetido).toBe(true);
+      const reuso = await requisitar({ method: 'POST', url: `${publicTarget}/decisao`,
+        headers: { origin, 'x-os-token': token },
+        payload: { ...comando, chaveIdempotencia: randomUUID() } });
+      expect(reuso.statusCode).toBe(409);
+    } finally {
+      await pool.query("UPDATE public.empresas_modulos SET habilitado = false WHERE empresa_id = $1 AND codigo = 'WHITE_LABEL'", [empresaId]);
+      await pool.query("UPDATE public.modulos_catalogo SET disponivel = $1 WHERE codigo = 'WHITE_LABEL'", [catalogoMarca.disponivel]);
+    }
   });
 
   it('v2 revoga link antigo e reprova decisão da versão substituída', async () => {

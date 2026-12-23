@@ -23,6 +23,13 @@ export interface RegistroMidia {
   etag: string | null;
 }
 
+export interface RegistroPublicacao {
+  versao: number;
+  tema: unknown;
+  temLogo: boolean;
+  temFavicon?: boolean;
+}
+
 export interface WhiteLabelTransaction {
   readonly auditoria: AuditRepository;
   readonly nomeEmpresa: string;

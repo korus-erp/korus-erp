@@ -11,6 +11,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from "react";
+import { useBrandStyle } from "./brand-style-scope";
 import { cn } from "@/lib/utils";
 import { ToastDialogHost } from "./toast";
 
@@ -101,16 +102,18 @@ export const DialogContent = forwardRef<
   ComponentRef<typeof DialogPrimitive.Content>,
   ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { closeDisabled?: boolean }
 >(function DialogContent(
-  { children, className, onOpenAutoFocus, onCloseAutoFocus, closeDisabled = false, ...props },
+  { children, className, onOpenAutoFocus, onCloseAutoFocus, closeDisabled = false, style, ...props },
   ref,
 ) {
   const returnFocus = useRef<HTMLElement | null>(null);
+  const brandStyle = useBrandStyle(style);
 
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
       <DialogPrimitive.Content
         ref={ref}
+        style={brandStyle}
         className={cn(
           "fixed inset-x-0 top-[var(--dialog-viewport-top,0px)] bottom-[var(--dialog-viewport-bottom,0px)] z-50 m-auto flex h-fit max-h-[calc(var(--dialog-viewport-height,100dvh)-2rem)] w-[calc(100%-2rem)] min-w-0 max-w-lg flex-col overflow-hidden rounded-card border border-line bg-surface text-ink shadow-card focus:outline-none sm:max-h-[calc(var(--dialog-viewport-height,100dvh)-3rem)]",
           className,
@@ -134,7 +137,7 @@ export const DialogContent = forwardRef<
         <ToastDialogHost />
         <DialogPrimitive.Close
           disabled={closeDisabled}
-          className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-control text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60"
+          className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-control text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60"
         >
           <X aria-hidden="true" className="h-4 w-4" />
           <span className="sr-only">Fechar</span>

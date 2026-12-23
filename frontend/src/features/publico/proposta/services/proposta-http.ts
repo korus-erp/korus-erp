@@ -1,3 +1,4 @@
+import { lerTemaPublicado } from "@/config/white-label";
 import { isPropostaPublica, isResultadoDecisao, type PropostaPublica, type ResultadoDecisao, type TipoDecisao } from "../model/proposta";
 
 export class PropostaRequestError extends Error {
@@ -22,11 +23,21 @@ async function requestJson(token: string, command: unknown, request: typeof fetc
 export async function consultarProposta(token: string, request: typeof fetch = fetch, signal?: AbortSignal): Promise<PropostaPublica> {
   const value = await requestJson(token, undefined, request, signal);
   if (!isPropostaPublica(value)) throw new PropostaRequestError("incerto");
-  return value;
+  return { ...value, ...(value.temaPublicado === undefined ? {} : { temaPublicado: lerTemaPublicado(value.temaPublicado) }) };
 }
 export async function decidirProposta(token: string, command: { chaveIdempotencia: string; numeroVersao: number; tipo: TipoDecisao }, request: typeof fetch = fetch): Promise<ResultadoDecisao> {
   const value = await requestJson(token, command, request);
   if (!isResultadoDecisao(value) || value.numeroVersao !== command.numeroVersao
     || value.situacao !== (command.tipo === "AUTORIZADA" ? "AUTORIZADA" : "RECUSADA_AGUARDANDO_RETIRADA")) throw new PropostaRequestError("incerto");
   return value;
+}
+
+export async function consultarLogoProposta(token: string, versao: number, signal: AbortSignal) {
+  const response = await fetch(`${path}/logo?versao=${versao}`, {
+    credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
+    headers: { "X-OS-Token": token }, signal,
+  });
+  const mime = response.headers.get("content-type");
+  if (!response.ok || (mime !== "image/png" && mime !== "image/webp")) return null;
+  return response.blob();
 }

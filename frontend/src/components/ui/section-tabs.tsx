@@ -41,7 +41,7 @@ export function SectionTabs({
           aria-controls={`${id}-${tab.id}-panel`}
           aria-selected={active === tab.id}
           tabIndex={active === tab.id ? 0 : -1}
-          className={`relative flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border-b-[3px] px-1 pb-3 text-sm focus-visible:outline-2 focus-visible:outline-primary-strong ${active === tab.id ? "border-primary-strong font-semibold text-primary-strong" : "border-transparent font-medium text-muted"}`}
+          className={`relative flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border-b-[3px] px-1 pb-3 text-sm focus-visible:outline-2 focus-visible:outline-interactive ${active === tab.id ? "border-interactive font-semibold text-interactive" : "border-transparent font-medium text-muted"}`}
           onClick={() => onChange(tab.id)}
           onKeyDown={(event) => {
             const next =

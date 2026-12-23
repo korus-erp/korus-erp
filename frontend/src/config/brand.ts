@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 export type BrandConfig = {
   name: string;
   shortName: string;
@@ -6,6 +8,9 @@ export type BrandConfig = {
   colors: {
     primary: string;
     primaryStrong: string;
+    primaryForeground?: string;
+    header?: string;
+    headerForeground?: string;
     secondary: string;
     success: string;
     warning: string;
@@ -44,3 +49,32 @@ export const korusBrand: BrandConfig = {
 };
 
 export const korusAdminBrand = korusBrand;
+
+export function brandStyle(brand: BrandConfig): CSSProperties {
+  return {
+    "--brand-primary": brand.colors.primary,
+    "--brand-primary-strong": brand.colors.primaryStrong,
+    "--brand-primary-foreground": brand.colors.primaryForeground ?? "var(--ink)",
+    "--brand-secondary": brand.colors.secondary,
+    "--brand-success": brand.colors.success,
+    "--brand-warning": brand.colors.warning,
+    "--brand-danger": brand.colors.danger,
+    "--brand-font-sans": brand.typography.sans,
+    "--brand-radius-card": brand.radius.card,
+    "--brand-radius-control": brand.radius.control,
+    ...(brand.colors.primaryForeground && {
+      "--primary-soft": "color-mix(in srgb, var(--brand-primary) 20%, white)",
+      "--brand-focus": "var(--ink)",
+    }),
+    ...(brand.colors.header && {
+      "--brand-logo-background": "var(--surface)",
+      "--brand-header": brand.colors.header,
+      "--brand-header-foreground": brand.colors.headerForeground,
+      "--sidebar": brand.colors.header,
+      "--sidebar-ink": brand.colors.headerForeground,
+      "--sidebar-muted": brand.colors.headerForeground,
+      "--sidebar-hover": brand.colors.header,
+      "--sidebar-active": brand.colors.header,
+    }),
+  } as CSSProperties;
+}

@@ -16,7 +16,7 @@ Execute `POST /auth/login` com e-mail e senha de uma conta habilitada. O sucesso
 
 Há uma sessão vigente por usuário: outro login revoga a anterior. A sessão expira após 15 minutos de inatividade; quando uma rota autenticada devolver 401, faça login novamente e confira `/auth/session`. Super Admin tem acesso às rotas administrativas globais, mas não a dados operacionais de OS. Administrador atua na própria empresa e nas filiais autorizadas; as rotas consolidadas são somente leitura. Operacional atua na filial vinculada; operações técnicas de OS exigem atribuição quando indicado. Guardas, serviços e RLS do backend decidem o acesso, independentemente da collection.
 
-As duas requisições em **Autorização pública de propostas** e suas cópias no fluxo guiado estão em **No Auth**, com `protocolProfileBehavior.disableCookies: true` (opção **Settings → Disable cookie jar** no Postman). Antes de testar, confirme que essa opção aparece ativada e que o header efetivo não contém `Cookie`. Essa opção impede que o cookie administrativo do mesmo domínio acompanhe a chamada pública. O token público vai apenas em `X-OS-Token`; nunca use URL, query ou corpo para esse token. A [documentação oficial do Postman](https://learning.postman.com/docs/use/send-requests/response-data/cookies/) descreve o ajuste por requisição.
+As requisições em **Autorização pública de propostas** e suas cópias no fluxo guiado estão em **No Auth**, com `protocolProfileBehavior.disableCookies: true` (opção **Settings → Disable cookie jar** no Postman). Antes de testar, confirme que essa opção aparece ativada e que o header efetivo não contém `Cookie`. Essa opção impede que o cookie administrativo do mesmo domínio acompanhe a chamada pública. Envie o token público apenas em `X-OS-Token`. A [documentação oficial do Postman](https://learning.postman.com/docs/use/send-requests/response-data/cookies/) descreve o ajuste por requisição.
 
 ## Chaves idempotentes
 
@@ -44,6 +44,10 @@ Após o teste público, limpe `osPublicToken`, `conviteToken`, `recuperacaoToken
 
 - **Minha Conta:** faça login com a conta de teste que será alterada. Use `novoEmail` para uma segunda caixa controlada e preencha `confirmacaoAtual` e `confirmacaoNova` localmente com o par mais recente. Confirmação de e-mail e troca de senha retornam 204 e encerram a sessão. Apague as confirmações e senhas antes de compartilhar ou exportar o environment. [Contrato de Minha Conta](../backend/src/minha-conta/MINHA-CONTA.md)
 - **Anexos privados de OS:** use somente um ambiente de teste autorizado com a funcionalidade habilitada e uma OS fictícia. Para enviar, selecione um arquivo sintético no campo multipart `arquivo`, escolha a etapa e aplique a rotina de chave idempotente. O sucesso 201 captura `anexoId`. Para abrir um anexo ativo já existente, preencha `anexoId` a partir da listagem. Escolha `modoAnexo=download` para baixar ou `modoAnexo=visualizar` para abrir uma imagem. Faça a exclusão apenas quando quiser alterar o cenário de teste. [Contrato de anexos](../backend/src/ordens-servico/CONTRATOS.md#anexos-privados-da-issue-66)
+
+## Tema publicado
+
+A collection chama o backend diretamente. No frontend, as rotas `/api/empresa/white-label/publicado` e `/api/empresa/white-label/publicado/:tipo` encaminham o cookie da sessão. A rota `/api/publico/ordens-servico/proposta/logo` encaminha `X-OS-Token`. Ao receber `404` do backend para o favicon, o frontend responde com `302` para a marca padrão do Korus.
 
 ## Atualização do inventário
 

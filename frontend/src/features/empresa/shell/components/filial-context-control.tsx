@@ -317,9 +317,9 @@ export function FilialContextControl({
         className="min-w-0 w-full text-left sm:w-36 sm:text-right md:w-48"
         role="group"
       >
-        <p className="text-xs text-muted">Filial vinculada</p>
+        <p className="text-xs text-[var(--brand-header-foreground,var(--muted))]">Filial vinculada</p>
         <p
-          className="truncate text-sm font-semibold text-ink"
+          className="truncate text-sm font-semibold"
           title={identity.filialId ?? undefined}
         >
           {identity.filiaisAtivas?.find(
@@ -333,7 +333,7 @@ export function FilialContextControl({
   if (view.status === "error") {
     return renderControl(
       <div className="flex items-center gap-1" role="alert">
-        <span className="hidden text-xs text-danger sm:inline">
+        <span className="hidden rounded-control bg-surface px-1 text-xs text-danger sm:inline">
           Filiais indisponíveis
         </span>
         <Button
@@ -381,7 +381,7 @@ export function FilialContextControl({
       </select>
       {message && (
         <p
-          className="w-full break-words pt-0.5 text-xs text-danger sm:w-56 sm:truncate"
+          className="w-full break-words rounded-control bg-surface px-1 pt-0.5 text-xs text-danger sm:w-56 sm:truncate"
           id="active-branch-error"
           role="alert"
           title={message}
