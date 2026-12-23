@@ -14,7 +14,7 @@ function vendaPermitida(method: string, path: readonly string[]) {
   if (!isUuid(venda)) return false;
   if (path.length === 1) return method === "GET";
   if (path.length === 2) return (method === "PUT" && ["cliente", "ajuste-comercial"].includes(recurso)) ||
-    (method === "GET" && ["historico", "devolucoes"].includes(recurso)) ||
+    (method === "GET" && ["historico", "devolucoes", "comprovante"].includes(recurso)) ||
     (method === "POST" && ["itens", "cancelamento", "aprovacoes", "conclusao", "devolucoes"].includes(recurso));
   if (path.length === 3 && recurso === "cancelamento" && item === "inspecoes") return method === "POST";
   if (path.length === 4 && recurso === "devolucoes" && isUuid(item) && path[3] === "inspecoes") return method === "POST";

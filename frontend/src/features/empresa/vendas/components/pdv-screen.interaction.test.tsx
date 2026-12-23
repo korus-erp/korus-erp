@@ -1,15 +1,32 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
+import NovaVendaPage from "@/app/app/vendas/nova/page";
 import { ToastProvider } from "@/components/ui/toast";
+import { ClientesScreen } from "@/features/empresa/clientes/components/clientes-screen";
 import { PdvScreen } from "./pdv-screen";
 
 const filialId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const empresaId = "11111111-1111-4111-8111-111111111111";
 const caixa = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", estado: "ABERTO", abertaEm: "2026-12-08T12:00:00Z" };
 const venda = { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", caixaId: caixa.id, estado: "EM_ANDAMENTO",
   versao: 2, expiraEm: null, itens: [], subtotal: "0.00", cliente: null };
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+vi.mock("@/features/session/services/server-session", () => ({
+  getServerSession: async () => ({ status: "authenticated", identity: {
+    perfil: "OPERACIONAL", nome: "Marina", filialId, empresaId,
+    capacidades: ["CLIENTES", "VENDAS_CAIXA"],
+  } }),
+}));
+vi.mock("@/features/session/components/route-access", () => ({
+  RouteAccess: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
 
 test("revisar cliente repõe documento, nome e telefone informados", async () => {
   let vinculado = false;
@@ -34,6 +51,50 @@ test("revisar cliente repõe documento, nome e telefone informados", async () =>
   expect(screen.getByLabelText<HTMLInputElement>("CPF ou CNPJ").value).toBe("52998224725");
   expect(screen.getByLabelText<HTMLInputElement>("Nome ou razão social (opcional)").value).toBe("Ana");
   expect(screen.getByLabelText<HTMLInputElement>("Telefone (opcional)").value.replace(/\D/g, "")).toBe("11987654321");
+});
+
+test("cliente vindo da listagem fica pré-selecionado até a confirmação do vínculo", async () => {
+  const cadastro = {
+    id: "33333333-3333-4333-8333-333333333333",
+    nome: "Maria da Silva", cpf: "52998224725", cnpj: null, bairro: null,
+  };
+  const vinculo = vi.fn();
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith("/api/empresa/caixas?")) return Response.json([caixa]);
+    const path = new URL(url, "http://localhost").pathname;
+    if (path.endsWith("/clientes")) return Response.json({ itens: [cadastro], total: 1, pagina: 1, limite: 20 });
+    if (path.endsWith(`/clientes/${cadastro.id}`)) return Response.json(cadastro);
+    if (path.endsWith("/pdv") && !init?.method) return Response.json({ itens: [], total: 0, pagina: 1, limite: 20 });
+    if (path.endsWith("/cliente")) {
+      vinculo(JSON.parse(String(init?.body)));
+      return Response.json({ venda: { ...venda, cliente: cadastro }, repetida: false });
+    }
+    if (init?.method === "POST") return Response.json({ venda, repetida: false });
+    return Response.json({ ...venda, cliente: vinculo.mock.calls.length ? cadastro : null });
+  }));
+  const usuario = userEvent.setup();
+  const lista = render(<ToastProvider><ClientesScreen
+    empresaId={empresaId} filialId={filialId} initialQuery={{ busca: "", pagina: 1 }} vendasHabilitadas
+  /></ToastProvider>);
+  await usuario.click(await screen.findByRole("button", { name: "Mais ações para Maria da Silva" }));
+  const destino = new URL(screen.getByRole<HTMLAnchorElement>("menuitem", { name: "Usar cliente no PDV" }).href);
+  expect(destino.pathname).toBe("/app/vendas/nova");
+  lista.unmount();
+  window.history.replaceState(null, "", destino);
+  const pdv = await NovaVendaPage({ searchParams: Promise.resolve(Object.fromEntries(destino.searchParams)) });
+  render(<ToastProvider>{pdv}</ToastProvider>);
+
+  expect((await screen.findByText("Vínculo pendente de confirmação.")).closest('[role="status"]')?.textContent)
+    .toContain("Maria da Silva");
+  await usuario.selectOptions(await screen.findByLabelText("Caixa aberto"), caixa.id);
+  await usuario.click(screen.getByRole("button", { name: "Iniciar atendimento" }));
+  await usuario.click(await screen.findByRole("button", { name: "Vincular cliente selecionado" }));
+  expect(vinculo).not.toHaveBeenCalled();
+  expect(screen.getByLabelText<HTMLInputElement>("CPF ou CNPJ").value.replace(/\D/g, "")).toBe(cadastro.cpf);
+  await usuario.click(screen.getByRole("button", { name: "Vincular cliente" }));
+  await screen.findByRole("button", { name: "Revisar cliente" });
+  expect(vinculo).toHaveBeenCalledWith(expect.objectContaining({ documento: "529.982.247-25" }));
+  expect(screen.queryByText("Vínculo pendente de confirmação.")).toBeNull();
 });
 
 test("só volta à seleção de caixa após confirmação e repete cancelamento incerto com a mesma chave", async () => {

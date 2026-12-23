@@ -11,7 +11,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { formatarSaldo } from "@/features/empresa/caixas/model/caixa";
 import { buscarClienteHistorico, consultarHistorico, resumoVazio, type Resultado } from "../services/historico-http";
 import { filtrosIniciais, lerFiltrosVendas, parametrosHistorico, type Filtros } from "../model/filtros-historico";
-import { documentoClienteValido } from "../model/documento-cliente";
+import { documentoClienteValido } from "../../model/documento-cliente";
 import { dataVenda, rotuloVenda, estadosVenda } from "../model/historico";
 import { selectPdvInterativo } from "./select-pdv";
 

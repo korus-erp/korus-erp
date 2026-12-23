@@ -12,6 +12,7 @@ import styles from "./venda-comprovante.module.css";
 
 export function VendaComprovante({ venda, empresaNome, filialNome, operacao, clientesHabilitados, modal = false }: { clientesHabilitados: boolean; modal?: boolean; venda: DetalheVenda; empresaNome: string; filialNome: string; operacao?: OperacaoPos }) {
   const { marca, logo, podeImprimir, preparando, imprimir, onLogoReady, onLogoFailure } = useMarcaDocumento(modal);
+  const identificacao = venda.identificacaoComprovante;
   const titulo = operacao
     ? operacao.acao === "CANCELAR_CONCLUIDA" ? "Comprovante de cancelamento" : "Comprovante de devolução"
     : "Comprovante de venda";
@@ -22,8 +23,8 @@ export function VendaComprovante({ venda, empresaNome, filialNome, operacao, cli
       <header className="border-b border-primary-strong pb-2 text-center">
         <BrandLogo key={logo} brand={marca} onReady={onLogoReady} onBrandFailure={onLogoFailure} />
         {marca.colors.primaryForeground && <p className="font-bold">{marca.name}</p>}
-        <h1>{titulo.toUpperCase()}</h1><p className="my-3 border-y-2 py-2 font-bold">SEM VALOR FISCAL</p><p>{empresaNome}</p><p>Filial: {filialNome}</p><p className="text-xs">Identificação cadastral atual</p></header>
-      <section><p>{rotuloVenda(venda.id)}</p><p>Conclusão: {dataVenda(venda.concluidaEm!)}</p><p>Situação atual: {estadoVenda(venda.estado)}</p>{clientesHabilitados && <><p>Cliente: {venda.cliente?.nome ?? (venda.cliente ? "Cliente identificado" : "Cliente não identificado")}</p>{venda.cliente && <p>Documento: {venda.cliente.cpf ?? venda.cliente.cnpj}</p>}</>}<p>Vendedor: {venda.vendedor?.nome ?? "Nome indisponível"}</p><p>{rotuloCaixa(venda.caixaId)}</p></section>
+        <h1>{titulo.toUpperCase()}</h1><p className="my-3 border-y-2 py-2 font-bold">SEM VALOR FISCAL</p><p>{empresaNome}</p><p>Filial: {filialNome}</p>{identificacao && <p className="text-xs">{identificacao.origem === "CONCLUSAO" ? "Identificação na conclusão" : "Identificação cadastral atual"}</p>}</header>
+      <section><p>{rotuloVenda(venda.id)}</p><p>Conclusão: {dataVenda(venda.concluidaEm!)}</p><p>Situação atual: {estadoVenda(venda.estado)}</p>{(identificacao || clientesHabilitados) && <><p>Cliente: {identificacao?.nome ?? (identificacao ? "Cliente identificado" : "Cliente não identificado")}</p>{identificacao && <p>Documento: {identificacao.documento}</p>}</>}<p>Vendedor: {venda.vendedor?.nome ?? "Nome indisponível"}</p><p>{rotuloCaixa(venda.caixaId)}</p></section>
       {operacao ? <>
         <section>
           <p>Operação: {dataVenda(operacao.ocorridoEm)}</p>

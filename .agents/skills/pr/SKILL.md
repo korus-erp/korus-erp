@@ -9,6 +9,8 @@ metadata:
     url: "https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
 ---
 
+When publishing in this repository, check the remote base, existing PR and authenticated fallback using [Preparação do pull request](../../../docs/agents/issue-tracker.md#preparação-do-pull-request).
+
 Use this template for writing the PR body:
 
 ```markdown

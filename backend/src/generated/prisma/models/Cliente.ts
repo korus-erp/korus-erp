@@ -20,11 +20,29 @@ export type ClienteModel =
 
 export type AggregateCliente = {
   _count: ClienteCountAggregateOutputType | null;
+  _avg: ClienteAvgAggregateOutputType | null;
+  _sum: ClienteSumAggregateOutputType | null;
   _min: ClienteMinAggregateOutputType | null;
   _max: ClienteMaxAggregateOutputType | null;
 };
 
+export type ClienteAvgAggregateOutputType = {
+  versao: number | null;
+};
+
+export type ClienteSumAggregateOutputType = {
+  versao: number | null;
+};
+
 export type ClienteMinAggregateOutputType = {
+  versao: number | null;
+  enderecoCep: string | null;
+  enderecoLogradouro: string | null;
+  enderecoNumero: string | null;
+  enderecoComplemento: string | null;
+  enderecoBairro: string | null;
+  enderecoCidade: string | null;
+  enderecoUf: string | null;
   id: string | null;
   empresaId: string | null;
   cpf: string | null;
@@ -34,6 +52,14 @@ export type ClienteMinAggregateOutputType = {
 };
 
 export type ClienteMaxAggregateOutputType = {
+  versao: number | null;
+  enderecoCep: string | null;
+  enderecoLogradouro: string | null;
+  enderecoNumero: string | null;
+  enderecoComplemento: string | null;
+  enderecoBairro: string | null;
+  enderecoCidade: string | null;
+  enderecoUf: string | null;
   id: string | null;
   empresaId: string | null;
   cpf: string | null;
@@ -43,6 +69,14 @@ export type ClienteMaxAggregateOutputType = {
 };
 
 export type ClienteCountAggregateOutputType = {
+  versao: number;
+  enderecoCep: number;
+  enderecoLogradouro: number;
+  enderecoNumero: number;
+  enderecoComplemento: number;
+  enderecoBairro: number;
+  enderecoCidade: number;
+  enderecoUf: number;
   id: number;
   empresaId: number;
   cpf: number;
@@ -52,7 +86,23 @@ export type ClienteCountAggregateOutputType = {
   _all: number;
 };
 
+export type ClienteAvgAggregateInputType = {
+  versao?: true;
+};
+
+export type ClienteSumAggregateInputType = {
+  versao?: true;
+};
+
 export type ClienteMinAggregateInputType = {
+  versao?: true;
+  enderecoCep?: true;
+  enderecoLogradouro?: true;
+  enderecoNumero?: true;
+  enderecoComplemento?: true;
+  enderecoBairro?: true;
+  enderecoCidade?: true;
+  enderecoUf?: true;
   id?: true;
   empresaId?: true;
   cpf?: true;
@@ -62,6 +112,14 @@ export type ClienteMinAggregateInputType = {
 };
 
 export type ClienteMaxAggregateInputType = {
+  versao?: true;
+  enderecoCep?: true;
+  enderecoLogradouro?: true;
+  enderecoNumero?: true;
+  enderecoComplemento?: true;
+  enderecoBairro?: true;
+  enderecoCidade?: true;
+  enderecoUf?: true;
   id?: true;
   empresaId?: true;
   cpf?: true;
@@ -71,6 +129,14 @@ export type ClienteMaxAggregateInputType = {
 };
 
 export type ClienteCountAggregateInputType = {
+  versao?: true;
+  enderecoCep?: true;
+  enderecoLogradouro?: true;
+  enderecoNumero?: true;
+  enderecoComplemento?: true;
+  enderecoBairro?: true;
+  enderecoCidade?: true;
+  enderecoUf?: true;
   id?: true;
   empresaId?: true;
   cpf?: true;
@@ -123,6 +189,18 @@ export type ClienteAggregateArgs<
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    *
+   * Select which fields to average
+   **/
+  _avg?: ClienteAvgAggregateInputType;
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to sum
+   **/
+  _sum?: ClienteSumAggregateInputType;
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
    * Select which fields to find the minimum value
    **/
   _min?: ClienteMinAggregateInputType;
@@ -155,11 +233,21 @@ export type ClienteGroupByArgs<
   take?: number;
   skip?: number;
   _count?: ClienteCountAggregateInputType | true;
+  _avg?: ClienteAvgAggregateInputType;
+  _sum?: ClienteSumAggregateInputType;
   _min?: ClienteMinAggregateInputType;
   _max?: ClienteMaxAggregateInputType;
 };
 
 export type ClienteGroupByOutputType = {
+  versao: number;
+  enderecoCep: string | null;
+  enderecoLogradouro: string | null;
+  enderecoNumero: string | null;
+  enderecoComplemento: string | null;
+  enderecoBairro: string | null;
+  enderecoCidade: string | null;
+  enderecoUf: string | null;
   id: string;
   empresaId: string;
   cpf: string | null;
@@ -167,6 +255,8 @@ export type ClienteGroupByOutputType = {
   nome: string | null;
   telefone: string | null;
   _count: ClienteCountAggregateOutputType | null;
+  _avg: ClienteAvgAggregateOutputType | null;
+  _sum: ClienteSumAggregateOutputType | null;
   _min: ClienteMinAggregateOutputType | null;
   _max: ClienteMaxAggregateOutputType | null;
 };
@@ -188,6 +278,14 @@ export type ClienteWhereInput = {
   AND?: Prisma.ClienteWhereInput | Prisma.ClienteWhereInput[];
   OR?: Prisma.ClienteWhereInput[];
   NOT?: Prisma.ClienteWhereInput | Prisma.ClienteWhereInput[];
+  versao?: Prisma.IntFilter<'Cliente'> | number;
+  enderecoCep?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoLogradouro?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoNumero?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoComplemento?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoBairro?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoCidade?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoUf?: Prisma.StringNullableFilter<'Cliente'> | string | null;
   id?: Prisma.UuidFilter<'Cliente'> | string;
   empresaId?: Prisma.UuidFilter<'Cliente'> | string;
   cpf?: Prisma.StringNullableFilter<'Cliente'> | string | null;
@@ -203,6 +301,14 @@ export type ClienteWhereInput = {
 };
 
 export type ClienteOrderByWithRelationInput = {
+  versao?: Prisma.SortOrder;
+  enderecoCep?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoLogradouro?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoNumero?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoComplemento?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoBairro?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoCidade?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoUf?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   cpf?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -223,6 +329,15 @@ export type ClienteWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.ClienteWhereInput | Prisma.ClienteWhereInput[];
     OR?: Prisma.ClienteWhereInput[];
     NOT?: Prisma.ClienteWhereInput | Prisma.ClienteWhereInput[];
+    versao?: Prisma.IntFilter<'Cliente'> | number;
+    enderecoCep?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+    enderecoLogradouro?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+    enderecoNumero?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+    enderecoComplemento?:
+      Prisma.StringNullableFilter<'Cliente'> | string | null;
+    enderecoBairro?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+    enderecoCidade?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+    enderecoUf?: Prisma.StringNullableFilter<'Cliente'> | string | null;
     empresaId?: Prisma.UuidFilter<'Cliente'> | string;
     cpf?: Prisma.StringNullableFilter<'Cliente'> | string | null;
     cnpj?: Prisma.StringNullableFilter<'Cliente'> | string | null;
@@ -239,6 +354,14 @@ export type ClienteWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type ClienteOrderByWithAggregationInput = {
+  versao?: Prisma.SortOrder;
+  enderecoCep?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoLogradouro?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoNumero?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoComplemento?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoBairro?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoCidade?: Prisma.SortOrderInput | Prisma.SortOrder;
+  enderecoUf?: Prisma.SortOrderInput | Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   cpf?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -246,8 +369,10 @@ export type ClienteOrderByWithAggregationInput = {
   nome?: Prisma.SortOrderInput | Prisma.SortOrder;
   telefone?: Prisma.SortOrderInput | Prisma.SortOrder;
   _count?: Prisma.ClienteCountOrderByAggregateInput;
+  _avg?: Prisma.ClienteAvgOrderByAggregateInput;
   _max?: Prisma.ClienteMaxOrderByAggregateInput;
   _min?: Prisma.ClienteMinOrderByAggregateInput;
+  _sum?: Prisma.ClienteSumOrderByAggregateInput;
 };
 
 export type ClienteScalarWhereWithAggregatesInput = {
@@ -258,6 +383,21 @@ export type ClienteScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.ClienteScalarWhereWithAggregatesInput
     | Prisma.ClienteScalarWhereWithAggregatesInput[];
+  versao?: Prisma.IntWithAggregatesFilter<'Cliente'> | number;
+  enderecoCep?:
+    Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
+  enderecoLogradouro?:
+    Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
+  enderecoNumero?:
+    Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
+  enderecoComplemento?:
+    Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
+  enderecoBairro?:
+    Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
+  enderecoCidade?:
+    Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
+  enderecoUf?:
+    Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
   id?: Prisma.UuidWithAggregatesFilter<'Cliente'> | string;
   empresaId?: Prisma.UuidWithAggregatesFilter<'Cliente'> | string;
   cpf?: Prisma.StringNullableWithAggregatesFilter<'Cliente'> | string | null;
@@ -268,6 +408,14 @@ export type ClienteScalarWhereWithAggregatesInput = {
 };
 
 export type ClienteCreateInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   cpf?: string | null;
   cnpj?: string | null;
@@ -279,6 +427,14 @@ export type ClienteCreateInput = {
 };
 
 export type ClienteUncheckedCreateInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   empresaId: string;
   cpf?: string | null;
@@ -290,6 +446,19 @@ export type ClienteUncheckedCreateInput = {
 };
 
 export type ClienteUpdateInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -301,6 +470,19 @@ export type ClienteUpdateInput = {
 };
 
 export type ClienteUncheckedUpdateInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -312,6 +494,14 @@ export type ClienteUncheckedUpdateInput = {
 };
 
 export type ClienteCreateManyInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   empresaId: string;
   cpf?: string | null;
@@ -321,6 +511,19 @@ export type ClienteCreateManyInput = {
 };
 
 export type ClienteUpdateManyMutationInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -329,6 +532,19 @@ export type ClienteUpdateManyMutationInput = {
 };
 
 export type ClienteUncheckedUpdateManyInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -363,6 +579,14 @@ export type ClienteIdEmpresaIdCompoundUniqueInput = {
 };
 
 export type ClienteCountOrderByAggregateInput = {
+  versao?: Prisma.SortOrder;
+  enderecoCep?: Prisma.SortOrder;
+  enderecoLogradouro?: Prisma.SortOrder;
+  enderecoNumero?: Prisma.SortOrder;
+  enderecoComplemento?: Prisma.SortOrder;
+  enderecoBairro?: Prisma.SortOrder;
+  enderecoCidade?: Prisma.SortOrder;
+  enderecoUf?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
@@ -371,7 +595,19 @@ export type ClienteCountOrderByAggregateInput = {
   telefone?: Prisma.SortOrder;
 };
 
+export type ClienteAvgOrderByAggregateInput = {
+  versao?: Prisma.SortOrder;
+};
+
 export type ClienteMaxOrderByAggregateInput = {
+  versao?: Prisma.SortOrder;
+  enderecoCep?: Prisma.SortOrder;
+  enderecoLogradouro?: Prisma.SortOrder;
+  enderecoNumero?: Prisma.SortOrder;
+  enderecoComplemento?: Prisma.SortOrder;
+  enderecoBairro?: Prisma.SortOrder;
+  enderecoCidade?: Prisma.SortOrder;
+  enderecoUf?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
@@ -381,12 +617,24 @@ export type ClienteMaxOrderByAggregateInput = {
 };
 
 export type ClienteMinOrderByAggregateInput = {
+  versao?: Prisma.SortOrder;
+  enderecoCep?: Prisma.SortOrder;
+  enderecoLogradouro?: Prisma.SortOrder;
+  enderecoNumero?: Prisma.SortOrder;
+  enderecoComplemento?: Prisma.SortOrder;
+  enderecoBairro?: Prisma.SortOrder;
+  enderecoCidade?: Prisma.SortOrder;
+  enderecoUf?: Prisma.SortOrder;
   id?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   cpf?: Prisma.SortOrder;
   cnpj?: Prisma.SortOrder;
   nome?: Prisma.SortOrder;
   telefone?: Prisma.SortOrder;
+};
+
+export type ClienteSumOrderByAggregateInput = {
+  versao?: Prisma.SortOrder;
 };
 
 export type ClienteNullableScalarRelationFilter = {
@@ -541,6 +789,14 @@ export type ClienteUpdateOneWithoutComandosNestedInput = {
 };
 
 export type ClienteCreateWithoutEmpresaInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   cpf?: string | null;
   cnpj?: string | null;
@@ -551,6 +807,14 @@ export type ClienteCreateWithoutEmpresaInput = {
 };
 
 export type ClienteUncheckedCreateWithoutEmpresaInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   cpf?: string | null;
   cnpj?: string | null;
@@ -607,6 +871,14 @@ export type ClienteScalarWhereInput = {
   AND?: Prisma.ClienteScalarWhereInput | Prisma.ClienteScalarWhereInput[];
   OR?: Prisma.ClienteScalarWhereInput[];
   NOT?: Prisma.ClienteScalarWhereInput | Prisma.ClienteScalarWhereInput[];
+  versao?: Prisma.IntFilter<'Cliente'> | number;
+  enderecoCep?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoLogradouro?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoNumero?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoComplemento?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoBairro?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoCidade?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  enderecoUf?: Prisma.StringNullableFilter<'Cliente'> | string | null;
   id?: Prisma.UuidFilter<'Cliente'> | string;
   empresaId?: Prisma.UuidFilter<'Cliente'> | string;
   cpf?: Prisma.StringNullableFilter<'Cliente'> | string | null;
@@ -616,6 +888,14 @@ export type ClienteScalarWhereInput = {
 };
 
 export type ClienteCreateWithoutVendasInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   cpf?: string | null;
   cnpj?: string | null;
@@ -626,6 +906,14 @@ export type ClienteCreateWithoutVendasInput = {
 };
 
 export type ClienteUncheckedCreateWithoutVendasInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   empresaId: string;
   cpf?: string | null;
@@ -664,6 +952,19 @@ export type ClienteUpdateToOneWithWhereWithoutVendasInput = {
 };
 
 export type ClienteUpdateWithoutVendasInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -674,6 +975,19 @@ export type ClienteUpdateWithoutVendasInput = {
 };
 
 export type ClienteUncheckedUpdateWithoutVendasInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -684,6 +998,14 @@ export type ClienteUncheckedUpdateWithoutVendasInput = {
 };
 
 export type ClienteCreateWithoutComandosInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   cpf?: string | null;
   cnpj?: string | null;
@@ -694,6 +1016,14 @@ export type ClienteCreateWithoutComandosInput = {
 };
 
 export type ClienteUncheckedCreateWithoutComandosInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   empresaId: string;
   cpf?: string | null;
@@ -732,6 +1062,19 @@ export type ClienteUpdateToOneWithWhereWithoutComandosInput = {
 };
 
 export type ClienteUpdateWithoutComandosInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -742,6 +1085,19 @@ export type ClienteUpdateWithoutComandosInput = {
 };
 
 export type ClienteUncheckedUpdateWithoutComandosInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -752,6 +1108,14 @@ export type ClienteUncheckedUpdateWithoutComandosInput = {
 };
 
 export type ClienteCreateManyEmpresaInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
   id?: string;
   cpf?: string | null;
   cnpj?: string | null;
@@ -760,6 +1124,19 @@ export type ClienteCreateManyEmpresaInput = {
 };
 
 export type ClienteUpdateWithoutEmpresaInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -770,6 +1147,19 @@ export type ClienteUpdateWithoutEmpresaInput = {
 };
 
 export type ClienteUncheckedUpdateWithoutEmpresaInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -780,6 +1170,19 @@ export type ClienteUncheckedUpdateWithoutEmpresaInput = {
 };
 
 export type ClienteUncheckedUpdateManyWithoutEmpresaInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   id?: Prisma.StringFieldUpdateOperationsInput | string;
   cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -842,6 +1245,14 @@ export type ClienteSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    versao?: boolean;
+    enderecoCep?: boolean;
+    enderecoLogradouro?: boolean;
+    enderecoNumero?: boolean;
+    enderecoComplemento?: boolean;
+    enderecoBairro?: boolean;
+    enderecoCidade?: boolean;
+    enderecoUf?: boolean;
     id?: boolean;
     empresaId?: boolean;
     cpf?: boolean;
@@ -861,6 +1272,14 @@ export type ClienteSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    versao?: boolean;
+    enderecoCep?: boolean;
+    enderecoLogradouro?: boolean;
+    enderecoNumero?: boolean;
+    enderecoComplemento?: boolean;
+    enderecoBairro?: boolean;
+    enderecoCidade?: boolean;
+    enderecoUf?: boolean;
     id?: boolean;
     empresaId?: boolean;
     cpf?: boolean;
@@ -877,6 +1296,14 @@ export type ClienteSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    versao?: boolean;
+    enderecoCep?: boolean;
+    enderecoLogradouro?: boolean;
+    enderecoNumero?: boolean;
+    enderecoComplemento?: boolean;
+    enderecoBairro?: boolean;
+    enderecoCidade?: boolean;
+    enderecoUf?: boolean;
     id?: boolean;
     empresaId?: boolean;
     cpf?: boolean;
@@ -889,6 +1316,14 @@ export type ClienteSelectUpdateManyAndReturn<
 >;
 
 export type ClienteSelectScalar = {
+  versao?: boolean;
+  enderecoCep?: boolean;
+  enderecoLogradouro?: boolean;
+  enderecoNumero?: boolean;
+  enderecoComplemento?: boolean;
+  enderecoBairro?: boolean;
+  enderecoCidade?: boolean;
+  enderecoUf?: boolean;
   id?: boolean;
   empresaId?: boolean;
   cpf?: boolean;
@@ -901,7 +1336,20 @@ export type ClienteOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-  'id' | 'empresaId' | 'cpf' | 'cnpj' | 'nome' | 'telefone',
+  | 'versao'
+  | 'enderecoCep'
+  | 'enderecoLogradouro'
+  | 'enderecoNumero'
+  | 'enderecoComplemento'
+  | 'enderecoBairro'
+  | 'enderecoCidade'
+  | 'enderecoUf'
+  | 'id'
+  | 'empresaId'
+  | 'cpf'
+  | 'cnpj'
+  | 'nome'
+  | 'telefone',
   ExtArgs['result']['cliente']
 >;
 export type ClienteInclude<
@@ -938,6 +1386,14 @@ export type $ClientePayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      versao: number;
+      enderecoCep: string | null;
+      enderecoLogradouro: string | null;
+      enderecoNumero: string | null;
+      enderecoComplemento: string | null;
+      enderecoBairro: string | null;
+      enderecoCidade: string | null;
+      enderecoUf: string | null;
       id: string;
       empresaId: string;
       cpf: string | null;
@@ -1088,8 +1544,8 @@ export interface ClienteDelegate<
    * // Get first 10 Clientes
    * const clientes = await prisma.cliente.findMany({ take: 10 })
    *
-   * // Only select the `id`
-   * const clienteWithIdOnly = await prisma.cliente.findMany({ select: { id: true } })
+   * // Only select the `versao`
+   * const clienteWithVersaoOnly = await prisma.cliente.findMany({ select: { versao: true } })
    *
    */
   findMany<T extends ClienteFindManyArgs>(
@@ -1156,9 +1612,9 @@ export interface ClienteDelegate<
    *   ]
    * })
    *
-   * // Create many Clientes and only return the `id`
-   * const clienteWithIdOnly = await prisma.cliente.createManyAndReturn({
-   *   select: { id: true },
+   * // Create many Clientes and only return the `versao`
+   * const clienteWithVersaoOnly = await prisma.cliente.createManyAndReturn({
+   *   select: { versao: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -1284,9 +1740,9 @@ export interface ClienteDelegate<
    *   ]
    * })
    *
-   * // Update zero or more Clientes and only return the `id`
-   * const clienteWithIdOnly = await prisma.cliente.updateManyAndReturn({
-   *   select: { id: true },
+   * // Update zero or more Clientes and only return the `versao`
+   * const clienteWithVersaoOnly = await prisma.cliente.updateManyAndReturn({
+   *   select: { versao: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -1566,6 +2022,14 @@ export interface Prisma__ClienteClient<
  * Fields of the Cliente model
  */
 export interface ClienteFieldRefs {
+  readonly versao: Prisma.FieldRef<'Cliente', 'Int'>;
+  readonly enderecoCep: Prisma.FieldRef<'Cliente', 'String'>;
+  readonly enderecoLogradouro: Prisma.FieldRef<'Cliente', 'String'>;
+  readonly enderecoNumero: Prisma.FieldRef<'Cliente', 'String'>;
+  readonly enderecoComplemento: Prisma.FieldRef<'Cliente', 'String'>;
+  readonly enderecoBairro: Prisma.FieldRef<'Cliente', 'String'>;
+  readonly enderecoCidade: Prisma.FieldRef<'Cliente', 'String'>;
+  readonly enderecoUf: Prisma.FieldRef<'Cliente', 'String'>;
   readonly id: Prisma.FieldRef<'Cliente', 'String'>;
   readonly empresaId: Prisma.FieldRef<'Cliente', 'String'>;
   readonly cpf: Prisma.FieldRef<'Cliente', 'String'>;

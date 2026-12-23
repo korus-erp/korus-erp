@@ -27,6 +27,7 @@
     "test:persistence": "vitest run --config ./vitest.config.persistence.ts",
     "test:persistence:clean": "vitest run --config ./vitest.config.persistence-clean.ts",
     "test:persistence:isolated": "node ./test/run-isolated-persistence.mjs",
+    "test:browser:clientes": "node ./test/run-isolated-persistence.mjs --clientes-browser-smoke",
     "test:persistence:regression": "node ./test/run-isolated-persistence.mjs --regression-proof",
     "prisma:generate": "prisma generate && prettier --write \"src/generated/prisma/**/*.ts\"",
     "prisma:validate": "prisma validate",

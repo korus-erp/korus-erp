@@ -1392,6 +1392,14 @@ enum VendaEstado {
 }
 
 model Cliente {
+  versao Int @default(1)
+  enderecoCep String? @map("endereco_cep") @db.VarChar(8)
+  enderecoLogradouro String? @map("endereco_logradouro") @db.VarChar(120)
+  enderecoNumero String? @map("endereco_numero") @db.VarChar(20)
+  enderecoComplemento String? @map("endereco_complemento") @db.VarChar(120)
+  enderecoBairro String? @map("endereco_bairro") @db.VarChar(80)
+  enderecoCidade String? @map("endereco_cidade") @db.VarChar(80)
+  enderecoUf String? @map("endereco_uf") @db.VarChar(2)
   id String @id @default(uuid()) @db.Uuid
   empresaId String @map("empresa_id") @db.Uuid
   cpf String? @db.Char(11)
@@ -1405,10 +1413,13 @@ model Cliente {
   @@unique([empresaId, cpf])
   @@unique([empresaId, cnpj])
   @@unique([id, empresaId])
+  @@index([empresaId, nome, id], map: "clientes_empresa_nome_id_idx")
   @@map("clientes")
 }
 
 model Venda {
+  clienteNomeConclusao String? @map("cliente_nome_conclusao")
+  clienteDocumentoConclusao String? @map("cliente_documento_conclusao") @db.VarChar(14)
   posVenda OperacaoPosVenda[]
   concluidaPor String? @map("concluida_por") @db.Uuid
   comercial Json?

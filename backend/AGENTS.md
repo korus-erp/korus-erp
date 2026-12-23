@@ -139,6 +139,6 @@ cria PostgreSQL descartável e aplica todas as migrations com credenciais separa
 Não resete banco existente. Preserve testes RLS/tenant/auth/autorização; valide
 commit conjunto, rollback nos dois sentidos, autoria/contexto, imutabilidade e
 exclusão de segredos. Amplie a lista de suítes em `vitest.config.persistence.ts`
-quando criar testes de persistência. Revise `git diff --check` e informe resultados
+quando criar testes de persistência. Para isolar um cenário com timeout ou gerar capturas em navegador real, consulte [Validação local](../docs/agents/validacao-local.md). Revise `git diff --check` e informe resultados
 reais. Não instalar dependências, modificar migrations antigas, fazer commit/push
 ou alterar frontend fora de autorização explícita.

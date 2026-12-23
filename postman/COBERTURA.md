@@ -1,6 +1,6 @@
 # Cobertura das rotas HTTP
 
-Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. São **141 rotas únicas**, **141 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, com **158 requisições** no total. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
+Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. São **151 rotas únicas**, **151 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, com **168 requisições** no total. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
 
 | Controller | Método | Caminho completo | Pasta / requisição | Autenticação | Perfil ou permissão relevante | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -145,6 +145,16 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `VendasController` | `PUT` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/cliente` | Vendas / Vincular cliente à venda | Cookie korus_session | Operacional no próprio carrinho em andamento ou Administrador na filial ativa. | Coberta |
 | `VendasController` | `POST` | `/empresas/:empresaId/filiais/:filialId/vendas/clientes/busca` | Vendas / Buscar cliente por CPF | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. | Coberta |
 | `VendasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/historico` | Vendas / Consultar histórico da venda | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa. | Coberta |
+| `ClientesController` | `GET` | `/empresas/:empresaId/filiais/:filialId/clientes` | Clientes / Listar clientes da filial | Cookie korus_session | Administrador ou Operacional autorizado na filial, CLIENTES. | Coberta |
+| `ClientesController` | `GET` | `/empresas/:empresaId/filiais/:filialId/clientes/:id` | Clientes / Consultar cliente na filial | Cookie korus_session | Administrador ou Operacional autorizado na filial, CLIENTES. | Coberta |
+| `ClientesController` | `POST` | `/empresas/:empresaId/filiais/:filialId/clientes` | Clientes / Cadastrar cliente | Cookie korus_session | Administrador ou Operacional autorizado na filial, CLIENTES. | Coberta |
+| `ClientesController` | `PATCH` | `/empresas/:empresaId/filiais/:filialId/clientes/:id` | Clientes / Editar cadastro do cliente | Cookie korus_session | Administrador ou Operacional autorizado na filial, CLIENTES. | Coberta |
+| `ClientesController` | `POST` | `/empresas/:empresaId/filiais/:filialId/clientes/busca` | Clientes / Buscar por CPF ou CNPJ na filial | Cookie korus_session | Administrador ou Operacional autorizado na filial, CLIENTES. | Coberta |
+| `ClientesController` | `POST` | `/empresas/:empresaId/filiais/:filialId/clientes/selecao` | Clientes / Selecionar cliente para orçamento | Cookie korus_session | Administrador ou Operacional autorizado na filial, CLIENTES. | Coberta |
+| `ClientesConsolidadosController` | `GET` | `/empresas/:empresaId/clientes` | Clientes / Listar clientes da empresa | Cookie korus_session | Administrador em Todas as filiais, somente leitura. | Coberta |
+| `ClientesConsolidadosController` | `GET` | `/empresas/:empresaId/clientes/:id` | Clientes / Consultar cliente da empresa | Cookie korus_session | Administrador em Todas as filiais, somente leitura. | Coberta |
+| `ClientesConsolidadosController` | `POST` | `/empresas/:empresaId/clientes/busca` | Clientes / Buscar por CPF ou CNPJ no consolidado | Cookie korus_session | Administrador em Todas as filiais, somente leitura. | Coberta |
+| `VendasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/comprovante` | Vendas / Consultar comprovante de venda | Cookie korus_session | Administrador ou Operacional autorizado na filial, VENDAS_CAIXA. | Coberta |
 
 ## Limites da cobertura
 

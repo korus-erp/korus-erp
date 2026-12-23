@@ -1,6 +1,6 @@
 # Korus
 
-Vocabulário de domínio definido nos levantamentos de estoque da issue #62, de ordens de serviço da issue #75 e de white-label da issue #102.
+Vocabulário de domínio definido nos levantamentos de estoque da issue #62, de ordens de serviço da issue #75, de white-label da issue #102 e de Clientes da issue #139.
 
 ## Linguagem
 
@@ -11,13 +11,19 @@ _Evitar_: rascunho, prévia, tema por filial.
 **Marca padrão Korus**:
 Identidade usada no login, no ambiente Super Admin e em superfícies sem tema válido aplicável. Pode substituir apenas o ativo indisponível de um tema que continua válido.
 
+**Cadastro de cliente**:
+Registro de uma pessoa física ou jurídica, identificada por CPF ou CNPJ dentro da empresa e compartilhada pelas suas filiais. Pode conter um endereço cadastral com bairro.
+
 **Cliente identificado na venda**:
-Cliente final vinculado opcionalmente à venda por CPF ou CNPJ válido. A ausência desse vínculo nunca impede a conclusão da venda. Nome ou razão social e telefone são informações opcionais.
+**Cadastro de cliente** vinculado opcionalmente à venda por CPF ou CNPJ válido. A ausência desse vínculo nunca impede a conclusão da venda. Nome ou razão social e telefone são informações opcionais.
 _Evitar_: cliente obrigatório na venda, CPF obrigatório na conclusão, cliente fictício para venda sem identificação.
 
 **Documento de identificação do cliente na venda**:
 CPF ou CNPJ informado no mesmo campo; quando presente, deve ser válido e identificado de forma única dentro da empresa. CNPJ pode ser alfanumérico.
 _Evitar_: confundir a identificação opcional da venda com a identificação exigida na ordem de serviço.
+
+**Identificação no comprovante de venda**:
+Nome ou razão social, quando informado, e documento do **cliente identificado na venda**, fixados na conclusão para os comprovantes das novas vendas.
 
 **Modo de controle de estoque**:
 Escolha explícita e imutável do produto nesta entrega: por quantidade (`QUANTIDADE`) ou por unidades físicas individualizadas (`UNIDADES`). Ter o modo por unidades não comprova que suas unidades já foram reconciliadas com o estoque atual.

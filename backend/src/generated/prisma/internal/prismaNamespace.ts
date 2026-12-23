@@ -6827,6 +6827,14 @@ export type OrdemServicoAnexoScalarFieldEnum =
   (typeof OrdemServicoAnexoScalarFieldEnum)[keyof typeof OrdemServicoAnexoScalarFieldEnum];
 
 export const ClienteScalarFieldEnum = {
+  versao: 'versao',
+  enderecoCep: 'enderecoCep',
+  enderecoLogradouro: 'enderecoLogradouro',
+  enderecoNumero: 'enderecoNumero',
+  enderecoComplemento: 'enderecoComplemento',
+  enderecoBairro: 'enderecoBairro',
+  enderecoCidade: 'enderecoCidade',
+  enderecoUf: 'enderecoUf',
   id: 'id',
   empresaId: 'empresaId',
   cpf: 'cpf',
@@ -6839,6 +6847,8 @@ export type ClienteScalarFieldEnum =
   (typeof ClienteScalarFieldEnum)[keyof typeof ClienteScalarFieldEnum];
 
 export const VendaScalarFieldEnum = {
+  clienteNomeConclusao: 'clienteNomeConclusao',
+  clienteDocumentoConclusao: 'clienteDocumentoConclusao',
   concluidaPor: 'concluidaPor',
   comercial: 'comercial',
   dinheiroRecebido: 'dinheiroRecebido',
