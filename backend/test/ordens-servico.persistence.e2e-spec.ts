@@ -1000,6 +1000,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       a.localeCompare(b))).toEqual([
       'korus_os_bloquear_para_recebimento',
       'korus_os_consultar_link',
+      'korus_os_consultar_link_com_marca',
       'korus_os_decidir_link',
       'korus_os_decidir_presencial',
       'korus_os_emitir_link',
