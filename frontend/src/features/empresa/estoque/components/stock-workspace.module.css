@@ -41,21 +41,6 @@
   padding: 1.125rem 1.5rem;
   font-size: 0.8125rem;
 }
-.workspace table button {
-  min-height: 2rem;
-  padding: 0.375rem 0.5625rem;
-  border: 0;
-  background: transparent;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ink);
-}
-.workspace table button:hover:not(:disabled) {
-  background: var(--subtle);
-}
-.workspace td:last-child button + button {
-  margin-left: 0.25rem;
-}
 .workspace [data-numeric] {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -449,18 +434,4 @@
 }
 .formGrid input[type="checkbox"]:disabled {
   cursor: not-allowed;
-}
-
-.tableAction {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0.5625rem;
-  border-radius: 0.4375rem;
-  color: var(--ink);
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-.tableAction:hover {
-  background: var(--subtle);
 }

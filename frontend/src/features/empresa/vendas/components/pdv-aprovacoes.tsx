@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody } from "@/components/ui/dialog";
 import { LoadingState, EmptyState } from "@/components/ui/states";
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "@/components/ui/table";
+import { RecordActions } from "@/components/ui/record-actions";
 import { formatarDataCaixa, formatarSaldo } from "@/features/empresa/caixas/model/caixa";
 import { solicitarPdv, ErroPdv } from "../services/pdv-http";
 import { selectPdv, selectPdvInterativo } from "./select-pdv";
@@ -80,7 +81,9 @@ export function PdvAprovacoes({ filialId, onClose }: { filialId: string; onClose
           </div>
           {!dados ? !erro && <LoadingState message="Consultando solicitações…" /> : !dados.itens.length ? <EmptyState title="Nenhuma solicitação neste estado" description="" /> :
             <Table aria-label="Solicitações de aprovação"><TableHeader><TableRow><TableHead>Solicitação</TableHead><TableHead>Original</TableHead><TableHead>Ajuste</TableHead><TableHead>Total líquido</TableHead><TableHead mobileRole="actions">Ações</TableHead></TableRow></TableHeader>
-              <TableBody>{dados.itens.map(s => <TableRow key={s.id}><TableCell>{formatarDataCaixa(new Date(s.solicitadaEm))}<span className="block text-xs text-muted">{s.estado}</span></TableCell><TableCell>{formatarSaldo(s.fotografia.subtotal)}</TableCell><TableCell>{formatarSaldo(s.fotografia.valorMonetario)}</TableCell><TableCell>{formatarSaldo(s.fotografia.totalLiquido)}</TableCell><TableCell><Button variant="secondary" onClick={() => { setSelecionada(s); setNota(""); }}>Ver solicitação</Button></TableCell></TableRow>)}</TableBody>
+              <TableBody>{dados.itens.map(s => <TableRow key={s.id}><TableCell>{formatarDataCaixa(new Date(s.solicitadaEm))}<span className="block text-xs text-muted">{s.estado}</span></TableCell><TableCell>{formatarSaldo(s.fotografia.subtotal)}</TableCell><TableCell>{formatarSaldo(s.fotografia.valorMonetario)}</TableCell><TableCell>{formatarSaldo(s.fotografia.totalLiquido)}</TableCell><TableCell><RecordActions record={formatarDataCaixa(new Date(s.solicitadaEm))} actions={[
+                { label: "Ver solicitação", onAction: () => { setSelecionada(s); setNota(""); } },
+              ]} /></TableCell></TableRow>)}</TableBody>
             </Table>}
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm"><span>Página {pagina} · {dados?.total ?? 0} solicitações</span><div className="flex gap-2"><Button variant="secondary" disabled={!dados || pagina === 1} onClick={() => { setDados(null); setPagina(p => p - 1); }}>Anterior</Button><Button variant="secondary" disabled={!dados || pagina * dados.limite >= dados.total} onClick={() => { setDados(null); setPagina(p => p + 1); }}>Próxima</Button></div></div>
         </>}

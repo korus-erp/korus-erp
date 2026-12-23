@@ -202,8 +202,9 @@ test("admin confirma bloqueio com justificativa e pode desbloquear pela listagem
   const user = userEvent.setup();
   renderUsers();
   for (const acao of ["Bloquear", "Desbloquear"]) {
+    await user.click(await screen.findByRole("button", { name: "Mais ações para Ana Oliveira" }));
     await user.click(
-      await screen.findByRole("button", {
+      screen.getByRole("menuitem", {
         name: `${acao} usuário Ana Oliveira`,
       }),
     );
@@ -231,8 +232,9 @@ test("listagem permite solicitar convite pendente após confirmação", async ()
   );
   const user = userEvent.setup();
   renderUsers();
+  await user.click(await screen.findByRole("button", { name: "Mais ações para Ana Oliveira" }));
   await user.click(
-    await screen.findByRole("button", {
+    screen.getByRole("menuitem", {
       name: "Solicitar convite para Ana Oliveira",
     }),
   );

@@ -282,7 +282,8 @@ test("operacional consulta mas não recebe cadastro ou ações de estado", async
   render(<LocaisScreen administrador={false} filialVinculada={filial} />);
   await screen.findByRole("cell", { name: "NAO_ALOCADO" });
   expect(screen.queryByRole("button", { name: "Novo local" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Inativar A" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Mais ações para/ })).toBeNull();
+  expect(screen.queryByRole("columnheader", { name: "Ações" })).toBeNull();
 });
 
 test("inativação exige confirmação e conflito oferece distribuição filtrada", async () => {
@@ -292,7 +293,8 @@ test("inativação exige confirmação e conflito oferece distribuição filtrad
   mockBackend(mutation);
   const user = userEvent.setup();
   render(<LocaisScreen administrador filialVinculada={filial} />);
-  await user.click(await screen.findByRole("button", { name: "Inativar A" }));
+  await user.click(await screen.findByRole("button", { name: "Mais ações para Depósito (A)" }));
+  await user.click(screen.getByRole("menuitem", { name: "Inativar A" }));
   expect(mutation).not.toHaveBeenCalled();
   await user.click(
     screen.getByRole("button", { name: "Confirmar mudança de estado" }),
@@ -451,9 +453,8 @@ test("correção abre fluxo com produto preservado e justificativa obrigatória 
     within(screen.getByRole("dialog")).getByText(movimento.id),
   ).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Fechar detalhes" }));
-  await user.click(
-    screen.getByRole("button", { name: "Corrigir movimentação" }),
-  );
+  await user.click(screen.getByRole("button", { name: /Mais ações para movimentação de Cabo/ }));
+  await user.click(screen.getByRole("menuitem", { name: "Corrigir movimentação" }));
   expect(
     (screen.getByRole("combobox", { name: "Produto" }) as HTMLSelectElement)
       .disabled,

@@ -40,9 +40,15 @@ it.each([false, true])(
       screen.queryByRole("link", { name: "Visualizar em nova aba" }),
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Enviar anexo" })).toBeNull();
-    expect(!!screen.queryByRole("button", { name: "Excluir" })).toBe(
-      administrador,
-    );
+    const menu = screen.queryByRole("button", { name: /Mais ações para anexo 1/ });
+    if (administrador) {
+      expect(menu).toBeTruthy();
+      await userEvent.click(menu!);
+      expect(screen.getByRole("menuitem", { name: "Excluir" })).toBeTruthy();
+      expect(screen.queryByRole("menuitem", { name: "Visualizar em nova aba" })).toBeNull();
+    } else {
+      expect(menu).toBeNull();
+    }
   },
 );
 
@@ -114,7 +120,11 @@ it("apresenta limite, agrupamento e confirmação obrigatória da exclusão", as
       .hasAttribute("disabled"),
   ).toBe(true);
   const user = userEvent.setup();
-  await user.click(screen.getAllByRole("button", { name: "Excluir" })[0]);
+  const visualizar = screen.getAllByRole("link", { name: "Visualizar em nova aba" })[0];
+  expect(visualizar.getAttribute("target")).toBe("_blank");
+  await user.click(screen.getByRole("button", { name: /Mais ações para anexo 1 de/ }));
+  expect(screen.getByRole("menuitem", { name: "Baixar" }).getAttribute("href")).toContain("/anexo-0/download");
+  await user.click(screen.getByRole("menuitem", { name: "Excluir" }));
   const confirmar = screen.getByRole("button", { name: "Confirmar exclusão" });
   expect(confirmar.hasAttribute("disabled")).toBe(true);
   await user.type(screen.getByLabelText("Justificativa"), "Duplicado");

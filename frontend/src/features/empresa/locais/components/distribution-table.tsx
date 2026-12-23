@@ -1,8 +1,5 @@
-import { ArrowRightLeft } from "lucide-react";
-import Link from "next/link";
-import styles from "@/features/empresa/estoque/components/stock-workspace.module.css";
 import { StockProduct } from "@/features/empresa/estoque/components/stock-ui";
-import { Button } from "@/components/ui/button";
+import { RecordActions } from "@/components/ui/record-actions";
 import {
   Table,
   TableBody,
@@ -54,22 +51,11 @@ export function DistributionTable({
             <TableCell className="text-right tabular-nums">{item.disponivel?.toLocaleString("pt-BR") ?? "—"}</TableCell>
             {(onMove || moveHref) && (
               <TableCell className="text-right">
-                {moveHref && item.disponivel > 0 && canMove?.(item) ? (
-                  <Link className={styles.tableAction} href={moveHref(item)}>
-                    <ArrowRightLeft size={14} aria-hidden="true" />
-                    Movimentar
-                  </Link>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={!(item.disponivel > 0) || !canMove?.(item)}
-                    onClick={() => onMove?.(item)}
-                  >
-                    <ArrowRightLeft size={14} aria-hidden="true" />
-                    Movimentar
-                  </Button>
-                )}
+                <RecordActions record={`${item.produto} em ${item.local}`} actions={[
+                  moveHref && item.disponivel > 0 && canMove?.(item)
+                    ? { label: "Movimentar", href: moveHref(item) }
+                    : { label: "Movimentar", disabled: !(item.disponivel > 0) || !canMove?.(item), onAction: () => onMove?.(item) },
+                ]} />
               </TableCell>
             )}
           </TableRow>

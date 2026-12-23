@@ -323,7 +323,7 @@ test("bloqueio pela lista confirma o sucesso somente no toast e atualiza o statu
   const user = userEvent.setup();
   render(<EmpresasScreen initialQuery={DEFAULT_EMPRESAS_QUERY} />, { wrapper: ToastProvider });
   const list = within(await screen.findByRole("list", { name: "Lista administrativa de empresas" }));
-  await user.click(list.getByRole("button", { name: "Ações da empresa Empresa" }));
+  await user.click(list.getByRole("button", { name: "Mais ações para Empresa" }));
   await user.click(screen.getByRole("menuitem", { name: "Bloquear empresa" }));
   await user.type(screen.getByLabelText("Justificativa obrigatória"), "Solicitação administrativa");
   await user.click(screen.getByRole("button", { name: "Confirmar bloqueio" }));

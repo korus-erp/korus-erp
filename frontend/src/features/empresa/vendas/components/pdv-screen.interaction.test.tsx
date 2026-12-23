@@ -53,6 +53,39 @@ test("revisar cliente repõe documento, nome e telefone informados", async () =>
   expect(screen.getByLabelText<HTMLInputElement>("Telefone (opcional)").value.replace(/\D/g, "")).toBe("11987654321");
 });
 
+test("remoção incerta fica acessível diretamente e repete o mesmo comando", async () => {
+  const item = { id: "item", produtoId: "produto", localId: "local", nomeProduto: "Cabo USB", quantidade: 1,
+    precoUnitario: "10.00", controleEstoque: "QUANTIDADE", unidadesIds: [], reservas: [{ estado: "ATIVA" }] };
+  const chaves: (string | null)[] = [];
+  let responder: (resposta: Response) => void = () => {};
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith("/api/empresa/caixas?")) return Response.json([caixa]);
+    if (init?.method === "DELETE") {
+      chaves.push(new Headers(init.headers).get("Idempotency-Key"));
+      if (chaves.length === 1) return new Promise<Response>(resolve => { responder = resolve; });
+      return Response.json({ venda, repetida: true });
+    }
+    if (init?.method === "POST") return Response.json({ venda, repetida: false });
+    return Response.json(chaves.length < 2 ? { ...venda, subtotal: "10.00", itens: [item] } : venda);
+  }));
+  const user = userEvent.setup();
+  render(<ToastProvider><PdvScreen clientesHabilitados={false} filialId={filialId} vendedor="Marina" /></ToastProvider>);
+  await user.selectOptions(await screen.findByLabelText("Caixa aberto"), caixa.id);
+  await user.click(screen.getByRole("button", { name: "Iniciar atendimento" }));
+  await user.click(await screen.findByRole("button", { name: "Mais ações para Cabo USB" }));
+  await user.click(screen.getByRole("menuitem", { name: "Remover" }));
+
+  const remover = await screen.findByRole("button", { name: "Remover" });
+  expect(remover).toHaveProperty("disabled", true);
+  expect(remover.getAttribute("aria-busy")).toBe("true");
+  responder(Response.json({}, { status: 503 }));
+  await waitFor(() => expect(remover).toHaveProperty("disabled", false));
+  await user.click(remover);
+
+  await screen.findByText("Carrinho vazio");
+  expect(chaves).toEqual([expect.any(String), chaves[0]]);
+});
+
 test("cliente vindo da listagem fica pré-selecionado até a confirmação do vínculo", async () => {
   const cadastro = {
     id: "33333333-3333-4333-8333-333333333333",

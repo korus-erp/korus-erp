@@ -168,12 +168,14 @@ export function CaixasScreen({ filialId, filialNome, administrador }: {
             <RecordCardContent title={rotuloCaixa(caixa.id)} titleLabel="Caixa" fields={[
               { label: "Abertura", value: formatarDataCaixa(new Date(caixa.abertaEm)) },
               { label: "Situação", value: <SituacaoCaixa estado={caixa.estado} /> },
-            ]} actions={administrador && <Button variant="secondary" className="min-h-11 w-full xl:w-auto" disabled={!!operacao}
-              aria-label={`Consultar ${rotuloCaixa(caixa.id)}`} aria-controls="caixa-painel"
-              aria-current={ativo === caixa.id ? "true" : undefined}
-              onClick={event => selecionar(caixa.id, event.currentTarget)}>
-              {ativo === caixa.id ? <><span className="xl:hidden">Consultar</span><span className="hidden xl:inline">Em consulta</span></> : "Consultar"}
-            </Button>} />
+            ]} actions={administrador && <div className="inline-flex w-full xl:justify-end">
+              <Button variant="secondary" className="min-h-11 w-full xl:w-auto" disabled={!!operacao}
+                aria-label={`Consultar ${rotuloCaixa(caixa.id)}`} aria-controls="caixa-painel"
+                aria-current={ativo === caixa.id ? "true" : undefined}
+                onClick={event => selecionar(caixa.id, event.currentTarget)}>
+                {ativo === caixa.id ? <><span className="xl:hidden">Consultar</span><span className="hidden xl:inline">Em consulta</span></> : "Consultar"}
+              </Button>
+            </div>} />
           </li>)}
         </ul>}
       {administrador && dados.total > 0 && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line p-4">

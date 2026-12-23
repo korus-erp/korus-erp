@@ -19,6 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { SectionPanel, SectionTabs } from "@/components/ui/section-tabs";
 import { RecordDetails } from "@/components/ui/record-details";
+import { RecordActions } from "@/components/ui/record-actions";
 import { DistributionTable } from "@/features/empresa/locais/components/distribution-table";
 import styles from "./stock-workspace.module.css";
 import { PageTitle } from "@/components/ui/page-title";
@@ -805,13 +806,9 @@ export function EstoqueScreen({
                       </TableCell>
                       <TableCell>{m.responsavel ?? "Responsável indisponível"}</TableCell>
                       <TableCell>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setDetalhe(m)}
-                        >
-                          Detalhes
-                        </Button>
+                        <RecordActions record={m.produto?.nome ?? "movimentação"} actions={[
+                          { label: "Detalhes", onAction: () => setDetalhe(m) },
+                        ]} />
                       </TableCell>
                     </TableRow>
                   ))}

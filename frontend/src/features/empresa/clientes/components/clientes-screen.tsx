@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { MoreHorizontal, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -14,12 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { RecordActions } from "@/components/ui/record-actions";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageTitle } from "@/components/ui/page-title";
@@ -73,47 +67,23 @@ function AcoesCliente({ cliente, filialId, vendasHabilitadas, abrirCadastro }: {
   vendasHabilitadas: boolean;
   abrirCadastro: (id: string, tipo: TipoCadastro, origem: HTMLButtonElement | null) => void;
 }) {
-  const menu = useRef<HTMLButtonElement>(null);
   const identificacao = cliente.nome ?? documentoFormatado(cliente);
-  return (
-    <div className="flex flex-wrap items-center gap-3 xl:justify-end">
-      <Button
-        className="min-h-11"
-        variant="secondary"
-        aria-label={filialId ? `Editar ${identificacao}` : `Ver detalhes de ${identificacao}`}
-        onClick={(event) => abrirCadastro(cliente.id, filialId ? "editar" : "detalhe", event.currentTarget)}
-      >
-        {filialId ? "Editar" : "Ver detalhes"}
-      </Button>
-      {filialId && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              ref={menu}
-              aria-label={`Mais ações para ${identificacao}`}
-              className="min-h-11 min-w-11"
-              size="icon"
-              variant="ghost"
-            >
-              <MoreHorizontal aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => abrirCadastro(cliente.id, "detalhe", menu.current)}>
-              Ver detalhes
-            </DropdownMenuItem>
-            {vendasHabilitadas && (
-              <DropdownMenuItem asChild>
-                <Link href={`/app/vendas/nova?filialId=${filialId}&selecaoCliente=${cliente.id}`}>
-                  Usar cliente no PDV
-                </Link>
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-    </div>
-  );
+  return <RecordActions record={identificacao} actions={[
+    !!filialId && {
+      label: "Editar",
+      ariaLabel: `Editar ${identificacao}`,
+      onAction: origin => abrirCadastro(cliente.id, "editar", origin),
+    },
+    {
+      label: "Ver detalhes",
+      ariaLabel: filialId ? undefined : `Ver detalhes de ${identificacao}`,
+      onAction: origin => abrirCadastro(cliente.id, "detalhe", origin),
+    },
+    !!filialId && vendasHabilitadas && {
+      label: "Usar cliente no PDV",
+      href: `/app/vendas/nova?filialId=${filialId}&selecaoCliente=${cliente.id}`,
+    },
+  ]} />;
 }
 
 export function ClientesScreen({

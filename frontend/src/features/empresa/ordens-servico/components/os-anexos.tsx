@@ -10,6 +10,7 @@ import {
 import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { RecordActions } from "@/components/ui/record-actions";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -275,41 +276,25 @@ export function OsAnexos({
           <section key={k}>
             <h3 className="font-semibold">{v}</h3>
             <ul className="divide-y divide-line">
-              {grupo.map((i) => {
+              {grupo.map((i, indice) => {
                 const data = new Date(i.criadoEm).toLocaleString("pt-BR");
                 const tamanho = i.tamanho.toLocaleString("pt-BR") + " bytes";
                 const actions =
                   i.estado === "ATIVO" ? (
-                    <div className="flex flex-wrap items-center gap-4">
-                      {i.mime !== "application/pdf" && (
-                        <a
-                          className="inline-flex min-h-11 items-center underline focus-visible:outline"
-                          href={`${base}/${i.id}/visualizar${query}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Visualizar em nova aba
-                        </a>
-                      )}
-                      <a
-                        className="inline-flex min-h-11 items-center underline focus-visible:outline"
-                        href={`${base}/${i.id}/download${query}`}
-                      >
-                        Baixar
-                      </a>
-                      {(!encerrada || administrador) && (
-                        <Button
-                          variant="secondary"
-                          disabled={busy}
-                          onClick={() => {
-                            setRemover(i);
-                            setMotivo("");
-                          }}
-                        >
-                          Excluir
-                        </Button>
-                      )}
-                    </div>
+                    <RecordActions record={`anexo ${indice + 1} de ${v} (${i.mime}, ${data})`} actions={[
+                      i.mime !== "application/pdf" && {
+                        label: "Visualizar em nova aba", usePlainAnchor: true, target: "_blank",
+                        href: `${base}/${i.id}/visualizar${query}`,
+                      },
+                      { label: "Baixar", usePlainAnchor: true, href: `${base}/${i.id}/download${query}` },
+                      (!encerrada || administrador) && {
+                        label: "Excluir", disabled: busy, destructive: true,
+                        onAction: () => {
+                          setRemover(i);
+                          setMotivo("");
+                        },
+                      },
+                    ]} />
                   ) : (
                     <p>
                       {i.estado === "PENDENTE_EXCLUSAO"
