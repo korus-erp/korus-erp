@@ -6,12 +6,29 @@ const command = { chaveIdempotencia: osId, cliente: { cpf: "529.982.247-25", nom
 const now = "2026-11-16T12:00:00.000Z";
 function req(method: string, query: string, body?: unknown, origin = "http://localhost:3000") { return new Request(`http://localhost:3000/api/empresa/ordens-servico${query}`, { method, headers: { cookie: `korus_session=${token}`, origin, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); }
 test("encaminha consulta de filial e consolidada com sessão no servidor", async () => {
-  for (const query of [`?filialId=${filial}&pagina=2&busca=Ana`, "?pagina=2"]) {
+  for (const query of [`?filialId=${filial}&pagina=2`, "?pagina=2"]) {
     const backend = vi.fn().mockResolvedValueOnce(Response.json(admin)).mockResolvedValueOnce(Response.json({ itens: [], total: 0, pagina: 2, limite: 20 }));
     expect((await relayOs(req("GET", query), base, { kind: "lista" }, backend)).status).toBe(200);
-    expect(String(backend.mock.calls[1][0])).toBe(`${base}/empresas/${empresa}${query.includes("filialId") ? `/filiais/${filial}` : ""}/ordens-servico?${query.includes("filialId") ? "pagina=2&busca=Ana" : "pagina=2"}`);
+    expect(String(backend.mock.calls[1][0])).toBe(`${base}/empresas/${empresa}${query.includes("filialId") ? `/filiais/${filial}` : ""}/ordens-servico?pagina=2`);
     expect(backend.mock.calls[1][1].headers.Cookie).toBe(`korus_session=${token}`);
   }
+});
+test("encaminha CPF e busca por JSON somente dentro do contexto autorizado", async () => {
+  const filtros = { cpf: "52998224725", busca: "Ana", pagina: "2" };
+  for (const contexto of [filial, null]) {
+    const backend = vi.fn().mockResolvedValueOnce(Response.json(admin)).mockResolvedValueOnce(Response.json({ itens: [] }));
+    const request = req("POST", `/busca${contexto ? `?filialId=${contexto}` : ""}`, filtros);
+    const response = await relayOs(request, base, { kind: "busca" }, backend);
+    expect(response.status).toBe(200);
+    expect(String(backend.mock.calls[1][0])).toBe(`${base}/empresas/${empresa}${contexto ? `/filiais/${contexto}` : ""}/ordens-servico/busca`);
+    const options = backend.mock.calls[1][1];
+    expect(options).toMatchObject({ method: "POST", cache: "no-store", headers: { Origin: "http://localhost:3000", "Content-Type": "application/json" } });
+    expect(JSON.parse(options.body)).toEqual(filtros);
+  }
+  const noBackend = vi.fn();
+  expect((await relayOs(req("GET", "?cpf=52998224725"), base, { kind: "lista" }, noBackend)).status).toBe(400);
+  expect((await relayOs(req("POST", "/busca", filtros, "https://other.test"), base, { kind: "busca" }, noBackend)).status).toBe(403);
+  expect(noBackend).not.toHaveBeenCalled();
 });
 test("rejeita CSRF, payload inválido, query arbitrária e perfil sem escopo", async () => {
   const never = vi.fn();

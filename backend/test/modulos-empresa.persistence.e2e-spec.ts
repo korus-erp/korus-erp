@@ -343,7 +343,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       headers,
       '1',
       changes,
-      ' Revisão token=segredo 11.222.333/0001-81 ',
+      ' Revisão token=segredo 11.222.333/0001-81; Authorization: Bearer credencial.sintetica-01 ',
     );
     expect(editada.statusCode).toBe(200);
     expect(editada.json()).toMatchObject({ versao: '2' });
@@ -369,7 +369,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       depois: {
         versao: '2',
         modulos: { CATALOGO: false, ESTOQUE: false, VENDAS_CAIXA: false },
-        justificativa: 'Revisão [SEGREDO OMITIDO] [CNPJ OMITIDO]',
+        justificativa: 'Revisão [SEGREDO OMITIDO] [CNPJ OMITIDO]; [SEGREDO OMITIDO]',
       },
     });
     expect((await patch(empresa.id, headers, '1', changes)).statusCode).toBe(

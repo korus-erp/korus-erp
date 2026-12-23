@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -70,6 +72,16 @@ export class ProdutosController {
     return this.produtos.listar(
       req.authorizationContext as TenantAuthorizationContext,
       query,
+    );
+  }
+
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  @Post('busca')
+  buscar(@Req() req: AuthorizationRequest, @Body() body: unknown) {
+    return this.produtos.buscarParaVenda(
+      req.authorizationContext as TenantAuthorizationContext,
+      body,
     );
   }
 

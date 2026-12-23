@@ -1,6 +1,6 @@
 import { isIdentidadeAutenticada } from "../model/session.ts";
 import { resolveBackendBaseUrl } from "./session-service.ts";
-import { isActiveSessionSetCookie } from "./session-cookie.ts";
+import { isActiveSessionSetCookie, requiresSecureSessionCookie } from "./session-cookie.ts";
 import { resolveLoginProxy } from "./login-proxy.ts";
 
 export const LOGIN_RELAY_TIMEOUT_MS = 5_000;
@@ -38,7 +38,8 @@ export async function relayLogin(
   timeoutMs = LOGIN_RELAY_TIMEOUT_MS,
   environment: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<Response> {
-  const requestOrigin = new URL(request.url).origin;
+  const requestUrl = new URL(request.url);
+  const requestOrigin = requestUrl.origin;
   const origin = request.headers.get("origin");
   if (!origin || origin !== requestOrigin) {
     return errorResponse(403, "ORIGIN_NOT_ALLOWED");
@@ -48,10 +49,11 @@ export async function relayLogin(
     return errorResponse(400, "INVALID_REQUEST");
   }
 
-  const baseUrl = resolveBackendBaseUrl(backendUrl);
-  if (!baseUrl) return errorResponse(503, "SERVICE_UNAVAILABLE", undefined, undefined, "invalid_backend_url");
-  if (environment.NODE_ENV === "production" && new URL(baseUrl).protocol !== "https:") {
-    return errorResponse(503, "SERVICE_UNAVAILABLE", undefined, undefined, "insecure_production_backend_url");
+  const baseUrl = resolveBackendBaseUrl(backendUrl, environment.NODE_ENV);
+  if (!baseUrl) {
+    const reason = environment.NODE_ENV === "production" && resolveBackendBaseUrl(backendUrl, "development")
+      ? "insecure_production_backend_url" : "invalid_backend_url";
+    return errorResponse(503, "SERVICE_UNAVAILABLE", undefined, undefined, reason);
   }
   const proxy = resolveLoginProxy(request, requestOrigin, baseUrl.origin, environment);
   if (!proxy.ok) return errorResponse(503, "SERVICE_UNAVAILABLE", "30", undefined, proxy.reason);
@@ -94,7 +96,8 @@ export async function relayLogin(
   try {
     const identity: unknown = await response.json();
     const sessionCookie = response.headers.get("set-cookie");
-    if (!isIdentidadeAutenticada(identity) || !isActiveSessionSetCookie(sessionCookie)) {
+    const secure = requiresSecureSessionCookie(requestUrl, environment.NODE_ENV);
+    if (!isIdentidadeAutenticada(identity) || !isActiveSessionSetCookie(sessionCookie, secure)) {
       return errorResponse(503, "SERVICE_UNAVAILABLE");
     }
 

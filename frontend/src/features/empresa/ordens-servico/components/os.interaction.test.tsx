@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { OsOpenScreen } from "./os-open-screen";
 import { OsListScreen } from "./os-list-screen";
+import { OsFiltrosProvider } from "./os-filtros-context";
 import { OsDetailScreen } from "./os-detail-screen";
 import { OsRequestError } from "../services/os-http";
 const push = vi.fn();
@@ -118,38 +119,49 @@ test("abertura rejeitada pela API preserva os campos e impede clique duplo em pr
   await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/Confira os dados/));
   expect((screen.getByLabelText("Defeito relatado") as HTMLTextAreaElement).value).toBe("Tela trincada");
 });
+function listaOs(filialId: string | null, query: string) {
+  return <OsFiltrosProvider><OsListScreen key={query} usuarioId={osId} filialId={filialId} administrador={filialId === null} query={query} /></OsFiltrosProvider>;
+}
+
 test("lista mostra loading, vazio e falha sem inventar dados", async () => {
   mocks.listarOs.mockResolvedValueOnce({ itens: [], total: 0, pagina: 1, limite: 20 });
-  const view = render(<OsListScreen empresaId={osId} filialId={filial} administrador={false} query="" />);
+  const view = render(listaOs(filial, ""));
   expect(screen.getByText("Carregando ordens de serviço")).toBeTruthy();
   await waitFor(() => expect(screen.getByText("Nenhuma OS encontrada")).toBeTruthy());
   view.unmount();
   mocks.listarOs.mockRejectedValueOnce(new OsRequestError("forbidden"));
-  render(<OsListScreen empresaId={osId} filialId={filial} administrador={false} query="pagina=2" />);
+  render(listaOs(filial, "pagina=2"));
   await waitFor(() => expect(screen.getByText("Acesso negado")).toBeTruthy());
 });
 
 test("OS mobile mantém filtros, cards e paginação na mesma borda e preserva o destino dos detalhes", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   mocks.listarOs.mockResolvedValueOnce({ itens: [{ id: osId, cliente: { nome: "Ana" }, aparelho: { marca: "Samsung", modelo: "A15" }, situacao: "RECEBIDA", criadaEm: "2026-11-12T12:00:00Z" }], total: 21, pagina: 1, limite: 20 });
-  render(<OsListScreen empresaId={osId} filialId={filial} administrador={false} query="busca=Ana" />);
+  render(listaOs(filial, "situacao=RECEBIDA"));
   const records = await screen.findByRole("list", { name: "Ordens de serviço" });
   expect(screen.queryByRole("table")).toBeNull();
   const border = records.closest(".border");
   expect(border).toBeTruthy();
   expect(border?.contains(screen.getByLabelText("Busca"))).toBe(true);
   expect(border?.contains(screen.getByRole("navigation", { name: "Paginação" }))).toBe(true);
-  expect(screen.getByRole("link", { name: "Ver detalhe" }).getAttribute("href")).toBe(`/app/ordens-servico/${osId}?busca=Ana&filialId=${filial}`);
+  expect(screen.getByRole("link", { name: "Ver detalhe" }).getAttribute("href")).toBe(`/app/ordens-servico/${osId}?situacao=RECEBIDA&filialId=${filial}`);
 });
-test("filtro de CPF preserva o contexto consolidado apenas na URL da tela", async () => {
+test("mantém CPF em memória ao navegar e envia o valor apenas para a busca", async () => {
   mocks.listarOs.mockResolvedValueOnce({ itens: [], total: 0, pagina: 1, limite: 20 });
-  render(<OsListScreen empresaId={osId} filialId={null} administrador query="contextoFiliais=todas" />);
+  const view = render(listaOs(null, "contextoFiliais=todas"));
   await waitFor(() => expect(screen.getByText("Nenhuma OS encontrada")).toBeTruthy());
   expect(mocks.listarOs).toHaveBeenCalledWith(null, new URLSearchParams(), expect.any(Function), expect.any(AbortSignal));
   fireEvent.change(screen.getByLabelText("CPF"), { target: { value: "52998224725" } });
   expect((screen.getByLabelText("CPF") as HTMLInputElement).value).toBe("529.982.247-25");
   fireEvent.click(screen.getByRole("button", { name: "Filtrar" }));
-  expect(push).toHaveBeenCalledWith("/app/ordens-servico?contextoFiliais=todas&cpf=52998224725");
+  const [url] = push.mock.lastCall ?? [];
+  expect(url).toMatch(/^\/app\/ordens-servico\?contextoFiliais=todas&filtro=[a-f0-9-]{36}$/);
+  expect(url).not.toContain("52998224725");
+  const query = url.split("?")[1];
+  mocks.listarOs.mockResolvedValueOnce({ itens: [], total: 0, pagina: 1, limite: 20 });
+  view.rerender(listaOs(null, query));
+  await waitFor(() => expect(mocks.listarOs).toHaveBeenLastCalledWith(null, new URLSearchParams("cpf=52998224725"), expect.any(Function), expect.any(AbortSignal)));
+  expect((screen.getByLabelText("CPF") as HTMLInputElement).value).toBe("529.982.247-25");
 });
 test.each([false, true])("operacional consulta recibo sem duplicação e sem publicar proposta (mobile=%s)", async (mobile) => {
   vi.stubGlobal("matchMedia", () => ({ matches: mobile, addEventListener: vi.fn(), removeEventListener: vi.fn() }));

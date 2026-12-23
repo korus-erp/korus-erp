@@ -255,8 +255,11 @@ export class OrdensServicoService {
     private readonly publicacao: PublicacaoService,
   ) {}
 
-  listar(context: TenantAuthorizationContext, input: unknown) {
-    const query = this.query(input, context.scope === 'CONSOLIDATED');
+  listar(context: TenantAuthorizationContext, input: unknown, buscaPorCorpo = false) {
+    const campos = ['pagina', 'limite', 'situacao'];
+    if (context.scope === 'CONSOLIDATED') campos.push('filialId');
+    if (buscaPorCorpo) campos.push('cpf', 'busca');
+    const query = this.query(input, campos);
     const filtros: FiltrosOrdensServico = {
       pagina: this.inteiro(query.pagina, 1, 100000),
       limite: this.inteiro(query.limite, 20, 100),
@@ -300,7 +303,7 @@ export class OrdensServicoService {
     osId: string,
     input: unknown,
   ) {
-    this.query(input, false, true);
+    this.query(input, []);
     idValido(osId, 'Ordem de serviço');
     const os = await this.ordens.consultarPorId(context, osId);
     if (!os)
@@ -313,14 +316,8 @@ export class OrdensServicoService {
 
   private query(
     input: unknown,
-    consolidado: boolean,
-    detalhe = false,
+    campos: string[],
   ): Record<string, unknown> {
-    const campos = detalhe
-      ? []
-      : consolidado
-        ? ['pagina', 'limite', 'situacao', 'cpf', 'busca', 'filialId']
-        : ['pagina', 'limite', 'situacao', 'cpf', 'busca'];
     if (
       !input ||
       typeof input !== 'object' ||

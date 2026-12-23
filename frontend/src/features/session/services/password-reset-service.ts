@@ -24,6 +24,7 @@ async function send(
       body: JSON.stringify(body),
       credentials: "omit",
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
     if (response.status === 400) throw new PasswordResetError("invalid");

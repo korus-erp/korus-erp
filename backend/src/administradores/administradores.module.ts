@@ -11,9 +11,10 @@ import { PrismaAdministradoresRepository } from './prisma-administradores.reposi
 import { ProcessarConvitesService } from './processar-convites.service.js';
 import { EmailModule } from '../email/email.module.js';
 import { EntregaConviteFactory } from './entrega-convite.factory.js';
+import { AuthModule } from '../auth/auth.module.js';
 
 @Module({
-  imports: [DatabaseModule, AuthorizationModule, EmailModule],
+  imports: [DatabaseModule, AuthorizationModule, EmailModule, AuthModule],
   controllers: [AdministradoresController, AtivacaoAdministradorController],
   exports: [ProcessarConvitesService],
   providers: [

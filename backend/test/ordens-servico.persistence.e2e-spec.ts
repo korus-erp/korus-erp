@@ -409,6 +409,11 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       dados.filiais[1].id,
     );
     const superAdmin = await session('SUPER_ADMIN', null);
+    const empresaExterna = await tenant();
+    const usuarioExterno = await session('ADMINISTRADOR', empresaExterna.empresa.id);
+    const anexoForaDoEscopo = `${url(empresaExterna.empresa.id, empresaExterna.filiais[0].id)}/${osId}/anexos`;
+    expect((await requisitar({ url: base, headers: usuarioExterno.headers })).statusCode).toBe(403);
+    expect((await requisitar({ url: anexoForaDoEscopo, headers: usuarioExterno.headers })).statusCode).toBe(404);
     const arquivo = await sharp({
       create: { width: 8, height: 6, channels: 3, background: 'red' },
     })
@@ -472,6 +477,12 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     ).toBe(404);
     const envio = await upload(admin.headers);
     expect(envio.statusCode).toBe(201);
+    storage.enabled = false;
+    try {
+      expect((await requisitar({ url: base, headers: admin.headers })).statusCode).toBe(503);
+    } finally {
+      storage.enabled = true;
+    }
     expect(envio.json()).not.toHaveProperty('objectKey');
     const id = envio.json().id;
     expect((await upload(admin.headers)).json().id).toBe(id);
@@ -544,7 +555,9 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect((await alterarOs(superAdmin, ctx.empresaId, '1', false)).statusCode).toBe(200);
     const limitado = await session('OPERACIONAL', ctx.empresaId, ctx.filialId);
     const leiturasAntes = storage.getObject.mock.calls.length;
-    for (const destino of [view, base]) {
+    for (const destino of [
+      view, base, `${url(ctx.empresaId, ctx.filialId)}/${randomUUID()}/anexos`,
+    ]) {
       const negado = await requisitar({ url: destino, headers: limitado.headers });
       expect(negado.statusCode, negado.body).toBe(403);
       expect(negado.json().code).toBe('MODULE_DISABLED');
@@ -3316,6 +3329,30 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     });
   });
 
+  it('SEC-01: classifica referências de OS somente na empresa e filial autorizadas', async () => {
+    const local = await tenant();
+    const externo = await tenant();
+    const admin = await session('ADMINISTRADOR', local.empresa.id);
+    const adminExterno = await session('ADMINISTRADOR', externo.empresa.id);
+    const filial = local.filiais[0].id;
+    const op = await session('OPERACIONAL', local.empresa.id, filial);
+    const ids: string[] = [];
+    for (const [empresaId, filialId, headers] of [
+      [local.empresa.id, filial, admin.headers],
+      [local.empresa.id, local.filiais[1].id, admin.headers],
+      [externo.empresa.id, externo.filiais[0].id, adminExterno.headers],
+    ] as const) {
+      const criada = await post(headers, url(empresaId, filialId), recepcao());
+      expect(criada.statusCode).toBe(201);
+      ids.push(criada.json().ordemServico.id as string);
+    }
+    const sql = 'SELECT public.korus_estoque_operacao_vinculada_os(id) AS vinculada FROM unnest($1::uuid[]) WITH ORDINALITY AS operacao(id, posicao) ORDER BY posicao';
+    const resultado = await withRuntimeContext(local.empresa.id, filial, op.user.id,
+      (client) => client.query<{ vinculada: boolean }>(sql, [[...ids, randomUUID()]]), 'OPERACIONAL');
+    expect(resultado.rows.map(({ vinculada }) => vinculada)).toEqual([true, false, false, false]);
+    expect((await runtime.query(sql, [ids])).rows).toEqual(ids.map(() => ({ vinculada: false })));
+  });
+
   it('GET lista vazia, valida filtros e retorna 404 neutro para ID fora do escopo', async () => {
     const dados = await tenant();
     const outro = await tenant();
@@ -3358,7 +3395,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       `${base}/invalido`,
       `${consolidado}/invalido`,
       `${base}?situacao=DESCONHECIDA`,
-      `${base}?cpf=123`,
+      `${base}?cpf=52998224725`,
       `${base}?busca=`,
       `${base}?busca=${'a'.repeat(101)}`,
       `${base}?pagina=0`,
@@ -3476,7 +3513,7 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
     expect(autorizado.headers['cache-control']).toBe('no-store');
   });
 
-  it('GET lista, filtra, pagina e detalha sem campos internos nem mutações', async () => {
+  it('lista, busca por JSON, pagina e detalha sem campos internos nem mutações', async () => {
     const dados = await tenant();
     const admin = await session('ADMINISTRADOR', dados.empresa.id);
     const operacional = await session(
@@ -3557,23 +3594,23 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
         os2,
       ],
     ]) {
-      const resposta = await requisitar({
-        method: 'GET',
-        url: `${consolidado}?${filtro}`,
-        headers: admin.headers,
-      });
+      const resposta = await post(admin.headers, `${consolidado}/busca`, Object.fromEntries(new URLSearchParams(filtro)));
       expect(resposta.statusCode, filtro).toBe(200);
       expect(
         resposta.json().itens.map((item: { id: string }) => item.id),
         filtro,
       ).toEqual([esperado]);
     }
-    const semWildcard = await requisitar({
-      method: 'GET',
-      url: `${consolidado}?busca=marca_%25`,
-      headers: admin.headers,
-    });
+    const semWildcard = await post(admin.headers, `${consolidado}/busca`, { busca: 'marca_%' });
     expect(semWildcard.json().itens).toEqual([]);
+    const filtroLocal = await post(operacional.headers, `${primeiraBase}/busca`, { cpf: CPF });
+    expect(filtroLocal.statusCode).toBe(200);
+    expect(filtroLocal.json().itens.map((item: { id: string }) => item.id)).toEqual([os1]);
+    expect((await post(operacional.headers, `${consolidado}/busca`, { cpf: CPF })).statusCode).toBe(403);
+    expect((await post(admin.headers, `${consolidado}/busca`, { cpf: '123' })).statusCode).toBe(400);
+    const origemInvalida = await post({ ...admin.headers, origin: 'https://invalida.example' }, `${consolidado}/busca`, { cpf: CPF });
+    expect(origemInvalida.statusCode).toBe(403);
+    expect(origemInvalida.headers['cache-control']).toBe('no-store');
     const detalhe = await requisitar({
       method: 'GET',
       url: `${consolidado}/${os1}`,
@@ -7719,11 +7756,8 @@ describe('ordens-servico HTTP/PostgreSQL', () => {
       ).statusCode,
     ).toBe(409);
 
-    // 5. Tenta com operacaoVinculadaId apontando para a OS, uso, proposta e OS de outro tenant/filial
-    const outro = await tenant();
-    const adminOutro = await session('ADMINISTRADOR', outro.empresa.id);
-    const osOutro = await abrirOsAutorizada(outro, adminOutro);
-    for (const refId of [f.osId, f.propostaId, usoId, osOutro.osId]) {
+    // 5. Referências de OS no escopo continuam sujeitas às guardas de consumo e devolução.
+    for (const refId of [f.osId, f.propostaId, usoId]) {
       expect(
         (
           await post(f.admin.headers, movimentosUrl, {

@@ -2,6 +2,17 @@ import { minimizeAuditText } from './audit-text.js';
 
 describe('texto de auditoria e histórico', () => {
   it.each([
+    'Authorization: Bearer credencial.sintetica-01',
+    'AUTHORIZATION = bAsIc\tcredencial.sintetica-01',
+    'Authorization: "Bearer credencial.sintetica-01"',
+    "Authorization='Bearer credencial.sintetica-01'",
+  ])('omite o esquema e o valor de autorização em %s', (authorization) => {
+    expect(minimizeAuditText(`Motivo ${authorization}; revisão`)).toBe(
+      'Motivo [SEGREDO OMITIDO]; revisão',
+    );
+  });
+
+  it.each([
     'pessoa@empresa.test',
     '529.982.247-25',
     '52998224725',

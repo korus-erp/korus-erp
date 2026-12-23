@@ -4,9 +4,12 @@ const filial = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", osId = "cccccccc-cccc-4cc
 test("consulta listagem com filtros, paginação e contexto consolidado", async () => {
   for (const context of [filial, null]) {
     const request = vi.fn<typeof fetch>(async () => Response.json({ itens: [], total: 0, pagina: 2, limite: 20 }));
-    expect((await listarOs(context, new URLSearchParams("pagina=2&situacao=RECEBIDA&busca=Ana"), request)).pagina).toBe(2);
-    expect(String(request.mock.calls[0][0])).toContain("pagina=2&situacao=RECEBIDA&busca=Ana");
-    expect(String(request.mock.calls[0][0]).includes("filialId=")).toBe(context !== null);
+    const filtros = { pagina: "2", situacao: "RECEBIDA", busca: "Ana", cpf: "52998224725" };
+    expect((await listarOs(context, new URLSearchParams(filtros), request)).pagina).toBe(2);
+    const [url, options] = request.mock.calls[0];
+    expect(String(url)).toBe(`/api/empresa/ordens-servico/busca${context ? `?filialId=${context}` : ""}`);
+    expect(options?.method).toBe("POST");
+    expect(JSON.parse(String(options?.body))).toEqual(filtros);
   }
 });
 test("não aceita projeções inesperadas ou falhas de API como dados reais", async () => {

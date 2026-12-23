@@ -112,9 +112,6 @@ describe('isolamento RLS dos dados de tenant', () => {
         empresas: await transaction.empresa.findMany({ select: { id: true } }),
         filiais: await transaction.filial.findMany({ select: { id: true } }),
         usuarios: await transaction.usuario.findMany({ select: { id: true } }),
-        credenciais: await transaction.usuarioCredencial.findMany({
-          select: { id: true },
-        }),
         historicos: await transaction.usuarioFilialHistorico.findMany({
           select: { id: true },
         }),
@@ -251,9 +248,9 @@ describe('isolamento RLS dos dados de tenant', () => {
       protectedTables
         .map((relname) => ({
           relname,
-          can_select: true,
-          can_insert: true,
-          can_update: relname === 'usuario_credenciais',
+          can_select: relname !== 'usuario_credenciais',
+          can_insert: relname !== 'usuario_credenciais',
+          can_update: false,
           can_delete: false,
           can_truncate: false,
           can_trigger: false,
@@ -341,14 +338,12 @@ describe('isolamento RLS dos dados de tenant', () => {
       empresas: [{ id: tenantA.empresa.id }],
       filiais: [{ id: tenantA.filial.id }],
       usuarios: [{ id: tenantA.usuario.id }],
-      credenciais: [{ id: tenantA.credencial.id }],
       historicos: [{ id: tenantA.historico.id }],
     });
     expect(registrosDoTenantB).toEqual({
       empresas: [{ id: tenantB.empresa.id }],
       filiais: [{ id: tenantB.filial.id }],
       usuarios: [{ id: tenantB.usuario.id }],
-      credenciais: [{ id: tenantB.credencial.id }],
       historicos: [{ id: tenantB.historico.id }],
     });
   });
@@ -449,7 +444,7 @@ describe('isolamento RLS dos dados de tenant', () => {
     ).resolves.toBeNull();
   });
 
-  it('INSERT rejeita tenant incompatível em todas as tabelas protegidas', async () => {
+  it('INSERT rejeita tenant incompatível nas tabelas abertas para escrita pelo runtime', async () => {
     const tenantA = await criarEmpresaComFilial('A');
     const tenantB = await criarEmpresaComFilial('B');
     const usuarioB = await migrationClient.usuario.create({
@@ -505,15 +500,6 @@ describe('isolamento RLS dos dados de tenant', () => {
         tenantTransactions.execute(
           trustedEmpresaId(tenantA.empresa.id),
           prismaTransactionOperation((transaction) =>
-            transaction.usuarioCredencial.create({
-              data: { usuarioId: usuarioB.id, senhaHash: 'hash-incompatível' },
-            }),
-          ),
-        ),
-      () =>
-        tenantTransactions.execute(
-          trustedEmpresaId(tenantA.empresa.id),
-          prismaTransactionOperation((transaction) =>
             transaction.usuarioFilialHistorico.create({
               data: {
                 usuarioId: usuarioB.id,
@@ -532,76 +518,26 @@ describe('isolamento RLS dos dados de tenant', () => {
     }
   });
 
-  it('limita UPDATE de credenciais aos usuários visíveis pelo tenant', async () => {
-    const tenantA = await criarEmpresaComFilial('A');
-    const tenantB = await criarEmpresaComFilial('B');
-    const usuarioA = await migrationClient.usuario.create({
-      data: {
-        email: 'a@empresa.test',
-        nome: 'Usuário A',
-        perfil: 'ADMINISTRADOR',
-        empresaId: tenantA.empresa.id,
-      },
-    });
-    const usuarioB = await migrationClient.usuario.create({
-      data: {
-        email: 'b@empresa.test',
-        nome: 'Usuário B',
-        perfil: 'ADMINISTRADOR',
-        empresaId: tenantB.empresa.id,
-      },
-    });
-    await migrationClient.usuarioCredencial.createMany({
-      data: [
-        { usuarioId: usuarioA.id, senhaHash: 'hash-a' },
-        { usuarioId: usuarioB.id, senhaHash: 'hash-b' },
-      ],
-    });
-
-    const resultado = await tenantTransactions.execute(
-      trustedEmpresaId(tenantA.empresa.id),
-      prismaTransactionOperation((transaction) =>
-        transaction.usuarioCredencial.updateMany({
-          data: { algoritmo: 'scrypt-v2' },
-        }),
-      ),
-    );
-    const credenciais = await migrationClient.usuarioCredencial.findMany({
-      orderBy: { usuarioId: 'asc' },
-      select: { usuarioId: true, algoritmo: true },
-    });
-
-    expect(resultado.count).toBe(1);
-    expect(credenciais).toEqual(
-      expect.arrayContaining([
-        { usuarioId: usuarioA.id, algoritmo: 'scrypt-v2' },
-        { usuarioId: usuarioB.id, algoritmo: 'scrypt' },
-      ]),
-    );
-  });
-
-  it('UPDATE direto não alcança credencial de outro tenant', async () => {
-    const tenantA = await criarTenantCompleto('A');
-    const tenantB = await criarTenantCompleto('B');
-
-    await expect(
-      tenantTransactions.execute(
-        trustedEmpresaId(tenantA.empresa.id),
-        prismaTransactionOperation((transaction) =>
-          transaction.usuarioCredencial.update({
-            where: { id: tenantB.credencial.id },
-            data: { algoritmo: 'scrypt-cross-tenant' },
-          }),
-        ),
-      ),
-    ).rejects.toThrow(/P2025|record.*not found|not found/i);
-
-    await expect(
-      migrationClient.usuarioCredencial.findUniqueOrThrow({
-        where: { id: tenantB.credencial.id },
-        select: { algoritmo: true },
-      }),
-    ).resolves.toEqual({ algoritmo: 'scrypt' });
+  it('nega acesso direto a credenciais do próprio tenant, inclusive por coluna', async () => {
+    const { empresa, usuario, credencial } = await criarTenantCompleto('A');
+    const consultas = [
+      (tx: Prisma.TransactionClient) => tx.$queryRaw`SELECT senha_hash FROM public.usuario_credenciais WHERE usuario_id = ${usuario.id}::uuid`,
+      (tx: Prisma.TransactionClient) => tx.$executeRaw`UPDATE public.usuario_credenciais SET algoritmo = 'teste' WHERE usuario_id = ${usuario.id}::uuid`,
+      (tx: Prisma.TransactionClient) => tx.$executeRaw`INSERT INTO public.usuario_credenciais (usuario_id, senha_hash) VALUES (${usuario.id}::uuid, 'sintetico')`,
+    ];
+    for (const consulta of consultas) {
+      await expect(tenantTransactions.execute(
+        trustedEmpresaId(empresa.id),
+        prismaTransactionOperation(async (tx) => { await consulta(tx); }),
+      )).rejects.toThrow(/42501|permission denied/i);
+    }
+    const [privilegios] = await migrationClient.$queryRaw<{ acesso: boolean }[]>`
+      SELECT has_any_column_privilege('korus_runtime', 'public.usuario_credenciais', 'SELECT,INSERT,UPDATE,REFERENCES') AS acesso
+    `;
+    expect(privilegios.acesso).toBe(false);
+    expect(await migrationClient.usuarioCredencial.findUniqueOrThrow({
+      where: { id: credencial.id },
+    })).toEqual(credencial);
   });
 
   it('UPDATE permanece negado nas tabelas sem necessidade de alteração pelo runtime', async () => {

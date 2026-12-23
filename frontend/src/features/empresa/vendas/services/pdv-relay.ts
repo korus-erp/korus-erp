@@ -31,8 +31,23 @@ function destinoConsulta(input: Record<string, unknown>) {
   }
   if (tipo === "nome" || tipo === "codigo" || tipo === "imei") {
     if (typeof termo !== "string" || !termo.trim() || termo.length > 120) return null;
-    query.set(tipo === "nome" ? "busca" : tipo === "codigo" ? "codigoBarras" : "imei", termo.trim());
-    return { recurso: tipo === "imei" ? "unidades-fisicas" : "produtos", query };
+    const valor = termo.trim();
+    if (tipo === "imei") {
+      return {
+        recurso: "unidades-fisicas/busca",
+        body: { imei: valor, pagina: query.get("pagina") ?? "1", limite: "50" },
+      };
+    }
+    const campo = tipo === "nome" ? "busca" : "codigoBarras";
+    // O PDV também tenta classificar o mesmo termo como código de barras e nome.
+    if (/^\d{15}$/.test(valor)) {
+      return {
+        recurso: "produtos/busca",
+        body: { [campo]: valor, pagina: query.get("pagina") ?? "1", limite: "50" },
+      };
+    }
+    query.set(campo, valor);
+    return { recurso: "produtos", query };
   }
   if (typeof produtoId !== "string" || !isUuid(produtoId)) return null;
   if (tipo === "produto") {
@@ -103,7 +118,12 @@ export async function relayPdv(request: Request, backend: string | undefined, pa
       const destino = destinoConsulta(input as Record<string, unknown>);
       if (!destino) return fail(400);
       recurso = destino.recurso;
-      query = destino.query.toString();
+      if (destino.body) {
+        body = JSON.stringify(destino.body);
+        headers.set("Content-Type", "application/json");
+      } else {
+        query = destino.query.toString();
+      }
       detalheProduto = input && "tipo" in input && input.tipo === "produto";
     } else {
       if (path[1] === "cancelamento" && "caixaId" in input && identity.perfil !== "ADMINISTRADOR") return fail(403);
@@ -115,7 +135,7 @@ export async function relayPdv(request: Request, backend: string | undefined, pa
   dest.search = query;
   try {
     const response = await send(dest, {
-      method: consulta ? "GET" : method, headers, body, cache: "no-store",
+      method: consulta && body === undefined ? "GET" : method, headers, body, cache: "no-store",
       redirect: "error", signal: AbortSignal.timeout(20_000),
     });
     const modulo = await relayModuleDisabled(response);

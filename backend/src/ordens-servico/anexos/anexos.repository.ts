@@ -75,6 +75,7 @@ export class AnexosRepository {
         >`SELECT usuario_id FROM public.korus_auth_validar(${sessaoHash},false)`;
         if (identidade[0]?.usuario_id !== context.usuarioId)
           throw new UnauthorizedException();
+        await modulos.exigirCapacidade('ORDENS_SERVICO');
         const os = await tx.ordemServico.findFirst({
           where: {
             id: osId,
@@ -84,7 +85,6 @@ export class AnexosRepository {
           select: { id: true },
         });
         if (!os) throw new NotFoundException();
-        await modulos.exigirCapacidade('ORDENS_SERVICO');
         if (!this.storage.enabled) throw new StorageUnavailableException();
         return callback(tx);
       }),

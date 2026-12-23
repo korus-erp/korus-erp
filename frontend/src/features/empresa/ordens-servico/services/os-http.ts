@@ -17,8 +17,11 @@ type Subrecurso = "propostas" | "pecas" | "pagamentos";
 const path = (filialId: string | null, osId?: string, sub?: Subrecurso) => `/api/empresa/ordens-servico${osId ? `/${encodeURIComponent(osId)}` : ""}${sub ? `/${sub}` : ""}${filialId ? `?filialId=${encodeURIComponent(filialId)}` : ""}`;
 const resumoVazio: ResumoPecas = { quantidadeUtilizada: 0, quantidadeEstornada: 0, quantidadeAplicada: 0, quantidadeDevolvida: 0, quantidadeInapta: 0, quantidadePendente: 0 };
 export async function listarOs(filialId: string | null, query: URLSearchParams, request: typeof fetch = fetch, signal?: AbortSignal): Promise<Pagina> {
-  const url = path(filialId) + (query.toString() ? `${filialId ? "&" : "?"}${query}` : "");
-  const value = await json(url, undefined, request, signal);
+  const busca = query.has("cpf") || query.has("busca");
+  const params = new URLSearchParams(filialId ? { filialId } : {});
+  if (!busca) for (const [campo, valor] of query) params.append(campo, valor);
+  const url = `/api/empresa/ordens-servico${busca ? "/busca" : ""}${params.size ? `?${params}` : ""}`;
+  const value = await json(url, busca ? Object.fromEntries(query) : undefined, request, signal);
   if (!isPagina(value)) throw new OsRequestError("unexpected");
   return value;
 }

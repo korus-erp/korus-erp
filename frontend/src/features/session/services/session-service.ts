@@ -5,6 +5,7 @@ export const SESSION_TIMEOUT_MS = 5_000;
 
 export function resolveBackendBaseUrl(
   backendUrl: string | undefined,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
 ): URL | undefined {
   if (!backendUrl) return undefined;
 
@@ -12,6 +13,7 @@ export function resolveBackendBaseUrl(
     const baseUrl = new URL(backendUrl);
     if (
       !["http:", "https:"].includes(baseUrl.protocol) ||
+      (nodeEnv === "production" && baseUrl.protocol !== "https:") ||
       baseUrl.origin !== backendUrl ||
       baseUrl.username ||
       baseUrl.password
@@ -43,6 +45,7 @@ export async function consultSession(
       method: "GET",
       headers: { Cookie: `${SESSION_COOKIE}=${sessionCookie}` },
       cache: "no-store",
+      redirect: "error",
       signal: abortSignal
         ? AbortSignal.any([abortSignal, AbortSignal.timeout(timeoutMs)])
         : AbortSignal.timeout(timeoutMs),

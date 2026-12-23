@@ -211,6 +211,24 @@ export class ProdutosService {
       'limite',
     ]);
     const paraVenda = filtroVenda(query.paraVenda);
+    if (paraVenda && [query.codigoBarras, query.busca].some(
+      (termo) => typeof termo === 'string' && /^\d{15}$/.test(termo.trim()),
+    )) {
+      throw new ApplicationError('VALIDATION', 'Use a busca por corpo JSON para esse termo.');
+    }
+    return this.listarComFiltros(context, query, paraVenda);
+  }
+
+  buscarParaVenda(context: TenantAuthorizationContext, input: unknown) {
+    const body = objeto(input, ['codigoBarras', 'busca', 'pagina', 'limite']);
+    return this.listarComFiltros(context, body, true);
+  }
+
+  private listarComFiltros(
+    context: TenantAuthorizationContext,
+    query: Record<string, unknown>,
+    paraVenda: boolean,
+  ) {
     if (
       (paraVenda &&
         (query.categoriaId !== undefined || query.condicao !== undefined)) ||

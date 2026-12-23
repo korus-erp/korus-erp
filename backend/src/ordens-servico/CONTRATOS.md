@@ -59,7 +59,7 @@ O fechamento da custódia é independente dos recebimentos posteriores.
 
 ## Leitura de OS — Issue #90
 
-Os quatro GETs abaixo retornam `Cache-Control: no-store`, inclusive nos erros
+As consultas abaixo retornam `Cache-Control: no-store`, inclusive nos erros
 de autenticação e autorização. Não alteram dados.
 Super Admin recebe 403. Administrador e Operacional podem ler uma filial ativa
 autorizada; Operacional só lê sua filial vinculada. Apenas Administrador pode
@@ -68,16 +68,19 @@ usar as rotas consolidadas, que incluem somente filiais ativas da empresa.
 | Rota | Escopo |
 | --- | --- |
 | `GET /empresas/:empresaId/filiais/:filialId/ordens-servico` | Lista da filial |
+| `POST /empresas/:empresaId/filiais/:filialId/ordens-servico/busca` | Busca da filial por JSON, HTTP 200 |
 | `GET /empresas/:empresaId/filiais/:filialId/ordens-servico/:osId` | Detalhe da filial |
 | `GET /empresas/:empresaId/ordens-servico` | Lista consolidada |
+| `POST /empresas/:empresaId/ordens-servico/busca` | Busca consolidada por JSON, HTTP 200 |
 | `GET /empresas/:empresaId/ordens-servico/:osId` | Detalhe consolidado |
 
-Listagens aceitam `pagina` (inteiro positivo, padrão 1, máximo 100000),
-`limite` (inteiro positivo, padrão 20, máximo 100), `situacao` (um dos estados
-oficiais abaixo), `cpf` (CPF completo válido, comparação exata) e `busca`
-(texto de 1 a 100 caracteres após aparar espaços; trecho literal sem distinguir
-maiúsculas em nome do cliente, marca ou modelo). Somente a lista consolidada
-aceita `filialId`, UUID de filial ativa autorizada. Parâmetros desconhecidos,
+Listagens e buscas aceitam `pagina` (inteiro positivo, padrão 1, máximo 100000),
+`limite` (inteiro positivo, padrão 20, máximo 100) e `situacao` (um dos estados
+oficiais abaixo), todos como strings. Envie `cpf` (CPF completo válido,
+comparação exata) e `busca` (trecho literal de 1 a 100 caracteres do nome do
+cliente, marca ou modelo, sem distinguir maiúsculas) no corpo JSON do POST. A
+busca exige a origem autorizada das demais requisições POST. As consultas
+consolidadas também aceitam `filialId`, UUID de filial ativa autorizada. Parâmetros desconhecidos,
 duplicados, arrays ou inválidos retornam 400. Filial fora do escopo retorna
 403 neutro. No caminho de filial, `filialId` malformado ou não autorizado
 retorna 403 pelo `FilialGuard`. No filtro consolidado, `filialId` malformado

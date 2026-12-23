@@ -8,6 +8,7 @@ import { LoginRateLimitConfig } from './auth/login-rate-limit.config.js';
 
 const values = {
   DATABASE_URL: 'postgresql://korus_runtime:dev-pass@localhost:5432/korus_dev',
+  VENDAS_EXPIRACAO_DATABASE_URL: 'postgresql://korus_vendas_expiracao_login:dev-pass@localhost:5432/korus_dev',
   KORUS_BACKEND_URL: 'http://127.0.0.1:3333',
   KORUS_PUBLIC_BACKEND_URL: 'http://127.0.0.1:3333',
   AUTH_TRUSTED_ORIGINS: 'https://app.korus.test',
@@ -87,6 +88,7 @@ describe('entrada do backend com .env central isolado', () => {
     expect(configured?.limits).toEqual([61, 11, 6]);
     expect(configured?.windows).toEqual([301, 901, 302]);
     expect(configured?.trustedProxies).toEqual(['127.0.0.1']);
+    expect(process.env.VENDAS_EXPIRACAO_DATABASE_URL).toBe(values.VENDAS_EXPIRACAO_DATABASE_URL);
     expect(
       configured?.hmacSecret.equals(
         Buffer.from(values.LOGIN_RATE_LIMIT_HMAC_SECRET, 'hex'),

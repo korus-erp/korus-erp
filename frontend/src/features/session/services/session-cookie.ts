@@ -19,7 +19,14 @@ export function readSessionToken(cookieHeader: string | null): string | undefine
   return isSessionToken(token) ? token : undefined;
 }
 
-function protectedCookieParts(value: string | null): {
+export function requiresSecureSessionCookie(
+  url: URL,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+): boolean {
+  return nodeEnv === "production" || url.protocol === "https:";
+}
+
+function protectedCookieParts(value: string | null, secure: boolean): {
   cookieValue: string;
   attributes: string[];
 } | undefined {
@@ -33,6 +40,7 @@ function protectedCookieParts(value: string | null): {
     !attributes.includes("httponly") ||
     !attributes.includes("path=/") ||
     !attributes.includes("samesite=lax") ||
+    (secure && !attributes.includes("secure")) ||
     attributes.some((attribute) => attribute.startsWith("domain="))
   ) {
     return undefined;
@@ -41,13 +49,13 @@ function protectedCookieParts(value: string | null): {
   return { cookieValue: parts[0].slice(prefix.length), attributes };
 }
 
-export function isActiveSessionSetCookie(value: string | null): value is string {
-  const cookie = protectedCookieParts(value);
+export function isActiveSessionSetCookie(value: string | null, secure = false): value is string {
+  const cookie = protectedCookieParts(value, secure);
   return cookie !== undefined && isSessionToken(cookie.cookieValue);
 }
 
-export function isClearedSessionSetCookie(value: string | null): value is string {
-  const cookie = protectedCookieParts(value);
+export function isClearedSessionSetCookie(value: string | null, secure = false): value is string {
+  const cookie = protectedCookieParts(value, secure);
   if (!cookie || cookie.cookieValue !== "") return false;
 
   return cookie.attributes.some((attribute) => {

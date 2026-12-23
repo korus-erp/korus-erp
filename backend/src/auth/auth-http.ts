@@ -34,17 +34,13 @@ export async function configureAuthHttp(
     .getHttpAdapter()
     .getInstance()
     .addHook('onRequest', async (request, reply) => {
-      if (
-        /^\/empresas\/[^/]+\/(?:filiais\/[^/]+\/)?(?:vendas|clientes)(?:\/.*)?$/.test(
-          request.url.split('?')[0] ?? '',
-        )
-      ) {
+      const pathname = request.url.split('?')[0] ?? '';
+      reply.header('X-Frame-Options', 'DENY');
+      reply.header('X-Content-Type-Options', 'nosniff');
+      reply.header('Referrer-Policy', 'no-referrer');
+      if (/^\/(?:auth|publico|super-admin|empresas)(?:\/|$)/.test(pathname)) {
         reply.header('Cache-Control', 'no-store');
       }
-      if (request.url.split('?')[0] === '/auth/login')
-        reply.header('Cache-Control', 'no-store');
-      if (request.url.split('?')[0].startsWith('/auth/minha-conta'))
-        reply.header('Cache-Control', 'no-store');
       if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return;
       // Also protect login against login CSRF; no Origin means fail closed.
       const origin = request.headers.origin;

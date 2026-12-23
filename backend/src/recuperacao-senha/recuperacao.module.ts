@@ -6,9 +6,10 @@ import { RecuperacaoRepository } from './recuperacao.repository.js';
 import { PrismaRecuperacaoRepository } from './prisma-recuperacao.repository.js';
 import { EmailModule } from '../email/email.module.js';
 import { ProcessarRecuperacoesService } from './processar-recuperacoes.service.js';
+import { AuthModule } from '../auth/auth.module.js';
 
 @Module({
-  imports: [DatabaseModule, EmailModule],
+  imports: [DatabaseModule, EmailModule, AuthModule],
   controllers: [RecuperacaoController],
   providers: [
     RecuperacaoService,

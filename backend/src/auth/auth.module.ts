@@ -33,6 +33,6 @@ import { LoginTelemetry } from './login-telemetry.js';
     { provide: AuthRepository, useClass: PrismaAuthRepository },
     { provide: AuthConfig, useFactory: () => new AuthConfig() },
   ],
-  exports: [SessionGuard, AuthService, AuthRepository, AuthConfig],
+  exports: [SessionGuard, AuthService, AuthRepository, AuthConfig, LoginOrigin],
 })
 export class AuthModule {}
