@@ -63,7 +63,9 @@ Abra **Consultar rascunho** para preencher a validade sugerida e a referência d
 
 ## Revisões de orçamento
 
-Após emitir, execute **Consultar rascunho** para obter a versão técnica atual. Use **Iniciar revisão**, **Consultar revisão** e, se necessário, **Editar rascunho**. Para encerrar a edição sem emitir, preencha a justificativa e confirme em **Descartar revisão**. Para substituir a proposta, consulte novamente a revisão, confira a validade e use **Emitir orçamento**. Cada nova mutação requer `novaOperacao=sim`. Em **Consultar versão**, `orcamentoComercial` identifica a emissão desejada e começa em 1. A consulta de uma versão anterior à última retorna SUBSTITUIDA.
+Após emitir, execute **Consultar rascunho** para obter a versão técnica atual. Use **Iniciar revisão**, **Consultar revisão** e, se necessário, **Editar rascunho**. Para encerrar a edição sem emitir, preencha a justificativa e confirme em **Descartar revisão**. Para substituir a proposta, consulte novamente a revisão, confira a validade e use **Emitir orçamento**. Cada nova mutação requer `novaOperacao=sim`. Em **Consultar versão**, `orcamentoComercial` identifica a emissão desejada e começa em 1. Uma versão anterior à última aparece como SUBSTITUIDA. Após o cancelamento, todas as emissões aparecem como CANCELADO. As anteriores à última também incluem `substituida: true`.
+
+Em **Cancelar orçamento**, use uma sessão do vendedor original ou do Administrador na filial ativa. Confira os dados em **Consultar rascunho**, copie o número da emissão vigente para `comercialEsperada` (o exemplo usa 2) ou informe `null` para um rascunho. Confirme a ação definitiva e justifique em 1 a 500 caracteres sem dados pessoais. Para repetir, mantenha a chave e as duas versões. Com 409, confira novamente os dados antes de iniciar outra operação.
 
 ## Atualização do inventário
 

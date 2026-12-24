@@ -150,6 +150,7 @@ export async function smokeOrcamentos({
       return d?.innerText.includes('Versão 1') && d.innerText.includes('6.350,00') &&
         d.innerText.includes('Proposta de teste') && !d.innerText.includes('Salvar rascunho');
     })()`);
+    await aguardarPagina('colega consulta sem cancelar', "!document.querySelector('[role=dialog]').innerText.includes('Cancelar orçamento')");
     await capturar('desktop-emitido');
     await dimensoes(390,844);
     await aguardarPagina('documento mobile', `(() => {
@@ -188,5 +189,29 @@ export async function smokeOrcamentos({
     await dimensoes(1440, 1000);
     await aguardarPagina('histórico desktop', "window.innerWidth === 1440 && !!document.querySelector('[role=dialog] table')");
     await capturar('desktop-historico');
+    await clicar('Versão atual');
+    await clicar('Cancelar orçamento');
+    await aguardarPagina('justificativa em foco', "document.activeElement?.id === 'motivo-cancelamento'");
+    await enviar('Input.insertText', { text: 'Negociação encerrada pelo cliente' });
+    await aguardarPagina('confirmação habilitada', "Array.from(document.querySelectorAll('button')).some(b => b.textContent.trim() === 'Confirmar cancelamento' && !b.disabled)");
+    await capturar('desktop-cancelamento');
+    await dimensoes(390, 844);
+    await aguardarPagina('confirmação mobile', `(() => {
+      const d = document.querySelector('#motivo-cancelamento')?.closest('[role=dialog]');
+      return window.innerWidth === 390 && d?.innerText.includes('ORC-000002') && d.scrollWidth <= d.clientWidth;
+    })()`);
+    await capturar('mobile-cancelamento');
+    await clicar('Confirmar cancelamento');
+    await aguardarPagina('cancelamento na lista', "document.body.innerText.includes('Cancelado') && !document.querySelector('[role=dialog]')");
+    await clicar('Abrir ORC-000002');
+    await clicar('Versão anterior');
+    await aguardarPagina('histórico cancelado preservado', `(() => {
+      const d = document.querySelector('[role=dialog]');
+      return d?.innerText.includes('ORÇAMENTO CANCELADO') && d.innerText.includes('VERSÃO SUBSTITUÍDA') &&
+        d.innerText.includes('6.350,00') && !d.innerText.includes('Iniciar revisão') && !d.innerText.includes('Cancelar orçamento') &&
+        d.scrollWidth <= d.clientWidth;
+    })()`);
+    await aguardarPagina('histórico sem notificação sobreposta', "!document.body.innerText.includes('O histórico foi preservado.')");
+    await capturar('mobile-historico-cancelado');
   });
 }

@@ -1,3 +1,4 @@
+import { CancelarOrcamento } from "./cancelar-orcamento";
 import { gerarUuid } from "@/lib/uuid";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -38,6 +39,7 @@ type Props = {
   api: Api;
   abrir: (d: Detalhe) => void;
   descartada: () => void;
+  cancelado: () => void;
 };
 
 export class DocumentoEmitido extends Component<Props, { falha: boolean }> {
@@ -74,7 +76,7 @@ export class DocumentoEmitido extends Component<Props, { falha: boolean }> {
   }
 }
 
-function DetalheEmitido({ documento, fechar, api, abrir, descartada }: Props) {
+function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }: Props) {
   const [d, setDocumento] = useState(documento);
   const [motivo, setMotivo] = useState<string>();
   const [conflito, setConflito] = useState(false);
@@ -82,7 +84,7 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada }: Props) {
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const chave = useRef<string | null>(null);
-  const substituida = d.estado === "SUBSTITUIDA";
+  const substituida = d.estado === "SUBSTITUIDA" || d.substituida;
   async function executar(
     acao:
       "conferir" | "anterior" | "atual" | "editar" | "descartar" | "proxima",
@@ -142,7 +144,9 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada }: Props) {
           <DialogTitle>Orçamento — documento não fiscal</DialogTitle>
           <DialogDescription>
             {d.numero} · Versão {d.versaoComercial} ·{" "}
-            {substituida
+            {d.estado === "CANCELADO"
+              ? substituida ? "ORÇAMENTO CANCELADO · VERSÃO SUBSTITUÍDA" : "ORÇAMENTO CANCELADO"
+              : substituida
               ? "VERSÃO SUBSTITUÍDA"
               : d.estado === "EXPIRADO"
                 ? "ORÇAMENTO EXPIRADO"
@@ -315,8 +319,9 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada }: Props) {
                       Versão atual
                     </Button>
                   </>
-                ) : (
+                ) : d.estado !== "CANCELADO" && (
                   <>
+                    {d.podeCancelar && <CancelarOrcamento api={api} alvo={d} bloqueado={ocupado} cancelado={cancelado} />}
                     {d.revisaoAtiva && (
                       <Button
                         variant="destructive"

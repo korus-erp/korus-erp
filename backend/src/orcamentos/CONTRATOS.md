@@ -1,4 +1,4 @@
-# Orçamentos comerciais · A01–A06 (#160–#165)
+# Orçamentos comerciais · A01–A07 (#160–#166)
 
 Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Salvar persiste o rascunho. Emitir confirma a proposta comercial. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
 
@@ -63,6 +63,16 @@ A revisão usa PATCH e POST /:id/emitir com a versão técnica da edição ativa
 Cada comando de revisão usa a mesma trava transacional do orçamento e a mesma proteção de repetição. As edições são incrementais. A última edição posterior à última emissão indica revisão aberta, salvo quando contém a justificativa de descarte. O descarte registra autor, motivo e instante na edição e audita a transição sem copiar texto livre para o evento. A emissão acrescenta a versão comercial seguinte junto com seus itens e auditoria. Toda versão comercial com sucessora passa a ser exibida como SUBSTITUIDA. **Versão anterior**, **Próxima versão** e **Versão atual** permitem consultar o histórico com a identificação mascarada original, inclusive sem CLIENTES.
 
 No smoke abaixo, o colega emite e abre uma revisão. O vendedor original a descarta, abre outra e emite a versão 2. O histórico mostra a primeira versão substituída.
+
+## Cancelamento definitivo (#166)
+
+Somente o vendedor original ainda autorizado ou o Administrador na filial ativa pode cancelar RASCUNHO ou EMITIDO. O detalhe indica `podeCancelar`. Na proposta com revisão aberta, cancele no detalhe da emissão atual. A ação encerra também a revisão. No rascunho, salve ou descarte alterações locais antes de cancelar.
+
+Envie `POST /:id/cancelar` com `chaveIdempotencia` UUID, `confirmado: true`, `justificativa` de 1 a 500 caracteres e o par de versões observado. Use `versaoEsperada` igual a `versao` do rascunho ou `versaoAtual` do documento e `comercialEsperada` igual a null no rascunho ou à última `versaoComercial`. Emitir conserva a versão técnica. Conferir o par sob a trava comum evita cancelar uma nova emissão por engano. Sucesso e repetição idêntica autorizada retornam 201 com `{ estado: "CANCELADO", versao }`. Versões divergentes, nova tentativa após o encerramento e chave reutilizada com conteúdo distinto retornam 409.
+
+A edição técnica final conserva autor, instante, motivo e conteúdo. A política de inserção de itens exige que os itens de encerramento sejam gravados na mesma transação. O novo identificador de transação fica nulo em edições anteriores à migração. O evento CANCELAR_ORCAMENTO registra a transição sem texto livre. A lista, o detalhe e cada versão comercial passam a exibir CANCELADO. Uma versão histórica com sucessora mantém `substituida: true` para reimpressão. O rascunho cancelado retorna os dados salvos sem conferência de preços, saldo ou janela de emissão. A proteção durante conversão ativa cabe a B03.
+
+No smoke abaixo, o colega emite sem poder cancelar. O vendedor original confirma o cancelamento da segunda emissão e consulta a primeira no histórico. Na suíte Fastify, filtre por `Orçamentos cancela` para conferir autorização por ID, rejeição de edição, corrida com emissão, repetição e rollback.
 
 ## Disponibilidade informativa
 

@@ -1,8 +1,12 @@
 "use client";
 
+import {
+  Dialog, DialogBody, DialogContent, DialogDescription,
+  DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
 import { DocumentoEmitido } from "./documento-emitido";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { Plus } from "lucide-react";
 import {
   Table,
@@ -69,6 +73,14 @@ function Lista({ api }: { api: Api }) {
   const [consulta, setConsulta] = useState({ pagina: 1 });
   const [resultado, setResultado] = useState<Pagina<ResumoLista> | string>();
   const [editor, setEditor] = useState<Detalhe | Documento | null>();
+  const focoPendente = useRef<string | undefined>(undefined);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!resultado || !focoPendente.current) return;
+    const linha = document.getElementById("abrir-" + focoPendente.current);
+    (linha ?? titulo.current)?.focus();
+    focoPendente.current = undefined;
+  }, [resultado]);
   const [abrindo, setAbrindo] = useState<string>();
   const [erro, setErro] = useState("");
   useEffect(() => {
@@ -89,6 +101,12 @@ function Lista({ api }: { api: Api }) {
     setResultado(undefined);
     setConsulta({ pagina });
   }
+  function cancelado() {
+    focoPendente.current = editor?.id;
+    setEditor(undefined);
+    carregar(consulta.pagina);
+    notify({ type: "success", title: editor?.numero + " cancelado", message: "O histórico foi preservado." });
+  }
   async function abrir(id: string) {
     setErro("");
     setAbrindo(id);
@@ -103,7 +121,7 @@ function Lista({ api }: { api: Api }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Orçamentos da filial</h2>
+        <h2 tabIndex={-1} ref={titulo} className="text-lg font-semibold">Orçamentos da filial</h2>
         <Button
           disabled={!!abrindo}
           onClick={() => {
@@ -165,7 +183,7 @@ function Lista({ api }: { api: Api }) {
                     </TableCell>
                     <TableCell>{identificacao(r.cliente, r.clienteVinculado)}</TableCell>
                     <TableCell>{r.vendedor ?? "Indisponível"}</TableCell>
-                    <TableCell>{r.estado === "EMITIDO" ? "Emitido" : r.estado === "EXPIRADO" ? "Expirado" : "Rascunho"}
+                    <TableCell>{r.estado === "CANCELADO" ? "Cancelado" : r.estado === "EMITIDO" ? "Emitido" : r.estado === "EXPIRADO" ? "Expirado" : "Rascunho"}
                       {r.versaoComercial && <p>Versão {r.versaoComercial}</p>}
                       {r.revisaoAtiva && <p className="font-semibold">Revisão em elaboração</p>}
                     </TableCell>
@@ -174,6 +192,7 @@ function Lista({ api }: { api: Api }) {
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
+                        id={"abrir-" + r.id}
                         aria-label={"Abrir " + r.numero}
                         variant="secondary"
                         loading={abrindo === r.id}
@@ -192,15 +211,42 @@ function Lista({ api }: { api: Api }) {
         )}
       </Card>
       {editor && "versaoComercial" in editor ? (
-        <DocumentoEmitido documento={editor} api={api} fechar={() => setEditor(undefined)}
+        <DocumentoEmitido cancelado={cancelado} documento={editor} api={api} fechar={() => setEditor(undefined)}
           abrir={(dados) => {setEditor(dados);carregar(consulta.pagina);}}
           descartada={() => {
             setEditor(undefined);
             carregar(consulta.pagina);
             notify({type:"success", title:"Revisão descartada", message:"A validade da proposta foi mantida."});
           }} />
+      ) : editor?.estado === "CANCELADO" ? (
+        <Dialog open onOpenChange={(aberto) => { if (!aberto) setEditor(undefined); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{editor.numero} · ORÇAMENTO CANCELADO</DialogTitle>
+              <DialogDescription>Rascunho encerrado · {editor.vendedor}</DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <div className="space-y-3 text-sm [overflow-wrap:anywhere]">
+                <p>{identificacao(editor.cliente, editor.clienteVinculado)}</p>
+                <ul>
+                  {editor.itens.map((item) => (
+                    <li key={item.produtoId}>{item.quantidade} × {item.nome} · {reais(item.precoUnitario)} por unidade</li>
+                  ))}
+                </ul>
+                <p>Subtotal · {reais(editor.subtotal)}</p>
+                <p>Frete estimado · {reais(editor.frete)}</p>
+                <p className="font-semibold">Total · {reais(editor.total)}</p>
+                <p className="whitespace-pre-wrap">{editor.observacoes}</p>
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button onClick={() => setEditor(undefined)}>Voltar à lista</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       ) : editor !== undefined && (
         <EditorOrcamento
+          cancelado={cancelado}
           api={api}
           inicial={editor}
           exibir={(d) => {

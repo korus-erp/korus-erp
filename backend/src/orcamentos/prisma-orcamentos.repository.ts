@@ -38,7 +38,12 @@ function projetar({
 }
 function resumo(
   o: Orcamento,
-  e: { versao: number; total: Prisma.Decimal; clienteId: string | null },
+  e: {
+    justificativaCancelamento: string | null;
+    versao: number;
+    total: Prisma.Decimal;
+    clienteId: string | null;
+  },
   nomes: Map<string, string>,
 ) {
   return {
@@ -47,7 +52,7 @@ function resumo(
     numero: 'ORC-' + String(o.numero).padStart(6, '0'),
     criadoEm: o.criadoEm,
     vendedor: nomes.get(o.vendedorId) ?? null,
-    estado: 'RASCUNHO',
+    estado: e.justificativaCancelamento ? 'CANCELADO' : 'RASCUNHO',
     versao: e.versao,
     total: e.total.toFixed(2),
   };
@@ -131,6 +136,11 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
       })),
     };
   }
+  private autorizadoACancelar(vendedorId: string) {
+    return (
+      this.ctx.perfil === 'ADMINISTRADOR' || vendedorId === this.ctx.usuarioId
+    );
+  }
   async documento(
     orcamentoId: string,
     comercial?: number,
@@ -139,7 +149,9 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
       where: { ...this.escopo, orcamentoId, comercial },
       orderBy: { comercial: 'desc' },
       include: {
-        edicao: { select: { orcamento: { select: { numero: true } } } },
+        edicao: {
+          select: { orcamento: { select: { numero: true, vendedorId: true } } },
+        },
         itens: { orderBy: { posicao: 'asc' } },
       },
     });
@@ -147,7 +159,11 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     const ultima = await this.tx.edicaoOrcamento.findFirstOrThrow({
       where: { ...this.escopo, orcamentoId },
       orderBy: { versao: 'desc' },
-      select: { versao: true, justificativaDescarte: true },
+      select: {
+        versao: true,
+        justificativaDescarte: true,
+        justificativaCancelamento: true,
+      },
     });
     const substituida =
       comercial !== undefined &&
@@ -155,6 +171,11 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
         where: { ...this.escopo, orcamentoId, comercial: { gt: comercial } },
         select: { comercial: true },
       }));
+    const estado = ultima.justificativaCancelamento
+      ? 'CANCELADO'
+      : substituida
+        ? 'SUBSTITUIDA'
+        : situacao(v.validadeAte, new Date());
     return {
       id: orcamentoId,
       numero: 'ORC-' + String(v.edicao.orcamento.numero).padStart(6, '0'),
@@ -162,10 +183,15 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
       versaoComercial: v.comercial,
       versaoAtual: ultima.versao,
       revisaoAtiva:
+        estado !== 'CANCELADO' &&
         !substituida &&
         ultima.versao > v.versao &&
         ultima.justificativaDescarte === null,
-      estado: substituida ? 'SUBSTITUIDA' : situacao(v.validadeAte, new Date()),
+      estado,
+      ...(estado === 'CANCELADO' && substituida ? { substituida: true } : {}),
+      podeCancelar:
+        estado === 'EMITIDO' &&
+        this.autorizadoACancelar(v.edicao.orcamento.vendedorId),
       emitidoEm: v.emitidoEm,
       validadeAte: v.validadeAte,
       vendedor: v.vendedor,
@@ -252,6 +278,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
             total: true,
             clienteId: true,
             justificativaDescarte: true,
+            justificativaCancelamento: true,
           },
           orderBy: { versao: 'desc' },
           take: 1,
@@ -288,9 +315,13 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
           versaoComercial: v.comercial,
           validadeAte: v.validadeAte,
           revisaoAtiva:
+            base.estado !== 'CANCELADO' &&
             base.versao > v.versao &&
             o.edicoes[0].justificativaDescarte === null,
-          estado: situacao(v.validadeAte, new Date()),
+          estado:
+            base.estado === 'CANCELADO'
+              ? 'CANCELADO'
+              : situacao(v.validadeAte, new Date()),
           total: v.total.toFixed(2),
           vendedor: v.vendedor,
           clienteId: null,
@@ -385,6 +416,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
         e,
         await this.vendedores([e.orcamento.vendedorId]),
       ),
+      podeCancelar: this.autorizadoACancelar(e.orcamento.vendedorId),
       observacoes: e.observacoes,
       frete: e.frete.toFixed(2),
       subtotal: e.subtotal.toFixed(2),
@@ -407,6 +439,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     proposta: Proposta & {
       clienteId: string | null;
       justificativaDescarte?: string;
+      justificativaCancelamento?: string;
     },
   ) {
     let orcamentoId = id;

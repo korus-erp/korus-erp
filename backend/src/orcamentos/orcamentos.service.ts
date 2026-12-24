@@ -1,4 +1,4 @@
-import { comandoRevisao } from './revisao.js';
+import { comandoCancelamento, comandoRevisao } from './revisao.js';
 import { comandoEmissao, formalizar, janelaValidade } from './emissao.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { Injectable } from '@nestjs/common';
@@ -129,6 +129,73 @@ export class OrcamentosService {
       return documento;
     });
   }
+  cancelar(ctx: FilialAuthorizationContext, alvo: string, input: unknown) {
+    return this.repo.transaction(
+      ctx,
+      async (tx) => {
+        const id = uuid(alvo);
+        const dados = comandoCancelamento(input);
+        const { chave, hash } = await bloquearComando(
+          tx,
+          ctx.usuarioId,
+          id,
+          dados,
+        );
+        await tx.bloquear('orcamento:' + id);
+        const atual = await tx.consultar(id);
+        if (!atual.podeCancelar)
+          throw new ApplicationError(
+            'AUTHORIZATION',
+            'Cancelamento não autorizado.',
+          );
+        if (await tx.reciboEmissao(chave)) conflito();
+        const repetido = await tx.recibo(chave);
+        if (repetido) {
+          if (repetido.hash !== hash) conflito();
+          return { estado: 'CANCELADO', versao: repetido.versao };
+        }
+        const documento = await tx.documento(id);
+        const estado = documento?.estado ?? atual.estado;
+        // Emitir preserva a versão técnica da edição de origem.
+        if (
+          (estado !== 'RASCUNHO' && estado !== 'EMITIDO') ||
+          atual.versao !== dados.versaoEsperada ||
+          (documento?.versaoComercial ?? null) !== dados.comercialEsperada
+        )
+          conflito();
+        const versao = atual.versao + 1;
+        const { itens, frete, subtotal, total, observacoes, clienteId } = atual;
+        await tx.salvar(id, versao, chave, hash, {
+          itens,
+          frete,
+          subtotal,
+          total,
+          observacoes,
+          clienteId,
+          justificativaCancelamento: dados.justificativa,
+        });
+        const depois = { estado: 'CANCELADO', versao };
+        await tx.auditoria.append({
+          ator: { tipo: 'USUARIO', usuarioId: ctx.usuarioId },
+          acao: 'CANCELAR_ORCAMENTO',
+          entidade: 'ORCAMENTO',
+          entidadeId: id,
+          resultado: 'SUCESSO',
+          escopo: 'OPERACIONAL',
+          empresaId: ctx.empresaId,
+          filialId: ctx.filialId,
+          antes: {
+            estado,
+            versao: atual.versao,
+            versaoComercial: dados.comercialEsperada,
+          },
+          depois,
+        });
+        return depois;
+      },
+      true,
+    );
+  }
   revisar(
     ctx: FilialAuthorizationContext,
     alvo: string,
@@ -159,6 +226,7 @@ export class OrcamentosService {
         const documento = await tx.documento(id);
         if (
           !documento ||
+          documento.estado === 'CANCELADO' ||
           atual.versao !== versaoEsperada ||
           documento.revisaoAtiva !== descartar
         )
@@ -200,6 +268,8 @@ export class OrcamentosService {
         throw new ApplicationError('NOT_FOUND', 'Revisão indisponível.');
       if (documento && !revisao) return documento;
       const detalhe = await tx.consultar(uuid(id));
+      if (detalhe.estado === 'CANCELADO')
+        return { ...(await publico(tx, detalhe)), podeCancelar: false };
       const catalogo = await tx.catalogo(detalhe.itens.map((i) => i.produtoId));
       const vigentes = new Map(catalogo.map((p) => [p.produtoId, p]));
       const saldos = await tx.saldosLivres([...vigentes.keys()]);
@@ -212,7 +282,7 @@ export class OrcamentosService {
       const agora = new Date();
       return {
         ...resposta,
-        ...(revisao ? { revisaoAtiva: true } : {}),
+        ...(revisao ? { revisaoAtiva: true, podeCancelar: false } : {}),
         janelaValidade: janelaValidade(agora),
         itens: resposta.itens.map((item) => ({
           ...item,
@@ -254,6 +324,7 @@ export class OrcamentosService {
         const anterior = await tx.consultar(id);
         const vigente = await tx.documento(id);
         if (
+          anterior.estado === 'CANCELADO' ||
           anterior.versao !== dados.versaoEsperada ||
           (vigente && !vigente.revisaoAtiva)
         )
@@ -344,7 +415,12 @@ export class OrcamentosService {
         const vigente = id ? await tx.documento(id) : null;
         if (vigente && !vigente.revisaoAtiva) conflito();
         const anterior = id ? await tx.consultar(id) : null;
-        if (anterior && anterior.versao !== dados.versaoEsperada) conflito();
+        if (
+          anterior &&
+          (anterior.estado === 'CANCELADO' ||
+            anterior.versao !== dados.versaoEsperada)
+        )
+          conflito();
         const catalogo = await tx.catalogo(
           dados.itens.map((l) => l.produtoId),
           true,

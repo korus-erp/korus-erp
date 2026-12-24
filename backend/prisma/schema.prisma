@@ -1785,6 +1785,8 @@ model Orcamento {
 }
 
 model EdicaoOrcamento {
+  transacao Unsupported("xid8")? @default(dbgenerated("pg_current_xact_id()"))
+  justificativaCancelamento String? @map("justificativa_cancelamento") @db.VarChar(500)
   justificativaDescarte String? @map("justificativa_descarte") @db.VarChar(500)
   emissoes VersaoOrcamento[]
   clienteId String? @map("cliente_id") @db.Uuid
