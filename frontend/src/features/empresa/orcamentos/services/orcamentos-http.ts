@@ -6,10 +6,21 @@ import type {
   ItemParaSalvar,
 } from "../model/orcamento";
 
+import type { Conferencia, Origem, Selecao } from "../model/conferencia";
+
+export function conferirProposta(origem: Origem, selecao?: Selecao) {
+  const { empresaId, filialId, id, versaoAtual, versaoComercial } = origem;
+  return enviar<Conferencia>(
+    `/api/empresa/empresas/${empresaId}/filiais/${filialId}/orcamentos/${id}/conferir`,
+    "POST",
+    { versaoEsperada: versaoAtual, comercialEsperada: versaoComercial, ...selecao },
+  );
+}
+
 export class ErroOrcamento extends Error {
   constructor(
     readonly status: number,
-    code?: string,
+    readonly code?: string,
   ) {
     super(
       code === "MODULE_DISABLED"

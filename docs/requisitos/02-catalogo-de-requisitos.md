@@ -1,6 +1,7 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.12 — Orçamentos comerciais, Bloco A (#159, #160)
+**Versão:** 1.13 — Orçamentos comerciais, Bloco B (#159, #169)
+**Revisão 1.13:** incorpora ORC-42 a ORC-60 e ORC-64 e as extensões de Vendas e Caixa para conversão integral.
 **Revisão 1.12:** incorpora o aceite funcional de Pedro Hayashida e Matheus Pereira da Silva registrado na #159. A comprovação por jornada cabe aos tickets da #141.
 **Revisão 1.11:** incorpora as decisões da #76 sobre login, tema publicado, mídia, reimpressão e habilitação, com execução e aceite no marco zero da #140.
 **Revisão 1.10 (21/12/2026):** decisões da consolidação e oito propostas complementares aprovadas funcionalmente por Matheus Pereira da Silva para a #137. Revisão técnica de Pedro Hayashida pendente.
@@ -1922,3 +1923,39 @@ O [aceite da #159](https://github.com/korus-erp/korus-erp/issues/159) prevalece 
 | ORC-62 | Qualquer vendedor autorizado da filial pode descartar revisão com confirmação, justificativa e registro de autoria. Preservar histórico, número e validade anterior, sem gerar versão emitida. |
 | ORC-63 | Ações distintas de salvar, visualizar prévia e emitir. Prévia com tema autorizado e indicação RASCUNHO, sem download oficial, emissão, início da validade ou conversão. |
 | ORC-64 | Entrega e aceite independentes de A e B. Sem provas de B, registrar a pendência de M01 e replanejar na #141. |
+
+## Adendo ORC — Conversão integral em venda (Bloco B)
+
+As decisões da [#159](https://github.com/korus-erp/korus-erp/issues/159) incorporadas pela #169 complementam MOV-06/M01. Prevalecem sobre o adendo do Domínio 08 apenas nos pontos discriminados abaixo e apenas para vendas com essa origem. O aceite funcional não atesta implementação.
+
+| ID | Decisão aprovada |
+|---|---|
+| ORC-42 | Preparar venda real em andamento no PDV, com caixa aberto da filial e reservas na inclusão. Conclusão, meios de pagamento, parcelas, troco, baixa e movimentos permanecem no motor de Vendas. |
+| ORC-43 | Converter integralmente os produtos e quantidades da proposta. Para reduzir, retirar ou substituir, revisar e emitir antes de converter. Sem saldo comercial parcial. |
+| ORC-44 | Qualquer vendedor autorizado da filial ou Administrador na filial ativa pode iniciar. O iniciador é vendedor da venda conforme VND-04. Preservar separadamente vendedor original, conversor e autor da conclusão. |
+| ORC-45 | Converter somente versão emitida vigente e elegível, sem substituição, cancelamento ou conversão definitiva. Proposta expirada exige revisão e nova emissão. |
+| ORC-46 | Preservar o preço unitário de cada item da versão autorizada. Backend obtém os preços diretamente da origem. Estender VND-07 antes da implementação. Sem envio arbitrário de preços ou simulação por desconto global. |
+| ORC-47 | Nesta entrega, somente converter com frete zero. Se houver retirada sem frete, revisar e emitir a proposta correspondente. Não zerar silenciosamente, usar produto fictício ou acréscimo. Evolução financeira própria vinculada à #142. |
+| ORC-48 | Insuficiência de qualquer item impede a conversão inteira. Informar solicitado e disponível no escopo autorizado. Não deixar venda, vínculo ou reserva parcial. |
+| ORC-49 | Reutilizar automaticamente cliente vinculado se autorizado. Sem vínculo, manter venda sem cliente. Com CLIENTES desabilitado ou cadastro indisponível, informar e permitir revisar ou prosseguir sem identificação. VND-04 permite substituir ou remover antes da conclusão. |
+| ORC-50 | CONVERTIDO somente quando a venda concluir. EM CONVERSÃO representa a tentativa ativa e pode derivar do vínculo com o PDV. Bloquear revisão, cancelamento do orçamento e segunda conversão enquanto ativa. Consulta e acesso ao carrinho respeitam as autorizações próprias. |
+| ORC-51 | Uma tentativa ativa por orçamento, várias tentativas históricas e no máximo uma conclusão. Cancelamento pré-conclusão ou expiração da venda permite nova tentativa se a proposta continuar válida. Cada tentativa usa uma venda nova. |
+| ORC-52 | Manter protegidos os produtos, quantidades e preços unitários de origem. Permitir adicionar produtos à venda. Edição e remoção no PDV restritas às linhas adicionais, conforme os bloqueios vigentes. Para mudar a composição orçada, cancelar a tentativa e revisar a proposta. |
+| ORC-53 | Se algum preço de origem divergir do catálogo na conversão, qualquer desconto ou acréscimo adicional exige aprovação administrativa explícita. Sem divergência, aplicar política normal. Estender VND-02 sem dispensar limites, análise da fotografia ou invalidação. |
+| ORC-54 | Verificar validade da proposta ao criar efetivamente a venda e reservar. A partir daí vale o prazo próprio da reserva. Permitir concluir após a data comercial se a reserva continuar válida. Não prorrogá-la. |
+| ORC-55 | Conferir antes de reservar. Distribuir quantidade de uma linha entre locais ativos da mesma filial. Exigir seleção explícita e, em UNIDADES, UUIDs conferidos, livres e compatíveis. Preservar soma, preço e vínculo de cada linha física com a linha comercial. |
+| ORC-56 | Revisão em elaboração bloqueia a conversão da versão anterior. Orientar a emitir ou descartar a revisão antes de prosseguir. |
+| ORC-57 | Cancelamento pós-conclusão e devoluções preservam CONVERTIDO e vínculo original. Mostrar situação posterior da venda conforme autorização. Nova negociação requer outro orçamento. |
+| ORC-58 | Desativar ORCAMENTOS preserva as obrigações da venda já aberta. Na sessão sem o módulo, negar orçamento, PDF e novas conversões. Vendas autorizada continua operando, com reservas, cancelamento, pagamentos e conclusão próprios. Preservar vínculo sem abrir acesso indireto. |
+| ORC-59 | Unidades adicionais do mesmo produto entram em linha separada pelo preço vigente na inclusão, com reserva própria e sem renovar o prazo. Nunca estender o preço especial às unidades extras por agrupamento. |
+| ORC-60 | Fixar a comparação com o catálogo na conversão. Alterações posteriores do catálogo não mudam essa referência. O ajuste global incide sobre o carrinho inteiro, inclusive adicionais. Ratear conforme VND-07. Alterações materiais invalidam aprovações conforme VND-02. |
+| ORC-64 | Uma especificação, dois blocos independentes de implementação e aceite. O bloco B depende das normas e provas indicadas. Sem B, registrar pendência e replanejamento. M01 permanece parcialmente atendido. |
+
+### Extensões do Domínio 08
+
+- **VND-01 e VND-09 (ORC-42–45, 47–48, 50–52, 54–57).** Conferência sem efeitos, seguida de confirmação explícita e idempotente da versão integral. Criar venda EM_ANDAMENTO e reservas juntas. EM CONVERSÃO e CONVERTIDO qualificam o orçamento, sem novos estados da venda. Encerrada a tentativa sem conclusão, a proposta volta a EMITIDO ou EXPIRADO pela validade original. Pós-venda não reabre a proposta.
+- **VND-04 e VND-08 (ORC-44, 49, 58).** Conferir e iniciar exigem a mesma autorização de origem e destino na filial ativa selecionada. Excluir Super Admin e consolidado. Reaproveitar o vínculo empresarial autorizado, sem reconstruir documentos. A colaboração na proposta não transfere acesso ao carrinho. Alterar, concluir ou cancelar antes da conclusão cabe ao iniciador autorizado ou ao Administrador na filial.
+- **VND-07 (ORC-46, 52, 55, 59–60).** O preço fixado na emissão substitui o de catálogo somente nas linhas protegidas. A referência contemporânea do catálogo fica separada para comparação na confirmação. Manter rateio e precisão de DC-03 sobre o conjunto do carrinho.
+- **VND-02 (ORC-53, 60).** O preço autorizado não é ajuste. Com divergência na confirmação, exigir aprovação administrativa para qualquer ajuste adicional, inclusive dentro da alçada comum, preservando limites e invalidação por alteração material.
+
+Preservar VND-03/05/06, LF-01 e RC-01. Pagamento integral e baixa pertencem à conclusão. Frete financeiro continua na #142. Conforme ORC-41 e ORC-64, liberar a ação apenas em B06 após as provas integradas, inclusive concorrência, reversão, expiração e pós-venda. Ver Documento 03 §17.7.

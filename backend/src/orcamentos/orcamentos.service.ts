@@ -1,3 +1,4 @@
+import { conferirDistribuicao, entradaConferencia } from './conferencia.js';
 import { buffer } from 'node:stream/consumers';
 import { PublicacaoService } from '../white-label/publicacao.service.js';
 import { pdfPublicado } from './pdf.js';
@@ -105,6 +106,92 @@ export class OrcamentosService {
     private readonly repo: OrcamentosRepository,
     private readonly publicacao: PublicacaoService,
   ) {}
+
+  conferir(ctx: FilialAuthorizationContext, id: string, input: unknown) {
+    return this.repo.transaction(ctx, async (tx) => {
+      const acesso = await tx.autorizarConferencia();
+      const dados = entradaConferencia(input);
+      const doc = await tx.documento(uuid(id), dados.comercialEsperada);
+      if (!doc)
+        throw new ApplicationError('NOT_FOUND', 'Emissão não encontrada.');
+      if (doc.versaoAtual !== dados.versaoEsperada) conflito();
+      const proposta = await tx.propostaEmitida(doc.id, doc.versaoComercial);
+      const { clienteId } = proposta;
+      const cliente =
+        clienteId && acesso.clientes
+          ? ((await tx.clientes([clienteId])).get(clienteId) ?? null)
+          : null;
+      const situacaoCliente = !clienteId
+        ? 'SEM_VINCULO'
+        : !acesso.clientes
+          ? 'SEM_ACESSO'
+          : cliente
+            ? 'VINCULADO'
+            : 'INDISPONIVEL';
+      const { caixas, catalogo, locais } = await tx.opcoesConferencia(
+        proposta.itens.map((i) => i.produtoId),
+      );
+      const impedimentos = new Set<string>();
+      if (doc.estado !== 'EMITIDO') impedimentos.add(doc.estado);
+      if (doc.revisaoAtiva) impedimentos.add('REVISAO');
+      if (doc.frete !== '0.00') impedimentos.add('FRETE');
+      if (
+        !caixas.length ||
+        (dados.caixaId && !caixas.some((c) => c.id === dados.caixaId))
+      )
+        impedimentos.add('CAIXA');
+      const itens = proposta.itens.map(
+        ({ produtoId, nome, quantidade, precoUnitario, total }) => {
+          const produto = catalogo.find((p) => p.id === produtoId);
+          if (!produto) impedimentos.add('PRODUTO');
+          const opcoes = locais
+            .filter((l) => l.produtoId === produtoId)
+            .map(({ localId, descricao, disponivel, unidades }) => ({
+              localId,
+              descricao,
+              unidades,
+              disponivel:
+                produto?.controle === 'UNIDADES'
+                  ? Math.min(disponivel, unidades.length)
+                  : disponivel,
+            }));
+          const disponivel = opcoes.reduce((s, l) => s + l.disponivel, 0);
+          if (produto && disponivel < quantidade) impedimentos.add('SALDO');
+          return {
+            produtoId,
+            nome,
+            quantidade,
+            precoUnitario,
+            total,
+            precoAtual: produto?.preco ?? null,
+            divergente: !!produto && produto.preco !== precoUnitario,
+            controle: produto?.controle ?? null,
+            disponivel,
+            locais: opcoes,
+          };
+        },
+      );
+      if (
+        dados.distribuicao &&
+        !conferirDistribuicao(itens, dados.distribuicao)
+      )
+        impedimentos.add('DISTRIBUICAO');
+      return {
+        numero: doc.numero,
+        versaoAtual: doc.versaoAtual,
+        versaoComercial: doc.versaoComercial,
+        validadeAte: doc.validadeAte,
+        frete: doc.frete,
+        total: doc.total,
+        situacaoCliente,
+        cliente,
+        itens,
+        caixas,
+        impedimentos: [...impedimentos],
+        apta: !!dados.distribuicao && impedimentos.size === 0,
+      };
+    });
+  }
 
   async pdf(ctx: TenantAuthorizationContext, id: string, comercial: string) {
     const d = await this.versao(ctx, id, comercial);

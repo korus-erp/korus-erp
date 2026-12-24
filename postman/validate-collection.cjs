@@ -290,6 +290,7 @@ function verifyContracts(item, route, label, test, input) {
     ensure(test.includes('%PDF-') && test.includes('no-store'), label + ': valide o PDF privado');
     return;
   }
+  if (budgets && route.action === 'conferir') ensure(examples.some(e => e.response.apta), label + ': falta distribuição integral');
   const scenarios = new Set();
   const escolhasPreco = new Set();
   const disponibilidade = new Set();
@@ -297,6 +298,20 @@ function verifyContracts(item, route, label, test, input) {
     if (budgets && route.action === 'consultar' && response.versaoComercial) {
       ensure(['EMITIDO','EXPIRADO'].includes(response.estado) && response.validadeAte,
         name + ': versão comercial inválida');
+      continue;
+    }
+    if (budgets && route.action === 'conferir') {
+      ensure(Number.isInteger(payload.versaoEsperada) && Number.isInteger(payload.comercialEsperada) &&
+        test.includes('no-store') && test.includes('entrada.distribuicao'), name + ': conferência inválida');
+      if (!payload.distribuicao) {
+        ensure(response.apta === false && response.impedimentos.includes('SALDO') &&
+          response.itens.some(i => i.quantidade > i.disponivel), name + ': conferência inválida');
+      } else {
+        ensure(response.apta === true && !response.impedimentos.length &&
+          response.caixas.some(c => c.id === payload.caixaId) &&
+          response.itens.every(i => payload.distribuicao.filter(d => d.produtoId === i.produtoId)
+            .reduce((s, d) => s + d.quantidade, 0) === i.quantidade), name + ': conferência inválida');
+      }
       continue;
     }
     if (budgets && route.action === 'cancelar') {

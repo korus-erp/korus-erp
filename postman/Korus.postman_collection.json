@@ -13645,6 +13645,199 @@
               "body": null
             }
           ]
+        },
+        {
+          "name": "Conferir proposta",
+          "id": "797fdc8e-6fc2-494d-9ff4-cd1fdbc95447",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Leitura sem reserva', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const entrada = JSON.parse(pm.variables.replaceIn(pm.request.body.raw));",
+                  "  const resposta = pm.response.json();",
+                  "  pm.expect(resposta.apta).to.equal(Boolean(entrada.distribuicao && entrada.caixaId && !resposta.impedimentos.length));",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"versaoEsperada\": {{orcamentoVersao}},\n  \"comercialEsperada\": {{orcamentoComercial}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/conferir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "conferir"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consultar a emissão da filial, preços, caixas e disponibilidade sem reservar. Requer Orçamentos, Catálogo, Estoque e Vendas e Caixa."
+          },
+          "response": [
+            {
+              "name": "Saldo insuficiente",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"versaoEsperada\": {{orcamentoVersao}},\n  \"comercialEsperada\": {{orcamentoComercial}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/conferir",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "conferir"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Consultar a emissão da filial, preços, caixas e disponibilidade sem reservar. Requer Orçamentos, Catálogo, Estoque e Vendas e Caixa."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"numero\": \"ORC-000001\",\n  \"versaoAtual\": 1,\n  \"versaoComercial\": 1,\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"frete\": \"0.00\",\n  \"total\": \"1200.00\",\n  \"situacaoCliente\": \"SEM_VINCULO\",\n  \"cliente\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"545db233-9eb3-4989-947e-9ef83f6b6bf2\",\n      \"nome\": \"Cadeira\",\n      \"quantidade\": 6,\n      \"precoUnitario\": \"200.00\",\n      \"total\": \"1200.00\",\n      \"precoAtual\": \"250.00\",\n      \"divergente\": true,\n      \"controle\": \"QUANTIDADE\",\n      \"disponivel\": 4,\n      \"locais\": [\n        {\n          \"localId\": \"04490506-2f79-4036-b3a6-bcca26fed859\",\n          \"descricao\": \"Salão\",\n          \"unidades\": [],\n          \"disponivel\": 4\n        }\n      ]\n    }\n  ],\n  \"caixas\": [\n    {\n      \"id\": \"93677742-fcda-4a20-8193-818836c61df3\",\n      \"abertaEm\": \"2026-12-24T12:00:00.000Z\"\n    }\n  ],\n  \"impedimentos\": [\n    \"SALDO\"\n  ],\n  \"apta\": false\n}"
+            },
+            {
+              "name": "Distribuição integral entre dois locais",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"versaoEsperada\": 1,\n  \"comercialEsperada\": 1,\n  \"caixaId\": \"93677742-fcda-4a20-8193-818836c61df3\",\n  \"distribuicao\": [\n    {\n      \"produtoId\": \"545db233-9eb3-4989-947e-9ef83f6b6bf2\",\n      \"localId\": \"04490506-2f79-4036-b3a6-bcca26fed859\",\n      \"quantidade\": 4\n    },\n    {\n      \"produtoId\": \"545db233-9eb3-4989-947e-9ef83f6b6bf2\",\n      \"localId\": \"3010614e-a5a8-4222-8b76-5ed57a5a4183\",\n      \"quantidade\": 2\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/conferir",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "conferir"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Consultar a emissão da filial, preços, caixas e disponibilidade sem reservar. Requer Orçamentos, Catálogo, Estoque e Vendas e Caixa."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"numero\": \"ORC-000001\",\n  \"versaoAtual\": 1,\n  \"versaoComercial\": 1,\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"frete\": \"0.00\",\n  \"total\": \"1200.00\",\n  \"situacaoCliente\": \"SEM_VINCULO\",\n  \"cliente\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"545db233-9eb3-4989-947e-9ef83f6b6bf2\",\n      \"nome\": \"Cadeira\",\n      \"quantidade\": 6,\n      \"precoUnitario\": \"200.00\",\n      \"total\": \"1200.00\",\n      \"precoAtual\": \"250.00\",\n      \"divergente\": true,\n      \"controle\": \"QUANTIDADE\",\n      \"disponivel\": 6,\n      \"locais\": [\n        {\n          \"localId\": \"04490506-2f79-4036-b3a6-bcca26fed859\",\n          \"descricao\": \"Salão\",\n          \"unidades\": [],\n          \"disponivel\": 4\n        },\n        {\n          \"localId\": \"3010614e-a5a8-4222-8b76-5ed57a5a4183\",\n          \"descricao\": \"Depósito\",\n          \"unidades\": [],\n          \"disponivel\": 2\n        }\n      ]\n    }\n  ],\n  \"caixas\": [\n    {\n      \"id\": \"93677742-fcda-4a20-8193-818836c61df3\",\n      \"abertaEm\": \"2026-12-24T12:00:00.000Z\"\n    }\n  ],\n  \"impedimentos\": [],\n  \"apta\": true\n}"
+            }
+          ]
         }
       ]
     }

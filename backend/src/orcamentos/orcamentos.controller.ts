@@ -150,6 +150,20 @@ export class OrcamentosController {
       input,
     );
   }
+  @Post(':id/conferir')
+  @HttpCode(200)
+  @Header('Cache-Control', 'private, no-store')
+  conferir(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.service.conferir(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      input,
+    );
+  }
   @Post(':id/emitir')
   @Header('Cache-Control', 'no-store')
   emitir(

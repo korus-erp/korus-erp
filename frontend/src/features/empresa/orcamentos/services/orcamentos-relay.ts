@@ -34,7 +34,7 @@ export function relayOrcamentos(
     isUuid(segmento) &&
     ((method === "POST" &&
       recurso.length === 2 &&
-      ["emitir", "revisar", "descartar", "cancelar"].includes(recurso[1])) ||
+      ["emitir", "revisar", "descartar", "cancelar", "conferir"].includes(recurso[1])) ||
       (method === "GET" && recurso.length === 2 && recurso[1] === "revisao") ||
       (method === "GET" &&
         (recurso.length === 3 || pdf) &&

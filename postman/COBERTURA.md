@@ -2,7 +2,7 @@
 
 Na [jornada de identificação da #161](README.md#clientes-no-orçamento), CLIENTES autoriza cadastro, seleção e consulta cadastral. Salvar sem identificação, preservar o vínculo omitindo `clienteId` ou removê-lo com `null` exige apenas os acessos normais de Orçamentos.
 
-Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. São **173 rotas únicas**, **173 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, com **190 requisições** no total. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
+Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. São **174 rotas únicas**, **174 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, com **191 requisições** no total. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
 
 | Controller | Método | Caminho completo | Pasta / requisição | Autenticação | Perfil ou permissão relevante | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -167,6 +167,7 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `ConsultaOrcamentosController` | `GET` | `/empresas/:empresaId/orcamentos/:id` | Orçamentos comerciais / Consultar orçamento consolidado | Cookie korus_session | Administrador com ORCAMENTOS e CATALOGO. Somente leitura nas filiais ativas da empresa. | Coberta |
 | `ConsultaOrcamentosController` | `GET` | `/empresas/:empresaId/orcamentos/:id/versoes/:comercial` | Orçamentos comerciais / Consultar versão consolidada | Cookie korus_session | Administrador com ORCAMENTOS e CATALOGO. Somente leitura nas filiais ativas da empresa. | Coberta |
 | `ConsultaOrcamentosController` | `GET` | `/empresas/:empresaId/orcamentos/:id/versoes/:comercial/pdf` | Orçamentos comerciais / Baixar PDF da versão consolidada | Cookie korus_session | Administrador com ORCAMENTOS e CATALOGO. Somente leitura nas filiais ativas da empresa. | Coberta |
+| `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id/conferir` | Orçamentos comerciais / Conferir proposta | Cookie korus_session | Administrador ou Operacional da filial ativa com ORCAMENTOS, CATALOGO, ESTOQUE e VENDAS_CAIXA. | Coberta |
 | `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id/revisar` | Orçamentos comerciais / Iniciar revisão | Cookie korus_session | Administrador ou Operacional da filial ativa com ORCAMENTOS e CATALOGO. | Coberta |
 | `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id/revisao` | Orçamentos comerciais / Consultar revisão | Cookie korus_session | Administrador ou Operacional da filial ativa com ORCAMENTOS e CATALOGO. | Coberta |
 | `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id/descartar` | Orçamentos comerciais / Descartar revisão | Cookie korus_session | Administrador ou Operacional da filial ativa com ORCAMENTOS e CATALOGO. | Coberta |

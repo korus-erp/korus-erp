@@ -685,6 +685,290 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
+  it('B01 confere a oferta integral entre locais sem reservar, vender ou movimentar caixa', async () => {
+    const c = await cenarioOrcamento();
+    const { empresaId, filialId, a, b } = c;
+    const where = { empresaId, filialId };
+    const admin = await sessao('ADMINISTRADOR', empresaId);
+    const caixas =
+      '/empresas/' + empresaId + '/filiais/' + filialId + '/caixas';
+    const abertura = await app.inject({
+      method: 'POST',
+      url: caixas,
+      headers: admin.headers,
+      payload: { chaveIdempotencia: randomUUID(), fundoInicial: '0.00' },
+    });
+    expect(abertura.statusCode, abertura.body).toBe(201);
+    const caixa = abertura.json().caixa;
+    const local = (codigo: string) =>
+      db.localEstoque.create({ data: { ...where, codigo, descricao: codigo } });
+    const sala = await local('SALAO');
+    const deposito = await local('DEPOSITO');
+    await db.produto.update({ where: { id: b.id }, data: { nome: 'Cadeira' } });
+    for (const [produtoId, quantidadeDisponivel] of [
+      [a.id, 1],
+      [b.id, 6],
+    ] as const)
+      await db.saldoEstoque.create({
+        data: {
+          ...where,
+          produtoId,
+          quantidadeDisponivel,
+          classificacao: 'PROPRIO_LOJA',
+        },
+      });
+    await db.saldoLocal.createMany({
+      data: [
+        { ...where, produtoId: a.id, localId: sala.id, quantidade: 1 },
+        { ...where, produtoId: b.id, localId: sala.id, quantidade: 2 },
+        { ...where, produtoId: b.id, localId: deposito.id, quantidade: 4 },
+      ],
+    });
+    const unidade = await db.unidadeFisica.create({
+      data: {
+        ...where,
+        produtoId: a.id,
+        localAtualId: sala.id,
+        conferida: true,
+        classificacaoAtual: 'PROPRIO_LOJA',
+      },
+    });
+    await db.reconciliacaoEstoque.create({
+      data: {
+        ...where,
+        produtoId: a.id,
+        atorUsuarioId: admin.usuario.id,
+        chaveIdempotencia: randomUUID(),
+        hashConteudo: 'a'.repeat(64),
+        resultado: {},
+      },
+    });
+    const cliente = await db.cliente.create({
+      data: { empresaId, cpf: '52998224725', nome: 'Lia' },
+    });
+    const emitir = async (frete: string) => {
+      const salvo = (
+        await c.criar({
+          ...c.dados,
+          frete,
+          clienteId: cliente.id,
+          chaveIdempotencia: randomUUID(),
+          itens: [c.dados.itens[0], { produtoId: b.id, quantidade: 6 }],
+        })
+      ).json();
+      const url = c.url + '/' + salvo.id;
+      const headers = c.vendedor.headers;
+      const { janelaValidade, conferenciaPrecos } = (
+        await app.inject({ method: 'GET', url, headers })
+      ).json();
+      const resposta = await app.inject({
+        method: 'POST',
+        url: url + '/emitir',
+        headers,
+        payload: {
+          versaoEsperada: 1,
+          chaveIdempotencia: randomUUID(),
+          validade: janelaValidade.minima,
+          itens: conferenciaPrecos.itens.map(
+            (i: { produtoId: string; vigente: { referencia: string } }) => ({
+              produtoId: i.produtoId,
+              referencia: i.vigente.referencia,
+            }),
+          ),
+        },
+      });
+      expect(resposta.statusCode).toBe(201);
+      return salvo.id as string;
+    };
+    const id = await emitir('0.00');
+    const comFrete = await emitir('0.01');
+    await db.produto.update({
+      where: { id: b.id },
+      data: { precoVenda: '700.00' },
+    });
+    const versoes = { versaoEsperada: 1, comercialEsperada: 1 };
+    const distribuicao = [
+      {
+        produtoId: a.id,
+        localId: sala.id,
+        quantidade: 1,
+        unidades: [unidade.id],
+      },
+      { produtoId: b.id, localId: sala.id, quantidade: 2 },
+      { produtoId: b.id, localId: deposito.id, quantidade: 4 },
+    ];
+    const conferir = (
+      payload: object = { ...versoes, caixaId: caixa.id, distribuicao },
+      alvo = id,
+      headers = c.colega.headers,
+    ) =>
+      app.inject({
+        method: 'POST',
+        url: c.url + '/' + alvo + '/conferir',
+        headers,
+        payload,
+      });
+    const efeitos = async () => ({
+      vendas: await db.venda.count({ where }),
+      reservas: await db.reservaVenda.count({ where }),
+      movimentos: await db.caixaMovimento.count({ where }),
+      saldos: await db.saldoLocal.findMany({
+        where,
+        orderBy: [{ produtoId: 'asc' }, { localId: 'asc' }],
+      }),
+      estoque: await db.saldoEstoque.findMany({
+        where,
+        orderBy: { produtoId: 'asc' },
+      }),
+      fisica: await db.unidadeFisica.findMany({ where }),
+    });
+    const antes = await efeitos();
+    const exemplo = inventario().obter('Conferir proposta').response[0];
+    const consulta = await conferir(
+      JSON.parse(
+        preencher(exemplo.originalRequest.body!.raw, {
+          orcamentoVersao: '1',
+          orcamentoComercial: '1',
+        }),
+      ),
+    );
+    expect(consulta.statusCode).toBe(exemplo.code);
+    const resposta = JSON.parse(exemplo.body);
+    expect(Object.keys(consulta.json()).sort()).toEqual(
+      Object.keys(resposta).sort(),
+    );
+    expect(Object.keys(consulta.json().itens[0]).sort()).toEqual(
+      Object.keys(resposta.itens[0]).sort(),
+    );
+    const ok = await conferir();
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({
+      apta: true,
+      itens: [
+        { disponivel: 1 },
+        {
+          nome: 'Cadeira',
+          quantidade: 6,
+          disponivel: 6,
+          precoUnitario: '649.95',
+          precoAtual: '700.00',
+          divergente: true,
+        },
+      ],
+    });
+    expect(ok.headers['cache-control']).toContain('no-store');
+    expect((await conferir(versoes, comFrete)).json()).toMatchObject({
+      apta: false,
+      impedimentos: ['FRETE'],
+    });
+    expect(
+      (
+        await conferir({
+          ...versoes,
+          caixaId: caixa.id,
+          distribuicao: [...distribuicao, distribuicao[0]],
+        })
+      ).json().apta,
+    ).toBe(false);
+    expect(
+      (await conferir(versoes, id, (await sessao('SUPER_ADMIN')).headers))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (await conferir(versoes, id, (await cenarioOrcamento()).vendedor.headers))
+        .statusCode,
+    ).toBe(403);
+    const superAdmin = await sessao('SUPER_ADMIN');
+    expect(ok.json()).toMatchObject({
+      situacaoCliente: 'VINCULADO',
+      cliente: { nome: 'Lia', id: cliente.id },
+    });
+    expect(ok.body).not.toContain('52998224725');
+    expect(
+      (
+        await patch(empresaId, superAdmin.headers, '2', [
+          { codigo: 'CLIENTES', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const semAcesso = await conferir(
+      undefined,
+      id,
+      (await sessao('OPERACIONAL', empresaId, filialId)).headers,
+    );
+    expect(semAcesso.json()).toMatchObject({
+      apta: true,
+      situacaoCliente: 'SEM_ACESSO',
+      cliente: null,
+    });
+    expect(semAcesso.body).not.toContain(cliente.id);
+    expect(
+      (
+        await patch(empresaId, superAdmin.headers, '3', [
+          { codigo: 'VENDAS_CAIXA', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await conferir(
+          versoes,
+          id,
+          (await sessao('OPERACIONAL', empresaId, filialId)).headers,
+        )
+      ).json().code,
+    ).toBe('MODULE_DISABLED');
+    expect((await conferir()).json().apta).toBe(true);
+    const revisao = await app.inject({
+      method: 'POST',
+      url: c.url + '/' + comFrete + '/revisar',
+      headers: c.vendedor.headers,
+      payload: { versaoEsperada: 1, chaveIdempotencia: randomUUID() },
+    });
+    expect(revisao.statusCode).toBe(201);
+    expect((await conferir(versoes, comFrete)).statusCode).toBe(409);
+    expect(
+      (await conferir({ ...versoes, versaoEsperada: 2 }, comFrete)).json()
+        .impedimentos,
+    ).toContain('REVISAO');
+    expect(await efeitos()).toEqual(antes);
+    await db.saldoEstoque.updateMany({
+      where: { ...where, produtoId: b.id },
+      data: { quantidadeDisponivel: 4 },
+    });
+    await db.saldoLocal.updateMany({
+      where: { ...where, produtoId: b.id, localId: deposito.id },
+      data: { quantidade: 2 },
+    });
+    const reduzido = await efeitos();
+    expect((await conferir()).json()).toMatchObject({
+      apta: false,
+      impedimentos: expect.arrayContaining(['SALDO']),
+      itens: [{}, { quantidade: 6, disponivel: 4 }],
+    });
+    expect(await efeitos()).toEqual(reduzido);
+    const fechamento = await app.inject({
+      method: 'POST',
+      url: caixas + '/' + caixa.id + '/fechamento',
+      headers: admin.headers,
+      payload: {
+        chaveIdempotencia: randomUUID(),
+        contagens: {
+          DINHEIRO: '0.00',
+          PIX: '0.00',
+          CARTAO_DEBITO: '0.00',
+          CARTAO_CREDITO: '0.00',
+        },
+      },
+    });
+    expect(fechamento.statusCode, fechamento.body).toBe(201);
+    expect((await conferir()).json().impedimentos).toContain('CAIXA');
+    await pool.query(
+      "UPDATE versoes_orcamento SET validade_ate=validade_ate-interval '1 day',emitido_em=emitido_em-interval '1 day' WHERE orcamento_id=$1",
+      [id],
+    );
+    expect((await conferir()).json().impedimentos).toContain('EXPIRADO');
+  }, 30000);
   it('A08 pesquisa o cliente exato e aplica filtros antes de paginar', async () => {
     const c = await cenarioOrcamento();
     const cliente = await db.cliente.create({
