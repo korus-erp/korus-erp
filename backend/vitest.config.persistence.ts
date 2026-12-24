@@ -12,6 +12,7 @@ export default defineConfig({
       'test/persistence-lifecycle.persistence.e2e-spec.ts',
       'test/fotografia-modular.persistence.e2e-spec.ts',
       'test/white-label.persistence.e2e-spec.ts',
+      'test/white-label-browser.persistence.e2e-spec.mjs',
       'test/vendas.persistence.e2e-spec.ts',
       'test/clientes.persistence.e2e-spec.ts',
       'test/login-bff.persistence.e2e-spec.mjs',

@@ -1,5 +1,5 @@
 import { limparBancoDePersistencia } from './limpeza-persistencia.fixture.js';
-import { prepararSemEntregaConcorrente } from './persistence-lifecycle.js';
+import { prepararSemEntregaConcorrente, rastrearOperacoesDeTeste } from './persistence-lifecycle.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -9,6 +9,8 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool, type PoolClient } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import type { InjectOptions } from 'fastify';
+import { it as casoVitest, type TestContext } from 'vitest';
 import {
   PrismaClient,
   type UsuarioPerfil,
@@ -28,6 +30,24 @@ describe('estoque HTTP/PostgreSQL', () => {
   let pool: Pool;
   let runtime: Pool;
   let senhaHash: string;
+  let sinalCaso: AbortSignal;
+  const operacoes = rastrearOperacoesDeTeste();
+
+  function executarCaso({ signal }: TestContext, executar: () => Promise<void>) {
+    sinalCaso = signal;
+    return operacoes.acompanhar(Promise.resolve().then(executar));
+  }
+
+  const it = Object.assign(
+    (nome: string, executar: () => Promise<void>, timeout?: number) =>
+      casoVitest(nome, (contexto) => executarCaso(contexto, executar), timeout),
+    {
+      for: <T>(casos: readonly T[]) =>
+        (nome: string, executar: (caso: T) => Promise<void>, timeout?: number) =>
+          casoVitest.for(casos)(nome, { timeout }, (caso, contexto) =>
+            executarCaso(contexto, () => executar(caso))),
+    },
+  );
 
   beforeAll(async () => {
     if (
@@ -56,18 +76,29 @@ describe('estoque HTTP/PostgreSQL', () => {
     await app.init();
   });
 
-  beforeEach(async () => {
-    await prepararSemEntregaConcorrente(app, async () => {
-      await limparBancoDePersistencia(database);
-    });
-  });
+  beforeEach(({ signal }) =>
+    operacoes.prepararProximoCaso(signal, () =>
+      prepararSemEntregaConcorrente(app, () => {
+        signal.throwIfAborted();
+        return limparBancoDePersistencia(database);
+      }),
+    ),
+  );
+
+  afterEach(() => operacoes.aguardar());
 
   afterAll(async () => {
+    await operacoes.aguardar();
     await app?.close();
     await database?.$disconnect();
     await pool?.end();
     await runtime?.end();
   });
+
+  function requisitar(opcoes: InjectOptions) {
+    sinalCaso.throwIfAborted();
+    return operacoes.acompanhar(app.inject(opcoes));
+  }
 
   async function tenant() {
     return database.$transaction(async (tx) => {
@@ -130,7 +161,7 @@ describe('estoque HTTP/PostgreSQL', () => {
         credencial: { create: { senhaHash } },
       },
     });
-    const response = await app.inject({
+    const response = await requisitar({
       method: 'POST',
       url: '/auth/login',
       headers: { origin },
@@ -195,11 +226,11 @@ describe('estoque HTTP/PostgreSQL', () => {
       });
       payload = { ...payload, localId: local.id };
     }
-    return app.inject({ method: 'POST', url: target, headers, payload });
+    return requisitar({ method: 'POST', url: target, headers, payload });
   }
 
   async function get(headers: Record<string, string>, target: string) {
-    return app.inject({ method: 'GET', url: target, headers });
+    return requisitar({ method: 'GET', url: target, headers });
   }
 
   it('RC-01 exige conferência explícita mesmo com totais iguais e confirma zero sem movimento fictício', async () => {
@@ -330,7 +361,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     };
   }
 
-  it.each([
+  it.for([
     { saldo: 5, conhecidas: 3, encontradas: 3, novas: 2, final: 5 },
     { saldo: 5, conhecidas: 3, encontradas: 3, novas: 0, final: 3 },
     { saldo: 3, conhecidas: 3, encontradas: 3, novas: 1, final: 4 },
@@ -613,19 +644,19 @@ describe('estoque HTTP/PostgreSQL', () => {
     expect((await get(f.admin.headers, f.target)).json().coerente).toBe(true);
   });
 
-  it.each([
-    ['unidades_fisicas', 'INSERT'],
-    ['unidades_fisicas', 'UPDATE'],
-    ['identificadores_imei', 'INSERT'],
-    ['saldos_locais', 'UPDATE'],
-    ['saldos_estoque', 'UPDATE'],
-    ['movimentos_estoque', 'INSERT'],
-    ['movimentos_locais', 'INSERT'],
-    ['reconciliacoes_estoque', 'INSERT'],
-    ['eventos_auditoria', 'INSERT'],
+  it.for([
+    { tabela: 'unidades_fisicas', operacao: 'INSERT' },
+    { tabela: 'unidades_fisicas', operacao: 'UPDATE' },
+    { tabela: 'identificadores_imei', operacao: 'INSERT' },
+    { tabela: 'saldos_locais', operacao: 'UPDATE' },
+    { tabela: 'saldos_estoque', operacao: 'UPDATE' },
+    { tabela: 'movimentos_estoque', operacao: 'INSERT' },
+    { tabela: 'movimentos_locais', operacao: 'INSERT' },
+    { tabela: 'reconciliacoes_estoque', operacao: 'INSERT' },
+    { tabela: 'eventos_auditoria', operacao: 'INSERT' },
   ])(
-    'RC-01 rollback integral em %s/%s e retry da mesma confirmação',
-    async (tabela, operacao) => {
+    'RC-01 rollback integral em $tabela/$operacao e retry da mesma confirmação',
+    async ({ tabela, operacao }) => {
       const f = await prepararUnidades(2, 1);
       const locais = f.base.replace('/estoque', '/locais');
       const novo = await post(f.admin.headers, locais, {
@@ -798,7 +829,7 @@ describe('estoque HTTP/PostgreSQL', () => {
         `${locais}/movimentos`,
         mover(f.unidades[0], destino.id, f.local.id),
       ),
-      app.inject({
+      requisitar({
         method: 'PATCH',
         url: `${locais}/${destino.id}`,
         headers: f.admin.headers,
@@ -821,7 +852,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     const antigo = await conferir(f);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'PATCH',
           url: `${locais}/${destino.id}`,
           headers: f.admin.headers,
@@ -848,7 +879,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     const produtoUrl = f.base.replace('/estoque', `/produtos/${f.p.id}`);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'DELETE',
           url: produtoUrl,
           headers: f.admin.headers,
@@ -859,7 +890,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     expect((await post(f.admin.headers, f.target, zerar)).statusCode).toBe(201);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'DELETE',
           url: produtoUrl,
           headers: f.admin.headers,
@@ -879,7 +910,7 @@ describe('estoque HTTP/PostgreSQL', () => {
       post(g.admin.headers, g.base.replace('/estoque', '/unidades-fisicas'), {
         produtoId: g.p.id,
       }),
-      app.inject({
+      requisitar({
         method: 'DELETE',
         url: g.base.replace('/estoque', `/produtos/${g.p.id}`),
         headers: g.admin.headers,
@@ -892,7 +923,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     const p = await produto(g.dados);
     const entradaExclusao = await Promise.all([
       post(g.admin.headers, `${g.base}/movimentos`, entrada(p.id)),
-      app.inject({
+      requisitar({
         method: 'DELETE',
         url: g.base.replace('/estoque', `/produtos/${p.id}`),
         headers: g.admin.headers,
@@ -1219,7 +1250,7 @@ describe('estoque HTTP/PostgreSQL', () => {
       ).statusCode,
     ).toBe(201);
     const patch = (id: string, payload: object) =>
-      app.inject({
+      requisitar({
         method: 'PATCH',
         url: `${base}/${id}`,
         headers: admin.headers,
@@ -1349,7 +1380,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     ).toBe(201);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'PATCH',
           url: `${base}/${balcao.id}`,
           headers: admin.headers,
@@ -1379,7 +1410,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     ).toBe(5);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'PATCH',
           url: `${base}/${balcao.id}`,
           headers: admin.headers,
@@ -1431,7 +1462,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     };
     const [m, inativo] = await Promise.all([
       post(admin.headers, `${base}/movimentos`, movimento),
-      app.inject({
+      requisitar({
         method: 'PATCH',
         url: `${base}/${balcao.id}`,
         headers: admin.headers,
@@ -1528,7 +1559,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     ).toBe(409);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'PATCH',
           url: `${produtos}/${p.id}`,
           headers: admin.headers,
@@ -1666,7 +1697,7 @@ describe('estoque HTTP/PostgreSQL', () => {
       ).toBe(404);
       expect(
         (
-          await app.inject({
+          await requisitar({
             method: 'PATCH',
             url: `${base}/${local.id}`,
             headers: admin.headers,
@@ -1678,7 +1709,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     // Não usar o helper que seleciona explicitamente o local da fixture.
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'POST',
           url: `${url(dados.empresa.id, dados.filiais[0].id)}/movimentos`,
           headers: admin.headers,
@@ -1768,7 +1799,7 @@ describe('estoque HTTP/PostgreSQL', () => {
         `${url(dados.empresa.id, dados.filiais[0].id)}/movimentos`,
         entrada(p.id, { localId: balcao.id }),
       ),
-      app.inject({
+      requisitar({
         method: 'PATCH',
         url: `${base}/${balcao.id}`,
         headers: admin.headers,
@@ -2595,7 +2626,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     const produtoUrl = centro.replace('/estoque', `/produtos/${pCentro.id}`);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'DELETE',
           url: produtoUrl,
           headers: admin.headers,
@@ -2616,7 +2647,7 @@ describe('estoque HTTP/PostgreSQL', () => {
     ).toBe(201);
     expect(
       (
-        await app.inject({
+        await requisitar({
           method: 'DELETE',
           url: produtoUrl,
           headers: admin.headers,
