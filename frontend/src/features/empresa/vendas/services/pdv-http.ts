@@ -34,7 +34,7 @@ export type Carrinho = { itens: ItemVenda[]; subtotal: string };
 export type Comercial = {
   subtotal: string; totalLiquido: string; valorMonetario: string;
   ajuste: { tipo: "DESCONTO" | "ACRESCIMO"; modalidade: "FIXO" | "PERCENTUAL"; valor: string } | null;
-  exigeAprovacao: boolean; elegivelComercialmente: boolean;
+  divergenciaPrecoOrcamento?: boolean; exigeAprovacao: boolean; elegivelComercialmente: boolean;
   estadoAprovacao: string; aprovacaoId: string | null; limite: string;
 };
 export type VendaDetalhe = Venda & Carrinho & { cliente: Cliente | null; comercial?: Comercial };

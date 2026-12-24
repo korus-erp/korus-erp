@@ -321,7 +321,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
         <span className="block text-muted">Vínculo pendente de confirmação.</span>
       </p>
     )}
-    {administrador && <div className="flex justify-end"><Button variant="secondary" disabled={financeiroProtegido || ocupado || !!comandoIncerto} onClick={() => setFila(true)}><ShieldCheck size={16} aria-hidden="true" />Aprovações de descontos</Button></div>}
+    {administrador && <div className="flex justify-end"><Button variant="secondary" disabled={financeiroProtegido || ocupado || !!comandoIncerto} onClick={() => setFila(true)}><ShieldCheck size={16} aria-hidden="true" />Aprovações de descontos e acréscimos</Button></div>}
     <div className="space-y-5" hidden={checkout || venda?.estado === "CONCLUIDA"} inert={financeiroProtegido || undefined}>
     {!venda ? <Card className="space-y-4 p-5">
       <div><h2 ref={tituloCaixas} tabIndex={-1} className="font-semibold">Selecionar caixa</h2><p className="text-sm text-muted">{[filialNome, vendedor].filter(Boolean).join(" · ")}</p></div>

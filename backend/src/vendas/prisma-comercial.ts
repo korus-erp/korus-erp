@@ -201,7 +201,24 @@ export class PrismaComercial {
           valor: valorAjuste!.toFixed(2),
         } as Ajuste)
       : null;
-    const calculo = calcular(subtotal(itens), ajuste, politica);
+    const origens = itens.some((i) => i.origem === 'ORCAMENTO')
+      ? await this.tx.origemItemVenda.findMany({
+          where: { ...this.escopo, vendaId },
+          select: {
+            precoCatalogo: true,
+            item: { select: { precoUnitario: true } },
+          },
+        })
+      : [];
+    const calculo = calcular(
+      subtotal(itens),
+      ajuste,
+      politica,
+      origens.map(({ precoCatalogo, item }) => ({
+        precoCatalogo: precoCatalogo.toFixed(2),
+        precoUnitario: item.precoUnitario.toFixed(2),
+      })),
+    );
     const foto = fotografar(
       this.escopo,
       vendaId,

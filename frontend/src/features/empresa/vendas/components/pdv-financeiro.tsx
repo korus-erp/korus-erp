@@ -148,6 +148,7 @@ export function PdvFinanceiro({ venda, filialId, filialNome = "Filial ativa", em
         : estadoAprovacao === "APROVADA" ? "Válida somente para os itens, valores e política desta fotografia."
         : estadoAprovacao === "REJEITADA" ? "Condição rejeitada. Revise o ajuste ou envie nova solicitação."
         : estadoAprovacao === "INVALIDADA" ? "A fotografia perdeu a validade. Solicite uma nova decisão."
+        : comercial?.divergenciaPrecoOrcamento ? "Um preço do orçamento diferia do catálogo na conversão. Todo ajuste adicional exige aprovação."
         : `A condição excede o limite de ${comercial?.limite}%.`}</p>
       {!autorizado && venda.estado === "EM_ANDAMENTO" && <><label className={campo}>Justificativa da solicitação<textarea className={selectPdv} maxLength={500} value={motivo} disabled={protegido} onChange={e => setMotivo(e.target.value)} /></label>
         <Button variant="secondary" disabled={protegido || bloqueado || expirou || !motivo.trim()} onClick={() => executar("/aprovacoes", "POST", { justificativa: motivo.trim() })}>Solicitar aprovação</Button></>}

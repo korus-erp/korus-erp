@@ -124,3 +124,20 @@ test("pós-venda permite consulta operacional e restringe escrita ao administrad
   });
   expect((await relayPdv(request, base, [produtoId, "devolucoes"], send)).status).toBe(403);
 });
+
+test("B05 encaminha justificativa no corpo e preserva exigência de decisão por divergência", async () => {
+  const body = { versaoEsperada: 3, chaveIdempotencia: produtoId, justificativa: "Oferta de balcão" };
+  const carrinho = { divergenciaPrecoOrcamento: true, exigeAprovacao: true, estadoAprovacao: "PENDENTE" };
+  const send = vi.fn<typeof fetch>(async (url, options) => {
+    if (String(url) === base + "/auth/session") return Response.json(sessao);
+    expect(String(url)).toBe(`${base}/empresas/${empresaId}/filiais/${filialId}/vendas/${produtoId}/aprovacoes`);
+    expect(JSON.parse(String(options?.body))).toEqual(body);
+    return Response.json({ carrinho }, { status: 201 });
+  });
+  const request = new Request(`${origin}/api/empresa/pdv/${produtoId}/aprovacoes?filialId=${filialId}`, {
+    method: "POST", headers: { cookie, origin, "content-type": "application/json" }, body: JSON.stringify(body),
+  });
+  const resposta = await relayPdv(request, base, [produtoId, "aprovacoes"], send);
+  expect(resposta.status).toBe(201);
+  expect(await resposta.json()).toEqual({ carrinho });
+});
