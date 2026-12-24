@@ -1,3 +1,9 @@
+import type {
+  Emissao,
+  Emissor,
+  Documento,
+  ProdutoComercial,
+} from './emissao.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
 import type { calcular, paginacao, pesquisa } from './rascunho.js';
@@ -13,9 +19,22 @@ export type Resumo = {
   total: string;
   criadoEm: Date;
   estado: string;
+  historico?: { nome: string | null; documento: string } | null;
 };
 export type Detalhe = Resumo & Proposta;
 export interface OrcamentosTransaction {
+  emissor(): Promise<Emissor>;
+  documento(id: string, comercial?: number): Promise<Documento | null>;
+  reciboEmissao(
+    chave: string,
+  ): Promise<{ orcamentoId: string; comercial: number; hash: string } | null>;
+  emitir(
+    id: string,
+    versao: number,
+    chave: string,
+    hash: string,
+    emissao: Emissao,
+  ): Promise<void>;
   validarCliente(id: string): Promise<void>;
   clientes(
     ids: string[],
@@ -30,7 +49,7 @@ export interface OrcamentosTransaction {
       total: number;
     }
   >;
-  catalogo(ids: string[], bloquear?: boolean): Promise<Captura[]>;
+  catalogo(ids: string[], bloquear?: boolean): Promise<ProdutoComercial[]>;
   saldosLivres(ids: string[]): Promise<Map<string, number | null>>;
   consultar(id: string, versao?: number): Promise<Detalhe>;
   bloquear(escopo: string): Promise<void>;

@@ -1,3 +1,4 @@
+import { comandoEmissao } from '../src/orcamentos/emissao.js';
 import { createRequire } from 'node:module';
 import { inventario, preencher } from './postman.fixture.js';
 import { comando, paginacao, pesquisa } from '../src/orcamentos/rascunho.js';
@@ -17,6 +18,7 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     chaveIdempotencia: '11111111-1111-4111-8111-111111111111',
     clienteId: '22222222-2222-4222-8222-222222222222',
     produtoId: '33333333-3333-4333-8333-333333333333',
+    orcamentoValidade: '2026-12-31',
     orcamentoVersaoOperacao: '1',
     orcamentoReferenciaPreco: 'a'.repeat(64),
   };
@@ -27,6 +29,7 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     'Selecionar produto do catálogo': pesquisa,
     'Salvar rascunho': (input) => comando(input, false),
     'Editar rascunho': (input) => comando(input, true),
+    'Emitir orçamento': comandoEmissao,
     'Listar rascunhos': paginacao,
   };
   for (const [nome, validarEntrada] of Object.entries(regras)) {
@@ -132,4 +135,13 @@ it('exige conferência no detalhe e exemplo de preservação com justificativa',
     (r) => r.name !== 'Autorizar exceção de preço vencido',
   );
   expect(() => validar(colecao)).toThrow(/exceção justificada/);
+});
+
+it('exige a versão comercial na resposta de emissão', () => {
+  const { colecao, obter } = inventario();
+  const exemplo = obter('Emitir orçamento').response[0];
+  const resposta = JSON.parse(exemplo.body);
+  delete resposta.versaoComercial;
+  exemplo.body = JSON.stringify(resposta);
+  expect(() => validar(colecao)).toThrow(/versaoComercial/);
 });

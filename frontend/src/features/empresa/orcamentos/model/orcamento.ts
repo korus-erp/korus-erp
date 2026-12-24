@@ -1,7 +1,7 @@
 import { moedaParaDecimal } from "@/lib/moeda";
 import type { ClienteSelecao } from "@/features/empresa/clientes/model/cliente";
 
-export function identificacao(cliente: ClienteSelecao | null, vinculado: boolean) {
+export function identificacao(cliente: Pick<ClienteSelecao, "nome" | "documento"> | null, vinculado: boolean) {
   if (cliente) return (cliente.nome || "Cliente identificado") + " · " + cliente.documento;
   return vinculado ? "Cliente vinculado sem acesso cadastral" : "Cliente não identificado";
 }
@@ -24,7 +24,8 @@ export type ComparacaoPreco = {
 };
 export type ItemParaSalvar = Item & { escolhaPreco?: EscolhaPreco };
 export type Resumo = {
-  cliente: ClienteSelecao | null;
+  estado: "RASCUNHO" | "EMITIDO" | "EXPIRADO";
+  cliente: Pick<ClienteSelecao, "nome" | "documento"> | null;
   clienteVinculado: boolean;
   id: string;
   numero: string;
@@ -33,7 +34,25 @@ export type Resumo = {
   total: string;
   versao: number;
 };
+export type Documento = Omit<Resumo,"criadoEm"> & {
+  versaoComercial: number;
+  emitidoEm: string;
+  validadeAte: string;
+  empresa: string;
+  filial: string;
+  endereco: string;
+  contato: string;
+  cnpj: string;
+  responsavel: string;
+  condicoes: string;
+  observacoes: string | null;
+  subtotal: string;
+  frete: string;
+  itens: { nome: string; atributos: string[]; quantidade: number; precoUnitario: string; total: string }[];
+};
 export type Detalhe = Resumo & {
+  cliente: ClienteSelecao | null;
+  janelaValidade?: {minima: string; sugerida: string; maxima: string};
   itens: Item[];
   subtotal: string;
   frete: string;

@@ -10805,6 +10805,7 @@
                   "    const cliente = r.cliente;",
                   "    if (cliente !== null) pm.expect(r.clienteVinculado).to.be.true;",
                   "    if (cliente !== null) {",
+                  "      if (r.estado !== 'RASCUNHO') { pm.expect(cliente).to.have.all.keys('nome', 'documento'); return; }",
                   "      pm.expect(cliente).to.have.all.keys('id', 'nome', 'documento');",
                   "      pm.expect(cliente.id).to.be.a('string');",
                   "      pm.expect(cliente.nome === null || typeof cliente.nome === 'string').to.be.true;",
@@ -10899,6 +10900,53 @@
                 }
               ],
               "body": "{\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"total\": 1,\n  \"itens\": [\n    {\n      \"id\": \"33333333-0000-4000-8000-000000000001\",\n      \"numero\": \"ORC-000001\",\n      \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n      \"vendedor\": \"Vendedor de teste\",\n      \"estado\": \"RASCUNHO\",\n      \"versao\": 1,\n      \"total\": \"2499.90\",\n      \"clienteVinculado\": true,\n      \"cliente\": {\n        \"id\": \"11111111-0000-4000-8000-000000000001\",\n        \"nome\": \"Comércio de teste\",\n        \"documento\": \"**.***.***/****-12\"\n      }\n    }\n  ]\n}"
+            },
+            {
+              "name": "Versão comercial emitida",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"total\": 1,\n  \"itens\": [\n    {\n      \"id\": \"33333333-0000-4000-8000-000000000001\",\n      \"numero\": \"ORC-000001\",\n      \"criadoEm\": \"2026-12-24T11:00:00.000Z\",\n      \"vendedor\": \"Vendedor de teste\",\n      \"versao\": 2,\n      \"total\": \"2750.00\",\n      \"clienteVinculado\": false,\n      \"cliente\": null,\n      \"estado\": \"EMITIDO\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -11369,6 +11417,8 @@
                   "  pm.response.to.have.status(200);",
                   "  pm.response.to.be.json;",
                   "});",
+                  "if (pm.response.json().estado === 'RASCUNHO') {",
+                  "  pm.environment.set('orcamentoValidade', pm.response.json().janelaValidade.sugerida);",
                   "if (pm.response.code === 200) {",
                   "  const rascunho = pm.response.json();",
                   "  pm.environment.set('orcamentoId', rascunho.id);",
@@ -11384,6 +11434,7 @@
                   "    const cliente = r.cliente;",
                   "    if (cliente !== null) pm.expect(r.clienteVinculado).to.be.true;",
                   "    if (cliente !== null) {",
+                  "      if (r.estado !== 'RASCUNHO') { pm.expect(cliente).to.have.all.keys('nome', 'documento'); return; }",
                   "      pm.expect(cliente).to.have.all.keys('id', 'nome', 'documento');",
                   "      pm.expect(cliente.id).to.be.a('string');",
                   "      pm.expect(cliente.nome === null || typeof cliente.nome === 'string').to.be.true;",
@@ -11405,7 +11456,8 @@
                   "  const { itens, conferenciaPrecos } = pm.response.json();",
                   "  pm.expect(conferenciaPrecos.podeAutorizarExcecao).to.be.a('boolean');",
                   "  pm.expect(conferenciaPrecos.itens.map(i => i.produtoId)).to.eql(itens.map(i => i.produtoId));",
-                  "});"
+                  "});",
+                  "} else { pm.test('Versão comercial', () => pm.expect(pm.response.json().versaoComercial).to.be.above(0)); }"
                 ]
               }
             }
@@ -11476,7 +11528,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": true,\n  \"cliente\": {\n    \"id\": \"11111111-0000-4000-8000-000000000001\",\n    \"nome\": \"Comércio de teste\",\n    \"documento\": \"**.***.***/****-12\"\n  },\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\",\n      \"catalogoVigente\": true,\n      \"saldoLivre\": 0\n    }\n  ],\n  \"conferenciaPrecos\": {\n    \"podeAutorizarExcecao\": false,\n    \"itens\": [\n      {\n        \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n        \"capturadoEm\": \"2026-12-24T12:00:00.000Z\",\n        \"preservarAte\": \"2026-12-31T12:00:00.000Z\",\n        \"vigente\": {\n          \"precoUnitario\": \"2499.90\",\n          \"referencia\": \"73ca689d47eaf88b89ab81c039c3bb806043c225b2ebebc2f1cc2412582df605\"\n        },\n        \"exigeExcecao\": false\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": true,\n  \"cliente\": {\n    \"id\": \"11111111-0000-4000-8000-000000000001\",\n    \"nome\": \"Comércio de teste\",\n    \"documento\": \"**.***.***/****-12\"\n  },\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\",\n      \"catalogoVigente\": true,\n      \"saldoLivre\": 0\n    }\n  ],\n  \"conferenciaPrecos\": {\n    \"podeAutorizarExcecao\": false,\n    \"itens\": [\n      {\n        \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n        \"capturadoEm\": \"2026-12-24T12:00:00.000Z\",\n        \"preservarAte\": \"2026-12-31T12:00:00.000Z\",\n        \"vigente\": {\n          \"precoUnitario\": \"2499.90\",\n          \"referencia\": \"73ca689d47eaf88b89ab81c039c3bb806043c225b2ebebc2f1cc2412582df605\"\n        },\n        \"exigeExcecao\": false\n      }\n    ]\n  },\n  \"janelaValidade\": {\n    \"minima\": \"2026-12-24\",\n    \"sugerida\": \"2026-12-31\",\n    \"maxima\": \"2027-03-24\"\n  }\n}"
             },
             {
               "name": "Sem acesso a Clientes",
@@ -11515,7 +11567,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": true,\n  \"cliente\": null,\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\",\n      \"catalogoVigente\": true,\n      \"saldoLivre\": 0\n    }\n  ],\n  \"conferenciaPrecos\": {\n    \"podeAutorizarExcecao\": false,\n    \"itens\": [\n      {\n        \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n        \"capturadoEm\": \"2026-12-24T12:00:00.000Z\",\n        \"preservarAte\": \"2026-12-31T12:00:00.000Z\",\n        \"vigente\": {\n          \"precoUnitario\": \"2499.90\",\n          \"referencia\": \"73ca689d47eaf88b89ab81c039c3bb806043c225b2ebebc2f1cc2412582df605\"\n        },\n        \"exigeExcecao\": false\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": true,\n  \"cliente\": null,\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\",\n      \"catalogoVigente\": true,\n      \"saldoLivre\": 0\n    }\n  ],\n  \"conferenciaPrecos\": {\n    \"podeAutorizarExcecao\": false,\n    \"itens\": [\n      {\n        \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n        \"capturadoEm\": \"2026-12-24T12:00:00.000Z\",\n        \"preservarAte\": \"2026-12-31T12:00:00.000Z\",\n        \"vigente\": {\n          \"precoUnitario\": \"2499.90\",\n          \"referencia\": \"73ca689d47eaf88b89ab81c039c3bb806043c225b2ebebc2f1cc2412582df605\"\n        },\n        \"exigeExcecao\": false\n      }\n    ]\n  },\n  \"janelaValidade\": {\n    \"minima\": \"2026-12-24\",\n    \"sugerida\": \"2026-12-31\",\n    \"maxima\": \"2027-03-24\"\n  }\n}"
             },
             {
               "name": "Sem acesso a Estoque",
@@ -11554,7 +11606,46 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 7,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"catalogoVigente\": true\n    }\n  ],\n  \"conferenciaPrecos\": {\n    \"podeAutorizarExcecao\": false,\n    \"itens\": [\n      {\n        \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n        \"capturadoEm\": \"2026-12-24T12:00:00.000Z\",\n        \"preservarAte\": \"2026-12-31T12:00:00.000Z\",\n        \"vigente\": {\n          \"precoUnitario\": \"2600.00\",\n          \"referencia\": \"5d712297f38e759ea6a0a76d73f18dc722610cb57c81da165dd568d4c68eb039\"\n        },\n        \"exigeExcecao\": false\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 7,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"catalogoVigente\": true\n    }\n  ],\n  \"conferenciaPrecos\": {\n    \"podeAutorizarExcecao\": false,\n    \"itens\": [\n      {\n        \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n        \"capturadoEm\": \"2026-12-24T12:00:00.000Z\",\n        \"preservarAte\": \"2026-12-31T12:00:00.000Z\",\n        \"vigente\": {\n          \"precoUnitario\": \"2600.00\",\n          \"referencia\": \"5d712297f38e759ea6a0a76d73f18dc722610cb57c81da165dd568d4c68eb039\"\n        },\n        \"exigeExcecao\": false\n      }\n    ]\n  },\n  \"janelaValidade\": {\n    \"minima\": \"2026-12-24\",\n    \"sugerida\": \"2026-12-31\",\n    \"maxima\": \"2027-03-24\"\n  }\n}"
+            },
+            {
+              "name": "Versão comercial emitida",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"EMITIDO\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\"\n}"
             }
           ]
         },
@@ -12002,6 +12093,145 @@
                 }
               ],
               "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Emitir orçamento",
+          "id": "83180a0f-c1b0-4719-97e7-73bcd330c20a",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) pm.environment.set('orcamentoVersaoOperacao', pm.environment.get('orcamentoVersao'));",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Versão emitida', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const documento = pm.response.json();",
+                  "  pm.expect(documento.versaoComercial).to.be.above(0);",
+                  "  pm.expect(documento.itens[0]).not.to.have.property('saldoLivre');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"versaoEsperada\": {{orcamentoVersaoOperacao}},\n  \"validade\": \"{{orcamentoValidade}}\",\n  \"itens\": [\n    {\n      \"produtoId\": \"{{produtoId}}\",\n      \"referencia\": \"{{orcamentoReferenciaPreco}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/emitir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "emitir"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consulte o detalhe, confira a validade e use novaOperacao=sim para emitir uma única vez. Exemplo de rascunho com um produto."
+          },
+          "response": [
+            {
+              "name": "Emissão sem cliente",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"versaoEsperada\": {{orcamentoVersaoOperacao}},\n  \"validade\": \"{{orcamentoValidade}}\",\n  \"itens\": [\n    {\n      \"produtoId\": \"{{produtoId}}\",\n      \"referencia\": \"{{orcamentoReferenciaPreco}}\"\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/emitir",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "emitir"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Consulte o detalhe, confira a validade e use novaOperacao=sim para emitir uma única vez. Exemplo de rascunho com um produto."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"EMITIDO\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\"\n}"
             }
           ]
         }

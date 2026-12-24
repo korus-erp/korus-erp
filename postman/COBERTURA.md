@@ -2,7 +2,7 @@
 
 Na [jornada de identificação da #161](README.md#clientes-no-orçamento), CLIENTES autoriza cadastro, seleção e consulta cadastral. Salvar sem identificação, preservar o vínculo omitindo `clienteId` ou removê-lo com `null` exige apenas os acessos normais de Orçamentos.
 
-Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. São **160 rotas únicas**, **160 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, com **177 requisições** no total. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
+Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. São **161 rotas únicas**, **161 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, com **178 requisições** no total. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
 
 | Controller | Método | Caminho completo | Pasta / requisição | Autenticação | Perfil ou permissão relevante | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -161,11 +161,12 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `ClientesConsolidadosController` | `GET` | `/empresas/:empresaId/clientes/:id` | Clientes / Consultar cliente da empresa | Cookie korus_session | Administrador em Todas as filiais, somente leitura. | Coberta |
 | `ClientesConsolidadosController` | `POST` | `/empresas/:empresaId/clientes/busca` | Clientes / Buscar por CPF ou CNPJ no consolidado | Cookie korus_session | Administrador em Todas as filiais, somente leitura. | Coberta |
 | `VendasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/comprovante` | Vendas / Consultar comprovante de venda | Cookie korus_session | Administrador ou Operacional autorizado na filial, VENDAS_CAIXA. | Coberta |
-| `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos` | Orçamentos comerciais / Listar rascunhos | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
+| `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos` | Orçamentos comerciais / Listar rascunhos | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. Inclui propostas emitidas e expiradas com identificação histórica. | Coberta |
 | `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos/produtos` | Orçamentos comerciais / Selecionar produto do catálogo | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. Filtros por nome e por ID. Saldo livre requer ESTOQUE. | Coberta |
 | `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos` | Orçamentos comerciais / Salvar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
-| `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id` | Orçamentos comerciais / Consultar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. Inclui conferência de preços. Saldo livre requer ESTOQUE e produto vigente. | Coberta |
+| `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id` | Orçamentos comerciais / Consultar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. Inclui conferência de preços. Saldo livre requer ESTOQUE e produto vigente. Inclui propostas emitidas e expiradas com identificação histórica. | Coberta |
 | `OrcamentosController` | `PATCH` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id` | Orçamentos comerciais / Editar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. Preço vencido exige Administrador e justificativa. | Coberta |
+| `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id/emitir` | Orçamentos comerciais / Emitir orçamento | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. CLIENTES se houver vínculo. Retorna a versão comercial. | Coberta |
 
 ## Limites da cobertura
 

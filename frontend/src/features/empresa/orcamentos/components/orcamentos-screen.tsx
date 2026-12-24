@@ -1,5 +1,7 @@
 "use client";
 
+import { DocumentoEmitido } from "./documento-emitido";
+
 import { useEffect, useState, useMemo } from "react";
 import { Plus } from "lucide-react";
 import {
@@ -20,7 +22,7 @@ import { useToast } from "@/components/ui/toast";
 import {
   reais,
   identificacao,
-  type Detalhe,
+  type Detalhe, type Documento,
   type Pagina,
   type Resumo,
 } from "../model/orcamento";
@@ -66,7 +68,7 @@ function Lista({ api }: { api: Api }) {
   const notify = useToast();
   const [consulta, setConsulta] = useState({ pagina: 1 });
   const [resultado, setResultado] = useState<Pagina<Resumo> | string>();
-  const [editor, setEditor] = useState<Detalhe | null>();
+  const [editor, setEditor] = useState<Detalhe | Documento | null>();
   const [abrindo, setAbrindo] = useState<string>();
   const [erro, setErro] = useState("");
   useEffect(() => {
@@ -101,7 +103,7 @@ function Lista({ api }: { api: Api }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Rascunhos da filial</h2>
+        <h2 className="text-lg font-semibold">Orçamentos da filial</h2>
         <Button
           disabled={!!abrindo}
           onClick={() => {
@@ -163,7 +165,7 @@ function Lista({ api }: { api: Api }) {
                     </TableCell>
                     <TableCell>{identificacao(r.cliente, r.clienteVinculado)}</TableCell>
                     <TableCell>{r.vendedor ?? "Indisponível"}</TableCell>
-                    <TableCell>Rascunho</TableCell>
+                    <TableCell>{r.estado === "EMITIDO" ? "Emitido" : r.estado === "EXPIRADO" ? "Expirado" : "Rascunho"}</TableCell>
                     <TableCell className="break-words tabular-nums">
                       {reais(r.total)}
                     </TableCell>
@@ -186,10 +188,17 @@ function Lista({ api }: { api: Api }) {
           </>
         )}
       </Card>
-      {editor !== undefined && (
+      {editor && "versaoComercial" in editor ? (
+        <DocumentoEmitido documento={editor} fechar={() => setEditor(undefined)} />
+      ) : editor !== undefined && (
         <EditorOrcamento
           api={api}
           inicial={editor}
+          exibir={(d) => {
+            notify({ type: "success", title: d.numero + " emitido", message: "Versão comercial " + d.versaoComercial + " registrada." });
+            setEditor(d);
+            carregar(consulta.pagina);
+          }}
           fechar={() => setEditor(undefined)}
           concluir={(d) => {
             setEditor(undefined);

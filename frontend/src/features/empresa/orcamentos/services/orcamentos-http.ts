@@ -1,5 +1,5 @@
 import type {
-  Detalhe,
+  Detalhe, Documento,
   Pagina,
   Produto,
   Resumo,
@@ -53,7 +53,12 @@ export function orcamentos(empresaId: string, filialId: string, clientesHabilita
     contextoClientes: clientesHabilitados ? { empresaId, filialId } : null,
     listar: (pagina: number) =>
       enviar<Pagina<Resumo>>(base + "?pagina=" + pagina),
-    consultar: (id: string) => enviar<Detalhe>(base + "/" + id),
+    consultar: (id: string) => enviar<Detalhe | Documento>(base + "/" + id),
+    emitir: (atual: Detalhe, chaveIdempotencia: string, validade: string, itens: ItemParaSalvar[], justificativaPreco?: string) =>
+      enviar<Documento>(base + "/" + atual.id + "/emitir", "POST", {
+        chaveIdempotencia, validade, versaoEsperada: atual.versao, justificativaPreco,
+        itens: itens.map(({produtoId, referencia, escolhaPreco}) => ({produtoId, referencia, escolhaPreco})),
+      }),
     buscar: (busca: string, pagina: number) =>
       enviar<Pagina<Produto>>(base + "/produtos", "POST", {
         busca,

@@ -143,5 +143,19 @@ export async function smokeOrcamentos({
     })()`);
     await clicar('Buscar');
     await aguardarPagina('catálogo sem Estoque', "!!document.querySelector('button[aria-label=\"Adicionar Cadeira\"]') && !document.body.innerText.includes('livres na filial')");
+    await clicar('Emitir orçamento');
+    await clicar('Confirmar emissão');
+    await aguardarPagina('versão comercial', `(() => {
+      const d = document.querySelector('[role=dialog]');
+      return d?.innerText.includes('Versão 1') && d.innerText.includes('6.350,00') &&
+        d.innerText.includes('Proposta de teste') && !d.innerText.includes('Salvar rascunho');
+    })()`);
+    await capturar('desktop-emitido');
+    await dimensoes(390,844);
+    await aguardarPagina('documento mobile', `(() => {
+      const d = document.querySelector('[role=dialog]');
+      return d?.innerText.includes('Notebook') && d.scrollWidth <= d.clientWidth;
+    })()`);
+    await capturar('mobile-emitido');
   });
 }

@@ -54,6 +54,19 @@ export class OrcamentosController {
       input,
     );
   }
+  @Post(':id/emitir')
+  @Header('Cache-Control', 'no-store')
+  emitir(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.service.emitir(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      input,
+    );
+  }
   @Patch(':id')
   @Header('Cache-Control', 'no-store')
   editar(

@@ -20,13 +20,14 @@ export function relayOrcamentos(
   if (!isUuid(empresaId) || !isUuid(filialId)) return falha(400);
   const { method } = request;
   const [segmento] = recurso;
+  const emitir = method === "POST" && recurso.length === 2 && isUuid(segmento) && recurso[1] === "emitir";
   const permitido =
     method === "GET"
       ? !segmento || isUuid(segmento)
       : method === "POST"
         ? !segmento || segmento === "produtos"
         : method === "PATCH" && isUuid(segmento);
-  if (!permitido || recurso.length > 1) return falha(404);
+  if (!emitir && (!permitido || recurso.length > 1)) return falha(404);
   const params = new URL(request.url).searchParams;
   if (method === "GET" && !segmento) {
     if (
@@ -35,6 +36,6 @@ export function relayOrcamentos(
     )
       return falha(400);
   } else if (params.size) return falha(400);
-  const caminho = `/empresas/${empresaId}/filiais/${filialId}/orcamentos${segmento ? `/${segmento}` : ""}`;
+  const caminho = `/empresas/${empresaId}/filiais/${filialId}/orcamentos${segmento ? `/${segmento}` : ""}${emitir ? "/emitir" : ""}`;
   return relayEmpresaJson(request, backendUrl, caminho, send);
 }
