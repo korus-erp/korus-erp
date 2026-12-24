@@ -23,7 +23,20 @@ export type Resumo = {
   historico?: { nome: string | null; documento: string } | null;
 };
 export type Detalhe = Resumo & Proposta & { podeCancelar: boolean };
+export type LocalConferencia = {
+  produtoId: string;
+  localId: string;
+  descricao: string;
+  disponivel: number;
+  unidades: string[];
+};
 export interface OrcamentosTransaction {
+  autorizarConferencia(): Promise<{ clientes: boolean }>;
+  opcoesConferencia(ids: string[]): Promise<{
+    caixas: { id: string; abertaEm: Date }[];
+    locais: LocalConferencia[];
+    catalogo: { id: string; controle: string; preco: string }[];
+  }>;
   propostaEmitida(
     id: string,
     comercial: number,

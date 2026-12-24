@@ -1,3 +1,4 @@
+import { entradaConferencia } from '../src/orcamentos/conferencia.js';
 import { filtrosOrcamento } from '../src/orcamentos/filtros.js';
 import { comandoCancelamento, comandoRevisao } from '../src/orcamentos/revisao.js';
 import { comandoEmissao } from '../src/orcamentos/emissao.js';
@@ -22,6 +23,8 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     clienteId: '22222222-2222-4222-8222-222222222222',
     produtoId: '33333333-3333-4333-8333-333333333333',
     orcamentoValidade: '2026-12-31',
+    orcamentoVersao: '1',
+    orcamentoComercial: '1',
     orcamentoVersaoOperacao: '1',
     orcamentoReferenciaPreco: 'a'.repeat(64),
   };
@@ -33,6 +36,7 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     'Salvar rascunho': (input) => comando(input, false),
     'Editar rascunho': (input) => comando(input, true),
     'Emitir orçamento': comandoEmissao,
+    'Conferir proposta': entradaConferencia,
     'Cancelar orçamento': comandoCancelamento,
     'Iniciar revisão': (entrada) => comandoRevisao(entrada, 'INICIAR'),
     'Descartar revisão': (entrada) => comandoRevisao(entrada, 'DESCARTAR'),
@@ -53,6 +57,20 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
       expect(() => validarEntrada(input), nome).not.toThrow();
     }
   }
+});
+
+it('exige exemplo de distribuição integral apta', () => {
+  const { colecao, obter } = inventario();
+  const item = obter('Conferir proposta');
+  item.response = item.response.slice(0,1);
+  expect(() => validar(colecao)).toThrow(/distribuição integral/);
+});
+
+it('rejeita conferência apta sem distribuição explícita', () => {
+  const { colecao, obter } = inventario();
+  const exemplo = obter('Conferir proposta').response[0];
+  exemplo.body = JSON.stringify({ ...JSON.parse(exemplo.body), apta:true });
+  expect(() => validar(colecao)).toThrow(/conferência inválida/);
 });
 
 it('rejeita exemplo de escrita autorizada na consulta consolidada', () => {

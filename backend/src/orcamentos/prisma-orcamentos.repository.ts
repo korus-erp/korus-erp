@@ -1,3 +1,4 @@
+import { opcoesConferencia } from './prisma-conferencia.js';
 import { consultarPagina } from './prisma-consulta-orcamentos.js';
 import type { FiltrosOrcamento } from './filtros.js';
 import {
@@ -84,6 +85,14 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
           ? ctx.filialId
           : { in: [...ctx.activeFilialIds] },
     };
+  }
+  async autorizarConferencia() {
+    await this.modulos.exigirCapacidade('VENDAS_CAIXA');
+    await this.modulos.exigirCapacidade('ESTOQUE');
+    return { clientes: await this.modulos.possuiCapacidade('CLIENTES') };
+  }
+  opcoesConferencia(ids: string[]) {
+    return opcoesConferencia(this.tx, this.escopo, ids);
   }
   async emissor() {
     const [emissor] = await this.tx.$queryRaw<

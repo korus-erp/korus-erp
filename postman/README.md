@@ -67,6 +67,10 @@ Após emitir, execute **Consultar rascunho** para obter a versão técnica atual
 
 Em **Cancelar orçamento**, use uma sessão do vendedor original ou do Administrador na filial ativa. Confira os dados em **Consultar rascunho**, copie o número da emissão vigente para `comercialEsperada` (o exemplo usa 2) ou informe `null` para um rascunho. Confirme a ação definitiva e justifique em 1 a 500 caracteres sem dados pessoais. Para repetir, mantenha a chave e as duas versões. Com 409, confira novamente os dados antes de iniciar outra operação.
 
+## Conferência de proposta
+
+Em **Conferir proposta**, use a sessão da filial com ORCAMENTOS, CATALOGO, ESTOQUE e VENDAS_CAIXA. Copie o ID, a versão técnica atual e a comercial da emissão para `orcamentoId`, `orcamentoVersao` e `orcamentoComercial`. A primeira leitura lista impedimentos e opções, sempre com `apta: false`. Para testar a distribuição, acrescente `caixaId` e `distribuicao` conforme o [contrato B01](../backend/src/orcamentos/CONTRATOS.md#b01--conferência-sem-efeitos). Nenhuma leitura cria reserva. A confirmação de B02 permanece fora do inventário.
+
 ## Atualização do inventário
 
 O [registro dos campos do inventário](campos-inventario.json) usa a chave `Controller.método`. Mantenha `body` e `query` com as chaves do exemplo principal, inclusive filtros desmarcados. Para exemplos de sucesso em JSON, registre `response` e, nas páginas ou detalhes com itens, `items`. Esses campos são exigidos na documentação do cenário escolhido. Um campo opcional no HTTP continua opcional. Confira a regra no backend antes de alterar o registro. Não regenere o registro às cegas a partir da coleção.

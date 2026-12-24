@@ -1,4 +1,4 @@
-# Orçamentos comerciais · A01–A09 (#160–#168)
+# Orçamentos comerciais · A01–A09 e B01 (#160–#169)
 
 Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Salvar persiste o rascunho. Emitir confirma a proposta comercial. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
 
@@ -117,3 +117,34 @@ O cenário A04 sobe o preço do notebook para R$ 2.600,00 e reduz o da cadeira p
 O Administrador pesquisa ORC-000002 em Todas as filiais, abre o histórico da proposta cancelada e retorna à pesquisa em 1440 e 390 px. O teste de interação cobre a volta à página 2 com o filtro por documento preservado.
 
 O smoke registra a prévia em desktop e celular e salva os arquivos primeira-impressao.pdf e reimpressao.pdf da versão 1 de ORC-000002, antes e depois de publicar Casa da Serra. Confira o total de R$ 6.350,00 nos dois documentos.
+
+## B01 · Conferência sem efeitos
+
+Na base da filial, `POST /:id/conferir` recebe `{versaoEsperada, comercialEsperada}` (inteiros positivos, correspondem a `versaoAtual` e `versaoComercial` do documento). Exigir também VENDAS_CAIXA e ESTOQUE na fotografia da sessão. Em uma transação autorizada somente leitura com fotografia consistente, consultar emissão, vínculos, catálogo, caixas abertos e disponibilidade do PDV. Sem consolidado ou acesso público. A ação do detalhe permanece ausente até B06 (#174). Componente isolado para integração e testes em `ConferenciaConversao`.
+
+A segunda leitura no mesmo endpoint inclui as escolhas explícitas. Exemplo para seis cadeiras e uma unidade física:
+
+```json
+{
+  "versaoEsperada": 1,
+  "comercialEsperada": 1,
+  "caixaId": "00000000-0000-4000-8000-000000000001",
+  "distribuicao": [
+    {"produtoId":"00000000-0000-4000-8000-000000000002","localId":"00000000-0000-4000-8000-000000000003","quantidade":2},
+    {"produtoId":"00000000-0000-4000-8000-000000000002","localId":"00000000-0000-4000-8000-000000000004","quantidade":4},
+    {"produtoId":"00000000-0000-4000-8000-000000000005","localId":"00000000-0000-4000-8000-000000000003","quantidade":1,"unidades":["00000000-0000-4000-8000-000000000006"]}
+  ]
+}
+```
+
+Uma linha por produto e local, quantidade inteira positiva. A soma de cada produto deve coincidir com a emissão. Em UNIDADES exigir tantos UUIDs distintos, reconciliados e livres quanto a quantidade. Em QUANTIDADE omitir unidades ou enviar lista vazia. Recusar preços, totais, ator e demais campos estranhos com 400. Emissão inexistente no escopo retorna 404. Versão técnica desatualizada retorna 409. Aplicam-se os demais erros e controles de transporte acima.
+
+**Resposta 200 privada sem cache.** Número, versão técnica atual, versão comercial, validade, frete e total. Em `itens`, produtoId, nome, quantidade, precoUnitario e total de origem, precoAtual ou null, divergente, controle, disponivel e locais com localId, descricao, disponivel e unidades. Em `caixas`, id e abertaEm. `situacaoCliente` vale SEM_VINCULO, VINCULADO, SEM_ACESSO ou INDISPONIVEL. Só VINCULADO projeta `cliente` com id, nome e documento mascarado. Nos dois últimos casos orientar revisão ou continuidade sem identificação. Valores monetários em strings com duas casas.
+
+`impedimentos` inclui o estado diferente de EMITIDO (inclusive SUBSTITUIDA, EXPIRADO e CANCELADO), REVISAO, FRETE, PRODUTO, CAIXA, SALDO e/ou DISTRIBUICAO. Somente a seleção completa sem impedimentos resulta em `apta: true`. A leitura não fixa disponibilidade, preço contemporâneo ou autorização para outra operação. A fonte das situações EM CONVERSÃO e CONVERTIDO depende do vínculo de B02 e da integração de B03. A validação aceita exclusivamente EMITIDO.
+
+## B02 · Contrato de confirmação previsto, sem rota em B01
+
+`POST /:id/converter` usará o corpo da segunda leitura, mais `chaveIdempotencia` UUID e `confirmado: true`. O cliente da emissão é obtido pelo vínculo autorizado da empresa. Em SEM_ACESSO ou INDISPONIVEL, exigir ciência explícita para prosseguir sem identificação (`prosseguirSemCliente: true`). Se o vínculo ou sua disponibilidade mudar, reconferir antes de confirmar. Não reconstruir documento pela máscara. O iniciador autorizado é o vendedor da venda. Manter separados vendedor original e autor da conclusão.
+
+Revalidar após bloqueios conforme Documento 03 §17.7, serializar origem e chave, persistir comparação do catálogo e vincular as linhas físicas à versão e ao produto de origem. A primeira reserva fixa o prazo. Criar venda EM_ANDAMENTO, reservas, tentativa, auditoria e recibo juntos. Retornar 201 com `{vendaId, estado: "EM_ANDAMENTO"}` para abrir o carrinho pelo contrato de Vendas. Repetição idêntica autorizada recupera o mesmo resultado. Conflito, impedimento superveniente ou chave divergente retorna 409 sem efeitos parciais. Pagamento, baixa, movimentos de caixa e CONVERTIDO ficam para a conclusão.

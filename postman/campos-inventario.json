@@ -55,6 +55,7 @@
   "OperacionaisController.historico": {"query": ["pagina", "limite"]},
   "OperacionaisController.listar": {"query": ["pagina", "limite", "busca", "estado"]},
   "OperacionaisController.transferir": {"body": ["filialDestinoId"]},
+  "OrcamentosController.conferir": {"body":["versaoEsperada","comercialEsperada"],"response":["numero","versaoAtual","versaoComercial","validadeAte","frete","total","situacaoCliente","cliente","itens","caixas","impedimentos","apta"],"items":["produtoId","nome","quantidade","precoUnitario","total","precoAtual","divergente","controle","disponivel","locais"]},
   "OrcamentosController.revisar": {"body":["chaveIdempotencia","versaoEsperada"],"response":["versao"]},
   "OrcamentosController.revisao": {"response":["id","numero","criadoEm","vendedor","estado","podeCancelar","versao","total","clienteVinculado","cliente","subtotal","frete","observacoes","itens","conferenciaPrecos","janelaValidade","revisaoAtiva"],"items":["produtoId","nome","precoUnitario","quantidade","total","catalogoVigente"],"itemsOptional":["saldoLivre"]},
   "OrcamentosController.cancelar": {"body":["chaveIdempotencia","versaoEsperada","comercialEsperada","confirmado","justificativa"],"response":["versao","estado"]},
