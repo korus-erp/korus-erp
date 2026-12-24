@@ -1,5 +1,5 @@
 import type {
-  Detalhe, Documento,
+  Detalhe, Documento, Filtros,
   Pagina,
   Produto,
   ResumoLista,
@@ -47,11 +47,15 @@ async function enviar<T>(
   if (!resposta.ok) throw new ErroOrcamento(resposta.status, body.code);
   return body;
 }
-export function orcamentos(empresaId: string, filialId: string, clientesHabilitados: boolean) {
-  const base = `/api/empresa/empresas/${empresaId}/filiais/${filialId}/orcamentos`;
+export function orcamentos(empresaId: string, filialId: string | null, clientesHabilitados: boolean) {
+  const escopo = filialId ? `/filiais/${filialId}` : "";
+  const base = `/api/empresa/empresas/${empresaId}${escopo}/orcamentos`;
   return {
-    contextoClientes: clientesHabilitados ? { empresaId, filialId } : null,
-    listar: (pagina: number) =>
+    somenteLeitura: !filialId,
+    clientesHabilitados,
+    contextoClientes: clientesHabilitados && filialId ? { empresaId, filialId } : null,
+    listar: (pagina: number, filtros: Filtros) =>
+      Object.keys(filtros).length ? enviar<Pagina<ResumoLista>>(base + "/pesquisar", "POST", { ...filtros, pagina }) :
       enviar<Pagina<ResumoLista>>(base + "?pagina=" + pagina),
     consultar: (id: string) => enviar<Detalhe | Documento>(base + "/" + id),
     versao: (id:string,numero:number)=>enviar<Documento>(base+"/"+id+"/versoes/"+numero),

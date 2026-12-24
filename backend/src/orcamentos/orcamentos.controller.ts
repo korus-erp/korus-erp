@@ -12,9 +12,13 @@ import {
 } from '@nestjs/common';
 import type {
   AuthorizationRequest,
+  ConsolidatedAuthorizationContext,
   FilialAuthorizationContext,
 } from '../authorization/authorization-context.js';
-import { RequireFilialAccess } from '../authorization/authorization.decorators.js';
+import {
+  RequireFilialAccess,
+  RequireConsolidatedRead,
+} from '../authorization/authorization.decorators.js';
 import { OrcamentosService } from './orcamentos.service.js';
 
 @Controller('empresas/:empresaId/filiais/:filialId/orcamentos')
@@ -27,6 +31,16 @@ export class OrcamentosController {
     return this.service.listar(
       req.authorizationContext as FilialAuthorizationContext,
       query,
+    );
+  }
+  @Post('pesquisar')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  pesquisar(@Req() req: AuthorizationRequest, @Body() input: unknown) {
+    return this.service.listar(
+      req.authorizationContext as FilialAuthorizationContext,
+      input,
+      true,
     );
   }
   @Get(':id')
@@ -141,6 +155,54 @@ export class OrcamentosController {
       req.authorizationContext as FilialAuthorizationContext,
       input,
       id,
+    );
+  }
+}
+
+@Controller('empresas/:empresaId/orcamentos')
+export class ConsultaOrcamentosController {
+  constructor(private readonly service: OrcamentosService) {}
+  @RequireConsolidatedRead()
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  listar(@Req() req: AuthorizationRequest, @Query() query: unknown) {
+    return this.service.listar(
+      req.authorizationContext as ConsolidatedAuthorizationContext,
+      query,
+    );
+  }
+  @RequireConsolidatedRead('empresaId', { consultaPost: true })
+  @Post('pesquisar')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  pesquisar(@Req() req: AuthorizationRequest, @Body() input: unknown) {
+    return this.service.listar(
+      req.authorizationContext as ConsolidatedAuthorizationContext,
+      input,
+      true,
+    );
+  }
+  @RequireConsolidatedRead()
+  @Get(':id')
+  @Header('Cache-Control', 'no-store')
+  consultar(@Req() req: AuthorizationRequest, @Param('id') id: string) {
+    return this.service.consultar(
+      req.authorizationContext as ConsolidatedAuthorizationContext,
+      id,
+    );
+  }
+  @RequireConsolidatedRead()
+  @Get(':id/versoes/:comercial')
+  @Header('Cache-Control', 'no-store')
+  versao(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Param('comercial') comercial: string,
+  ) {
+    return this.service.versao(
+      req.authorizationContext as ConsolidatedAuthorizationContext,
+      id,
+      comercial,
     );
   }
 }

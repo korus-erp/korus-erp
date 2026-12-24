@@ -39,7 +39,9 @@ export type Resumo = {
   total: string;
   versao: number;
 };
-export type ResumoLista = Resumo & {versaoComercial?:number; validadeAte?:string};
+export type Filiais = readonly {id:string;nome:string}[];
+export type Filtros = Partial<Record<"numero"|"vendedor"|"nome"|"documento"|"estado"|"criacao"|"validade"|"filialId",string>>;
+export type ResumoLista = Resumo & {filial?:string;versaoComercial?:number; validadeAte?:string};
 export type Documento = Omit<Resumo,"criadoEm"> & {
   versaoComercial: number;
   versaoAtual: number;

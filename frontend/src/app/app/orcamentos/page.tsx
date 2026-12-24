@@ -36,6 +36,7 @@ export default async function OrcamentosPage({
         <OrcamentosScreen
           key={[identity.empresaId, identity.usuarioId, filialId, identity.capacidades?.includes("CLIENTES")].join(":")}
           clientesHabilitados={identity.capacidades?.includes("CLIENTES") === true}
+          filiais={filiais}
           empresaId={identity.empresaId}
           filialId={filialId ?? null}
         />

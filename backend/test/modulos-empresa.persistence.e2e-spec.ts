@@ -684,6 +684,146 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
+  it('A08 pesquisa o cliente exato e aplica filtros antes de paginar', async () => {
+    const c = await cenarioOrcamento();
+    const cliente = await db.cliente.create({
+      data: { empresaId: c.empresaId, cpf: '52998224725', nome: 'Lia' },
+    });
+    const primeiro = (
+      await c.criar({ ...c.dados, clienteId: cliente.id })
+    ).json();
+    await c.criar({ ...c.dados, chaveIdempotencia: randomUUID() });
+    const admin = await sessao('ADMINISTRADOR', c.empresaId);
+    const base = '/empresas/' + c.empresaId + '/orcamentos';
+    const buscar = (payload: object, headers = admin.headers, url = base) =>
+      app.inject({ method: 'POST', url: url + '/pesquisar', headers, payload });
+    const filtros = {
+      documento: '529.982.247-25',
+      nome: 'lia',
+      numero: primeiro.numero,
+      filialId: c.filialId,
+      vendedor: primeiro.vendedor,
+      estado: 'RASCUNHO',
+      limite: 1,
+    };
+    const resultado = await buscar(filtros);
+    expect(resultado.json()).toMatchObject({
+      total: 1,
+      itens: [{ numero: primeiro.numero, cliente: { nome: 'Lia' } }],
+    });
+    expect(resultado.body).not.toContain('52998224725');
+    expect((await buscar({ ...filtros, pagina: 2 })).json()).toMatchObject({
+      total: 1,
+      itens: [],
+    });
+    expect((await buscar({ limite: 1, pagina: 2 })).json()).toMatchObject({
+      total: 2,
+      itens: [{ numero: primeiro.numero }],
+    });
+    for (const filtro of [
+      { filialId: randomUUID() },
+      { nome: 'outra' },
+      { estado: 'EMITIDO' },
+      { vendedor: 'inexistente' },
+      { validade: '2026-01-01' },
+      { criacao: '2020-01-01' },
+    ]) {
+      expect((await buscar(filtro)).json()).toMatchObject({
+        total: 0,
+        itens: [],
+      });
+    }
+    for (const filtro of [
+      { limite: 101 },
+      { documento: '529' },
+      { criacao: '2026-02-30' },
+      { estado: 'INVÁLIDO' },
+    ]) {
+      expect((await buscar(filtro)).statusCode).toBe(400);
+    }
+    expect(
+      (await buscar({ filialId: c.filialId }, c.vendedor.headers, c.url))
+        .statusCode,
+    ).toBe(400);
+    const superAdmin = await sessao('SUPER_ADMIN');
+    await patch(c.empresaId, superAdmin.headers, '2', [
+      { codigo: 'CLIENTES', habilitado: false },
+    ]);
+    const sem = await sessao('ADMINISTRADOR', c.empresaId);
+    for (const filtro of [{ nome: 'lia' }, { documento: '52998224725' }]) {
+      expect((await buscar(filtro, sem.headers)).json().code).toBe(
+        'MODULE_DISABLED',
+      );
+      expect(
+        (await buscar(filtro, c.vendedor.headers, c.url)).json().total,
+      ).toBe(1);
+    }
+  });
+  it('A08 limita a consulta consolidada às filiais ativas da empresa', async () => {
+    const c = await cenarioOrcamento();
+    const outro = await cenarioOrcamento();
+    const externo = (await outro.criar()).json();
+    const { id, numero } = (await c.criar()).json();
+    const admin = await sessao('ADMINISTRADOR', c.empresaId);
+    const url = '/empresas/' + c.empresaId + '/orcamentos';
+    const ler = (path = '', headers = admin.headers) =>
+      app.inject({ method: 'GET', url: url + path, headers });
+    expect((await ler('', c.vendedor.headers)).statusCode).toBe(403);
+    expect((await ler()).json()).toMatchObject({
+      total: 1,
+      itens: [{ numero }],
+    });
+    expect((await ler('/' + id)).json()).toMatchObject({
+      numero,
+      podeCancelar: false,
+    });
+    expect((await ler('/' + externo.id)).statusCode).toBe(404);
+    const conexao = await runtime.connect();
+    try {
+      await conexao.query('BEGIN');
+      await conexao.query(
+        `SELECT set_config('app.current_empresa_id',$1,true),
+          set_config('app.current_filial_id','',true), set_config('app.current_usuario_id',$2,true),
+          set_config('app.current_perfil','ADMINISTRADOR',true), set_config('app.current_access','READ_ONLY',true)`,
+        [c.empresaId, admin.usuario.id],
+      );
+      expect((await conexao.query('SELECT id FROM orcamentos')).rows).toEqual([
+        { id },
+      ]);
+      await expect(
+        conexao.query(
+          `INSERT INTO orcamentos (id,empresa_id,filial_id,vendedor_id,numero)
+        VALUES(gen_random_uuid(),$1,$2,$3,200)`,
+          [c.empresaId, c.filialId, admin.usuario.id],
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    } finally {
+      await conexao.query('ROLLBACK');
+      conexao.release();
+    }
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url: url + '/' + id,
+          headers: admin.headers,
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(404);
+    await db.filial.create({
+      data: {
+        ...primeiraFilial(cadastroPersistidoParaTeste().cnpj),
+        empresaId: c.empresaId,
+      },
+    });
+    await db.filial.update({
+      where: { id: c.filialId },
+      data: { ativa: false },
+    });
+    expect((await ler()).json()).toMatchObject({ total: 0, itens: [] });
+    expect((await ler('/' + id)).statusCode).toBe(404);
+  });
   it('Orçamentos cancela somente com autoria ou administração e reverte falha de auditoria', async () => {
     const c = await cenarioOrcamento();
     const { id, numero } = (await c.criar()).json();
@@ -1630,6 +1770,10 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     await executar('Salvar rascunho', 'Criar com cliente');
     await executar('Consultar rascunho', 'Detalhe com cliente');
     const administrador = await sessao('ADMINISTRADOR', c.empresaId);
+    await executar('Pesquisar orçamentos na filial','Pesquisa por documento');
+    await executar('Pesquisar orçamentos consolidados','Pesquisa por documento',administrador.headers);
+    await executar('Listar orçamentos consolidados','Rascunhos da filial',administrador.headers);
+    await executar('Consultar orçamento consolidado','Detalhe com cliente',administrador.headers);
     const admin = await sessao('SUPER_ADMIN');
     expect(
       (
@@ -1712,9 +1856,16 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     }
     expect((await emitir()).versaoComercial).toBe(2);
     expect((await executar('Consultar versão','Consultar versão',semEstoque.headers)).estado).toBe('SUBSTITUIDA');
+    expect((await executar('Consultar versão consolidada','Consultar versão',administrador.headers)).estado).toBe('SUBSTITUIDA');
     expect((await executar('Cancelar orçamento','Cancelar orçamento')).estado).toBe('CANCELADO');
+    const base='/empresas/'+c.empresaId+'/orcamentos';
+    const detalheHistorico = () => app.inject({method:'GET',url:base+'/'+vars.orcamentoId+'/versoes/1',headers:administrador.headers});
+    expect((await detalheHistorico()).json()).toMatchObject({estado:'CANCELADO',substituida:true,podeCancelar:false});
     const historico = await app.inject({method:'GET',url:c.url+'/'+vars.orcamentoId+'/versoes/1',headers:c.vendedor.headers});
     expect(historico.json()).toMatchObject({estado:'CANCELADO',substituida:true});
+    await db.filial.create({data:{...primeiraFilial(cadastroPersistidoParaTeste().cnpj),empresaId:c.empresaId}});
+    await db.filial.update({where:{id:c.filialId},data:{ativa:false}});
+    expect((await detalheHistorico()).statusCode).toBe(404);
   });
   it('Orçamentos compartilha o cliente empresarial e preserva o vínculo sem acesso cadastral', async () => {
     const c = await cenarioOrcamento();

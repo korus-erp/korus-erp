@@ -1,9 +1,13 @@
+import { filtrosOrcamento } from './filtros.js';
 import { comandoCancelamento, comandoRevisao } from './revisao.js';
 import { comandoEmissao, formalizar, janelaValidade } from './emissao.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
+import type {
+  FilialAuthorizationContext,
+  TenantAuthorizationContext,
+} from '../authorization/authorization-context.js';
 import {
   OrcamentosRepository,
   type OrcamentosTransaction,
@@ -95,9 +99,18 @@ function projetarSaldo(saldos: Map<string, number | null>, produtoId: string) {
 @Injectable()
 export class OrcamentosService {
   constructor(private readonly repo: OrcamentosRepository) {}
-  listar(ctx: FilialAuthorizationContext, query: unknown) {
+  listar(
+    ctx: TenantAuthorizationContext,
+    query: unknown,
+    pesquisaProtegida = false,
+  ) {
     return this.repo.transaction(ctx, async (tx) => {
-      const pagina = await tx.listar(paginacao(query));
+      const pagina = await tx.listar(
+        filtrosOrcamento(
+          pesquisaProtegida ? query : paginacao(query),
+          ctx.scope === 'CONSOLIDATED',
+        ),
+      );
       return { ...pagina, itens: await projetarClientes(tx, pagina.itens) };
     });
   }
@@ -116,7 +129,7 @@ export class OrcamentosService {
       };
     });
   }
-  versao(ctx: FilialAuthorizationContext, id: string, comercial: string) {
+  versao(ctx: TenantAuthorizationContext, id: string, comercial: string) {
     return this.repo.transaction(ctx, async (tx) => {
       if (!/^[1-9]\d{0,9}$/.test(comercial))
         throw new ApplicationError('VALIDATION', 'Versão inválida.');
@@ -261,14 +274,14 @@ export class OrcamentosService {
       true,
     );
   }
-  consultar(ctx: FilialAuthorizationContext, id: string, revisao = false) {
+  consultar(ctx: TenantAuthorizationContext, id: string, revisao = false) {
     return this.repo.transaction(ctx, async (tx) => {
       const documento = await tx.documento(uuid(id));
       if (revisao && !documento?.revisaoAtiva)
         throw new ApplicationError('NOT_FOUND', 'Revisão indisponível.');
       if (documento && !revisao) return documento;
       const detalhe = await tx.consultar(uuid(id));
-      if (detalhe.estado === 'CANCELADO')
+      if (ctx.scope === 'CONSOLIDATED' || detalhe.estado === 'CANCELADO')
         return { ...(await publico(tx, detalhe)), podeCancelar: false };
       const catalogo = await tx.catalogo(detalhe.itens.map((i) => i.produtoId));
       const vigentes = new Map(catalogo.map((p) => [p.produtoId, p]));

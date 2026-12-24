@@ -1,3 +1,4 @@
+import { filtrosOrcamento } from '../src/orcamentos/filtros.js';
 import { comandoCancelamento, comandoRevisao } from '../src/orcamentos/revisao.js';
 import { comandoEmissao } from '../src/orcamentos/emissao.js';
 import { createRequire } from 'node:module';
@@ -17,6 +18,7 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
   validar(colecao);
   const valores = {
     chaveIdempotencia: '11111111-1111-4111-8111-111111111111',
+    filialId: 'aaaaaaaa-1111-4111-8111-111111111111',
     clienteId: '22222222-2222-4222-8222-222222222222',
     produtoId: '33333333-3333-4333-8333-333333333333',
     orcamentoValidade: '2026-12-31',
@@ -35,6 +37,9 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     'Iniciar revisão': (entrada) => comandoRevisao(entrada, 'INICIAR'),
     'Descartar revisão': (entrada) => comandoRevisao(entrada, 'DESCARTAR'),
     'Listar rascunhos': paginacao,
+    'Listar orçamentos consolidados': paginacao,
+    'Pesquisar orçamentos na filial': (input) => filtrosOrcamento(input, false),
+    'Pesquisar orçamentos consolidados': (input) => filtrosOrcamento(input, true),
   };
   for (const [nome, validarEntrada] of Object.entries(regras)) {
     const item = obter(nome);
@@ -48,6 +53,13 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
       expect(() => validarEntrada(input), nome).not.toThrow();
     }
   }
+});
+
+it('rejeita exemplo de escrita autorizada na consulta consolidada', () => {
+  const { colecao, obter } = inventario();
+  const exemplo = obter('Consultar orçamento consolidado').response[0];
+  exemplo.body = JSON.stringify({ ...JSON.parse(exemplo.body), podeCancelar: true });
+  expect(() => validar(colecao)).toThrow(/somente leitura/);
 });
 
 it('rejeita corpo JSON inválido mesmo quando método e URL continuam iguais', () => {

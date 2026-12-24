@@ -1,3 +1,4 @@
+import type { FiltrosOrcamento } from './filtros.js';
 import type {
   Emissao,
   Emissor,
@@ -5,7 +6,7 @@ import type {
   ProdutoComercial,
 } from './emissao.js';
 import type { AuditRepository } from '../audit/audit.repository.js';
-import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
+import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import type { calcular, paginacao, pesquisa } from './rascunho.js';
 import type { Captura } from './precos.js';
 type Pagina = ReturnType<typeof paginacao>;
@@ -47,7 +48,9 @@ export interface OrcamentosTransaction {
     Map<string, { id: string; nome: string | null; documento: string }>
   >;
   readonly auditoria: AuditRepository;
-  listar(p: Pagina): Promise<Pagina & { itens: Resumo[]; total: number }>;
+  listar(
+    p: FiltrosOrcamento,
+  ): Promise<Pagina & { itens: Resumo[]; total: number }>;
   produtos(p: ReturnType<typeof pesquisa>): Promise<
     Pagina & {
       itens: Array<Omit<Captura, 'capturadoEm'> & { referencia: string }>;
@@ -75,7 +78,7 @@ export interface OrcamentosTransaction {
 }
 export abstract class OrcamentosRepository {
   abstract transaction<T>(
-    ctx: FilialAuthorizationContext,
+    ctx: TenantAuthorizationContext,
     fn: (tx: OrcamentosTransaction) => Promise<T>,
     escrita?: boolean,
   ): Promise<T>;
