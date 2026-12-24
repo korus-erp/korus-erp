@@ -1,7 +1,7 @@
 import { autenticarNoBff, comNavegadorDeTeste } from './browser-smoke.mjs';
 
 export async function smokeOrcamentos({
-  origem, backendUrl, filialId, vendedor, colega, administrador, alterarPrecos, vencerCaptura,
+  origem, backendUrl, filialId, vendedor, colega, administrador, alterarPrecos, vencerCaptura, desativarEstoque,
 }) {
   await comNavegadorDeTeste({ origem, backendUrl }, async ({ enviar, definirSessao, aguardarPagina, capturar }) => {
     const url = origem + '/app/orcamentos?filialId=' + filialId;
@@ -23,12 +23,14 @@ export async function smokeOrcamentos({
       await clicar('Novo orçamento');
       await clicar('Buscar');
       await clicar('Adicionar Notebook');
-      await clicar('Adicionar Monitor');
-      await clicar('Adicionar Monitor');
-      await aguardarPagina('subtotal', "document.body.innerText.includes('3.799,80')");
+      await clicar('Adicionar Cadeira');
+      await aguardarPagina('estoque suficiente', "document.body.innerText.includes('Disponibilidade suficiente · 4 livres na filial')");
+      await enviar('Runtime.evaluate', { expression: `document.querySelector('input[aria-label="Quantidade de Cadeira"]').select()` });
+      await enviar('Input.insertText', { text: '6' });
+      await aguardarPagina('seis cadeiras com quatro livres', "document.body.innerText.includes('Disponibilidade parcial · 4 livres na filial') && document.body.innerText.includes('6.399,60')");
       await enviar('Runtime.evaluate', { expression: "document.getElementById('frete').select()" });
       await enviar('Input.insertText', { text: '150,00' });
-      await aguardarPagina('total', "document.body.innerText.includes('3.949,80')");
+      await aguardarPagina('total', "document.body.innerText.includes('6.549,60')");
       await enviar('Runtime.evaluate', { expression: "document.getElementById('observacoes').focus()" });
       await enviar('Input.insertText', { text: 'Proposta de teste' });
       if (identificar) {
@@ -41,7 +43,7 @@ export async function smokeOrcamentos({
         await clicar('Salvar cliente');
         await aguardarPagina('identificação', "document.body.innerText.includes('***.***.***-25')");
       }
-      await aguardarPagina('valores preservados', "document.body.innerText.includes('3.949,80') && document.getElementById('observacoes')?.value === 'Proposta de teste'");
+      await aguardarPagina('valores preservados', "document.body.innerText.includes('6.549,60') && document.getElementById('observacoes')?.value === 'Proposta de teste'");
       await clicar('Salvar rascunho');
       await aguardarPagina('salvamento', "document.body.innerText.includes('ORC-00000" + (identificar ? 2 : 1) + " salvo')");
     }
@@ -51,7 +53,7 @@ export async function smokeOrcamentos({
       const { result } = await enviar('Runtime.evaluate', { expression: 'performance.timeOrigin' });
       await enviar('Page.reload', { ignoreCache: true });
       await aguardarPagina('lista do colega', `performance.timeOrigin !== ${result.value} &&
-        document.body?.innerText.includes('3.949,80') && document.body.innerText.includes('ORC-000001')
+        document.body?.innerText.includes('6.549,60') && document.body.innerText.includes('ORC-000001')
         && (${largura} < 1280 || document.body.innerText.includes('Colega da filial'))
         && window.innerWidth === ${largura} && document.documentElement.scrollWidth <= window.innerWidth`);
       await capturar(nome + '-lista');
@@ -59,13 +61,17 @@ export async function smokeOrcamentos({
       await clicar('Abrir ORC-000002');
       await aguardarPagina('detalhe recuperado', `(() => {
         const d = document.querySelector('[role=dialog]');
-        return d?.innerText.includes('3.949,80') && d.innerText.includes('3.799,80')
+        return d?.innerText.includes('6.549,60') && d.innerText.includes('6.399,60')
+          && d.innerText.includes('Disponibilidade parcial · 4 livres na filial')
+          && d.innerText.includes('Sem disponibilidade · 0 livres na filial')
           && d.innerText.includes('Teste OPERACIONAL') && d.querySelector('#frete')?.value === '150,00'
           && d.innerText.includes('***.***.***-25') && d.querySelector('#observacoes')?.value === 'Proposta de teste'
           && d.scrollWidth <= d.clientWidth;
       })()`);
       await capturar(nome);
       if (nome === 'mobile') {
+        await enviar('Runtime.evaluate', { expression: `document.querySelector('input[aria-label="Quantidade de Cadeira"]').scrollIntoView({ block: 'center' })` });
+        await capturar('mobile-disponibilidade');
         await enviar('Runtime.evaluate', { expression: "document.querySelector('#frete').scrollIntoView({ block: 'center' })" });
         await capturar('mobile-total');
       }
@@ -94,14 +100,15 @@ export async function smokeOrcamentos({
       const grupos = [...(d?.querySelectorAll('fieldset') ?? [])].filter(f => f.querySelector(':scope > legend'));
       return grupos.length === 2 && grupos.every(f => f.querySelector('input[type=radio]')?.checked) &&
         d.innerText.includes('2.600,00') && d.innerText.includes('600,00') &&
-        d.innerText.includes('3.950,00') && d.scrollWidth <= d.clientWidth;
+        d.innerText.includes('6.350,00') &&
+        d.innerText.includes('Disponibilidade parcial · 4 livres na filial') && d.scrollWidth <= d.clientWidth;
     })()`);
     await aguardarPagina('foco na comparação mobile', focarPrecoAnterior);
     await capturar('mobile-precos-vigentes');
     await selecionarAnterior();
-    await aguardarPagina('total com escolhas mistas', "document.querySelector('[role=dialog]')?.innerText.includes('3.849,90')");
+    await aguardarPagina('total com escolhas mistas', "document.querySelector('[role=dialog]')?.innerText.includes('6.249,90')");
     await clicar('Salvar rascunho');
-    await aguardarPagina('lista com novo total', "document.body.innerText.includes('3.849,90') && !document.querySelector('[role=dialog]')");
+    await aguardarPagina('lista com novo total', "document.body.innerText.includes('6.249,90') && !document.querySelector('[role=dialog]')");
     await vencerCaptura();
     await clicar('Abrir ORC-000002');
     await aguardarPagina('operacional sem autorização para preservar preço vencido', `Boolean((${precoAnterior})?.disabled)`);
@@ -125,5 +132,16 @@ export async function smokeOrcamentos({
     await capturar('desktop-excecao-administrador');
     await clicar('Salvar rascunho');
     await aguardarPagina('salvamento administrativo', "document.body.innerText.includes('ORC-000002 salvo') && !document.querySelector('[role=dialog]')");
+    await desativarEstoque();
+    await definirSessao(await autenticarNoBff(origem, colega));
+    await enviar('Page.navigate', { url });
+    await aguardarPagina('lista em nova sessão', "!document.querySelector('[role=dialog]') && document.body?.innerText.includes('ORC-000002') && document.body.innerText.includes('6.249,90')");
+    await clicar('Abrir ORC-000002');
+    await aguardarPagina('detalhe sem Estoque', `(() => {
+      const d = document.querySelector('[role=dialog]');
+      return d?.innerText.includes('6.350,00') && d.innerText.includes('Preço alterado') && !d.innerText.includes('livres na filial');
+    })()`);
+    await clicar('Buscar');
+    await aguardarPagina('catálogo sem Estoque', "!!document.querySelector('button[aria-label=\"Adicionar Cadeira\"]') && !document.body.innerText.includes('livres na filial')");
   });
 }

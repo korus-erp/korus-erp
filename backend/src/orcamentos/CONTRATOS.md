@@ -1,4 +1,4 @@
-# Orçamentos comerciais · A01, A02 e A04
+# Orçamentos comerciais · A01–A04 (#160–#163)
 
 Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Somente salvar persiste. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
 
@@ -9,8 +9,8 @@ Base `/empresas/:empresaId/filiais/:filialId/orcamentos`, prefixada por `/api/em
 | Método e sufixo | Entrada | Saída |
 | --- | --- | --- |
 | GET | pagina, limite | 200 página de resumos, criação e ID decrescentes |
-| GET /:id | UUID | 200 detalhe |
-| POST /produtos | { busca?, produtoIds?, pagina?, limite? } | 200 página de { produtoId, nome, precoUnitario, referencia } do catálogo vigente, filtrável por nome e por até 100 UUIDs |
+| GET /:id | UUID | 200 detalhe com conferência de preços, situação do catálogo e saldo livre opcional por linha |
+| POST /produtos | { busca?, produtoIds?, pagina?, limite? } | 200 página de { produtoId, nome, precoUnitario, referencia, saldoLivre? } do catálogo vigente, filtrável por nome e por até 100 UUIDs |
 | POST | comando | 201 detalhe |
 | PATCH /:id | comando completo com versaoEsperada | 200 detalhe |
 
@@ -38,10 +38,16 @@ Preservar mantém o instante de origem da captura. O prazo do rascunho termina s
 
 `resolverPreco` recebe a captura anterior, o catálogo relido e o perfil autorizado. Emissão e revisão usam a mesma política com a validade formal já calculada no fim do dia em Brasília. Use `EMISSAO` para a primeira autorização formal de uma captura. Use `REVISAO` para preservar uma captura de versão comercial, informando o prazo autorizado nela. Estender esse prazo ou preservar após seu vencimento exige justificativa administrativa. Adotar o vigente inicia outra captura. O chamador que emite deve gravar o prazo e a captura devolvidos junto com a versão comercial e a auditoria. A validação comercial rejeita produto excluído com orientação de remoção ou substituição.
 
+## Disponibilidade informativa
+
+A busca inclui todo produto vigente da filial, inclusive com saldo zero. O detalhe do rascunho informa `catalogoVigente` por linha e preserva a captura de produtos excluídos logicamente. A busca e o detalhe incluem `saldoLivre` somente para produtos vigentes quando a fotografia da sessão autoriza ESTOQUE. O Estoque calcula o saldo próprio livre nos locais ativos da filial e desconta reservas ativas. Trânsito e terceiros ficam fora da contagem. Em produtos individualizados, a consulta usa unidades conferidas e observa a reconciliação. `0` indica ausência de saldo livre. `null` indica que a composição não permite afirmar um saldo confiável.
+
+O editor compara a quantidade digitada com o último saldo consultado. Uma busca atualiza as linhas cujos produtos aparecem na página de resultados. Reabrir o rascunho atualiza todas as linhas. O saldo é uma projeção exclusiva da busca e do detalhe autorizados. A consulta é independente de VENDAS_CAIXA.
+
 ## Demonstração sintética
 
-O cenário cria duas propostas com os mesmos valores e observações. A primeira fica sem identificação. Na segunda, o vendedor cadastra um cliente durante a edição e o colega confere o documento mascarado.
+O cenário cria duas propostas com os mesmos valores e observações. Na primeira, o vendedor cota seis cadeiras com quatro livres. Na segunda, também cadastra um cliente durante a edição. O colega confere o saldo parcial e o documento mascarado.
 
-Em `backend/`, com Docker e Chromium disponíveis, execute `npm run test:persistence:isolated -- --orcamentos-browser-smoke`. O runner usa PostgreSQL descartável, Fastify e uma cópia temporária do frontend. O Super Admin habilita Orçamentos e um vendedor salva 1 × R$ 2.499,90 e 2 × R$ 649,95 com R$ 150,00 de frete. Outro vendedor da filial recarrega a página e abre a proposta de R$ 3.949,80 em desktop e celular. O runner informa o diretório das capturas. Para a prova de concorrência, isolamento e rollback, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts`.
+Em `backend/`, com Docker e Chromium disponíveis, execute `npm run test:persistence:isolated -- --orcamentos-browser-smoke`. O runner usa PostgreSQL descartável, Fastify e uma cópia temporária do frontend. O Super Admin habilita Orçamentos e um vendedor salva 1 × R$ 2.499,90 e 6 × R$ 649,95 com R$ 150,00 de frete. Outro vendedor da filial abre a proposta de R$ 6.549,60 em desktop e celular. O runner verifica que o saldo permanece em quatro, repete a consulta em uma sessão sem Estoque e informa o diretório das capturas. Para as provas HTTP de saldo, concorrência, isolamento e rollback, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts`.
 
-O cenário A04 sobe o preço do notebook para R$ 2.600,00 e reduz o do monitor para R$ 600,00. O colega preserva o preço do notebook e adota a redução do monitor, totalizando R$ 3.849,90 com o frete. Depois de vencer a captura, confira a opção indisponível para o Operacional e salve a exceção justificada com o Administrador.
+O cenário A04 sobe o preço do notebook para R$ 2.600,00 e reduz o da cadeira para R$ 600,00. O colega preserva o preço do notebook e adota a redução da cadeira, totalizando R$ 6.249,90 com o frete. Depois de vencer a captura, o Operacional vê a opção indisponível e o Administrador salva a exceção justificada.

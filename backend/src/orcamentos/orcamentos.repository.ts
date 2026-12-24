@@ -31,6 +31,7 @@ export interface OrcamentosTransaction {
     }
   >;
   catalogo(ids: string[], bloquear?: boolean): Promise<Captura[]>;
+  saldosLivres(ids: string[]): Promise<Map<string, number | null>>;
   consultar(id: string, versao?: number): Promise<Detalhe>;
   bloquear(escopo: string): Promise<void>;
   recibo(

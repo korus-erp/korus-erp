@@ -47,6 +47,11 @@ async function publico(tx: OrcamentosTransaction, d: Detalhe) {
   };
 }
 
+function projetarSaldo(saldos: Map<string, number | null>, produtoId: string) {
+  const saldoLivre = saldos.get(produtoId);
+  return saldoLivre === undefined ? {} : { saldoLivre };
+}
+
 @Injectable()
 export class OrcamentosService {
   constructor(private readonly repo: OrcamentosRepository) {}
@@ -57,22 +62,42 @@ export class OrcamentosService {
     });
   }
   produtos(ctx: FilialAuthorizationContext, input: unknown) {
-    return this.repo.transaction(ctx, (tx) => tx.produtos(pesquisa(input)));
+    return this.repo.transaction(ctx, async (tx) => {
+      const pagina = await tx.produtos(pesquisa(input));
+      const saldos = await tx.saldosLivres(
+        pagina.itens.map((p) => p.produtoId),
+      );
+      return {
+        ...pagina,
+        itens: pagina.itens.map((p) => ({
+          ...p,
+          ...projetarSaldo(saldos, p.produtoId),
+        })),
+      };
+    });
   }
   consultar(ctx: FilialAuthorizationContext, id: string) {
     return this.repo.transaction(ctx, async (tx) => {
       const detalhe = await tx.consultar(uuid(id));
       const catalogo = await tx.catalogo(detalhe.itens.map((i) => i.produtoId));
+      const vigentes = new Map(catalogo.map((p) => [p.produtoId, p]));
+      const saldos = await tx.saldosLivres([...vigentes.keys()]);
+      const resposta = await publico(tx, detalhe);
       const agora = new Date();
       return {
-        ...(await publico(tx, detalhe)),
+        ...resposta,
+        itens: resposta.itens.map((item) => ({
+          ...item,
+          catalogoVigente: vigentes.has(item.produtoId),
+          ...projetarSaldo(saldos, item.produtoId),
+        })),
         conferenciaPrecos: {
           podeAutorizarExcecao: ctx.perfil === 'ADMINISTRADOR',
           itens: detalhe.itens.map((item) => ({
             produtoId: item.produtoId,
             ...conferirPreco(
               item,
-              catalogo.find((p) => p.produtoId === item.produtoId),
+              vigentes.get(item.produtoId),
               agora,
             ),
           })),

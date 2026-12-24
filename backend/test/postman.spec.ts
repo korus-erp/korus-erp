@@ -95,6 +95,17 @@ it('verifica também a estrutura dos itens da página', () => {
   expect(() => validar(colecao)).toThrow(/Listar rascunhos.*numero/);
 });
 
+it('exige exemplos de seleção de produto com e sem disponibilidade autorizada', () => {
+  const { colecao, obter } = inventario();
+  const produtos = obter('Selecionar produto do catálogo');
+  produtos.response = produtos.response.filter(
+    (r) => r.name !== 'Sem acesso a Estoque',
+  );
+  expect(() => validar(colecao)).toThrow(
+    /Selecionar produto do catálogo.*saldoLivre/,
+  );
+});
+
 it('exige que o PATCH mantenha a versão original para repetição', () => {
   const { colecao, obter } = inventario();
   const editar = obter('Editar rascunho');

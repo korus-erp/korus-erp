@@ -240,7 +240,10 @@ function verifyExamples(item, route, label) {
     verifyKeys(Object.keys(body), route.fields?.response, name);
     if (route.fields.items) {
       ensure(Array.isArray(body.itens) && body.itens.length, `${name}: itens ausentes`);
-      for (const row of body.itens) verifyKeys(Object.keys(row), route.fields.items, name);
+      for (const row of body.itens) {
+        const keys = Object.keys(row).filter(key => !route.fields.itemsOptional?.includes(key));
+        verifyKeys(keys, route.fields.items, name);
+      }
     }
     examples.push({ name, payload, response: body });
   }
@@ -265,6 +268,7 @@ function verifyContracts(item, route, label, test, input) {
   ensure(examples.length, `${label}: exemplo de sucesso ausente`);
   const scenarios = new Set();
   const escolhasPreco = new Set();
+  const disponibilidade = new Set();
   for (const { name, payload, response } of examples) {
     if (selection || registration) {
       ensure(typeof input?.documento === 'string' && typeof payload?.documento === 'string',
@@ -275,6 +279,18 @@ function verifyContracts(item, route, label, test, input) {
         scenarios.add(response.cliente === null ? 'ausente' : 'encontrado');
       } else ensure(response.id && response.versao, `${name}: cadastro incompleto`);
       continue;
+    }
+    if (budgets && ['produtos', 'consultar'].includes(route.action)) {
+      for (const row of response.itens) {
+        const informado = Object.hasOwn(row, 'saldoLivre');
+        disponibilidade.add(informado);
+        ensure(!informado || row.saldoLivre === null ||
+          (Number.isInteger(row.saldoLivre) && row.saldoLivre >= 0), `${name}: saldoLivre inválido`);
+        if (route.action === 'consultar') {
+          ensure(typeof row.catalogoVigente === 'boolean', `${name}: catalogoVigente inválido`);
+          ensure(row.catalogoVigente || !informado, `${name}: saldoLivre de produto excluído`);
+        }
+      }
     }
     const page = ['listar','produtos'].includes(route.action);
     if (page) ensure(Array.isArray(response.itens) && response.itens.length &&
@@ -299,6 +315,7 @@ function verifyContracts(item, route, label, test, input) {
           `${name}: conferência de preços ausente`);
         for (const [i, preco] of conferencia.itens.entries()) {
           ensure(preco.produtoId === record.itens[i].produtoId &&
+            (preco.vigente !== null) === record.itens[i].catalogoVigente &&
             typeof preco.exigeExcecao === 'boolean' && Number.isFinite(Date.parse(preco.capturadoEm)) &&
             Number.isFinite(Date.parse(preco.preservarAte)) &&
             (preco.vigente === null || (typeof preco.vigente?.precoUnitario === 'string' &&
@@ -326,6 +343,9 @@ function verifyContracts(item, route, label, test, input) {
       }
     }
   }
+  if (budgets && ['produtos', 'consultar'].includes(route.action))
+    ensure(disponibilidade.size === 2 && test.includes('saldoLivre'),
+      `${label}: cubra saldoLivre com e sem Estoque autorizado`);
   if (selection) ensure(scenarios.size === 2 && test.includes('cliente.documento'), `${label}: cubra seleção e ausência`);
   if (route.action === 'produtos') ensure(scenarios.has('produtoIds'), `${label}: cubra a conferência por ID`);
   if (write) {

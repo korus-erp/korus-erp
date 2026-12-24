@@ -682,6 +682,248 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
+  it('Orçamentos consulta saldo próprio livre e salva seis cadeiras com quatro livres', async () => {
+    const c = await cenarioOrcamento();
+    const { empresaId, filialId } = c;
+    const gestor = await sessao('ADMINISTRADOR', empresaId);
+    const local = await db.localEstoque.findFirstOrThrow({
+      where: { filialId, protegido: true },
+    });
+    const deposito = await db.localEstoque.create({
+      data: { empresaId, filialId, codigo: 'DEPOSITO', descricao: 'Depósito' },
+    });
+    await db.produto.update({
+      where: { id: c.b.id },
+      data: { nome: 'Cadeira' },
+    });
+    const base = c.url.replace('/orcamentos', '');
+    const post = (
+      caminho: string,
+      payload: object,
+      headers = c.vendedor.headers,
+    ) => app.inject({ method: 'POST', url: base + caminho, headers, payload });
+    for (const [quantidade, localId] of [
+      [4, local.id],
+      [2, deposito.id],
+      [9, undefined],
+    ] as const) {
+      const entrada = await post('/estoque/movimentos', {
+        tipo: 'ENTRADA',
+        produtoId: c.b.id,
+        quantidade,
+        localId,
+        classificacao: localId ? 'PROPRIO_LOJA' : 'PROPRIO_TERCEIRO',
+        custoUnitario: '10.00',
+        origem: 'Compra sintética',
+        chaveIdempotencia: randomUUID(),
+      });
+      expect(entrada.statusCode, entrada.body).toBe(201);
+    }
+    await db.saldoEstoque.updateMany({
+      where: { produtoId: c.b.id, classificacao: 'PROPRIO_LOJA' },
+      data: { quantidadeEmTransito: 7 },
+    });
+    const caixa = await post(
+      '/caixas',
+      { chaveIdempotencia: randomUUID(), fundoInicial: '0.00' },
+      gestor.headers,
+    );
+    expect(caixa.statusCode, caixa.body).toBe(201);
+    const venda = await post('/vendas', {
+      chaveIdempotencia: randomUUID(),
+      caixaId: caixa.json().caixa.id,
+    });
+    expect(venda.statusCode, venda.body).toBe(201);
+    const itensVenda = '/vendas/' + venda.json().venda.id + '/itens';
+    const reservar = (
+      produtoId: string,
+      quantidade: number,
+      versaoEsperada: number,
+      unidadesIds?: string[],
+    ) =>
+      post(itensVenda, {
+        produtoId,
+        quantidade,
+        versaoEsperada,
+        unidadesIds,
+        localId: local.id,
+        chaveIdempotencia: randomUUID(),
+      });
+    const reservaQuantidade = await reservar(c.b.id, 2, 1);
+    expect(reservaQuantidade.statusCode, reservaQuantidade.body).toBe(201);
+    const imei = '490154203237518';
+    const unidadesIds: string[] = [];
+    for (const imeis of [[imei], []]) {
+      const unidade = await post(
+        '/unidades-fisicas',
+        { produtoId: c.a.id, imeis },
+        gestor.headers,
+      );
+      expect(unidade.statusCode, unidade.body).toBe(201);
+      unidadesIds.push(unidade.json().id);
+    }
+    const caminhoRC = '/estoque/reconciliacao/' + c.a.id;
+    const diagnostico = await app.inject({
+      method: 'GET',
+      url: base + caminhoRC,
+      headers: gestor.headers,
+    });
+    const reconciliacao = await post(
+      caminhoRC,
+      {
+        base: diagnostico.json().base,
+        chaveIdempotencia: randomUUID(),
+        justificativa: 'Conferência física',
+        naoEncontradas: [],
+        locais: [
+          { localId: local.id, contagem: 2, unidadesIds, novas: [] },
+          { localId: deposito.id, contagem: 0, unidadesIds: [], novas: [] },
+        ],
+      },
+      gestor.headers,
+    );
+    expect(reconciliacao.statusCode, reconciliacao.body).toBe(201);
+    const reservaUnidade = await reservar(
+      c.a.id,
+      1,
+      2,
+      unidadesIds.slice(0, 1),
+    );
+    expect(reservaUnidade.statusCode, reservaUnidade.body).toBe(201);
+    await db.saldoEstoque.updateMany({
+      where: { produtoId: c.a.id, classificacao: 'PROPRIO_LOJA' },
+      data: { quantidadeEmTransito: 5 },
+    });
+    const superAdmin = await sessao('SUPER_ADMIN');
+    expect(
+      (
+        await patch(empresaId, superAdmin.headers, '2', [
+          { codigo: 'VENDAS_CAIXA', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const semVendas = await sessao('OPERACIONAL', empresaId, filialId);
+    const buscar = (headers = semVendas.headers) =>
+      post('/orcamentos/produtos', {}, headers);
+    const estadoEstoque = () =>
+      Promise.all([
+        db.saldoEstoque.findMany({
+          where: { filialId },
+          orderBy: [{ produtoId: 'asc' }, { classificacao: 'asc' }],
+        }),
+        db.saldoLocal.findMany({
+          where: { filialId },
+          orderBy: [{ produtoId: 'asc' }, { localId: 'asc' }],
+        }),
+        db.reservaVenda.findMany({
+          where: { filialId },
+          orderBy: { id: 'asc' },
+        }),
+        db.movimentoEstoque.count({ where: { filialId } }),
+        db.caixaMovimento.count({ where: { filialId } }),
+      ]);
+    const antes = await estadoEstoque();
+    const resposta = await buscar();
+    expect(resposta.statusCode, resposta.body).toBe(200);
+    expect(resposta.json().itens).toEqual([
+      {
+        produtoId: c.b.id,
+        nome: 'Cadeira',
+        precoUnitario: '649.95',
+        referencia: expect.any(String),
+        saldoLivre: 4,
+      },
+      {
+        produtoId: c.a.id,
+        nome: c.a.nome,
+        precoUnitario: '2499.90',
+        referencia: expect.any(String),
+        saldoLivre: 1,
+      },
+    ]);
+    for (const sensivel of [
+      imei,
+      ...unidadesIds,
+      local.id,
+      deposito.id,
+      '10.00',
+    ])
+      expect(resposta.body).not.toContain(sensivel);
+    const itens = [{ produtoId: c.b.id, quantidade: 6 }];
+    const salvo = await post(
+      '/orcamentos',
+      {
+        ...c.dados,
+        itens: [{ produtoId: c.b.id, quantidade: 5 }],
+      },
+      semVendas.headers,
+    );
+    expect(salvo.statusCode, salvo.body).toBe(201);
+    const urlDetalhe = c.url + '/' + salvo.json().id;
+    const editar = await app.inject({
+      method: 'PATCH',
+      url: urlDetalhe,
+      headers: semVendas.headers,
+      payload: {
+        ...c.dados,
+        itens,
+        versaoEsperada: 1,
+        chaveIdempotencia: randomUUID(),
+      },
+    });
+    expect(editar.statusCode, editar.body).toBe(200);
+    const ler = (headers = semVendas.headers) =>
+      app.inject({ method: 'GET', url: urlDetalhe, headers });
+    const detalhe = await ler();
+    expect(detalhe.statusCode, detalhe.body).toBe(200);
+    expect(detalhe.json().itens).toMatchObject([
+      {
+        produtoId: c.b.id,
+        quantidade: 6,
+        saldoLivre: 4,
+        catalogoVigente: true,
+      },
+    ]);
+    expect(await estadoEstoque()).toEqual(antes);
+    expect((await buscar()).json()).toEqual(resposta.json());
+    expect(
+      (
+        await patch(empresaId, superAdmin.headers, '3', [
+          { codigo: 'ESTOQUE', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const semEstoque = await sessao('OPERACIONAL', empresaId, filialId);
+    const catalogoSemEstoque = await buscar(semEstoque.headers);
+    expect(catalogoSemEstoque.statusCode, catalogoSemEstoque.body).toBe(200);
+    expect(catalogoSemEstoque.json().total).toBe(2);
+    expect(catalogoSemEstoque.body).not.toContain('saldoLivre');
+    const detalheSemEstoque = await ler(semEstoque.headers);
+    expect(detalheSemEstoque.statusCode).toBe(200);
+    expect(detalheSemEstoque.body).not.toContain('saldoLivre');
+    const saldosNegados = await app.inject({
+      method: 'GET',
+      url: base + '/estoque/saldos',
+      headers: semEstoque.headers,
+    });
+    expect(saldosNegados.json().code).toBe('MODULE_DISABLED');
+    expect((await ler()).json()).toEqual(detalhe.json());
+    const cadastro = cadastroPersistidoParaTeste();
+    const outraFilial = await db.filial.create({
+      data: { empresaId, ...primeiraFilial(cadastro.cnpj) },
+    });
+    const outroVendedor = await sessao(
+      'OPERACIONAL',
+      empresaId,
+      outraFilial.id,
+    );
+    expect((await buscar(outroVendedor.headers)).statusCode).toBe(403);
+    expect((await ler(outroVendedor.headers)).statusCode).toBe(403);
+    const externo = await cenarioOrcamento();
+    expect((await buscar(externo.vendedor.headers)).statusCode).toBe(403);
+    expect((await ler(externo.vendedor.headers)).statusCode).toBe(403);
+  }, 15_000);
+
   it('Postman reproduz a seleção e a edição de Orçamentos pelo Fastify', async () => {
     const c = await cenarioOrcamento();
     const { obter } = inventario();
@@ -728,16 +970,17 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
         );
       if ('conferenciaPrecos' in esperado) {
         const { conferenciaPrecos: conferida } = real;
+        const precoEsperado = esperado.conferenciaPrecos.itens[0];
         expect(conferida).toMatchObject({
-          podeAutorizarExcecao: false,
+          podeAutorizarExcecao: esperado.conferenciaPrecos.podeAutorizarExcecao,
           itens: [
             {
               produtoId: c.a.id,
               vigente: {
-                precoUnitario: '2499.90',
+                precoUnitario: precoEsperado.vigente.precoUnitario,
                 referencia: expect.stringMatching(/^[a-f0-9]{64}$/),
               },
-              exigeExcecao: false,
+              exigeExcecao: precoEsperado.exigeExcecao,
             },
           ],
         });
@@ -760,10 +1003,12 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
           expect((await enviar()).json()).toEqual(real);
       } else if (esperado.itens) {
         expect(real.itens.length).toBeGreaterThan(0);
-        for (const item of real.itens)
+        for (const item of real.itens) {
           expect(Object.keys(item).sort()).toEqual(
             Object.keys(esperado.itens[0]).sort(),
           );
+          expect(item.saldoLivre).toBe(esperado.itens[0].saldoLivre);
+        }
       }
       return real;
     };
@@ -830,6 +1075,25 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     const vigente = await executar('Selecionar produto do catálogo', 'Conferir produtos por ID');
     vars.orcamentoReferenciaPreco = vigente.itens[0].referencia;
     await executar('Editar rascunho', 'Adotar preço vigente');
+    expect(
+      (
+        await patch(c.empresaId, admin.headers, '3', [
+          { codigo: 'VENDAS_CAIXA', habilitado: false },
+          { codigo: 'ESTOQUE', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const semEstoque = await sessao('OPERACIONAL', c.empresaId, c.filialId);
+    await executar(
+      'Selecionar produto do catálogo',
+      'Sem acesso a Estoque',
+      semEstoque.headers,
+    );
+    await executar(
+      'Consultar rascunho',
+      'Sem acesso a Estoque',
+      semEstoque.headers,
+    );
   });
   it('Orçamentos compartilha o cliente empresarial e preserva o vínculo sem acesso cadastral', async () => {
     const c = await cenarioOrcamento();
@@ -1011,6 +1275,25 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       200, 409,
     ]);
     expect((await abrir()).json().versao).toBe(3);
+    await db.produto.update({
+      where: { id: a.id },
+      data: { excluidoEm: new Date() },
+    });
+    const itemExcluido = (await abrir()).json().itens[0];
+    expect(itemExcluido).toMatchObject({
+      produtoId: a.id,
+      nome: 'UNIDADES',
+      catalogoVigente: false,
+    });
+    expect(itemExcluido).not.toHaveProperty('saldoLivre');
+    const vigentes = await app.inject({
+      method: 'POST',
+      url: url + '/produtos',
+      headers: colega.headers,
+      payload: {},
+    });
+    expect(vigentes.json().itens).toHaveLength(1);
+    expect(vigentes.json().itens[0]).toHaveProperty('saldoLivre', 0);
     expect((await criar()).json()).toEqual(um.json());
     expect(
       (await db.orcamento.findUniqueOrThrow({ where: { id } })).vendedorId,

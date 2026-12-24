@@ -9,6 +9,7 @@ import {
 } from '../database/prisma-transaction-executors.js';
 import { mascararDocumentoCliente } from '../clientes/cliente-dados.js';
 import { ApplicationError } from '../common/errors/application-error.js';
+import { consultarSaldoLivreLoja } from '../estoque/prisma-saldo-livre-loja.js';
 import {
   OrcamentosRepository,
   type OrcamentosTransaction,
@@ -168,6 +169,11 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     });
     const capturadoEm = new Date();
     return rows.map((p) => ({ ...projetar(p), capturadoEm }));
+  }
+  async saldosLivres(ids: string[]) {
+    if (!ids.length || !(await this.modulos.possuiCapacidade('ESTOQUE')))
+      return new Map<string, number | null>();
+    return consultarSaldoLivreLoja(this.tx, this.escopo, ids);
   }
   async consultar(orcamentoId: string, versao?: number) {
     const e = await this.tx.edicaoOrcamento.findFirst({
