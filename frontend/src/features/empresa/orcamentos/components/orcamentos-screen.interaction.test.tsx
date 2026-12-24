@@ -1,0 +1,137 @@
+import { act, render, screen, cleanup, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi, afterEach, test, expect } from "vitest";
+import { OrcamentosScreen } from "./orcamentos-screen";
+
+const empresaId = crypto.randomUUID(),
+  filialId = crypto.randomUUID();
+const produto = {
+  produtoId: crypto.randomUUID(),
+  nome: "Mesa",
+  precoUnitario: "649.95",
+  referencia: "b".repeat(64),
+};
+const salvo = {
+  id: crypto.randomUUID(),
+  numero: "ORC-000001",
+  estado: "RASCUNHO",
+  versao: 1,
+  vendedor: "Maria",
+  criadoEm: "2026-12-24T15:00:00Z",
+  itens: [{ ...produto, quantidade: 1, total: "649.95" }],
+  frete: "0.00",
+  total: "649.95",
+  subtotal: "649.95",
+  observacoes: null,
+};
+const pagina = (itens: unknown[]) =>
+  Response.json({ itens, pagina: 1, limite: 20, total: itens.length });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+test("exige filial antes de consultar", () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={null} />);
+  expect(screen.getByText(/Selecione uma filial/)).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+});
+test("consolida seleções, confirma saída e salva explicitamente sem enviar preços", async () => {
+  const user = userEvent.setup();
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pagina([]))
+    .mockResolvedValueOnce(pagina([produto]))
+    .mockResolvedValueOnce(Response.json(salvo))
+    .mockResolvedValueOnce(pagina([salvo]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByText("Novo orçamento"));
+  await user.click(screen.getByRole("button", { name: "Buscar" }));
+  const adicionar = await screen.findByRole("button", {
+    name: "Adicionar Mesa",
+  });
+  await user.click(adicionar);
+  await user.click(adicionar);
+  expect(screen.getAllByText("R$ 1.299,90").length).toBeGreaterThan(0);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  vi.spyOn(window, "confirm").mockReturnValue(false);
+  await user.keyboard("{Escape}");
+  expect(window.confirm).toHaveBeenCalled();
+  const url = location.href;
+  window.history.replaceState({}, "", "/app/dashboard");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  expect(window.confirm).toHaveBeenCalledTimes(2);
+  expect(location.href).toBe(url);
+  await user.click(screen.getByText("Salvar rascunho"));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
+  expect(JSON.parse(fetch.mock.calls[2][1].body).itens).toEqual([
+    {
+      produtoId: produto.produtoId,
+      quantidade: 2,
+      referencia: produto.referencia,
+    },
+  ]);
+});
+test("mantém a entrada ao revisar uma edição concorrente", async () => {
+  const user = userEvent.setup();
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json(salvo))
+    .mockResolvedValueOnce(Response.json({ code: "CONFLICT" }, { status: 409 }))
+    .mockResolvedValueOnce(
+      Response.json({ ...salvo, versao: 2, observacoes: "Outra versão" }),
+    );
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(
+    await screen.findByRole("button", { name: "Abrir ORC-000001" }),
+  );
+  await user.type(
+    await screen.findByLabelText("Observações para o cliente"),
+    "Meu texto",
+  );
+  await user.click(screen.getByText("Salvar rascunho"));
+  await user.click(await screen.findByText("Revisar versão salva"));
+  expect(await screen.findByText("Outra versão")).toBeTruthy();
+  expect(screen.getByDisplayValue("Meu texto")).toBeTruthy();
+});
+
+test("preserva a ação e o nome longo na ficha mobile e na tabela", async () => {
+  const media = Object.assign(new EventTarget(), { matches: true });
+  vi.stubGlobal("matchMedia", () => media);
+  const vendedor = "Maria ".repeat(18) + "Silva";
+  const fetch = vi.fn().mockResolvedValueOnce(pagina([{ ...salvo, vendedor }]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  expect(await screen.findByRole("list", { name: "Orçamentos da filial" })).toBeTruthy();
+  expect(screen.getByText(vendedor)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Abrir ORC-000001" })).toBeTruthy();
+  act(() => {
+    media.matches = false;
+    media.dispatchEvent(new Event("change"));
+  });
+  expect(screen.getByRole("table")).toBeTruthy();
+  expect(screen.getByText(vendedor)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Abrir ORC-000001" })).toBeTruthy();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test("volta à mesma página ao fechar o detalhe", async () => {
+  const user = userEvent.setup();
+  const registro = { ...salvo, numero: "ORC-000021" };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(Response.json({ itens: [registro], pagina: 1, total: 21, limite: 20 }))
+    .mockResolvedValueOnce(Response.json({ itens: [salvo], pagina: 2, total: 21, limite: 20 }))
+    .mockResolvedValueOnce(Response.json(salvo));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByRole("button", { name: "Ir para a próxima página" }));
+  await user.click(await screen.findByRole("button", { name: "Abrir ORC-000001" }));
+  await user.click(await screen.findByText("Voltar à lista"));
+  expect(screen.getByText("Página 2 de 2")).toBeTruthy();
+  expect(fetch.mock.calls[1][0]).toContain("?pagina=2");
+});

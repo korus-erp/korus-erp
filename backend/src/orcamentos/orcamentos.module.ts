@@ -1,0 +1,16 @@
+import { Module } from '@nestjs/common';
+import { AuditModule } from '../audit/audit.module.js';
+import { AuthorizationModule } from '../authorization/authorization.module.js';
+import { OrcamentosController } from './orcamentos.controller.js';
+import { OrcamentosRepository } from './orcamentos.repository.js';
+import { OrcamentosService } from './orcamentos.service.js';
+import { PrismaOrcamentosRepository } from './prisma-orcamentos.repository.js';
+@Module({
+  imports: [AuthorizationModule, AuditModule],
+  controllers: [OrcamentosController],
+  providers: [
+    OrcamentosService,
+    { provide: OrcamentosRepository, useClass: PrismaOrcamentosRepository },
+  ],
+})
+export class OrcamentosModule {}

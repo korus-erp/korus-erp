@@ -1,0 +1,25 @@
+# Orçamentos comerciais · A01 (#160)
+
+Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Somente salvar persiste. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
+
+## Transporte e projeções
+
+Base `/empresas/:empresaId/filiais/:filialId/orcamentos`, prefixada por `/api/empresa` no BFF. Administrador na filial ativa e Operacional vinculado, com ORCAMENTOS e CATALOGO na sessão. Revalidar também em repetição. Mesma origem, Origin em POST/PATCH, respostas privadas sem cache. Erros `{statusCode, code, message, requestId}` com 400 de validação, 401 de sessão, 403 de autorização (inclusive MODULE_DISABLED), 404 fora do escopo e 409 de concorrência ou chave divergente.
+
+| Método e sufixo | Entrada | Saída |
+| --- | --- | --- |
+| GET | pagina, limite | 200 página de resumos, criação e ID decrescentes |
+| GET /:id | UUID | 200 detalhe |
+| POST /produtos | { busca?, pagina?, limite? } | 200 página de { produtoId, nome, precoUnitario, referencia } do catálogo vigente por nome |
+| POST | comando | 201 detalhe |
+| PATCH /:id | comando completo com versaoEsperada | 200 detalhe |
+
+Página `{ itens, total, pagina, limite }` a partir de 1, tamanho 20 por padrão, até 100. Resumo `{ id, numero, vendedor, criadoEm, estado: "RASCUNHO", versao, total }` com nome do vendedor original e instante ISO. Detalhe acrescenta `{ subtotal, frete, observacoes, itens: [{ produtoId, nome, precoUnitario, quantidade, total }] }`. Valores em reais, strings com duas casas.
+
+Comando `{ chaveIdempotencia, itens: [{ produtoId, quantidade, referencia? }], frete?, observacoes?, versaoEsperada? }`. Chave UUID por autor e filial, reutilizada para repetir o mesmo comando. Versão técnica inteira exigida só no PATCH. A referência do seletor detecta mudança entre a seleção e a inclusão persistida, exigindo revisar em caso de divergência. O servidor lê o catálogo para novas linhas e preserva nome, preço e instante das mantidas. Sem preço, custo, local, unidade física ou ajuste na entrada. Repetições somam quantidades até 2.147.483.647 por produto, de 1 a 200 produtos distintos. Frete padrão zero, decimal não negativo até 999999999.99, HALF_UP ao centavo. Observações opcionais em NFC com quebras LF e até 2.000 caracteres.
+
+O primeiro salvamento atribui ORC-000001 em diante por empresa. A identidade, filial e vendedor permanecem fixos. Cada salvamento acrescenta uma edição técnica com autor, itens e totais exatos e auditoria atômica, sem criar versão comercial. O recibo da operação é a própria edição. Não há efeitos em PDV, estoque, reservas, entrega ou caixa.
+
+## Demonstração sintética
+
+Em `backend/`, com Docker e Chromium disponíveis, execute `npm run test:persistence:isolated -- --orcamentos-browser-smoke`. O runner usa PostgreSQL descartável, Fastify e uma cópia temporária do frontend. O Super Admin habilita Orçamentos e um vendedor salva 1 × R$ 2.499,90 e 2 × R$ 649,95 com R$ 150,00 de frete. Outro vendedor da filial recarrega a página e abre a proposta de R$ 3.949,80 em desktop e celular. O runner informa o diretório das capturas. Para a prova de concorrência, isolamento e rollback, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts`.

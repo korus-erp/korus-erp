@@ -1,6 +1,7 @@
 # Korus — Documento 02: Catálogo de Requisitos
 
-**Versão:** 1.11 — Contrato de White-label (#76)
+**Versão:** 1.12 — Orçamentos comerciais, Bloco A (#159, #160)
+**Revisão 1.12:** incorpora o aceite funcional de Pedro Hayashida e Matheus Pereira da Silva registrado na #159. A comprovação por jornada cabe aos tickets da #141.
 **Revisão 1.11:** incorpora as decisões da #76 sobre login, tema publicado, mídia, reimpressão e habilitação, com execução e aceite no marco zero da #140.
 **Revisão 1.10 (21/12/2026):** decisões da consolidação e oito propostas complementares aprovadas funcionalmente por Matheus Pereira da Silva para a #137. Revisão técnica de Pedro Hayashida pendente.
 **Revisão 1.9:** decisão confirmada pelo responsável em 16/12/2026: cliente sempre opcional na venda e, quando identificado, CPF ou CNPJ válido (inclusive alfanumérico) no mesmo campo. As referências RF-120, RN-147, CA-69 e VND-01/03/04/09 abaixo refletem esta decisão; o contrato HTTP implementado está em `backend/src/vendas/CONTRATOS.md`. A regra de identificação da OS não foi modificada.
@@ -1723,7 +1724,7 @@ A [#137](https://github.com/korus-erp/korus-erp/issues/137) consolida as decisõ
 | Negócio | Clientes | `CLIENTES` | true | Nenhuma | — | Cadastro integrado ao PDV existente. Capacidade autônoma na #139 | Cadastro, consulta, busca e vínculo no PDV conforme a operação autorizada |
 | Negócio | Vendas e Caixa | `VENDAS_CAIXA` | true | Catálogo e Estoque | Clientes | Núcleos de venda e caixa existentes | PDV, políticas, históricos, comprovantes, pagamentos, pós-venda e caixa |
 | Negócio | Ordens de Serviço | `ORDENS_SERVICO` | false | Clientes, Estoque e Vendas e Caixa | — | Fluxos de OS existentes | OS, documentos, anexos e links públicos conforme MOD-01-R06 |
-| Negócio | Orçamentos | `ORCAMENTOS` | false | A especificar na #141 | Tema publicado (#140) | A especificar na #141 | Cadastro, consulta, PDF e conversão quando aprovada |
+| Negócio | Orçamentos | `ORCAMENTOS` | false | Catálogo | Clientes, Estoque e White-label | Rascunhos após prova da #160 | Lista, detalhe e edição. Demais superfícies conforme entrega da #141 |
 | Negócio | Encomendas | `ENCOMENDAS` | false | A especificar | — | Prevista | A especificar |
 | Negócio | Entregas | `ENTREGAS` | false | A especificar | — | Prevista | A especificar |
 | Negócio | Fiscal | `FISCAL` | false | A especificar | — | Prevista | A especificar |
@@ -1776,9 +1777,9 @@ Os identificadores a seguir ligam o levantamento a requisitos existentes e aos o
 | MOV-01 | 1 | 02 Domínios 07/08, VND-01–09, MOD-01-R01 | #84–92, #138 | Preservada. Demonstrar PDV de produto genérico com reservas, pagamento integral, estoque, caixa e histórico coerentes. |
 | MOV-02, M08 | 1 | 02 Domínio 08, VND-04, MOD-01-R10 | #139 | Incorporada. Um endereço completo por cliente, com bairro. Exigir deliberação sobre campos/obrigatoriedade, ausência de número, matriz de autorização e dados pessoais, correção de CPF/CNPJ e fotografias em documentos. Preservar a venda sem cliente ou endereço. |
 | MOV-03 | — | 02 Domínio 06, DC-01, MOD-01-R09/R10 | #137, #138 | Incorporada. Reutilizar produtos, categorias e escopos vigentes, com QUANTIDADE inteira ou UNIDADES por UUID e IMEI opcional. Cadastrar produto de móveis sem campos de telefonia obrigatórios. |
-| MOV-04, M04 | — | 02 MOD-01-R10, MOV-P02 | #141, #142 | Incorporada. Informar valor manual por entrega. Cobrança, rateio, limites e efeito no total da venda dependem de decisão. |
+| MOV-04, M04 | — | 02 MOD-01-R10, MOV-P02 | #141, #142 | Frete estimado manual único na proposta (ORC-05). Frete financeiro por entrega, cobrança e rateio ficam na #142. |
 | MOV-05, M09 | — | 01 §11.4, 02 MOD-01-R10, MOV-P04 | #142 | Incorporada como objetivo. Vincular NF-e e NFC-e à venda. Tipo aplicável, integração, emissão, falhas, contingência, cancelamento e homologação dependem de especificação fiscal com responsável, loja e contador. |
-| MOV-06, M01 | — | 02 MOD-01-R10, MOV-P03 | #141 | Incorporada. Orçamento convertível em venda, com PDF não fiscal contendo produtos de interesse, frete, total e observações. Estados, validade, permissões, preços, frete e efeitos da conversão em venda, estoque e caixa requerem aprovação. |
+| MOV-06, M01 | — | 02 MOD-01-R10, MOV-P03 | #141 | Bloco A conforme adendo ORC. M01 permanece parcial até a integração independente de conversão no Bloco B. |
 | MOV-07, M06, M07 | — | 02 MOD-01-R10, MOV-P02/P05 | #142 | Incorporada. Agendamento, acompanhamento e romaneio imprimível para controle de carga e conferência no recebimento. Validar estados, transições, campos, agrupamento, vias, assinatura e reimpressão. |
 | MOV-08, M02 | — | 02 MOD-01-R10, MOV-P01/P03 | #142 | Incorporada. Registrar e acompanhar produtos sob encomenda conforme ciclo a especificar, preservando saldo e as pré-condições vigentes de pagamento e conclusão. |
 | WL-01, M10 | 1, 2, 5 | 02 Domínio 05, MOD-01-R02/R05/R06/R10 | #76, #140, #141, #142 | Incorporada com a decisão da #76. Marca Korus no login e no ambiente do Super Admin. Tema publicado por empresa no ambiente autenticado, nos documentos não fiscais autorizados, incluindo orçamento e romaneio quando disponíveis, e na página externa da OS com link válido. |
@@ -1790,11 +1791,11 @@ Os identificadores a seguir ligam o levantamento a requisitos existentes e aos o
 | Pendência | Situação e marco |
 |---|---|
 | MOV-P01 | Aberta na #142. M03, formas de pagamento, sinal/saldo, parcelamento próprio, cobrança e compatibilidade com VND-03 antes dos fluxos afetados. |
-| MOV-P02 | Aberta na #142, com contrato de orçamento na #141. M05, quantidade de entregas, divisão de itens e valores, frete, cobrança, total e estornos. |
-| MOV-P03 | Aberta na #141 para Orçamentos e na #142 para Encomendas. Estados, validade, disponibilidade, preço, conversão, reserva/baixa, atendimento, cancelamento e auditoria. |
+| MOV-P02 | ORC-05 resolve o frete estimado da proposta. M05, entregas, composição financeira, cobrança e estornos da venda seguem na #142. |
+| MOV-P03 | Orçamentos no Bloco A conforme adendo ORC. Conversão depende de B. Encomendas seguem na #142. |
 | MOV-P04 | Aberta na #142. Especificação, infraestrutura e homologação fiscal antes de emissão real ou substituição do ERP da piloto. |
-| MOV-P05 | Aberta na #139 para campos e autorização de Clientes e suas projeções, na #141 para dados do PDF e na #142 para entrega e romaneio. |
-| MOV-P06 | Resolvida no alcance funcional de MOD-01-R01–R08. A #138 verifica disponibilidade por superfície, escolhe representação relacional e da fotografia, mecanismo de concorrência, DTOs e rotas, migração/backfill, transição legada, rollback e provas de autorização e auditoria. As dependências de Orçamentos, Encomendas, Entregas e Fiscal permanecem abertas nas issues próprias. |
+| MOV-P05 | Clientes conforme #139 e ADR 0003. Projeções do orçamento em ORC-20 e ORC-23–31, 36. Entrega e romaneio seguem na #142. |
+| MOV-P06 | Resolvida no alcance funcional de MOD-01-R01–R08. A #138 verifica disponibilidade por superfície, escolhe representação relacional e da fotografia, mecanismo de concorrência, DTOs e rotas, migração/backfill, transição legada, rollback e provas de autorização e auditoria. ORC-18 define Orçamentos. As dependências de Encomendas, Entregas e Fiscal permanecem abertas nas issues próprias. |
 | MOV-P07 | Aberta para deliberação comercial e jurídica. Preços, pacotes e titularidade fora da habilitação. A exclusividade de websites Fluxo em D09 não implica cessão de direitos. |
 
 ### Rastreabilidade e diferenças da v0.5
@@ -1848,3 +1849,76 @@ Os IDs R e CA na tabela pertencem ao prefixo `MOD-01-`. As colunas 01, 02 e 03 r
 | — | 6 | 02 MOD-01 §Configuração, 03 §17.3 | R06, CA06 | 138 | Incorporada |
 | — | 7 | 02 MOD-01 §Configuração, 03 §17.4 | R07, CA07 | 138 | Incorporada |
 | — | 8 | 02 MOD-01 §Configuração, 03 §17.3 | R08, CA05 | 138 | Incorporada |
+
+## Adendo ORC — Orçamentos comerciais, Bloco A
+
+O [aceite da #159](https://github.com/korus-erp/korus-erp/issues/159) prevalece nas pendências de MOV acima no alcance do Bloco A. Consulte o [fluxo e os DTOs de A01](../../backend/src/orcamentos/CONTRATOS.md). Super Admin configura o módulo e não opera propostas. Não expor ações futuras. A referência ao Bloco B delimita sua dependência, sem alterar VND.
+
+### Fundamentos comerciais e ciclo de vida
+
+| ID | Decisão aprovada |
+|---|---|
+| ORC-01 | Cliente opcional até a emissão. Permitir vincular, trocar ou remover na edição. Sem cadastro fictício. |
+| ORC-02 | Empresa e filial de origem imutáveis. Vendedor original é quem cria na sessão, inclusive Administrador. Registrar cada interveniente separadamente. |
+| ORC-03 | Qualquer produto vigente do catálogo da filial pode ser orçado, inclusive sem saldo suficiente. QUANTIDADE e UNIDADES por quantidade inteira, sem selecionar local, UUID físico ou IMEI nesta etapa. |
+| ORC-04 | Capturar nome e preço de venda cadastral na inclusão. Sem preço digitado, desconto ou acréscimo no orçamento. Mudanças cadastrais preservam o histórico. |
+| ORC-05 | Frete estimado único, manual, inicialmente R$ 0,00, sempre discriminado. Linha = quantidade × preço autorizado. Subtotal = soma das linhas. Total comercial = subtotal + frete. Sem reserva, baixa, cobrança, entrega ou lançamento de caixa. |
+| ORC-06 | Salvar e emitir são ações distintas. Emissão explícita fixa versão comercial imutável. Baixar novamente preserva a versão. |
+| ORC-07 | RASCUNHO, EMITIDO, EXPIRADO e CANCELADO no bloco A. CONVERTIDO e situação intermediária de conversão dependem de B. Sem aceite, recusa ou envio como estados adicionais. |
+| ORC-08 | No primeiro salvamento, gerar número sequencial único por empresa, como ORC-000123, sem reinício anual ou reutilização. Lacunas permitidas. UUID interno e versão comercial separados. |
+| ORC-09 | Validade obrigatória na emissão, sugerida para a data de emissão + 7 dias corridos. Editável entre a data de emissão e +90 dias, inclusive. Válida até o fim do dia em Brasília. Servidor verifica vencimento independentemente de rotina periódica. Rascunho não expira. Reimpressão não renova. |
+| ORC-10 | Uma revisão em elaboração por orçamento. A versão anterior continua vigente até a substituição ou o vencimento. Nova emissão substitui a anterior, conserva histórico e recebe validade própria. |
+| ORC-11 | Na revisão, escolher entre preço anterior e vigente conforme autorização. Preservar a versão anterior integralmente. |
+| ORC-12 | Cancelamento definitivo de rascunho ou proposta emitida antes da conversão, com confirmação, justificativa, autor e instante. Histórico preservado. Sem exclusão, reabertura, edição, nova emissão ou conversão após cancelamento. Ver ORC-50. |
+| ORC-13 | Salvar exige ao menos um produto com quantidade positiva. Cliente e observações opcionais. Validade pode ficar indefinida no rascunho. |
+
+### Atendimento, módulos e autorização
+
+| ID | Decisão aprovada |
+|---|---|
+| ORC-14 | Escolher preço por produto, com o vigente pré-selecionado, diferenças destacadas e opção de preservar todos os anteriores elegíveis. Produto novo usa preço vigente. Backend verifica e registra origem. |
+| ORC-15 | Vendedor pode preservar preço da proposta durante a validade autorizada. Após vencimento, somente Administrador com justificativa auditada, sem fila de aprovação própria de Orçamentos. |
+| ORC-16 | Qualquer vendedor autorizado da filial pode consultar, retomar, editar, alterar cliente e frete, emitir e revisar. Manter vendedor original e autoria de cada intervenção. |
+| ORC-17 | Administrador em Todas as filiais pode consultar lista, detalhes, histórico e baixar documentos emitidos de filiais ativas. Escrita exige selecionar a filial de origem. |
+| ORC-18 | ORCAMENTOS desligado por padrão. Plataforma obrigatória e CATALOGO como única dependência funcional adicional. CLIENTES, ESTOQUE e WHITE_LABEL opcionais. VENDAS_CAIXA exigido para converter. Independente de OS, Encomendas, Entregas e Fiscal. |
+| ORC-19 | Com Estoque autorizado, exibir saldo próprio livre na loja da filial, descontadas reservas, com indicação de disponibilidade suficiente, parcial ou ausente. Sem bloqueio da proposta. Ocultar o saldo sem autorização e no PDF. |
+| ORC-20 | Busca exata de CPF/CNPJ no corpo de POST de seleção da #139. Cliente empresarial por ID. Se ausente, oferecer cadastro pelo fluxo de Clientes sem perder a proposta, com vínculo após sucesso. |
+| ORC-21 | Produto excluído logicamente permanece na versão histórica. Sinalizar e exigir remoção ou substituição explícita antes de nova emissão. Falta de saldo tem tratamento distinto. |
+| ORC-22 | Cancelar o orçamento é exclusivo do vendedor original ainda autorizado na filial e do Administrador da filial ativa selecionada. Descartar revisão segue ORC-62. |
+
+### Documento comercial
+
+| ID | Decisão aprovada |
+|---|---|
+| ORC-23 | Título “Orçamento — documento não fiscal”. Logo, nome fantasia da empresa, nome, CNPJ, endereço e contato da filial. Número, versão, emissão e validade. Sem razão social adicional da empresa nem IDs técnicos. |
+| ORC-24 | Identificar vendedor original e responsável pela emissão de cada versão. Omitir contatos pessoais dos colaboradores. |
+| ORC-25 | Cliente com nome ou razão social quando houver e CPF/CNPJ mascarado. Exibir “Cliente identificado” se não houver nome e “Cliente não identificado” sem vínculo. Omitir telefone, bairro e endereço do cliente. |
+| ORC-26 | Fixar dados comerciais do emissor, cliente autorizado, vendedor, responsável, produtos, quantidades, preços, frete, totais, observações e validade na emissão. Reimpressão mostra situação atual e tema publicado vigente. PDF já exportado conserva a aparência original. |
+| ORC-27 | Tabela com descrição comercial e atributos pertinentes, quantidade, unitário e total por linha. Discriminar subtotal, frete estimado e total. Omitir custo, margem, saldos, locais, IMEIs, IDs e dados internos de autorização. |
+| ORC-28 | Campo opcional “Observações para o cliente”, texto simples multilinha até 2.000 caracteres normalizados. Avisar que aparece integralmente no PDF. Preservar por versão, sem reproduzir na auditoria. |
+| ORC-29 | Condições padronizadas com validade, confirmação de disponibilidade e de frete estimado, ausência de reserva, confirmação de pagamento ou valor fiscal. Sem condições financeiras ou prazos de entrega presumidos. |
+| ORC-30 | Reimprimir versões históricas com “ORÇAMENTO EXPIRADO”, “VERSÃO SUBSTITUÍDA”, “ORÇAMENTO CANCELADO” ou “ORÇAMENTO CONVERTIDO”, conforme aplicável. Preservar legibilidade e valores. |
+| ORC-31 | Visualização, download autenticado de PDF real e impressão A4. Nome como ORC-000123-v2.pdf. Compartilhamento manual do arquivo pelo vendedor. Sem link público. |
+
+**Texto aprovado para o rodapé**, com data da versão em DD/MM/AAAA.
+
+> Orçamento válido até [data]. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.
+
+### Operação, preços e PDF
+
+| ID | Decisão aprovada |
+|---|---|
+| ORC-32 | Se o preço mudou entre inclusão e emissão, alertar e permitir escolher o atual ou o capturado. Vendedor pode preservar o capturado por sete dias corridos desde a captura. Depois, exigir Administrador e justificativa. |
+| ORC-33 | Rastrear origem e prazo de autorização do preço. Revisões sucessivas não prorrogam automaticamente preço histórico. Preço vigente inicia nova referência. |
+| ORC-34 | Uma linha por produto no orçamento. Inclusões repetidas somam quantidades e preservam o preço autorizado, sujeito à revalidação na emissão. Permitir alterar quantidade e remover. |
+| ORC-35 | Até 200 produtos distintos. Quantidade de 1 a 2.147.483.647. Unitário e frete não negativos até R$ 999.999.999,99. Totais NUMERIC(30,2). Justificativas de 1 a 500 caracteres. Página padrão 20, máximo 100. Sem teto comercial arbitrário para versões. |
+| ORC-36 | Sem CLIENTES na sessão, bloquear busca, cadastro e acesso cadastral. Preservar no documento histórico nome e documento mascarado da emissão. Em rascunho vinculado, manter o vínculo interno até remoção explícita para emitir sem cliente ou recuperação do acesso autorizado. |
+| ORC-37 | Listar por criação decrescente, uma linha por orçamento com número, cliente autorizado, vendedor original, validade, total, situação, versão e indicação de revisão. Filtrar por número, nome autorizado, CPF/CNPJ exato protegido, vendedor, situação, criação, validade e filial no consolidado. Preservar filtros e paginação no retorno. |
+| ORC-38 | Salvamento explícito, sem autosave. Versão técnica de edição separada da versão comercial. Rejeitar concorrência obsoleta com 409, preservar entrada e oferecer revisão. Confirmar saída com alterações pendentes. Prevenir repetição de comandos. |
+| ORC-39 | Gerar PDF no backend sob demanda com dados persistidos, sem arquivar cada arquivo. Avaliar pdf-lib existente com acentos, caracteres, textos longos, paginação, cabeçalho de tabela repetido e número de página. Respostas privadas sem cache. |
+| ORC-40 | Se persistência ou auditoria da emissão falhar, reverter tudo. Se a emissão confirmou e a renderização ou o download falhou, informar o resultado e repetir a obtenção do PDF sem nova emissão. |
+| ORC-41 | Testar por comportamento observável com domínio, Fastify, PostgreSQL real, autorização modular, PDF, BFF, UI, regressões e inspeção visual. Evidências detalhadas abaixo. |
+| ORC-61 | Os sete dias de captura regem o rascunho. Na emissão inicial autorizada, o preço vale pela validade formal, inclusive se superior a sete dias. Na revisão, estender preço histórico além do prazo original exige Administrador e justificativa. |
+| ORC-62 | Qualquer vendedor autorizado da filial pode descartar revisão com confirmação, justificativa e registro de autoria. Preservar histórico, número e validade anterior, sem gerar versão emitida. |
+| ORC-63 | Ações distintas de salvar, visualizar prévia e emitir. Prévia com tema autorizado e indicação RASCUNHO, sem download oficial, emissão, início da validade ou conversão. |
+| ORC-64 | Entrega e aceite independentes de A e B. Sem provas de B, registrar a pendência de M01 e replanejar na #141. |

@@ -1,6 +1,9 @@
 import { Prisma, type PrismaClient } from '../src/generated/prisma/client.js';
 
 const tabelas = [
+  'itens_orcamento',
+  'edicoes_orcamento',
+  'orcamentos',
   'white_label_temas',
   'white_label_midias',
   'inspecoes_venda',

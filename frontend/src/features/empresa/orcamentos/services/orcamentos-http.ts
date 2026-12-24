@@ -1,0 +1,86 @@
+import type {
+  Detalhe,
+  Pagina,
+  Produto,
+  Resumo,
+  Item,
+} from "../model/orcamento";
+
+export class ErroOrcamento extends Error {
+  constructor(
+    readonly status: number,
+    code?: string,
+  ) {
+    super(
+      code === "MODULE_DISABLED"
+        ? "Orçamentos não está habilitado para esta empresa."
+        : status === 409
+          ? "A proposta ou o catálogo mudou. Confira a versão salva e selecione novamente os produtos alterados."
+          : status === 401
+            ? "Entre novamente para continuar."
+            : status === 403
+              ? "Você não tem acesso a esta operação."
+              : status === 404
+                ? "Registro indisponível nesta filial."
+                : status === 400
+                  ? "Confira os produtos, quantidades, frete e observações."
+                  : "Não foi possível concluir a operação. Tente novamente.",
+    );
+  }
+}
+export const mensagem = (erro: unknown) =>
+  erro instanceof ErroOrcamento
+    ? erro.message
+    : "Não foi possível concluir a operação. Tente novamente.";
+async function enviar<T>(
+  url: string,
+  method = "GET",
+  dados?: unknown,
+): Promise<T> {
+  const resposta = await fetch(url, {
+    method,
+    cache: "no-store",
+    headers: dados ? { "Content-Type": "application/json" } : undefined,
+    body: dados ? JSON.stringify(dados) : undefined,
+  });
+  const body = await resposta.json();
+  if (!resposta.ok) throw new ErroOrcamento(resposta.status, body.code);
+  return body;
+}
+export function orcamentos(empresaId: string, filialId: string) {
+  const base = `/api/empresa/empresas/${empresaId}/filiais/${filialId}/orcamentos`;
+  return {
+    listar: (pagina: number) =>
+      enviar<Pagina<Resumo>>(base + "?pagina=" + pagina),
+    consultar: (id: string) => enviar<Detalhe>(base + "/" + id),
+    buscar: (busca: string, pagina: number) =>
+      enviar<Pagina<Produto>>(base + "/produtos", "POST", {
+        busca,
+        pagina,
+        limite: 5,
+      }),
+    salvar: (
+      atual: Detalhe | null,
+      chaveIdempotencia: string,
+      itens: Item[],
+      frete: string,
+      observacoes: string,
+    ) =>
+      enviar<Detalhe>(
+        atual ? base + "/" + atual.id : base,
+        atual ? "PATCH" : "POST",
+        {
+          chaveIdempotencia,
+          versaoEsperada: atual?.versao,
+          frete,
+          observacoes: observacoes || null,
+          itens: itens.map(({ produtoId, quantidade, referencia }) => ({
+            produtoId,
+            quantidade,
+            referencia,
+          })),
+        },
+      ),
+  };
+}
+export type Api = ReturnType<typeof orcamentos>;

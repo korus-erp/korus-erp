@@ -226,6 +226,8 @@ export type UsuarioWhereInput = {
   filialId?: Prisma.UuidNullableFilter<'Usuario'> | string | null;
   createdAt?: Prisma.DateTimeFilter<'Usuario'> | Date | string;
   updatedAt?: Prisma.DateTimeFilter<'Usuario'> | Date | string;
+  orcamentos?: Prisma.OrcamentoListRelationFilter;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoListRelationFilter;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroListRelationFilter;
   operacoesPosVenda?: Prisma.OperacaoPosVendaListRelationFilter;
   politicasComerciais?: Prisma.PoliticaComercialVendaListRelationFilter;
@@ -293,6 +295,8 @@ export type UsuarioOrderByWithRelationInput = {
   filialId?: Prisma.SortOrderInput | Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   updatedAt?: Prisma.SortOrder;
+  orcamentos?: Prisma.OrcamentoOrderByRelationAggregateInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoOrderByRelationAggregateInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroOrderByRelationAggregateInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaOrderByRelationAggregateInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaOrderByRelationAggregateInput;
@@ -347,6 +351,8 @@ export type UsuarioWhereUniqueInput = Prisma.AtLeast<
     filialId?: Prisma.UuidNullableFilter<'Usuario'> | string | null;
     createdAt?: Prisma.DateTimeFilter<'Usuario'> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<'Usuario'> | Date | string;
+    orcamentos?: Prisma.OrcamentoListRelationFilter;
+    edicoesOrcamento?: Prisma.EdicaoOrcamentoListRelationFilter;
     eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroListRelationFilter;
     operacoesPosVenda?: Prisma.OperacaoPosVendaListRelationFilter;
     politicasComerciais?: Prisma.PoliticaComercialVendaListRelationFilter;
@@ -455,6 +461,8 @@ export type UsuarioCreateInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -504,6 +512,8 @@ export type UsuarioUncheckedCreateInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -551,6 +561,8 @@ export type UsuarioUpdateInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -602,6 +614,8 @@ export type UsuarioUncheckedUpdateInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -1828,6 +1842,58 @@ export type UsuarioUpdateOneRequiredWithoutOperacoesPosVendaNestedInput = {
   >;
 };
 
+export type UsuarioCreateNestedOneWithoutOrcamentosInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrcamentosInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrcamentosInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrcamentosInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+};
+
+export type UsuarioUpdateOneRequiredWithoutOrcamentosNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrcamentosInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrcamentosInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutOrcamentosInput;
+  upsert?: Prisma.UsuarioUpsertWithoutOrcamentosInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UsuarioUpdateToOneWithWhereWithoutOrcamentosInput,
+      Prisma.UsuarioUpdateWithoutOrcamentosInput
+    >,
+    Prisma.UsuarioUncheckedUpdateWithoutOrcamentosInput
+  >;
+};
+
+export type UsuarioCreateNestedOneWithoutEdicoesOrcamentoInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutEdicoesOrcamentoInput,
+    Prisma.UsuarioUncheckedCreateWithoutEdicoesOrcamentoInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutEdicoesOrcamentoInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+};
+
+export type UsuarioUpdateOneRequiredWithoutEdicoesOrcamentoNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutEdicoesOrcamentoInput,
+    Prisma.UsuarioUncheckedCreateWithoutEdicoesOrcamentoInput
+  >;
+  connectOrCreate?: Prisma.UsuarioCreateOrConnectWithoutEdicoesOrcamentoInput;
+  upsert?: Prisma.UsuarioUpsertWithoutEdicoesOrcamentoInput;
+  connect?: Prisma.UsuarioWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.UsuarioUpdateToOneWithWhereWithoutEdicoesOrcamentoInput,
+      Prisma.UsuarioUpdateWithoutEdicoesOrcamentoInput
+    >,
+    Prisma.UsuarioUncheckedUpdateWithoutEdicoesOrcamentoInput
+  >;
+};
+
 export type UsuarioCreateWithoutEmpresaInput = {
   id?: string;
   email: string;
@@ -1837,6 +1903,8 @@ export type UsuarioCreateWithoutEmpresaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -1884,6 +1952,8 @@ export type UsuarioUncheckedCreateWithoutEmpresaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -1988,6 +2058,8 @@ export type UsuarioCreateWithoutFilialInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -2034,6 +2106,8 @@ export type UsuarioUncheckedCreateWithoutFilialInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -2121,6 +2195,8 @@ export type UsuarioCreateWithoutConviteAdministradorInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -2169,6 +2245,8 @@ export type UsuarioUncheckedCreateWithoutConviteAdministradorInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -2243,6 +2321,8 @@ export type UsuarioUpdateWithoutConviteAdministradorInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -2293,6 +2373,8 @@ export type UsuarioUncheckedUpdateWithoutConviteAdministradorInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -2337,6 +2419,8 @@ export type UsuarioCreateWithoutRecuperacaoSenhaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -2385,6 +2469,8 @@ export type UsuarioUncheckedCreateWithoutRecuperacaoSenhaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -2459,6 +2545,8 @@ export type UsuarioUpdateWithoutRecuperacaoSenhaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -2509,6 +2597,8 @@ export type UsuarioUncheckedUpdateWithoutRecuperacaoSenhaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -2553,6 +2643,8 @@ export type UsuarioCreateWithoutCredencialInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -2601,6 +2693,8 @@ export type UsuarioUncheckedCreateWithoutCredencialInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -2675,6 +2769,8 @@ export type UsuarioUpdateWithoutCredencialInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -2725,6 +2821,8 @@ export type UsuarioUncheckedUpdateWithoutCredencialInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -2769,6 +2867,8 @@ export type UsuarioCreateWithoutSessoesInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -2817,6 +2917,8 @@ export type UsuarioUncheckedCreateWithoutSessoesInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -2891,6 +2993,8 @@ export type UsuarioUpdateWithoutSessoesInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -2941,6 +3045,8 @@ export type UsuarioUncheckedUpdateWithoutSessoesInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -2985,6 +3091,8 @@ export type UsuarioCreateWithoutEventosAutenticacaoInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -3033,6 +3141,8 @@ export type UsuarioUncheckedCreateWithoutEventosAutenticacaoInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -3107,6 +3217,8 @@ export type UsuarioUpdateWithoutEventosAutenticacaoInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -3157,6 +3269,8 @@ export type UsuarioUncheckedUpdateWithoutEventosAutenticacaoInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -3201,6 +3315,8 @@ export type UsuarioCreateWithoutEventosAuditoriaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -3249,6 +3365,8 @@ export type UsuarioUncheckedCreateWithoutEventosAuditoriaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -3323,6 +3441,8 @@ export type UsuarioUpdateWithoutEventosAuditoriaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -3373,6 +3493,8 @@ export type UsuarioUncheckedUpdateWithoutEventosAuditoriaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -3417,6 +3539,8 @@ export type UsuarioCreateWithoutHistoricoVinculosInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -3465,6 +3589,8 @@ export type UsuarioUncheckedCreateWithoutHistoricoVinculosInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -3539,6 +3665,8 @@ export type UsuarioUpdateWithoutHistoricoVinculosInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -3589,6 +3717,8 @@ export type UsuarioUncheckedUpdateWithoutHistoricoVinculosInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -3633,6 +3763,8 @@ export type UsuarioCreateWithoutMovimentosEstoqueInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -3681,6 +3813,8 @@ export type UsuarioUncheckedCreateWithoutMovimentosEstoqueInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -3755,6 +3889,8 @@ export type UsuarioUpdateWithoutMovimentosEstoqueInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -3805,6 +3941,8 @@ export type UsuarioUncheckedUpdateWithoutMovimentosEstoqueInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -3849,6 +3987,8 @@ export type UsuarioCreateWithoutMovimentosLocaisInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -3897,6 +4037,8 @@ export type UsuarioUncheckedCreateWithoutMovimentosLocaisInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -3971,6 +4113,8 @@ export type UsuarioUpdateWithoutMovimentosLocaisInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -4021,6 +4165,8 @@ export type UsuarioUncheckedUpdateWithoutMovimentosLocaisInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -4065,6 +4211,8 @@ export type UsuarioCreateWithoutReconciliacoesInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -4113,6 +4261,8 @@ export type UsuarioUncheckedCreateWithoutReconciliacoesInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -4187,6 +4337,8 @@ export type UsuarioUpdateWithoutReconciliacoesInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -4237,6 +4389,8 @@ export type UsuarioUncheckedUpdateWithoutReconciliacoesInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -4281,6 +4435,8 @@ export type UsuarioCreateWithoutOrdensServicoAbertasInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -4329,6 +4485,8 @@ export type UsuarioUncheckedCreateWithoutOrdensServicoAbertasInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -4381,6 +4539,8 @@ export type UsuarioCreateWithoutOrdensServicoTecnicoInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -4429,6 +4589,8 @@ export type UsuarioUncheckedCreateWithoutOrdensServicoTecnicoInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -4481,6 +4643,8 @@ export type UsuarioCreateWithoutOrdensServicoAtribuidasInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -4529,6 +4693,8 @@ export type UsuarioUncheckedCreateWithoutOrdensServicoAtribuidasInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -4603,6 +4769,8 @@ export type UsuarioUpdateWithoutOrdensServicoAbertasInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -4653,6 +4821,8 @@ export type UsuarioUncheckedUpdateWithoutOrdensServicoAbertasInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -4719,6 +4889,8 @@ export type UsuarioUpdateWithoutOrdensServicoTecnicoInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -4769,6 +4941,8 @@ export type UsuarioUncheckedUpdateWithoutOrdensServicoTecnicoInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -4835,6 +5009,8 @@ export type UsuarioUpdateWithoutOrdensServicoAtribuidasInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -4885,6 +5061,8 @@ export type UsuarioUncheckedUpdateWithoutOrdensServicoAtribuidasInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -4929,6 +5107,8 @@ export type UsuarioCreateWithoutCaixasAbertosInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -4977,6 +5157,8 @@ export type UsuarioUncheckedCreateWithoutCaixasAbertosInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -5051,6 +5233,8 @@ export type UsuarioUpdateWithoutCaixasAbertosInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -5101,6 +5285,8 @@ export type UsuarioUncheckedUpdateWithoutCaixasAbertosInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -5145,6 +5331,8 @@ export type UsuarioCreateWithoutChavesCaixaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -5193,6 +5381,8 @@ export type UsuarioUncheckedCreateWithoutChavesCaixaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -5267,6 +5457,8 @@ export type UsuarioUpdateWithoutChavesCaixaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -5317,6 +5509,8 @@ export type UsuarioUncheckedUpdateWithoutChavesCaixaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -5361,6 +5555,8 @@ export type UsuarioCreateWithoutMovimentosCaixaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -5409,6 +5605,8 @@ export type UsuarioUncheckedCreateWithoutMovimentosCaixaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -5483,6 +5681,8 @@ export type UsuarioUpdateWithoutMovimentosCaixaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -5533,6 +5733,8 @@ export type UsuarioUncheckedUpdateWithoutMovimentosCaixaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -5577,6 +5779,8 @@ export type UsuarioCreateWithoutFechamentosCaixaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -5625,6 +5829,8 @@ export type UsuarioUncheckedCreateWithoutFechamentosCaixaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -5699,6 +5905,8 @@ export type UsuarioUpdateWithoutFechamentosCaixaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -5749,6 +5957,8 @@ export type UsuarioUncheckedUpdateWithoutFechamentosCaixaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -5793,6 +6003,8 @@ export type UsuarioCreateWithoutEventosFinanceirosOsInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaCreateNestedManyWithoutSolicitanteInput;
@@ -5841,6 +6053,8 @@ export type UsuarioUncheckedCreateWithoutEventosFinanceirosOsInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedCreateNestedManyWithoutSolicitanteInput;
@@ -5915,6 +6129,8 @@ export type UsuarioUpdateWithoutEventosFinanceirosOsInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUpdateManyWithoutSolicitanteNestedInput;
@@ -5965,6 +6181,8 @@ export type UsuarioUncheckedUpdateWithoutEventosFinanceirosOsInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedUpdateManyWithoutSolicitanteNestedInput;
@@ -6009,6 +6227,8 @@ export type UsuarioCreateWithoutCustodiaEventosInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -6057,6 +6277,8 @@ export type UsuarioUncheckedCreateWithoutCustodiaEventosInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -6131,6 +6353,8 @@ export type UsuarioUpdateWithoutCustodiaEventosInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -6181,6 +6405,8 @@ export type UsuarioUncheckedUpdateWithoutCustodiaEventosInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -6225,6 +6451,8 @@ export type UsuarioCreateWithoutCustodiaTerceiroEventosInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -6273,6 +6501,8 @@ export type UsuarioUncheckedCreateWithoutCustodiaTerceiroEventosInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -6347,6 +6577,8 @@ export type UsuarioUpdateWithoutCustodiaTerceiroEventosInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -6397,6 +6629,8 @@ export type UsuarioUncheckedUpdateWithoutCustodiaTerceiroEventosInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -6441,6 +6675,8 @@ export type UsuarioCreateWithoutPropostasPublicadasInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -6489,6 +6725,8 @@ export type UsuarioUncheckedCreateWithoutPropostasPublicadasInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -6563,6 +6801,8 @@ export type UsuarioUpdateWithoutPropostasPublicadasInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -6613,6 +6853,8 @@ export type UsuarioUncheckedUpdateWithoutPropostasPublicadasInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -6657,6 +6899,8 @@ export type UsuarioCreateWithoutPecasUtilizadasInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -6705,6 +6949,8 @@ export type UsuarioUncheckedCreateWithoutPecasUtilizadasInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -6779,6 +7025,8 @@ export type UsuarioUpdateWithoutPecasUtilizadasInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -6829,6 +7077,8 @@ export type UsuarioUncheckedUpdateWithoutPecasUtilizadasInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -6873,6 +7123,8 @@ export type UsuarioCreateWithoutEstornosPecaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -6921,6 +7173,8 @@ export type UsuarioUncheckedCreateWithoutEstornosPecaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -6995,6 +7249,8 @@ export type UsuarioUpdateWithoutEstornosPecaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -7045,6 +7301,8 @@ export type UsuarioUncheckedUpdateWithoutEstornosPecaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -7089,6 +7347,8 @@ export type UsuarioCreateWithoutConferenciasPecaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -7137,6 +7397,8 @@ export type UsuarioUncheckedCreateWithoutConferenciasPecaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -7211,6 +7473,8 @@ export type UsuarioUpdateWithoutConferenciasPecaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -7261,6 +7525,8 @@ export type UsuarioUncheckedUpdateWithoutConferenciasPecaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -7305,6 +7571,8 @@ export type UsuarioCreateWithoutRecibosGeradosInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -7353,6 +7621,8 @@ export type UsuarioUncheckedCreateWithoutRecibosGeradosInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -7427,6 +7697,8 @@ export type UsuarioUpdateWithoutRecibosGeradosInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -7477,6 +7749,8 @@ export type UsuarioUncheckedUpdateWithoutRecibosGeradosInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -7521,6 +7795,8 @@ export type UsuarioCreateWithoutTrocaEmailInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -7569,6 +7845,8 @@ export type UsuarioUncheckedCreateWithoutTrocaEmailInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -7643,6 +7921,8 @@ export type UsuarioUpdateWithoutTrocaEmailInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -7693,6 +7973,8 @@ export type UsuarioUncheckedUpdateWithoutTrocaEmailInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -7737,6 +8019,8 @@ export type UsuarioCreateWithoutAnexosCriadosInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -7785,6 +8069,8 @@ export type UsuarioUncheckedCreateWithoutAnexosCriadosInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -7837,6 +8123,8 @@ export type UsuarioCreateWithoutAnexosExcluidosInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -7885,6 +8173,8 @@ export type UsuarioUncheckedCreateWithoutAnexosExcluidosInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -7959,6 +8249,8 @@ export type UsuarioUpdateWithoutAnexosCriadosInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -8009,6 +8301,8 @@ export type UsuarioUncheckedUpdateWithoutAnexosCriadosInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -8075,6 +8369,8 @@ export type UsuarioUpdateWithoutAnexosExcluidosInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -8125,6 +8421,8 @@ export type UsuarioUncheckedUpdateWithoutAnexosExcluidosInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -8169,6 +8467,8 @@ export type UsuarioCreateWithoutVendasInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -8217,6 +8517,8 @@ export type UsuarioUncheckedCreateWithoutVendasInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -8291,6 +8593,8 @@ export type UsuarioUpdateWithoutVendasInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -8341,6 +8645,8 @@ export type UsuarioUncheckedUpdateWithoutVendasInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -8385,6 +8691,8 @@ export type UsuarioCreateWithoutComandosVendaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -8433,6 +8741,8 @@ export type UsuarioUncheckedCreateWithoutComandosVendaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -8507,6 +8817,8 @@ export type UsuarioUpdateWithoutComandosVendaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -8557,6 +8869,8 @@ export type UsuarioUncheckedUpdateWithoutComandosVendaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -8601,6 +8915,8 @@ export type UsuarioCreateWithoutPoliticasComerciaisInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaCreateNestedManyWithoutSolicitanteInput;
@@ -8649,6 +8965,8 @@ export type UsuarioUncheckedCreateWithoutPoliticasComerciaisInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedCreateNestedManyWithoutSolicitanteInput;
@@ -8723,6 +9041,8 @@ export type UsuarioUpdateWithoutPoliticasComerciaisInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUpdateManyWithoutSolicitanteNestedInput;
@@ -8773,6 +9093,8 @@ export type UsuarioUncheckedUpdateWithoutPoliticasComerciaisInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedUpdateManyWithoutSolicitanteNestedInput;
@@ -8817,6 +9139,8 @@ export type UsuarioCreateWithoutSolicitacoesComerciaisInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -8865,6 +9189,8 @@ export type UsuarioUncheckedCreateWithoutSolicitacoesComerciaisInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -8917,6 +9243,8 @@ export type UsuarioCreateWithoutDecisoesComerciaisInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
@@ -8965,6 +9293,8 @@ export type UsuarioUncheckedCreateWithoutDecisoesComerciaisInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
@@ -9039,6 +9369,8 @@ export type UsuarioUpdateWithoutSolicitacoesComerciaisInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -9089,6 +9421,8 @@ export type UsuarioUncheckedUpdateWithoutSolicitacoesComerciaisInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -9155,6 +9489,8 @@ export type UsuarioUpdateWithoutDecisoesComerciaisInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -9205,6 +9541,8 @@ export type UsuarioUncheckedUpdateWithoutDecisoesComerciaisInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -9249,6 +9587,8 @@ export type UsuarioCreateWithoutOperacoesPosVendaInput = {
   habilitada?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaCreateNestedManyWithoutSolicitanteInput;
@@ -9297,6 +9637,8 @@ export type UsuarioUncheckedCreateWithoutOperacoesPosVendaInput = {
   filialId?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedCreateNestedManyWithoutSolicitanteInput;
@@ -9371,6 +9713,8 @@ export type UsuarioUpdateWithoutOperacoesPosVendaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUpdateManyWithoutSolicitanteNestedInput;
@@ -9421,7 +9765,457 @@ export type UsuarioUncheckedUpdateWithoutOperacoesPosVendaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
+  solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedUpdateManyWithoutSolicitanteNestedInput;
+  decisoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedUpdateManyWithoutDecisorNestedInput;
+  vendas?: Prisma.VendaUncheckedUpdateManyWithoutVendedorNestedInput;
+  comandosVenda?: Prisma.ChaveVendaUncheckedUpdateManyWithoutAtorNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUncheckedUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  anexosCriados?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutAutorNestedInput;
+  anexosExcluidos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutExclusorNestedInput;
+};
+
+export type UsuarioCreateWithoutOrcamentosInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutAutorInput;
+  eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
+  operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
+  solicitacoesComerciais?: Prisma.AprovacaoComercialVendaCreateNestedManyWithoutSolicitanteInput;
+  decisoesComerciais?: Prisma.AprovacaoComercialVendaCreateNestedManyWithoutDecisorInput;
+  vendas?: Prisma.VendaCreateNestedManyWithoutVendedorInput;
+  comandosVenda?: Prisma.ChaveVendaCreateNestedManyWithoutAtorInput;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
+  empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
+  filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutAtorUsuarioInput;
+  anexosCriados?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutAutorInput;
+  anexosExcluidos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutExclusorInput;
+};
+
+export type UsuarioUncheckedCreateWithoutOrcamentosInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  empresaId?: string | null;
+  filialId?: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutAutorInput;
+  eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
+  operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
+  solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedCreateNestedManyWithoutSolicitanteInput;
+  decisoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedCreateNestedManyWithoutDecisorInput;
+  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutVendedorInput;
+  comandosVenda?: Prisma.ChaveVendaUncheckedCreateNestedManyWithoutAtorInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaUncheckedCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  anexosCriados?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutAutorInput;
+  anexosExcluidos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutExclusorInput;
+};
+
+export type UsuarioCreateOrConnectWithoutOrcamentosInput = {
+  where: Prisma.UsuarioWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrcamentosInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrcamentosInput
+  >;
+};
+
+export type UsuarioUpsertWithoutOrcamentosInput = {
+  update: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutOrcamentosInput,
+    Prisma.UsuarioUncheckedUpdateWithoutOrcamentosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutOrcamentosInput,
+    Prisma.UsuarioUncheckedCreateWithoutOrcamentosInput
+  >;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+export type UsuarioUpdateToOneWithWhereWithoutOrcamentosInput = {
+  where?: Prisma.UsuarioWhereInput;
+  data: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutOrcamentosInput,
+    Prisma.UsuarioUncheckedUpdateWithoutOrcamentosInput
+  >;
+};
+
+export type UsuarioUpdateWithoutOrcamentosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
+  eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
+  operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
+  solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUpdateManyWithoutSolicitanteNestedInput;
+  decisoesComerciais?: Prisma.AprovacaoComercialVendaUpdateManyWithoutDecisorNestedInput;
+  vendas?: Prisma.VendaUpdateManyWithoutVendedorNestedInput;
+  comandosVenda?: Prisma.ChaveVendaUpdateManyWithoutAtorNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
+  filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutAtorUsuarioNestedInput;
+  anexosCriados?: Prisma.OrdemServicoAnexoUpdateManyWithoutAutorNestedInput;
+  anexosExcluidos?: Prisma.OrdemServicoAnexoUpdateManyWithoutExclusorNestedInput;
+};
+
+export type UsuarioUncheckedUpdateWithoutOrcamentosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
+  eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
+  operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
+  solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedUpdateManyWithoutSolicitanteNestedInput;
+  decisoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedUpdateManyWithoutDecisorNestedInput;
+  vendas?: Prisma.VendaUncheckedUpdateManyWithoutVendedorNestedInput;
+  comandosVenda?: Prisma.ChaveVendaUncheckedUpdateManyWithoutAtorNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUncheckedUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedUpdateManyWithoutAtorUsuarioNestedInput;
+  anexosCriados?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutAutorNestedInput;
+  anexosExcluidos?: Prisma.OrdemServicoAnexoUncheckedUpdateManyWithoutExclusorNestedInput;
+};
+
+export type UsuarioCreateWithoutEdicoesOrcamentoInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutVendedorInput;
+  eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroCreateNestedManyWithoutAtorInput;
+  operacoesPosVenda?: Prisma.OperacaoPosVendaCreateNestedManyWithoutAtorInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutAdministradorInput;
+  solicitacoesComerciais?: Prisma.AprovacaoComercialVendaCreateNestedManyWithoutSolicitanteInput;
+  decisoesComerciais?: Prisma.AprovacaoComercialVendaCreateNestedManyWithoutDecisorInput;
+  vendas?: Prisma.VendaCreateNestedManyWithoutVendedorInput;
+  comandosVenda?: Prisma.ChaveVendaCreateNestedManyWithoutAtorInput;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoCreateNestedManyWithoutGeradoPorUsuarioInput;
+  empresa?: Prisma.EmpresaCreateNestedOneWithoutUsuariosInput;
+  filial?: Prisma.FilialCreateNestedOneWithoutUsuariosInput;
+  credencial?: Prisma.UsuarioCredencialCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaCreateNestedManyWithoutAtorUsuarioInput;
+  anexosCriados?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutAutorInput;
+  anexosExcluidos?: Prisma.OrdemServicoAnexoCreateNestedManyWithoutExclusorInput;
+};
+
+export type UsuarioUncheckedCreateWithoutEdicoesOrcamentoInput = {
+  id?: string;
+  email: string;
+  nome: string;
+  perfil: $Enums.UsuarioPerfil;
+  estado?: $Enums.UsuarioEstado;
+  habilitada?: boolean;
+  empresaId?: string | null;
+  filialId?: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutVendedorInput;
+  eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedCreateNestedManyWithoutAtorInput;
+  operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedCreateNestedManyWithoutAtorInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutAdministradorInput;
+  solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedCreateNestedManyWithoutSolicitanteInput;
+  decisoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedCreateNestedManyWithoutDecisorInput;
+  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutVendedorInput;
+  comandosVenda?: Prisma.ChaveVendaUncheckedCreateNestedManyWithoutAtorInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutAtorInput;
+  caixasAbertos?: Prisma.CaixaUncheckedCreateNestedManyWithoutAdministradorInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutAtorInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutAdministradorInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUncheckedCreateNestedManyWithoutAtorInput;
+  movimentosLocais?: Prisma.MovimentoLocalUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutAbertaPorUsuarioInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoUsuarioInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutTecnicoAtribuidoPorUsuarioInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUncheckedCreateNestedManyWithoutResponsavelInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUncheckedCreateNestedManyWithoutPublicadaPorUsuarioInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUncheckedCreateNestedManyWithoutGeradoPorUsuarioInput;
+  credencial?: Prisma.UsuarioCredencialUncheckedCreateNestedOneWithoutUsuarioInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUncheckedCreateNestedOneWithoutUsuarioInput;
+  trocaEmail?: Prisma.TrocaEmailUncheckedCreateNestedOneWithoutUsuarioInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUncheckedCreateNestedOneWithoutUsuarioInput;
+  sessoes?: Prisma.SessaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUncheckedCreateNestedManyWithoutUsuarioInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutUsuarioInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUncheckedCreateNestedManyWithoutAtorUsuarioInput;
+  anexosCriados?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutAutorInput;
+  anexosExcluidos?: Prisma.OrdemServicoAnexoUncheckedCreateNestedManyWithoutExclusorInput;
+};
+
+export type UsuarioCreateOrConnectWithoutEdicoesOrcamentoInput = {
+  where: Prisma.UsuarioWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutEdicoesOrcamentoInput,
+    Prisma.UsuarioUncheckedCreateWithoutEdicoesOrcamentoInput
+  >;
+};
+
+export type UsuarioUpsertWithoutEdicoesOrcamentoInput = {
+  update: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutEdicoesOrcamentoInput,
+    Prisma.UsuarioUncheckedUpdateWithoutEdicoesOrcamentoInput
+  >;
+  create: Prisma.XOR<
+    Prisma.UsuarioCreateWithoutEdicoesOrcamentoInput,
+    Prisma.UsuarioUncheckedCreateWithoutEdicoesOrcamentoInput
+  >;
+  where?: Prisma.UsuarioWhereInput;
+};
+
+export type UsuarioUpdateToOneWithWhereWithoutEdicoesOrcamentoInput = {
+  where?: Prisma.UsuarioWhereInput;
+  data: Prisma.XOR<
+    Prisma.UsuarioUpdateWithoutEdicoesOrcamentoInput,
+    Prisma.UsuarioUncheckedUpdateWithoutEdicoesOrcamentoInput
+  >;
+};
+
+export type UsuarioUpdateWithoutEdicoesOrcamentoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
+  operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
+  solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUpdateManyWithoutSolicitanteNestedInput;
+  decisoesComerciais?: Prisma.AprovacaoComercialVendaUpdateManyWithoutDecisorNestedInput;
+  vendas?: Prisma.VendaUpdateManyWithoutVendedorNestedInput;
+  comandosVenda?: Prisma.ChaveVendaUpdateManyWithoutAtorNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutAtorNestedInput;
+  caixasAbertos?: Prisma.CaixaUpdateManyWithoutAdministradorNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutAtorNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutAdministradorNestedInput;
+  reconciliacoes?: Prisma.ReconciliacaoEstoqueUpdateManyWithoutAtorNestedInput;
+  movimentosLocais?: Prisma.MovimentoLocalUpdateManyWithoutAtorUsuarioNestedInput;
+  ordensServicoAbertas?: Prisma.OrdemServicoUpdateManyWithoutAbertaPorUsuarioNestedInput;
+  ordensServicoTecnico?: Prisma.OrdemServicoUpdateManyWithoutTecnicoUsuarioNestedInput;
+  ordensServicoAtribuidas?: Prisma.OrdemServicoUpdateManyWithoutTecnicoAtribuidoPorUsuarioNestedInput;
+  custodiaEventos?: Prisma.OrdemServicoCustodiaEventoUpdateManyWithoutResponsavelNestedInput;
+  custodiaTerceiroEventos?: Prisma.OrdemServicoCustodiaTerceiroEventoUpdateManyWithoutResponsavelNestedInput;
+  propostasPublicadas?: Prisma.OrdemServicoPropostaUpdateManyWithoutPublicadaPorUsuarioNestedInput;
+  recibosGerados?: Prisma.OrdemServicoReciboEventoUpdateManyWithoutGeradoPorUsuarioNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneWithoutUsuariosNestedInput;
+  filial?: Prisma.FilialUpdateOneWithoutUsuariosNestedInput;
+  credencial?: Prisma.UsuarioCredencialUpdateOneWithoutUsuarioNestedInput;
+  conviteAdministrador?: Prisma.ConviteAdministradorUpdateOneWithoutUsuarioNestedInput;
+  trocaEmail?: Prisma.TrocaEmailUpdateOneWithoutUsuarioNestedInput;
+  recuperacaoSenha?: Prisma.RecuperacaoSenhaUpdateOneWithoutUsuarioNestedInput;
+  sessoes?: Prisma.SessaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAutenticacao?: Prisma.EventoAutenticacaoUpdateManyWithoutUsuarioNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutAtorUsuarioNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutUsuarioNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutAtorUsuarioNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutAtorUsuarioNestedInput;
+  estornosPeca?: Prisma.OrdemServicoPecaEstornoUpdateManyWithoutAtorUsuarioNestedInput;
+  conferenciasPeca?: Prisma.OrdemServicoPecaConferenciaUpdateManyWithoutAtorUsuarioNestedInput;
+  anexosCriados?: Prisma.OrdemServicoAnexoUpdateManyWithoutAutorNestedInput;
+  anexosExcluidos?: Prisma.OrdemServicoAnexoUpdateManyWithoutExclusorNestedInput;
+};
+
+export type UsuarioUncheckedUpdateWithoutEdicoesOrcamentoInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  email?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  perfil?:
+    Prisma.EnumUsuarioPerfilFieldUpdateOperationsInput | $Enums.UsuarioPerfil;
+  estado?:
+    Prisma.EnumUsuarioEstadoFieldUpdateOperationsInput | $Enums.UsuarioEstado;
+  habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  empresaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
+  operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
   solicitacoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedUpdateManyWithoutSolicitanteNestedInput;
   decisoesComerciais?: Prisma.AprovacaoComercialVendaUncheckedUpdateManyWithoutDecisorNestedInput;
@@ -9479,6 +10273,8 @@ export type UsuarioUpdateWithoutEmpresaInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -9528,6 +10324,8 @@ export type UsuarioUncheckedUpdateWithoutEmpresaInput = {
   filialId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -9600,6 +10398,8 @@ export type UsuarioUpdateWithoutFilialInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutAdministradorNestedInput;
@@ -9648,6 +10448,8 @@ export type UsuarioUncheckedUpdateWithoutFilialInput = {
   habilitada?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutVendedorNestedInput;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput;
   eventosFinanceirosOs?: Prisma.OrdemServicoEventoFinanceiroUncheckedUpdateManyWithoutAtorNestedInput;
   operacoesPosVenda?: Prisma.OperacaoPosVendaUncheckedUpdateManyWithoutAtorNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutAdministradorNestedInput;
@@ -9702,6 +10504,8 @@ export type UsuarioUncheckedUpdateManyWithoutFilialInput = {
  */
 
 export type UsuarioCountOutputType = {
+  orcamentos: number;
+  edicoesOrcamento: number;
   eventosFinanceirosOs: number;
   operacoesPosVenda: number;
   politicasComerciais: number;
@@ -9738,6 +10542,8 @@ export type UsuarioCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  orcamentos?: boolean | UsuarioCountOutputTypeCountOrcamentosArgs;
+  edicoesOrcamento?: boolean | UsuarioCountOutputTypeCountEdicoesOrcamentoArgs;
   eventosFinanceirosOs?:
     boolean | UsuarioCountOutputTypeCountEventosFinanceirosOsArgs;
   operacoesPosVenda?:
@@ -9794,6 +10600,26 @@ export type UsuarioCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the UsuarioCountOutputType
    */
   select?: Prisma.UsuarioCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountOrcamentosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrcamentoWhereInput;
+};
+
+/**
+ * UsuarioCountOutputType without action
+ */
+export type UsuarioCountOutputTypeCountEdicoesOrcamentoArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.EdicaoOrcamentoWhereInput;
 };
 
 /**
@@ -10111,6 +10937,8 @@ export type UsuarioSelect<
     filialId?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
+    orcamentos?: boolean | Prisma.Usuario$orcamentosArgs<ExtArgs>;
+    edicoesOrcamento?: boolean | Prisma.Usuario$edicoesOrcamentoArgs<ExtArgs>;
     eventosFinanceirosOs?:
       boolean | Prisma.Usuario$eventosFinanceirosOsArgs<ExtArgs>;
     operacoesPosVenda?: boolean | Prisma.Usuario$operacoesPosVendaArgs<ExtArgs>;
@@ -10238,6 +11066,8 @@ export type UsuarioInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  orcamentos?: boolean | Prisma.Usuario$orcamentosArgs<ExtArgs>;
+  edicoesOrcamento?: boolean | Prisma.Usuario$edicoesOrcamentoArgs<ExtArgs>;
   eventosFinanceirosOs?:
     boolean | Prisma.Usuario$eventosFinanceirosOsArgs<ExtArgs>;
   operacoesPosVenda?: boolean | Prisma.Usuario$operacoesPosVendaArgs<ExtArgs>;
@@ -10307,6 +11137,8 @@ export type $UsuarioPayload<
 > = {
   name: 'Usuario';
   objects: {
+    orcamentos: Prisma.$OrcamentoPayload<ExtArgs>[];
+    edicoesOrcamento: Prisma.$EdicaoOrcamentoPayload<ExtArgs>[];
     eventosFinanceirosOs: Prisma.$OrdemServicoEventoFinanceiroPayload<ExtArgs>[];
     operacoesPosVenda: Prisma.$OperacaoPosVendaPayload<ExtArgs>[];
     politicasComerciais: Prisma.$PoliticaComercialVendaPayload<ExtArgs>[];
@@ -10906,6 +11738,28 @@ export interface Prisma__UsuarioClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  orcamentos<T extends Prisma.Usuario$orcamentosArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Usuario$orcamentosArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrcamentoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
+  edicoesOrcamento<T extends Prisma.Usuario$edicoesOrcamentoArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Usuario$edicoesOrcamentoArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$EdicaoOrcamentoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   eventosFinanceirosOs<
     T extends Prisma.Usuario$eventosFinanceirosOsArgs<ExtArgs> = {},
   >(
@@ -11857,6 +12711,67 @@ export type UsuarioDeleteManyArgs<
    * Limit how many Usuarios to delete.
    */
   limit?: number;
+};
+
+/**
+ * Usuario.orcamentos
+ */
+export type Usuario$orcamentosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Orcamento
+   */
+  select?: Prisma.OrcamentoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Orcamento
+   */
+  omit?: Prisma.OrcamentoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrcamentoInclude<ExtArgs> | null;
+  where?: Prisma.OrcamentoWhereInput;
+  orderBy?:
+    | Prisma.OrcamentoOrderByWithRelationInput
+    | Prisma.OrcamentoOrderByWithRelationInput[];
+  cursor?: Prisma.OrcamentoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.OrcamentoScalarFieldEnum | Prisma.OrcamentoScalarFieldEnum[];
+};
+
+/**
+ * Usuario.edicoesOrcamento
+ */
+export type Usuario$edicoesOrcamentoArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the EdicaoOrcamento
+   */
+  select?: Prisma.EdicaoOrcamentoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the EdicaoOrcamento
+   */
+  omit?: Prisma.EdicaoOrcamentoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EdicaoOrcamentoInclude<ExtArgs> | null;
+  where?: Prisma.EdicaoOrcamentoWhereInput;
+  orderBy?:
+    | Prisma.EdicaoOrcamentoOrderByWithRelationInput
+    | Prisma.EdicaoOrcamentoOrderByWithRelationInput[];
+  cursor?: Prisma.EdicaoOrcamentoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.EdicaoOrcamentoScalarFieldEnum
+    | Prisma.EdicaoOrcamentoScalarFieldEnum[];
 };
 
 /**

@@ -1,0 +1,47 @@
+import type { AuditRepository } from '../audit/audit.repository.js';
+import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
+import type { calcular, paginacao, pesquisa, Captura } from './rascunho.js';
+type Pagina = ReturnType<typeof paginacao>;
+type Proposta = ReturnType<typeof calcular>;
+type Resumo = {
+  id: string;
+  numero: string;
+  vendedor: string | null;
+  versao: number;
+  total: string;
+  criadoEm: Date;
+  estado: string;
+};
+export type Detalhe = Resumo & Proposta;
+export interface OrcamentosTransaction {
+  readonly auditoria: AuditRepository;
+  listar(p: Pagina): Promise<Pagina & { itens: Resumo[]; total: number }>;
+  produtos(
+    p: ReturnType<typeof pesquisa>,
+  ): Promise<
+    Pagina & {
+      itens: Array<Omit<Captura, 'capturadoEm'> & { referencia: string }>;
+      total: number;
+    }
+  >;
+  catalogo(ids: string[]): Promise<Captura[]>;
+  consultar(id: string, versao?: number): Promise<Detalhe>;
+  bloquear(escopo: string): Promise<void>;
+  recibo(
+    chave: string,
+  ): Promise<{ orcamentoId: string; versao: number; hash: string } | null>;
+  salvar(
+    id: string | undefined,
+    versao: number,
+    chave: string,
+    hash: string,
+    proposta: Proposta,
+  ): Promise<string>;
+}
+export abstract class OrcamentosRepository {
+  abstract transaction<T>(
+    ctx: FilialAuthorizationContext,
+    fn: (tx: OrcamentosTransaction) => Promise<T>,
+    escrita?: boolean,
+  ): Promise<T>;
+}

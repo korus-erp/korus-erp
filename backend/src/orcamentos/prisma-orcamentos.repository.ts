@@ -1,0 +1,215 @@
+import { Injectable } from '@nestjs/common';
+import type { Prisma, Orcamento } from '../generated/prisma/client.js';
+import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
+import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
+import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
+import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
+import { ApplicationError } from '../common/errors/application-error.js';
+import {
+  OrcamentosRepository,
+  type OrcamentosTransaction,
+} from './orcamentos.repository.js';
+import {
+  referencia,
+  type calcular,
+  type paginacao,
+  type pesquisa,
+} from './rascunho.js';
+
+const selecao = { id: true, nome: true, precoVenda: true };
+function projetar({
+  id,
+  nome,
+  precoVenda,
+}: {
+  id: string;
+  nome: string;
+  precoVenda: Prisma.Decimal;
+}) {
+  return { produtoId: id, nome, precoUnitario: precoVenda.toFixed(2) };
+}
+function resumo(
+  o: Orcamento,
+  e: { versao: number; total: Prisma.Decimal },
+  nomes: Map<string, string>,
+) {
+  return {
+    id: o.id,
+    numero: 'ORC-' + String(o.numero).padStart(6, '0'),
+    criadoEm: o.criadoEm,
+    vendedor: nomes.get(o.vendedorId) ?? null,
+    estado: 'RASCUNHO',
+    versao: e.versao,
+    total: e.total.toFixed(2),
+  };
+}
+class PrismaOrcamentosTransaction implements OrcamentosTransaction {
+  readonly auditoria;
+  private readonly escopo;
+  constructor(
+    private readonly tx: Prisma.TransactionClient,
+    private readonly ctx: FilialAuthorizationContext,
+    audit: PrismaAuditRepositoryFactory,
+  ) {
+    this.auditoria = audit.forTransaction(tx);
+    this.escopo = { empresaId: ctx.empresaId, filialId: ctx.filialId };
+  }
+  async bloquear(escopo: string) {
+    await this.tx
+      .$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${escopo},161))`;
+  }
+  recibo(chave: string) {
+    return this.tx.edicaoOrcamento.findFirst({
+      where: { ...this.escopo, autorId: this.ctx.usuarioId, chave },
+      select: { orcamentoId: true, versao: true, hash: true },
+    });
+  }
+  private async vendedores(ids: string[]) {
+    const rows = await this.tx.$queryRaw<
+      { id: string; nome: string }[]
+    >`SELECT * FROM public.korus_orcamentos_vendedores(${ids}::uuid[])`;
+    return new Map(rows.map((r) => [r.id, r.nome]));
+  }
+  async listar({ pagina, limite }: ReturnType<typeof paginacao>) {
+    const where = this.escopo;
+    const total = await this.tx.orcamento.count({ where });
+    const rows = await this.tx.orcamento.findMany({
+      where,
+      orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+      take: limite,
+      skip: (pagina - 1) * limite,
+      include: {
+        edicoes: {
+          select: { versao: true, total: true },
+          orderBy: { versao: 'desc' },
+          take: 1,
+        },
+      },
+    });
+    const nomes = await this.vendedores(rows.map((o) => o.vendedorId));
+    return {
+      pagina,
+      limite,
+      total,
+      itens: rows.map((o) => resumo(o, o.edicoes[0], nomes)),
+    };
+  }
+  async produtos({ busca, pagina, limite }: ReturnType<typeof pesquisa>) {
+    const where: Prisma.ProdutoWhereInput = {
+      ...this.escopo,
+      excluidoEm: null,
+      nome: { contains: busca.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' },
+    };
+    const total = await this.tx.produto.count({ where });
+    const rows = await this.tx.produto.findMany({
+      where,
+      select: selecao,
+      orderBy: [{ nome: 'asc' }, { id: 'asc' }],
+      take: limite,
+      skip: (pagina - 1) * limite,
+    });
+    return {
+      pagina,
+      limite,
+      total,
+      itens: rows
+        .map(projetar)
+        .map((p) => ({ ...p, referencia: referencia(p) })),
+    };
+  }
+  async catalogo(ids: string[]) {
+    if (!ids.length) return [];
+    const rows = await this.tx.produto.findMany({
+      where: { ...this.escopo, excluidoEm: null, id: { in: ids } },
+      select: selecao,
+    });
+    const capturadoEm = new Date();
+    return rows.map((p) => ({ ...projetar(p), capturadoEm }));
+  }
+  async consultar(orcamentoId: string, versao?: number) {
+    const e = await this.tx.edicaoOrcamento.findFirst({
+      where: { ...this.escopo, orcamentoId, versao },
+      orderBy: { versao: 'desc' },
+      include: { orcamento: true, itens: { orderBy: { posicao: 'asc' } } },
+    });
+    if (!e)
+      throw new ApplicationError('NOT_FOUND', 'Orçamento não encontrado.');
+    return {
+      ...resumo(
+        e.orcamento,
+        e,
+        await this.vendedores([e.orcamento.vendedorId]),
+      ),
+      observacoes: e.observacoes,
+      frete: e.frete.toFixed(2),
+      subtotal: e.subtotal.toFixed(2),
+      itens: e.itens.map((i) => ({
+        produtoId: i.produtoId,
+        nome: i.nome,
+        quantidade: i.quantidade,
+        precoUnitario: i.precoUnitario.toFixed(2),
+        total: i.total.toFixed(2),
+        capturadoEm: i.capturadoEm,
+      })),
+    };
+  }
+  async salvar(
+    id: string | undefined,
+    versao: number,
+    chave: string,
+    hash: string,
+    proposta: ReturnType<typeof calcular>,
+  ) {
+    let orcamentoId = id;
+    if (!orcamentoId) {
+      const [row] = await this.tx.$queryRaw<
+        { numero: bigint }[]
+      >`SELECT public.korus_orcamento_proximo_numero() AS numero`;
+      orcamentoId = (
+        await this.tx.orcamento.create({
+          data: {
+            ...this.escopo,
+            vendedorId: this.ctx.usuarioId,
+            numero: row.numero,
+          },
+        })
+      ).id;
+    }
+    const { itens, ...valores } = proposta;
+    const alvo = { ...this.escopo, orcamentoId, versao };
+    await this.tx.edicaoOrcamento.create({
+      data: { ...alvo, ...valores, autorId: this.ctx.usuarioId, chave, hash },
+    });
+    await this.tx.itemOrcamento.createMany({
+      data: itens.map((i, index) => ({ ...alvo, ...i, posicao: index + 1 })),
+    });
+    return orcamentoId;
+  }
+}
+
+@Injectable()
+export class PrismaOrcamentosRepository extends OrcamentosRepository {
+  constructor(
+    private readonly executor: AuthorizedTenantTransactionExecutor,
+    private readonly audit: PrismaAuditRepositoryFactory,
+  ) {
+    super();
+  }
+  transaction<T>(
+    ctx: FilialAuthorizationContext,
+    fn: (tx: OrcamentosTransaction) => Promise<T>,
+    escrita = false,
+  ) {
+    const op = prismaTransactionOperation(async (tx, modulos) => {
+      await modulos.exigirCapacidade('ORCAMENTOS');
+      await modulos.exigirCapacidade('CATALOGO');
+      return fn(new PrismaOrcamentosTransaction(tx, ctx, this.audit));
+    });
+    return escrita
+      ? this.executor.write(ctx, op)
+      : this.executor.read(ctx, op, {
+          sqlReadOnly: true,
+          consistentSnapshot: true,
+        });
+  }
+}

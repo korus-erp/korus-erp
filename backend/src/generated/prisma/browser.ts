@@ -369,3 +369,18 @@ export type InspecaoVenda = Prisma.InspecaoVendaModel;
  *
  */
 export type EstornoVenda = Prisma.EstornoVendaModel;
+/**
+ * Model Orcamento
+ *
+ */
+export type Orcamento = Prisma.OrcamentoModel;
+/**
+ * Model EdicaoOrcamento
+ *
+ */
+export type EdicaoOrcamento = Prisma.EdicaoOrcamentoModel;
+/**
+ * Model ItemOrcamento
+ *
+ */
+export type ItemOrcamento = Prisma.ItemOrcamentoModel;

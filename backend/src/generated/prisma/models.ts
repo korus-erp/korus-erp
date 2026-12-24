@@ -77,4 +77,7 @@ export type * from './models/OperacaoPosVenda.js';
 export type * from './models/ItemPosVenda.js';
 export type * from './models/InspecaoVenda.js';
 export type * from './models/EstornoVenda.js';
+export type * from './models/Orcamento.js';
+export type * from './models/EdicaoOrcamento.js';
+export type * from './models/ItemOrcamento.js';
 export type * from './commonInputTypes.js';

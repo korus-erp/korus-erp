@@ -1,6 +1,7 @@
 # Korus — Documento 03: Arquitetura Técnica
 
-**Versão:** 1.13 — Contrato técnico de White-label (#76)
+**Versão:** 1.14 — Orçamentos comerciais, Bloco A (#159, #160)
+**Revisão 1.14:** incorpora as garantias técnicas de ORC-01–41 e ORC-61–64 para A, sem alterar os contratos de Vendas.
 **Revisão 1.13:** incorpora as decisões técnicas da #76 no alcance do marco zero da #140.
 **Revisão 1.12 (21/12/2026):** consolida as garantias do MOD-01 funcionalmente aprovadas por Matheus Pereira da Silva para a #137. Revisão técnica de Pedro Hayashida pendente.
 **Revisão 1.11:** revisão arquitetural autorizada por Matheus Pereira da Silva (@omaatheus) em 12/12/2026 para remover a dependência de proxy externo no desenvolvimento local isolado via `LOGIN_RATE_LIMIT_ENABLED`, mantendo a proteção habilitada por padrão e obrigatoriamente ativa em homologação e produção, além de diagnóstico determinístico de configuração na inicialização. DC-07 permanece parcialmente resolvida.
@@ -566,7 +567,7 @@ Esta seção especifica as garantias de arquitetura do [MOD-01](../requisitos/02
 - Chamadas técnicas de expiração e manutenção usam suas fronteiras restritas e escopos vigentes, sem autorização genérica para ação humana. A expiração de reservas continua. Preservar, inclusive em concorrência, locks, idempotência, rollback, saldos, ledger, ordens de serviço e integridade de dados. O toggle não inicia fechamento, cancelamento, ajuste ou estorno. Os links públicos de propostas de OS consultam a configuração atual da empresa vinculada pelo fluxo autorizado, inclusive na fronteira de execução dos comandos. Coordenar a decisão modular com a validação do link, com respostas neutras e preservação dos estados terminais de links expirados, consumidos ou revogados.
 - Em Clientes (#139), reutilizar o cadastro que atende ao PDV e o contrato de identificação opcional. Busca e cadastro exigem capacidade de Clientes, inclusive no fluxo de Vendas. Documentos próprios usam projeções históricas mínimas conforme MOD-01-R01, sem abrir consultas cadastrais por outro módulo. A identificação própria da OS continua preservada.
 - Em White-label (#140), usar projeção mínima da identidade publicada, com isolamento por empresa, fallback Korus e tokens semânticos. O contrato da #76 mantém a marca Korus no login e fundamenta as superfícies autorizadas especificadas no §17.5. Documentos conservam sua autorização própria. O Super Admin conserva a marca Korus.
-- Em Orçamentos (#141), aplicar o gate ao cadastro, histórico e PDF. Tema é integração opcional com fallback padrão. Conversão requer autorização do destino e contrato aprovado de ciclo, frete, preços, reservas, estoque e caixa. Vendas continua responsável por sua conclusão. A definição das dependências do módulo fica na #141.
+- Em Orçamentos (#141), aplicar o §17.6. Conversão requer autorização do destino e extensão própria dos contratos de Vendas, Estoque e Caixa no Bloco B.
 
 ### 17.4 Inicialização, migração e verificação
 
@@ -598,3 +599,13 @@ A consulta administrativa continua disponível com a capacidade desabilitada. As
 **Habilitação e fallback.** No ambiente autenticado, a decisão de acesso usa a fotografia da sessão. A versão do tema é consultada ao recarregar, independentemente dessa fotografia. A página externa usa a configuração vigente da empresa depois de autorizar a proposta. Consultas e renderizações que não tenham tema aplicável ou encontrem versão ou ativos inválidos usam a marca Korus. Desativar preserva rascunho e publicação, e reativar permite servir a última versão publicada válida quando a autorização da superfície se aplicar.
 
 **Verificação na #140.** Exercitar os contratos observáveis pelo HTTP de Fastify e BFF, a autorização de pelo menos duas empresas e as transações em PostgreSQL com runtime restrito. Cobrir login neutro, versões concorrentes, auditoria e rollback, mídia inválida ou indisponível, rascunho isolado, habilitação e fallback, reimpressão, autorização por link e acessibilidade em componentes reais. Manter o aceite de produção e as verificações da DC-11 no escopo próprio de anexos de OS.
+
+### 17.6 Orçamentos comerciais — Bloco A
+
+Aplicar o [adendo ORC](../requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) e o [contrato A01](../../backend/src/orcamentos/CONTRATOS.md). A única dependência adicional de ORCAMENTOS é CATALOGO. Publicar a disponibilidade da superfície comprovada sem mudar defaults, configurações ou sessões. Revalidar ambas as capacidades no executor autorizado. Aplicar §§17.1–4 inclusive a acessos diretos e documentos. O consolidado administrativo só lê filiais ativas quando entregue. O Super Admin não opera propostas.
+
+Usar tabelas próprias, FKs compostas de filial, produto e autoria, RLS forçada, privilégios mínimos e numeração atômica única por empresa. Preservar vendedor original e cada intervenção. Distinguir versão técnica, comercial e validade em Brasília. Serializar comandos repetidos, recuperar o resultado autorizado da mesma chave e rejeitar divergência ou edição obsoleta com 409. Gravar mutação e auditoria juntas. Manter documentos pessoais, nomes, observações, identificadores físicos e credenciais fora de eventos e logs.
+
+Projetar catálogo vigente da filial sem custo, estoque ou exigência de caixa. Preservar captura e origem por linha, sem renovar prazo na edição. Quantidade inteira positiva, preço e frete NUMERIC(11,2), linhas e totais NUMERIC(30,2). Calcular no servidor com precisão exata e HALF_UP, trafegar strings decimais. Nunca criar reserva, cobrança, entrega, baixa ou movimento financeiro na proposta.
+
+Nas jornadas seguintes, isolar integrações opcionais. Selecionar cliente empresarial conforme ADR 0003. Projetar saldo livre autorizado apenas para consulta. Preservar a versão emitida imutável durante revisão ou cancelamento, com validade, autorizações de preço e projeções fixadas na emissão. Separar prévia e emissão da renderização autenticada sob demanda. Usar tema publicado vigente com fallback Korus conforme §17.5 e ORC-23–31. Falha de renderização permite repetir o download sem nova emissão. Nenhuma rota pública. Exigir provas de ORC-41 por superfície antes do aceite.

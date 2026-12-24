@@ -124,6 +124,9 @@ export const ModelName = {
   ItemPosVenda: 'ItemPosVenda',
   InspecaoVenda: 'InspecaoVenda',
   EstornoVenda: 'EstornoVenda',
+  Orcamento: 'Orcamento',
+  EdicaoOrcamento: 'EdicaoOrcamento',
+  ItemOrcamento: 'ItemOrcamento',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -1295,6 +1298,53 @@ export const EstornoVendaScalarFieldEnum = {
 
 export type EstornoVendaScalarFieldEnum =
   (typeof EstornoVendaScalarFieldEnum)[keyof typeof EstornoVendaScalarFieldEnum];
+
+export const OrcamentoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendedorId: 'vendedorId',
+  numero: 'numero',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type OrcamentoScalarFieldEnum =
+  (typeof OrcamentoScalarFieldEnum)[keyof typeof OrcamentoScalarFieldEnum];
+
+export const EdicaoOrcamentoScalarFieldEnum = {
+  orcamentoId: 'orcamentoId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  autorId: 'autorId',
+  versao: 'versao',
+  chave: 'chave',
+  hash: 'hash',
+  salvaEm: 'salvaEm',
+  frete: 'frete',
+  subtotal: 'subtotal',
+  total: 'total',
+  observacoes: 'observacoes',
+} as const;
+
+export type EdicaoOrcamentoScalarFieldEnum =
+  (typeof EdicaoOrcamentoScalarFieldEnum)[keyof typeof EdicaoOrcamentoScalarFieldEnum];
+
+export const ItemOrcamentoScalarFieldEnum = {
+  orcamentoId: 'orcamentoId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  versao: 'versao',
+  produtoId: 'produtoId',
+  posicao: 'posicao',
+  nome: 'nome',
+  quantidade: 'quantidade',
+  precoUnitario: 'precoUnitario',
+  capturadoEm: 'capturadoEm',
+  total: 'total',
+} as const;
+
+export type ItemOrcamentoScalarFieldEnum =
+  (typeof ItemOrcamentoScalarFieldEnum)[keyof typeof ItemOrcamentoScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

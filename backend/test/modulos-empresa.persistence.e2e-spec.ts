@@ -343,7 +343,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     });
     expect(await db.filial.count({ where: { empresaId: empresa.id } })).toBe(2);
     for (const change of [
-      [{ codigo: 'ORCAMENTOS', habilitado: true }],
+      [{ codigo: 'ENCOMENDAS', habilitado: true }],
       [{ codigo: 'CATALOGO', habilitado: false }],
     ]) {
       const conflito = await patch(empresa.id, headers, '1', change);
@@ -586,5 +586,319 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       ).statusCode,
     ).toBe(500);
     expect(await eventos(empresa.id)).toHaveLength(0);
+  });
+
+  it('Orçamentos requer apenas Catálogo e conserva a fotografia das sessões', async () => {
+    const {
+      id,
+      filiais: [filial],
+    } = await criarEmpresa();
+    const url = '/empresas/' + id + '/filiais/' + filial.id + '/orcamentos';
+    const admin = await sessao('SUPER_ADMIN');
+    const antiga = await sessao('OPERACIONAL', id, filial.id);
+    const desligar = ['VENDAS_CAIXA', 'ESTOQUE', 'CLIENTES'].map((codigo) => ({
+      codigo,
+      habilitado: false,
+    }));
+    const ativar = { codigo: 'ORCAMENTOS', habilitado: true };
+    expect(
+      (
+        await patch(id, admin.headers, '1', [
+          ...desligar,
+          ativar,
+          { codigo: 'CATALOGO', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (await patch(id, admin.headers, '1', [...desligar, ativar])).statusCode,
+    ).toBe(200);
+    const nova = await sessao('OPERACIONAL', id, filial.id);
+    const listar = (s: typeof nova) =>
+      app.inject({ method: 'GET', url, headers: s.headers });
+    expect((await listar(antiga)).json().code).toBe('MODULE_DISABLED');
+    expect((await listar(admin)).statusCode).toBe(403);
+    expect((await listar(nova)).json()).toEqual({
+      itens: [],
+      total: 0,
+      pagina: 1,
+      limite: 20,
+    });
+    expect(
+      (await patch(id, admin.headers, '2', [{ ...ativar, habilitado: false }]))
+        .statusCode,
+    ).toBe(200);
+    expect((await listar(nova)).statusCode).toBe(200);
+    expect((await listar(await sessao('ADMINISTRADOR', id))).json().code).toBe(
+      'MODULE_DISABLED',
+    );
+  });
+
+  async function cenarioOrcamento() {
+    const {
+      id: empresaId,
+      filiais: [{ id: filialId }],
+    } = await criarEmpresa();
+    const admin = await sessao('SUPER_ADMIN');
+    expect(
+      (
+        await patch(empresaId, admin.headers, '1', [
+          { codigo: 'ORCAMENTOS', habilitado: true },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const vendedor = await sessao('OPERACIONAL', empresaId, filialId);
+    const colega = await sessao('OPERACIONAL', empresaId, filialId);
+    const url =
+      '/empresas/' + empresaId + '/filiais/' + filialId + '/orcamentos';
+    const categoria = await db.categoria.create({
+      data: { empresaId, nome: 'Teste' },
+    });
+    const produto = (controleEstoque: string, precoVenda: string) =>
+      db.produto.create({
+        data: {
+          empresaId,
+          filialId,
+          categoriaId: categoria.id,
+          nome: controleEstoque,
+          controleEstoque,
+          precoVenda,
+          precoCusto: '42.12',
+        },
+      });
+    const a = await produto('UNIDADES', '2499.90'),
+      b = await produto('QUANTIDADE', '649.95');
+    const dados = {
+      chaveIdempotencia: randomUUID(),
+      itens: [
+        { produtoId: a.id, quantidade: 1 },
+        { produtoId: b.id, quantidade: 2 },
+      ],
+      frete: '150.00',
+      observacoes: 'texto reservado',
+    };
+    const criar = (payload: object = dados) =>
+      app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
+    return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
+  }
+  it('Orçamentos salva uma vez, reabre com colega, preserva a captura e rejeita o segundo editor', async () => {
+    const { empresaId, vendedor, colega, url, a, dados, criar } =
+      await cenarioOrcamento();
+    const catalogo = await app.inject({
+      method: 'POST',
+      url: url + '/produtos',
+      headers: vendedor.headers,
+      payload: {},
+    });
+    expect(catalogo.json().total).toBe(2);
+    expect(catalogo.body).not.toContain('Custo');
+    expect((await criar({ ...dados, preco: '1.00' })).statusCode).toBe(400);
+    const [um, retry, dois] = await Promise.all([
+      criar(),
+      criar(),
+      criar({ ...dados, chaveIdempotencia: randomUUID() }),
+    ]);
+    expect(um.statusCode).toBe(201);
+    expect(retry.json()).toEqual(um.json());
+    expect(
+      [um.json().numero, dois.json().numero].sort((x: string, y: string) =>
+        x.localeCompare(y),
+      ),
+    ).toEqual(['ORC-000001', 'ORC-000002']);
+    expect((await criar({ ...dados, frete: '0' })).statusCode).toBe(409);
+    const id = um.json().id;
+    const detalhe = url + '/' + id;
+    const abrir = () =>
+      app.inject({ method: 'GET', url: detalhe, headers: colega.headers });
+    const salvo = await abrir();
+    expect(salvo.headers['cache-control']).toContain('no-store');
+    expect(salvo.json()).toMatchObject({
+      total: '3949.80',
+      subtotal: '3799.80',
+      frete: '150.00',
+      versao: 1,
+      vendedor: 'Ator sintético',
+    });
+    expect(salvo.body).not.toContain('Custo');
+    await db.produto.update({
+      where: { id: a.id },
+      data: { nome: 'Outro', precoVenda: '1.00' },
+    });
+    const editar = (s: typeof vendedor, versaoEsperada: number) =>
+      app.inject({
+        method: 'PATCH',
+        url: detalhe,
+        headers: s.headers,
+        payload: {
+          ...dados,
+          frete: '0',
+          versaoEsperada,
+          chaveIdempotencia: randomUUID(),
+        },
+      });
+    expect((await editar(colega, 1)).json()).toMatchObject({
+      versao: 2,
+      total: '3799.80',
+      itens: [{ nome: 'UNIDADES', precoUnitario: '2499.90' }, {}],
+    });
+    const resultados = await Promise.all([
+      editar(vendedor, 2),
+      editar(colega, 2),
+    ]);
+    expect(resultados.map((r) => r.statusCode).sort((x, y) => x - y)).toEqual([
+      200, 409,
+    ]);
+    expect((await abrir()).json().versao).toBe(3);
+    expect((await criar()).json()).toEqual(um.json());
+    expect(
+      (await db.orcamento.findUniqueOrThrow({ where: { id } })).vendedorId,
+    ).toBe(vendedor.usuario.id);
+    const registros = await db.eventoAuditoria.findMany({
+      where: { empresaId, entidadeId: id },
+    });
+    expect(registros).toHaveLength(3);
+    expect(registros.some((e) => e.atorUsuarioId === colega.usuario.id)).toBe(
+      true,
+    );
+    expect(JSON.stringify(registros)).not.toContain(dados.observacoes);
+    for (const tabela of [
+      'movimentos_estoque',
+      'reservas_venda',
+      'caixas',
+      'caixa_movimentos',
+      'vendas',
+    ]) {
+      expect(
+        (
+          await pool.query(
+            'SELECT 1 FROM public.' + tabela + ' WHERE empresa_id=$1',
+            [empresaId],
+          )
+        ).rows,
+      ).toEqual([]);
+    }
+  });
+  it('Orçamentos isola filiais e empresas com RLS forçada, FKs e privilégios mínimos', async () => {
+    const c = await cenarioOrcamento();
+    const { id } = (await c.criar()).json();
+    expect(id).toBeTruthy();
+    const outra = await cenarioOrcamento();
+    expect((await outra.criar()).json().numero).toBe('ORC-000001');
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: outra.url + '/' + id,
+          headers: outra.vendedor.headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+    const filial = await db.filial.create({
+      data: {
+        ...primeiraFilial(cadastroPersistidoParaTeste().cnpj),
+        empresaId: c.empresaId,
+      },
+    });
+    const admin = await sessao('ADMINISTRADOR', c.empresaId);
+    const outraUrl = c.url.replace(c.filialId, filial.id);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: outraUrl + '/' + id,
+          headers: admin.headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: outraUrl,
+          headers: c.vendedor.headers,
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await c.criar({
+          ...c.dados,
+          chaveIdempotencia: randomUUID(),
+          itens: [{ produtoId: outra.a.id, quantidade: 1 }],
+        })
+      ).statusCode,
+    ).toBe(404);
+    await expect(
+      pool.query(
+        'UPDATE itens_orcamento SET produto_id=$1 WHERE orcamento_id=$2 AND produto_id=$3',
+        [outra.a.id, id, c.a.id],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
+    const conexao = await runtime.connect();
+    try {
+      await conexao.query('BEGIN');
+      await conexao.query(
+        `SELECT set_config('app.current_empresa_id',$1,true),
+        set_config('app.current_filial_id',$2,true), set_config('app.current_usuario_id',$3,true),
+        set_config('app.current_perfil','ADMINISTRADOR',true), set_config('app.current_access','READ_WRITE',true)`,
+        [c.empresaId, c.filialId, admin.usuario.id],
+      );
+      expect((await conexao.query('SELECT id FROM orcamentos')).rows).toEqual([
+        { id },
+      ]);
+      await conexao.query(
+        "SELECT set_config('app.current_filial_id',$1,true)",
+        [filial.id],
+      );
+      for (const tabela of [
+        'orcamentos',
+        'edicoes_orcamento',
+        'itens_orcamento',
+      ]) {
+        expect(
+          (await conexao.query('SELECT 1 FROM public.' + tabela)).rows,
+        ).toEqual([]);
+      }
+      await expect(
+        conexao.query(
+          `INSERT INTO orcamentos(id,empresa_id,filial_id,vendedor_id,numero)
+        VALUES(gen_random_uuid(),$1,$2,$3,2)`,
+          [c.empresaId, c.filialId, admin.usuario.id],
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    } finally {
+      await conexao.query('ROLLBACK');
+      conexao.release();
+    }
+    for (const tabela of [
+      'orcamentos',
+      'edicoes_orcamento',
+      'itens_orcamento',
+    ]) {
+      const { rows } = await runtime.query(
+        "SELECT relrowsecurity AND relforcerowsecurity AS rls, has_table_privilege(oid,'UPDATE,DELETE,TRUNCATE') AS altera FROM pg_class WHERE oid=$1::regclass",
+        [tabela],
+      );
+      expect(rows).toEqual([{ rls: true, altera: false }]);
+      expect(
+        (await runtime.query('SELECT 1 FROM public.' + tabela)).rows,
+      ).toEqual([]);
+    }
+  });
+  it('Orçamentos reverte a gravação inteira se a auditoria falha', async () => {
+    const c = await cenarioOrcamento();
+    await pool.query(`CREATE FUNCTION public.falha_orc() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Falha sintética'; END $$;
+    CREATE TRIGGER falha_orc BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW WHEN (NEW.entidade='ORCAMENTO') EXECUTE FUNCTION public.falha_orc()`);
+    try {
+      expect((await c.criar()).statusCode).toBe(500);
+      expect(
+        await db.orcamento.count({ where: { empresaId: c.empresaId } }),
+      ).toBe(0);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER falha_orc ON public.eventos_auditoria; DROP FUNCTION public.falha_orc()',
+      );
+    }
+    expect((await c.criar()).json().numero).toBe('ORC-000001');
   });
 });

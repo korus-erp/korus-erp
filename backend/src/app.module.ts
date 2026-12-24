@@ -23,6 +23,7 @@ import { EmpresaDashboardModule } from './empresa-dashboard/empresa-dashboard.mo
 import { CaixaModule } from './caixa/caixa.module.js';
 import { VendasModule } from './vendas/vendas.module.js';
 import { ClientesModule } from './clientes/clientes.module.js';
+import { OrcamentosModule } from './orcamentos/orcamentos.module.js';
 import { WhiteLabelModule } from './white-label/white-label.module.js';
 
 @Module({
@@ -46,6 +47,7 @@ import { WhiteLabelModule } from './white-label/white-label.module.js';
     CaixaModule,
     VendasModule,
     ClientesModule,
+    OrcamentosModule,
     WhiteLabelModule,
   ],
   controllers: [AppController, HealthController],

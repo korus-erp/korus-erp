@@ -13,6 +13,7 @@ test("expõe as rotas empresariais implementadas", () => {
     { label: "Ordens de serviço", icon: "package", href: "/app/ordens-servico" },
     { label: "Caixas", icon: "package", href: "/app/caixas" },
     { label: "Clientes", icon: "users", href: "/app/clientes" },
+    { label: "Orçamentos", icon: "tag", href: "/app/orcamentos" },
     { label: "Vendas / PDV", icon: "tag", href: "/app/vendas" },
     {
       label: "Estoque",
@@ -52,6 +53,6 @@ test("uma fotografia vazia mantém a fundação e Vendas e Caixa compartilham au
   assert.equal(vendas.some(({ href }) => href === "/app/caixas"), true);
   assert.equal(vendas.some(({ href }) => href === "/app/ordens-servico"), false);
   const outros = empresaNavigationForPerfil("OPERACIONAL", ["CLIENTES", "WHITE_LABEL", "FISCAL", "ORCAMENTOS", "ENCOMENDAS", "ENTREGAS"]);
-  assert.deepEqual(outros.map(({ href }) => href), ["/app/dashboard", "/app/clientes"]);
+  assert.deepEqual(outros.map(({ href }) => href), ["/app/dashboard", "/app/clientes", "/app/orcamentos"]);
   assert.equal(vendas.some(({ href }) => href === "/app/clientes"), false);
 });

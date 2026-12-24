@@ -218,6 +218,7 @@ export type FilialWhereInput = {
   ativa?: Prisma.BoolFilter<'Filial'> | boolean;
   createdAt?: Prisma.DateTimeFilter<'Filial'> | Date | string;
   updatedAt?: Prisma.DateTimeFilter<'Filial'> | Date | string;
+  orcamentos?: Prisma.OrcamentoListRelationFilter;
   politicasReserva?: Prisma.PoliticaReservaListRelationFilter;
   politicasComerciais?: Prisma.PoliticaComercialVendaListRelationFilter;
   vendas?: Prisma.VendaListRelationFilter;
@@ -252,6 +253,7 @@ export type FilialOrderByWithRelationInput = {
   ativa?: Prisma.SortOrder;
   createdAt?: Prisma.SortOrder;
   updatedAt?: Prisma.SortOrder;
+  orcamentos?: Prisma.OrcamentoOrderByRelationAggregateInput;
   politicasReserva?: Prisma.PoliticaReservaOrderByRelationAggregateInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaOrderByRelationAggregateInput;
   vendas?: Prisma.VendaOrderByRelationAggregateInput;
@@ -288,6 +290,7 @@ export type FilialWhereUniqueInput = Prisma.AtLeast<
     ativa?: Prisma.BoolFilter<'Filial'> | boolean;
     createdAt?: Prisma.DateTimeFilter<'Filial'> | Date | string;
     updatedAt?: Prisma.DateTimeFilter<'Filial'> | Date | string;
+    orcamentos?: Prisma.OrcamentoListRelationFilter;
     politicasReserva?: Prisma.PoliticaReservaListRelationFilter;
     politicasComerciais?: Prisma.PoliticaComercialVendaListRelationFilter;
     vendas?: Prisma.VendaListRelationFilter;
@@ -357,6 +360,7 @@ export type FilialCreateInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -388,6 +392,7 @@ export type FilialUncheckedCreateInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -417,6 +422,7 @@ export type FilialUpdateInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -448,6 +454,7 @@ export type FilialUncheckedUpdateInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1126,6 +1133,32 @@ export type FilialUpdateOneWithoutPoliticasComerciaisNestedInput = {
   >;
 };
 
+export type FilialCreateNestedOneWithoutOrcamentosInput = {
+  create?: Prisma.XOR<
+    Prisma.FilialCreateWithoutOrcamentosInput,
+    Prisma.FilialUncheckedCreateWithoutOrcamentosInput
+  >;
+  connectOrCreate?: Prisma.FilialCreateOrConnectWithoutOrcamentosInput;
+  connect?: Prisma.FilialWhereUniqueInput;
+};
+
+export type FilialUpdateOneRequiredWithoutOrcamentosNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.FilialCreateWithoutOrcamentosInput,
+    Prisma.FilialUncheckedCreateWithoutOrcamentosInput
+  >;
+  connectOrCreate?: Prisma.FilialCreateOrConnectWithoutOrcamentosInput;
+  upsert?: Prisma.FilialUpsertWithoutOrcamentosInput;
+  connect?: Prisma.FilialWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.FilialUpdateToOneWithWhereWithoutOrcamentosInput,
+      Prisma.FilialUpdateWithoutOrcamentosInput
+    >,
+    Prisma.FilialUncheckedUpdateWithoutOrcamentosInput
+  >;
+};
+
 export type FilialCreateWithoutEmpresaInput = {
   id?: string;
   nome: string;
@@ -1135,6 +1168,7 @@ export type FilialCreateWithoutEmpresaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -1164,6 +1198,7 @@ export type FilialUncheckedCreateWithoutEmpresaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -1250,6 +1285,7 @@ export type FilialCreateWithoutImportacoesProdutosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -1280,6 +1316,7 @@ export type FilialUncheckedCreateWithoutImportacoesProdutosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -1336,6 +1373,7 @@ export type FilialUpdateWithoutImportacoesProdutosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -1366,6 +1404,7 @@ export type FilialUncheckedUpdateWithoutImportacoesProdutosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1394,6 +1433,7 @@ export type FilialCreateWithoutProdutosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -1424,6 +1464,7 @@ export type FilialUncheckedCreateWithoutProdutosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -1480,6 +1521,7 @@ export type FilialUpdateWithoutProdutosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -1510,6 +1552,7 @@ export type FilialUncheckedUpdateWithoutProdutosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1538,6 +1581,7 @@ export type FilialCreateWithoutUnidadesFisicasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -1568,6 +1612,7 @@ export type FilialUncheckedCreateWithoutUnidadesFisicasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -1624,6 +1669,7 @@ export type FilialUpdateWithoutUnidadesFisicasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -1654,6 +1700,7 @@ export type FilialUncheckedUpdateWithoutUnidadesFisicasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1682,6 +1729,7 @@ export type FilialCreateWithoutUsuariosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -1712,6 +1760,7 @@ export type FilialUncheckedCreateWithoutUsuariosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -1768,6 +1817,7 @@ export type FilialUpdateWithoutUsuariosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -1798,6 +1848,7 @@ export type FilialUncheckedUpdateWithoutUsuariosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1826,6 +1877,7 @@ export type FilialCreateWithoutEventosAuditoriaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -1856,6 +1908,7 @@ export type FilialUncheckedCreateWithoutEventosAuditoriaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -1912,6 +1965,7 @@ export type FilialUpdateWithoutEventosAuditoriaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -1942,6 +1996,7 @@ export type FilialUncheckedUpdateWithoutEventosAuditoriaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -1970,6 +2025,7 @@ export type FilialCreateWithoutHistoricoVinculosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -2000,6 +2056,7 @@ export type FilialUncheckedCreateWithoutHistoricoVinculosInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -2056,6 +2113,7 @@ export type FilialUpdateWithoutHistoricoVinculosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -2086,6 +2144,7 @@ export type FilialUncheckedUpdateWithoutHistoricoVinculosInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -2114,6 +2173,7 @@ export type FilialCreateWithoutSaldosEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -2144,6 +2204,7 @@ export type FilialUncheckedCreateWithoutSaldosEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -2200,6 +2261,7 @@ export type FilialUpdateWithoutSaldosEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -2230,6 +2292,7 @@ export type FilialUncheckedUpdateWithoutSaldosEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -2258,6 +2321,7 @@ export type FilialCreateWithoutMovimentosEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -2288,6 +2352,7 @@ export type FilialUncheckedCreateWithoutMovimentosEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -2344,6 +2409,7 @@ export type FilialUpdateWithoutMovimentosEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -2374,6 +2440,7 @@ export type FilialUncheckedUpdateWithoutMovimentosEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -2402,6 +2469,7 @@ export type FilialCreateWithoutLocaisEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -2432,6 +2500,7 @@ export type FilialUncheckedCreateWithoutLocaisEstoqueInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -2488,6 +2557,7 @@ export type FilialUpdateWithoutLocaisEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -2518,6 +2588,7 @@ export type FilialUncheckedUpdateWithoutLocaisEstoqueInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -2546,6 +2617,7 @@ export type FilialCreateWithoutOrdensServicoInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -2576,6 +2648,7 @@ export type FilialUncheckedCreateWithoutOrdensServicoInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -2632,6 +2705,7 @@ export type FilialUpdateWithoutOrdensServicoInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -2662,6 +2736,7 @@ export type FilialUncheckedUpdateWithoutOrdensServicoInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -2690,6 +2765,7 @@ export type FilialCreateWithoutCaixasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -2720,6 +2796,7 @@ export type FilialUncheckedCreateWithoutCaixasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -2776,6 +2853,7 @@ export type FilialUpdateWithoutCaixasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -2806,6 +2884,7 @@ export type FilialUncheckedUpdateWithoutCaixasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -2834,6 +2913,7 @@ export type FilialCreateWithoutChavesCaixaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -2864,6 +2944,7 @@ export type FilialUncheckedCreateWithoutChavesCaixaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -2920,6 +3001,7 @@ export type FilialUpdateWithoutChavesCaixaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -2950,6 +3032,7 @@ export type FilialUncheckedUpdateWithoutChavesCaixaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -2978,6 +3061,7 @@ export type FilialCreateWithoutMovimentosCaixaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -3008,6 +3092,7 @@ export type FilialUncheckedCreateWithoutMovimentosCaixaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -3064,6 +3149,7 @@ export type FilialUpdateWithoutMovimentosCaixaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -3094,6 +3180,7 @@ export type FilialUncheckedUpdateWithoutMovimentosCaixaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -3122,6 +3209,7 @@ export type FilialCreateWithoutFechamentosCaixaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -3152,6 +3240,7 @@ export type FilialUncheckedCreateWithoutFechamentosCaixaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -3208,6 +3297,7 @@ export type FilialUpdateWithoutFechamentosCaixaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -3238,6 +3328,7 @@ export type FilialUncheckedUpdateWithoutFechamentosCaixaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -3266,6 +3357,7 @@ export type FilialCreateWithoutPecasUtilizadasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
@@ -3296,6 +3388,7 @@ export type FilialUncheckedCreateWithoutPecasUtilizadasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
@@ -3352,6 +3445,7 @@ export type FilialUpdateWithoutPecasUtilizadasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -3382,6 +3476,7 @@ export type FilialUncheckedUpdateWithoutPecasUtilizadasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -3410,6 +3505,7 @@ export type FilialCreateWithoutVendasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutFilialInput;
@@ -3440,6 +3536,7 @@ export type FilialUncheckedCreateWithoutVendasInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutFilialInput;
@@ -3496,6 +3593,7 @@ export type FilialUpdateWithoutVendasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutFilialNestedInput;
@@ -3526,6 +3624,7 @@ export type FilialUncheckedUpdateWithoutVendasInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -3554,6 +3653,7 @@ export type FilialCreateWithoutPoliticasReservaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutFilialInput;
@@ -3584,6 +3684,7 @@ export type FilialUncheckedCreateWithoutPoliticasReservaInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutFilialInput;
@@ -3640,6 +3741,7 @@ export type FilialUpdateWithoutPoliticasReservaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutFilialNestedInput;
@@ -3670,6 +3772,7 @@ export type FilialUncheckedUpdateWithoutPoliticasReservaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -3698,6 +3801,7 @@ export type FilialCreateWithoutPoliticasComerciaisInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
   caixas?: Prisma.CaixaCreateNestedManyWithoutFilialInput;
@@ -3728,6 +3832,7 @@ export type FilialUncheckedCreateWithoutPoliticasComerciaisInput = {
   ativa?: boolean;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedCreateNestedManyWithoutFilialInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
   caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutFilialInput;
@@ -3784,6 +3889,7 @@ export type FilialUpdateWithoutPoliticasComerciaisInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
   caixas?: Prisma.CaixaUpdateManyWithoutFilialNestedInput;
@@ -3814,7 +3920,156 @@ export type FilialUncheckedUpdateWithoutPoliticasComerciaisInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
+  vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
+  caixas?: Prisma.CaixaUncheckedUpdateManyWithoutFilialNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutFilialNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedUpdateManyWithoutFilialNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedUpdateManyWithoutFilialNestedInput;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedUpdateManyWithoutFilialNestedInput;
+  locaisEstoque?: Prisma.LocalEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
+  ordensServico?: Prisma.OrdemServicoUncheckedUpdateManyWithoutFilialNestedInput;
+  usuarios?: Prisma.UsuarioUncheckedUpdateManyWithoutFilialNestedInput;
+  produtos?: Prisma.ProdutoUncheckedUpdateManyWithoutFilialNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedUpdateManyWithoutFilialNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedUpdateManyWithoutFilialNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedUpdateManyWithoutFilialNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedUpdateManyWithoutFilialNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedUpdateManyWithoutFilialNestedInput;
+};
+
+export type FilialCreateWithoutOrcamentosInput = {
+  id?: string;
+  nome: string;
+  cnpj: string;
+  endereco: string;
+  contato: string;
+  ativa?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaCreateNestedManyWithoutFilialInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaCreateNestedManyWithoutFilialInput;
+  vendas?: Prisma.VendaCreateNestedManyWithoutFilialInput;
+  caixas?: Prisma.CaixaCreateNestedManyWithoutFilialInput;
+  chavesCaixa?: Prisma.ChaveCaixaCreateNestedManyWithoutFilialInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoCreateNestedManyWithoutFilialInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoCreateNestedManyWithoutFilialInput;
+  importacoesProdutos?: Prisma.ImportacaoProdutosCreateNestedManyWithoutFilialInput;
+  locaisEstoque?: Prisma.LocalEstoqueCreateNestedManyWithoutFilialInput;
+  ordensServico?: Prisma.OrdemServicoCreateNestedManyWithoutFilialInput;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutFiliaisInput;
+  usuarios?: Prisma.UsuarioCreateNestedManyWithoutFilialInput;
+  produtos?: Prisma.ProdutoCreateNestedManyWithoutFilialInput;
+  saldosEstoque?: Prisma.SaldoEstoqueCreateNestedManyWithoutFilialInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueCreateNestedManyWithoutFilialInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaCreateNestedManyWithoutFilialInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaCreateNestedManyWithoutFilialInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoCreateNestedManyWithoutFilialInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaCreateNestedManyWithoutFilialInput;
+};
+
+export type FilialUncheckedCreateWithoutOrcamentosInput = {
+  id?: string;
+  empresaId: string;
+  nome: string;
+  cnpj: string;
+  endereco: string;
+  contato: string;
+  ativa?: boolean;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedCreateNestedManyWithoutFilialInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedCreateNestedManyWithoutFilialInput;
+  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutFilialInput;
+  caixas?: Prisma.CaixaUncheckedCreateNestedManyWithoutFilialInput;
+  chavesCaixa?: Prisma.ChaveCaixaUncheckedCreateNestedManyWithoutFilialInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUncheckedCreateNestedManyWithoutFilialInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUncheckedCreateNestedManyWithoutFilialInput;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUncheckedCreateNestedManyWithoutFilialInput;
+  locaisEstoque?: Prisma.LocalEstoqueUncheckedCreateNestedManyWithoutFilialInput;
+  ordensServico?: Prisma.OrdemServicoUncheckedCreateNestedManyWithoutFilialInput;
+  usuarios?: Prisma.UsuarioUncheckedCreateNestedManyWithoutFilialInput;
+  produtos?: Prisma.ProdutoUncheckedCreateNestedManyWithoutFilialInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUncheckedCreateNestedManyWithoutFilialInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUncheckedCreateNestedManyWithoutFilialInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUncheckedCreateNestedManyWithoutFilialInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUncheckedCreateNestedManyWithoutFilialInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUncheckedCreateNestedManyWithoutFilialInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUncheckedCreateNestedManyWithoutFilialInput;
+};
+
+export type FilialCreateOrConnectWithoutOrcamentosInput = {
+  where: Prisma.FilialWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.FilialCreateWithoutOrcamentosInput,
+    Prisma.FilialUncheckedCreateWithoutOrcamentosInput
+  >;
+};
+
+export type FilialUpsertWithoutOrcamentosInput = {
+  update: Prisma.XOR<
+    Prisma.FilialUpdateWithoutOrcamentosInput,
+    Prisma.FilialUncheckedUpdateWithoutOrcamentosInput
+  >;
+  create: Prisma.XOR<
+    Prisma.FilialCreateWithoutOrcamentosInput,
+    Prisma.FilialUncheckedCreateWithoutOrcamentosInput
+  >;
+  where?: Prisma.FilialWhereInput;
+};
+
+export type FilialUpdateToOneWithWhereWithoutOrcamentosInput = {
+  where?: Prisma.FilialWhereInput;
+  data: Prisma.XOR<
+    Prisma.FilialUpdateWithoutOrcamentosInput,
+    Prisma.FilialUncheckedUpdateWithoutOrcamentosInput
+  >;
+};
+
+export type FilialUpdateWithoutOrcamentosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  endereco?: Prisma.StringFieldUpdateOperationsInput | string;
+  contato?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
+  vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
+  caixas?: Prisma.CaixaUpdateManyWithoutFilialNestedInput;
+  chavesCaixa?: Prisma.ChaveCaixaUpdateManyWithoutFilialNestedInput;
+  movimentosCaixa?: Prisma.CaixaMovimentoUpdateManyWithoutFilialNestedInput;
+  fechamentosCaixa?: Prisma.CaixaFechamentoUpdateManyWithoutFilialNestedInput;
+  importacoesProdutos?: Prisma.ImportacaoProdutosUpdateManyWithoutFilialNestedInput;
+  locaisEstoque?: Prisma.LocalEstoqueUpdateManyWithoutFilialNestedInput;
+  ordensServico?: Prisma.OrdemServicoUpdateManyWithoutFilialNestedInput;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutFiliaisNestedInput;
+  usuarios?: Prisma.UsuarioUpdateManyWithoutFilialNestedInput;
+  produtos?: Prisma.ProdutoUpdateManyWithoutFilialNestedInput;
+  saldosEstoque?: Prisma.SaldoEstoqueUpdateManyWithoutFilialNestedInput;
+  movimentosEstoque?: Prisma.MovimentoEstoqueUpdateManyWithoutFilialNestedInput;
+  unidadesFisicas?: Prisma.UnidadeFisicaUpdateManyWithoutFilialNestedInput;
+  pecasUtilizadas?: Prisma.OrdemServicoPecaUtilizadaUpdateManyWithoutFilialNestedInput;
+  historicoVinculos?: Prisma.UsuarioFilialHistoricoUpdateManyWithoutFilialNestedInput;
+  eventosAuditoria?: Prisma.EventoAuditoriaUpdateManyWithoutFilialNestedInput;
+};
+
+export type FilialUncheckedUpdateWithoutOrcamentosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  cnpj?: Prisma.StringFieldUpdateOperationsInput | string;
+  endereco?: Prisma.StringFieldUpdateOperationsInput | string;
+  contato?: Prisma.StringFieldUpdateOperationsInput | string;
+  ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
+  politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
   caixas?: Prisma.CaixaUncheckedUpdateManyWithoutFilialNestedInput;
   chavesCaixa?: Prisma.ChaveCaixaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -3853,6 +4108,7 @@ export type FilialUpdateWithoutEmpresaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutFilialNestedInput;
@@ -3882,6 +4138,7 @@ export type FilialUncheckedUpdateWithoutEmpresaInput = {
   ativa?: Prisma.BoolFieldUpdateOperationsInput | boolean;
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  orcamentos?: Prisma.OrcamentoUncheckedUpdateManyWithoutFilialNestedInput;
   politicasReserva?: Prisma.PoliticaReservaUncheckedUpdateManyWithoutFilialNestedInput;
   politicasComerciais?: Prisma.PoliticaComercialVendaUncheckedUpdateManyWithoutFilialNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutFilialNestedInput;
@@ -3918,6 +4175,7 @@ export type FilialUncheckedUpdateManyWithoutEmpresaInput = {
  */
 
 export type FilialCountOutputType = {
+  orcamentos: number;
   politicasReserva: number;
   politicasComerciais: number;
   vendas: number;
@@ -3942,6 +4200,7 @@ export type FilialCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  orcamentos?: boolean | FilialCountOutputTypeCountOrcamentosArgs;
   politicasReserva?: boolean | FilialCountOutputTypeCountPoliticasReservaArgs;
   politicasComerciais?:
     boolean | FilialCountOutputTypeCountPoliticasComerciaisArgs;
@@ -3975,6 +4234,16 @@ export type FilialCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the FilialCountOutputType
    */
   select?: Prisma.FilialCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * FilialCountOutputType without action
+ */
+export type FilialCountOutputTypeCountOrcamentosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrcamentoWhereInput;
 };
 
 /**
@@ -4171,6 +4440,7 @@ export type FilialSelect<
     ativa?: boolean;
     createdAt?: boolean;
     updatedAt?: boolean;
+    orcamentos?: boolean | Prisma.Filial$orcamentosArgs<ExtArgs>;
     politicasReserva?: boolean | Prisma.Filial$politicasReservaArgs<ExtArgs>;
     politicasComerciais?:
       boolean | Prisma.Filial$politicasComerciaisArgs<ExtArgs>;
@@ -4266,6 +4536,7 @@ export type FilialInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  orcamentos?: boolean | Prisma.Filial$orcamentosArgs<ExtArgs>;
   politicasReserva?: boolean | Prisma.Filial$politicasReservaArgs<ExtArgs>;
   politicasComerciais?:
     boolean | Prisma.Filial$politicasComerciaisArgs<ExtArgs>;
@@ -4308,6 +4579,7 @@ export type $FilialPayload<
 > = {
   name: 'Filial';
   objects: {
+    orcamentos: Prisma.$OrcamentoPayload<ExtArgs>[];
     politicasReserva: Prisma.$PoliticaReservaPayload<ExtArgs>[];
     politicasComerciais: Prisma.$PoliticaComercialVendaPayload<ExtArgs>[];
     vendas: Prisma.$VendaPayload<ExtArgs>[];
@@ -4889,6 +5161,17 @@ export interface Prisma__FilialClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  orcamentos<T extends Prisma.Filial$orcamentosArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Filial$orcamentosArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrcamentoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   politicasReserva<T extends Prisma.Filial$politicasReservaArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.Filial$politicasReservaArgs<ExtArgs>>,
   ): Prisma.PrismaPromise<
@@ -5611,6 +5894,36 @@ export type FilialDeleteManyArgs<
    * Limit how many Filials to delete.
    */
   limit?: number;
+};
+
+/**
+ * Filial.orcamentos
+ */
+export type Filial$orcamentosArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Orcamento
+   */
+  select?: Prisma.OrcamentoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Orcamento
+   */
+  omit?: Prisma.OrcamentoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrcamentoInclude<ExtArgs> | null;
+  where?: Prisma.OrcamentoWhereInput;
+  orderBy?:
+    | Prisma.OrcamentoOrderByWithRelationInput
+    | Prisma.OrcamentoOrderByWithRelationInput[];
+  cursor?: Prisma.OrcamentoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    Prisma.OrcamentoScalarFieldEnum | Prisma.OrcamentoScalarFieldEnum[];
 };
 
 /**
