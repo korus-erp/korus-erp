@@ -164,8 +164,8 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos` | Orçamentos comerciais / Listar rascunhos | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
 | `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos/produtos` | Orçamentos comerciais / Selecionar produto do catálogo | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
 | `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos` | Orçamentos comerciais / Salvar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
-| `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id` | Orçamentos comerciais / Consultar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
-| `OrcamentosController` | `PATCH` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id` | Orçamentos comerciais / Editar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
+| `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id` | Orçamentos comerciais / Consultar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. Inclui conferência de preços. | Coberta |
+| `OrcamentosController` | `PATCH` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id` | Orçamentos comerciais / Editar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. Preço vencido exige Administrador e justificativa. | Coberta |
 
 ## Limites da cobertura
 

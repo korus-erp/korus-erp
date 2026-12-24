@@ -29,18 +29,31 @@ import {
   linha,
   quantidadeValida,
   reais,
+  type ComparacaoPreco,
   type Detalhe,
+  type EscolhaPreco,
   type Item,
 } from "../model/orcamento";
 import { ErroOrcamento, mensagem, type Api } from "../services/orcamentos-http";
 import { SeletorProdutos } from "./seletor-produtos";
 import { SeletorCliente } from "./seletor-cliente";
+import { PrecoDoItem } from "./preco-do-item";
 
 function Itens({
   itens,
+  itensCalculados,
+  comparacoes,
+  escolhas,
+  podeAutorizar,
+  escolher,
   alterar,
 }: {
   itens: Item[];
+  itensCalculados: Item[];
+  comparacoes: Map<string, ComparacaoPreco>;
+  escolhas: Record<string, EscolhaPreco>;
+  podeAutorizar: boolean;
+  escolher: (produtoId: string, escolha: EscolhaPreco) => void;
   alterar: (itens: Item[]) => void;
 }) {
   if (!itens.length)
@@ -64,12 +77,20 @@ function Itens({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {itens.map((i) => {
-          const total = linha(i);
+        {itens.map((i, indice) => {
+          const total = linha(itensCalculados[indice]);
           return (
             <TableRow key={i.produtoId}>
               <TableCell>{i.nome}</TableCell>
-              <TableCell>{reais(i.precoUnitario)}</TableCell>
+              <TableCell>
+                <PrecoDoItem
+                  item={i}
+                  comparacao={comparacoes.get(i.produtoId)}
+                  escolha={escolhas[i.produtoId] ?? "VIGENTE"}
+                  podeAutorizar={podeAutorizar}
+                  escolher={(escolha) => escolher(i.produtoId, escolha)}
+                />
+              </TableCell>
               <TableCell>
                 <Input
                   aria-label={"Quantidade de " + i.nome}
@@ -122,6 +143,8 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   const [atual, setAtual] = useState(inicial);
   const [escolha, setEscolha] = useState<Detalhe["cliente"]>();
   const [itens, setItens] = useState<Item[]>(inicial?.itens ?? []);
+  const [escolhas, setEscolhas] = useState<Record<string, EscolhaPreco>>({});
+  const [justificativa, setJustificativa] = useState("");
   const [frete, setFrete] = useState(
     inicial?.frete.replace(".", ",") ?? "0,00",
   );
@@ -138,7 +161,30 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   const [revisao, setRevisao] = useState<Detalhe>();
   const [ocupado, setOcupado] = useState(false);
   const chave = useRef<string | null>(null);
-  const { subtotal, decimal, total } = calcularPrevia(itens, frete);
+  const comparacoes = new Map(atual?.conferenciaPrecos?.itens.map((preco) => [preco.produtoId, preco]));
+  const alterados = itens.flatMap((item) => {
+    const comparacao = comparacoes.get(item.produtoId);
+    return comparacao?.vigente && comparacao.vigente.precoUnitario !== item.precoUnitario
+      ? [comparacao]
+      : [];
+  });
+  const elegiveis = alterados.filter((preco) => !preco.exigeExcecao);
+  const precisaJustificar = alterados.some((p) => p.exigeExcecao && escolhas[p.produtoId] === "ANTERIOR");
+  const justificativaValida = !precisaJustificar || (
+    !!justificativa.trim() && Array.from(justificativa.normalize("NFC").trim()).length <= 500
+  );
+  const itensCalculados = itens.map((item) => {
+    const vigente = comparacoes.get(item.produtoId)?.vigente;
+    if (!vigente) return item;
+    const preservar = escolhas[item.produtoId] === "ANTERIOR";
+    return {
+      ...item,
+      precoUnitario: preservar ? item.precoUnitario : vigente.precoUnitario,
+      referencia: vigente.referencia,
+      escolhaPreco: preservar ? "ANTERIOR" as const : undefined,
+    };
+  });
+  const { subtotal, decimal, total } = calcularPrevia(itensCalculados, frete);
   const longo = Array.from(texto.normalize("NFC")).length > 2000;
 
   useEffect(() => {
@@ -195,16 +241,23 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
     else fechar();
   }
   async function salvar() {
-    if (ocupado || !decimal || !itens.length || total === null || longo) return;
+    if (ocupado || !decimal || !itens.length || total === null || longo || !justificativaValida) return;
     setOcupado(true);
     setDescarte(null);
     setErro("");
     chave.current ??= gerarUuid();
     try {
-      concluir(await api.salvar(atual, chave.current, itens, decimal, texto, escolha === null ? null : escolha?.id));
+      concluir(await api.salvar(
+        atual, chave.current, itensCalculados, decimal, texto,
+        escolha === null ? null : escolha?.id,
+        precisaJustificar ? justificativa : undefined,
+      ));
     } catch (e) {
       setErro(mensagem(e));
-      setConflito(e instanceof ErroOrcamento && e.status === 409);
+      const preservando = alterados.some((p) => escolhas[p.produtoId] === "ANTERIOR");
+      setConflito(e instanceof ErroOrcamento && (
+        e.status === 409 || (preservando && (e.status === 400 || e.status === 403))
+      ));
     } finally {
       setOcupado(false);
     }
@@ -213,7 +266,17 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
     if (!atual) return;
     setOcupado(true);
     try {
-      setRevisao(await api.consultar(atual.id));
+      const recebida = await api.consultar(atual.id);
+      if (recebida.versao === atual.versao) {
+        setAtual(recebida);
+        setEscolhas({});
+        setJustificativa("");
+        chave.current = null;
+        setConflito(false);
+        setErro("Confira os preços atualizados antes de salvar novamente.");
+      } else {
+        setRevisao(recebida);
+      }
     } catch (e) {
       setErro(mensagem(e));
     } finally {
@@ -225,6 +288,8 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
     setAtual(d);
     setEscolha(undefined);
     setItens(d.itens);
+    setEscolhas({});
+    setJustificativa("");
     setFrete(d.frete.replace(".", ","));
     setTexto(d.observacoes ?? "");
     chave.current = null;
@@ -285,7 +350,46 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
               <h3 className="font-semibold" aria-live="polite">
                 Produtos da proposta ({itens.length}/200)
               </h3>
-              <Itens itens={itens} alterar={atualizar} />
+              {elegiveis.some((p) => escolhas[p.produtoId] !== "ANTERIOR") && (
+                <Button variant="secondary" onClick={() => {
+                  alterar();
+                  setEscolhas({ ...escolhas, ...Object.fromEntries(elegiveis.map((p) => [p.produtoId, "ANTERIOR"])) });
+                }}>
+                  Preservar todos os preços anteriores elegíveis
+                </Button>
+              )}
+              <Itens
+                itens={itens}
+                itensCalculados={itensCalculados}
+                comparacoes={comparacoes}
+                escolhas={escolhas}
+                podeAutorizar={!!atual?.conferenciaPrecos?.podeAutorizarExcecao}
+                escolher={(id, valor) => {
+                  alterar();
+                  setEscolhas({ ...escolhas, [id]: valor });
+                }}
+                alterar={atualizar}
+              />
+              {precisaJustificar && (
+                <div className="space-y-2">
+                  <Label htmlFor="justificativa-preco">Justificativa da exceção de preço</Label>
+                  <Textarea
+                    id="justificativa-preco"
+                    rows={3}
+                    maxLength={500}
+                    value={justificativa}
+                    required
+                    aria-describedby="ajuda-justificativa-preco"
+                    onChange={(e) => {
+                      alterar();
+                      setJustificativa(e.target.value);
+                    }}
+                  />
+                  <p id="ajuda-justificativa-preco" className="text-xs text-muted">
+                    A justificativa será auditada. Informe o motivo comercial sem dados pessoais.
+                  </p>
+                </div>
+              )}
               {!itens.every((i) => quantidadeValida(i.quantidade)) && (
                 <p id="erro-quantidade" role="alert" className="text-danger">
                   Use quantidades inteiras entre 1 e 2.147.483.647.
@@ -425,7 +529,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
           </Button>
           <Button
             loading={ocupado}
-            disabled={!pendente || !itens.length || total === null || longo}
+            disabled={(!pendente && !alterados.length) || !itens.length || total === null || longo || !justificativaValida}
             onClick={salvar}
           >
             Salvar rascunho

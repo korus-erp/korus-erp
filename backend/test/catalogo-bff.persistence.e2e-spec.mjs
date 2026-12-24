@@ -1081,7 +1081,26 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'UNIDADES', nome: 'Notebook', precoVenda: '2499.90' },
         { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'QUANTIDADE', nome: 'Monitor', precoVenda: '649.95' },
       ] });
-      await smokeOrcamentos({ origem: origin, backendUrl, filialId, vendedor: emails.OPERACIONAL, colega: email });
+      await smokeOrcamentos({
+        origem: origin, backendUrl, filialId, vendedor: emails.OPERACIONAL, colega: email, administrador: emails.ADMINISTRADOR,
+        alterarPrecos: () => database.$transaction([
+          database.produto.updateMany({ where: { empresaId, filialId, nome: 'Notebook' }, data: { precoVenda: '2600.00' } }),
+          database.produto.updateMany({ where: { empresaId, filialId, nome: 'Monitor' }, data: { precoVenda: '600.00' } }),
+        ]),
+        vencerCaptura: async () => {
+          const orcamento = await database.orcamento.findUniqueOrThrow({ where: { empresaId_numero: { empresaId, numero: 2n } } });
+          await database.itemOrcamento.updateMany({
+            where: { orcamentoId: orcamento.id, versao: 2, nome: 'Notebook' },
+            data: { capturadoEm: new Date(Date.now() - 8 * 86_400_000) },
+          });
+        },
+      });
+      const orcamento = await database.orcamento.findUniqueOrThrow({ where: { empresaId_numero: { empresaId, numero: 2n } } });
+      const eventos = await database.eventoAuditoria.findMany({
+        where: { entidadeId: orcamento.id, acao: 'EDITAR_ORCAMENTO' }, orderBy: { ocorridoEm: 'asc' },
+      });
+      expect(eventos).toHaveLength(2);
+      expect(eventos.at(-1).depois).toMatchObject({ excecoesPreco: [{ precoUnitario: '2499.90', justificativa: 'Manter condição negociada' }] });
     },
     180_000,
   );

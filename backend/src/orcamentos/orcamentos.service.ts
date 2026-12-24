@@ -15,6 +15,7 @@ import {
   pesquisa,
   uuid,
 } from './rascunho.js';
+import { conferirPreco } from './precos.js';
 
 async function projetarClientes<T extends Resumo>(
   tx: OrcamentosTransaction,
@@ -59,9 +60,25 @@ export class OrcamentosService {
     return this.repo.transaction(ctx, (tx) => tx.produtos(pesquisa(input)));
   }
   consultar(ctx: FilialAuthorizationContext, id: string) {
-    return this.repo.transaction(ctx, async (tx) =>
-      publico(tx, await tx.consultar(uuid(id))),
-    );
+    return this.repo.transaction(ctx, async (tx) => {
+      const detalhe = await tx.consultar(uuid(id));
+      const catalogo = await tx.catalogo(detalhe.itens.map((i) => i.produtoId));
+      const agora = new Date();
+      return {
+        ...(await publico(tx, detalhe)),
+        conferenciaPrecos: {
+          podeAutorizarExcecao: ctx.perfil === 'ADMINISTRADOR',
+          itens: detalhe.itens.map((item) => ({
+            produtoId: item.produtoId,
+            ...conferirPreco(
+              item,
+              catalogo.find((p) => p.produtoId === item.produtoId),
+              agora,
+            ),
+          })),
+        },
+      };
+    });
   }
   salvar(ctx: FilialAuthorizationContext, input: unknown, alvo?: string) {
     return this.repo.transaction(
@@ -86,13 +103,19 @@ export class OrcamentosService {
         if (id) await tx.bloquear('orcamento:' + id);
         const anterior = id ? await tx.consultar(id) : null;
         if (anterior && anterior.versao !== dados.versaoEsperada) conflito();
-        const novos = dados.itens
-          .map((l) => l.produtoId)
-          .filter((p) => !anterior?.itens.some((i) => i.produtoId === p));
-        const proposta = calcular(
+        const catalogo = await tx.catalogo(
+          dados.itens.map((l) => l.produtoId),
+          true,
+        );
+        const { excecoes, ...proposta } = calcular(
           dados,
-          await tx.catalogo(novos),
+          catalogo,
           anterior?.itens,
+          {
+            etapa: 'RASCUNHO',
+            agora: new Date(),
+            administrador: ctx.perfil === 'ADMINISTRADOR',
+          },
         );
         const versao = (anterior?.versao ?? 0) + 1;
         const clienteId =
@@ -119,7 +142,12 @@ export class OrcamentosService {
                 clienteId: anterior.clienteId,
               }
             : null,
-          depois: { versao, produtos: proposta.itens.length, clienteId },
+          depois: {
+            versao,
+            produtos: proposta.itens.length,
+            clienteId,
+            ...(excecoes.length ? { excecoesPreco: excecoes } : {}),
+          },
         });
         return publico(tx, await tx.consultar(orcamentoId, versao));
       },

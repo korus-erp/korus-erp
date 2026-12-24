@@ -115,6 +115,116 @@ test("mantém a entrada ao revisar uma edição concorrente", async () => {
   expect(document.activeElement).toBe(screen.getByDisplayValue("Outra versão"));
 });
 
+const cadeira = { ...produto, produtoId: crypto.randomUUID(), nome: "Cadeira", precoUnitario: "200.00" };
+const comparar = (p: typeof produto, precoUnitario: string | null, exigeExcecao = false) => ({
+  produtoId: p.produtoId,
+  capturadoEm: "2026-12-24T12:00:00.000Z",
+  preservarAte: "2026-12-31T12:00:00.000Z",
+  vigente: precoUnitario ? { precoUnitario, referencia: p.referencia } : null,
+  exigeExcecao,
+});
+
+test("pré-seleciona os preços vigentes e permite combinar preservação em lote e escolha individual", async () => {
+  const user = userEvent.setup();
+  const detalhe = {
+    ...salvo,
+    itens: [...salvo.itens, { ...cadeira, quantidade: 1 }],
+    conferenciaPrecos: {
+      podeAutorizarExcecao: false,
+      itens: [comparar(produto, "700.00"), comparar(cadeira, "150.00")],
+    },
+  };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json(detalhe))
+    .mockResolvedValueOnce(Response.json(detalhe))
+    .mockResolvedValueOnce(pagina([salvo]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByRole("button", { name: "Abrir ORC-000001" }));
+  const mesa = within(await screen.findByRole("group", { name: "Preço alterado de Mesa" }));
+  const grupoCadeira = within(screen.getByRole("group", { name: "Preço alterado de Cadeira" }));
+  expect((mesa.getByRole("radio", { name: /Preço vigente/ }) as HTMLInputElement).checked).toBe(true);
+  expect((grupoCadeira.getByRole("radio", { name: /Preço vigente/ }) as HTMLInputElement).checked).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Preservar todos os preços anteriores elegíveis" }));
+  expect((grupoCadeira.getByRole("radio", { name: /Preço anterior/ }) as HTMLInputElement).checked).toBe(true);
+  await user.click(grupoCadeira.getByRole("radio", { name: /Preço vigente/ }));
+  expect(screen.getAllByText("R$ 799,95")).toHaveLength(2);
+  await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+  expect(JSON.parse(fetch.mock.calls[2][1].body).itens).toEqual([
+    { produtoId: produto.produtoId, quantidade: 1, referencia: produto.referencia, escolhaPreco: "ANTERIOR" },
+    { produtoId: cadeira.produtoId, quantidade: 1, referencia: cadeira.referencia },
+  ]);
+});
+
+test.each([false, true])("a exceção de preço vencido respeita a autorização exibida (%s)", async (administrador) => {
+  const user = userEvent.setup();
+  const detalhe = {
+    ...salvo,
+    itens: [...salvo.itens, { ...cadeira, quantidade: 1 }],
+    conferenciaPrecos: {
+      podeAutorizarExcecao: administrador,
+      itens: [comparar(produto, "700.00", true), comparar(cadeira, null)],
+    },
+  };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json(detalhe))
+    .mockResolvedValueOnce(Response.json(detalhe))
+    .mockResolvedValueOnce(pagina([salvo]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByRole("button", { name: "Abrir ORC-000001" }));
+  expect(await screen.findByText(/Produto excluído. Remova ou substitua/)).toBeTruthy();
+  const anterior = screen.getByRole<HTMLInputElement>("radio", { name: /Preço anterior/ });
+  expect(anterior.disabled).toBe(!administrador);
+  expect(screen.queryByText("Preservar todos os preços anteriores elegíveis")).toBeNull();
+  if (administrador) {
+    await user.click(anterior);
+    const salvar = screen.getByRole<HTMLButtonElement>("button", { name: "Salvar rascunho" });
+    expect(salvar.disabled).toBe(true);
+    await user.type(screen.getByLabelText("Justificativa da exceção de preço"), "Condição negociada");
+    await user.click(salvar);
+    expect(JSON.parse(fetch.mock.calls[2][1].body)).toMatchObject({
+      justificativaPreco: "Condição negociada",
+      itens: [{ escolhaPreco: "ANTERIOR" }, { produtoId: cadeira.produtoId }],
+    });
+  }
+});
+
+test("atualiza a referência do catálogo sem descartar quantidade ou observações", async () => {
+  const user = userEvent.setup();
+  const detalhe = (precoUnitario: string, referencia: string) => ({
+    ...salvo,
+    conferenciaPrecos: {
+      podeAutorizarExcecao: false,
+      itens: [comparar({ ...produto, referencia }, precoUnitario)],
+    },
+  });
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json(detalhe("700.00", produto.referencia)))
+    .mockResolvedValueOnce(Response.json({ code: "CONFLICT" }, { status: 409 }))
+    .mockResolvedValueOnce(Response.json(detalhe("750.00", "a".repeat(64))))
+    .mockResolvedValueOnce(Response.json(salvo))
+    .mockResolvedValueOnce(pagina([salvo]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByRole("button", { name: "Abrir ORC-000001" }));
+  const quantidade = await screen.findByLabelText("Quantidade de Mesa");
+  await user.clear(quantidade);
+  await user.type(quantidade, "2");
+  await user.type(screen.getByLabelText("Observações para o cliente"), "Meu texto");
+  await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+  await user.click(await screen.findByRole("button", { name: "Revisar versão salva" }));
+  expect(await screen.findByRole("radio", { name: /750,00/ })).toBeTruthy();
+  expect(screen.getByDisplayValue("Meu texto")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+  expect(JSON.parse(fetch.mock.calls[4][1].body).itens).toMatchObject([
+    { quantidade: 2, referencia: "a".repeat(64) },
+  ]);
+});
+
 test.each(["lista", "histórico"])("avisa no formulário antes de sair via %s", async (saida) => {
   const user = userEvent.setup();
   const origem = window.location.href;

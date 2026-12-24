@@ -1,4 +1,4 @@
-# Orçamentos comerciais · A01 e A02 (#160 e #161)
+# Orçamentos comerciais · A01, A02 e A04
 
 Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Somente salvar persiste. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
 
@@ -16,7 +16,7 @@ Base `/empresas/:empresaId/filiais/:filialId/orcamentos`, prefixada por `/api/em
 
 Página `{ itens, total, pagina, limite }` a partir de 1, tamanho 20 por padrão, até 100. Resumo `{ id, numero, vendedor, criadoEm, estado: "RASCUNHO", versao, total }` com nome do vendedor original e instante ISO. Detalhe acrescenta `{ subtotal, frete, observacoes, itens: [{ produtoId, nome, precoUnitario, quantidade, total }] }`. Valores em reais, strings com duas casas.
 
-Comando `{ chaveIdempotencia, itens: [{ produtoId, quantidade, referencia? }], frete?, observacoes?, versaoEsperada? }`. Chave UUID por autor e filial, reutilizada para repetir o mesmo comando. Versão técnica inteira exigida só no PATCH. A referência do seletor detecta mudança entre a seleção e a inclusão persistida, exigindo revisar em caso de divergência. O servidor lê o catálogo para novas linhas e preserva nome, preço e instante das mantidas. Sem preço, custo, local, unidade física ou ajuste na entrada. Repetições somam quantidades até 2.147.483.647 por produto, de 1 a 200 produtos distintos. Frete padrão zero, decimal não negativo até 999999999.99, HALF_UP ao centavo. Observações opcionais em NFC com quebras LF e até 2.000 caracteres.
+Comando `{ chaveIdempotencia, itens: [{ produtoId, quantidade, referencia?, escolhaPreco? }], frete?, observacoes?, versaoEsperada?, justificativaPreco? }`. Chave UUID por autor e filial, reutilizada para repetir o mesmo comando. Versão técnica inteira exigida só no PATCH. A referência do seletor detecta mudança entre a seleção e a inclusão persistida. O catálogo fornece o nome e o valor dos produtos novos. Repetições somam quantidades até 2.147.483.647 por produto, de 1 a 200 produtos distintos. Frete padrão zero, decimal não negativo até 999999999.99, HALF_UP ao centavo. Observações opcionais em NFC com quebras LF e até 2.000 caracteres.
 
 O primeiro salvamento atribui ORC-000001 em diante por empresa. A identidade, filial e vendedor permanecem fixos. Cada salvamento acrescenta uma edição técnica com autor, itens e totais exatos e auditoria atômica, sem criar versão comercial. O recibo da operação é a própria edição. Não há efeitos em PDV, estoque, reservas, entrega ou caixa.
 
@@ -28,8 +28,20 @@ Lista e detalhe incluem `clienteVinculado` e `cliente`. Com acesso e vínculo, a
 
 **Identificar cliente** e **Trocar cliente** usam [POST de seleção de Clientes](../clientes/CONTRATOS.md) com CPF ou CNPJ no corpo. Se a busca não encontrar o documento, **Cadastrar cliente** abre o formulário empresarial. Salvar o cadastro seleciona o cliente. Apenas **Salvar rascunho** persiste a escolha na proposta.
 
+## Preços históricos (#163)
+
+O GET do detalhe acrescenta `conferenciaPrecos: { podeAutorizarExcecao, itens: [{ produtoId, capturadoEm, preservarAte, exigeExcecao, vigente }] }`. Datas são instantes ISO. `vigente` contém `{ precoUnitario, referencia }` ou é `null` para produto excluído. POST e PATCH retornam o conteúdo da edição gravada, inclusive ao repetir a chave.
+
+No PATCH, envie a referência do GET para comparar linhas mantidas. Uma linha com preço alterado e referência válida usa por padrão o preço vigente. Envie `escolhaPreco: "ANTERIOR"` para preservar a captura ou `"VIGENTE"` para capturar novamente o preço do catálogo. O servidor aceita apenas escolhas e referências e resolve os valores na transação autorizada. Preço alterado sem referência e referência divergente recebem 409. Uma linha de rascunho com produto excluído continua visível para remoção ou substituição explícita.
+
+Preservar mantém o instante de origem da captura. O prazo do rascunho termina sete dias corridos após esse instante, inclusive no instante limite. Depois, o Administrador precisa informar `justificativaPreco` de 1 a 500 caracteres para salvar a escolha. A auditoria registra autor, produto, preço, instante da captura, prazo anterior e justificativa na mesma transação. Salvar a exceção preserva o preço no rascunho e mantém o prazo original para a nova conferência.
+
+`resolverPreco` recebe a captura anterior, o catálogo relido e o perfil autorizado. Emissão e revisão usam a mesma política com a validade formal já calculada no fim do dia em Brasília. A emissão inicial devolve o prazo da validade formal. Uma revisão leva o prazo autorizado com a captura anterior. Estender esse prazo ou preservar após seu vencimento exige justificativa administrativa. Adotar o vigente inicia outra captura. O chamador que emite deve gravar o prazo e a captura devolvidos junto com a versão comercial e a auditoria. A validação comercial rejeita produto excluído com orientação de remoção ou substituição.
+
 ## Demonstração sintética
 
 O cenário cria duas propostas com os mesmos valores e observações. A primeira fica sem identificação. Na segunda, o vendedor cadastra um cliente durante a edição e o colega confere o documento mascarado.
 
 Em `backend/`, com Docker e Chromium disponíveis, execute `npm run test:persistence:isolated -- --orcamentos-browser-smoke`. O runner usa PostgreSQL descartável, Fastify e uma cópia temporária do frontend. O Super Admin habilita Orçamentos e um vendedor salva 1 × R$ 2.499,90 e 2 × R$ 649,95 com R$ 150,00 de frete. Outro vendedor da filial recarrega a página e abre a proposta de R$ 3.949,80 em desktop e celular. O runner informa o diretório das capturas. Para a prova de concorrência, isolamento e rollback, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts`.
+
+O cenário A04 sobe o preço do notebook para R$ 2.600,00 e reduz o do monitor para R$ 600,00. O colega preserva o preço do notebook e adota a redução do monitor, totalizando R$ 3.849,90 com o frete. Depois de vencer a captura, confira a opção indisponível para o Operacional e salve a exceção justificada com o Administrador.

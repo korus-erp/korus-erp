@@ -55,7 +55,7 @@
   "OperacionaisController.historico": {"query": ["pagina", "limite"]},
   "OperacionaisController.listar": {"query": ["pagina", "limite", "busca", "estado"]},
   "OperacionaisController.transferir": {"body": ["filialDestinoId"]},
-  "OrcamentosController.consultar": {"response": ["id", "numero", "criadoEm", "vendedor", "estado", "versao", "total", "clienteVinculado", "cliente", "subtotal", "frete", "observacoes", "itens"], "items": ["produtoId", "nome", "precoUnitario", "quantidade", "total"]},
+  "OrcamentosController.consultar": {"response": ["id", "numero", "criadoEm", "vendedor", "estado", "versao", "total", "clienteVinculado", "cliente", "subtotal", "frete", "observacoes", "itens", "conferenciaPrecos"], "items": ["produtoId", "nome", "precoUnitario", "quantidade", "total"]},
   "OrcamentosController.criar": {"body": ["chaveIdempotencia", "clienteId", "itens", "frete"], "response": ["id", "numero", "criadoEm", "vendedor", "estado", "versao", "total", "clienteVinculado", "cliente", "subtotal", "frete", "observacoes", "itens"], "items": ["produtoId", "nome", "precoUnitario", "quantidade", "total"]},
   "OrcamentosController.editar": {"body": ["chaveIdempotencia", "clienteId", "itens", "frete", "versaoEsperada"], "response": ["id", "numero", "criadoEm", "vendedor", "estado", "versao", "total", "clienteVinculado", "cliente", "subtotal", "frete", "observacoes", "itens"], "items": ["produtoId", "nome", "precoUnitario", "quantidade", "total"]},
   "OrcamentosController.listar": {"query": ["pagina", "limite"], "response": ["pagina", "limite", "total", "itens"], "items": ["id", "numero", "criadoEm", "vendedor", "estado", "versao", "total", "clienteVinculado", "cliente"]},

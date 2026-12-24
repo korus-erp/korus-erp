@@ -12,13 +12,10 @@ import { ApplicationError } from '../common/errors/application-error.js';
 import {
   OrcamentosRepository,
   type OrcamentosTransaction,
+  type Proposta,
 } from './orcamentos.repository.js';
-import {
-  referencia,
-  type calcular,
-  type paginacao,
-  type pesquisa,
-} from './rascunho.js';
+import type { paginacao, pesquisa } from './rascunho.js';
+import { referencia } from './precos.js';
 
 const selecao = { id: true, nome: true, precoVenda: true };
 function projetar({
@@ -151,8 +148,14 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
         .map((p) => ({ ...p, referencia: referencia(p) })),
     };
   }
-  async catalogo(ids: string[]) {
+  async catalogo(ids: string[], bloquear = false) {
     if (!ids.length) return [];
+    if (bloquear) {
+      const { empresaId, filialId } = this.escopo;
+      await this.tx.$queryRaw`SELECT id FROM public.produtos
+        WHERE empresa_id=${empresaId}::uuid AND filial_id=${filialId}::uuid
+          AND id=ANY(${ids}::uuid[]) ORDER BY id FOR SHARE`;
+    }
     const rows = await this.tx.produto.findMany({
       where: { ...this.escopo, excluidoEm: null, id: { in: ids } },
       select: selecao,
@@ -192,7 +195,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     versao: number,
     chave: string,
     hash: string,
-    proposta: ReturnType<typeof calcular> & { clienteId: string | null },
+    proposta: Proposta & { clienteId: string | null },
   ) {
     let orcamentoId = id;
     if (!orcamentoId) {

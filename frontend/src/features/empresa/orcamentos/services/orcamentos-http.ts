@@ -3,7 +3,7 @@ import type {
   Pagina,
   Produto,
   Resumo,
-  Item,
+  ItemParaSalvar,
 } from "../model/orcamento";
 
 export class ErroOrcamento extends Error {
@@ -63,10 +63,11 @@ export function orcamentos(empresaId: string, filialId: string, clientesHabilita
     salvar: (
       atual: Detalhe | null,
       chaveIdempotencia: string,
-      itens: Item[],
+      itens: ItemParaSalvar[],
       frete: string,
       observacoes: string,
       clienteId?: string | null,
+      justificativaPreco?: string,
     ) =>
       enviar<Detalhe>(
         atual ? base + "/" + atual.id : base,
@@ -77,10 +78,12 @@ export function orcamentos(empresaId: string, filialId: string, clientesHabilita
           versaoEsperada: atual?.versao,
           frete,
           observacoes: observacoes || null,
-          itens: itens.map(({ produtoId, quantidade, referencia }) => ({
+          justificativaPreco,
+          itens: itens.map(({ produtoId, quantidade, referencia, escolhaPreco }) => ({
             produtoId,
             quantidade,
             referencia,
+            escolhaPreco,
           })),
         },
       ),

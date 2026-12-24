@@ -1,5 +1,10 @@
 import { ApplicationError } from '../common/errors/application-error.js';
-import { createHash } from 'node:crypto';
+import {
+  resolverPreco,
+  type Captura,
+  type ContextoPreco,
+  type EscolhaPreco,
+} from './precos.js';
 
 function invalido(): never {
   throw new ApplicationError('VALIDATION', 'Dados de orçamento inválidos.');
@@ -61,7 +66,7 @@ function dinheiro(n: bigint) {
   if (n >= 10n ** 30n) invalido();
   return String(n / 100n) + '.' + String(n % 100n).padStart(2, '0');
 }
-type Entrada = { produtoId: string; quantidade: number; referencia?: string };
+type Entrada = { produtoId: string; quantidade: number } & EscolhaPreco;
 export function comando(input: unknown, editar: boolean) {
   const {
     chaveIdempotencia,
@@ -70,21 +75,36 @@ export function comando(input: unknown, editar: boolean) {
     frete = '0',
     versaoEsperada,
     clienteId,
+    justificativaPreco,
   } = campos(input, [
     'clienteId',
     'chaveIdempotencia',
     'itens',
     'frete',
     'observacoes',
-    ...(editar ? ['versaoEsperada'] : []),
+    ...(editar ? ['versaoEsperada', 'justificativaPreco'] : []),
   ]);
+  if (
+    justificativaPreco !== undefined &&
+    typeof justificativaPreco !== 'string'
+  )
+    invalido();
+  const justificativa = justificativaPreco?.normalize('NFC').trim();
+  if (
+    justificativaPreco !== undefined &&
+    (!justificativa ||
+      Array.from(justificativa).length > 500 ||
+      justificativa.includes('\0'))
+  )
+    invalido();
   if (!Array.isArray(itens) || !itens.length) invalido();
   const linhas = new Map<string, Entrada>();
   for (const item of itens) {
-    const { produtoId, quantidade, referencia } = campos(item, [
+    const { produtoId, quantidade, referencia, escolhaPreco } = campos(item, [
       'produtoId',
       'quantidade',
       'referencia',
+      ...(editar ? ['escolhaPreco'] : []),
     ]);
     const id = uuid(produtoId);
     if (
@@ -92,11 +112,25 @@ export function comando(input: unknown, editar: boolean) {
       (typeof referencia !== 'string' || !/^[a-f0-9]{64}$/.test(referencia))
     )
       invalido();
+    if (
+      escolhaPreco !== undefined &&
+      (!referencia ||
+        (escolhaPreco !== 'VIGENTE' && escolhaPreco !== 'ANTERIOR'))
+    )
+      invalido();
     const atual = linhas.get(id);
+    if (
+      (atual?.referencia && referencia && atual.referencia !== referencia) ||
+      (atual?.escolhaPreco &&
+        escolhaPreco &&
+        atual.escolhaPreco !== escolhaPreco)
+    )
+      invalido();
     linhas.set(id, {
       produtoId: id,
       quantidade: inteiro((atual?.quantidade ?? 0) + inteiro(quantidade)),
       referencia: atual?.referencia ?? referencia,
+      escolhaPreco: atual?.escolhaPreco ?? escolhaPreco,
     });
     if (linhas.size > 200) invalido();
   }
@@ -111,38 +145,33 @@ export function comando(input: unknown, editar: boolean) {
     frete: dinheiro(centavos(frete)),
     observacoes: texto,
     clienteId: clienteId == null ? clienteId : uuid(clienteId),
+    justificativaPreco: justificativa,
   };
 }
 export type Comando = ReturnType<typeof comando>;
-export type Captura = {
-  produtoId: string;
-  nome: string;
-  precoUnitario: string;
-  capturadoEm: Date;
-};
-export function referencia(p: Omit<Captura, 'capturadoEm'>) {
-  return createHash('sha256')
-    .update(JSON.stringify([p.produtoId, p.nome, p.precoUnitario]))
-    .digest('hex');
-}
 export function calcular(
   dados: Comando,
   catalogo: Captura[],
   anteriores: Captura[] = [],
+  contexto: Pick<ContextoPreco, 'agora' | 'administrador'> & {
+    etapa: 'RASCUNHO';
+  } = {
+    etapa: 'RASCUNHO',
+    agora: new Date(),
+    administrador: false,
+  },
 ) {
   let subtotal = 0n;
+  const excecoes: NonNullable<ReturnType<typeof resolverPreco>['excecao']>[] =
+    [];
   const itens = dados.itens.map((linha) => {
-    const anterior = anteriores.find((p) => p.produtoId === linha.produtoId);
-    const produto =
-      anterior ?? catalogo.find((p) => p.produtoId === linha.produtoId);
-    if (!produto)
-      throw new ApplicationError('NOT_FOUND', 'Produto indisponível.');
-    if (
-      !anterior &&
-      linha.referencia &&
-      linha.referencia !== referencia(produto)
-    )
-      conflito();
+    const { produto, excecao } = resolverPreco(
+      linha,
+      catalogo.find((p) => p.produtoId === linha.produtoId),
+      anteriores.find((p) => p.produtoId === linha.produtoId),
+      { ...contexto, justificativa: dados.justificativaPreco },
+    );
+    if (excecao) excecoes.push(excecao);
     const total = centavos(produto.precoUnitario) * BigInt(linha.quantidade);
     subtotal += total;
     return {
@@ -160,5 +189,6 @@ export function calcular(
     frete: dados.frete,
     total: dinheiro(subtotal + centavos(dados.frete)),
     observacoes: dados.observacoes,
+    excecoes,
   };
 }

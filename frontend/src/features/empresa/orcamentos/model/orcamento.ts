@@ -13,6 +13,15 @@ export type Produto = {
   referencia?: string;
 };
 export type Item = Produto & { quantidade: number };
+export type EscolhaPreco = "VIGENTE" | "ANTERIOR";
+export type ComparacaoPreco = {
+  produtoId: string;
+  capturadoEm: string;
+  preservarAte: string;
+  vigente: { precoUnitario: string; referencia: string } | null;
+  exigeExcecao: boolean;
+};
+export type ItemParaSalvar = Item & { escolhaPreco?: EscolhaPreco };
 export type Resumo = {
   cliente: ClienteSelecao | null;
   clienteVinculado: boolean;
@@ -28,6 +37,10 @@ export type Detalhe = Resumo & {
   subtotal: string;
   frete: string;
   observacoes: string | null;
+  conferenciaPrecos?: {
+    podeAutorizarExcecao: boolean;
+    itens: ComparacaoPreco[];
+  };
 };
 export type Pagina<T> = {
   itens: T[];

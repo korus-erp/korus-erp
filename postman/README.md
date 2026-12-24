@@ -63,6 +63,8 @@ O [registro dos campos do inventário](campos-inventario.json) usa a chave `Cont
 
 No PATCH de orçamento, `orcamentoVersaoOperacao` guarda a versão lida ao iniciar a operação. Assim, a resposta pode atualizar `orcamentoVersao` sem alterar o corpo de uma repetição. Preserve também os IDs e os demais campos até esclarecer o resultado.
 
+Quando o catálogo mudar, consulte o rascunho e leve a `referencia` vigente de cada produto mantido ao PATCH. A consulta popula `orcamentoReferenciaPreco` para o `produtoId` selecionado nos exemplos. Use `escolhaPreco: "ANTERIOR"` para preservar a captura. Se o prazo venceu, use a sessão de Administrador e informe o motivo comercial em `justificativaPreco`.
+
 1. No PR de cada módulo, confira o contrato e os decorators do controller. Para cada endpoint da API, mantenha um item de inventário na collection e uma linha em [COBERTURA.md](COBERTURA.md). Use no Postman URLs estruturadas com o host `{{baseUrl}}`.
 2. Registre método, status, corpo, sessão, `Origin` em mutações e os cenários válidos. Se houver novos parâmetros, declare as variáveis nos dois environments. Mantenha senhas, tokens e códigos de confirmação vazios nos arquivos versionados.
 3. Se a interface consumir a rota pelo BFF, confira o mapeamento para a API e execute os testes do handler ou relay e do backend que cobrem a operação. Anote casos em que o BFF muda o caminho, deriva contexto da sessão ou trata um método localmente.
