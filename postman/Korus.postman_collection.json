@@ -10916,7 +10916,10 @@
                   "  pm.response.to.be.json;",
                   "});",
                   "if (pm.response.code === 200 && pm.response.json().itens.length) pm.environment.set('produtoId', pm.response.json().itens[0].produtoId);",
-                  "pm.test('Catálogo sem custo', () => pm.response.json().itens.forEach(p => pm.expect(p).to.have.all.keys('produtoId','nome','precoUnitario','referencia')));"
+                  "pm.test('Catálogo sem custo', () => pm.response.json().itens.forEach(p => pm.expect(p).to.have.all.keys('produtoId','nome','precoUnitario','referencia')));",
+                  "if (pm.response.code === 200) pm.response.json().itens.forEach(item => {",
+                  "  if (item.saldoLivre !== undefined && item.saldoLivre !== null) pm.expect(item.saldoLivre).to.be.at.least(0);",
+                  "});"
                 ]
               }
             }
@@ -10964,11 +10967,67 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão."
+            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão.\n\nO catálogo inclui produtos sem estoque. saldoLivre aparece somente com ESTOQUE autorizado e representa o próprio livre na filial."
           },
           "response": [
             {
               "name": "Produto disponível para cotação",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"busca\": \"\",\n  \"pagina\": 1,\n  \"limite\": 20\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/produtos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "produtos"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"total\": 1,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"referencia\": \"73ca689d47eaf88b89ab81c039c3bb806043c225b2ebebc2f1cc2412582df605\",\n      \"saldoLivre\": 0\n    }\n  ]\n}"
+            },
+            {
+              "name": "Sem acesso a Estoque",
               "originalRequest": {
                 "method": "POST",
                 "header": [
@@ -11269,6 +11328,10 @@
                   "      pm.expect(cliente.documento).to.match(/^(?:\\*{3}\\.\\*{3}\\.\\*{3}|\\*{2}\\.\\*{3}\\.\\*{3}\\/\\*{4})-\\d{2}$/);",
                   "    }",
                   "  });",
+                  "});",
+                  "if (pm.response.code === 200) pm.response.json().itens.forEach(item => {",
+                  "  pm.expect(item.catalogoVigente).to.be.a('boolean');",
+                  "  if (item.saldoLivre !== undefined && item.saldoLivre !== null) pm.expect(item.saldoLivre).to.be.at.least(0);",
                   "});"
                 ]
               }
@@ -11300,7 +11363,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão."
+            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão.\n\nCada item informa catalogoVigente. saldoLivre é projetado apenas para produto vigente e sessão com ESTOQUE."
           },
           "response": [
             {
@@ -11340,7 +11403,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": true,\n  \"cliente\": {\n    \"id\": \"11111111-0000-4000-8000-000000000001\",\n    \"nome\": \"Comércio de teste\",\n    \"documento\": \"**.***.***/****-12\"\n  },\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\"\n    }\n  ]\n}"
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": true,\n  \"cliente\": {\n    \"id\": \"11111111-0000-4000-8000-000000000001\",\n    \"nome\": \"Comércio de teste\",\n    \"documento\": \"**.***.***/****-12\"\n  },\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\",\n      \"catalogoVigente\": true,\n      \"saldoLivre\": 0\n    }\n  ]\n}"
             },
             {
               "name": "Sem acesso a Clientes",
@@ -11379,7 +11442,46 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": true,\n  \"cliente\": null,\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\"\n    }\n  ]\n}"
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": true,\n  \"cliente\": null,\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\",\n      \"catalogoVigente\": true,\n      \"saldoLivre\": 0\n    }\n  ]\n}"
+            },
+            {
+              "name": "Sem acesso a Estoque",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\",\n      \"catalogoVigente\": true\n    }\n  ]\n}"
             }
           ]
         },

@@ -24,6 +24,7 @@ import {
 import { gerarUuid } from "@/lib/uuid";
 import {
   calcularPrevia,
+  disponibilidade,
   identificacao,
   incluir,
   linha,
@@ -66,6 +67,8 @@ function Itens({
       <TableBody>
         {itens.map((i) => {
           const total = linha(i);
+          const status = disponibilidade(i);
+          const statusId = status ? "disponibilidade-" + i.produtoId : undefined;
           return (
             <TableRow key={i.produtoId}>
               <TableCell>{i.nome}</TableCell>
@@ -77,7 +80,7 @@ function Itens({
                   inputMode="numeric"
                   maxLength={10}
                   aria-invalid={!quantidadeValida(i.quantidade)}
-                  aria-describedby={!quantidadeValida(i.quantidade) ? "erro-quantidade" : undefined}
+                  aria-describedby={[statusId, !quantidadeValida(i.quantidade) && "erro-quantidade"].filter(Boolean).join(" ") || undefined}
                   value={i.quantidade || ""}
                   onChange={(e) => {
                     const valor = e.target.value;
@@ -89,6 +92,11 @@ function Itens({
                       );
                   }}
                 />
+                {status && (
+                  <p id={statusId} aria-live="polite" className="mt-1 max-w-44 text-xs text-muted">
+                    {status}
+                  </p>
+                )}
               </TableCell>
               <TableCell className="break-words tabular-nums">
                 {total === null ? "Quantidade inválida" : reais(total)}
@@ -270,10 +278,10 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
             <SeletorProdutos
               api={api}
               adicionar={(p) => {
-                const novos = incluir(
-                  itens,
-                  atual?.itens.find((i) => i.produtoId === p.produtoId) ?? p,
-                );
+                const captura = atual?.itens.find((i) => i.produtoId === p.produtoId);
+                const novos = incluir(itens, captura
+                  ? { ...p, nome: captura.nome, precoUnitario: captura.precoUnitario, referencia: captura.referencia }
+                  : p);
                 if (novos) atualizar(novos);
                 else
                   setErro(

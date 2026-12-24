@@ -11,8 +11,9 @@ export type Produto = {
   nome: string;
   precoUnitario: string;
   referencia?: string;
+  saldoLivre?: number | null;
 };
-export type Item = Produto & { quantidade: number };
+export type Item = Produto & { quantidade: number; catalogoVigente?: boolean };
 export type Resumo = {
   cliente: ClienteSelecao | null;
   clienteVinculado: boolean;
@@ -38,6 +39,15 @@ export type Pagina<T> = {
 
 export const quantidadeValida = (n: number) =>
   Number.isInteger(n) && n > 0 && n <= 2147483647;
+export function disponibilidade({ catalogoVigente, saldoLivre, quantidade }: Item) {
+  if (catalogoVigente === false) return "Produto excluído do catálogo";
+  if (saldoLivre === undefined) return null;
+  if (saldoLivre === null) return "Saldo indisponível para consulta";
+  const saldo = `${saldoLivre.toLocaleString("pt-BR")} ${saldoLivre === 1 ? "livre" : "livres"} na filial`;
+  if (!quantidadeValida(quantidade)) return saldo;
+  if (saldoLivre === 0) return `Sem disponibilidade · ${saldo}`;
+  return `${saldoLivre >= quantidade ? "Disponibilidade suficiente" : "Disponibilidade parcial"} · ${saldo}`;
+}
 export function incluir(itens: Item[], produto: Produto) {
   const atual = itens.find((i) => i.produtoId === produto.produtoId);
   if (!atual)
@@ -46,7 +56,9 @@ export function incluir(itens: Item[], produto: Produto) {
       : [...itens, { ...produto, quantidade: 1 }];
   if (!quantidadeValida(atual.quantidade + 1)) return null;
   return itens.map((i) =>
-    i === atual ? { ...i, quantidade: i.quantidade + 1 } : i,
+    i === atual
+      ? { ...i, quantidade: i.quantidade + 1, saldoLivre: produto.saldoLivre, catalogoVigente: true }
+      : i,
   );
 }
 const centavos = (s: string) => BigInt(s.replace(".", ""));
