@@ -27,6 +27,7 @@ const routeVariables = {
   ContasAdministrativasController: { id: 'usuarioId' },
   OperacionaisController: { id: 'usuarioId' },
   CategoriasController: { id: 'categoriaId' },
+  OrcamentosController: { id: 'orcamentoId' },
   ClientesController: { id: 'clienteId' },
   ClientesConsolidadosController: { id: 'clienteId' },
   ProdutosController: { id: 'produtoId' },
