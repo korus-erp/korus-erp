@@ -24,6 +24,7 @@ import {
 import { gerarUuid } from "@/lib/uuid";
 import {
   calcularPrevia,
+  identificacao,
   incluir,
   linha,
   quantidadeValida,
@@ -33,6 +34,7 @@ import {
 } from "../model/orcamento";
 import { ErroOrcamento, mensagem, type Api } from "../services/orcamentos-http";
 import { SeletorProdutos } from "./seletor-produtos";
+import { SeletorCliente } from "./seletor-cliente";
 
 const confirmar = () =>
   window.confirm(
@@ -121,6 +123,7 @@ type Props = {
 };
 export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   const [atual, setAtual] = useState(inicial);
+  const [escolha, setEscolha] = useState<Detalhe["cliente"]>();
   const [itens, setItens] = useState<Item[]>(inicial?.itens ?? []);
   const [frete, setFrete] = useState(
     inicial?.frete.replace(".", ",") ?? "0,00",
@@ -175,7 +178,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
     setErro("");
     chave.current ??= gerarUuid();
     try {
-      concluir(await api.salvar(atual, chave.current, itens, decimal, texto));
+      concluir(await api.salvar(atual, chave.current, itens, decimal, texto, escolha === null ? null : escolha?.id));
     } catch (e) {
       setErro(mensagem(e));
       setConflito(e instanceof ErroOrcamento && e.status === 409);
@@ -197,6 +200,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   function aplicar(d: Detalhe) {
     if (!confirmar()) return;
     setAtual(d);
+    setEscolha(undefined);
     setItens(d.itens);
     setFrete(d.frete.replace(".", ","));
     setTexto(d.observacoes ?? "");
@@ -227,6 +231,15 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
         </DialogHeader>
         <DialogBody>
           <fieldset disabled={ocupado} className="min-w-0 space-y-5">
+            <SeletorCliente
+              contexto={api.contextoClientes}
+              cliente={escolha === undefined ? atual?.cliente ?? null : escolha}
+              vinculado={escolha === undefined ? !!atual?.clienteVinculado : !!escolha}
+              escolher={(cliente) => {
+                alterar();
+                setEscolha(cliente);
+              }}
+            />
             <SeletorProdutos
               api={api}
               adicionar={(p) => {
@@ -323,6 +336,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
                 <h3 className="font-semibold">
                   Versão salva · {revisao.versao}
                 </h3>
+                <p>{identificacao(revisao.cliente, revisao.clienteVinculado)}</p>
                 <ul>
                   {revisao.itens.map((i) => (
                     <li key={i.produtoId}>

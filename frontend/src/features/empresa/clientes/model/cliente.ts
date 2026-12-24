@@ -1,5 +1,12 @@
 export type DocumentoCliente = { cpf: string | null; cnpj: string | null };
 
+export type ClienteSelecao = { id: string; nome: string | null; documento: string };
+
+export function selecionarCadastro({ id, nome, cpf, cnpj }: ClienteDetalhe): ClienteSelecao {
+  const documento = cpf ? "***.***.***-" + cpf.slice(-2) : "**.***.***/****-" + cnpj!.slice(-2);
+  return { id, nome, documento };
+}
+
 export type ClienteResumo = DocumentoCliente & {
   id: string;
   nome: string | null;

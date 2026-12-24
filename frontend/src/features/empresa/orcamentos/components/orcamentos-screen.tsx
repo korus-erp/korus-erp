@@ -18,6 +18,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, LoadingState, ErrorState } from "@/components/ui/states";
 import {
   reais,
+  identificacao,
   type Detalhe,
   type Pagina,
   type Resumo,
@@ -26,15 +27,17 @@ import { mensagem, orcamentos, type Api } from "../services/orcamentos-http";
 import { EditorOrcamento } from "./editor-orcamento";
 
 export function OrcamentosScreen({
+  clientesHabilitados = false,
   empresaId,
   filialId,
 }: {
   empresaId: string;
   filialId: string | null;
+  clientesHabilitados?: boolean;
 }) {
   const api = useMemo(
-    () => (filialId ? orcamentos(empresaId, filialId) : null),
-    [empresaId, filialId],
+    () => (filialId ? orcamentos(empresaId, filialId, clientesHabilitados) : null),
+    [empresaId, filialId, clientesHabilitados],
   );
   return (
     <div className="space-y-6">
@@ -142,6 +145,7 @@ function Lista({ api }: { api: Api }) {
                 <TableRow>
                   <TableHead>Número</TableHead>
                   <TableHead>Criação</TableHead>
+                  <TableHead>Cliente</TableHead>
                   <TableHead>Vendedor original</TableHead>
                   <TableHead>Situação</TableHead>
                   <TableHead>Total</TableHead>
@@ -159,6 +163,7 @@ function Lista({ api }: { api: Api }) {
                         timeZone: "America/Sao_Paulo",
                       })}
                     </TableCell>
+                    <TableCell>{identificacao(r.cliente, r.clienteVinculado)}</TableCell>
                     <TableCell>{r.vendedor ?? "Indisponível"}</TableCell>
                     <TableCell>Rascunho</TableCell>
                     <TableCell className="break-words tabular-nums">

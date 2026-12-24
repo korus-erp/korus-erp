@@ -69,7 +69,9 @@ export function comando(input: unknown, editar: boolean) {
     observacoes = null,
     frete = '0',
     versaoEsperada,
+    clienteId,
   } = campos(input, [
+    'clienteId',
     'chaveIdempotencia',
     'itens',
     'frete',
@@ -108,6 +110,7 @@ export function comando(input: unknown, editar: boolean) {
     itens: Array.from(linhas.values()),
     frete: dinheiro(centavos(frete)),
     observacoes: texto,
+    clienteId: clienteId == null ? clienteId : uuid(clienteId),
   };
 }
 export type Comando = ReturnType<typeof comando>;

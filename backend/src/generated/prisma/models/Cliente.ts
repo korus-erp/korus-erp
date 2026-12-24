@@ -292,6 +292,7 @@ export type ClienteWhereInput = {
   cnpj?: Prisma.StringNullableFilter<'Cliente'> | string | null;
   nome?: Prisma.StringNullableFilter<'Cliente'> | string | null;
   telefone?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoListRelationFilter;
   empresa?: Prisma.XOR<
     Prisma.EmpresaScalarRelationFilter,
     Prisma.EmpresaWhereInput
@@ -315,6 +316,7 @@ export type ClienteOrderByWithRelationInput = {
   cnpj?: Prisma.SortOrderInput | Prisma.SortOrder;
   nome?: Prisma.SortOrderInput | Prisma.SortOrder;
   telefone?: Prisma.SortOrderInput | Prisma.SortOrder;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoOrderByRelationAggregateInput;
   empresa?: Prisma.EmpresaOrderByWithRelationInput;
   vendas?: Prisma.VendaOrderByRelationAggregateInput;
   comandos?: Prisma.ChaveVendaOrderByRelationAggregateInput;
@@ -343,6 +345,7 @@ export type ClienteWhereUniqueInput = Prisma.AtLeast<
     cnpj?: Prisma.StringNullableFilter<'Cliente'> | string | null;
     nome?: Prisma.StringNullableFilter<'Cliente'> | string | null;
     telefone?: Prisma.StringNullableFilter<'Cliente'> | string | null;
+    edicoesOrcamento?: Prisma.EdicaoOrcamentoListRelationFilter;
     empresa?: Prisma.XOR<
       Prisma.EmpresaScalarRelationFilter,
       Prisma.EmpresaWhereInput
@@ -421,6 +424,7 @@ export type ClienteCreateInput = {
   cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutClienteInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutClientesInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutClienteInput;
   comandos?: Prisma.ChaveVendaCreateNestedManyWithoutClienteInput;
@@ -441,6 +445,7 @@ export type ClienteUncheckedCreateInput = {
   cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutClienteInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutClienteInput;
   comandos?: Prisma.ChaveVendaUncheckedCreateNestedManyWithoutClienteInput;
 };
@@ -464,6 +469,7 @@ export type ClienteUpdateInput = {
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutClienteNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutClientesNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutClienteNestedInput;
   comandos?: Prisma.ChaveVendaUpdateManyWithoutClienteNestedInput;
@@ -489,6 +495,7 @@ export type ClienteUncheckedUpdateInput = {
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutClienteNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutClienteNestedInput;
   comandos?: Prisma.ChaveVendaUncheckedUpdateManyWithoutClienteNestedInput;
 };
@@ -788,6 +795,34 @@ export type ClienteUpdateOneWithoutComandosNestedInput = {
   >;
 };
 
+export type ClienteCreateNestedOneWithoutEdicoesOrcamentoInput = {
+  create?: Prisma.XOR<
+    Prisma.ClienteCreateWithoutEdicoesOrcamentoInput,
+    Prisma.ClienteUncheckedCreateWithoutEdicoesOrcamentoInput
+  >;
+  connectOrCreate?: Prisma.ClienteCreateOrConnectWithoutEdicoesOrcamentoInput;
+  connect?: Prisma.ClienteWhereUniqueInput;
+};
+
+export type ClienteUpdateOneWithoutEdicoesOrcamentoNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.ClienteCreateWithoutEdicoesOrcamentoInput,
+    Prisma.ClienteUncheckedCreateWithoutEdicoesOrcamentoInput
+  >;
+  connectOrCreate?: Prisma.ClienteCreateOrConnectWithoutEdicoesOrcamentoInput;
+  upsert?: Prisma.ClienteUpsertWithoutEdicoesOrcamentoInput;
+  disconnect?: Prisma.ClienteWhereInput | boolean;
+  delete?: Prisma.ClienteWhereInput | boolean;
+  connect?: Prisma.ClienteWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.ClienteUpdateToOneWithWhereWithoutEdicoesOrcamentoInput,
+      Prisma.ClienteUpdateWithoutEdicoesOrcamentoInput
+    >,
+    Prisma.ClienteUncheckedUpdateWithoutEdicoesOrcamentoInput
+  >;
+};
+
 export type ClienteCreateWithoutEmpresaInput = {
   versao?: number;
   enderecoCep?: string | null;
@@ -802,6 +837,7 @@ export type ClienteCreateWithoutEmpresaInput = {
   cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutClienteInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutClienteInput;
   comandos?: Prisma.ChaveVendaCreateNestedManyWithoutClienteInput;
 };
@@ -820,6 +856,7 @@ export type ClienteUncheckedCreateWithoutEmpresaInput = {
   cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutClienteInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutClienteInput;
   comandos?: Prisma.ChaveVendaUncheckedCreateNestedManyWithoutClienteInput;
 };
@@ -901,6 +938,7 @@ export type ClienteCreateWithoutVendasInput = {
   cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutClienteInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutClientesInput;
   comandos?: Prisma.ChaveVendaCreateNestedManyWithoutClienteInput;
 };
@@ -920,6 +958,7 @@ export type ClienteUncheckedCreateWithoutVendasInput = {
   cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutClienteInput;
   comandos?: Prisma.ChaveVendaUncheckedCreateNestedManyWithoutClienteInput;
 };
 
@@ -970,6 +1009,7 @@ export type ClienteUpdateWithoutVendasInput = {
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutClienteNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutClientesNestedInput;
   comandos?: Prisma.ChaveVendaUpdateManyWithoutClienteNestedInput;
 };
@@ -994,6 +1034,7 @@ export type ClienteUncheckedUpdateWithoutVendasInput = {
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutClienteNestedInput;
   comandos?: Prisma.ChaveVendaUncheckedUpdateManyWithoutClienteNestedInput;
 };
 
@@ -1011,6 +1052,7 @@ export type ClienteCreateWithoutComandosInput = {
   cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoCreateNestedManyWithoutClienteInput;
   empresa: Prisma.EmpresaCreateNestedOneWithoutClientesInput;
   vendas?: Prisma.VendaCreateNestedManyWithoutClienteInput;
 };
@@ -1030,6 +1072,7 @@ export type ClienteUncheckedCreateWithoutComandosInput = {
   cnpj?: string | null;
   nome?: string | null;
   telefone?: string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedCreateNestedManyWithoutClienteInput;
   vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutClienteInput;
 };
 
@@ -1080,6 +1123,7 @@ export type ClienteUpdateWithoutComandosInput = {
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutClienteNestedInput;
   empresa?: Prisma.EmpresaUpdateOneRequiredWithoutClientesNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutClienteNestedInput;
 };
@@ -1104,7 +1148,122 @@ export type ClienteUncheckedUpdateWithoutComandosInput = {
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutClienteNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutClienteNestedInput;
+};
+
+export type ClienteCreateWithoutEdicoesOrcamentoInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
+  id?: string;
+  cpf?: string | null;
+  cnpj?: string | null;
+  nome?: string | null;
+  telefone?: string | null;
+  empresa: Prisma.EmpresaCreateNestedOneWithoutClientesInput;
+  vendas?: Prisma.VendaCreateNestedManyWithoutClienteInput;
+  comandos?: Prisma.ChaveVendaCreateNestedManyWithoutClienteInput;
+};
+
+export type ClienteUncheckedCreateWithoutEdicoesOrcamentoInput = {
+  versao?: number;
+  enderecoCep?: string | null;
+  enderecoLogradouro?: string | null;
+  enderecoNumero?: string | null;
+  enderecoComplemento?: string | null;
+  enderecoBairro?: string | null;
+  enderecoCidade?: string | null;
+  enderecoUf?: string | null;
+  id?: string;
+  empresaId: string;
+  cpf?: string | null;
+  cnpj?: string | null;
+  nome?: string | null;
+  telefone?: string | null;
+  vendas?: Prisma.VendaUncheckedCreateNestedManyWithoutClienteInput;
+  comandos?: Prisma.ChaveVendaUncheckedCreateNestedManyWithoutClienteInput;
+};
+
+export type ClienteCreateOrConnectWithoutEdicoesOrcamentoInput = {
+  where: Prisma.ClienteWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.ClienteCreateWithoutEdicoesOrcamentoInput,
+    Prisma.ClienteUncheckedCreateWithoutEdicoesOrcamentoInput
+  >;
+};
+
+export type ClienteUpsertWithoutEdicoesOrcamentoInput = {
+  update: Prisma.XOR<
+    Prisma.ClienteUpdateWithoutEdicoesOrcamentoInput,
+    Prisma.ClienteUncheckedUpdateWithoutEdicoesOrcamentoInput
+  >;
+  create: Prisma.XOR<
+    Prisma.ClienteCreateWithoutEdicoesOrcamentoInput,
+    Prisma.ClienteUncheckedCreateWithoutEdicoesOrcamentoInput
+  >;
+  where?: Prisma.ClienteWhereInput;
+};
+
+export type ClienteUpdateToOneWithWhereWithoutEdicoesOrcamentoInput = {
+  where?: Prisma.ClienteWhereInput;
+  data: Prisma.XOR<
+    Prisma.ClienteUpdateWithoutEdicoesOrcamentoInput,
+    Prisma.ClienteUncheckedUpdateWithoutEdicoesOrcamentoInput
+  >;
+};
+
+export type ClienteUpdateWithoutEdicoesOrcamentoInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  empresa?: Prisma.EmpresaUpdateOneRequiredWithoutClientesNestedInput;
+  vendas?: Prisma.VendaUpdateManyWithoutClienteNestedInput;
+  comandos?: Prisma.ChaveVendaUpdateManyWithoutClienteNestedInput;
+};
+
+export type ClienteUncheckedUpdateWithoutEdicoesOrcamentoInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  enderecoCep?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoLogradouro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoNumero?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoComplemento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoBairro?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoCidade?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  enderecoUf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  id?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  cpf?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  vendas?: Prisma.VendaUncheckedUpdateManyWithoutClienteNestedInput;
+  comandos?: Prisma.ChaveVendaUncheckedUpdateManyWithoutClienteNestedInput;
 };
 
 export type ClienteCreateManyEmpresaInput = {
@@ -1142,6 +1301,7 @@ export type ClienteUpdateWithoutEmpresaInput = {
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUpdateManyWithoutClienteNestedInput;
   vendas?: Prisma.VendaUpdateManyWithoutClienteNestedInput;
   comandos?: Prisma.ChaveVendaUpdateManyWithoutClienteNestedInput;
 };
@@ -1165,6 +1325,7 @@ export type ClienteUncheckedUpdateWithoutEmpresaInput = {
   cnpj?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   nome?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   telefone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  edicoesOrcamento?: Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutClienteNestedInput;
   vendas?: Prisma.VendaUncheckedUpdateManyWithoutClienteNestedInput;
   comandos?: Prisma.ChaveVendaUncheckedUpdateManyWithoutClienteNestedInput;
 };
@@ -1195,6 +1356,7 @@ export type ClienteUncheckedUpdateManyWithoutEmpresaInput = {
  */
 
 export type ClienteCountOutputType = {
+  edicoesOrcamento: number;
   vendas: number;
   comandos: number;
 };
@@ -1203,6 +1365,7 @@ export type ClienteCountOutputTypeSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  edicoesOrcamento?: boolean | ClienteCountOutputTypeCountEdicoesOrcamentoArgs;
   vendas?: boolean | ClienteCountOutputTypeCountVendasArgs;
   comandos?: boolean | ClienteCountOutputTypeCountComandosArgs;
 };
@@ -1218,6 +1381,16 @@ export type ClienteCountOutputTypeDefaultArgs<
    * Select specific fields to fetch from the ClienteCountOutputType
    */
   select?: Prisma.ClienteCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * ClienteCountOutputType without action
+ */
+export type ClienteCountOutputTypeCountEdicoesOrcamentoArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.EdicaoOrcamentoWhereInput;
 };
 
 /**
@@ -1259,6 +1432,7 @@ export type ClienteSelect<
     cnpj?: boolean;
     nome?: boolean;
     telefone?: boolean;
+    edicoesOrcamento?: boolean | Prisma.Cliente$edicoesOrcamentoArgs<ExtArgs>;
     empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
     vendas?: boolean | Prisma.Cliente$vendasArgs<ExtArgs>;
     comandos?: boolean | Prisma.Cliente$comandosArgs<ExtArgs>;
@@ -1356,6 +1530,7 @@ export type ClienteInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  edicoesOrcamento?: boolean | Prisma.Cliente$edicoesOrcamentoArgs<ExtArgs>;
   empresa?: boolean | Prisma.EmpresaDefaultArgs<ExtArgs>;
   vendas?: boolean | Prisma.Cliente$vendasArgs<ExtArgs>;
   comandos?: boolean | Prisma.Cliente$comandosArgs<ExtArgs>;
@@ -1380,6 +1555,7 @@ export type $ClientePayload<
 > = {
   name: 'Cliente';
   objects: {
+    edicoesOrcamento: Prisma.$EdicaoOrcamentoPayload<ExtArgs>[];
     empresa: Prisma.$EmpresaPayload<ExtArgs>;
     vendas: Prisma.$VendaPayload<ExtArgs>[];
     comandos: Prisma.$ChaveVendaPayload<ExtArgs>[];
@@ -1950,6 +2126,17 @@ export interface Prisma__ClienteClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  edicoesOrcamento<T extends Prisma.Cliente$edicoesOrcamentoArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.Cliente$edicoesOrcamentoArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$EdicaoOrcamentoPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   empresa<T extends Prisma.EmpresaDefaultArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.EmpresaDefaultArgs<ExtArgs>>,
   ): Prisma.Prisma__EmpresaClient<
@@ -2499,6 +2686,37 @@ export type ClienteDeleteManyArgs<
    * Limit how many Clientes to delete.
    */
   limit?: number;
+};
+
+/**
+ * Cliente.edicoesOrcamento
+ */
+export type Cliente$edicoesOrcamentoArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the EdicaoOrcamento
+   */
+  select?: Prisma.EdicaoOrcamentoSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the EdicaoOrcamento
+   */
+  omit?: Prisma.EdicaoOrcamentoOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EdicaoOrcamentoInclude<ExtArgs> | null;
+  where?: Prisma.EdicaoOrcamentoWhereInput;
+  orderBy?:
+    | Prisma.EdicaoOrcamentoOrderByWithRelationInput
+    | Prisma.EdicaoOrcamentoOrderByWithRelationInput[];
+  cursor?: Prisma.EdicaoOrcamentoWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.EdicaoOrcamentoScalarFieldEnum
+    | Prisma.EdicaoOrcamentoScalarFieldEnum[];
 };
 
 /**

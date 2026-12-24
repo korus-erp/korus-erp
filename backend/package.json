@@ -7,6 +7,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
+    "postman:validate": "node ../postman/validate-collection.cjs",
+    "check": "npm run postman:validate && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build",
     "convites:enviar": "nest build && node dist/administradores/enviar-convites.cli.js",
     "bootstrap:super-admin": "nest build && node dist/bootstrap-super-admin/main.js",
     "prebuild": "npm run prisma:generate",

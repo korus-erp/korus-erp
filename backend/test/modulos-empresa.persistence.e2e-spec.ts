@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { inventario, preencher } from './postman.fixture.js';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -681,6 +682,205 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
+  it('Postman reproduz a seleção e a edição de Orçamentos pelo Fastify', async () => {
+    const c = await cenarioOrcamento();
+    const { obter } = inventario();
+    const vars: Record<string, string> = {
+      baseUrl: '',
+      empresaId: c.empresaId,
+      filialId: c.filialId,
+      produtoId: c.a.id,
+    };
+    const executar = async (
+      nome: string,
+      exemplo: string,
+      headers = c.vendedor.headers,
+    ) => {
+      const resposta = obter(nome).response.find((r) => r.name === exemplo)!;
+      const req = resposta.originalRequest;
+      vars.chaveIdempotencia = randomUUID();
+      if (req.method === 'PATCH')
+        vars.orcamentoVersaoOperacao = vars.orcamentoVersao;
+      const enviar = () =>
+        app.inject({
+          method: req.method,
+          url: preencher(req.url.raw, vars),
+          query: Object.fromEntries(
+            req.url.query
+              .filter((q) => !q.disabled)
+              .map((q) => [q.key, q.value]),
+          ),
+          headers,
+          payload: req.body
+            ? JSON.parse(preencher(req.body.raw, vars))
+            : undefined,
+        });
+      const resultado = await enviar();
+      expect(resultado.statusCode, exemplo).toBe(resposta.code);
+      const real = resultado.json();
+      const esperado = JSON.parse(resposta.body);
+      expect(Object.keys(real).sort(), exemplo).toEqual(
+        Object.keys(esperado).sort(),
+      );
+      if ('cliente' in esperado)
+        expect(real.cliente).toEqual(
+          esperado.cliente ? { ...esperado.cliente, id: vars.clienteId } : null,
+        );
+      if ('clienteVinculado' in esperado) {
+        expect(real.clienteVinculado).toBe(esperado.clienteVinculado);
+        expect(real.total).toBe(esperado.total);
+        expect(real.itens[0]).toEqual({
+          ...esperado.itens[0],
+          produtoId: c.a.id,
+          nome: c.a.nome,
+        });
+        vars.orcamentoVersao = String(real.versao);
+        vars.orcamentoId = real.id;
+        if (req.method === 'PATCH')
+          expect((await enviar()).json()).toEqual(real);
+      } else if (esperado.itens) {
+        expect(real.itens.length).toBeGreaterThan(0);
+        for (const item of real.itens)
+          expect(Object.keys(item).sort()).toEqual(
+            Object.keys(esperado.itens[0]).sort(),
+          );
+      }
+      return real;
+    };
+    const selecionar = 'Selecionar cliente para orçamento';
+    await executar(selecionar, 'Documento ausente na empresa');
+    vars.clienteId = (
+      await executar('Cadastrar cliente', 'Cadastro empresarial sintético')
+    ).id;
+    await executar(selecionar, 'Cliente identificado');
+    await executar('Salvar rascunho', 'Criar sem cliente');
+    await executar('Salvar rascunho', 'Criar com cliente');
+    await executar('Consultar rascunho', 'Detalhe com cliente');
+    const admin = await sessao('SUPER_ADMIN');
+    expect(
+      (
+        await patch(c.empresaId, admin.headers, '2', [
+          { codigo: 'CLIENTES', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const sem = await sessao('OPERACIONAL', c.empresaId, c.filialId);
+    await executar('Consultar rascunho', 'Sem acesso a Clientes', sem.headers);
+    await executar('Editar rascunho', 'Preservar o vínculo');
+    const outro = await db.cliente.create({
+      data: { empresaId: c.empresaId, cpf: '52998224725' },
+    });
+    vars.clienteId = outro.id;
+    await executar('Editar rascunho', 'Trocar cliente após nova seleção');
+    await executar('Editar rascunho', 'Remover o vínculo');
+    await executar('Listar rascunhos', 'Rascunhos da filial');
+    await executar(
+      'Selecionar produto do catálogo',
+      'Produto disponível para cotação',
+    );
+  });
+  it('Orçamentos compartilha o cliente empresarial e preserva o vínculo sem acesso cadastral', async () => {
+    const c = await cenarioOrcamento();
+    const filial = await db.filial.create({
+      data: {
+        ...primeiraFilial(cadastroPersistidoParaTeste().cnpj),
+        empresaId: c.empresaId,
+      },
+    });
+    const admin = await sessao('ADMINISTRADOR', c.empresaId);
+    const clientes = c.url.replace('/orcamentos', '/clientes');
+    const cadastrar = (documento: string) =>
+      app.inject({
+        method: 'POST',
+        url: clientes.replace(c.filialId, filial.id),
+        headers: admin.headers,
+        payload: { documento, telefone: '11988887777' },
+      });
+    const cpf = (await cadastrar('52998224725')).json();
+    expect((await cadastrar('529.982.247-25')).statusCode).toBe(409);
+    const documento = '00.000.000/E08G-12';
+    const pj = (await cadastrar(documento)).json();
+    const selecao = await app.inject({
+      method: 'POST',
+      url: clientes + '/selecao',
+      headers: c.vendedor.headers,
+      payload: { documento },
+    });
+    const cliente = { id: pj.id, nome: null, documento: '**.***.***/****-12' };
+    expect(selecao.json()).toEqual({ cliente });
+    const entrada = { ...c.dados, clienteId: cpf.id };
+    const salvo = (await c.criar(entrada)).json();
+    expect(salvo.cliente).toEqual({
+      id: cpf.id,
+      nome: null,
+      documento: '***.***.***-25',
+    });
+    expect((await c.criar({ ...entrada, clienteId: pj.id })).statusCode).toBe(
+      409,
+    );
+    const url = c.url + '/' + salvo.id;
+    const editar = (
+      versaoEsperada: number,
+      clienteId?: string | null,
+      ator = c.colega,
+    ) =>
+      app.inject({
+        method: 'PATCH',
+        url,
+        headers: ator.headers,
+        payload: {
+          ...c.dados,
+          chaveIdempotencia: randomUUID(),
+          versaoEsperada,
+          clienteId,
+        },
+      });
+    const outra = await criarEmpresa();
+    const externo = await db.cliente.create({
+      data: { empresaId: outra.id, cpf: '52998224725' },
+    });
+    expect((await editar(1, externo.id)).statusCode).toBe(404);
+    expect((await editar(1, pj.id)).json().cliente).toEqual(cliente);
+    expect((await editar(1, null)).statusCode).toBe(409);
+    const superAdmin = await sessao('SUPER_ADMIN');
+    expect(
+      (
+        await patch(c.empresaId, superAdmin.headers, '2', [
+          { codigo: 'CLIENTES', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const sem = await sessao('OPERACIONAL', c.empresaId, c.filialId);
+    const headers = sem.headers;
+    for (const sufixo of ['', '/selecao']) {
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: clientes + sufixo,
+            headers,
+            payload: { documento },
+          })
+        ).json().code,
+      ).toBe('MODULE_DISABLED');
+    }
+    expect((await editar(2, cpf.id, sem)).json().code).toBe('MODULE_DISABLED');
+    const oculto = await editar(2, undefined, sem);
+    expect(oculto.json()).toMatchObject({
+      cliente: null,
+      clienteVinculado: true,
+      total: '3949.80',
+    });
+    expect(oculto.body).not.toContain(pj.id);
+    const lista = await app.inject({ method: 'GET', url: c.url, headers });
+    expect(lista.body).not.toContain(pj.id);
+    expect(lista.body).not.toContain('****-12');
+    const ler = () =>
+      app.inject({ method: 'GET', url, headers: c.vendedor.headers });
+    expect((await ler()).json().cliente).toEqual(cliente);
+    expect((await editar(3, null, sem)).json().clienteVinculado).toBe(false);
+    expect((await ler()).json().cliente).toBeNull();
+  });
   it('Orçamentos salva uma vez, reabre com colega, preserva a captura e rejeita o segundo editor', async () => {
     const { empresaId, vendedor, colega, url, a, dados, criar } =
       await cenarioOrcamento();

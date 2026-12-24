@@ -7352,6 +7352,7 @@ export type OrcamentoScalarFieldEnum =
   (typeof OrcamentoScalarFieldEnum)[keyof typeof OrcamentoScalarFieldEnum];
 
 export const EdicaoOrcamentoScalarFieldEnum = {
+  clienteId: 'clienteId',
   orcamentoId: 'orcamentoId',
   empresaId: 'empresaId',
   filialId: 'filialId',

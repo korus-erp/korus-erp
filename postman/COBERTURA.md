@@ -1,5 +1,7 @@
 # Cobertura das rotas HTTP
 
+Na [jornada de identificação da #161](README.md#clientes-no-orçamento), CLIENTES autoriza cadastro, seleção e consulta cadastral. Salvar sem identificação, preservar o vínculo omitindo `clienteId` ou removê-lo com `null` exige apenas os acessos normais de Orçamentos.
+
 Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. São **160 rotas únicas**, **160 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, com **177 requisições** no total. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
 
 | Controller | Método | Caminho completo | Pasta / requisição | Autenticação | Perfil ou permissão relevante | Estado |

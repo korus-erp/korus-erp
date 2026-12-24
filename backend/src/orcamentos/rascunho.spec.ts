@@ -89,3 +89,12 @@ it('recusa quantidades inválidas, campos extras e frete fora da faixa', () => {
   ])
     expect(() => comando({ chaveIdempotencia, itens: lista }, false)).toThrow();
 });
+
+it('distingue preservação, remoção e vínculo por ID sem aceitar dados pessoais', () => {
+  const base = { chaveIdempotencia, itens, versaoEsperada: 1 };
+  expect(comando(base, true).clienteId).toBeUndefined();
+  expect(comando({ ...base, clienteId: null }, true).clienteId).toBeNull();
+  expect(comando({ ...base, clienteId: a }, true).clienteId).toBe(a);
+  expect(() => comando({ ...base, clienteId: '123' }, true)).toThrow();
+  expect(() => comando({ ...base, documento: '123' }, true)).toThrow();
+});

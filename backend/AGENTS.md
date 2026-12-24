@@ -120,6 +120,14 @@ genérico. As telas centrais #99/#100 permanecem adiadas.
 
 ## Erros e verificações
 
+Ao criar, remover ou alterar uma rota HTTP, inclusive corpo, parâmetros, resposta,
+status ou autorização definidos fora do controller, siga a [atualização do
+inventário Postman](../postman/README.md#atualização-do-inventário). Atualize
+coleção, exemplos, testes, cobertura e ambientes afetados na mesma entrega.
+Execute `npm run check` em `backend/` antes de concluir e informe os contratos
+revisados e o resultado de `postman:validate`. Inclua a persistência isolada
+quando o contrato depender do banco.
+
 Use `ApplicationError` para condições conhecidas: `VALIDATION` (400), `NOT_FOUND`
 (404), `AUTHENTICATION` (401), `AUTHORIZATION` (403), `CONFLICT` (409), `INTERNAL`
 (500). Exceções Nest existentes são traduzidas pelo filtro sem serializar seus

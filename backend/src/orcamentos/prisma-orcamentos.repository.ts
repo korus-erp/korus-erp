@@ -3,7 +3,11 @@ import type { Prisma, Orcamento } from '../generated/prisma/client.js';
 import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
 import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
 import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
-import { prismaTransactionOperation } from '../database/prisma-transaction-executors.js';
+import {
+  prismaTransactionOperation,
+  type AutorizacaoModular,
+} from '../database/prisma-transaction-executors.js';
+import { mascararDocumentoCliente } from '../clientes/cliente-dados.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import {
   OrcamentosRepository,
@@ -30,11 +34,12 @@ function projetar({
 }
 function resumo(
   o: Orcamento,
-  e: { versao: number; total: Prisma.Decimal },
+  e: { versao: number; total: Prisma.Decimal; clienteId: string | null },
   nomes: Map<string, string>,
 ) {
   return {
     id: o.id,
+    clienteId: e.clienteId,
     numero: 'ORC-' + String(o.numero).padStart(6, '0'),
     criadoEm: o.criadoEm,
     vendedor: nomes.get(o.vendedorId) ?? null,
@@ -50,9 +55,38 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     private readonly tx: Prisma.TransactionClient,
     private readonly ctx: FilialAuthorizationContext,
     audit: PrismaAuditRepositoryFactory,
+    private readonly modulos: AutorizacaoModular,
   ) {
     this.auditoria = audit.forTransaction(tx);
     this.escopo = { empresaId: ctx.empresaId, filialId: ctx.filialId };
+  }
+  async validarCliente(id: string) {
+    await this.modulos.exigirCapacidade('CLIENTES');
+    const cliente = await this.tx.cliente.findFirst({
+      where: { id, empresaId: this.ctx.empresaId },
+      select: { id: true },
+    });
+    if (!cliente)
+      throw new ApplicationError('NOT_FOUND', 'Cliente indisponível.');
+  }
+  async clientes(ids: string[]) {
+    const resultado = new Map<
+      string,
+      { id: string; nome: string | null; documento: string }
+    >();
+    if (!ids.length || !(await this.modulos.possuiCapacidade('CLIENTES')))
+      return resultado;
+    const rows = await this.tx.cliente.findMany({
+      where: { empresaId: this.ctx.empresaId, id: { in: ids } },
+      select: { id: true, nome: true, cpf: true, cnpj: true },
+    });
+    for (const { id, nome, cpf, cnpj } of rows)
+      resultado.set(id, {
+        id,
+        nome,
+        documento: mascararDocumentoCliente(cpf ?? cnpj!),
+      });
+    return resultado;
   }
   async bloquear(escopo: string) {
     await this.tx
@@ -80,7 +114,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
       skip: (pagina - 1) * limite,
       include: {
         edicoes: {
-          select: { versao: true, total: true },
+          select: { versao: true, total: true, clienteId: true },
           orderBy: { versao: 'desc' },
           take: 1,
         },
@@ -158,7 +192,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     versao: number,
     chave: string,
     hash: string,
-    proposta: ReturnType<typeof calcular>,
+    proposta: ReturnType<typeof calcular> & { clienteId: string | null },
   ) {
     let orcamentoId = id;
     if (!orcamentoId) {
@@ -203,7 +237,7 @@ export class PrismaOrcamentosRepository extends OrcamentosRepository {
     const op = prismaTransactionOperation(async (tx, modulos) => {
       await modulos.exigirCapacidade('ORCAMENTOS');
       await modulos.exigirCapacidade('CATALOGO');
-      return fn(new PrismaOrcamentosTransaction(tx, ctx, this.audit));
+      return fn(new PrismaOrcamentosTransaction(tx, ctx, this.audit, modulos));
     });
     return escrita
       ? this.executor.write(ctx, op)
