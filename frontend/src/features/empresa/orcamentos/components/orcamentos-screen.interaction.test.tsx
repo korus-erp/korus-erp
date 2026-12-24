@@ -1,4 +1,5 @@
-import { act, render, screen, cleanup, waitFor } from "@testing-library/react";
+import { act, render, screen, cleanup, waitFor, within } from "@testing-library/react";
+import { ToastProvider } from "@/components/ui/toast";
 import userEvent from "@testing-library/user-event";
 import { vi, afterEach, test, expect } from "vitest";
 import { OrcamentosScreen } from "./orcamentos-screen";
@@ -47,7 +48,9 @@ test("consolida seleções, confirma saída e salva explicitamente sem enviar pr
     .mockResolvedValueOnce(Response.json(salvo))
     .mockResolvedValueOnce(pagina([salvo]));
   vi.stubGlobal("fetch", fetch);
-  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />, {
+    wrapper: ToastProvider,
+  });
   await user.click(await screen.findByText("Novo orçamento"));
   await user.click(screen.getByRole("button", { name: "Buscar" }));
   const adicionar = await screen.findByRole("button", {
@@ -57,16 +60,23 @@ test("consolida seleções, confirma saída e salva explicitamente sem enviar pr
   await user.click(adicionar);
   expect(screen.getAllByText("R$ 1.299,90").length).toBeGreaterThan(0);
   expect(fetch).toHaveBeenCalledTimes(2);
-  vi.spyOn(window, "confirm").mockReturnValue(false);
   await user.keyboard("{Escape}");
-  expect(window.confirm).toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toMatch(/não foram salvas/);
+  const continuar = screen.getByRole("button", { name: "Continuar editando" });
+  expect(document.activeElement).toBe(continuar);
+  await user.click(continuar);
   const url = location.href;
-  window.history.replaceState({}, "", "/app/dashboard");
-  window.dispatchEvent(new PopStateEvent("popstate"));
-  expect(window.confirm).toHaveBeenCalledTimes(2);
+  act(() => {
+    window.history.replaceState({}, "", "/app/dashboard");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(screen.getByRole("alert").textContent).toMatch(/não foram salvas/);
   expect(location.href).toBe(url);
   await user.click(screen.getByText("Salvar rascunho"));
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
+  const toast = within(screen.getByRole("region", { name: "Notificações" }));
+  expect(await toast.findByText("ORC-000001 salvo")).toBeTruthy();
+  expect(toast.getByText("Sucesso")).toBeTruthy();
   expect(JSON.parse(fetch.mock.calls[2][1].body).itens).toEqual([
     {
       produtoId: produto.produtoId,
@@ -98,6 +108,42 @@ test("mantém a entrada ao revisar uma edição concorrente", async () => {
   await user.click(await screen.findByText("Revisar versão salva"));
   expect(await screen.findByText("Outra versão")).toBeTruthy();
   expect(screen.getByDisplayValue("Meu texto")).toBeTruthy();
+  await user.click(screen.getByText("Substituir minha edição pela versão salva"));
+  expect(screen.getByText(/Ao carregar a versão salva/)).toBeTruthy();
+  expect(screen.getByDisplayValue("Meu texto")).toBeTruthy();
+  await user.click(screen.getByText("Descartar e carregar versão salva"));
+  expect(document.activeElement).toBe(screen.getByDisplayValue("Outra versão"));
+});
+
+test.each(["lista", "histórico"])("avisa no formulário antes de sair via %s", async (saida) => {
+  const user = userEvent.setup();
+  const origem = window.location.href;
+  const estado = window.history.state;
+  const destino = "/app/dashboard";
+  if (saida === "histórico") {
+    window.history.replaceState({}, "", destino);
+    window.history.pushState(estado, "", origem);
+  }
+  const fetch = vi.fn().mockResolvedValueOnce(pagina([]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByText("Novo orçamento"));
+  await user.type(screen.getByLabelText("Observações para o cliente"), "Minha edição");
+  if (saida === "lista") {
+    await user.click(screen.getByText("Voltar à lista"));
+  } else {
+    window.history.back();
+  }
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(window.location.href).toBe(origem);
+  expect(screen.getByDisplayValue("Minha edição")).toBeTruthy();
+  await user.click(screen.getByText("Descartar e sair"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  if (saida === "histórico") {
+    await waitFor(() => expect(window.location.pathname).toBe(destino));
+    window.history.replaceState(estado, "", origem);
+  }
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test("preserva a ação e o nome longo na ficha mobile e na tabela", async () => {

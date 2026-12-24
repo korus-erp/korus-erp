@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
 import { Card } from "@/components/ui/card";
 import { EmptyState, LoadingState, ErrorState } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import {
   reais,
   identificacao,
@@ -62,12 +63,12 @@ export function OrcamentosScreen({
   );
 }
 function Lista({ api }: { api: Api }) {
+  const notify = useToast();
   const [consulta, setConsulta] = useState({ pagina: 1 });
   const [resultado, setResultado] = useState<Pagina<Resumo> | string>();
   const [editor, setEditor] = useState<Detalhe | null>();
   const [abrindo, setAbrindo] = useState<string>();
   const [erro, setErro] = useState("");
-  const [sucesso, setSucesso] = useState("");
   useEffect(() => {
     let ativa = true;
     api.listar(consulta.pagina).then(
@@ -88,7 +89,6 @@ function Lista({ api }: { api: Api }) {
   }
   async function abrir(id: string) {
     setErro("");
-    setSucesso("");
     setAbrindo(id);
     try {
       setEditor(await api.consultar(id));
@@ -107,7 +107,6 @@ function Lista({ api }: { api: Api }) {
           onClick={() => {
             setEditor(null);
             setErro("");
-            setSucesso("");
           }}
         >
           <Plus size={18} aria-hidden />
@@ -119,7 +118,6 @@ function Lista({ api }: { api: Api }) {
           {erro}
         </p>
       )}
-      {sucesso && <p role="status">{sucesso}</p>}
       <Card className="overflow-hidden">
         {!resultado ? (
           <LoadingState message="Consultando orçamentos…" />
@@ -195,9 +193,11 @@ function Lista({ api }: { api: Api }) {
           fechar={() => setEditor(undefined)}
           concluir={(d) => {
             setEditor(undefined);
-            setSucesso(
-              d.numero + " salvo como rascunho por " + reais(d.total) + ".",
-            );
+            notify({
+              type: "success",
+              title: d.numero + " salvo",
+              message: "Rascunho salvo com total de " + reais(d.total) + ".",
+            });
             carregar(editor ? consulta.pagina : 1);
           }}
         />
