@@ -95,3 +95,38 @@ it("mantém o campo e a navegação legíveis na prévia de uma paleta reprovada
   expect(navegacao.closest<HTMLElement>("[style]")?.style.getPropertyValue("--wl-foco-cabecalho")).toBe("#000000");
   expect(screen.getByRole("alert").textContent).toContain("precisa de ajustes de contraste");
 });
+
+it("avisa sobre contraste insuficiente antes da confirmação mesmo sem abrir a prévia", async () => {
+  const tema = { ...rascunho, primaria: "#FFFFFF", secundaria: "#FFFFFF", cabecalho: "SECUNDARIA" };
+  const requisitar = vi.fn(async (url: string) => Response.json(
+    url.endsWith("/preview")
+      ? { ...inicial, tema, contrasteValido: false, tokens }
+      : { ...inicial, rascunho: tema },
+  ));
+  vi.stubGlobal("fetch", requisitar);
+  render(<WhiteLabelScreen empresaId={empresaId} />);
+
+  await userEvent.setup().click(await screen.findByRole("button", { name: "Publicar tema" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("precisa de ajustes de contraste");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Prévia do rascunho" })).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Rascunho" }));
+  expect(requisitar).toHaveBeenCalledTimes(2);
+});
+
+it("devolve o foco a Publicar tema ao cancelar depois da validação assíncrona", async () => {
+  const validacao = Promise.withResolvers<Response>();
+  vi.stubGlobal("fetch", async (url: string) =>
+    url.endsWith("/preview") ? validacao.promise : Response.json(inicial));
+  const usuario = userEvent.setup();
+  render(<WhiteLabelScreen empresaId={empresaId} />);
+
+  const publicar = await screen.findByRole("button", { name: "Publicar tema" });
+  await usuario.click(publicar);
+  await screen.findByText("Processando a alteração…");
+  screen.getByRole("link", { name: "Voltar para empresa" }).focus();
+  validacao.resolve(Response.json({ ...inicial, tema: rascunho, contrasteValido: true, tokens }));
+  await screen.findByRole("dialog");
+  await usuario.keyboard("{Escape}");
+  await waitFor(() => expect(document.activeElement).toBe(publicar));
+});

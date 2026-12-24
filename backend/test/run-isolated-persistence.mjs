@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 import { Pool } from 'pg';
 
 const backendDirectory = fileURLToPath(new URL('..', import.meta.url));
@@ -14,7 +15,16 @@ const vitestCli = fileURLToPath(
 );
 const regressionTestName =
   'isola leituras dos tenants A e B mesmo sem filtro explícito';
-const smokeClientes = process.argv.includes('--clientes-browser-smoke');
+const smoke = [
+  {
+    argumento: '--clientes-browser-smoke', nome: 'clientes', variavel: 'KORUS_BROWSER_CLIENTES',
+    teste: 'captura a listagem de Clientes em desktop e mobile', arquivo: './test/catalogo-bff.persistence.e2e-spec.mjs',
+  },
+  {
+    argumento: '--white-label-browser-smoke', nome: 'white-label', variavel: 'KORUS_BROWSER_WHITE_LABEL',
+    teste: 'valida White-label publicado em desktop e mobile com mídia real', arquivo: './test/white-label-browser.persistence.e2e-spec.mjs',
+  },
+].find(({ argumento }) => process.argv.includes(argumento));
 const suffix = randomBytes(6).toString('hex');
 const projectName = `korus-issue7-${suffix}`;
 const databaseName = `korus_test_${suffix}`;
@@ -66,6 +76,28 @@ function ambiente() {
   const compose = runCompose(['version', '--short']);
   requireSuccess(compose, 'A verificação do Docker Compose');
   console.log(`[isolado] Docker ${engine.stdout.trim()}, Compose ${compose.stdout.trim()}.`);
+}
+
+function configuracaoR2Teste() {
+  const arquivo = join(repositoryDirectory, '.env');
+  const valores = {
+    ...(existsSync(arquivo) ? parseEnv(readFileSync(arquivo, 'utf8')) : {}),
+    ...process.env,
+  };
+  const chaves = [
+    'WHITE_LABEL_R2_ENDPOINT', 'WHITE_LABEL_R2_BUCKET',
+    'WHITE_LABEL_R2_ACCESS_KEY_ID', 'WHITE_LABEL_R2_SECRET_ACCESS_KEY',
+  ];
+  const bucketConfirmado = process.env.KORUS_WHITE_LABEL_TEST_R2_BUCKET;
+  if (!bucketConfirmado || valores.WHITE_LABEL_R2_BUCKET !== bucketConfirmado ||
+      chaves.some((chave) => !valores[chave]?.trim())) {
+    throw new Error('Configure o R2 de White-label e confirme o bucket privado de teste em KORUS_WHITE_LABEL_TEST_R2_BUCKET.');
+  }
+  if (valores.OS_STORAGE_BUCKET === bucketConfirmado ||
+      valores.OS_STORAGE_ACCESS_KEY_ID === valores.WHITE_LABEL_R2_ACCESS_KEY_ID) {
+    throw new Error('Use bucket e credencial próprios de White-label, separados dos anexos de OS.');
+  }
+  return Object.fromEntries(chaves.map((chave) => [chave, valores[chave]]));
 }
 
 async function origemBrowser() {
@@ -239,6 +271,7 @@ async function proveOsRegressionSensitivity(testEnvironment, migrationUrl) {
 let containerStarted = false;
 let composeIniciado = false;
 try {
+  const storageTeste = smoke?.nome === 'white-label' ? configuracaoR2Teste() : {};
   ambiente();
   composeIniciado = true;
   console.log(`[isolado] Iniciando PostgreSQL descartável (${projectName}).`);
@@ -262,6 +295,7 @@ try {
   const migrationUrl = `postgresql://korus_migrator:${migratorPassword}@127.0.0.1:${port}/${databaseName}`;
   const testEnvironment = {
     ...process.env,
+    ...storageTeste,
     TEST_DATABASE_URL: runtimeUrl,
     TEST_MIGRATION_DATABASE_URL: migrationUrl,
   };
@@ -350,21 +384,20 @@ try {
     shadowUrl.pathname = `/${databaseName}_shadow`;
     await proveModularMigration(shadowUrl.toString());
   }
-  if (smokeClientes) {
-    testEnvironment.KORUS_BROWSER_CLIENTES = '1';
+  if (smoke) {
+    testEnvironment[smoke.variavel] = '1';
     testEnvironment.KORUS_BROWSER_ORIGIN = await origemBrowser();
     testEnvironment.KORUS_BROWSER_CAPTURES_DIR = resolve(
       process.env.KORUS_BROWSER_OUTPUT_DIR ?? tmpdir(),
-      `korus-clientes-${suffix}`,
+      `korus-${smoke.nome}-${suffix}`,
     );
     testEnvironment.BFF_PROXY_SECRET = randomBytes(32).toString('hex');
   }
-  const baseline = smokeClientes
-    ? runVitest(testEnvironment, true, 'captura a listagem de Clientes em desktop e mobile',
-        undefined, './test/catalogo-bff.persistence.e2e-spec.mjs')
+  const baseline = smoke
+    ? runVitest(testEnvironment, true, smoke.teste, undefined, smoke.arquivo)
     : runVitest(testEnvironment, true);
   requireSuccess(baseline, 'A suíte de persistência em banco limpo');
-  if (smokeClientes) {
+  if (smoke) {
     console.log(
       `[smoke] Desktop 1440×1000 e mobile 390×850 verificados. Capturas sintéticas em ${testEnvironment.KORUS_BROWSER_CAPTURES_DIR}`,
     );

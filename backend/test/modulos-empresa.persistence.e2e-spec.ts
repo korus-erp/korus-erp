@@ -253,6 +253,32 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     expect(await eventos(empresaId)).toHaveLength(0);
   });
 
+  it('libera White-label no catálogo e permite habilitação auditada por empresa', async () => {
+    const empresa = await criarEmpresa();
+    const outra = await criarEmpresa();
+    const { headers, usuario } = await sessao('SUPER_ADMIN');
+    const consultar = (empresaId: string, habilitado: boolean) =>
+      get(empresaId, headers).then((resposta) => {
+        expect(resposta.statusCode).toBe(200);
+        expect(resposta.json().modulos).toEqual(expect.arrayContaining([
+          expect.objectContaining({ codigo: 'WHITE_LABEL', disponivel: true, habilitado }),
+        ]));
+      });
+
+    await consultar(empresa.id, false);
+    const alterada = await patch(empresa.id, headers, '1', [
+      { codigo: 'WHITE_LABEL', habilitado: true },
+    ]);
+    expect(alterada.statusCode, alterada.body).toBe(200);
+    await consultar(empresa.id, true);
+    await consultar(outra.id, false);
+    expect(await eventos(empresa.id)).toMatchObject([{
+      atorUsuarioId: usuario.id,
+      antes: { modulos: { WHITE_LABEL: false } },
+      depois: { modulos: { WHITE_LABEL: true } },
+    }]);
+  });
+
   it('aplica a mesma inicialização pelo caminho interno', async () => {
     const cnpj = 'M0DUL4R3000149';
     const criada = await app.get(CriarEmpresaService).execute({

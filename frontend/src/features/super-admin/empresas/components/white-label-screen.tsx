@@ -17,7 +17,7 @@ import {
 } from "../model/white-label";
 import { imagemDaPrevia, whiteLabel, WhiteLabelRequestError } from "../services/white-label-service";
 
-const selectClass = "block min-h-10 w-full cursor-pointer rounded-control border border-line bg-surface px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60";
+const selectClass = "flex min-h-10 w-full cursor-pointer items-center rounded-control border border-line bg-surface pl-3 pr-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60";
 
 function Previa({ id, dados }: { id: string; dados: PreviaWhiteLabel }) {
   const [secao, setSecao] = useState<"inicio" | "formulario">("formulario");
@@ -176,6 +176,32 @@ export function WhiteLabelScreen({ empresaId }: { empresaId: string }) {
     }, tipo);
   }
 
+  function alterarConfirmacao(aberta: boolean) {
+    if (trava.current) return;
+    if (!aberta) {
+      setConfirmacao(false);
+      return;
+    }
+    if (!dados?.habilitado || alterado) return;
+
+    void operar(async () => {
+      const resultado = await whiteLabel.previa(empresaId);
+      if (resultado.revisao !== dados.revisao) {
+        setConflito(true);
+        setErro("O rascunho foi alterado. Recarregue a versão atual antes de continuar.");
+        tituloRascunho.current?.focus();
+        return;
+      }
+      if (!resultado.contrasteValido) {
+        setCampoComErro("tema");
+        setErro("A combinação atual de cores precisa de ajustes de contraste antes da publicação.");
+        tituloRascunho.current?.focus();
+        return;
+      }
+      setConfirmacao(true);
+    }, "tema");
+  }
+
   async function publicar() {
     if (!dados || alterado || trava.current) return;
     await operar(async () => {
@@ -187,9 +213,7 @@ export function WhiteLabelScreen({ empresaId }: { empresaId: string }) {
     setConfirmacao(false);
   }
 
-  return <Dialog open={confirmacao} onOpenChange={(aberto) => {
-    if (!trava.current) setConfirmacao(aberto);
-  }}>
+  return <Dialog open={confirmacao} onOpenChange={alterarConfirmacao}>
     <div className="space-y-6">
     <header>
       <BackLink href={`/admin/empresas/${empresaId}`} label="Voltar para empresa" />
@@ -286,9 +310,11 @@ export function WhiteLabelScreen({ empresaId }: { empresaId: string }) {
     </>}
     </div>
       <DialogContent closeDisabled={ocupado} onCloseAutoFocus={(evento) => {
-        if (publicarTrigger.current?.matches(":disabled")) {
+        const botao = publicarTrigger.current;
+        const destino = botao && !botao.matches(":disabled") ? botao : tituloRascunho.current;
+        if (destino) {
           evento.preventDefault();
-          tituloRascunho.current?.focus();
+          destino.focus();
         }
       }}>
         <DialogHeader><DialogTitle>Publicar identidade visual?</DialogTitle>

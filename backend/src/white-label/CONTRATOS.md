@@ -19,3 +19,14 @@ Configurar no backend `WHITE_LABEL_R2_ENDPOINT`, `WHITE_LABEL_R2_BUCKET`, `WHITE
 - `GET /empresa/white-label/publicado/:tipo?empresa=…&versao=…` serve logo ou favicon com a capacidade na fotografia modular. A empresa informada deve corresponder à sessão. Uma versão substituída ou uma mídia ausente resulta em indisponibilidade do ativo. A falta da capacidade retorna `403 MODULE_DISABLED`.
 - `GET /publico/ordens-servico/proposta` valida o link e consulta a projeção da empresa associada à OS na mesma transação. A configuração vigente da empresa determina se a proposta válida recebe marca. `GET /publico/ordens-servico/proposta/logo?versao=…` revalida o link recebido no cabeçalho `X-OS-Token` e serve somente o logo da versão vigente aplicável.
 - As respostas de mídia usam cache privado desabilitado. Chaves de armazenamento, referências de rascunho e credenciais ficam restritas ao servidor. O botão de impressão consulta a publicação vigente antes de emitir cada comprovante. Uma referência publicada inválida resulta em projeção nula, com a marca padrão Korus na apresentação.
+
+## Decisões de entrega da #140
+
+- **Disponibilidade no catálogo.** Uma migração incremental deve definir `disponivel=true` para `WHITE_LABEL` em `modulos_catalogo` e manter `padrao_habilitado=false`. Em um banco recém-migrado, o Super Admin deve poder habilitar o módulo para uma empresa pelo controle existente, com auditoria. A habilitação se aplica às novas sessões daquela empresa conforme o MOD-01.
+- **Aceite de mídia.** Usar um bucket R2 privado e dedicado a White-label no ambiente de teste. Validar upload de mídia sintética, leitura autorizada e limpeza de objetos sem referência.
+
+### Tema para documentos
+
+Depois de autorizar o documento, use o contexto de leitura da sessão em `PublicacaoService.consultar(contexto)`. Projete `versao`, `tema.nome` e os tokens necessários ao documento. Quando `temLogo` estiver ativo, use `PublicacaoService.abrir(contexto, contexto.empresaId, 'logo', versao)` e entregue ao renderizador somente o conteúdo da imagem e seu MIME.
+
+Use a marca padrão Korus para tema ausente ou inválido. Se um tema válido omitir o logo opcional, use o logo Korus junto ao restante do tema publicado. Se a leitura do logo publicado falhar, use a marca Korus integralmente. Impressão e reimpressão consultam o tema vigente aplicável. Um PDF já exportado conserva a aparência da geração original. A geração e o download do PDF de orçamento são responsabilidade da [#141](https://github.com/korus-erp/korus-erp/issues/141).
