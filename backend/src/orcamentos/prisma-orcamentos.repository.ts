@@ -1,3 +1,5 @@
+import { consultarPagina } from './prisma-consulta-orcamentos.js';
+import type { FiltrosOrcamento } from './filtros.js';
 import {
   situacao,
   type Emissor,
@@ -6,7 +8,7 @@ import {
 } from './emissao.js';
 import { Injectable } from '@nestjs/common';
 import type { Prisma, Orcamento } from '../generated/prisma/client.js';
-import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
+import type { TenantAuthorizationContext } from '../authorization/authorization-context.js';
 import { AuthorizedTenantTransactionExecutor } from '../authorization/authorized-transaction-executor.js';
 import { PrismaAuditRepositoryFactory } from '../audit/infrastructure/prisma-audit.repository.js';
 import {
@@ -21,7 +23,7 @@ import {
   type OrcamentosTransaction,
   type Proposta,
 } from './orcamentos.repository.js';
-import type { paginacao, pesquisa } from './rascunho.js';
+import type { pesquisa } from './rascunho.js';
 import { referencia } from './precos.js';
 
 const selecao = { id: true, nome: true, precoVenda: true };
@@ -59,15 +61,29 @@ function resumo(
 }
 class PrismaOrcamentosTransaction implements OrcamentosTransaction {
   readonly auditoria;
-  private readonly escopo;
+  private readonly leitura;
+  private get escopo() {
+    if (this.ctx.scope !== 'FILIAL')
+      throw new ApplicationError(
+        'AUTHORIZATION',
+        'Selecione a filial de origem.',
+      );
+    return { empresaId: this.ctx.empresaId, filialId: this.ctx.filialId };
+  }
   constructor(
     private readonly tx: Prisma.TransactionClient,
-    private readonly ctx: FilialAuthorizationContext,
+    private readonly ctx: TenantAuthorizationContext,
     audit: PrismaAuditRepositoryFactory,
     private readonly modulos: AutorizacaoModular,
   ) {
     this.auditoria = audit.forTransaction(tx);
-    this.escopo = { empresaId: ctx.empresaId, filialId: ctx.filialId };
+    this.leitura = {
+      empresaId: ctx.empresaId,
+      filialId:
+        ctx.scope === 'FILIAL'
+          ? ctx.filialId
+          : { in: [...ctx.activeFilialIds] },
+    };
   }
   async emissor() {
     const [emissor] = await this.tx.$queryRaw<
@@ -138,7 +154,8 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
   }
   private autorizadoACancelar(vendedorId: string) {
     return (
-      this.ctx.perfil === 'ADMINISTRADOR' || vendedorId === this.ctx.usuarioId
+      this.ctx.scope === 'FILIAL' &&
+      (this.ctx.perfil === 'ADMINISTRADOR' || vendedorId === this.ctx.usuarioId)
     );
   }
   async documento(
@@ -146,7 +163,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     comercial?: number,
   ): Promise<Documento | null> {
     const v = await this.tx.versaoOrcamento.findFirst({
-      where: { ...this.escopo, orcamentoId, comercial },
+      where: { ...this.leitura, orcamentoId, comercial },
       orderBy: { comercial: 'desc' },
       include: {
         edicao: {
@@ -157,7 +174,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     });
     if (!v) return null;
     const ultima = await this.tx.edicaoOrcamento.findFirstOrThrow({
-      where: { ...this.escopo, orcamentoId },
+      where: { ...this.leitura, orcamentoId },
       orderBy: { versao: 'desc' },
       select: {
         versao: true,
@@ -168,7 +185,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     const substituida =
       comercial !== undefined &&
       !!(await this.tx.versaoOrcamento.findFirst({
-        where: { ...this.escopo, orcamentoId, comercial: { gt: comercial } },
+        where: { ...this.leitura, orcamentoId, comercial: { gt: comercial } },
         select: { comercial: true },
       }));
     const estado = ultima.justificativaCancelamento
@@ -263,74 +280,10 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     >`SELECT * FROM public.korus_orcamentos_vendedores(${ids}::uuid[])`;
     return new Map(rows.map((r) => [r.id, r.nome]));
   }
-  async listar({ pagina, limite }: ReturnType<typeof paginacao>) {
-    const where = this.escopo;
-    const total = await this.tx.orcamento.count({ where });
-    const rows = await this.tx.orcamento.findMany({
-      where,
-      orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
-      take: limite,
-      skip: (pagina - 1) * limite,
-      include: {
-        edicoes: {
-          select: {
-            versao: true,
-            total: true,
-            clienteId: true,
-            justificativaDescarte: true,
-            justificativaCancelamento: true,
-          },
-          orderBy: { versao: 'desc' },
-          take: 1,
-        },
-      },
-    });
-    const emissoes = await this.tx.versaoOrcamento.findMany({
-      where: { ...this.escopo, orcamentoId: { in: rows.map((o) => o.id) } },
-      orderBy: [{ orcamentoId: 'asc' }, { comercial: 'desc' }],
-      distinct: ['orcamentoId'],
-      select: {
-        orcamentoId: true,
-        comercial: true,
-        versao: true,
-        validadeAte: true,
-        total: true,
-        vendedor: true,
-        clienteNome: true,
-        documentoMascarado: true,
-      },
-    });
-    const porId = new Map(emissoes.map((v) => [v.orcamentoId, v]));
-    const nomes = await this.vendedores(rows.map((o) => o.vendedorId));
-    return {
-      pagina,
-      limite,
-      total,
-      itens: rows.map((o) => {
-        const base = resumo(o, o.edicoes[0], nomes);
-        const v = porId.get(o.id);
-        if (!v) return base;
-        return {
-          ...base,
-          versaoComercial: v.comercial,
-          validadeAte: v.validadeAte,
-          revisaoAtiva:
-            base.estado !== 'CANCELADO' &&
-            base.versao > v.versao &&
-            o.edicoes[0].justificativaDescarte === null,
-          estado:
-            base.estado === 'CANCELADO'
-              ? 'CANCELADO'
-              : situacao(v.validadeAte, new Date()),
-          total: v.total.toFixed(2),
-          vendedor: v.vendedor,
-          clienteId: null,
-          historico: v.documentoMascarado
-            ? { nome: v.clienteNome, documento: v.documentoMascarado }
-            : null,
-        };
-      }),
-    };
+  async listar(filtros: FiltrosOrcamento) {
+    if (filtros.nome || filtros.documento)
+      await this.modulos.exigirCapacidade('CLIENTES');
+    return consultarPagina(this.tx, this.ctx, filtros);
   }
   async produtos({
     busca,
@@ -404,7 +357,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
   }
   async consultar(orcamentoId: string, versao?: number) {
     const e = await this.tx.edicaoOrcamento.findFirst({
-      where: { ...this.escopo, orcamentoId, versao },
+      where: { ...this.leitura, orcamentoId, versao },
       orderBy: { versao: 'desc' },
       include: { orcamento: true, itens: { orderBy: { posicao: 'asc' } } },
     });
@@ -487,7 +440,7 @@ export class PrismaOrcamentosRepository extends OrcamentosRepository {
     super();
   }
   transaction<T>(
-    ctx: FilialAuthorizationContext,
+    ctx: TenantAuthorizationContext,
     fn: (tx: OrcamentosTransaction) => Promise<T>,
     escrita = false,
   ) {

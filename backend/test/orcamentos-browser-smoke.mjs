@@ -213,5 +213,39 @@ export async function smokeOrcamentos({
     })()`);
     await aguardarPagina('histórico sem notificação sobreposta', "!document.body.innerText.includes('O histórico foi preservado.')");
     await capturar('mobile-historico-cancelado');
+    await definirSessao(await autenticarNoBff(origem, administrador));
+    await dimensoes(1440, 1000);
+    await enviar('Page.navigate', { url: origem + '/app/orcamentos?contextoFiliais=todas' });
+    await aguardarPagina('consolidado', "!!document.querySelector('#orc-filial:enabled') && !document.querySelector('[role=dialog]')");
+    await enviar('Runtime.evaluate', {expression: "document.getElementById('orc-numero').focus()"});
+    await enviar('Input.insertText',{text:'ORC-000002'});
+    await clicar('Buscar');
+    await aguardarPagina('pesquisa por número', "!!document.getElementById('orc-numero') && document.body.innerText.includes('ORC-000002') && !document.body.innerText.includes('ORC-000001')");
+    for (const largura of [1440,390]) {
+      await dimensoes(largura, largura < 1280 ? 850 : 1000);
+      await aguardarPagina('apenas consulta em '+largura, `window.innerWidth === ${largura} &&
+        !!document.querySelector('${largura < 1280 ? 'dl' : 'table'}') &&
+        document.documentElement.scrollWidth <= window.innerWidth && !document.body.innerText.includes('Novo orçamento')`);
+      if (largura === 1440) {
+        await aguardarPagina('tabela ao lado da navegação', "document.querySelector('table')?.getBoundingClientRect().left >= 280");
+      } else {
+        await aguardarPagina('ficha ocupa a área disponível', "document.querySelector('dl')?.getBoundingClientRect().width >= 310");
+        await enviar('Runtime.evaluate', {expression:"document.querySelector('dl').scrollIntoView({block:'center'})"});
+      }
+      await capturar('consolidado-'+largura);
+      await clicar('Abrir ORC-000002');
+      await clicar('Versão anterior');
+      await aguardarPagina('histórico em leitura', "document.querySelector('[role=dialog]')?.innerText.includes('VERSÃO SUBSTITUÍDA')");
+      await clicar('Voltar à lista');
+      await aguardarPagina('retorno filtrado', "!document.querySelector('[role=dialog]') && document.getElementById('orc-numero').value === 'ORC-000002'");
+    }
+    await clicar('Limpar filtros');
+    await aguardarPagina('sem filtros', "document.body.innerText.includes('ORC-000001') && !!document.querySelector('#orc-documento:enabled')");
+    await enviar('Runtime.evaluate', { expression: "document.getElementById('orc-documento').focus()" });
+    await enviar('Input.insertText', { text: '52998224725' });
+    await clicar('Buscar');
+    await aguardarPagina('documento protegido', `document.body.innerText.includes('ORC-000002') &&
+      !document.body.innerText.includes('ORC-000001') && !location.href.includes('52998224725') &&
+      !performance.getEntriesByType('resource').some(r => r.name.includes('52998224725'))`);
   });
 }

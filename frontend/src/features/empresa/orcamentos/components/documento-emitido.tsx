@@ -319,7 +319,7 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
                       Versão atual
                     </Button>
                   </>
-                ) : d.estado !== "CANCELADO" && (
+                ) : !api.somenteLeitura && d.estado !== "CANCELADO" && (
                   <>
                     {d.podeCancelar && <CancelarOrcamento api={api} alvo={d} bloqueado={ocupado} cancelado={cancelado} />}
                     {d.revisaoAtiva && (

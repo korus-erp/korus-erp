@@ -4,6 +4,7 @@ import {
   Dialog, DialogBody, DialogContent, DialogDescription,
   DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { FiltrosOrcamentos } from "./filtros-orcamentos";
 import { DocumentoEmitido } from "./documento-emitido";
 
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -27,23 +28,25 @@ import {
   reais,
   identificacao,
   type Detalhe, type Documento,
-  type Pagina,
+  type Filtros, type Filiais, type Pagina,
   type ResumoLista,
 } from "../model/orcamento";
-import { mensagem, orcamentos, type Api } from "../services/orcamentos-http";
+import { ErroOrcamento, mensagem, orcamentos, type Api } from "../services/orcamentos-http";
 import { EditorOrcamento } from "./editor-orcamento";
 
 export function OrcamentosScreen({
+  filiais = [],
   clientesHabilitados = false,
   empresaId,
   filialId,
 }: {
   empresaId: string;
   filialId: string | null;
+  filiais?: Filiais;
   clientesHabilitados?: boolean;
 }) {
   const api = useMemo(
-    () => (filialId ? orcamentos(empresaId, filialId, clientesHabilitados) : null),
+    () => orcamentos(empresaId, filialId, clientesHabilitados),
     [empresaId, filialId, clientesHabilitados],
   );
   return (
@@ -51,26 +54,24 @@ export function OrcamentosScreen({
       <header>
         <PageTitle>Orçamentos</PageTitle>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          Crie propostas comerciais e retome os rascunhos da equipe desta
-          filial.
+          {api.somenteLeitura ? "Consulte propostas e versões emitidas das filiais ativas." : "Crie propostas comerciais e retome os rascunhos da equipe desta filial."}
         </p>
       </header>
-      {api ? (
-        <Lista api={api} />
-      ) : (
+      {api.somenteLeitura && (
         <Card className="p-5 sm:p-8">
           <EmptyState
-            title="Selecione uma filial para consultar orçamentos"
+            title="Selecione uma filial para criar ou alterar orçamentos"
             description=""
           />
         </Card>
       )}
+      <Lista api={api} filiais={filiais} />
     </div>
   );
 }
-function Lista({ api }: { api: Api }) {
+function Lista({ api, filiais }: { api: Api; filiais: Filiais }) {
   const notify = useToast();
-  const [consulta, setConsulta] = useState({ pagina: 1 });
+  const [consulta, setConsulta] = useState<{pagina:number; filtros:Filtros}>({ pagina: 1, filtros:{} });
   const [resultado, setResultado] = useState<Pagina<ResumoLista> | string>();
   const [editor, setEditor] = useState<Detalhe | Documento | null>();
   const focoPendente = useRef<string | undefined>(undefined);
@@ -85,21 +86,28 @@ function Lista({ api }: { api: Api }) {
   const [erro, setErro] = useState("");
   useEffect(() => {
     let ativa = true;
-    api.listar(consulta.pagina).then(
+    api.listar(consulta.pagina, consulta.filtros).then(
       (d) => {
-        if (ativa) setResultado(d);
+        if (!ativa) return;
+        const ultimaPagina = Math.max(1, Math.ceil(d.total / d.limite));
+        if (consulta.pagina > ultimaPagina) {
+          setConsulta({ ...consulta, pagina: ultimaPagina });
+          return;
+        }
+        setResultado(d);
       },
       (e) => {
-        if (ativa) setResultado(mensagem(e));
+        if (ativa) setResultado(e instanceof ErroOrcamento && e.status === 400 ? "Confira os filtros e informe o CPF ou CNPJ completo, se preenchido." : mensagem(e));
       },
     );
     return () => {
       ativa = false;
     };
   }, [consulta, api]);
-  function carregar(pagina: number) {
+  function carregar(pagina: number, filtros = consulta.filtros) {
+    setErro("");
     setResultado(undefined);
-    setConsulta({ pagina });
+    setConsulta({ pagina, filtros });
   }
   function cancelado() {
     focoPendente.current = editor?.id;
@@ -121,8 +129,8 @@ function Lista({ api }: { api: Api }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 tabIndex={-1} ref={titulo} className="text-lg font-semibold">Orçamentos da filial</h2>
-        <Button
+        <h2 tabIndex={-1} ref={titulo} className="text-lg font-semibold">{api.somenteLeitura ? "Todas as filiais ativas" : "Orçamentos da filial"}</h2>
+        {!api.somenteLeitura && <Button
           disabled={!!abrindo}
           onClick={() => {
             setEditor(null);
@@ -131,7 +139,7 @@ function Lista({ api }: { api: Api }) {
         >
           <Plus size={18} aria-hidden />
           Novo orçamento
-        </Button>
+        </Button>}
       </div>
       {erro && (
         <p role="alert" className="text-danger">
@@ -139,6 +147,8 @@ function Lista({ api }: { api: Api }) {
         </p>
       )}
       <Card className="overflow-hidden">
+        <FiltrosOrcamentos filiais={api.somenteLeitura ? filiais : undefined} clientes={api.clientesHabilitados}
+          bloqueado={!resultado || !!abrindo || editor !== undefined} buscar={(filtros) => carregar(1, filtros)} />
         {!resultado ? (
           <LoadingState message="Consultando orçamentos…" />
         ) : typeof resultado === "string" ? (
@@ -149,21 +159,23 @@ function Lista({ api }: { api: Api }) {
         ) : !resultado.itens.length ? (
           <div className="p-5">
             <EmptyState
-              title="Nenhum orçamento salvo"
-              description="Crie um orçamento para começar."
+              title={Object.keys(consulta.filtros).length ? "Nenhum orçamento encontrado" : "Nenhum orçamento salvo"}
+              description={Object.keys(consulta.filtros).length ? "Confira os filtros da pesquisa." : api.somenteLeitura ? "" : "Crie um orçamento para começar."}
             />
           </div>
         ) : (
           <>
             <Table>
               <TableCaption className="sr-only">
-                Orçamentos da filial
+                {api.somenteLeitura ? "Orçamentos das filiais ativas" : "Orçamentos da filial"}
               </TableCaption>
               <TableHeader>
                 <TableRow>
                   <TableHead>Número</TableHead>
                   <TableHead>Criação</TableHead>
-                  <TableHead>Cliente</TableHead>
+                  {api.somenteLeitura && <TableHead>Filial</TableHead>}
+                  <TableHead mobileFullWidth>Cliente</TableHead>
+                  <TableHead>Validade</TableHead>
                   <TableHead>Vendedor original</TableHead>
                   <TableHead>Situação</TableHead>
                   <TableHead>Total</TableHead>
@@ -181,10 +193,12 @@ function Lista({ api }: { api: Api }) {
                         timeZone: "America/Sao_Paulo",
                       })}
                     </TableCell>
-                    <TableCell>{identificacao(r.cliente, r.clienteVinculado)}</TableCell>
+                    {api.somenteLeitura && <TableCell className="[overflow-wrap:anywhere]">{r.filial}</TableCell>}
+                    <TableCell className="[overflow-wrap:anywhere]">{identificacao(r.cliente, r.clienteVinculado)}</TableCell>
+                    <TableCell>{r.validadeAte ? new Date(r.validadeAte).toLocaleDateString("pt-BR", {timeZone:"America/Sao_Paulo"}) : "Sem validade"}</TableCell>
                     <TableCell>{r.vendedor ?? "Indisponível"}</TableCell>
                     <TableCell>{r.estado === "CANCELADO" ? "Cancelado" : r.estado === "EMITIDO" ? "Emitido" : r.estado === "EXPIRADO" ? "Expirado" : "Rascunho"}
-                      {r.versaoComercial && <p>Versão {r.versaoComercial}</p>}
+                      {r.versaoComercial ? <p>Versão {r.versaoComercial}</p> : <p>Edição {r.versao}</p>}
                       {r.revisaoAtiva && <p className="font-semibold">Revisão em elaboração</p>}
                     </TableCell>
                     <TableCell className="break-words tabular-nums">
@@ -218,12 +232,12 @@ function Lista({ api }: { api: Api }) {
             carregar(consulta.pagina);
             notify({type:"success", title:"Revisão descartada", message:"A validade da proposta foi mantida."});
           }} />
-      ) : editor?.estado === "CANCELADO" ? (
+      ) : editor && (api.somenteLeitura || editor.estado === "CANCELADO") ? (
         <Dialog open onOpenChange={(aberto) => { if (!aberto) setEditor(undefined); }}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{editor.numero} · ORÇAMENTO CANCELADO</DialogTitle>
-              <DialogDescription>Rascunho encerrado · {editor.vendedor}</DialogDescription>
+              <DialogTitle>{editor.numero} · {editor.estado === "CANCELADO" ? "ORÇAMENTO CANCELADO" : "Rascunho"}</DialogTitle>
+              <DialogDescription>{editor.estado === "CANCELADO" ? "Rascunho encerrado" : "Somente leitura"} · {editor.vendedor}</DialogDescription>
             </DialogHeader>
             <DialogBody>
               <div className="space-y-3 text-sm [overflow-wrap:anywhere]">

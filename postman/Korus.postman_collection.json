@@ -12882,6 +12882,563 @@
               "body": "{\n  \"estado\": \"CANCELADO\",\n  \"versao\": 6\n}"
             }
           ]
+        },
+        {
+          "name": "Pesquisar orçamentos na filial",
+          "id": "bfb5c7c6-3b03-4599-baab-0da8dadf311d",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status esperado e resposta JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.to.be.json;",
+                  "});",
+                  "pm.test('Identificação do orçamento', () => {",
+                  "  const registros = pm.response.json().itens;",
+                  "  registros.forEach(r => {",
+                  "    pm.expect(r.clienteVinculado).to.be.a('boolean');",
+                  "    pm.expect(r).not.to.have.property('clienteId');",
+                  "    const cliente = r.cliente;",
+                  "    if (cliente !== null) pm.expect(r.clienteVinculado).to.be.true;",
+                  "    if (cliente !== null) {",
+                  "      if (r.versaoComercial) { pm.expect(cliente).to.have.all.keys('nome', 'documento'); return; }",
+                  "      pm.expect(cliente).to.have.all.keys('id', 'nome', 'documento');",
+                  "      pm.expect(cliente.id).to.be.a('string');",
+                  "      pm.expect(cliente.nome === null || typeof cliente.nome === 'string').to.be.true;",
+                  "      pm.expect(cliente.documento).to.match(/^(?:\\*{3}\\.\\*{3}\\.\\*{3}|\\*{2}\\.\\*{3}\\.\\*{3}\\/\\*{4})-\\d{2}$/);",
+                  "    }",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/pesquisar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "pesquisar"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. Envie os filtros apenas no corpo com Origin. Nome e documento exigem CLIENTES.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documento\": \"00.000.000/E08G-12\",\n  \"pagina\": 1,\n  \"limite\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Pesquisa por documento",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/pesquisar",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "pesquisar"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"documento\": \"00.000.000/E08G-12\",\n  \"pagina\": 1,\n  \"limite\": 20\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"total\": 1,\n  \"itens\": [\n    {\n      \"id\": \"33333333-0000-4000-8000-000000000001\",\n      \"numero\": \"ORC-000001\",\n      \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n      \"vendedor\": \"Vendedor de teste\",\n      \"estado\": \"RASCUNHO\",\n      \"versao\": 1,\n      \"total\": \"2499.90\",\n      \"clienteVinculado\": true,\n      \"cliente\": {\n        \"id\": \"11111111-0000-4000-8000-000000000001\",\n        \"nome\": \"Comércio de teste\",\n        \"documento\": \"**.***.***/****-12\"\n      }\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Listar orçamentos consolidados",
+          "id": "50a12005-d787-4d8f-afd5-36d995f72383",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status esperado e resposta JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.to.be.json;",
+                  "});",
+                  "pm.test('Identificação do orçamento', () => {",
+                  "  const registros = pm.response.json().itens;",
+                  "  registros.forEach(r => {",
+                  "    pm.expect(r.clienteVinculado).to.be.a('boolean');",
+                  "    pm.expect(r).not.to.have.property('clienteId');",
+                  "    const cliente = r.cliente;",
+                  "    if (cliente !== null) pm.expect(r.clienteVinculado).to.be.true;",
+                  "    if (cliente !== null) {",
+                  "      if (r.versaoComercial) { pm.expect(cliente).to.have.all.keys('nome', 'documento'); return; }",
+                  "      pm.expect(cliente).to.have.all.keys('id', 'nome', 'documento');",
+                  "      pm.expect(cliente.id).to.be.a('string');",
+                  "      pm.expect(cliente.nome === null || typeof cliente.nome === 'string').to.be.true;",
+                  "      pm.expect(cliente.documento).to.match(/^(?:\\*{3}\\.\\*{3}\\.\\*{3}|\\*{2}\\.\\*{3}\\.\\*{3}\\/\\*{4})-\\d{2}$/);",
+                  "    }",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "orcamentos"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "limite",
+                  "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador com ORCAMENTOS e CATALOGO. Somente leitura nas filiais ativas da empresa."
+          },
+          "response": [
+            {
+              "name": "Rascunhos da filial",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "orcamentos"
+                  ],
+                  "query": [
+                    {
+                      "key": "pagina",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limite",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"total\": 1,\n  \"itens\": [\n    {\n      \"id\": \"33333333-0000-4000-8000-000000000001\",\n      \"numero\": \"ORC-000001\",\n      \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n      \"vendedor\": \"Vendedor de teste\",\n      \"estado\": \"RASCUNHO\",\n      \"versao\": 1,\n      \"total\": \"2499.90\",\n      \"clienteVinculado\": true,\n      \"cliente\": {\n        \"id\": \"11111111-0000-4000-8000-000000000001\",\n        \"nome\": \"Comércio de teste\",\n        \"documento\": \"**.***.***/****-12\"\n      },\n      \"filial\": \"Centro\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Pesquisar orçamentos consolidados",
+          "id": "c4ce7f40-3b93-48b2-b6a7-686048ab6c9e",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status esperado e resposta JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.to.be.json;",
+                  "});",
+                  "pm.test('Identificação do orçamento', () => {",
+                  "  const registros = pm.response.json().itens;",
+                  "  registros.forEach(r => {",
+                  "    pm.expect(r.clienteVinculado).to.be.a('boolean');",
+                  "    pm.expect(r).not.to.have.property('clienteId');",
+                  "    const cliente = r.cliente;",
+                  "    if (cliente !== null) pm.expect(r.clienteVinculado).to.be.true;",
+                  "    if (cliente !== null) {",
+                  "      if (r.versaoComercial) { pm.expect(cliente).to.have.all.keys('nome', 'documento'); return; }",
+                  "      pm.expect(cliente).to.have.all.keys('id', 'nome', 'documento');",
+                  "      pm.expect(cliente.id).to.be.a('string');",
+                  "      pm.expect(cliente.nome === null || typeof cliente.nome === 'string').to.be.true;",
+                  "      pm.expect(cliente.documento).to.match(/^(?:\\*{3}\\.\\*{3}\\.\\*{3}|\\*{2}\\.\\*{3}\\.\\*{3}\\/\\*{4})-\\d{2}$/);",
+                  "    }",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos/pesquisar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "orcamentos",
+                "pesquisar"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador com ORCAMENTOS e CATALOGO. Somente leitura nas filiais ativas da empresa. Envie os filtros apenas no corpo com Origin. Nome e documento exigem CLIENTES.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documento\": \"00.000.000/E08G-12\",\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"filialId\": \"{{filialId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Pesquisa por documento",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos/pesquisar",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "orcamentos",
+                    "pesquisar"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"documento\": \"00.000.000/E08G-12\",\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"filialId\": \"{{filialId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"total\": 1,\n  \"itens\": [\n    {\n      \"id\": \"33333333-0000-4000-8000-000000000001\",\n      \"numero\": \"ORC-000001\",\n      \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n      \"vendedor\": \"Vendedor de teste\",\n      \"estado\": \"RASCUNHO\",\n      \"versao\": 1,\n      \"total\": \"2499.90\",\n      \"clienteVinculado\": true,\n      \"cliente\": {\n        \"id\": \"11111111-0000-4000-8000-000000000001\",\n        \"nome\": \"Comércio de teste\",\n        \"documento\": \"**.***.***/****-12\"\n      },\n      \"filial\": \"Centro\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Consultar orçamento consolidado",
+          "id": "0d84a7ba-e714-41b5-a59c-ca0d6e157de7",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Consulta sem edição', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().podeCancelar).to.equal(false);",
+                  "  pm.expect(pm.response.json().estado).to.be.oneOf(['RASCUNHO','EMITIDO','EXPIRADO','CANCELADO']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos/{{orcamentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "orcamentos",
+                "{{orcamentoId}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador com ORCAMENTOS e CATALOGO. Somente leitura nas filiais ativas da empresa."
+          },
+          "response": [
+            {
+              "name": "Detalhe com cliente",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos/{{orcamentoId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": true,\n  \"cliente\": {\n    \"id\": \"11111111-0000-4000-8000-000000000001\",\n    \"nome\": \"Comércio de teste\",\n    \"documento\": \"**.***.***/****-12\"\n  },\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\"\n    }\n  ],\n  \"podeCancelar\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Consultar versão consolidada",
+          "id": "56401999-2640-4360-a7fd-399ddfc7eddc",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Versão comercial', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().versaoComercial).to.equal(Number(pm.environment.get('orcamentoComercial')));",
+                  "  pm.expect(pm.response.json().estado).to.be.oneOf(['EMITIDO','EXPIRADO','SUBSTITUIDA','CANCELADO']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos/{{orcamentoId}}/versoes/{{orcamentoComercial}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "versoes",
+                "{{orcamentoComercial}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador com ORCAMENTOS e CATALOGO. Somente leitura nas filiais ativas da empresa."
+          },
+          "response": [
+            {
+              "name": "Consultar versão",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos/{{orcamentoId}}/versoes/{{orcamentoComercial}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "versoes",
+                    "{{orcamentoComercial}}"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"SUBSTITUIDA\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\",\n  \"versaoAtual\": 5,\n  \"revisaoAtiva\": false,\n  \"podeCancelar\": false\n}"
+            }
+          ]
         }
       ]
     }

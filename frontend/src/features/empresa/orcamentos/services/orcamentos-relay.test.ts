@@ -151,3 +151,64 @@ test("protege revisão e histórico por método, versão e origem", async () => 
   ).toBe(404);
   expect(enviar).toHaveBeenCalledTimes(5);
 });
+
+test("pesquisa consolidada protege o corpo e recusa comandos, revisão e query pessoal", async () => {
+  const enviar = vi.fn().mockResolvedValue(Response.json({ itens: [] }));
+  const empresaId = params.empresaId;
+  const id = crypto.randomUUID();
+  const pesquisar = { empresaId, recurso: ["pesquisar"] };
+  const corpo = JSON.stringify({ documento: "52998224725" });
+  const req = new Request(request(), { body: corpo });
+  expect((await relayOrcamentos(req, base, pesquisar, enviar)).status).toBe(
+    200,
+  );
+  expect(String(enviar.mock.calls[0][0])).toBe(
+    base + "/empresas/" + empresaId + "/orcamentos/pesquisar",
+  );
+  expect(JSON.parse(enviar.mock.calls[0][1].body)).toEqual({
+    documento: "52998224725",
+  });
+  expect(
+    (
+      await relayOrcamentos(
+        request("http://localhost:4000"),
+        base,
+        pesquisar,
+        enviar,
+      )
+    ).status,
+  ).toBe(403);
+  for (const recurso of [
+    [],
+    ["produtos"],
+    [id, "revisar"],
+    [id, "cancelar"],
+    [id, "emitir"],
+  ]) {
+    expect(
+      (await relayOrcamentos(request(), base, { empresaId, recurso }, enviar))
+        .status,
+    ).toBe(404);
+  }
+  expect(
+    (
+      await relayOrcamentos(
+        new Request(base + "?documento=52998224725"),
+        base,
+        { empresaId },
+        enviar,
+      )
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await relayOrcamentos(
+        new Request(base),
+        base,
+        { empresaId, recurso: [id, "revisao"] },
+        enviar,
+      )
+    ).status,
+  ).toBe(404);
+  expect(enviar).toHaveBeenCalledTimes(1);
+});

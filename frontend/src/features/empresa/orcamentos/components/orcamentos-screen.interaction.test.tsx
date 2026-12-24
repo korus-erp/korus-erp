@@ -32,12 +32,61 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
-test("exige filial antes de consultar", () => {
-  const fetch = vi.fn();
+test("no consolidado preserva filtros e página ao voltar do detalhe somente leitura", async () => {
+  const user = userEvent.setup();
+  const linha = { ...salvo, filial: "Matriz" };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pagina([]))
+    .mockResolvedValueOnce(
+      Response.json({ itens: [linha], pagina: 1, limite: 20, total: 21 }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ itens: [linha], pagina: 2, limite: 20, total: 21 }),
+    )
+    .mockResolvedValueOnce(Response.json(linha))
+    .mockResolvedValueOnce(pagina([]));
   vi.stubGlobal("fetch", fetch);
-  render(<OrcamentosScreen empresaId={empresaId} filialId={null} />);
-  expect(screen.getByText(/Selecione uma filial/)).toBeTruthy();
-  expect(fetch).not.toHaveBeenCalled();
+  render(
+    <OrcamentosScreen
+      empresaId={empresaId}
+      filialId={null}
+      filiais={[{ id: filialId, nome: "Matriz" }]}
+      clientesHabilitados
+    />,
+    { wrapper: ToastProvider },
+  );
+  await screen.findByText("Nenhum orçamento salvo");
+  expect(screen.queryByText("Novo orçamento")).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Filial"), filialId);
+  await user.type(
+    screen.getByLabelText("CPF ou CNPJ do cliente"),
+    "52998224725{Enter}",
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Ir para a próxima página" }),
+  );
+  const [url, options] = fetch.mock.calls[2];
+  expect(url).toBe(
+    "/api/empresa/empresas/" + empresaId + "/orcamentos/pesquisar",
+  );
+  expect(JSON.parse(options.body)).toEqual({
+    pagina: 2,
+    filialId,
+    documento: "52998224725",
+  });
+  await user.click(
+    await screen.findByRole("button", { name: "Abrir ORC-000001" }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).queryByText("Salvar rascunho")).toBeNull();
+  await user.click(within(dialog).getByText("Voltar à lista"));
+  expect(screen.getByText("Página 2 de 2")).toBeTruthy();
+  expect(screen.getByDisplayValue("52998224725")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
+  await screen.findByText("Nenhum orçamento salvo");
+  expect(fetch.mock.calls[4][0]).toMatch(/orcamentos\?pagina=1$/);
+  expect(screen.queryByDisplayValue("52998224725")).toBeNull();
 });
 test("consolida seleções, confirma saída e salva explicitamente sem enviar preços", async () => {
   const user = userEvent.setup();
@@ -535,7 +584,7 @@ test("confirma a emissão explicitamente e mostra a versão comercial sem editor
   expect(fetch).toHaveBeenCalledTimes(2);
   await user.click(screen.getByRole("button",{name:"Confirmar emissão"}));
   expect(await screen.findByText(/Carvalho/)).toBeTruthy();
-  expect(screen.getByText(/31\/12\/2026/)).toBeTruthy();
+  expect(within(screen.getByRole('dialog')).getByText(/31\/12\/2026/)).toBeTruthy();
   expect(screen.queryByText("Salvar rascunho")).toBeNull();
   expect(fetch.mock.calls[2][0]).toContain("/"+salvo.id+"/emitir");
   expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({
@@ -743,7 +792,7 @@ test("confirma cancelamento pelo teclado, devolve foco e reabre somente para lei
   expect(confirmar.hasAttribute("disabled")).toBe(true);
   await user.type(motivo, "Desistência");
   await user.keyboard("{Tab}{Tab}{Enter}");
-  await screen.findByText("Cancelado");
+  await screen.findByText("Cancelado", {selector:"td, dd"});
   const retorno = await abrir();
   await waitFor(() => expect(document.activeElement).toBe(retorno));
   expect(fetch.mock.calls[2][0]).toMatch(/\/cancelar$/);
@@ -795,9 +844,55 @@ test("reconfere a versão após conflito sem apagar a justificativa", async () =
   expect(await screen.findByText("Dados revistos")).toBeTruthy();
   expect(screen.getByDisplayValue("Desistência")).toBeTruthy();
   await user.click(screen.getByText("Confirmar cancelamento"));
-  await screen.findByText("Cancelado");
+  await screen.findByText("Cancelado", {selector:"td, dd"});
   expect(JSON.parse(fetch.mock.calls[4][1].body)).toMatchObject({
     versaoEsperada: 2,
     justificativa: "Desistência",
+  });
+});
+
+test("retorna à última página válida após cancelar o único rascunho da página filtrada", async () => {
+  const user = userEvent.setup();
+  const outro = { ...salvo, numero: "ORC-000002", id: crypto.randomUUID() };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pagina([]))
+    .mockResolvedValueOnce(
+      Response.json({ itens: [outro], pagina: 1, limite: 1, total: 2 }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ itens: [salvo], pagina: 2, limite: 1, total: 2 }),
+    )
+    .mockResolvedValueOnce(Response.json({ ...salvo, podeCancelar: true }))
+    .mockResolvedValueOnce(Response.json({ estado: "CANCELADO", versao: 2 }))
+    .mockResolvedValueOnce(
+      Response.json({ itens: [], pagina: 2, limite: 1, total: 1 }),
+    )
+    .mockResolvedValueOnce(pagina([outro]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />, {
+    wrapper: ToastProvider,
+  });
+  await screen.findByText("Nenhum orçamento salvo");
+  await user.selectOptions(screen.getByLabelText("Situação"), "RASCUNHO");
+  await user.click(screen.getByRole("button", { name: "Buscar" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Ir para a próxima página" }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Abrir ORC-000001" }),
+  );
+  await user.click(await screen.findByText("Cancelar orçamento"));
+  await user.type(
+    await screen.findByLabelText("Justificativa do cancelamento"),
+    "Desistência",
+  );
+  await user.click(screen.getByText("Confirmar cancelamento"));
+  expect(
+    await screen.findByRole("button", { name: "Abrir ORC-000002" }),
+  ).toBeTruthy();
+  expect(JSON.parse(fetch.mock.calls[6][1].body)).toEqual({
+    estado: "RASCUNHO",
+    pagina: 1,
   });
 });

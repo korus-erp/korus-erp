@@ -28,6 +28,7 @@ const routeVariables = {
   ContasAdministrativasController: { id: 'usuarioId' },
   OperacionaisController: { id: 'usuarioId' },
   CategoriasController: { id: 'categoriaId' },
+  ConsultaOrcamentosController: { id: 'orcamentoId', comercial:'orcamentoComercial' },
   OrcamentosController: { id: 'orcamentoId', comercial:'orcamentoComercial' },
   ClientesController: { id: 'clienteId' },
   ClientesConsolidadosController: { id: 'clienteId' },
@@ -255,7 +256,13 @@ function verifyExamples(item, route, label) {
 
 function verifyContracts(item, route, label, test, input) {
   const examples = verifyExamples(item, route, label);
-  const budgets = route.controller === 'OrcamentosController';
+  const consolidated = route.controller === 'ConsultaOrcamentosController';
+  if (consolidated && ['consultar','versao'].includes(route.action)) {
+    for (const {name, response} of examples)
+      ensure(response.podeCancelar === false && !response.conferenciaPrecos, name + ': somente leitura');
+  }
+  const budgets = route.controller === 'OrcamentosController' ||
+    (consolidated && route.action !== 'consultar');
   const selection = route.controller === 'ClientesController' && route.action === 'selecionar';
   const registration = route.controller === 'ClientesController' && route.action === 'criar';
   if (!budgets && !selection && !registration) return;
@@ -332,7 +339,7 @@ function verifyContracts(item, route, label, test, input) {
         }
       }
     }
-    const page = ['listar','produtos'].includes(route.action);
+    const page = ['listar','pesquisar','produtos'].includes(route.action);
     if (page) ensure(Array.isArray(response.itens) && response.itens.length &&
       ['pagina','limite','total'].every(k => Number.isInteger(response[k])), `${name}: página inválida`);
     if (route.action === 'produtos' && Array.isArray(payload?.produtoIds) &&

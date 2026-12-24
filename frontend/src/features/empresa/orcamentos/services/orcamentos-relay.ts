@@ -7,7 +7,7 @@ import { falha, relayEmpresaJson } from "../../services/empresa-json-relay";
 
 export type ParametrosOrcamentos = {
   empresaId: string;
-  filialId: string;
+  filialId?: string;
   recurso?: string[];
 };
 
@@ -17,9 +17,18 @@ export function relayOrcamentos(
   { empresaId, filialId, recurso = [] }: ParametrosOrcamentos,
   send = fetch,
 ) {
-  if (!isUuid(empresaId) || !isUuid(filialId)) return falha(400);
+  if (!isUuid(empresaId) || (filialId !== undefined && !isUuid(filialId)))
+    return falha(400);
   const { method } = request;
   const [segmento] = recurso;
+  if (
+    !filialId &&
+    !(
+      (method === "GET" && recurso[1] !== "revisao") ||
+      (method === "POST" && segmento === "pesquisar" && recurso.length === 1)
+    )
+  )
+    return falha(404);
   const acao =
     isUuid(segmento) &&
     ((method === "POST" &&
@@ -34,7 +43,7 @@ export function relayOrcamentos(
     method === "GET"
       ? !segmento || isUuid(segmento)
       : method === "POST"
-        ? !segmento || segmento === "produtos"
+        ? !segmento || segmento === "produtos" || segmento === "pesquisar"
         : method === "PATCH" && isUuid(segmento);
   if (!acao && (!permitido || recurso.length > 1)) return falha(404);
   const params = new URL(request.url).searchParams;
@@ -45,6 +54,7 @@ export function relayOrcamentos(
     )
       return falha(400);
   } else if (params.size) return falha(400);
-  const caminho = `/empresas/${empresaId}/filiais/${filialId}/orcamentos${segmento ? `/${recurso.join("/")}` : ""}`;
+  const escopo = filialId ? `/filiais/${filialId}` : "";
+  const caminho = `/empresas/${empresaId}${escopo}/orcamentos${segmento ? `/${recurso.join("/")}` : ""}`;
   return relayEmpresaJson(request, backendUrl, caminho, send);
 }

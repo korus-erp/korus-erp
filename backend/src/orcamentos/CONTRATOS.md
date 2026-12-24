@@ -1,4 +1,4 @@
-# Orçamentos comerciais · A01–A07 (#160–#166)
+# Orçamentos comerciais · A01–A08 (#160–#167)
 
 Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Salvar persiste o rascunho. Emitir confirma a proposta comercial. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
 
@@ -80,6 +80,24 @@ A busca inclui todo produto vigente da filial, inclusive com saldo zero. O detal
 
 O editor compara a quantidade digitada com o último saldo consultado. Uma busca atualiza as linhas cujos produtos aparecem na página de resultados. Reabrir o rascunho atualiza todas as linhas. O saldo é uma projeção exclusiva da busca e do detalhe autorizados. A consulta é independente de VENDAS_CAIXA.
 
+## Pesquisa e consulta consolidada (#167)
+
+O GET da lista aceita somente paginação. Use POST `/pesquisar` para combinar filtros opcionais, com Origin e o mesmo resultado paginado. O BFF usa os mesmos sufixos e mantém os critérios em memória ao voltar do detalhe. Dados pessoais ficam no corpo do POST.
+
+| Campo | Critério |
+| --- | --- |
+| numero | Número exato em texto, como 1 ou ORC-000001 |
+| nome, vendedor | Trecho literal do nome exibido, sem distinguir maiúsculas de minúsculas |
+| documento | CPF ou CNPJ exato, normalizado pelo contrato de Clientes |
+| estado | RASCUNHO, EMITIDO, EXPIRADO ou CANCELADO |
+| criacao, validade | Dia em Brasília, AAAA-MM-DD |
+| filialId | UUID opcional somente no consolidado |
+| pagina, limite | Mesmos limites do GET |
+
+Nome do cliente e documento exigem CLIENTES na sessão. A busca considera a edição da última emissão, mesmo com revisão aberta, ou a edição atual do rascunho. A listagem conta cada orçamento uma vez, com o mesmo escopo e critérios da página, inclusive em páginas vazias.
+
+Em **Todas as filiais**, o Administrador usa a base `/empresas/:empresaId/orcamentos` para GET da lista, POST de pesquisa, GET /:id e GET /:id/versoes/:comercial. O servidor restringe a consulta às filiais ativas da própria empresa. A lista inclui o nome da filial em `filial`. O detalhe retorna `podeCancelar: false`. Rascunhos nesse contexto omitem a conferência de preços, o saldo e a janela de emissão. Selecione a filial de origem para alterar a proposta.
+
 ## Demonstração sintética
 
 O cenário cria duas propostas com os mesmos valores e observações. Na primeira, o vendedor cota seis cadeiras com quatro livres. Na segunda, também cadastra um cliente durante a edição. O colega confere o saldo parcial e o documento mascarado.
@@ -87,3 +105,5 @@ O cenário cria duas propostas com os mesmos valores e observações. Na primeir
 Em `backend/`, com Docker e Chromium disponíveis, execute `npm run test:persistence:isolated -- --orcamentos-browser-smoke`. O runner usa PostgreSQL descartável, Fastify e uma cópia temporária do frontend. O Super Admin habilita Orçamentos e um vendedor salva 1 × R$ 2.499,90 e 6 × R$ 649,95 com R$ 150,00 de frete. Outro vendedor da filial abre a proposta de R$ 6.549,60 em desktop e celular. O runner verifica que o saldo permanece em quatro, repete a consulta em uma sessão sem Estoque e informa o diretório das capturas. Para as provas HTTP de saldo, concorrência, isolamento e rollback, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts`.
 
 O cenário A04 sobe o preço do notebook para R$ 2.600,00 e reduz o da cadeira para R$ 600,00. O colega preserva o preço do notebook e adota a redução da cadeira, totalizando R$ 6.249,90 com o frete. Depois de vencer a captura, o Operacional vê a opção indisponível e o Administrador salva a exceção justificada.
+
+O Administrador pesquisa ORC-000002 em Todas as filiais, abre o histórico da proposta cancelada e retorna à pesquisa em 1440 e 390 px. O teste de interação cobre a volta à página 2 com o filtro por documento preservado.
