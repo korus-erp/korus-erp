@@ -1120,6 +1120,19 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
             data: { capturadoEm: new Date(Date.now() - 8 * 86_400_000) },
           });
         },
+        prepararPdv: async () => {
+          expect(await database.reservaVenda.count({ where: { produtoId: cadeira.id } })).toBe(0);
+          await configurar('3', [
+            { codigo: 'ESTOQUE', habilitado: true },
+            { codigo: 'VENDAS_CAIXA', habilitado: true },
+          ]);
+          await session('ADMINISTRADOR');
+          const abertura = await fetch(backendUrl + '/empresas/' + empresaId + '/filiais/' + filialId + '/caixas', {
+            method: 'POST', headers: { cookie: cookies.get('ADMINISTRADOR'), origin, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chaveIdempotencia: randomUUID(), fundoInicial: '0.00' }),
+          });
+          expect(abertura.status).toBe(201);
+        },
         desativarEstoque: () => configurar('2', [{ codigo: 'ESTOQUE', habilitado: false }]),
       });
       const orcamento = await database.orcamento.findUniqueOrThrow({ where: { empresaId_numero: { empresaId, numero: 2n } } });
@@ -1129,10 +1142,12 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
       expect(eventos).toHaveLength(2);
       expect(eventos.at(-1).depois).toMatchObject({ excecoesPreco: [{ precoUnitario: '2499.90', justificativa: 'Manter condição negociada' }] });
       const saldo = await database.saldoLocal.findFirstOrThrow({ where: { produtoId: cadeira.id, localId: local.id } });
-      expect(saldo.quantidade).toBe(4);
-      expect(await database.reservaVenda.count({ where: { produtoId: cadeira.id } })).toBe(0);
+      expect(saldo.quantidade).toBe(3);
+      expect(await database.reservaVenda.count({ where: { produtoId: cadeira.id, estado: 'CONSUMIDA' } })).toBe(1);
+      expect(await database.pagamentoVenda.count({ where: { empresaId, filialId } })).toBe(2);
+      expect(await database.caixaMovimento.count({ where: { empresaId, filialId, tipo: 'ESTORNO_VENDA' } })).toBe(2);
     },
-    180_000,
+    360_000,
   );
   it.skipIf(process.env.KORUS_BROWSER_CLIENTES !== '1')(
     'captura a listagem de Clientes em desktop e mobile',

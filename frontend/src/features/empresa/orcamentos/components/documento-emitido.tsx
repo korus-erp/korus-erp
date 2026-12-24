@@ -1,3 +1,4 @@
+import { ConferenciaConversao } from "./conferencia-conversao";
 import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { CancelarOrcamento } from "./cancelar-orcamento";
 import { gerarUuid } from "@/lib/uuid";
@@ -38,6 +39,7 @@ const data = (iso: string) =>
 
 type Props = {
   documento: Documento;
+  voltarDaConversao: () => void;
   fechar: () => void;
   api: Api;
   abrir: (d: Detalhe) => void;
@@ -79,7 +81,8 @@ export class DocumentoEmitido extends Component<Props, { falha: boolean }> {
   }
 }
 
-function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }: Props) {
+function DetalheEmitido({ voltarDaConversao, documento, fechar, api, abrir, descartada, cancelado }: Props) {
+  const [conferindo, conferir] = useState(false);
   const [d, setDocumento] = useState(documento);
   const [pdf, setPdf] = useState<string>();
   useEffect(() => () => { if (pdf) URL.revokeObjectURL(pdf); }, [pdf]);
@@ -153,6 +156,21 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
       setOcupado(false);
     }
   }
+  const elegivel = api.pdv && !substituida && !d.revisaoAtiva && d.estado === "EMITIDO";
+  if (conferindo && api.pdv && elegivel) return (
+    <Dialog open onOpenChange={aberto => { if (!aberto) voltarDaConversao(); }}>
+      <DialogContent className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>Conferir conversão</DialogTitle>
+          <DialogDescription>Selecione o caixa, os locais e as unidades da proposta.</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <ConferenciaConversao {...api.pdv} id={d.id} versaoAtual={d.versaoAtual} versaoComercial={d.versaoComercial} />
+        </DialogBody>
+        <DialogFooter><Button variant="ghost" onClick={voltarDaConversao}>Voltar à lista</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
   return (
     <Dialog
       open
@@ -182,6 +200,13 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
               </Button>
               <Button disabled={ocupado} onClick={() => executar("baixar")}>Baixar PDF</Button>
             </div>
+            {api.pdv && !substituida && d.revisaoAtiva && (
+              <p>Emita ou descarte a revisão antes de converter a proposta em venda.</p>
+            )}
+            {elegivel && (d.frete === "0.00" ?
+              <Button disabled={ocupado} onClick={() => conferir(true)}>Converter em venda</Button> :
+              <p>Para converter em venda, revise a proposta e emita uma versão sem frete para retirada.</p>
+            )}
             {!!d.tentativas?.length && (
               <section aria-label="Tentativas de conversão" className="space-y-2">
                 <h3 className="font-semibold">Tentativas de conversão</h3>
@@ -202,6 +227,12 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
                             <strong>{titulo}</strong>
                             {campos.map(({ label, value }) => <span key={label}>{label} · {value}</span>)}
                           </div>} />
+                        {api.pdv && t.vendaId && (
+                          <div className="flex flex-wrap gap-4 text-interactive underline">
+                            <a className="inline-flex min-h-11 items-center" href={`/app/vendas/${t.vendaId}?filialId=${api.pdv.filialId}`}>Ver venda</a>
+                            {t.podeRetomar && <a className="inline-flex min-h-11 items-center" href={`/app/vendas/nova?filialId=${api.pdv.filialId}&carrinho=${t.vendaId}`}>Retomar carrinho</a>}
+                          </div>
+                        )}
                       </li>
                     );
                   })}

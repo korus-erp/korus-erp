@@ -115,7 +115,57 @@ test("confere pelo BFF com caixa, locais e UUID selecionados explicitamente", as
       { produtoId: outro, localId: sala, quantidade: 1, unidades: [unidade] },
     ],
   });
-  expect(screen.queryByText(/confirmar conversão/i)).toBeNull();
+  const confirmar = screen.getByRole("button", {name: "Confirmar conversão"});
+  expect(confirmar.hasAttribute("disabled")).toBe(true);
+  await user.click(screen.getByLabelText(/prosseguir sem identificação/i));
+  backend.mockRejectedValueOnce(new Error("Resposta perdida")).mockResolvedValueOnce(
+    Response.json({vendaId: id, estado:"EM_ANDAMENTO"}, {status:201}),
+  );
+  await user.click(confirmar);
+  await user.click(await screen.findByRole("button", {name:"Recuperar venda"}));
+  expect(backend.mock.calls[2][1].body).toBe(backend.mock.calls[3][1].body);
+  expect(JSON.parse(backend.mock.calls[2][1].body)).toEqual({
+    ...JSON.parse(backend.mock.calls[1][1].body), confirmado:true, prosseguirSemCliente:true,
+    chaveIdempotencia:expect.any(String),
+  });
+  expect((await screen.findByRole("link",{name:"Abrir carrinho no PDV"})).getAttribute("href")).toBe(
+    "/app/vendas/nova?filialId=" + filialId + "&carrinho=" + id,
+  );
+});
+
+test.each([200, 503, 401, 403, 404])("reconsulta o saldo após conflito sem repetir a reserva (HTTP %i)", async (status) => {
+  const user = userEvent.setup();
+  const proposta = { ...dados, situacaoCliente:"SEM_VINCULO", itens:[item] };
+  const backend = vi.fn()
+    .mockResolvedValueOnce(Response.json(proposta))
+    .mockResolvedValueOnce(Response.json({...proposta, apta:true}))
+    .mockResolvedValueOnce(Response.json({code:"CONFLICT",statusCode:409,message:"Conflito",requestId:"r1"},{status:409}))
+    .mockResolvedValueOnce(status === 200 ?
+      Response.json({...proposta,impedimentos:["SALDO"],itens:[{...item,disponivel:5}]}) :
+      Response.json({ statusCode:status, code:"INTERNAL", message:"Falha", requestId:"r2" }, {status}))
+    .mockResolvedValueOnce(Response.json({...proposta, apta:true}));
+  usarBff(backend);
+  render(<ConferenciaConversao {...props}/>);
+  await user.selectOptions(await screen.findByRole("combobox"), caixaId);
+  await user.type(screen.getByLabelText("Cadeira · Salão"), "2");
+  await user.type(screen.getByLabelText("Cadeira · Depósito"), "4");
+  await user.click(screen.getByText("Conferir distribuição"));
+  await user.click(await screen.findByText("Confirmar conversão"));
+  await screen.findByRole("alert");
+  if (status === 200) expect(screen.getByText(/Solicitado: 6.*Disponível: 5/)).toBeTruthy();
+  if ([401,403,404].includes(status)) {
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText(/ORC-000001/)).toBeNull();
+  } else {
+    expect(screen.getByLabelText("Cadeira · Salão")).toHaveProperty("value", "2");
+    expect(screen.getByRole("combobox")).toHaveProperty("value", caixaId);
+  }
+  expect(screen.queryByText("Confirmar conversão")).toBeNull();
+  expect(backend.mock.calls.map(([url]) => String(url).split("/").at(-1))).toEqual(["conferir","conferir","converter","conferir"]);
+  if (status === 503) {
+    await user.click(screen.getByText("Conferir distribuição"));
+    expect(await screen.findByText("Confirmar conversão")).toBeTruthy();
+  }
 });
 
 test("orienta revisão com frete, saldo insuficiente e caixa fechado", async () => {

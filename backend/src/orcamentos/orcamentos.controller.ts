@@ -26,6 +26,19 @@ import { OrcamentosService } from './orcamentos.service.js';
 @RequireFilialAccess()
 export class OrcamentosController {
   constructor(private readonly service: OrcamentosService) {}
+  @Post(':id/converter')
+  @Header('Cache-Control', 'private, no-store')
+  converter(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.service.converter(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      input,
+    );
+  }
   @Get()
   @Header('Cache-Control', 'no-store')
   listar(@Req() req: AuthorizationRequest, @Query() query: unknown) {

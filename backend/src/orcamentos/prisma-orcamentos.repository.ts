@@ -262,14 +262,19 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
         criadaEm: true,
         estado: true,
         vendaId: verVenda,
+        conversorId: verVenda,
         venda: verVenda && { select: { estado: true } },
       },
     });
     const tentativas = registros.map(
-      ({ criadaEm, estado, vendaId, venda }) => ({
+      ({ criadaEm, estado, vendaId, venda, conversorId }) => ({
         criadaEm,
         estado,
         ...(verVenda ? { vendaId } : {}),
+        ...(verVenda && estado === 'ATIVA' &&
+        (this.ctx.perfil === 'ADMINISTRADOR' || this.ctx.usuarioId === conversorId)
+          ? { podeRetomar: true }
+          : {}),
         // A situação comercial de um carrinho aberto é calculada pelo PDV.
         ...(verVenda && estado !== 'ATIVA'
           ? { situacaoVenda: venda.estado }

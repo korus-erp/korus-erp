@@ -14170,6 +14170,150 @@
           ]
         },
         {
+          "name": "Converter em venda",
+          "id": "24e50708-90d4-4324-9df1-911177aaf9b8",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) pm.environment.set('orcamentoVersaoOperacao', pm.environment.get('orcamentoVersao'));",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Venda em andamento', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "  pm.expect(pm.response.json().estado).to.equal('EM_ANDAMENTO');",
+                  "  pm.expect(pm.response.json().vendaId).to.be.a('string');",
+                  "  pm.environment.set('vendaId', pm.response.json().vendaId);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"confirmado\": true,\n  \"versaoEsperada\": {{orcamentoVersaoOperacao}},\n  \"comercialEsperada\": {{orcamentoComercial}},\n  \"caixaId\": \"{{caixaId}}\",\n  \"distribuicao\": [\n    {\n      \"produtoId\": \"{{produtoId}}\",\n      \"localId\": \"{{localId}}\",\n      \"quantidade\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/converter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "converter"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Confirme apenas a distribuição integral já conferida e com frete zero. Use novaOperacao=sim na primeira confirmação. Em caso de dúvida, preserve o corpo e a chave ao repetir."
+          },
+          "response": [
+            {
+              "name": "Venda aberta com reservas integrais",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"confirmado\": true,\n  \"versaoEsperada\": 1,\n  \"comercialEsperada\": 1,\n  \"caixaId\": \"93677742-fcda-4a20-8193-818836c61df3\",\n  \"distribuicao\": [\n    {\n      \"produtoId\": \"545db233-9eb3-4989-947e-9ef83f6b6bf2\",\n      \"localId\": \"04490506-2f79-4036-b3a6-bcca26fed859\",\n      \"quantidade\": 4\n    },\n    {\n      \"produtoId\": \"545db233-9eb3-4989-947e-9ef83f6b6bf2\",\n      \"localId\": \"3010614e-a5a8-4222-8b76-5ed57a5a4183\",\n      \"quantidade\": 2\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/converter",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "converter"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Confirme apenas a distribuição integral já conferida e com frete zero. Use novaOperacao=sim na primeira confirmação. Em caso de dúvida, preserve o corpo e a chave ao repetir."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"vendaId\": \"9b5f0ebf-393b-41df-b33b-abf49c660fd8\",\n  \"estado\": \"EM_ANDAMENTO\"\n}"
+            }
+          ]
+        },
+        {
           "name": "Conferir proposta",
           "id": "797fdc8e-6fc2-494d-9ff4-cd1fdbc95447",
           "event": [

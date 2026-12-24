@@ -66,6 +66,7 @@ export type Documento = Omit<Resumo,"criadoEm"> & {
     criadaEm: string;
     estado: "ATIVA" | "ENCERRADA" | "CONCLUIDA";
     vendaId?: string;
+    podeRetomar?: boolean;
     situacaoVenda?: keyof typeof situacoesVenda;
   }[];
   versaoAtual: number;

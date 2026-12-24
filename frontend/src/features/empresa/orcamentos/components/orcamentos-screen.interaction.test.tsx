@@ -688,6 +688,26 @@ test.each([
   expect(dialog.queryByRole("button", { name: /revisão|Cancelar orçamento|Converter/i })).toBeNull();
 });
 
+test.each([
+  [true, "0.00", false, true],
+  [true, "10.00", false, false],
+  [false, "0.00", false, false],
+  [true, "0.00", true, false],
+] as const)("B06 restringe a conversão por sessão %s, frete %s e revisão %s", async (habilitada, frete, revisaoAtiva, pode) => {
+  const d = { ...salvo, frete, revisaoAtiva, estado:"EMITIDO", versaoAtual:1, versaoComercial:1,
+    emitidoEm:"2026-12-24T15:00:00Z", validadeAte:"2027-01-01T02:59:59.999Z",
+    itens:[{...salvo.itens[0], atributos:[]}] };
+  const fetch = vi.fn().mockResolvedValueOnce(pagina([d])).mockResolvedValueOnce(Response.json(d));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} conversaoHabilitada={habilitada} />, {wrapper:ToastProvider});
+  await userEvent.click(await screen.findByRole("button", {name:"Abrir ORC-000001"}));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(!!dialog.queryByRole("button", {name:"Converter em venda"})).toBe(pode);
+  if (revisaoAtiva) expect(dialog.getByText(/emita ou descarte/i)).toBeTruthy();
+  if (frete !== "0.00") expect(dialog.getByText(/sem frete para retirada/i)).toBeTruthy();
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
 test("navega pela versão substituída e confirma descarte da revisão com motivo", async () => {
   const user = userEvent.setup();
   const atual = {

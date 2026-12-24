@@ -144,6 +144,7 @@ export type Documento = Omit<
     criadaEm: Date;
     estado: string;
     vendaId?: string;
+    podeRetomar?: boolean;
     situacaoVenda?: string;
   }>;
   podeCancelar: boolean;

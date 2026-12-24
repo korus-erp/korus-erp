@@ -4,6 +4,8 @@ import {
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import request from 'supertest';
+import { configureAuthHttp } from '../src/auth/auth-http.js';
+import { AuthConfig } from '../src/auth/auth.config.js';
 import { AppModule } from './../src/app.module.js';
 import { DatabaseConfig } from './../src/database/database-config.js';
 import { PrismaService } from './../src/database/prisma.service.js';
@@ -24,6 +26,7 @@ describe('AppController (e2e)', () => {
     app = moduleFixture.createNestApplication<NestFastifyApplication>(
       new FastifyAdapter(),
     );
+    await configureAuthHttp(app, new AuthConfig({ AUTH_TRUSTED_ORIGINS: 'http://localhost:3000' }));
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
   });
@@ -58,12 +61,13 @@ describe('AppController (e2e)', () => {
       .expect(404);
   });
 
-  it('mantém a confirmação de conversão ausente da aplicação até B06', async () => {
+  it('protege a confirmação de conversão sem sessão', async () => {
     const id = '11111111-1111-4111-8111-111111111111';
     await request(app.getHttpServer())
       .post(`/empresas/${id}/filiais/${id}/orcamentos/${id}/converter`)
+      .set('Origin', 'http://localhost:3000')
       .send({ confirmado: true })
-      .expect(404);
+      .expect(401);
   });
 
   afterEach(async () => {

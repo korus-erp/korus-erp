@@ -1,4 +1,4 @@
-# Orçamentos comerciais · A01–A09 e B01–B02 (#160–#170)
+# Orçamentos comerciais · A01–A09 e B01–B06 (#160–#174)
 
 Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Salvar persiste o rascunho. Emitir confirma a proposta comercial. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
 
@@ -120,7 +120,7 @@ O smoke registra a prévia em desktop e celular e salva os arquivos primeira-imp
 
 ## B01 · Conferência sem efeitos
 
-Na base da filial, `POST /:id/conferir` recebe `{versaoEsperada, comercialEsperada}` (inteiros positivos, correspondem a `versaoAtual` e `versaoComercial` do documento). Exigir também VENDAS_CAIXA e ESTOQUE na fotografia da sessão. Em uma transação autorizada somente leitura com fotografia consistente, consultar emissão, vínculos, catálogo, caixas abertos e disponibilidade do PDV. Sem consolidado ou acesso público. A ação do detalhe permanece ausente até B06 (#174). Componente isolado para integração e testes em `ConferenciaConversao`.
+Na base da filial, `POST /:id/conferir` recebe `{versaoEsperada, comercialEsperada}` (inteiros positivos, correspondem a `versaoAtual` e `versaoComercial` do documento). Exigir também VENDAS_CAIXA e ESTOQUE na fotografia da sessão. Em uma transação autorizada somente leitura com fotografia consistente, consultar emissão, vínculos, catálogo, caixas abertos e disponibilidade do PDV. Sem consolidado ou acesso público. A ação **Converter em venda** aparece no detalhe vigente emitido, sem revisão e com frete zero.
 
 A segunda leitura no mesmo endpoint inclui as escolhas explícitas. Exemplo para seis cadeiras e uma unidade física:
 
@@ -143,9 +143,9 @@ Uma linha por produto e local, quantidade inteira positiva. A soma de cada produ
 
 `impedimentos` inclui o estado diferente de EMITIDO (inclusive SUBSTITUIDA, EXPIRADO e CANCELADO), REVISAO, FRETE, PRODUTO, CAIXA, SALDO e/ou DISTRIBUICAO. Somente a seleção completa sem impedimentos resulta em `apta: true`. A leitura não fixa disponibilidade, preço contemporâneo ou autorização para outra operação. O impedimento CONVERSAO indica que o vínculo já bloqueia uma tentativa nova. A validação aceita exclusivamente EMITIDO.
 
-## B02 · Confirmação no ambiente isolado
+## B02 e B06 · Confirmação pelo PDV
 
-Apenas o módulo de teste Fastify de persistência registra `POST /:id/converter`. O AppModule e o BFF de produção respondem 404. A liberação da ação e a inclusão no inventário público dependem de B06 (#174). A confirmação usa o corpo da segunda leitura, mais `chaveIdempotencia` UUID e `confirmado: true`. O cliente da emissão é obtido pelo vínculo autorizado da empresa. Em SEM_ACESSO ou INDISPONIVEL, exigir ciência explícita para prosseguir sem identificação (`prosseguirSemCliente: true`). Se o vínculo ou sua disponibilidade mudar, reconferir antes de confirmar. Não reconstruir documento pela máscara. O iniciador autorizado é o vendedor da venda. Manter separados vendedor original e autor da conclusão.
+O AppModule e o BFF da filial aceitam `POST /:id/converter` com sessão, Origin e as mesmas capacidades da conferência. A confirmação usa o corpo da segunda leitura, mais `chaveIdempotencia` UUID e `confirmado: true`. O cliente da emissão é obtido pelo vínculo autorizado da empresa. Em SEM_ACESSO ou INDISPONIVEL, exigir ciência explícita para prosseguir sem identificação (`prosseguirSemCliente: true`). Se o vínculo ou sua disponibilidade mudar, reconferir antes de confirmar. Não reconstruir documento pela máscara. O iniciador autorizado é o vendedor da venda. Manter separados vendedor original e autor da conclusão.
 
 Revalidar após bloqueios conforme Documento 03 §17.7, serializar origem e chave, persistir comparação do catálogo e vincular as linhas físicas à versão e ao produto de origem. A primeira reserva fixa o prazo. Criar venda EM_ANDAMENTO, reservas, tentativa, auditoria e recibo juntos. Retornar 201 com `{vendaId, estado: "EM_ANDAMENTO"}` para abrir o carrinho pelo contrato de Vendas. Repetição idêntica autorizada recupera o mesmo resultado. Conflito, impedimento superveniente ou chave divergente retorna 409 sem efeitos parciais. Em caso de saldo insuficiente na proposta elegível, a mensagem informa posição do item, quantidade solicitada e disponibilidade autorizada. A sessão é revalidada após aguardar as travas, inclusive na repetição. Pagamento, baixa, movimentos de caixa e CONVERTIDO ficam para a conclusão.
 
@@ -163,4 +163,25 @@ A transição da venda encerra a tentativa na mesma transação do estoque, caix
 
 Quando há tentativas para a versão, o detalhe inclui `tentativas` em ordem cronológica com `criadaEm` e `estado`. A consulta da filial com VENDAS_CAIXA acrescenta `vendaId` e, após o encerramento da tentativa, `situacaoVenda` segundo o contrato de Vendas. O consolidado omite esses dois campos. O PDF não expõe tentativas nem dados do PDV. Sem ORCAMENTOS na sessão, o PDV continua com suas próprias permissões e o vínculo interno acompanha a venda.
 
-Para reproduzir em `backend/`, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts --test-name=B03`. A prova expira o primeiro carrinho, cria outro, simula a passagem da data comercial na versão persistida, conclui por R$ 6.399,60 e devolve uma cadeira por R$ 649,95. Verifica duas tentativas e uma única conversão. A confirmação permanece restrita à aplicação de teste até #174.
+Para reproduzir em `backend/`, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts --test-name=B03`. A prova expira o primeiro carrinho, cria outro, simula a passagem da data comercial na versão persistida, conclui por R$ 6.399,60 e devolve uma cadeira por R$ 649,95. Verifica duas tentativas e uma única conversão.
+
+## Jornada integrada (#174)
+
+Na filial, use **Converter em venda**, escolha caixa e locais, confira a distribuição e confirme a reserva. **Recuperar venda** repete a chave e as escolhas após resposta incerta. Se sair da tela, abra a proposta novamente e verifique as tentativas antes de iniciar outra operação. A tentativa ativa inclui `podeRetomar: true` somente para conversor ou Administrador com acesso a Vendas na filial. O detalhe da venda mostra vendedor e histórico com o responsável pela conclusão. A proposta mantém o vendedor original.
+
+**Abrir carrinho no PDV** carrega a venda por ID no PDV existente. Os comandos do PDV continuam sujeitos ao contrato de Vendas. Frete positivo permanece como estimativa da proposta, sem inclusão financeira na venda. O PDF da versão convertida permanece em Orçamentos.
+
+Em `backend/`, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts --test-name=B0` para B01–B06 e `npm run test:persistence:isolated -- --orcamentos-browser-smoke` para a jornada com Chromium, Next.js, Fastify e PostgreSQL descartável. O cenário usa uma proposta de R$ 750,00 com frete de R$ 150,00 e outra de R$ 600,00 para retirada. A segunda recebe R$ 200,00 em PIX e R$ 450,00 em dinheiro, com R$ 50,00 de troco. A devolução integral destina o produto à inspeção e registra os dois estornos.
+
+### Validação local da jornada de Orçamentos da #143
+
+Use o runner acima com Docker e Chromium e defina `KORUS_BROWSER_OUTPUT_DIR` para escolher a pasta de evidências. Ele grava as capturas e PDFs em uma subpasta própria. Use somente dados sintéticos. PIX, recebimento externo e estorno representam registros manuais de teste.
+
+| Verificação | Evidência esperada |
+| --- | --- |
+| Emissão de ORC-000002 | Cliente mascarado, observações, produtos, frete e total de R$ 6.350,00 em `primeira-impressao.pdf` e `reimpressao.pdf`, antes e depois da publicação da marca. |
+| Frete em ORC-000003 | `b06-frete.png` conserva a estimativa e o total e orienta a emissão sem frete para retirada. Sem conversão. |
+| Retirada em ORC-000004 | `b06-conferencia-mobile.png`, cancelamento da primeira reserva em `b06-cancelada.png`, nova tentativa e retomada pelo conversor no histórico. |
+| Venda e devolução | Conferir pagamentos, troco e comprovantes nas capturas `b06-pagamentos.png`, `b06-comprovante.png` e `b06-estorno.png`. Abrir `b06-convertido.pdf` e verificar ORÇAMENTO CONVERTIDO. Conferir a devolução integral com o vínculo preservado em `b06-historico.png`. |
+
+A suíte HTTP B01–B06 usa PostgreSQL para verificar duas empresas, filiais diferentes, vários locais e UUIDs, módulos desativados, expiração, rollback, disputa pela reserva e conclusão concorrente. A venda com adicional passa por aprovação, invalidação e nova decisão antes da baixa. A repetição deve produzir uma conclusão e dois pagamentos líquidos no caixa. No frontend, `npm run test:interaction -- conferencia-conversao pdv-financeiro` simula perda de resposta na abertura e na conclusão e compara os comandos enviados. Um conflito de estoque exige nova conferência e preserva a seleção em falha transitória. Uma negativa de acesso remove os dados da conferência.
