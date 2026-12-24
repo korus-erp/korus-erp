@@ -46,8 +46,9 @@ function assinaturaComando(path: string, method: string, versao: number | undefi
   return JSON.stringify([path, method, versao, dados]);
 }
 
-export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, administrador = false, clientesHabilitados, historico, clienteSelecionado: selecao }: { clientesHabilitados: boolean; filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; administrador?: boolean; historico?: ReactNode; clienteSelecionado?: { empresaId: string; id: string } }) {
+export function PdvScreen({ carrinho, usuarioId, filialId, filialNome, empresaNome, vendedor, administrador = false, clientesHabilitados, historico, clienteSelecionado: selecao }: { carrinho?: string; usuarioId?: string; clientesHabilitados: boolean; filialId: string; filialNome?: string; empresaNome?: string; vendedor: string; administrador?: boolean; historico?: ReactNode; clienteSelecionado?: { empresaId: string; id: string } }) {
   const notify = useToast();
+  const [retomada, retomar] = useState(carrinho ? "carregando" : "pronta");
   const [caixas, setCaixas] = useState<CaixaResumo[] | null>(null);
   const [erroCaixas, setErroCaixas] = useState(false);
   const [revisaoCaixas, revisarCaixas] = useState(0);
@@ -58,6 +59,24 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
   const [fila, setFila] = useState(false);
   const cadastroInformado = useRef<{ documento: string; nome: string; telefone: string } | null>(null);
   const [agora, setAgora] = useState(0);
+  useEffect(() => {
+    if (!carrinho) return;
+    const controller = new AbortController();
+    void solicitarPdv<VendaDetalhe & { vendedorId: string }>(filialId, "/" + carrinho, { signal: controller.signal })
+      .then(atual => {
+        if (controller.signal.aborted) return;
+        if (atual.id !== carrinho || (!administrador && (!usuarioId || atual.vendedorId !== usuarioId)) ||
+          !["EM_ANDAMENTO", "AGUARDANDO_APROVACAO_DESCONTO"].includes(atual.estado)) {
+          retomar("negada");
+          return;
+        }
+        setVenda(atual);
+        setAgora(Date.now());
+        retomar("pronta");
+      })
+      .catch(() => { if (!controller.signal.aborted) retomar("negada"); });
+    return () => controller.abort();
+  }, [administrador, carrinho, filialId, usuarioId]);
   const [modal, setModal] = useState<Modal | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -308,6 +327,11 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
     setModal(modal === "item" && !escolha?.item ? "busca" : null);
   }
 
+  if (retomada === "carregando") return <LoadingState message="Consultando carrinho…" />;
+  if (retomada === "negada") return <Card className="space-y-3 p-5">
+    <p role="alert">Carrinho indisponível para este usuário ou atendimento encerrado.</p>
+    <a className="text-interactive underline" href={`/app/vendas/${carrinho}?filialId=${filialId}`}>Consultar venda</a>
+  </Card>;
   const mensagem = erro && <p id="pdv-erro" role="alert" className="rounded-control bg-danger/10 p-3 text-sm text-danger">{erro}</p>;
   return <section className="min-w-0 space-y-5 pb-8">
     <header>
@@ -345,7 +369,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
             </form>}
     </Card> : <>
       <Card className="flex flex-wrap items-center gap-3 p-4 text-sm">
-        <strong>{rotuloCaixa(venda.caixaId)}</strong><span>{vendedor}</span>{filialNome && <span>{filialNome}</span>}
+        <strong>{rotuloCaixa(venda.caixaId)}</strong><span>{venda.vendedor?.nome ?? vendedor}</span>{filialNome && <span>{filialNome}</span>}
         {restante === 0 ? <Badge tone="warning">Prazo encerrado</Badge> : <VendaSituacao estado={venda.estado} />}
       </Card>
       <Card className={`grid items-center gap-4 p-4 sm:p-5 xl:sticky xl:top-2 xl:z-10 ${clientesHabilitados ? "xl:grid-cols-[minmax(0,1fr)_minmax(15rem,auto)_minmax(15rem,.8fr)]" : "xl:grid-cols-2"}`}>
@@ -417,7 +441,7 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
     </>}
     </div>
     {!venda && historico}
-    {venda && <PdvFinanceiro clientesHabilitados={clientesHabilitados} key={venda.id} venda={venda} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} vendedor={vendedor}
+    {venda && <PdvFinanceiro clientesHabilitados={clientesHabilitados} key={venda.id} venda={venda} filialId={filialId} filialNome={filialNome} empresaNome={empresaNome} vendedor={venda.vendedor?.nome ?? vendedor}
       checkout={checkout} onCheckout={setCheckout} onVenda={setVenda}
       onProtegido={setFinanceiroProtegido} bloqueado={ocupado || !!comandoIncerto}
       onNovo={() => { setCheckout(false); cadastroInformado.current = null; reiniciar(); }} />}

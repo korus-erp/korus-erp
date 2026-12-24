@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, type FormEvent } from "react";
+import { rotuloCaixa } from "@/features/empresa/caixas/model/caixa";
+import { gerarUuid } from "@/lib/uuid";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,12 +10,14 @@ import {
   distribuir,
   UnidadeRepetida,
   type Origem,
+  type Selecao,
   type Conferencia,
 } from "../model/conferencia";
 import { identificacao, reais } from "../model/orcamento";
 import {
   ErroOrcamento,
   conferirProposta,
+  confirmarConversao,
   mensagem,
 } from "../services/orcamentos-http";
 
@@ -35,6 +39,10 @@ function Formulario({
   versaoAtual,
   versaoComercial,
 }: Origem) {
+  const [selecao, selecionar] = useState<Selecao>();
+  const [ciente, consentir] = useState(false);
+  const [incerta, guardarChave] = useState<string>();
+  const [vendaId, abrir] = useState<string>();
   const [dados, atualizar] = useState<Conferencia>();
   const [erro, falha] = useState("");
   const [ocupado, aguardar] = useState(false);
@@ -56,20 +64,21 @@ function Formulario({
 
   async function conferir(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!dados || ocupado) return;
+    if (!dados || ocupado || incerta) return;
     const campos = new FormData(e.currentTarget);
     falha("");
     aguardar(true);
     try {
-      atualizar(
-        await conferirProposta(
-          { empresaId, filialId, id, versaoAtual, versaoComercial },
-          {
-            caixaId: String(campos.get("caixa")),
-            distribuicao: distribuir(dados.itens, campos),
-          },
-        ),
+      const escolha = {
+        caixaId: String(campos.get("caixa")),
+        distribuicao: distribuir(dados.itens, campos),
+      };
+      const resposta = await conferirProposta(
+        { empresaId, filialId, id, versaoAtual, versaoComercial }, escolha,
       );
+      atualizar(resposta);
+      selecionar(resposta.apta ? escolha : undefined);
+      consentir(false);
     } catch (e) {
       if (e instanceof ErroOrcamento && [401, 403, 404].includes(e.status))
         atualizar(undefined);
@@ -78,6 +87,55 @@ function Formulario({
       aguardar(false);
     }
   }
+  const semCliente = dados?.situacaoCliente === "SEM_ACESSO" || dados?.situacaoCliente === "INDISPONIVEL";
+  async function confirmar() {
+    if (ocupado || !dados?.apta || !selecao || (semCliente && !ciente)) return;
+    const chave = incerta ?? gerarUuid();
+    aguardar(true);
+    falha("");
+    try {
+      const venda = await confirmarConversao(
+        { empresaId, filialId, id, versaoAtual, versaoComercial }, selecao, chave, semCliente,
+      );
+      if (!venda.vendaId) throw new Error();
+      abrir(venda.vendaId);
+    } catch (e) {
+      if (e instanceof ErroOrcamento && e.status < 500) {
+        guardarChave(undefined);
+        selecionar(undefined);
+        consentir(false);
+        if (e.status === 409) {
+          try {
+            atualizar(await conferirProposta({ empresaId, filialId, id, versaoAtual, versaoComercial }));
+            falha("A proposta ou a disponibilidade mudou. Confira os dados atualizados antes de prosseguir.");
+          } catch (consulta) {
+            if (consulta instanceof ErroOrcamento && [401, 403, 404].includes(consulta.status)) {
+              atualizar(undefined);
+              falha(mensagemConferencia(consulta));
+            } else {
+              atualizar({ ...dados, apta: false });
+              falha("Não foi possível atualizar os saldos. Confira a distribuição novamente antes de confirmar.");
+            }
+          }
+        } else {
+          atualizar(undefined);
+          falha(mensagemConferencia(e));
+        }
+      } else {
+        guardarChave(chave);
+        falha("Resultado incerto. Recupere a venda com a mesma confirmação antes de iniciar outra tentativa.");
+      }
+    } finally {
+      aguardar(false);
+    }
+  }
+  if (vendaId) return (
+    <div className="space-y-4">
+      <p role="status">Venda aberta. Confira as reservas e conclua o pagamento no PDV.</p>
+      <a className="inline-flex min-h-11 items-center font-semibold underline focus-visible:ring-2 focus-visible:ring-focus"
+        href={`/app/vendas/nova?filialId=${filialId}&carrinho=${encodeURIComponent(vendaId)}`}>Abrir carrinho no PDV</a>
+    </div>
+  );
   if (!dados)
     return erro ? (
       <div role="alert">
@@ -100,9 +158,6 @@ function Formulario({
       onSubmit={conferir}
       aria-busy={ocupado}
       className="space-y-4 text-ink [overflow-wrap:anywhere]"
-      onChange={() => {
-        if (dados.apta) atualizar({ ...dados, apta: false });
-      }}
     >
       <h2 className="text-lg font-semibold">
         {dados.numero} · Versão {dados.versaoComercial}
@@ -121,20 +176,25 @@ function Formulario({
             ? "Cadastro indisponível. Revise a proposta ou prossiga sem identificação."
             : identificacao(dados.cliente, !!dados.cliente)}
       </p>
-      <fieldset disabled={ocupado} className="min-w-0 space-y-4">
+      <fieldset onChange={() => {
+        if (dados.apta) atualizar({ ...dados, apta: false });
+        selecionar(undefined);
+        consentir(false);
+      }} disabled={ocupado || !!incerta} className="min-w-0 space-y-4">
         <legend className="font-semibold">Caixa e distribuição</legend>
         <label className="block">
           Caixa da filial
           <select
             name="caixa"
             required
-            className="block min-h-11 w-full cursor-pointer rounded-control border border-line bg-surface px-3 focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed"
+            className="flex min-h-11 w-full cursor-pointer items-center rounded-control border border-line bg-surface pr-8 pl-3 text-sm focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed"
           >
             <option value="">Selecione um caixa</option>
-            {dados.caixas.map((c, n) => (
+            {dados.caixas.map((c) => (
               <option key={c.id} value={c.id}>
-                Caixa {n + 1} · aberto em{" "}
-                {new Date(c.abertaEm).toLocaleString("pt-BR")}
+                {rotuloCaixa(c.id)} · {new Date(c.abertaEm).toLocaleTimeString("pt-BR", {
+                  hour: "2-digit", minute: "2-digit",
+                })}
               </option>
             ))}
           </select>
@@ -205,7 +265,19 @@ function Formulario({
           <p>Distribuição conferida. Nenhum item foi reservado.</p>
         )}
       </div>
-      <Button
+      {dados.apta && selecao ? (
+        <div className="space-y-3">
+          <p>Confirmar abre uma venda e reserva todos os itens. A proposta ficará bloqueada até o encerramento do atendimento.</p>
+          {semCliente && <label className="flex min-h-11 cursor-pointer items-center gap-2">
+            <input type="checkbox" checked={ciente} disabled={ocupado || !!incerta}
+              onChange={e => consentir(e.target.checked)} className="cursor-pointer disabled:cursor-not-allowed" />
+            Prosseguir sem identificação do cliente
+          </label>}
+          <Button type="button" loading={ocupado} disabled={semCliente && !ciente} onClick={confirmar}>
+            {incerta ? "Recuperar venda" : "Confirmar conversão"}
+          </Button>
+        </div>
+      ) : <Button
         type="submit"
         size="lg"
         loading={ocupado}
@@ -215,7 +287,7 @@ function Formulario({
         }
       >
         Conferir distribuição
-      </Button>
+      </Button>}
     </form>
   );
 }

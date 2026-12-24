@@ -36,19 +36,21 @@ import { ErroOrcamento, mensagem, orcamentos, type Api } from "../services/orcam
 import { EditorOrcamento } from "./editor-orcamento";
 
 export function OrcamentosScreen({
+  conversaoHabilitada = false,
   filiais = [],
   clientesHabilitados = false,
   empresaId,
   filialId,
 }: {
+  conversaoHabilitada?: boolean;
   empresaId: string;
   filialId: string | null;
   filiais?: Filiais;
   clientesHabilitados?: boolean;
 }) {
   const api = useMemo(
-    () => orcamentos(empresaId, filialId, clientesHabilitados),
-    [empresaId, filialId, clientesHabilitados],
+    () => orcamentos(empresaId, filialId, clientesHabilitados, conversaoHabilitada),
+    [empresaId, filialId, clientesHabilitados, conversaoHabilitada],
   );
   return (
     <div className="space-y-6">
@@ -226,7 +228,11 @@ function Lista({ api, filiais }: { api: Api; filiais: Filiais }) {
         )}
       </Card>
       {editor && "versaoComercial" in editor ? (
-        <DocumentoEmitido cancelado={cancelado} documento={editor} api={api} fechar={() => setEditor(undefined)}
+        <DocumentoEmitido voltarDaConversao={() => {
+            focoPendente.current = editor.id;
+            setEditor(undefined);
+            carregar(consulta.pagina);
+          }} cancelado={cancelado} documento={editor} api={api} fechar={() => setEditor(undefined)}
           abrir={(dados) => {setEditor(dados);carregar(consulta.pagina);}}
           descartada={() => {
             setEditor(undefined);

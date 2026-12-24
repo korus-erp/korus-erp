@@ -28,7 +28,8 @@ export default async function NovaVendaPage({ searchParams }: { searchParams: Pr
     </section>;
   }
   const filtros = Object.fromEntries(["inicio", "fim", "estado", "vendedorId", "vendedorNome", "clienteId", "pagina"].flatMap(nome => typeof query[nome] === "string" ? [[nome, query[nome]]] : []));
-  return <PdvScreen key={identity.usuarioId + ":" + filialId} filialId={filialId}
+  const carrinho = typeof query.carrinho === "string" && isUuid(query.carrinho) ? query.carrinho : undefined;
+  return <PdvScreen key={[identity.usuarioId, filialId, carrinho].join(":")} carrinho={carrinho} usuarioId={identity.usuarioId} filialId={filialId}
     clientesHabilitados={clientesHabilitados}
     clienteSelecionado={clientesHabilitados && identity.empresaId && typeof query.selecaoCliente === "string" && isUuid(query.selecaoCliente) ? { empresaId: identity.empresaId, id: query.selecaoCliente } : undefined}
     filialNome={filial?.nome} empresaNome={identity.empresaNomeFantasia ?? undefined} vendedor={identity.nome ?? "Operador"} administrador={identity.perfil === "ADMINISTRADOR"}

@@ -235,14 +235,15 @@ test("só aceita PDF privado por versão, com sessão na filial ou no consolidad
  expect((await (await relayOrcamentos(req,base,args,enviar)).json()).code).toBe("MODULE_DISABLED");
 });
 
-test("B02 mantém a confirmação inacessível pelo BFF até a liberação integrada", async () => {
-  const enviar = vi.fn();
-  const resposta = await relayOrcamentos(
-    request(),
-    base,
-    { ...params, recurso: [crypto.randomUUID(), "converter"] },
-    enviar,
-  );
-  expect(resposta.status).toBe(404);
+test("confirma somente na filial, com Origin e resposta privada", async () => {
+  const vendaId = crypto.randomUUID();
+  const enviar = vi.fn(async () => Response.json({ vendaId, estado: "EM_ANDAMENTO" }, { status: 201 }));
+  const args = { ...params, recurso: [crypto.randomUUID(), "converter"] };
+  expect((await relayOrcamentos(request(), base, { ...args, filialId: undefined }, enviar)).status).toBe(404);
+  expect((await relayOrcamentos(request("https://externo.test"), base, args, enviar)).status).toBe(403);
   expect(enviar).not.toHaveBeenCalled();
+  const resposta = await relayOrcamentos(request(), base, args, enviar);
+  expect(resposta.status).toBe(201);
+  expect(resposta.headers.get("cache-control")).toContain("no-store");
+  expect((await resposta.json()).vendaId).toBe(vendaId);
 });

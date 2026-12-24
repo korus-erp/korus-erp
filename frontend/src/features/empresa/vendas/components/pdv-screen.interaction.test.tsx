@@ -14,7 +14,7 @@ const venda = { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", caixaId: caixa.id, e
 
 vi.mock("@/features/session/services/server-session", () => ({
   getServerSession: async () => ({ status: "authenticated", identity: {
-    perfil: "OPERACIONAL", nome: "Marina", filialId, empresaId,
+    perfil: "OPERACIONAL", usuarioId: "marina", nome: "Marina", filialId, empresaId,
     capacidades: ["CLIENTES", "VENDAS_CAIXA"],
   } }),
 }));
@@ -26,6 +26,29 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
+});
+
+test.each(["marina","colega"])("B06 retoma apenas o próprio carrinho (%s) sem abrir nova venda", async vendedorId => {
+  const fetch = vi.fn(async (url: string) => Response.json(url.includes("/pdv/" + venda.id)
+    ? {...venda, vendedorId} : {itens:[], pagina:1, limite:20, total:0}));
+  vi.stubGlobal("fetch", fetch);
+  const pagina = await NovaVendaPage({searchParams:Promise.resolve({filialId,carrinho:venda.id})});
+  render(<ToastProvider>{pagina}</ToastProvider>);
+  if (vendedorId === "marina") expect(await screen.findByText("Lançar produto")).toBeTruthy();
+  else expect(await screen.findByText(/Carrinho indisponível/)).toBeTruthy();
+  expect(screen.queryByText("Iniciar atendimento")).toBeNull();
+});
+
+test("B06 conserva o nome do vendedor no pagamento retomado por administrador", async () => {
+  const item = {id:"linha", produtoId:"cadeira", nomeProduto:"Cadeira", localId:"sala",
+    controleEstoque:"QUANTIDADE", unidadesIds:[], reservas:[], quantidade:1, precoUnitario:"100.00"};
+  vi.stubGlobal("fetch", vi.fn(async (url:string) => Response.json(url.includes("/pdv/" + venda.id)
+    ? {...venda, subtotal:"100.00", itens:[item], vendedorId:"marina", vendedor:{nome:"Marina"}}
+    : {itens:[]})));
+  render(<ToastProvider><PdvScreen clientesHabilitados={false} filialId={filialId} usuarioId="ana"
+    carrinho={venda.id} vendedor="Ana" administrador /></ToastProvider>);
+  await userEvent.click(await screen.findByText("Ir para pagamento"));
+  expect(screen.getByText(/Cliente não identificado · Marina/)).toBeTruthy();
 });
 
 test("B04 distingue cadeiras de origem e adicionais e oferece ações só para a linha extra", async () => {

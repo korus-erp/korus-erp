@@ -35,6 +35,9 @@ export default async function OrcamentosPage({
       {identity?.empresaId && (
         <OrcamentosScreen
           key={[identity.empresaId, identity.usuarioId, filialId, identity.capacidades?.includes("CLIENTES")].join(":")}
+          conversaoHabilitada={["ORCAMENTOS", "CATALOGO", "VENDAS_CAIXA", "ESTOQUE"].every(
+            codigo => identity.capacidades?.some(c => c === codigo),
+          )}
           clientesHabilitados={identity.capacidades?.includes("CLIENTES") === true}
           filiais={filiais}
           empresaId={identity.empresaId}

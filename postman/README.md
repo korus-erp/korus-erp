@@ -69,7 +69,7 @@ Em **Cancelar orçamento**, use uma sessão do vendedor original ou do Administr
 
 ## Conferência de proposta
 
-Em **Conferir proposta**, use a sessão da filial com ORCAMENTOS, CATALOGO, ESTOQUE e VENDAS_CAIXA. Copie o ID, a versão técnica atual e a comercial da emissão para `orcamentoId`, `orcamentoVersao` e `orcamentoComercial`. A primeira leitura lista impedimentos e opções, sempre com `apta: false`. Para testar a distribuição, acrescente `caixaId` e `distribuicao` conforme o [contrato B01](../backend/src/orcamentos/CONTRATOS.md#b01--conferência-sem-efeitos). Nenhuma leitura cria reserva. A confirmação de B02 permanece fora do inventário.
+Em **Conferir proposta**, use a sessão da filial com ORCAMENTOS, CATALOGO, ESTOQUE e VENDAS_CAIXA. Copie o ID, a versão técnica atual e a comercial da emissão para `orcamentoId`, `orcamentoVersao` e `orcamentoComercial`. A primeira leitura lista impedimentos e opções, sempre com `apta: false`. Para testar a distribuição, acrescente `caixaId` e `distribuicao` conforme o [contrato B01](../backend/src/orcamentos/CONTRATOS.md#b01--conferência-sem-efeitos). Nenhuma leitura cria reserva. Depois de obter `apta: true`, copie as escolhas conferidas para **Converter em venda** e marque `novaOperacao=sim` somente ao iniciar a operação. Preserve o corpo e a chave se precisar repetir. A resposta 201 preenche `vendaId` para consultar a venda.
 
 ## Atualização do inventário
 

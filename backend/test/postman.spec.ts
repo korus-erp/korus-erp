@@ -1,5 +1,5 @@
 import { ajustar, decidir, solicitar, editarItem, removerItem } from '../src/vendas/venda.js';
-import { entradaConferencia } from '../src/orcamentos/conferencia.js';
+import { entradaConferencia, entradaConversao } from '../src/orcamentos/conferencia.js';
 import { filtrosOrcamento } from '../src/orcamentos/filtros.js';
 import { comandoCancelamento, comandoRevisao } from '../src/orcamentos/revisao.js';
 import { comandoEmissao } from '../src/orcamentos/emissao.js';
@@ -39,6 +39,7 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
   const valores = {
     chaveIdempotencia: '11111111-1111-4111-8111-111111111111',
     filialId: 'aaaaaaaa-1111-4111-8111-111111111111',
+    caixaId: '77777777-7777-4777-8777-777777777777',
     clienteId: '22222222-2222-4222-8222-222222222222',
     produtoId: '33333333-3333-4333-8333-333333333333',
     vendaVersao: '2',
@@ -69,6 +70,7 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     'Editar rascunho': (input) => comando(input, true),
     'Emitir orçamento': comandoEmissao,
     'Conferir proposta': entradaConferencia,
+    'Converter em venda': entradaConversao,
     'Cancelar orçamento': comandoCancelamento,
     'Iniciar revisão': (entrada) => comandoRevisao(entrada, 'INICIAR'),
     'Descartar revisão': (entrada) => comandoRevisao(entrada, 'DESCARTAR'),
@@ -101,6 +103,14 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
       expect(() => validarEntrada(input), nome).not.toThrow();
     }
   }
+});
+
+it('B06 exige confirmação explícita para converter no Postman', () => {
+  const { colecao, obter } = inventario();
+  const exemplo = obter('Converter em venda').response[0].originalRequest;
+  if (!exemplo.body) throw new Error('Confirmação sem corpo');
+  exemplo.body.raw = JSON.stringify({ ...JSON.parse(exemplo.body.raw), confirmado: false });
+  expect(() => validar(colecao)).toThrow(/conversão inválida/);
 });
 
 it('exige exemplo de distribuição integral apta', () => {

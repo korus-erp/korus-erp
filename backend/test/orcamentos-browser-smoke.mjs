@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { autenticarNoBff, comNavegadorDeTeste } from './browser-smoke.mjs';
 
 export async function smokeOrcamentos({
-  origem, backendUrl, filialId, vendedor, colega, administrador, alterarPrecos, publicarMarca, vencerCaptura, desativarEstoque,
+  origem, backendUrl, filialId, vendedor, colega, administrador, alterarPrecos, publicarMarca, vencerCaptura, desativarEstoque, prepararPdv,
 }) {
   await comNavegadorDeTeste({ origem, backendUrl }, async ({ enviar, definirSessao, aguardarPagina, capturar }) => {
     const url = origem + '/app/orcamentos?filialId=' + filialId;
@@ -165,8 +165,7 @@ export async function smokeOrcamentos({
     })()`);
     await aguardarPagina('colega consulta sem cancelar', "!document.querySelector('[role=dialog]').innerText.includes('Cancelar orçamento')");
     await capturar('desktop-emitido');
-    for (const nome of ['primeira-impressao', 'reimpressao']) {
-      if (nome === 'reimpressao') await publicarMarca();
+    const salvarPdf = async nome => {
       await clicar('Visualizar e imprimir PDF');
       await aguardarPagina('leitor do PDF', "document.querySelector('iframe')?.src.startsWith('blob:')");
       const { result } = await enviar('Runtime.evaluate', {
@@ -181,7 +180,10 @@ export async function smokeOrcamentos({
       if (bytes.subarray(0,5).toString() !== '%PDF-') throw new Error('PDF inválido');
       await writeFile(join(process.env.KORUS_BROWSER_CAPTURES_DIR, nome + '.pdf'), bytes);
       await clicar('Voltar ao documento');
-    }
+    };
+    await salvarPdf('primeira-impressao');
+    await publicarMarca();
+    await salvarPdf('reimpressao');
     await dimensoes(390,844);
     await aguardarPagina('documento mobile', `(() => {
       const d = document.querySelector('[role=dialog]');
@@ -277,5 +279,127 @@ export async function smokeOrcamentos({
     await aguardarPagina('documento protegido', `document.body.innerText.includes('ORC-000002') &&
       !document.body.innerText.includes('ORC-000001') && !location.href.includes('52998224725') &&
       !performance.getEntriesByType('resource').some(r => r.name.includes('52998224725'))`);
+
+    await prepararPdv();
+    await dimensoes(1440, 1000);
+    const acessar = async (email) => {
+      await definirSessao(await autenticarNoBff(origem, email));
+      await enviar('Page.navigate', { url });
+      await aguardarPagina('orçamentos da filial', "!document.querySelector('#orc-filial') && document.body?.innerText.includes('ORC-000002')");
+    };
+    const selecionar = selector => aguardarPagina('seleção de ' + selector, `(() => {
+      const campo = document.querySelector(${JSON.stringify(selector)});
+      if (!campo?.options[1]) return false;
+      campo.selectedIndex = 1;
+      campo.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    const preencher = async (selector, text) => {
+      await aguardarPagina('campo ' + selector, `(() => {
+        const campo = ${selector};
+        if (!campo || campo.disabled) return false;
+        campo.select();
+        return true;
+      })()`);
+      await enviar('Input.insertText', { text });
+    };
+    const campo = texto => `[...document.querySelectorAll('label')].find(l => l.innerText.includes(${JSON.stringify(texto)}))?.querySelector('input')`;
+    const recebeu = texto => aguardarPagina(texto, 'document.body?.innerText.includes(' + JSON.stringify(texto) + ')');
+    await acessar(vendedor);
+    for (const frete of [true, false]) {
+      await clicar('Novo orçamento');
+      await clicar('Buscar');
+      await clicar('Adicionar Cadeira');
+      if (frete) await preencher("document.getElementById('frete')", '150,00');
+      await clicar('Salvar rascunho');
+      const numero = frete ? 'ORC-000003' : 'ORC-000004';
+      await recebeu(numero + ' salvo');
+      await clicar('Abrir ' + numero);
+      await clicar('Emitir orçamento');
+      await clicar('Confirmar emissão');
+      if (frete) {
+        await aguardarPagina('frete preservado sem conversão', `(() => {
+          const d = document.querySelector('[role=dialog]');
+          return d?.innerText.includes('sem frete para retirada') && d.innerText.includes('750,00') && !d.innerText.includes('Converter em venda');
+        })()`);
+        await capturar('b06-frete');
+        await clicar('Voltar à lista');
+      } else await recebeu('Converter em venda');
+    }
+    await acessar(colega);
+    await clicar('Abrir ORC-000004');
+    const converter = async () => {
+      await clicar('Converter em venda');
+      await selecionar('select[name=caixa]');
+      await preencher("document.querySelector('[role=dialog] input[type=number]')", '1');
+      await clicar('Conferir distribuição');
+      await recebeu('Distribuição conferida');
+      await dimensoes(390, 844);
+      await aguardarPagina('conferência mobile', "window.innerWidth === 390 && document.querySelector('[role=dialog]').scrollWidth <= document.querySelector('[role=dialog]').clientWidth");
+      await capturar('b06-conferencia-mobile');
+      await dimensoes(1440, 1000);
+      await clicar('Confirmar conversão');
+      await aguardarPagina('carrinho confirmado', "!!document.querySelector('a[href*=carrinho]')");
+      await enviar('Runtime.evaluate', {expression:"document.querySelector('a[href*=carrinho]').click()"});
+      await recebeu('Reserva ativa');
+      await recebeu('Cadeira');
+    };
+    await converter();
+    await clicar('Cancelar atendimento');
+    await clicar('Confirmar cancelamento');
+    await recebeu('Atendimento cancelado');
+    await enviar('Page.navigate', { url });
+    await clicar('Abrir ORC-000004');
+    await recebeu('Encerrada sem conversão');
+    await capturar('b06-cancelada');
+    await converter();
+    await enviar('Page.navigate', { url });
+    await clicar('Abrir ORC-000004');
+    await recebeu('Retomar carrinho');
+    await enviar('Runtime.evaluate', {expression:"document.querySelector('[role=dialog] a[href*=carrinho]').click()"});
+    await recebeu('Reserva ativa');
+    await capturar('b06-carrinho');
+    await clicar('Ir para pagamento');
+    await preencher(campo('Valor do lançamento'), '200,00');
+    await enviar('Runtime.evaluate', {expression:campo('Confirmo o recebimento') + '.click()'});
+    await clicar('Incluir recebimento');
+    await clicar('Dinheiro');
+    await preencher(campo('Valor recebido'), '450,00');
+    await clicar('Incluir recebimento');
+    await aguardarPagina('revisar pagamentos', `(() => {
+      const b = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Revisar e concluir') && !b.disabled);
+      if (!b) return false;
+      b.click();
+      return true;
+    })()`);
+    await recebeu('50,00');
+    await capturar('b06-pagamentos');
+    await clicar('Confirmar venda');
+    await recebeu('Venda concluída');
+    await clicar('Comprovante da venda');
+    await recebeu('Imprimir');
+    await capturar('b06-comprovante');
+    await acessar(administrador);
+    await clicar('Abrir ORC-000004');
+    await recebeu('Ver venda');
+    await capturar('b06-convertido');
+    await salvarPdf('b06-convertido');
+    await enviar('Runtime.evaluate', {expression:"[...document.querySelectorAll('[role=dialog] a[href*=vendas]')].at(-1).click()"});
+    await clicar('Devolução integral');
+    await selecionar('[role=dialog] select');
+    await preencher("document.querySelector('[role=dialog] textarea')", 'Retorno para inspeção');
+    await preencher(campo('Valor a estornar · PIX'), '200,00');
+    await preencher(campo('Valor a estornar · Dinheiro'), '400,00');
+    await enviar('Runtime.evaluate', {expression:campo('Estorno externo confirmado') + '.click()'});
+    await clicar('Revisar operação');
+    await capturar('b06-devolucao');
+    await clicar('Confirmar devolução');
+    await recebeu('Operação registrada');
+    await recebeu('Imprimir');
+    await capturar('b06-estorno');
+    await acessar(administrador);
+    await clicar('Abrir ORC-000004');
+    await recebeu('Devolução integral');
+    await capturar('b06-historico');
   });
 }

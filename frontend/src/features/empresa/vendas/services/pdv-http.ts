@@ -37,7 +37,7 @@ export type Comercial = {
   divergenciaPrecoOrcamento?: boolean; exigeAprovacao: boolean; elegivelComercialmente: boolean;
   estadoAprovacao: string; aprovacaoId: string | null; limite: string;
 };
-export type VendaDetalhe = Venda & Carrinho & { cliente: Cliente | null; comercial?: Comercial };
+export type VendaDetalhe = Venda & Carrinho & { vendedor?: { nome: string | null }; cliente: Cliente | null; comercial?: Comercial };
 export type Resultado = { venda: Venda; carrinho?: Carrinho; repetida: boolean };
 type Pagina<T> = { itens: T[]; total: number; pagina: number; limite: number };
 

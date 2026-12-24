@@ -1,13 +1,4 @@
 import { ExpirarVendasService } from '../src/vendas/expirar-vendas.service.js';
-import { Body, Controller, Header, Param, Post, Req } from '@nestjs/common';
-import { AuthorizationModule } from '../src/authorization/authorization.module.js';
-import { RequireFilialAccess } from '../src/authorization/authorization.decorators.js';
-import type {
-  AuthorizationRequest,
-  FilialAuthorizationContext,
-} from '../src/authorization/authorization-context.js';
-import { OrcamentosService } from '../src/orcamentos/orcamentos.service.js';
-import { OrcamentosModule } from '../src/orcamentos/orcamentos.module.js';
 import { PDFDocument, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import { randomUUID } from 'node:crypto';
 import { inventario, preencher } from './postman.fixture.js';
@@ -32,26 +23,6 @@ import {
   cadastroEmpresaParaTeste,
   cadastroPersistidoParaTeste,
 } from './empresa-cadastro.fixture.js';
-
-// Somente a aplicação isolada monta o comando antes da liberação em B06.
-@Controller('empresas/:empresaId/filiais/:filialId/orcamentos')
-@RequireFilialAccess()
-class ConfirmacaoIsolada {
-  constructor(private readonly service: OrcamentosService) {}
-  @Post(':id/converter')
-  @Header('Cache-Control', 'private, no-store')
-  confirmar(
-    @Req() req: AuthorizationRequest,
-    @Param('id') id: string,
-    @Body() input: unknown,
-  ) {
-    return this.service.converter(
-      req.authorizationContext as FilialAuthorizationContext,
-      id,
-      input,
-    );
-  }
-}
 
 const origin = 'http://localhost:3000';
 const senha = 'senha-local-para-teste';
@@ -92,8 +63,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     senhaHash = await criarHashDeSenha(senha);
     const auth = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const module = await Test.createTestingModule({
-      imports: [AppModule, AuthorizationModule, OrcamentosModule],
-      controllers: [ConfirmacaoIsolada],
+      imports: [AppModule],
     })
       .overrideProvider(DatabaseConfig)
       .useValue({ url: TEST_DATABASE_URL })
@@ -1218,7 +1188,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     const concluir = (versao: number, valorRecebido: string) =>
       comando('conclusao', versao, { pagamentos: [{ meio: 'DINHEIRO', valorRecebido }] });
     const fila = async (estado: string) => {
-      // Exercita o relay do frontend mantendo a confirmação isolada sem porta HTTP pública.
+      // Exercita o relay do frontend sem abrir porta HTTP pública.
       const caminho = '../../frontend/src/features/empresa/vendas/services/pdv-relay.ts';
       const { relayPdv } = await import(new URL(caminho, import.meta.url).href);
       const enviar = async (destino: URL, opcoes: RequestInit) => {
@@ -1238,7 +1208,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     };
     const adicionar = (versao: number) =>
       comando('itens', versao, { produtoId: c.b.id, localId: sala.id, quantidade: 1 });
-    return { preco, consultar, comando, solicitar, decidir, concluir, fila, headers, politica, vendaId, adicionar };
+    return { c, admin, id, preco, consultar, comando, solicitar, decidir, concluir, fila, headers, politica, vendaId, adicionar };
   }
 
   it('B05 preserva R$ 4.500 frente a R$ 5.000 e conclui por R$ 4.050 somente após decisão', async () => {
@@ -1295,6 +1265,77 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     });
     expect((await f.concluir(6, '5175.00')).statusCode).toBe(409);
   });
+
+  it('B06 nega conferência e confirmação em outra filial ou empresa mesmo ao administrador', async () => {
+    const { c, id, payload, versoes, efeitos } = await prepararConversao();
+    const filial = await db.filial.create({
+      data: { ...primeiraFilial(cadastroPersistidoParaTeste().cnpj), empresaId: c.empresaId },
+    });
+    const outra = await cenarioOrcamento();
+    const antes = await efeitos();
+    for (const alvo of [{ empresaId: c.empresaId, url: c.url.replace(c.filialId, filial.id) }, outra]) {
+      const { headers } = await sessao('ADMINISTRADOR', alvo.empresaId);
+      for (const rota of ['conferir', 'converter']) {
+        const r = await app.inject({
+          method: 'POST', url: alvo.url + '/' + id + '/' + rota,
+          headers, payload: rota === 'converter' ? payload : versoes,
+        });
+        expect(r.statusCode, r.body).toBe(404);
+        expect(r.body).not.toContain(c.a.id);
+      }
+    }
+    expect(await efeitos()).toEqual(antes);
+  });
+
+  it('B06 separa autoria e protege a retomada e a conclusão mista após nova aprovação', async () => {
+    const f = await prepararAjuste('1250.00');
+    const { c, admin, vendaId, id } = f;
+    const proposta = async (headers: typeof c.colega.headers) => {
+      const resposta = await app.inject({ method: 'GET', url: c.url + '/' + id, headers });
+      expect(resposta.statusCode).toBe(200);
+      return resposta.json();
+    };
+    expect((await proposta(c.vendedor.headers)).tentativas[0]).not.toHaveProperty('podeRetomar');
+    for (const headers of [c.colega.headers, admin.headers]) {
+      expect((await proposta(headers)).tentativas[0]).toMatchObject({ vendaId, podeRetomar: true });
+    }
+    const ajuste = { tipo: 'DESCONTO', modalidade: 'PERCENTUAL', valor: '10.00' };
+    expect((await f.comando('ajuste-comercial', 2, ajuste, c.vendedor.headers)).statusCode).toBe(403);
+    expect((await f.comando('ajuste-comercial', 2, ajuste)).statusCode).toBe(200);
+    expect((await f.decidir(await f.solicitar(3), 4)).statusCode).toBe(200);
+    expect((await f.adicionar(5)).statusCode).toBe(201);
+    expect((await f.concluir(6, '5175.00')).statusCode).toBe(409);
+    expect((await f.decidir(await f.solicitar(6), 7)).statusCode).toBe(200);
+    const dados = {
+      chaveIdempotencia: randomUUID(),
+      pagamentos: [
+        { meio: 'PIX', valor: '4000.00', confirmadoManualmente: true },
+        { meio: 'DINHEIRO', valorRecebido: '1200.00' },
+      ],
+    };
+    const concluir = () => f.comando('conclusao', 8, dados, admin.headers);
+    const respostas = await Promise.all([concluir(), concluir()]);
+    for (const r of respostas) {
+      expect(r.statusCode, r.body).toBe(200);
+      expect(r.json().venda.estado).toBe('CONCLUIDA');
+    }
+    expect(respostas.map(r => r.json().repetida).sort((a, b) => Number(a) - Number(b))).toEqual([false, true]);
+    expect(await proposta(c.colega.headers)).toMatchObject({
+      estado: 'CONVERTIDO', tentativas: [{ estado: 'CONCLUIDA', situacaoVenda: 'CONCLUIDA' }],
+    });
+    expect(await db.orcamento.findUniqueOrThrow({ where: { id } })).toMatchObject({ vendedorId: c.vendedor.usuario.id });
+    const venda = await db.venda.findUniqueOrThrow({ where: { id: vendaId } });
+    expect(venda).toMatchObject({ vendedorId: c.colega.usuario.id, concluidaPor: admin.usuario.id });
+    expect(venda.troco?.toFixed(2)).toBe('25.00');
+    expect(await db.pagamentoVenda.count({ where: { vendaId } })).toBe(2);
+    expect(await db.reservaVenda.count({ where: { vendaId, estado: 'CONSUMIDA' } })).toBe(2);
+    const saldo = await db.saldoLocal.findFirstOrThrow({ where: { produtoId: c.b.id } });
+    expect(saldo.quantidade).toBe(1);
+    const ledger = await db.caixaMovimento.findMany({ where: { vendaId } });
+    expect(ledger.map(l => [l.tipo, l.meio, l.valor.toFixed(2)]).sort(([a, meioA], [b, meioB]) => a.localeCompare(b) || meioA.localeCompare(meioB))).toEqual([
+      ['PAGAMENTO_VENDA', 'DINHEIRO', '1175.00'], ['PAGAMENTO_VENDA', 'PIX', '4000.00'],
+    ]);
+  }, 45000);
 
   it('B05 aplica a política comum quando a divergência só surge depois da conversão', async () => {
     const f = await prepararAjuste('1125.00');
@@ -1362,6 +1403,8 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     expect(resposta.statusCode, resposta.body).toBe(201);
     const { vendaId } = resposta.json();
     expect(resposta.json()).toEqual({ vendaId, estado: 'EM_ANDAMENTO' });
+    const exemplo = JSON.parse(inventario().obter('Converter em venda').response[0].body);
+    expect(resposta.json()).toEqual({ ...exemplo, vendaId });
     expect((await converter()).json()).toEqual(resposta.json());
     expect(
       (await converter(id, { ...payload, chaveIdempotencia: randomUUID() }))
@@ -1630,6 +1673,8 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       await configurar('4', false);
       const url = c.url.replace('/orcamentos', '/vendas/') + vendaId;
       const venda = (await ler(url, sem.headers)).json();
+      expect(JSON.stringify(venda)).not.toContain(id);
+      expect(venda).not.toHaveProperty('tentativas');
       await pool.query(
         "UPDATE versoes_orcamento SET validade_ate=validade_ate-interval '1 day',emitido_em=emitido_em-interval '1 day' WHERE orcamento_id=$1",
         [id],

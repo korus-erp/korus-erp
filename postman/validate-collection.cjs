@@ -320,6 +320,14 @@ function verifyContracts(item, route, label, test, input) {
         name + ': versão comercial inválida');
       continue;
     }
+    if (budgets && route.action === 'converter') {
+      ensure(payload.confirmado === true && payload.chaveIdempotencia === '{{chaveIdempotencia}}' &&
+        payload.caixaId && payload.distribuicao?.length && response.vendaId &&
+        response.estado === 'EM_ANDAMENTO' && test.includes('no-store') &&
+        item.event.some(e => e.listen === 'prerequest' && e.script.exec.join(' ').includes('novaOperacao')),
+        name + ': conversão inválida');
+      continue;
+    }
     if (budgets && route.action === 'conferir') {
       ensure(Number.isInteger(payload.versaoEsperada) && Number.isInteger(payload.comercialEsperada) &&
         test.includes('no-store') && test.includes('entrada.distribuicao'), name + ': conferência inválida');

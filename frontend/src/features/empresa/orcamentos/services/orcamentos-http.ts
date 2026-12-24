@@ -17,6 +17,16 @@ export function conferirProposta(origem: Origem, selecao?: Selecao) {
   );
 }
 
+export function confirmarConversao(origem: Origem, selecao: Selecao, chaveIdempotencia: string, prosseguirSemCliente: boolean) {
+  const { empresaId, filialId, id, versaoAtual, versaoComercial } = origem;
+  return enviar<{ vendaId: string }>(
+    `/api/empresa/empresas/${empresaId}/filiais/${filialId}/orcamentos/${id}/converter`,
+    "POST",
+    { versaoEsperada: versaoAtual, comercialEsperada: versaoComercial, ...selecao,
+      confirmado: true, chaveIdempotencia, prosseguirSemCliente },
+  );
+}
+
 export class ErroOrcamento extends Error {
   constructor(
     readonly status: number,
@@ -58,11 +68,12 @@ async function enviar<T>(
   if (!resposta.ok) throw new ErroOrcamento(resposta.status, body.code);
   return body;
 }
-export function orcamentos(empresaId: string, filialId: string | null, clientesHabilitados: boolean) {
+export function orcamentos(empresaId: string, filialId: string | null, clientesHabilitados: boolean, conversaoHabilitada = false) {
   const escopo = filialId ? `/filiais/${filialId}` : "";
   const base = `/api/empresa/empresas/${empresaId}${escopo}/orcamentos`;
   return {
     somenteLeitura: !filialId,
+    pdv: filialId && conversaoHabilitada ? { empresaId, filialId } : null,
     async pdf(d: Documento) {
       const resposta = await fetch(base + "/" + d.id + "/versoes/" + d.versaoComercial + "/pdf", {
         cache: "no-store", redirect: "error",
