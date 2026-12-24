@@ -776,7 +776,7 @@
         },
         {
           "id": "8abda0f9-619c-515f-ad55-df5966974125",
-          "name": "Solicitar convite",
+          "name": "Solicitar recuperação de senha",
           "request": {
             "method": "POST",
             "header": [
@@ -807,7 +807,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Solicitar convite. POST /auth/recuperacao. Pública, sem sessão. Solicita mensagem de recuperação; depende de e-mail configurado. Não revela se a conta existe. Fonte: backend/src/recuperacao-senha/recuperacao.controller.ts (solicitar).",
+            "description": "Solicitar recuperação de senha. POST /auth/recuperacao. Pública, sem sessão. Solicita mensagem de recuperação; depende de e-mail configurado. Não revela se a conta existe. Fonte: backend/src/recuperacao-senha/recuperacao.controller.ts (solicitar).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\"\n}",
@@ -1647,7 +1647,7 @@
         },
         {
           "id": "b120964d-4e75-5e14-b9c6-c651885eb8b5",
-          "name": "Consultar dashboard",
+          "name": "Consultar configuração SMTP",
           "request": {
             "method": "GET",
             "header": [
@@ -1670,7 +1670,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Consultar dashboard. GET /super-admin/configuracao-smtp. Super Admin. Leitura sem mutação. Fonte: backend/src/email/smtp-configuration.controller.ts (consultar)."
+            "description": "Consultar configuração SMTP. GET /super-admin/configuracao-smtp. Super Admin. Leitura sem mutação. Fonte: backend/src/email/smtp-configuration.controller.ts (consultar)."
           },
           "event": [
             {
@@ -1950,7 +1950,7 @@
       "item": [
         {
           "id": "c8657c43-2770-5a95-9c9f-8f14dc968506",
-          "name": "Listar dashboard",
+          "name": "Listar filiais ativas",
           "request": {
             "method": "GET",
             "header": [
@@ -1974,7 +1974,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Listar dashboard. GET /empresas/:empresaId/filiais. Administrador da empresa; leitura consolidada de filiais ativas. Leitura sem mutação. Fonte: backend/src/authorization/filial-context.controller.ts (listar)."
+            "description": "Listar filiais ativas. GET /empresas/:empresaId/filiais. Administrador da empresa; leitura consolidada de filiais ativas. Leitura sem mutação. Fonte: backend/src/authorization/filial-context.controller.ts (listar)."
           },
           "event": [
             {
@@ -8011,7 +8011,7 @@
         },
         {
           "id": "84a1c510-1b2e-4f09-9a15-000000000084",
-          "name": "Buscar cliente por CPF",
+          "name": "Buscar cliente por CPF ou CNPJ",
           "request": {
             "method": "POST",
             "header": [
@@ -8047,7 +8047,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Buscar cliente por CPF. POST /empresas/:empresaId/filiais/:filialId/vendas/clientes/busca. Administrador ou Operacional autorizado na filial ativa. Consulta sem mutação via corpo JSON para evitar CPF em URL; retorna cliente mascarado ou null. Fonte: backend/src/vendas/vendas.controller.ts (buscar).",
+            "description": "Buscar cliente por CPF ou CNPJ. POST /empresas/:empresaId/filiais/:filialId/vendas/clientes/busca. Administrador ou Operacional autorizado na filial ativa. Consulta sem mutação via corpo JSON para evitar documento em URL; retorna cliente do tenant ou null. Fonte: backend/src/vendas/vendas.controller.ts (buscar).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"cpf\": \"52998224725\"\n}",
@@ -8640,7 +8640,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Listar dashboard. GET /empresas/:empresaId/filiais. Administrador da empresa; leitura consolidada de filiais ativas. Leitura sem mutação. Fonte: backend/src/authorization/filial-context.controller.ts (listar). Escolha manualmente um id da lista e preencha filialId no environment; o login de Administrador retorna filialId:null."
+            "description": "Listar filiais ativas. GET /empresas/:empresaId/filiais. Administrador da empresa; leitura consolidada de filiais ativas. Leitura sem mutação. Fonte: backend/src/authorization/filial-context.controller.ts (listar). Escolha manualmente um id da lista e preencha filialId no environment; o login de Administrador retorna filialId:null."
           },
           "event": [
             {
