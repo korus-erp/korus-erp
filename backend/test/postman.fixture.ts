@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 type Requisicao = {
-  method: 'GET' | 'POST' | 'PATCH';
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  header: { key: string; value: string }[];
   url: {
     raw: string;
     query: { key: string; value: string; disabled?: boolean }[];
@@ -27,7 +28,7 @@ export function inventario() {
   const colecao = JSON.parse(readFileSync(arquivo, 'utf8')) as Item;
   const itens = colecao
     .item!.filter((grupo) =>
-      ['Clientes', 'Orçamentos comerciais', 'Categorias e produtos'].includes(
+      ['Clientes', 'Orçamentos comerciais', 'Categorias e produtos', 'Vendas'].includes(
         grupo.name,
       ),
     )

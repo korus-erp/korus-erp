@@ -7179,7 +7179,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Incluir item da venda. Vendedor do carrinho ou Administrador da filial ativa. Para UNIDADES, informar unidadesIds com todos os UUIDs desejados.",
+            "description": "Incluir item da venda. Em venda vinculada, cria linha ADICIONAL ao preço vigente e mantém o prazo da reserva. Vendedor do carrinho ou Administrador da filial ativa. Para UNIDADES, informar unidadesIds com todos os UUIDs desejados.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"versaoEsperada\": {{vendaVersao}},\n  \"produtoId\": \"{{produtoId}}\",\n  \"localId\": \"{{localId}}\",\n  \"quantidade\": 1,\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\"\n}",
@@ -7211,9 +7211,73 @@
                   "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
                   "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
                   "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
-                  "if (pm.response.code === 201) pm.environment.set('itemId', pm.response.json().carrinho.itemId);"
+                  "if (pm.response.code === 201) pm.environment.set('itemId', pm.response.json().carrinho.itemId);",
+                  "pm.test('Origens do carrinho', () => { const c=pm.response.json().carrinho; if (c.itens.some(i=>i.origem)) { pm.expect(c.itens.some(i=>i.origem==='ORCAMENTO')).to.be.true; c.itens.forEach(i=>pm.expect(i.origem).to.be.oneOf(['ORCAMENTO','ADICIONAL'])); if (pm.request.method!=='DELETE') pm.expect(c.itens.find(i=>i.id===c.itemId).origem).to.eql('ADICIONAL'); } });"
                 ]
               }
+            }
+          ],
+          "response": [
+            {
+              "name": "Incluir adicional da proposta",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/itens",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "vendas",
+                    "{{vendaId}}",
+                    "itens"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"versaoEsperada\": 2,\n  \"produtoId\": \"{{produtoId}}\",\n  \"localId\": \"{{localId}}\",\n  \"quantidade\": 2,\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "code": 201,
+              "status": "Created",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"venda\": {\n    \"id\": \"11111111-1111-4111-8111-000000000001\",\n    \"caixaId\": \"11111111-1111-4111-8111-000000000002\",\n    \"vendedorId\": \"11111111-1111-4111-8111-000000000003\",\n    \"clienteId\": null,\n    \"estado\": \"EM_ANDAMENTO\",\n    \"versao\": 3,\n    \"criadaEm\": \"2026-12-24T15:00:00.000Z\",\n    \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n    \"subtotal\": \"1300.00\"\n  },\n  \"carrinho\": {\n    \"itemId\": \"11111111-1111-4111-8111-000000000005\",\n    \"itens\": [\n      {\n        \"id\": \"11111111-1111-4111-8111-000000000004\",\n        \"produtoId\": \"11111111-1111-4111-8111-000000000006\",\n        \"localId\": \"11111111-1111-4111-8111-000000000007\",\n        \"nomeProduto\": \"Cadeira\",\n        \"controleEstoque\": \"QUANTIDADE\",\n        \"quantidade\": 4,\n        \"precoUnitario\": \"200.00\",\n        \"origem\": \"ORCAMENTO\",\n        \"reservas\": [\n          {\n            \"id\": \"11111111-1111-4111-8111-000000000008\",\n            \"unidadeId\": null,\n            \"estado\": \"ATIVA\",\n            \"quantidade\": 4,\n            \"criadaEm\": \"2026-12-24T15:00:00.000Z\",\n            \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n            \"resolvidaEm\": null,\n            \"origemId\": null\n          }\n        ],\n        \"unidadesIds\": []\n      },\n      {\n        \"id\": \"11111111-1111-4111-8111-000000000005\",\n        \"produtoId\": \"11111111-1111-4111-8111-000000000006\",\n        \"localId\": \"11111111-1111-4111-8111-000000000007\",\n        \"nomeProduto\": \"Cadeira\",\n        \"controleEstoque\": \"QUANTIDADE\",\n        \"quantidade\": 2,\n        \"precoUnitario\": \"250.00\",\n        \"origem\": \"ADICIONAL\",\n        \"reservas\": [\n          {\n            \"id\": \"11111111-1111-4111-8111-000000000009\",\n            \"unidadeId\": null,\n            \"estado\": \"ATIVA\",\n            \"quantidade\": 2,\n            \"criadaEm\": \"2026-12-24T15:01:00.000Z\",\n            \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n            \"resolvidaEm\": null,\n            \"origemId\": null\n          }\n        ],\n        \"unidadesIds\": []\n      }\n    ],\n    \"subtotal\": \"1300.00\",\n    \"comercial\": {\n      \"subtotal\": \"1300.00\",\n      \"ajuste\": null,\n      \"valorMonetario\": \"0.00\",\n      \"totalLiquido\": \"1300.00\",\n      \"limite\": \"0.00\",\n      \"limiteMonetario\": \"0.00\",\n      \"exigeAprovacao\": false,\n      \"politica\": {\n        \"id\": null,\n        \"versao\": 0,\n        \"limiteDescontoPercentual\": \"0.00\",\n        \"limiteAcrescimoPercentual\": \"0.00\"\n      },\n      \"versaoComercial\": 2,\n      \"ajusteRejeitado\": false,\n      \"aprovacaoId\": null,\n      \"estadoAprovacao\": null,\n      \"elegivelComercialmente\": true\n    }\n  },\n  \"repetida\": false\n}"
             }
           ]
         },
@@ -7256,7 +7320,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Alterar item da venda. Vendedor do carrinho ou Administrador da filial ativa. Para UNIDADES, informar unidadesIds com todos os UUIDs desejados.",
+            "description": "Alterar item da venda. Em venda vinculada, use um item ADICIONAL. Item de origem ORCAMENTO retorna 409. Vendedor do carrinho ou Administrador da filial ativa. Para UNIDADES, informar unidadesIds com todos os UUIDs desejados.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"versaoEsperada\": {{vendaVersao}},\n  \"quantidade\": 2,\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\"\n}",
@@ -7287,9 +7351,74 @@
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
-                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Origens do carrinho', () => { const c=pm.response.json().carrinho; if (c.itens.some(i=>i.origem)) { pm.expect(c.itens.some(i=>i.origem==='ORCAMENTO')).to.be.true; c.itens.forEach(i=>pm.expect(i.origem).to.be.oneOf(['ORCAMENTO','ADICIONAL'])); if (pm.request.method!=='DELETE') pm.expect(c.itens.find(i=>i.id===c.itemId).origem).to.eql('ADICIONAL'); } });"
                 ]
               }
+            }
+          ],
+          "response": [
+            {
+              "name": "Alterar adicional da proposta",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/itens/{{itemId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "vendas",
+                    "{{vendaId}}",
+                    "itens",
+                    "{{itemId}}"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"versaoEsperada\": 3,\n  \"quantidade\": 1,\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"venda\": {\n    \"id\": \"11111111-1111-4111-8111-000000000001\",\n    \"caixaId\": \"11111111-1111-4111-8111-000000000002\",\n    \"vendedorId\": \"11111111-1111-4111-8111-000000000003\",\n    \"clienteId\": null,\n    \"estado\": \"EM_ANDAMENTO\",\n    \"versao\": 4,\n    \"criadaEm\": \"2026-12-24T15:00:00.000Z\",\n    \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n    \"subtotal\": \"1300.00\"\n  },\n  \"carrinho\": {\n    \"itemId\": \"11111111-1111-4111-8111-000000000005\",\n    \"itens\": [\n      {\n        \"id\": \"11111111-1111-4111-8111-000000000004\",\n        \"produtoId\": \"11111111-1111-4111-8111-000000000006\",\n        \"localId\": \"11111111-1111-4111-8111-000000000007\",\n        \"nomeProduto\": \"Cadeira\",\n        \"controleEstoque\": \"QUANTIDADE\",\n        \"quantidade\": 4,\n        \"precoUnitario\": \"200.00\",\n        \"origem\": \"ORCAMENTO\",\n        \"reservas\": [\n          {\n            \"id\": \"11111111-1111-4111-8111-000000000008\",\n            \"unidadeId\": null,\n            \"estado\": \"ATIVA\",\n            \"quantidade\": 4,\n            \"criadaEm\": \"2026-12-24T15:00:00.000Z\",\n            \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n            \"resolvidaEm\": null,\n            \"origemId\": null\n          }\n        ],\n        \"unidadesIds\": []\n      },\n      {\n        \"id\": \"11111111-1111-4111-8111-000000000005\",\n        \"produtoId\": \"11111111-1111-4111-8111-000000000006\",\n        \"localId\": \"11111111-1111-4111-8111-000000000007\",\n        \"nomeProduto\": \"Cadeira\",\n        \"controleEstoque\": \"QUANTIDADE\",\n        \"quantidade\": 1,\n        \"precoUnitario\": \"250.00\",\n        \"origem\": \"ADICIONAL\",\n        \"reservas\": [\n          {\n            \"id\": \"11111111-1111-4111-8111-000000000009\",\n            \"unidadeId\": null,\n            \"estado\": \"ATIVA\",\n            \"quantidade\": 1,\n            \"criadaEm\": \"2026-12-24T15:01:00.000Z\",\n            \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n            \"resolvidaEm\": null,\n            \"origemId\": null\n          },\n          {\n            \"id\": \"11111111-1111-4111-8111-000000000010\",\n            \"unidadeId\": null,\n            \"estado\": \"LIBERADA\",\n            \"quantidade\": 1,\n            \"criadaEm\": \"2026-12-24T15:01:00.000Z\",\n            \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n            \"resolvidaEm\": \"2026-12-24T15:02:00.000Z\",\n            \"origemId\": \"11111111-1111-4111-8111-000000000009\"\n          }\n        ],\n        \"unidadesIds\": []\n      }\n    ],\n    \"subtotal\": \"1050.00\",\n    \"comercial\": {\n      \"subtotal\": \"1050.00\",\n      \"ajuste\": null,\n      \"valorMonetario\": \"0.00\",\n      \"totalLiquido\": \"1050.00\",\n      \"limite\": \"0.00\",\n      \"limiteMonetario\": \"0.00\",\n      \"exigeAprovacao\": false,\n      \"politica\": {\n        \"id\": null,\n        \"versao\": 0,\n        \"limiteDescontoPercentual\": \"0.00\",\n        \"limiteAcrescimoPercentual\": \"0.00\"\n      },\n      \"versaoComercial\": 3,\n      \"ajusteRejeitado\": false,\n      \"aprovacaoId\": null,\n      \"estadoAprovacao\": null,\n      \"elegivelComercialmente\": true\n    }\n  },\n  \"repetida\": false\n}"
             }
           ]
         },
@@ -7336,7 +7465,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Remover item da venda. Vendedor do carrinho ou Administrador da filial ativa."
+            "description": "Remover item da venda. Em venda vinculada, use um item ADICIONAL. Item de origem ORCAMENTO retorna 409. Vendedor do carrinho ou Administrador da filial ativa."
           },
           "event": [
             {
@@ -7358,9 +7487,69 @@
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
-                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+                  "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Origens do carrinho', () => { const c=pm.response.json().carrinho; if (c.itens.some(i=>i.origem)) { pm.expect(c.itens.some(i=>i.origem==='ORCAMENTO')).to.be.true; c.itens.forEach(i=>pm.expect(i.origem).to.be.oneOf(['ORCAMENTO','ADICIONAL'])); if (pm.request.method!=='DELETE') pm.expect(c.itens.find(i=>i.id===c.itemId).origem).to.eql('ADICIONAL'); } });"
                 ]
               }
+            }
+          ],
+          "response": [
+            {
+              "name": "Remover adicional da proposta",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{chaveIdempotencia}}"
+                  },
+                  {
+                    "key": "X-Versao-Esperada",
+                    "value": "5"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}/itens/{{itemId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "vendas",
+                    "{{vendaId}}",
+                    "itens",
+                    "{{itemId}}"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"venda\": {\n    \"id\": \"11111111-1111-4111-8111-000000000001\",\n    \"caixaId\": \"11111111-1111-4111-8111-000000000002\",\n    \"vendedorId\": \"11111111-1111-4111-8111-000000000003\",\n    \"clienteId\": null,\n    \"estado\": \"EM_ANDAMENTO\",\n    \"versao\": 6,\n    \"criadaEm\": \"2026-12-24T15:00:00.000Z\",\n    \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n    \"subtotal\": \"1300.00\"\n  },\n  \"carrinho\": {\n    \"itemId\": \"11111111-1111-4111-8111-000000000005\",\n    \"itens\": [\n      {\n        \"id\": \"11111111-1111-4111-8111-000000000004\",\n        \"produtoId\": \"11111111-1111-4111-8111-000000000006\",\n        \"localId\": \"11111111-1111-4111-8111-000000000007\",\n        \"nomeProduto\": \"Cadeira\",\n        \"controleEstoque\": \"QUANTIDADE\",\n        \"quantidade\": 4,\n        \"precoUnitario\": \"200.00\",\n        \"origem\": \"ORCAMENTO\",\n        \"reservas\": [\n          {\n            \"id\": \"11111111-1111-4111-8111-000000000008\",\n            \"unidadeId\": null,\n            \"estado\": \"ATIVA\",\n            \"quantidade\": 4,\n            \"criadaEm\": \"2026-12-24T15:00:00.000Z\",\n            \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n            \"resolvidaEm\": null,\n            \"origemId\": null\n          }\n        ],\n        \"unidadesIds\": []\n      }\n    ],\n    \"subtotal\": \"800.00\",\n    \"comercial\": {\n      \"subtotal\": \"800.00\",\n      \"ajuste\": null,\n      \"valorMonetario\": \"0.00\",\n      \"totalLiquido\": \"800.00\",\n      \"limite\": \"0.00\",\n      \"limiteMonetario\": \"0.00\",\n      \"exigeAprovacao\": false,\n      \"politica\": {\n        \"id\": null,\n        \"versao\": 0,\n        \"limiteDescontoPercentual\": \"0.00\",\n        \"limiteAcrescimoPercentual\": \"0.00\"\n      },\n      \"versaoComercial\": 5,\n      \"ajusteRejeitado\": false,\n      \"aprovacaoId\": null,\n      \"estadoAprovacao\": null,\n      \"elegivelComercialmente\": true\n    }\n  },\n  \"repetida\": false\n}"
             }
           ]
         },
@@ -7934,6 +8123,48 @@
         {
           "id": "84a1c510-1b2e-4f09-9a13-000000000084",
           "name": "Consultar venda",
+          "response": [
+            {
+              "name": "Proposta com duas cadeiras adicionais",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/vendas/{{vendaId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "vendas",
+                    "{{vendaId}}"
+                  ],
+                  "query": []
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"id\": \"11111111-1111-4111-8111-000000000001\",\n  \"caixaId\": \"11111111-1111-4111-8111-000000000002\",\n  \"vendedorId\": \"11111111-1111-4111-8111-000000000003\",\n  \"clienteId\": null,\n  \"estado\": \"EM_ANDAMENTO\",\n  \"versao\": 3,\n  \"criadaEm\": \"2026-12-24T15:00:00.000Z\",\n  \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n  \"concluidaEm\": null,\n  \"vendedor\": {\n    \"nome\": \"Ana\"\n  },\n  \"cliente\": null,\n  \"itens\": [\n    {\n      \"id\": \"11111111-1111-4111-8111-000000000004\",\n      \"produtoId\": \"11111111-1111-4111-8111-000000000006\",\n      \"localId\": \"11111111-1111-4111-8111-000000000007\",\n      \"localDescricao\": \"SALAO\",\n      \"nomeProduto\": \"Cadeira\",\n      \"controleEstoque\": \"QUANTIDADE\",\n      \"quantidade\": 4,\n      \"precoUnitario\": \"200.00\",\n      \"origem\": \"ORCAMENTO\",\n      \"reservas\": [\n        {\n          \"id\": \"11111111-1111-4111-8111-000000000008\",\n          \"unidadeId\": null,\n          \"estado\": \"ATIVA\",\n          \"quantidade\": 4,\n          \"criadaEm\": \"2026-12-24T15:00:00.000Z\",\n          \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n          \"resolvidaEm\": null,\n          \"origemId\": null\n        }\n      ],\n      \"unidadesIds\": []\n    },\n    {\n      \"id\": \"11111111-1111-4111-8111-000000000005\",\n      \"produtoId\": \"11111111-1111-4111-8111-000000000006\",\n      \"localId\": \"11111111-1111-4111-8111-000000000007\",\n      \"localDescricao\": \"SALAO\",\n      \"nomeProduto\": \"Cadeira\",\n      \"controleEstoque\": \"QUANTIDADE\",\n      \"quantidade\": 2,\n      \"precoUnitario\": \"250.00\",\n      \"origem\": \"ADICIONAL\",\n      \"reservas\": [\n        {\n          \"id\": \"11111111-1111-4111-8111-000000000009\",\n          \"unidadeId\": null,\n          \"estado\": \"ATIVA\",\n          \"quantidade\": 2,\n          \"criadaEm\": \"2026-12-24T15:01:00.000Z\",\n          \"expiraEm\": \"2026-12-24T15:30:00.000Z\",\n          \"resolvidaEm\": null,\n          \"origemId\": null\n        }\n      ],\n      \"unidadesIds\": []\n    }\n  ],\n  \"subtotal\": \"1300.00\",\n  \"comercial\": {\n    \"subtotal\": \"1300.00\",\n    \"ajuste\": null,\n    \"valorMonetario\": \"0.00\",\n    \"totalLiquido\": \"1300.00\",\n    \"limite\": \"0.00\",\n    \"limiteMonetario\": \"0.00\",\n    \"exigeAprovacao\": false,\n    \"politica\": {\n      \"id\": null,\n      \"versao\": 0,\n      \"limiteDescontoPercentual\": \"0.00\",\n      \"limiteAcrescimoPercentual\": \"0.00\"\n    },\n    \"versaoComercial\": 2,\n    \"ajusteRejeitado\": false,\n    \"aprovacaoId\": null,\n    \"estadoAprovacao\": null,\n    \"elegivelComercialmente\": true\n  }\n}"
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [
@@ -7960,7 +8191,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Consultar venda. GET /empresas/:empresaId/filiais/:filialId/vendas/:vendaId. Administrador ou Operacional autorizado na filial ativa. Retorna cabeçalho, cliente com CPF e telefone mascarados e itens (precoCusto somente para Administrador). Fonte: backend/src/vendas/vendas.controller.ts (consultar)."
+            "description": "Consultar venda. Em venda vinculada, origem distingue ORCAMENTO de ADICIONAL. GET /empresas/:empresaId/filiais/:filialId/vendas/:vendaId. Administrador ou Operacional autorizado na filial ativa. Retorna cabeçalho, cliente com CPF e telefone mascarados e itens (precoCusto somente para Administrador). Fonte: backend/src/vendas/vendas.controller.ts (consultar)."
           },
           "event": [
             {
@@ -7971,6 +8202,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "pm.test('Resposta JSON', () => pm.expect(() => pm.response.json()).not.to.throw());",
                   "pm.test('Cache-Control no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+                  "pm.test('Origem das linhas', () => { const itens = pm.response.json().itens; if (itens.some(i => i.origem)) itens.forEach(i => pm.expect(i.origem).to.be.oneOf(['ORCAMENTO', 'ADICIONAL'])); });",
                   "pm.test('Detalhe da venda', () => { const b=pm.response.json(); pm.expect(b.id).to.match(/^[0-9a-f-]{36}$/i); pm.expect(b.itens).to.be.an('array'); });",
                   "if (pm.response.code === 200) pm.environment.set('vendaVersao', String(pm.response.json().versao));"
                 ]

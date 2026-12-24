@@ -718,7 +718,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
-  async function prepararConversao() {
+  async function prepararConversao(apenasCadeiras = false) {
     const c = await cenarioOrcamento();
     const { empresaId, filialId, a, b } = c;
     const where = { empresaId, filialId };
@@ -737,7 +737,13 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       db.localEstoque.create({ data: { ...where, codigo, descricao: codigo } });
     const sala = await local('SALAO');
     const deposito = await local('DEPOSITO');
-    await db.produto.update({ where: { id: b.id }, data: { nome: 'Cadeira' } });
+    await db.produto.update({
+      where: { id: b.id },
+      data: {
+        nome: 'Cadeira',
+        ...(apenasCadeiras && { precoVenda: '200.00' }),
+      },
+    });
     for (const [produtoId, quantidadeDisponivel] of [
       [a.id, 1],
       [b.id, 6],
@@ -753,8 +759,22 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     await db.saldoLocal.createMany({
       data: [
         { ...where, produtoId: a.id, localId: sala.id, quantidade: 1 },
-        { ...where, produtoId: b.id, localId: sala.id, quantidade: 2 },
-        { ...where, produtoId: b.id, localId: deposito.id, quantidade: 4 },
+        {
+          ...where,
+          produtoId: b.id,
+          localId: sala.id,
+          quantidade: apenasCadeiras ? 6 : 2,
+        },
+        ...(apenasCadeiras
+          ? []
+          : [
+              {
+                ...where,
+                produtoId: b.id,
+                localId: deposito.id,
+                quantidade: 4,
+              },
+            ]),
       ],
     });
     const unidade = await db.unidadeFisica.create({
@@ -786,7 +806,9 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
           frete,
           clienteId: cliente.id,
           chaveIdempotencia: randomUUID(),
-          itens: [c.dados.itens[0], { produtoId: b.id, quantidade: 6 }],
+          itens: apenasCadeiras
+            ? [{ produtoId: b.id, quantidade: 4 }]
+            : [c.dados.itens[0], { produtoId: b.id, quantidade: 6 }],
         })
       ).json();
       const url = c.url + '/' + salvo.id;
@@ -817,19 +839,28 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     const comFrete = await emitir('0.01');
     await db.produto.update({
       where: { id: b.id },
-      data: { precoVenda: '700.00' },
+      data: { precoVenda: apenasCadeiras ? '250.00' : '700.00' },
     });
     const versoes = { versaoEsperada: 1, comercialEsperada: 1 };
-    const distribuicao = [
-      {
-        produtoId: a.id,
-        localId: sala.id,
-        quantidade: 1,
-        unidades: [unidade.id],
-      },
-      { produtoId: b.id, localId: sala.id, quantidade: 2 },
-      { produtoId: b.id, localId: deposito.id, quantidade: 4 },
-    ];
+    const distribuicao = apenasCadeiras
+      ? [
+          {
+            produtoId: b.id,
+            localId: sala.id,
+            quantidade: 4,
+            unidades: undefined,
+          },
+        ]
+      : [
+          {
+            produtoId: a.id,
+            localId: sala.id,
+            quantidade: 1,
+            unidades: [unidade.id],
+          },
+          { produtoId: b.id, localId: sala.id, quantidade: 2 },
+          { produtoId: b.id, localId: deposito.id, quantidade: 4 },
+        ];
     const conferir = (
       payload: object = { ...versoes, caixaId: caixa.id, distribuicao },
       alvo = id,
@@ -894,6 +925,260 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       converter,
     };
   }
+  it('B04 protege cada linha física inclusive contra o administrador e a troca de UUID', async () => {
+    const { c, converter, admin } = await prepararConversao();
+    const { vendaId } = (await converter()).json();
+    const url = c.url.replace('/orcamentos', '/vendas/') + vendaId;
+    const headers = c.colega.headers;
+    const consultar = async () =>
+      (await app.inject({ method: 'GET', url, headers })).json();
+    const original = await consultar();
+    expect(original.itens).toHaveLength(3);
+    for (const item of original.itens) {
+      const alvo = url + '/itens/' + item.id;
+      const edicao = await app.inject({
+        method: 'PATCH',
+        url: alvo,
+        headers,
+        payload: {
+          versaoEsperada: original.versao,
+          chaveIdempotencia: randomUUID(),
+          quantidade: 1,
+          ...(item.unidadesIds.length ? { unidadesIds: [randomUUID()] } : {}),
+        },
+      });
+      expect(edicao.statusCode, edicao.body).toBe(409);
+      const remocao = await app.inject({
+        method: 'DELETE',
+        url: alvo,
+        headers: {
+          ...admin.headers,
+          'Idempotency-Key': randomUUID(),
+          'X-Versao-Esperada': String(original.versao),
+        },
+      });
+      expect(remocao.statusCode, remocao.body).toBe(409);
+      expect(item.origem).toBe('ORCAMENTO');
+    }
+    expect(await consultar()).toMatchObject({
+      versao: original.versao,
+      itens: original.itens,
+      expiraEm: original.expiraEm,
+    });
+  });
+
+  it('B04 reserva extras a preço atual sem agrupar as quatro cadeiras da proposta nem renovar o prazo', async () => {
+    const { c, converter, sala, admin, unidade, where } =
+      await prepararConversao(true);
+    const resposta = await converter();
+    expect(resposta.statusCode, resposta.body).toBe(201);
+    const { vendaId } = resposta.json();
+    const url = c.url.replace('/orcamentos', '/vendas/') + vendaId;
+    const headers = c.colega.headers;
+    const consultar = async () =>
+      (await app.inject({ method: 'GET', url, headers })).json();
+    const original = await consultar();
+    const { expiraEm } = original;
+    expect(original).toMatchObject({
+      subtotal: '800.00',
+      itens: [{ origem: 'ORCAMENTO', quantidade: 4, precoUnitario: '200.00' }],
+    });
+    const saldo = async (livre: number, reservado: number) => {
+      expect(
+        await db.saldoEstoque.findFirstOrThrow({
+          where: { ...where, produtoId: c.b.id },
+        }),
+      ).toMatchObject({
+        quantidadeDisponivel: livre,
+        quantidadeReservada: reservado,
+      });
+    };
+    const dados = {
+      versaoEsperada: original.versao,
+      chaveIdempotencia: randomUUID(),
+      produtoId: c.b.id,
+      localId: sala.id,
+      quantidade: 2,
+    };
+    const incluir = (payload: object, autor = headers) =>
+      app.inject({
+        method: 'POST',
+        url: url + '/itens',
+        headers: autor,
+        payload,
+      });
+    expect((await incluir(dados, c.vendedor.headers)).statusCode).toBe(403);
+    expect((await incluir({ ...dados, quantidade: 3 })).statusCode).toBe(409);
+    expect(
+      (await incluir({ ...dados, precoUnitario: '200.00' })).statusCode,
+    ).toBe(400);
+    expect(await consultar()).toMatchObject({
+      itens: original.itens,
+      versao: original.versao,
+      expiraEm,
+    });
+    await saldo(2, 4);
+    const inclusao = await incluir(dados);
+    expect(inclusao.statusCode, inclusao.body).toBe(201);
+    const { venda, carrinho } = inclusao.json();
+    expect((await incluir(dados)).json()).toMatchObject({
+      repetida: true,
+      carrinho,
+    });
+    expect(venda.expiraEm).toBe(expiraEm);
+    expect(carrinho).toMatchObject({
+      subtotal: '1300.00',
+      itens: [
+        { id: original.itens[0].id, origem: 'ORCAMENTO', quantidade: 4 },
+        {
+          id: carrinho.itemId,
+          origem: 'ADICIONAL',
+          quantidade: 2,
+          precoUnitario: '250.00',
+          reservas: [{ estado: 'ATIVA', quantidade: 2, expiraEm }],
+        },
+      ],
+    });
+    const { obter } = inventario();
+    const comparar = (nome: string, atual: unknown) => {
+      const exemplo = JSON.parse(obter(nome).response[0].body);
+      const { subtotal, itens } = exemplo.carrinho ?? exemplo;
+      expect(atual).toMatchObject({
+        subtotal,
+        itens: itens.map(({ origem, quantidade, precoUnitario }: Record<string, unknown>) =>
+          ({ origem, quantidade, precoUnitario })),
+      });
+    };
+    comparar('Consultar venda', await consultar());
+    comparar('Incluir item da venda', carrinho);
+    await saldo(0, 6);
+    const alvo = url + '/itens/' + carrinho.itemId;
+    const editar = async (quantidade: number, versaoEsperada: number) => {
+      const edicao = await app.inject({
+        method: 'PATCH',
+        url: alvo,
+        headers: admin.headers,
+        payload: {
+          chaveIdempotencia: randomUUID(),
+          versaoEsperada,
+          quantidade,
+        },
+      });
+      expect(edicao.statusCode, edicao.body).toBe(200);
+      expect(edicao.json().venda.expiraEm).toBe(expiraEm);
+      if (quantidade === 1) comparar('Alterar item da venda', edicao.json().carrinho);
+      return edicao.json().venda.versao;
+    };
+    const reduzida = await editar(1, venda.versao);
+    await saldo(1, 5);
+    const ampliada = await editar(2, reduzida);
+    await saldo(0, 6);
+    const remover = await app.inject({
+      method: 'DELETE',
+      url: alvo,
+      headers: {
+        ...headers,
+        'Idempotency-Key': randomUUID(),
+        'X-Versao-Esperada': String(ampliada),
+      },
+    });
+    expect(remover.statusCode, remover.body).toBe(200);
+    comparar('Remover item da venda', remover.json().carrinho);
+    expect(await consultar()).toMatchObject({
+      itens: original.itens,
+      expiraEm,
+      subtotal: '800.00',
+    });
+    await saldo(2, 4);
+    const extra = {
+      ...dados,
+      chaveIdempotencia: randomUUID(),
+      versaoEsperada: remover.json().venda.versao,
+      produtoId: c.a.id,
+      quantidade: 1,
+      unidadesIds: [unidade.id],
+    };
+    const fisica = await incluir(extra);
+    expect(fisica.statusCode, fisica.body).toBe(201);
+    expect(fisica.json().carrinho.itens[1]).toMatchObject({
+      origem: 'ADICIONAL',
+      unidadesIds: [unidade.id],
+      reservas: [{ expiraEm, unidadeId: unidade.id }],
+    });
+    expect(
+      (
+        await incluir({
+          ...extra,
+          chaveIdempotencia: randomUUID(),
+          versaoEsperada: fisica.json().venda.versao,
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect((await consultar()).itens[0]).toEqual(original.itens[0]);
+  });
+
+  it('B04 bloqueia extras durante aprovação e invalida a decisão após inclusão material', async () => {
+    const { c, converter, sala, admin } = await prepararConversao(true);
+    const { vendaId } = (await converter()).json();
+    const url = c.url.replace('/orcamentos', '/vendas/') + vendaId;
+    const headers = c.colega.headers;
+    const controle = (versaoEsperada: number) => ({
+      versaoEsperada,
+      chaveIdempotencia: randomUUID(),
+    });
+    const ajuste = await app.inject({
+      method: 'PUT',
+      url: url + '/ajuste-comercial',
+      headers,
+      payload: {
+        ...controle(2),
+        tipo: 'DESCONTO',
+        modalidade: 'PERCENTUAL',
+        valor: '10.00',
+      },
+    });
+    expect(ajuste.statusCode, ajuste.body).toBe(200);
+    const pedido = await app.inject({
+      method: 'POST',
+      url: url + '/aprovacoes',
+      headers,
+      payload: { ...controle(3), justificativa: 'Condição comercial' },
+    });
+    expect(pedido.statusCode, pedido.body).toBe(201);
+    const incluir = (versao: number) =>
+      app.inject({
+        method: 'POST',
+        url: url + '/itens',
+        headers,
+        payload: {
+          ...controle(versao),
+          produtoId: c.b.id,
+          localId: sala.id,
+          quantidade: 1,
+        },
+      });
+    expect((await incluir(4)).statusCode).toBe(409);
+    const decisao = await app.inject({
+      method: 'POST',
+      url:
+        url + '/aprovacoes/' + pedido.json().carrinho.aprovacaoId + '/decisao',
+      headers: admin.headers,
+      payload: {
+        ...controle(4),
+        decisao: 'APROVAR',
+        justificativa: 'Conferência',
+      },
+    });
+    expect(decisao.statusCode, decisao.body).toBe(200);
+    const extra = await incluir(5);
+    expect(extra.statusCode, extra.body).toBe(201);
+    expect(extra.json().carrinho.comercial).toMatchObject({
+      estadoAprovacao: 'INVALIDADA',
+      aprovacaoId: null,
+      elegivelComercialmente: false,
+    });
+  });
+
   it('B02 confirma uma única venda, reserva integralmente e abre o carrinho no PDV pelo preço histórico', async () => {
     const { c, where, cliente, id, converter, payload, efeitos } =
       await prepararConversao();

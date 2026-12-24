@@ -1,3 +1,4 @@
+import { editarItem, removerItem } from '../src/vendas/venda.js';
 import { entradaConferencia } from '../src/orcamentos/conferencia.js';
 import { filtrosOrcamento } from '../src/orcamentos/filtros.js';
 import { comandoCancelamento, comandoRevisao } from '../src/orcamentos/revisao.js';
@@ -14,6 +15,24 @@ import {
 const validar = createRequire(import.meta.url)(
   '../../postman/validate-collection.cjs',
 ) as (colecao: unknown) => void;
+it('B04 exige que o detalhe da venda diferencie o adicional da proposta no Postman', () => {
+  const { colecao, obter } = inventario();
+  const exemplo = obter('Consultar venda').response[0];
+  const detalhe = JSON.parse(exemplo.body);
+  delete detalhe.itens[1].origem;
+  exemplo.body = JSON.stringify(detalhe);
+  expect(() => validar(colecao)).toThrow(/origem/);
+});
+
+it.each(['Incluir', 'Alterar', 'Remover'])('B04 exige origem no recibo de %s item da venda', (acao) => {
+  const { colecao, obter } = inventario();
+  const exemplo = obter(acao + ' item da venda').response[0];
+  const recibo = JSON.parse(exemplo.body);
+  delete recibo.carrinho.itens[0].origem;
+  exemplo.body = JSON.stringify(recibo);
+  expect(() => validar(colecao)).toThrow(/origem/);
+});
+
 it('valida comandos e exemplos da coleção com as regras reais do backend', () => {
   const { colecao, obter } = inventario();
   validar(colecao);
@@ -22,6 +41,8 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     filialId: 'aaaaaaaa-1111-4111-8111-111111111111',
     clienteId: '22222222-2222-4222-8222-222222222222',
     produtoId: '33333333-3333-4333-8333-333333333333',
+    vendaVersao: '2',
+    localId: '44444444-4444-4444-8444-444444444444',
     orcamentoValidade: '2026-12-31',
     orcamentoVersao: '1',
     orcamentoComercial: '1',
@@ -29,6 +50,14 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     orcamentoReferenciaPreco: 'a'.repeat(64),
   };
   const regras: Record<string, (entrada: unknown) => unknown> = {
+    'Incluir item da venda': (input) =>
+      editarItem('55555555-5555-4555-8555-555555555555', input),
+    'Alterar item da venda': (input) =>
+      editarItem(
+        '55555555-5555-4555-8555-555555555555',
+        input,
+        '66666666-6666-4666-8666-666666666666',
+      ),
     'Cadastrar cliente': cadastrarCliente,
     'Selecionar cliente para orçamento': (input) =>
       normalizarDocumentoCliente(camposCliente(input, ['documento']).documento),
@@ -45,6 +74,18 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     'Pesquisar orçamentos na filial': (input) => filtrosOrcamento(input, false),
     'Pesquisar orçamentos consolidados': (input) => filtrosOrcamento(input, true),
   };
+  const remover = obter('Remover item da venda');
+  for (const req of [remover.request, remover.response[0].originalRequest]) {
+    const headers = new Headers(
+      req.header.map(({ key, value }) => [key, value] as [string, string]),
+    );
+    expect(() => removerItem(
+      '55555555-5555-4555-8555-555555555555',
+      '66666666-6666-4666-8666-666666666666',
+      preencher(headers.get('Idempotency-Key')!, valores),
+      preencher(headers.get('X-Versao-Esperada')!, valores),
+    )).not.toThrow();
+  }
   for (const [nome, validarEntrada] of Object.entries(regras)) {
     const item = obter(nome);
     for (const req of [

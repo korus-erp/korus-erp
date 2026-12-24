@@ -11,6 +11,7 @@ export type Saldo = { localId: string; local: string; disponivel: number };
 export type Cliente = { id: string; nome: string | null } &
   ({ cpf: string; cnpj?: never } | { cpf?: never; cnpj: string });
 export type ItemVenda = {
+  origem?: "ORCAMENTO" | "ADICIONAL";
   localDescricao?: string;
   id: string;
   produtoId: string;

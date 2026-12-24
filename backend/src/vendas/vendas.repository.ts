@@ -56,6 +56,7 @@ export type Registro = {
 export type Pagina = ReturnType<typeof paginaHistorico>;
 export type Filtro = ReturnType<typeof filtroVendas>;
 export type Item = {
+  origem?: 'ORCAMENTO' | 'ADICIONAL';
   id: string;
   produtoId: string;
   localId: string;
