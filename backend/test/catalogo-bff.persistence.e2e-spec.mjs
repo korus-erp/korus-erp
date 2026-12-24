@@ -1056,6 +1056,35 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
       expect(await consultarUnidade(empresaId, filialId, unidades[1], undefined, admin)).toMatchObject({ localAtualId: null });
     }
   });
+  it.skipIf(process.env.KORUS_BROWSER_ORCAMENTOS !== '1')(
+    'reabre orçamento com outro vendedor em desktop e mobile',
+    async () => {
+      const { smokeOrcamentos } = await import('./orcamentos-browser-smoke.mjs');
+      await session('SUPER_ADMIN');
+      const ativacao = await fetch(backendUrl + `/super-admin/empresas/${empresaId}/modulos`, {
+        method: 'PATCH',
+        headers: { cookie: cookies.get('SUPER_ADMIN'), origin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          versaoEsperada: '1', justificativa: 'Validação de Orçamentos',
+          alteracoes: [{ codigo: 'ORCAMENTOS', habilitado: true }],
+        }),
+      });
+      expect(ativacao.status).toBe(200);
+      const email = `colega-${suffix}@example.test`;
+      await database.usuario.create({ data: {
+        nome: 'Colega da filial', email, empresaId, filialId, perfil: 'OPERACIONAL',
+        estado: 'ATIVA', habilitada: true,
+        credencial: { create: { senhaHash: await criarHashDeSenha('senha-de-teste') } },
+      } });
+      const categoria = await database.categoria.create({ data: { nome: 'Demonstração', empresaId } });
+      await database.produto.createMany({ data: [
+        { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'UNIDADES', nome: 'Notebook', precoVenda: '2499.90' },
+        { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'QUANTIDADE', nome: 'Monitor', precoVenda: '649.95' },
+      ] });
+      await smokeOrcamentos({ origem: origin, backendUrl, filialId, vendedor: emails.OPERACIONAL, colega: email });
+    },
+    180_000,
+  );
   it.skipIf(process.env.KORUS_BROWSER_CLIENTES !== '1')(
     'captura a listagem de Clientes em desktop e mobile',
     async () => {

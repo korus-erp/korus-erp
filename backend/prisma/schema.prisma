@@ -279,6 +279,7 @@ model WhiteLabelMidia {
 }
 
 model Filial {
+  orcamentos Orcamento[]
   politicasReserva PoliticaReserva[]
   politicasComerciais PoliticaComercialVenda[]
   vendas Venda[]
@@ -339,6 +340,7 @@ model Categoria {
 }
 
 model Produto {
+  itensOrcamento ItemOrcamento[]
   itensVenda ItemVenda[]
   reconciliacoes    ReconciliacaoEstoque[]
   saldosLocais      SaldoLocal[]
@@ -417,6 +419,8 @@ model IdentificadorImei {
 }
 
 model Usuario {
+  orcamentos Orcamento[]
+  edicoesOrcamento EdicaoOrcamento[]
   eventosFinanceirosOs OrdemServicoEventoFinanceiro[]
   operacoesPosVenda OperacaoPosVenda[]
   politicasComerciais PoliticaComercialVenda[]
@@ -1759,4 +1763,60 @@ model EstornoVenda {
   @@unique([operacaoId, pagamentoId])
   @@index([pagamentoId])
   @@map("estornos_venda")
+}
+
+model Orcamento {
+  id String @id @default(uuid()) @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  vendedorId String @map("vendedor_id") @db.Uuid
+  numero BigInt
+  criadoEm DateTime @default(now()) @map("criado_em") @db.Timestamptz(3)
+  filial Filial @relation(fields: [filialId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  vendedor Usuario @relation(fields: [vendedorId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  edicoes EdicaoOrcamento[]
+  @@unique([empresaId, numero])
+  @@unique([id, empresaId, filialId])
+  @@index([empresaId, filialId, criadoEm, id])
+  @@map("orcamentos")
+}
+
+model EdicaoOrcamento {
+  orcamentoId String @map("orcamento_id") @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  autorId String @map("autor_id") @db.Uuid
+  versao Int
+  chave String @db.Uuid
+  hash String @db.Char(64)
+  salvaEm DateTime @default(now()) @map("salva_em") @db.Timestamptz(3)
+  frete Decimal @db.Decimal(11,2)
+  subtotal Decimal @db.Decimal(30,2)
+  total Decimal @db.Decimal(30,2)
+  observacoes String? @db.VarChar(2000)
+  autor Usuario @relation(fields: [autorId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  orcamento Orcamento @relation(fields: [orcamentoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
+  itens ItemOrcamento[]
+  @@id([orcamentoId, versao, empresaId, filialId])
+  @@unique([empresaId, filialId, autorId, chave], map: "edicoes_orcamento_comando")
+  @@map("edicoes_orcamento")
+}
+
+model ItemOrcamento {
+  orcamentoId String @map("orcamento_id") @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  versao Int
+  produtoId String @map("produto_id") @db.Uuid
+  posicao Int
+  nome String
+  quantidade Int
+  precoUnitario Decimal @map("preco_unitario") @db.Decimal(11,2)
+  capturadoEm DateTime @map("capturado_em") @db.Timestamptz(3)
+  total Decimal @db.Decimal(30,2)
+  produto Produto @relation(fields: [produtoId, empresaId, filialId], references: [id, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict)
+  edicao EdicaoOrcamento @relation(fields: [orcamentoId, versao, empresaId, filialId], references: [orcamentoId, versao, empresaId, filialId], onDelete: Restrict, onUpdate: Restrict, map: "itens_orcamento_edicao_fk")
+  @@id([orcamentoId, versao, produtoId])
+  @@unique([orcamentoId, versao, posicao])
+  @@map("itens_orcamento")
 }

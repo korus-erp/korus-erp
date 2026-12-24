@@ -1,6 +1,6 @@
 # Cobertura das rotas HTTP
 
-Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. São **155 rotas únicas**, **155 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, com **172 requisições** no total. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
+Inventário extraído dos decorators de todos os controllers registrados em `AppModule` e módulos importados, inclusive `EmailModule` transitivo. O bootstrap não aplica prefixo global nem versionamento. São **160 rotas únicas**, **160 requisições de inventário** e **17 cenários duplicados no fluxo guiado**, com **177 requisições** no total. Não há rota de consulta isolada da proposta: a versão vigente é lida no detalhe da OS. Não há endpoint de auditoria HTTP.
 
 | Controller | Método | Caminho completo | Pasta / requisição | Autenticação | Perfil ou permissão relevante | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -159,6 +159,11 @@ Inventário extraído dos decorators de todos os controllers registrados em `App
 | `ClientesConsolidadosController` | `GET` | `/empresas/:empresaId/clientes/:id` | Clientes / Consultar cliente da empresa | Cookie korus_session | Administrador em Todas as filiais, somente leitura. | Coberta |
 | `ClientesConsolidadosController` | `POST` | `/empresas/:empresaId/clientes/busca` | Clientes / Buscar por CPF ou CNPJ no consolidado | Cookie korus_session | Administrador em Todas as filiais, somente leitura. | Coberta |
 | `VendasController` | `GET` | `/empresas/:empresaId/filiais/:filialId/vendas/:vendaId/comprovante` | Vendas / Consultar comprovante de venda | Cookie korus_session | Administrador ou Operacional autorizado na filial, VENDAS_CAIXA. | Coberta |
+| `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos` | Orçamentos comerciais / Listar rascunhos | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
+| `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos/produtos` | Orçamentos comerciais / Selecionar produto do catálogo | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
+| `OrcamentosController` | `POST` | `/empresas/:empresaId/filiais/:filialId/orcamentos` | Orçamentos comerciais / Salvar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
+| `OrcamentosController` | `GET` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id` | Orçamentos comerciais / Consultar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
+| `OrcamentosController` | `PATCH` | `/empresas/:empresaId/filiais/:filialId/orcamentos/:id` | Orçamentos comerciais / Editar rascunho | Cookie korus_session | Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão. | Coberta |
 
 ## Limites da cobertura
 

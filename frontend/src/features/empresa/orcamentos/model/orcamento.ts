@@ -1,0 +1,71 @@
+import { moedaParaDecimal } from "@/lib/moeda";
+
+export type Produto = {
+  produtoId: string;
+  nome: string;
+  precoUnitario: string;
+  referencia?: string;
+};
+export type Item = Produto & { quantidade: number };
+export type Resumo = {
+  id: string;
+  numero: string;
+  criadoEm: string;
+  vendedor: string | null;
+  total: string;
+  versao: number;
+};
+export type Detalhe = Resumo & {
+  itens: Item[];
+  subtotal: string;
+  frete: string;
+  observacoes: string | null;
+};
+export type Pagina<T> = {
+  itens: T[];
+  pagina: number;
+  limite: number;
+  total: number;
+};
+
+export const quantidadeValida = (n: number) =>
+  Number.isInteger(n) && n > 0 && n <= 2147483647;
+export function incluir(itens: Item[], produto: Produto) {
+  const atual = itens.find((i) => i.produtoId === produto.produtoId);
+  if (!atual)
+    return itens.length >= 200
+      ? null
+      : [...itens, { ...produto, quantidade: 1 }];
+  if (!quantidadeValida(atual.quantidade + 1)) return null;
+  return itens.map((i) =>
+    i === atual ? { ...i, quantidade: i.quantidade + 1 } : i,
+  );
+}
+const centavos = (s: string) => BigInt(s.replace(".", ""));
+export function reais(n: bigint | string) {
+  const valor = typeof n === "bigint" ? n : centavos(n);
+  const inteiro = valor / BigInt(100);
+  return (
+    "R$ " +
+    inteiro.toLocaleString("pt-BR") +
+    "," +
+    String(valor % BigInt(100)).padStart(2, "0")
+  );
+}
+export function linha(i: Item) {
+  return quantidadeValida(i.quantidade)
+    ? centavos(i.precoUnitario) * BigInt(i.quantidade)
+    : null;
+}
+export function calcularPrevia(itens: Item[], frete: string) {
+  const valor = moedaParaDecimal(frete);
+  const subtotal = itens.every((i) => quantidadeValida(i.quantidade))
+    ? itens.reduce((s, i) => s + linha(i)!, BigInt(0))
+    : null;
+  const decimal = valor.estado === "valido" ? valor.decimal : null;
+  return {
+    subtotal,
+    decimal,
+    total: decimal && subtotal !== null ? subtotal + centavos(decimal) : null,
+  };
+}

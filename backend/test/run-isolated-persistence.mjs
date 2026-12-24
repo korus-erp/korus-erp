@@ -17,6 +17,10 @@ const regressionTestName =
   'isola leituras dos tenants A e B mesmo sem filtro explícito';
 const smoke = [
   {
+    argumento: '--orcamentos-browser-smoke', nome: 'orcamentos', variavel: 'KORUS_BROWSER_ORCAMENTOS',
+    teste: 'reabre orçamento com outro vendedor em desktop e mobile', arquivo: './test/catalogo-bff.persistence.e2e-spec.mjs',
+  },
+  {
     argumento: '--clientes-browser-smoke', nome: 'clientes', variavel: 'KORUS_BROWSER_CLIENTES',
     teste: 'captura a listagem de Clientes em desktop e mobile', arquivo: './test/catalogo-bff.persistence.e2e-spec.mjs',
   },

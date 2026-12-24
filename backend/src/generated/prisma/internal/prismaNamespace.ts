@@ -497,6 +497,9 @@ export const ModelName = {
   ItemPosVenda: 'ItemPosVenda',
   InspecaoVenda: 'InspecaoVenda',
   EstornoVenda: 'EstornoVenda',
+  Orcamento: 'Orcamento',
+  EdicaoOrcamento: 'EdicaoOrcamento',
+  ItemOrcamento: 'ItemOrcamento',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -588,7 +591,10 @@ export type TypeMap<
       | 'operacaoPosVenda'
       | 'itemPosVenda'
       | 'inspecaoVenda'
-      | 'estornoVenda';
+      | 'estornoVenda'
+      | 'orcamento'
+      | 'edicaoOrcamento'
+      | 'itemOrcamento';
     txIsolationLevel: TransactionIsolationLevel;
   };
   model: {
@@ -5912,6 +5918,234 @@ export type TypeMap<
         };
       };
     };
+    Orcamento: {
+      payload: Prisma.$OrcamentoPayload<ExtArgs>;
+      fields: Prisma.OrcamentoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.OrcamentoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.OrcamentoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload>;
+        };
+        findFirst: {
+          args: Prisma.OrcamentoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.OrcamentoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload>;
+        };
+        findMany: {
+          args: Prisma.OrcamentoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload>[];
+        };
+        create: {
+          args: Prisma.OrcamentoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload>;
+        };
+        createMany: {
+          args: Prisma.OrcamentoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.OrcamentoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload>[];
+        };
+        delete: {
+          args: Prisma.OrcamentoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload>;
+        };
+        update: {
+          args: Prisma.OrcamentoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.OrcamentoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.OrcamentoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.OrcamentoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload>[];
+        };
+        upsert: {
+          args: Prisma.OrcamentoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrcamentoPayload>;
+        };
+        aggregate: {
+          args: Prisma.OrcamentoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrcamento>;
+        };
+        groupBy: {
+          args: Prisma.OrcamentoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.OrcamentoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.OrcamentoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.OrcamentoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    EdicaoOrcamento: {
+      payload: Prisma.$EdicaoOrcamentoPayload<ExtArgs>;
+      fields: Prisma.EdicaoOrcamentoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.EdicaoOrcamentoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.EdicaoOrcamentoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload>;
+        };
+        findFirst: {
+          args: Prisma.EdicaoOrcamentoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.EdicaoOrcamentoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload>;
+        };
+        findMany: {
+          args: Prisma.EdicaoOrcamentoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload>[];
+        };
+        create: {
+          args: Prisma.EdicaoOrcamentoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload>;
+        };
+        createMany: {
+          args: Prisma.EdicaoOrcamentoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.EdicaoOrcamentoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload>[];
+        };
+        delete: {
+          args: Prisma.EdicaoOrcamentoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload>;
+        };
+        update: {
+          args: Prisma.EdicaoOrcamentoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.EdicaoOrcamentoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.EdicaoOrcamentoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.EdicaoOrcamentoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload>[];
+        };
+        upsert: {
+          args: Prisma.EdicaoOrcamentoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EdicaoOrcamentoPayload>;
+        };
+        aggregate: {
+          args: Prisma.EdicaoOrcamentoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEdicaoOrcamento>;
+        };
+        groupBy: {
+          args: Prisma.EdicaoOrcamentoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.EdicaoOrcamentoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.EdicaoOrcamentoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.EdicaoOrcamentoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    ItemOrcamento: {
+      payload: Prisma.$ItemOrcamentoPayload<ExtArgs>;
+      fields: Prisma.ItemOrcamentoFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.ItemOrcamentoFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.ItemOrcamentoFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload>;
+        };
+        findFirst: {
+          args: Prisma.ItemOrcamentoFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.ItemOrcamentoFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload>;
+        };
+        findMany: {
+          args: Prisma.ItemOrcamentoFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload>[];
+        };
+        create: {
+          args: Prisma.ItemOrcamentoCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload>;
+        };
+        createMany: {
+          args: Prisma.ItemOrcamentoCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.ItemOrcamentoCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload>[];
+        };
+        delete: {
+          args: Prisma.ItemOrcamentoDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload>;
+        };
+        update: {
+          args: Prisma.ItemOrcamentoUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload>;
+        };
+        deleteMany: {
+          args: Prisma.ItemOrcamentoDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.ItemOrcamentoUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.ItemOrcamentoUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload>[];
+        };
+        upsert: {
+          args: Prisma.ItemOrcamentoUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ItemOrcamentoPayload>;
+        };
+        aggregate: {
+          args: Prisma.ItemOrcamentoAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateItemOrcamento>;
+        };
+        groupBy: {
+          args: Prisma.ItemOrcamentoGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.ItemOrcamentoGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.ItemOrcamentoCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.ItemOrcamentoCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
   };
 } & {
   other: {
@@ -7105,6 +7339,53 @@ export const EstornoVendaScalarFieldEnum = {
 export type EstornoVendaScalarFieldEnum =
   (typeof EstornoVendaScalarFieldEnum)[keyof typeof EstornoVendaScalarFieldEnum];
 
+export const OrcamentoScalarFieldEnum = {
+  id: 'id',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  vendedorId: 'vendedorId',
+  numero: 'numero',
+  criadoEm: 'criadoEm',
+} as const;
+
+export type OrcamentoScalarFieldEnum =
+  (typeof OrcamentoScalarFieldEnum)[keyof typeof OrcamentoScalarFieldEnum];
+
+export const EdicaoOrcamentoScalarFieldEnum = {
+  orcamentoId: 'orcamentoId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  autorId: 'autorId',
+  versao: 'versao',
+  chave: 'chave',
+  hash: 'hash',
+  salvaEm: 'salvaEm',
+  frete: 'frete',
+  subtotal: 'subtotal',
+  total: 'total',
+  observacoes: 'observacoes',
+} as const;
+
+export type EdicaoOrcamentoScalarFieldEnum =
+  (typeof EdicaoOrcamentoScalarFieldEnum)[keyof typeof EdicaoOrcamentoScalarFieldEnum];
+
+export const ItemOrcamentoScalarFieldEnum = {
+  orcamentoId: 'orcamentoId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  versao: 'versao',
+  produtoId: 'produtoId',
+  posicao: 'posicao',
+  nome: 'nome',
+  quantidade: 'quantidade',
+  precoUnitario: 'precoUnitario',
+  capturadoEm: 'capturadoEm',
+  total: 'total',
+} as const;
+
+export type ItemOrcamentoScalarFieldEnum =
+  (typeof ItemOrcamentoScalarFieldEnum)[keyof typeof ItemOrcamentoScalarFieldEnum];
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc',
@@ -7751,6 +8032,9 @@ export type GlobalOmitConfig = {
   itemPosVenda?: Prisma.ItemPosVendaOmit;
   inspecaoVenda?: Prisma.InspecaoVendaOmit;
   estornoVenda?: Prisma.EstornoVendaOmit;
+  orcamento?: Prisma.OrcamentoOmit;
+  edicaoOrcamento?: Prisma.EdicaoOrcamentoOmit;
+  itemOrcamento?: Prisma.ItemOrcamentoOmit;
 };
 
 /* Types for Logging */

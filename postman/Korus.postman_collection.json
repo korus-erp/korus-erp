@@ -10484,6 +10484,311 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Orçamentos comerciais",
+      "item": [
+        {
+          "name": "Listar rascunhos",
+          "id": "d59c31f8-5190-4021-8281-132f55aa205e",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status esperado e resposta JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.to.be.json;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão."
+          },
+          "response": []
+        },
+        {
+          "name": "Selecionar produto do catálogo",
+          "id": "b9ea3ac1-40ad-44b5-9d9c-fd4e54b60689",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status esperado e resposta JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.to.be.json;",
+                  "});",
+                  "if (pm.response.code === 200 && pm.response.json().itens.length) pm.environment.set('produtoId', pm.response.json().itens[0].produtoId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"busca\": \"\",\n  \"pagina\": 1,\n  \"limite\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/produtos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "produtos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão."
+          },
+          "response": []
+        },
+        {
+          "name": "Salvar rascunho",
+          "id": "05f39247-1d47-4412-980b-b1f2c5223cfb",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status esperado e resposta JSON', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.response.to.be.json;",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  const rascunho = pm.response.json();",
+                  "  pm.environment.set('orcamentoId', rascunho.id);",
+                  "  pm.environment.set('orcamentoVersao', rascunho.versao);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chaveIdempotencia\": \"{{$guid}}\",\n  \"itens\": [\n    {\n      \"produtoId\": \"{{produtoId}}\",\n      \"quantidade\": 1\n    }\n  ],\n  \"frete\": \"0.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar rascunho",
+          "id": "2b7a74f8-e5d8-4490-9a4b-7d0b6231f43c",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status esperado e resposta JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.to.be.json;",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const rascunho = pm.response.json();",
+                  "  pm.environment.set('orcamentoId', rascunho.id);",
+                  "  pm.environment.set('orcamentoVersao', rascunho.versao);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão."
+          },
+          "response": []
+        },
+        {
+          "name": "Editar rascunho",
+          "id": "9dfa3381-71ae-457b-9da6-3d572b1ce3c8",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status esperado e resposta JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.to.be.json;",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const rascunho = pm.response.json();",
+                  "  pm.environment.set('orcamentoId', rascunho.id);",
+                  "  pm.environment.set('orcamentoVersao', rascunho.versao);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chaveIdempotencia\": \"{{$guid}}\",\n  \"itens\": [\n    {\n      \"produtoId\": \"{{produtoId}}\",\n      \"quantidade\": 1\n    }\n  ],\n  \"frete\": \"150.00\",\n  \"versaoEsperada\": {{orcamentoVersao}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Administrador ou Operacional autorizado na filial ativa, com ORCAMENTOS e CATALOGO na sessão."
+          },
+          "response": []
+        }
+      ]
     }
   ]
 }

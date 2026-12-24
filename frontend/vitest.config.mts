@@ -17,6 +17,7 @@ export default defineConfig({
       "src/features/empresa/shell/components/*.interaction.test.tsx",
       "src/features/empresa/produtos/components/*.interaction.test.tsx",
       "src/features/empresa/categorias/components/*.interaction.test.tsx",
+      "src/features/empresa/orcamentos/**/*.test.{ts,tsx}",
       "src/features/empresa/clientes/**/*.test.ts",
       "src/features/empresa/clientes/**/*.interaction.test.tsx",
       "src/features/empresa/dashboard/components/*.interaction.test.tsx",
