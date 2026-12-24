@@ -212,3 +212,25 @@ test("pesquisa consolidada protege o corpo e recusa comandos, revisão e query p
   ).toBe(404);
   expect(enviar).toHaveBeenCalledTimes(1);
 });
+
+test("só aceita PDF privado por versão, com sessão na filial ou no consolidado",async()=>{
+ const recurso=[crypto.randomUUID(),"versoes","2","pdf"];
+ const req=new Request(base,{headers:{cookie:"korus_session="+"a".repeat(43)}});
+ const enviar=vi.fn<typeof fetch>();
+ const args={...params,recurso};
+ expect((await relayOrcamentos(new Request(base),base,args,enviar)).status).toBe(401);
+ expect((await relayOrcamentos(req,base,{...params,recurso:[recurso[0],"pdf"]},enviar)).status).toBe(404);
+ expect((await relayOrcamentos(request(),base,args,enviar)).status).toBe(404);
+ expect(enviar).not.toHaveBeenCalled();
+ for(const filialId of [params.filialId,undefined]){
+ enviar.mockResolvedValueOnce(new Response("%PDF-1.7\n%%EOF",{headers:{"content-type":"application/pdf","content-disposition":'inline; filename="ORC-000123-v2.pdf"'}}));
+ const res=await relayOrcamentos(req,base,{...args,filialId},enviar);
+ expect(res.headers.get("cache-control")).toContain("no-store");
+ expect(res.headers.get("content-type")).toBe("application/pdf");
+ expect(await res.text()).toContain("%PDF-");
+ }
+ enviar.mockResolvedValueOnce(new Response("<script>",{headers:{"content-type":"text/html"}}));
+ expect((await relayOrcamentos(req,base,args,enviar)).status).toBe(503);
+ enviar.mockResolvedValueOnce(Response.json({statusCode:403,code:"MODULE_DISABLED",message:"Indisponível",requestId:"r1"},{status:403}));
+ expect((await (await relayOrcamentos(req,base,args,enviar)).json()).code).toBe("MODULE_DISABLED");
+});

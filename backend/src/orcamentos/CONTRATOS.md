@@ -1,4 +1,4 @@
-# Orçamentos comerciais · A01–A08 (#160–#167)
+# Orçamentos comerciais · A01–A09 (#160–#168)
 
 Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Salvar persiste o rascunho. Emitir confirma a proposta comercial. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
 
@@ -45,7 +45,7 @@ No rascunho, GET inclui `janelaValidade: { minima, sugerida, maxima }` em AAAA-M
 
 Envie `{ chaveIdempotencia, versaoEsperada, validade, itens: [{ produtoId, referencia, escolhaPreco? }], justificativaPreco? }`. Informe uma referência vigente por produto da edição salva. A escolha padrão é VIGENTE. ANTERIOR segue a regra de sete dias do rascunho e a exceção administrativa com justificativa. A autorização registrada cobre toda a validade comercial. Produto excluído exige remoção ou substituição. Cliente vinculado exige CLIENTES até a emissão, salvo remoção explícita anterior. Mudanças concorrentes e alterações após emissão retornam 409. Uma repetição idêntica autorizada retorna a mesma versão.
 
-O POST e o GET após emissão retornam `{ id, numero, versao, versaoComercial, estado, emitidoEm, validadeAte, empresa, filial, cnpj, endereco, contato, vendedor, responsavel, clienteVinculado, cliente, itens, subtotal, frete, total, observacoes, condicoes }`. A versão técnica identifica a edição de origem. A primeira versão comercial é 1. Os instantes são ISO. Cada linha contém nome, atributos comerciais, quantidade, precoUnitario e total. Lista e detalhe preservam nome e documento mascarado do cliente, sem ID cadastral, inclusive sem CLIENTES. Não há saldo, custos, autorizações internas ou efeitos de venda. Se a apresentação falhar, reabra o orçamento pela lista. O PDF pertence à A09.
+O POST e o GET após emissão retornam `{ id, numero, versao, versaoComercial, estado, emitidoEm, validadeAte, empresa, filial, cnpj, endereco, contato, vendedor, responsavel, clienteVinculado, cliente, itens, subtotal, frete, total, observacoes, condicoes }`. A versão técnica identifica a edição de origem. A primeira versão comercial é 1. Os instantes são ISO. Cada linha contém nome, atributos comerciais, quantidade, precoUnitario e total. Lista e detalhe preservam nome e documento mascarado do cliente, sem ID cadastral, inclusive sem CLIENTES. Não há saldo, custos, autorizações internas ou efeitos de venda. Se a apresentação falhar, reabra o orçamento pela lista. A exportação usa a mesma versão.
 
 ## Revisão e histórico (#165)
 
@@ -98,6 +98,14 @@ Nome do cliente e documento exigem CLIENTES na sessão. A busca considera a edi�
 
 Em **Todas as filiais**, o Administrador usa a base `/empresas/:empresaId/orcamentos` para GET da lista, POST de pesquisa, GET /:id e GET /:id/versoes/:comercial. O servidor restringe a consulta às filiais ativas da própria empresa. A lista inclui o nome da filial em `filial`. O detalhe retorna `podeCancelar: false`. Rascunhos nesse contexto omitem a conferência de preços, o saldo e a janela de emissão. Selecione a filial de origem para alterar a proposta.
 
+## Prévia, impressão e PDF (#168)
+
+Na edição de uma proposta salva, **Visualizar prévia** mostra RASCUNHO com os preços selecionados, quantidades e totais da conferência atual. Salve alterações nos itens, vínculo, frete e observações antes de abrir a prévia. Ela consulta a identidade publicada e não emite, inicia validade nem disponibiliza arquivo oficial.
+
+Após a emissão, escolha **Visualizar e imprimir PDF** e use a impressão do leitor em A4. **Baixar PDF** salva a mesma versão comercial e permite abrir o documento em um leitor externo. Se falhar, repita a ação na mesma versão, inclusive pelo histórico.
+
+Nas bases da filial e consolidada, o BFF e a API oferecem GET `/:id/versoes/:comercial/pdf`. A autorização e a fotografia são as de GET da versão. A resposta 200 é `application/pdf`, com `Cache-Control: private, no-store` e `Content-Disposition: inline; filename="ORC-000123-v2.pdf"`. Versões inexistentes retornam 404. O servidor gera o arquivo em memória e consulta a publicação vigente da sessão após autorizar o documento. Ausência de logo preserva o tema com logo Korus. Publicação indisponível ou inválida e falha na leitura da imagem restauram a marca Korus integralmente. A geração não altera a proposta. A fonte Helvetica do pdf-lib cobre português brasileiro. Linhas fora do repertório WinAnsi usam o renderizador de texto do Sharp e preservam o original em ActualText. Os glifos disponíveis dependem das fontes do ambiente.
+
 ## Demonstração sintética
 
 O cenário cria duas propostas com os mesmos valores e observações. Na primeira, o vendedor cota seis cadeiras com quatro livres. Na segunda, também cadastra um cliente durante a edição. O colega confere o saldo parcial e o documento mascarado.
@@ -107,3 +115,5 @@ Em `backend/`, com Docker e Chromium disponíveis, execute `npm run test:persist
 O cenário A04 sobe o preço do notebook para R$ 2.600,00 e reduz o da cadeira para R$ 600,00. O colega preserva o preço do notebook e adota a redução da cadeira, totalizando R$ 6.249,90 com o frete. Depois de vencer a captura, o Operacional vê a opção indisponível e o Administrador salva a exceção justificada.
 
 O Administrador pesquisa ORC-000002 em Todas as filiais, abre o histórico da proposta cancelada e retorna à pesquisa em 1440 e 390 px. O teste de interação cobre a volta à página 2 com o filtro por documento preservado.
+
+O smoke registra a prévia em desktop e celular e salva os arquivos primeira-impressao.pdf e reimpressao.pdf da versão 1 de ORC-000002, antes e depois de publicar Casa da Serra. Confira o total de R$ 6.350,00 nos dois documentos.

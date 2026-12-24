@@ -1,3 +1,4 @@
+import { PDFDocument, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import { randomUUID } from 'node:crypto';
 import { inventario, preencher } from './postman.fixture.js';
 import { Test } from '@nestjs/testing';
@@ -1326,6 +1327,26 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     });
     expect((await consultar(sem.headers)).json()).toEqual(emitido);
     expect((await app.inject({method:'GET',url:url+'/versoes/1',headers:sem.headers})).json()).toEqual(emitido);
+    const pdf = (headers: Record<string,string>, versao='1', base=url) =>
+      app.inject({method:'GET',url:base+'/versoes/'+versao+'/pdf',headers});
+    const arquivo = await pdf(sem.headers);
+    expect(arquivo.statusCode).toBe(200);
+    expect(arquivo.headers).toMatchObject({
+      'content-type':'application/pdf',
+      'content-disposition':'inline; filename="'+emitido.numero+'-v1.pdf"',
+      'cache-control':'private, no-store',
+    });
+    expect(arquivo.rawPayload.subarray(0,5).toString()).toBe('%PDF-');
+    expect((await pdf({})).statusCode).toBe(401);
+    expect((await pdf(superAdmin.headers)).statusCode).toBe(403);
+    expect((await pdf(sem.headers,'2')).statusCode).toBe(404);
+    expect((await pdf(sem.headers,'0')).statusCode).toBe(400);
+    const outra = await cenarioOrcamento();
+    expect((await pdf(outra.vendedor.headers,'1',outra.url+'/'+salvo.id)).statusCode).toBe(404);
+    await patch(c.empresaId,superAdmin.headers,'3',[{codigo:'ORCAMENTOS',habilitado:false}]);
+    const semModulo = await sessao('OPERACIONAL',c.empresaId,c.filialId);
+    expect((await pdf(semModulo.headers)).json().code).toBe('MODULE_DISABLED');
+    expect((await pdf(sem.headers)).statusCode).toBe(200);
     const conexao = await runtime.connect();
     try {
       await conexao.query('BEGIN');
@@ -1368,6 +1389,57 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       ).statusCode,
     ).toBe(409);
   }, 15000);
+
+  it('Orçamentos aplica a marca da própria empresa e a publicação atual na mesma versão PDF', async () => {
+    const admin = await sessao('SUPER_ADMIN');
+    async function preparar(nome: string) {
+      const c = await cenarioOrcamento();
+      const { id } = (await c.criar()).json();
+      const url = c.url + '/' + id;
+      const configuracao = await patch(c.empresaId, admin.headers, '2', [{codigo:'WHITE_LABEL',habilitado:true}]);
+      expect(configuracao.statusCode).toBe(200);
+      const { headers } = await sessao('OPERACIONAL', c.empresaId, c.filialId);
+      const detalhe = (await app.inject({method:'GET',url,headers})).json();
+      const emissao = await app.inject({method:'POST',url:url+'/emitir',headers,payload:{
+        chaveIdempotencia:randomUUID(),versaoEsperada:1,validade:detalhe.janelaValidade.sugerida,
+        itens:detalhe.conferenciaPrecos.itens.map((p:{produtoId:string;vigente:{referencia:string}})=>({
+          produtoId:p.produtoId,referencia:p.vigente.referencia,
+        })),
+      }});
+      expect(emissao.statusCode).toBe(201);
+      const marca = '/super-admin/empresas/'+c.empresaId+'/white-label';
+      const publicar = async (revisao:number, novaMarca:string) => {
+        const rascunho = await app.inject({method:'PATCH',url:marca+'/rascunho',headers:admin.headers,
+          payload:{revisao,nome:novaMarca,primaria:'#22C55E',cabecalho:'SECUNDARIA'}});
+        expect(rascunho.statusCode).toBe(200);
+        const publicado = await app.inject({method:'POST',url:marca+'/publicar',headers:admin.headers,payload:{revisao:revisao+1}});
+        expect(publicado.statusCode).toBe(200);
+      };
+      await publicar(0,nome);
+      const ler = async () => {
+        const resposta = await app.inject({method:'GET',url:url+'/versoes/1/pdf',headers});
+        expect(resposta.statusCode).toBe(200);
+        const pdf = await PDFDocument.load(resposta.rawPayload);
+        const conteudo = pdf.context.enumerateIndirectObjects().flatMap(([,obj])=>{
+          if (!(obj instanceof PDFRawStream) || obj.dict.has(pdf.context.obj('Subtype'))) return [];
+          const stream = Buffer.from(decodePDFRawStream(obj).decode()).toString();
+          return [...stream.matchAll(/<([\dA-F]+)> Tj/g)].map(m=>Buffer.from(m[1],'hex').toString('latin1'));
+        }).join(' ');
+        expect(conteudo).toContain('3.949,80');
+        expect(conteudo).toContain('Cliente não identificado');
+        expect(conteudo).not.toContain('42,12');
+        return conteudo;
+      };
+      return { publicar, ler };
+    }
+    const a = await preparar('Casa do Lago');
+    const b = await preparar('Casa do Vale');
+    expect(await a.ler()).toContain('Casa do Lago');
+    expect(await b.ler()).toContain('Casa do Vale');
+    await a.publicar(2,'Casa Nova');
+    expect(await a.ler()).toContain('Casa Nova');
+    expect(await b.ler()).not.toContain('Casa Nova');
+  },15000);
 
   it('Orçamentos aceita hoje, recusa 91 dias e expira na virada sem rotina', async () => {
     const c = await cenarioOrcamento();
@@ -1863,9 +1935,19 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     expect((await detalheHistorico()).json()).toMatchObject({estado:'CANCELADO',substituida:true,podeCancelar:false});
     const historico = await app.inject({method:'GET',url:c.url+'/'+vars.orcamentoId+'/versoes/1',headers:c.vendedor.headers});
     expect(historico.json()).toMatchObject({estado:'CANCELADO',substituida:true});
+    const pdfHistorico = () => app.inject({method:'GET',url:base+'/'+vars.orcamentoId+'/versoes/1/pdf',headers:administrador.headers});
+    const pdfConsolidado = await pdfHistorico();
+    expect(pdfConsolidado.statusCode).toBe(200);
+    expect(pdfConsolidado.headers).toMatchObject({
+      'content-type':'application/pdf',
+      'content-disposition':'inline; filename="'+historico.json().numero+'-v1.pdf"',
+      'cache-control':'private, no-store',
+    });
+    expect(pdfConsolidado.rawPayload.subarray(0,5).toString()).toBe('%PDF-');
     await db.filial.create({data:{...primeiraFilial(cadastroPersistidoParaTeste().cnpj),empresaId:c.empresaId}});
     await db.filial.update({where:{id:c.filialId},data:{ativa:false}});
     expect((await detalheHistorico()).statusCode).toBe(404);
+    expect((await pdfHistorico()).statusCode).toBe(404);
   });
   it('Orçamentos compartilha o cliente empresarial e preserva o vínculo sem acesso cadastral', async () => {
     const c = await cenarioOrcamento();

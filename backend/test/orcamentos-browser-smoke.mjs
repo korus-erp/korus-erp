@@ -1,7 +1,9 @@
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { autenticarNoBff, comNavegadorDeTeste } from './browser-smoke.mjs';
 
 export async function smokeOrcamentos({
-  origem, backendUrl, filialId, vendedor, colega, administrador, alterarPrecos, vencerCaptura, desativarEstoque,
+  origem, backendUrl, filialId, vendedor, colega, administrador, alterarPrecos, publicarMarca, vencerCaptura, desativarEstoque,
 }) {
   await comNavegadorDeTeste({ origem, backendUrl }, async ({ enviar, definirSessao, aguardarPagina, capturar }) => {
     const url = origem + '/app/orcamentos?filialId=' + filialId;
@@ -143,6 +145,17 @@ export async function smokeOrcamentos({
     })()`);
     await clicar('Buscar');
     await aguardarPagina('catálogo sem Estoque', "!!document.querySelector('button[aria-label=\"Adicionar Cadeira\"]') && !document.body.innerText.includes('livres na filial')");
+    await clicar('Visualizar prévia');
+    await aguardarPagina('prévia sem validade', `(() => {
+      const d = document.querySelector('[role=dialog]:last-of-type') ?? [...document.querySelectorAll('[role=dialog]')].at(-1);
+      return d?.innerText.includes('RASCUNHO') && d.innerText.includes('6.350,00') &&
+        !d.innerText.includes('Validade') && !d.innerText.includes('Baixar PDF') && d.querySelector('img')?.naturalWidth;
+    })()`);
+    await capturar('desktop-previa');
+    await dimensoes(390,844);
+    await capturar('mobile-previa');
+    await dimensoes(1440,1000);
+    await clicar('Voltar à edição');
     await clicar('Emitir orçamento');
     await clicar('Confirmar emissão');
     await aguardarPagina('versão comercial', `(() => {
@@ -152,6 +165,23 @@ export async function smokeOrcamentos({
     })()`);
     await aguardarPagina('colega consulta sem cancelar', "!document.querySelector('[role=dialog]').innerText.includes('Cancelar orçamento')");
     await capturar('desktop-emitido');
+    for (const nome of ['primeira-impressao', 'reimpressao']) {
+      if (nome === 'reimpressao') await publicarMarca();
+      await clicar('Visualizar e imprimir PDF');
+      await aguardarPagina('leitor do PDF', "document.querySelector('iframe')?.src.startsWith('blob:')");
+      const { result } = await enviar('Runtime.evaluate', {
+        returnByValue: true, awaitPromise: true,
+        expression: `fetch(document.querySelector('iframe').src).then(r => r.blob()).then(blob => new Promise(resolve => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        }))`,
+      });
+      const bytes = Buffer.from(result.value.split(',')[1], 'base64');
+      if (bytes.subarray(0,5).toString() !== '%PDF-') throw new Error('PDF inválido');
+      await writeFile(join(process.env.KORUS_BROWSER_CAPTURES_DIR, nome + '.pdf'), bytes);
+      await clicar('Voltar ao documento');
+    }
     await dimensoes(390,844);
     await aguardarPagina('documento mobile', `(() => {
       const d = document.querySelector('[role=dialog]');

@@ -175,3 +175,15 @@ it.each(['Consultar rascunho', 'Consultar versão'])('exige o estado cancelado e
   script.exec = script.exec.map((linha) => linha.replaceAll("CANCELADO", "ANTIGO"));
   expect(() => validar(colecao)).toThrow(/CANCELADO/);
 });
+
+it('exige exemplo binário privado nas duas rotas de PDF de orçamento', () => {
+  for (const nome of [
+    'Baixar PDF da versão',
+    'Baixar PDF da versão consolidada',
+  ]) {
+    const { colecao, obter } = inventario();
+    const item = obter(nome);
+    item.response[0].body = '{}';
+    expect(() => validar(colecao)).toThrow(/PDF/);
+  }
+});

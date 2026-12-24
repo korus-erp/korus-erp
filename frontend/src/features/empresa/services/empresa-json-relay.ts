@@ -46,9 +46,23 @@ function envelopePublico(
   );
 }
 
-export async function relayEmpresaJson(
+export function relayEmpresaPdf(
+  request: Request, backendUrl: string | undefined, caminho: string, send: typeof fetch,
+) {
+  if (request.method !== "GET") return falha(404);
+  return relayEmpresa(request, backendUrl, caminho, send, "pdf");
+}
+
+export function relayEmpresaJson(
   request: Request, backendUrl: string | undefined, caminho: string,
   send: typeof fetch, limiteBytes?: number, ausente?: string,
+) {
+  return relayEmpresa(request, backendUrl, caminho, send, "json", limiteBytes, ausente);
+}
+
+async function relayEmpresa(
+  request: Request, backendUrl: string | undefined, caminho: string,
+  send: typeof fetch, formato: "json" | "pdf", limiteBytes?: number, ausente?: string,
 ) {
   const source = new URL(request.url);
   const { method } = request;
@@ -80,8 +94,23 @@ export async function relayEmpresaJson(
       body,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(limiteMs),
+      signal: AbortSignal.timeout(formato === "pdf" ? 25000 : limiteMs),
     });
+    if (formato === "pdf" && response.ok) {
+      const disposition = response.headers.get("content-disposition") ?? "";
+      if (response.status !== 200 || response.headers.get("content-type") !== "application/pdf" ||
+          !/^inline; filename="ORC-\d{6,}-v[1-9]\d*\.pdf"$/.test(disposition)) return falha(503);
+      const bytes = await response.arrayBuffer();
+      const decoder = new TextDecoder();
+      if (decoder.decode(bytes.slice(0, 5)) !== "%PDF-" ||
+          !decoder.decode(bytes.slice(-16)).trimEnd().endsWith("%%EOF")) return falha(503);
+      return new Response(bytes, { headers: {
+        "Cache-Control": "private, no-store",
+        "Content-Type": "application/pdf",
+        "Content-Disposition": disposition,
+        "X-Content-Type-Options": "nosniff",
+      } });
+    }
     const payload: unknown = await response.json().catch(() => null);
     if (response.ok && payload !== null)
       return Response.json(payload, { status: response.status, headers });

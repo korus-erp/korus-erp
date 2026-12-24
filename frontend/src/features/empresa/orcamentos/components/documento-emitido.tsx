@@ -3,7 +3,7 @@ import { gerarUuid } from "@/lib/uuid";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ErroOrcamento, mensagem, type Api } from "../services/orcamentos-http";
-import { Component, useState, useRef } from "react";
+import { Component, useEffect, useState, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -78,6 +78,8 @@ export class DocumentoEmitido extends Component<Props, { falha: boolean }> {
 
 function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }: Props) {
   const [d, setDocumento] = useState(documento);
+  const [pdf, setPdf] = useState<string>();
+  useEffect(() => () => { if (pdf) URL.revokeObjectURL(pdf); }, [pdf]);
   const [motivo, setMotivo] = useState<string>();
   const [conflito, setConflito] = useState(false);
   const [revisao, setRevisao] = useState<Detalhe>();
@@ -87,13 +89,27 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
   const substituida = d.estado === "SUBSTITUIDA" || d.substituida;
   async function executar(
     acao:
-      "conferir" | "anterior" | "atual" | "editar" | "descartar" | "proxima",
+      "baixar" | "visualizar" | "conferir" | "anterior" | "atual" | "editar" | "descartar" | "proxima",
   ) {
     if (ocupado) return;
     setErro("");
     setOcupado(true);
     try {
-      if (acao === "conferir") {
+      if (acao === "baixar" || acao === "visualizar") {
+        const url = URL.createObjectURL(await api.pdf(d));
+        if (acao === "visualizar") {
+          setPdf(url);
+        } else {
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = d.numero + "-v" + d.versaoComercial + ".pdf";
+          try {
+            link.click();
+          } finally {
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }
+        }
+      } else if (acao === "conferir") {
         const atual = await api.revisao(d.id);
         setRevisao(atual);
         setDocumento({ ...d, versaoAtual: atual.versao });
@@ -127,7 +143,9 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
         e.status === 409
       )
         setConflito(true);
-      setErro(mensagem(e));
+      setErro(acao === "baixar" || acao === "visualizar"
+        ? "Versão " + d.versaoComercial + " emitida. Falha ao obter o PDF. Tente novamente sem emitir outra versão."
+        : mensagem(e));
     } finally {
       setOcupado(false);
     }
@@ -155,6 +173,30 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
         </DialogHeader>
         <DialogBody>
           <div className="space-y-4 text-sm [overflow-wrap:anywhere]">
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" disabled={ocupado} onClick={() => executar("visualizar")}>
+                Visualizar e imprimir PDF
+              </Button>
+              <Button disabled={ocupado} onClick={() => executar("baixar")}>Baixar PDF</Button>
+            </div>
+            {pdf && (
+              <Dialog open onOpenChange={(aberto) => { if (!aberto) setPdf(undefined); }}>
+                <DialogContent className="max-w-5xl">
+                  <DialogHeader>
+                    <DialogTitle>{d.numero} · Versão {d.versaoComercial}</DialogTitle>
+                    <DialogDescription>
+                      Use a opção de impressão do leitor de PDF. Se o navegador não exibir o arquivo, volte e escolha Baixar PDF.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogBody>
+                    <iframe title="Orçamento em PDF" src={pdf} className="h-[60dvh] w-full" />
+                  </DialogBody>
+                  <DialogFooter>
+                    <Button onClick={() => setPdf(undefined)}>Voltar ao documento</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
             {revisao && motivo !== undefined && (
               <section className="rounded-card bg-subtle p-3">
                 <h3 className="font-semibold">

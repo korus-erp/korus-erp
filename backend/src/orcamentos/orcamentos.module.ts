@@ -1,3 +1,4 @@
+import { WhiteLabelModule } from '../white-label/white-label.module.js';
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthorizationModule } from '../authorization/authorization.module.js';
@@ -9,7 +10,7 @@ import { OrcamentosRepository } from './orcamentos.repository.js';
 import { OrcamentosService } from './orcamentos.service.js';
 import { PrismaOrcamentosRepository } from './prisma-orcamentos.repository.js';
 @Module({
-  imports: [AuthorizationModule, AuditModule],
+  imports: [AuthorizationModule, AuditModule, WhiteLabelModule],
   controllers: [OrcamentosController, ConsultaOrcamentosController],
   providers: [
     OrcamentosService,

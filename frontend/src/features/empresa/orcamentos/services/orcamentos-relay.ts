@@ -3,7 +3,7 @@ import {
   isUuid,
   validPaginationParams,
 } from "../../services/empresa-get-relay";
-import { falha, relayEmpresaJson } from "../../services/empresa-json-relay";
+import { falha, relayEmpresaJson, relayEmpresaPdf } from "../../services/empresa-json-relay";
 
 export type ParametrosOrcamentos = {
   empresaId: string;
@@ -29,6 +29,7 @@ export function relayOrcamentos(
     )
   )
     return falha(404);
+  const pdf = recurso.length === 4 && recurso[3] === "pdf";
   const acao =
     isUuid(segmento) &&
     ((method === "POST" &&
@@ -36,7 +37,7 @@ export function relayOrcamentos(
       ["emitir", "revisar", "descartar", "cancelar"].includes(recurso[1])) ||
       (method === "GET" && recurso.length === 2 && recurso[1] === "revisao") ||
       (method === "GET" &&
-        recurso.length === 3 &&
+        (recurso.length === 3 || pdf) &&
         recurso[1] === "versoes" &&
         /^[1-9]\d{0,9}$/.test(recurso[2])));
   const permitido =
@@ -56,5 +57,6 @@ export function relayOrcamentos(
   } else if (params.size) return falha(400);
   const escopo = filialId ? `/filiais/${filialId}` : "";
   const caminho = `/empresas/${empresaId}${escopo}/orcamentos${segmento ? `/${recurso.join("/")}` : ""}`;
+  if (pdf) return relayEmpresaPdf(request, backendUrl, caminho, send);
   return relayEmpresaJson(request, backendUrl, caminho, send);
 }

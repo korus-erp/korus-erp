@@ -579,6 +579,11 @@ test("confirma a emissão explicitamente e mostra a versão comercial sem editor
   vi.stubGlobal("fetch",fetch);
   render(<OrcamentosScreen empresaId={empresaId} filialId={filialId}/>,{wrapper:ToastProvider});
   await user.click(await screen.findByRole("button",{name:"Abrir ORC-000001"}));
+  await user.click(screen.getByRole("button",{name:"Visualizar prévia"}));
+  const previa=screen.getByRole("dialog",{name:/RASCUNHO/});
+  expect(within(previa).getByText(/Total · R/)).toBeTruthy();
+  expect(within(previa).queryByText(/Baixar PDF|31\/12\/2026|Emitir orçamento/)).toBeNull();
+  await user.click(within(previa).getByText("Voltar à edição"));
   expect((screen.getByLabelText(/Validade da proposta/) as HTMLInputElement).value).toBe("2026-12-31");
   await user.click(screen.getByRole("button",{name:"Emitir orçamento"}));
   expect(fetch).toHaveBeenCalledTimes(2);
@@ -586,6 +591,19 @@ test("confirma a emissão explicitamente e mostra a versão comercial sem editor
   expect(await screen.findByText(/Carvalho/)).toBeTruthy();
   expect(within(screen.getByRole('dialog')).getByText(/31\/12\/2026/)).toBeTruthy();
   expect(screen.queryByText("Salvar rascunho")).toBeNull();
+  fetch.mockResolvedValueOnce(Response.json({code:"INTERNAL"},{status:500}))
+    .mockResolvedValueOnce(new Response("%PDF-1.7\n%%EOF",{headers:{"Content-Type":"application/pdf"}}));
+  const baixar=screen.getByRole("button",{name:"Baixar PDF"});
+  await user.click(baixar);
+  expect(await screen.findByText(/Versão 1 emitida.*Tente novamente/)).toBeTruthy();
+  const criar=vi.fn(()=>"blob:versao");
+  vi.stubGlobal("URL",class extends URL { static createObjectURL=criar;static revokeObjectURL=vi.fn(); });
+  const clique=vi.spyOn(HTMLAnchorElement.prototype,"click").mockImplementation(()=>{});
+  await user.click(baixar);
+  await waitFor(()=>expect(clique).toHaveBeenCalledOnce());
+  expect((clique.mock.instances[0] as HTMLAnchorElement).download).toBe("ORC-000001-v1.pdf");
+  expect(fetch.mock.calls.slice(-2).map(([url])=>url)).toEqual(Array(2).fill(
+    "/api/empresa/empresas/"+empresaId+"/filiais/"+filialId+"/orcamentos/"+salvo.id+"/versoes/1/pdf"));
   expect(fetch.mock.calls[2][0]).toContain("/"+salvo.id+"/emitir");
   expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({
     chaveIdempotencia:expect.any(String),validade:"2026-12-31",versaoEsperada:1,

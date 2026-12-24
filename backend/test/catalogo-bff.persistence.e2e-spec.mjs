@@ -1073,6 +1073,7 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
       };
       await configurar('1', [
         { codigo: 'ORCAMENTOS', habilitado: true },
+        { codigo: 'WHITE_LABEL', habilitado: true },
         { codigo: 'ORDENS_SERVICO', habilitado: false },
         { codigo: 'VENDAS_CAIXA', habilitado: false },
       ]);
@@ -1094,6 +1095,19 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         quantidade: 4, origem: 'Demonstração de Orçamentos', custoUnitario: '10.00', chaveIdempotencia: randomUUID(),
       }, gestor);
       await smokeOrcamentos({
+        publicarMarca: async () => {
+          const base = backendUrl + '/super-admin/empresas/' + empresaId + '/white-label';
+          const headers = { cookie: cookies.get('SUPER_ADMIN'), origin, 'Content-Type': 'application/json' };
+          const editar = await fetch(base + '/rascunho', {
+            method: 'PATCH', headers,
+            body: JSON.stringify({ revisao: 0, nome: 'Casa da Serra', cabecalho: 'SECUNDARIA', primaria: '#22C55E' }),
+          });
+          expect(editar.status, await editar.text()).toBe(200);
+          const publicar = await fetch(base + '/publicar', {
+            method: 'POST', headers, body: JSON.stringify({ revisao: 1 }),
+          });
+          expect(publicar.status, await publicar.text()).toBe(200);
+        },
         origem: origin, backendUrl, filialId, vendedor: emails.OPERACIONAL, colega: email, administrador: emails.ADMINISTRADOR,
         alterarPrecos: () => database.$transaction([
           database.produto.update({ where: { id: notebook.id }, data: { precoVenda: '2600.00' } }),

@@ -52,6 +52,15 @@ export function orcamentos(empresaId: string, filialId: string | null, clientesH
   const base = `/api/empresa/empresas/${empresaId}${escopo}/orcamentos`;
   return {
     somenteLeitura: !filialId,
+    async pdf(d: Documento) {
+      const resposta = await fetch(base + "/" + d.id + "/versoes/" + d.versaoComercial + "/pdf", {
+        cache: "no-store", redirect: "error",
+      });
+      if (!resposta.ok) throw new ErroOrcamento(resposta.status, (await resposta.json()).code);
+      const arquivo = await resposta.blob();
+      if (arquivo.type !== "application/pdf" || !arquivo.size) throw new ErroOrcamento(503);
+      return arquivo;
+    },
     clientesHabilitados,
     contextoClientes: clientesHabilitados && filialId ? { empresaId, filialId } : null,
     listar: (pagina: number, filtros: Filtros) =>
