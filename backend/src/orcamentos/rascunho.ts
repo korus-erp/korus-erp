@@ -21,7 +21,7 @@ export function uuid(id: unknown) {
     invalido();
   return id.toLowerCase();
 }
-function campos(input: unknown, permitidos: string[]) {
+export function campos(input: unknown, permitidos: string[]) {
   if (
     !input ||
     typeof input !== 'object' ||
@@ -157,9 +157,7 @@ export function calcular(
   dados: Comando,
   catalogo: Captura[],
   anteriores: Captura[] = [],
-  contexto: Pick<ContextoPreco, 'agora' | 'administrador'> & {
-    etapa: 'RASCUNHO';
-  } = {
+  contexto: ContextoPreco = {
     etapa: 'RASCUNHO',
     agora: new Date(),
     administrador: false,

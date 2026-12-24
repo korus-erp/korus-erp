@@ -237,12 +237,14 @@ function verifyExamples(item, route, label) {
     }
     const body = parseExample(example.body, name);
     ensure(body && typeof body === 'object', `${name}: resposta JSON inválida`);
-    verifyKeys(Object.keys(body), route.fields?.response, name);
-    if (route.fields.items) {
+    const documento = route.controller === 'OrcamentosController' && route.action === 'consultar' && body.versaoComercial;
+    const contrato = documento ? fields['OrcamentosController.emitir'] : route.fields;
+    verifyKeys(Object.keys(body), contrato?.response, name);
+    if (contrato.items) {
       ensure(Array.isArray(body.itens) && body.itens.length, `${name}: itens ausentes`);
       for (const row of body.itens) {
-        const keys = Object.keys(row).filter(key => !route.fields.itemsOptional?.includes(key));
-        verifyKeys(keys, route.fields.items, name);
+        const keys = Object.keys(row).filter(key => !contrato.itemsOptional?.includes(key));
+        verifyKeys(keys, contrato.items, name);
       }
     }
     examples.push({ name, payload, response: body });
@@ -270,6 +272,20 @@ function verifyContracts(item, route, label, test, input) {
   const escolhasPreco = new Set();
   const disponibilidade = new Set();
   for (const { name, payload, response } of examples) {
+    if (budgets && route.action === 'consultar' && response.versaoComercial) {
+      ensure(['EMITIDO','EXPIRADO'].includes(response.estado) && response.validadeAte,
+        name + ': versão comercial inválida');
+      continue;
+    }
+    if (budgets && route.action === 'emitir') {
+      ensure(payload.chaveIdempotencia === '{{chaveIdempotencia}}' &&
+        Number.isInteger(payload.versaoEsperada) && payload.validade === '{{orcamentoValidade}}' &&
+        payload.itens[0].referencia === '{{orcamentoReferenciaPreco}}' &&
+        response.versaoComercial > 0 && response.estado === 'EMITIDO' &&
+        response.itens.every(i => !Object.hasOwn(i,'saldoLivre') && !Object.hasOwn(i,'produtoId')),
+        name + ': emissão inválida');
+      continue;
+    }
     if (selection || registration) {
       ensure(typeof input?.documento === 'string' && typeof payload?.documento === 'string',
         `${name}: documento ausente`);

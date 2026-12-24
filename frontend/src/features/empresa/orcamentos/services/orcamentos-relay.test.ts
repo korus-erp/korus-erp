@@ -97,3 +97,11 @@ test("repassa as escolhas por produto em PATCH e preserva o conflito sem cache",
   expect(await resposta.json()).toEqual(erro);
   expect(JSON.parse(String(enviar.mock.calls[0][1]?.body))).toEqual(payload);
 });
+
+test("emissão exige POST com Origin local e UUID", async () => {
+  const alvo = {...params,recurso:[crypto.randomUUID(),"emitir"]};
+  const enviar=vi.fn(async()=>Response.json({versaoComercial:1},{status:201}));
+  expect((await relayOrcamentos(request("https://externo.com"),base,alvo,enviar)).status).toBe(403);
+  expect((await relayOrcamentos(request(),base,alvo,enviar)).status).toBe(201);
+  expect(enviar).toHaveBeenCalledTimes(1);
+});

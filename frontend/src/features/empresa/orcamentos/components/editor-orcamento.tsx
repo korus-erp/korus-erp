@@ -33,7 +33,7 @@ import {
   prepararPrecos,
   quantidadeValida,
   reais,
-  type Detalhe,
+  type Detalhe, type Documento,
   type EscolhaPreco,
   type Item,
 } from "../model/orcamento";
@@ -147,12 +147,20 @@ type Props = {
   api: Api;
   inicial: Detalhe | null;
   fechar: () => void;
+  exibir: (d: Documento) => void;
   concluir: (d: Detalhe) => void;
 };
 type Descarte = "sair" | "voltar" | "substituir";
 
-export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
+export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Props) {
   const [atual, setAtual] = useState(inicial);
+  const [validade, setValidade] = useState(inicial?.janelaValidade?.sugerida ?? "");
+  const [confirmando, setConfirmando] = useState(false);
+  const confirmar = useRef<HTMLButtonElement>(null);
+  const chaveEmissao = useRef<string | null>(null);
+  useEffect(() => {
+    if (confirmando) confirmar.current?.focus();
+  }, [confirmando]);
   const [escolha, setEscolha] = useState<Detalhe["cliente"]>();
   const [itens, setItens] = useState<Item[]>(inicial?.itens ?? []);
   const [escolhas, setEscolhas] = useState<Record<string, EscolhaPreco>>({});
@@ -162,7 +170,8 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
     inicial?.frete.replace(".", ",") ?? "0,00",
   );
   const [texto, setTexto] = useState(inicial?.observacoes ?? "");
-  const [pendente, setPendente] = useState(false);
+  const [edicaoPendente, setPendente] = useState(false);
+  const pendente = edicaoPendente || validade !== (atual?.janelaValidade?.sugerida ?? "");
   const [descarte, setDescarte] = useState<Descarte | null>(null);
   const voltando = useRef(false);
   const continuar = useRef<HTMLButtonElement>(null);
@@ -183,6 +192,16 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   const produtoIndisponivel = itens.some((item) => novosIndisponiveis.has(item.produtoId));
   const { subtotal, decimal, total } = calcularPrevia(itensCalculados, frete);
   const longo = Array.from(texto.normalize("NFC")).length > 2000;
+
+  const alterado = atual && (escolha !== undefined || decimal !== atual.frete ||
+    texto !== (atual.observacoes ?? "") || itens.length !== atual.itens.length ||
+    itens.some((i, n) => i.produtoId !== atual.itens[n]?.produtoId || i.quantidade !== atual.itens[n]?.quantidade));
+  const janela = atual?.janelaValidade;
+  const bloqueio = alterado ? "Salve as alterações e reabra a proposta para emitir."
+    : atual?.clienteVinculado && !atual.cliente ? "Remova o vínculo e salve ou recupere o acesso ao cliente para emitir."
+    : itens.some(i => i.catalogoVigente === false) ? "Remova ou substitua os produtos excluídos antes de emitir."
+    : null;
+  const validadeInvalida = !!janela && (!validade || validade < janela.minima || validade > janela.maxima);
 
   useEffect(() => {
     if (descarte) continuar.current?.focus();
@@ -224,6 +243,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   }, [pendente, ocupado]);
 
   function alterar() {
+    chaveEmissao.current = null;
     setPendente(true);
     chave.current = null;
     setErro("");
@@ -240,8 +260,25 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   }
   function sair() {
     if (ocupado) return;
+    if (confirmando) return setConfirmando(false);
     if (pendente) pedirDescarte("sair");
     else fechar();
+  }
+  async function emitir() {
+    if (ocupado || !atual || bloqueio || validadeInvalida || !justificativaValida) return;
+    setOcupado(true);
+    setErro("");
+    chaveEmissao.current ??= gerarUuid();
+    try {
+      exibir(await api.emitir(atual, chaveEmissao.current, validade, itensCalculados,
+        precisaJustificar ? justificativa : undefined));
+    } catch (e) {
+      setConfirmando(false);
+      setErro(mensagem(e));
+      setConflito(e instanceof ErroOrcamento && [400, 403, 409].includes(e.status));
+    } finally {
+      setOcupado(false);
+    }
   }
   async function salvar() {
     if (ocupado || !decimal || !itens.length || total === null || longo || !justificativaValida || produtoIndisponivel) return;
@@ -273,6 +310,12 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
         atual ? api.consultar(atual.id) : null,
         api.conferirNovos(novos),
       ]);
+      if (recebida && "versaoComercial" in recebida) {
+        setErro("Esta proposta já foi emitida. Volte à lista e abra o orçamento para consultar o documento.");
+        setConflito(false);
+        return;
+      }
+      chaveEmissao.current = null;
       if (recebida && recebida.versao !== atual?.versao) {
         setRevisao(recebida);
         return;
@@ -306,6 +349,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   function aplicar(d: Detalhe) {
     setDescarte(null);
     setAtual(d);
+    setValidade(d.janelaValidade?.sugerida ?? "");
     setEscolha(undefined);
     setItens(d.itens);
     setEscolhas({});
@@ -343,7 +387,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <fieldset disabled={ocupado} className="min-w-0 space-y-5">
+          <fieldset disabled={ocupado || confirmando} className="min-w-0 space-y-5">
             <SeletorCliente
               contexto={api.contextoClientes}
               cliente={escolha === undefined ? atual?.cliente ?? null : escolha}
@@ -477,6 +521,18 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
                 </div>
               </div>
             </div>
+            {janela && (
+              <div className="space-y-2">
+                <Label htmlFor="validade">Validade da proposta (Brasília)</Label>
+                <Input id="validade" type="date" min={janela.minima} max={janela.maxima}
+                  value={validade} required aria-invalid={validadeInvalida} aria-describedby="orientacao-validade"
+                  onChange={(e) => { setValidade(e.target.value); chaveEmissao.current = null; }} />
+                <p id="orientacao-validade" className="text-sm text-muted">
+                  Escolha de hoje até 90 dias. A validade só será registrada na emissão.
+                </p>
+                {bloqueio && <p className="text-sm">{bloqueio}</p>}
+              </div>
+            )}
             {erro && (
               <p role="alert" className="text-sm text-danger">
                 {erro}
@@ -514,6 +570,18 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
           </fieldset>
         </DialogBody>
         <DialogFooter>
+          {confirmando && total !== null ? (
+            <div className="space-y-3">
+              <p role="alert" className="text-sm">
+                Emitir {atual?.numero} por {reais(total)} até {validade.split("-").reverse().join("/")}?
+                Os dados e preços ficarão fixos nesta versão. A emissão não reserva estoque.
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="secondary" disabled={ocupado} onClick={() => setConfirmando(false)}>Voltar</Button>
+                <Button ref={confirmar} loading={ocupado} onClick={emitir}>Confirmar emissão</Button>
+              </div>
+            </div>
+          ) : <>
           {descarte && (
             <div ref={avisoDescarte} className="w-full space-y-2 rounded-card border border-line bg-subtle p-3">
               <p role="alert" className="text-sm">
@@ -553,11 +621,16 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
           </Button>
           <Button
             loading={ocupado}
-            disabled={(!pendente && !mudou) || !itens.length || total === null || longo || !justificativaValida || produtoIndisponivel}
+            disabled={(!edicaoPendente && !mudou) || !itens.length || total === null || longo || !justificativaValida || produtoIndisponivel}
             onClick={salvar}
           >
             Salvar rascunho
           </Button>
+          {janela && !descarte && (
+            <Button variant="secondary" disabled={ocupado || !!bloqueio || validadeInvalida || !justificativaValida || conflito || total === null}
+              onClick={() => setConfirmando(true)}>Emitir orçamento</Button>
+          )}
+          </>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

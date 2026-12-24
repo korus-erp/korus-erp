@@ -1,3 +1,5 @@
+import { comandoEmissao, formalizar, janelaValidade } from './emissao.js';
+import { ApplicationError } from '../common/errors/application-error.js';
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
@@ -17,6 +19,20 @@ import {
 } from './rascunho.js';
 import { conferirPreco } from './precos.js';
 
+async function bloquearComando(
+  tx: OrcamentosTransaction,
+  usuarioId: string,
+  id: string | undefined,
+  dados: { chaveIdempotencia: string },
+) {
+  const chave = dados.chaveIdempotencia;
+  const hash = createHash('sha256')
+    .update(JSON.stringify({ id, dados }))
+    .digest('hex');
+  await tx.bloquear('comando:' + usuarioId + ':' + chave);
+  return { chave, hash };
+}
+
 async function projetarClientes<T extends Resumo>(
   tx: OrcamentosTransaction,
   registros: T[],
@@ -24,10 +40,16 @@ async function projetarClientes<T extends Resumo>(
   const clientes = await tx.clientes(
     registros.flatMap((r) => (r.clienteId ? [r.clienteId] : [])),
   );
-  return registros.map(({ clienteId, ...registro }) => ({
+  return registros.map(({ clienteId, historico, ...registro }) => ({
     ...registro,
-    clienteVinculado: clienteId !== null,
-    cliente: clienteId ? (clientes.get(clienteId) ?? null) : null,
+    clienteVinculado:
+      historico !== undefined ? !!historico : clienteId !== null,
+    cliente:
+      historico !== undefined
+        ? historico
+        : clienteId
+          ? (clientes.get(clienteId) ?? null)
+          : null,
   }));
 }
 
@@ -78,6 +100,8 @@ export class OrcamentosService {
   }
   consultar(ctx: FilialAuthorizationContext, id: string) {
     return this.repo.transaction(ctx, async (tx) => {
+      const documento = await tx.documento(uuid(id));
+      if (documento) return documento;
       const detalhe = await tx.consultar(uuid(id));
       const catalogo = await tx.catalogo(detalhe.itens.map((i) => i.produtoId));
       const vigentes = new Map(catalogo.map((p) => [p.produtoId, p]));
@@ -86,6 +110,7 @@ export class OrcamentosService {
       const agora = new Date();
       return {
         ...resposta,
+        janelaValidade: janelaValidade(agora),
         itens: resposta.itens.map((item) => ({
           ...item,
           catalogoVigente: vigentes.has(item.produtoId),
@@ -95,15 +120,86 @@ export class OrcamentosService {
           podeAutorizarExcecao: ctx.perfil === 'ADMINISTRADOR',
           itens: detalhe.itens.map((item) => ({
             produtoId: item.produtoId,
-            ...conferirPreco(
-              item,
-              vigentes.get(item.produtoId),
-              agora,
-            ),
+            ...conferirPreco(item, vigentes.get(item.produtoId), agora),
           })),
         },
       };
     });
+  }
+  emitir(ctx: FilialAuthorizationContext, alvo: string, input: unknown) {
+    return this.repo.transaction(
+      ctx,
+      async (tx) => {
+        const id = uuid(alvo);
+        const dados = comandoEmissao(input);
+        const { chave, hash } = await bloquearComando(
+          tx,
+          ctx.usuarioId,
+          id,
+          dados,
+        );
+        if (await tx.recibo(chave)) conflito();
+        const recibo = await tx.reciboEmissao(chave);
+        if (recibo) {
+          if (recibo.hash !== hash || recibo.orcamentoId !== id) conflito();
+          return (await tx.documento(id, recibo.comercial))!;
+        }
+        await tx.bloquear('orcamento:' + id);
+        const anterior = await tx.consultar(id);
+        if (
+          anterior.versao !== dados.versaoEsperada ||
+          (await tx.documento(id))
+        )
+          conflito();
+        const catalogo = await tx.catalogo(
+          anterior.itens.map((i) => i.produtoId),
+          true,
+        );
+        const clienteId = anterior.clienteId;
+        if (clienteId) await tx.validarCliente(clienteId);
+        const cliente = clienteId
+          ? (await tx.clientes([clienteId])).get(clienteId)
+          : null;
+        if (clienteId && !cliente)
+          throw new ApplicationError('NOT_FOUND', 'Cliente indisponível.');
+        const emissor = await tx.emissor();
+        if (!anterior.vendedor) conflito();
+        const { excecoes, ...proposta } = formalizar(
+          anterior,
+          dados,
+          catalogo,
+          new Date(),
+          ctx.perfil === 'ADMINISTRADOR',
+        );
+        await tx.emitir(id, anterior.versao, chave, hash, {
+          ...emissor,
+          ...proposta,
+          vendedor: anterior.vendedor,
+          clienteNome: cliente?.nome ?? null,
+          documentoMascarado: cliente?.documento ?? null,
+        });
+        await tx.auditoria.append({
+          ator: { tipo: 'USUARIO', usuarioId: ctx.usuarioId },
+          acao: 'EMITIR_ORCAMENTO',
+          entidade: 'ORCAMENTO',
+          entidadeId: id,
+          resultado: 'SUCESSO',
+          escopo: 'OPERACIONAL',
+          empresaId: ctx.empresaId,
+          filialId: ctx.filialId,
+          antes: { versao: anterior.versao, estado: 'RASCUNHO' },
+          depois: {
+            versaoComercial: 1,
+            estado: 'EMITIDO',
+            validade: dados.validade,
+            total: proposta.total,
+            ...(excecoes.length ? { excecoesPreco: excecoes } : {}),
+          },
+        });
+        return (await tx.documento(id, 1))!;
+      },
+      true,
+    );
   }
   salvar(ctx: FilialAuthorizationContext, input: unknown, alvo?: string) {
     return this.repo.transaction(
@@ -112,11 +208,13 @@ export class OrcamentosService {
         const id = alvo === undefined ? undefined : uuid(alvo);
         const dados = comando(input, !!id);
         if (dados.clienteId) await tx.validarCliente(dados.clienteId);
-        const chave = dados.chaveIdempotencia;
-        const hash = createHash('sha256')
-          .update(JSON.stringify({ id, dados }))
-          .digest('hex');
-        await tx.bloquear('comando:' + ctx.usuarioId + ':' + chave);
+        const { chave, hash } = await bloquearComando(
+          tx,
+          ctx.usuarioId,
+          id,
+          dados,
+        );
+        if (await tx.reciboEmissao(chave)) conflito();
         const repetido = await tx.recibo(chave);
         if (repetido) {
           if (repetido.hash !== hash) conflito();
@@ -126,6 +224,7 @@ export class OrcamentosService {
           );
         }
         if (id) await tx.bloquear('orcamento:' + id);
+        if (id && (await tx.documento(id))) conflito();
         const anterior = id ? await tx.consultar(id) : null;
         if (anterior && anterior.versao !== dados.versaoEsperada) conflito();
         const catalogo = await tx.catalogo(

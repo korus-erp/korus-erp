@@ -1,6 +1,6 @@
-# Orçamentos comerciais · A01–A04 (#160–#163)
+# Orçamentos comerciais · A01–A05 (#160–#164)
 
-Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Somente salvar persiste. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
+Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Salvar persiste o rascunho. Emitir confirma a proposta comercial. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
 
 ## Transporte e projeções
 
@@ -9,7 +9,8 @@ Base `/empresas/:empresaId/filiais/:filialId/orcamentos`, prefixada por `/api/em
 | Método e sufixo | Entrada | Saída |
 | --- | --- | --- |
 | GET | pagina, limite | 200 página de resumos, criação e ID decrescentes |
-| GET /:id | UUID | 200 detalhe com conferência de preços, situação do catálogo e saldo livre opcional por linha |
+| GET /:id | UUID | 200 rascunho com conferência de preços, janela de validade, situação do catálogo e saldo livre opcional por linha ou versão comercial imutável |
+| POST /:id/emitir | comando de emissão | 201 versão comercial, inclusive na repetição idêntica |
 | POST /produtos | { busca?, produtoIds?, pagina?, limite? } | 200 página de { produtoId, nome, precoUnitario, referencia, saldoLivre? } do catálogo vigente, filtrável por nome e por até 100 UUIDs |
 | POST | comando | 201 detalhe |
 | PATCH /:id | comando completo com versaoEsperada | 200 detalhe |
@@ -37,6 +38,14 @@ No PATCH, envie a referência do GET para comparar linhas mantidas. Uma linha co
 Preservar mantém o instante de origem da captura. O prazo do rascunho termina sete dias corridos após esse instante, inclusive no instante limite. Depois, o Administrador precisa informar `justificativaPreco` de 1 a 500 caracteres para salvar a escolha. A auditoria registra autor, produto, preço, instante da captura, prazo anterior e justificativa na mesma transação. Salvar a exceção preserva o preço no rascunho e mantém o prazo original para a nova conferência.
 
 `resolverPreco` recebe a captura anterior, o catálogo relido e o perfil autorizado. Emissão e revisão usam a mesma política com a validade formal já calculada no fim do dia em Brasília. Use `EMISSAO` para a primeira autorização formal de uma captura. Use `REVISAO` para preservar uma captura de versão comercial, informando o prazo autorizado nela. Estender esse prazo ou preservar após seu vencimento exige justificativa administrativa. Adotar o vigente inicia outra captura. O chamador que emite deve gravar o prazo e a captura devolvidos junto com a versão comercial e a auditoria. A validação comercial rejeita produto excluído com orientação de remoção ou substituição.
+
+## Emissão explícita (#164)
+
+No rascunho, GET inclui `janelaValidade: { minima, sugerida, maxima }` em AAAA-MM-DD, calculada em Brasília para hoje, +7 e +90 dias. Confirme no detalhe após salvar os dados cadastrais, produtos, quantidades, frete e observações. A data só é registrada ao emitir. O servidor valida novamente os limites inclusivos. A lista e o detalhe calculam EMITIDO ou EXPIRADO a cada leitura, até o último milissegundo da validade em Brasília. Rascunhos não vencem.
+
+Envie `{ chaveIdempotencia, versaoEsperada, validade, itens: [{ produtoId, referencia, escolhaPreco? }], justificativaPreco? }`. Informe uma referência vigente por produto da edição salva. A escolha padrão é VIGENTE. ANTERIOR segue a regra de sete dias do rascunho e a exceção administrativa com justificativa. A autorização registrada cobre toda a validade comercial. Produto excluído exige remoção ou substituição. Cliente vinculado exige CLIENTES até a emissão, salvo remoção explícita anterior. Mudanças concorrentes e alterações após emissão retornam 409. Uma repetição idêntica autorizada retorna a mesma versão.
+
+O POST e o GET após emissão retornam `{ id, numero, versao, versaoComercial, estado, emitidoEm, validadeAte, empresa, filial, cnpj, endereco, contato, vendedor, responsavel, clienteVinculado, cliente, itens, subtotal, frete, total, observacoes, condicoes }`. A versão técnica identifica a edição de origem. A primeira versão comercial é 1. Os instantes são ISO. Cada linha contém nome, atributos comerciais, quantidade, precoUnitario e total. Lista e detalhe preservam nome e documento mascarado do cliente, sem ID cadastral, inclusive sem CLIENTES. Não há saldo, custos, autorizações internas ou efeitos de venda. Se a apresentação falhar, reabra o orçamento pela lista. O PDF pertence à A09.
 
 ## Disponibilidade informativa
 

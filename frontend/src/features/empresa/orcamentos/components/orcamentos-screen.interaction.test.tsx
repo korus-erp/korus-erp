@@ -1,4 +1,4 @@
-import { act, render, screen, cleanup, waitFor, within } from "@testing-library/react";
+import { fireEvent, act, render, screen, cleanup, waitFor, within } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/toast";
 import userEvent from "@testing-library/user-event";
 import { vi, afterEach, test, expect } from "vitest";
@@ -509,4 +509,75 @@ test("troca a seleção após conferir o CNPJ mascarado", async () => {
   await user.click(screen.getByText("Vincular cliente"));
   await user.click(screen.getByText("Salvar rascunho"));
   expect(JSON.parse(fetch.mock.calls[3][1].body).clienteId).toBe(cliente.id);
+});
+
+test("confirma a emissão explicitamente e mostra a versão comercial sem editor", async () => {
+  const user = userEvent.setup();
+  const detalhe = {
+    ...salvo,
+    janelaValidade: {minima:"2026-12-24", sugerida:"2026-12-31", maxima:"2027-03-24"},
+    conferenciaPrecos:{podeAutorizarExcecao:false,itens:[{produtoId:produto.produtoId,vigente:produto}]},
+  };
+  const emitido = {
+    ...salvo,estado:"EMITIDO",versaoComercial:1,emitidoEm:"2026-12-24T15:00:00Z",
+    validadeAte:"2027-01-01T02:59:59.999Z",responsavel:"Ana",empresa:"Loja",filial:"Centro",
+    condicoes:"Sem reserva",itens:[{...salvo.itens[0],atributos:["Carvalho"]}],
+  };
+  const fetch = vi.fn().mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json(detalhe))
+    .mockResolvedValueOnce(Response.json(emitido,{status:201}))
+    .mockResolvedValueOnce(pagina([emitido]));
+  vi.stubGlobal("fetch",fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId}/>,{wrapper:ToastProvider});
+  await user.click(await screen.findByRole("button",{name:"Abrir ORC-000001"}));
+  expect((screen.getByLabelText(/Validade da proposta/) as HTMLInputElement).value).toBe("2026-12-31");
+  await user.click(screen.getByRole("button",{name:"Emitir orçamento"}));
+  expect(fetch).toHaveBeenCalledTimes(2);
+  await user.click(screen.getByRole("button",{name:"Confirmar emissão"}));
+  expect(await screen.findByText(/Carvalho/)).toBeTruthy();
+  expect(screen.getByText(/31\/12\/2026/)).toBeTruthy();
+  expect(screen.queryByText("Salvar rascunho")).toBeNull();
+  expect(fetch.mock.calls[2][0]).toContain("/"+salvo.id+"/emitir");
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({
+    chaveIdempotencia:expect.any(String),validade:"2026-12-31",versaoEsperada:1,
+    itens:[{produtoId:produto.produtoId,referencia:produto.referencia}],
+  });
+});
+
+test("confirma descarte da validade e distingue emissão de falha de apresentação", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const user = userEvent.setup();
+  const detalhe = {
+    ...salvo, janelaValidade: {minima:"2026-12-24", sugerida:"2026-12-31", maxima:"2027-03-24"},
+  };
+  const emitido = {
+    ...salvo,estado:"EMITIDO",versaoComercial:1,emitidoEm:"2026-12-24T15:00:00Z",
+    validadeAte:"2026-12-25T02:59:59.999Z",responsavel:"Ana",empresa:"Loja",filial:"Centro",
+    condicoes:"Sem reserva",itens:[{...salvo.itens[0],atributos:["Carvalho"]}],
+  };
+  const fetch = vi.fn().mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json(detalhe))
+    .mockResolvedValueOnce(Response.json({...emitido,itens:null},{status:201}))
+    .mockResolvedValueOnce(pagina([emitido]))
+    .mockResolvedValueOnce(Response.json({...emitido,estado:"EXPIRADO"}));
+  vi.stubGlobal("fetch",fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId}/>,{wrapper:ToastProvider});
+  await user.click(await screen.findByRole("button",{name:"Abrir ORC-000001"}));
+  const data=screen.getByLabelText(/Validade da proposta/);
+  const botao=screen.getByRole("button",{name:"Emitir orçamento"}) as HTMLButtonElement;
+  fireEvent.change(data, {target:{value:"2027-03-25"}});
+  expect(botao.disabled).toBe(true);
+  fireEvent.change(data, {target:{value:"2027-03-24"}});
+  expect(botao.disabled).toBe(false);
+  fireEvent.change(data, {target:{value:"2026-12-24"}});
+  expect((screen.getByText("Salvar rascunho") as HTMLButtonElement).disabled).toBe(true);
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByText("Continuar editando"));
+  await user.click(screen.getByRole("button",{name:"Emitir orçamento"}));
+  await user.click(screen.getByRole("button",{name:"Confirmar emissão"}));
+  expect(await screen.findByText(/Não foi possível exibir/)).toBeTruthy();
+  await user.click(screen.getByRole("button",{name:"Voltar à lista"}));
+  await user.click(await screen.findByRole("button",{name:"Abrir ORC-000001"}));
+  expect(await screen.findByText(/ORÇAMENTO EXPIRADO/)).toBeTruthy();
+  expect(fetch.mock.calls.filter(([,options])=>options.method==="POST")).toHaveLength(1);
 });

@@ -57,6 +57,10 @@ Em **Orçamentos comerciais**, selecione um produto e confira `produtoId`. Marqu
 
 Para trocar, selecione outro cliente antes de **Editar rascunho**. Para remover, envie `"clienteId": null`. Omitir o campo mantém o vínculo ou cria sem identificação. Cada nova edição requer nova chave. Sem CLIENTES, omita o campo ou remova o vínculo. Um rascunho vinculado retorna `clienteVinculado: true` e `cliente: null` até recuperar o acesso. Os exemplos salvos mostram as variações.
 
+## Emissão de orçamento
+
+Abra **Consultar rascunho** para preencher a validade sugerida e a referência do produto. O exemplo de **Emitir orçamento** considera uma proposta salva com um produto. Use `novaOperacao=sim` uma vez. Em caso de dúvida sobre a resposta, repita o mesmo comando sem modificar os dados nem a chave. A consulta passa a devolver a versão comercial preservada. A emissão dispensa saldo e caixa.
+
 ## Atualização do inventário
 
 O [registro dos campos do inventário](campos-inventario.json) usa a chave `Controller.método`. Mantenha `body` e `query` com as chaves do exemplo principal, inclusive filtros desmarcados. Para exemplos de sucesso em JSON, registre `response` e, nas páginas ou detalhes com itens, `items`. Esses campos são exigidos na documentação do cenário escolhido. Um campo opcional no HTTP continua opcional. Confira a regra no backend antes de alterar o registro. Não regenere o registro às cegas a partir da coleção.

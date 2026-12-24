@@ -93,6 +93,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     });
   }
 
+  let origemTeste = 0;
   async function sessao(
     perfil: UsuarioPerfil,
     empresaId: string | null = null,
@@ -113,6 +114,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     const login = await app.inject({
       method: 'POST',
       url: '/auth/login',
+      remoteAddress: '192.0.2.' + (++origemTeste),
       headers: { origin },
       payload: { email: usuario.email, senha },
     });
@@ -682,6 +684,168 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
+  it('Orçamentos emite uma vez, reverte falha de auditoria e preserva o documento sem acesso cadastral', async () => {
+    const c = await cenarioOrcamento();
+    const cliente = await db.cliente.create({
+      data: { empresaId: c.empresaId, cpf: '52998224725', nome: 'Lia' },
+    });
+    const salvo = (await c.criar({ ...c.dados, clienteId: cliente.id })).json();
+    const url = c.url + '/' + salvo.id;
+    const consultar = (headers = c.vendedor.headers) =>
+      app.inject({ method: 'GET', url, headers });
+    const detalhe = (await consultar()).json();
+    const comando = {
+      chaveIdempotencia: randomUUID(),
+      versaoEsperada: 1,
+      validade: detalhe.janelaValidade.maxima,
+      itens: detalhe.conferenciaPrecos.itens.map(
+        (p: { produtoId: string; vigente: { referencia: string } }) => ({
+          produtoId: p.produtoId,
+          referencia: p.vigente.referencia,
+        }),
+      ),
+    };
+    const emitir = (payload: object = comando, headers = c.colega.headers) =>
+      app.inject({ method: 'POST', url: url + '/emitir', headers, payload });
+    const superAdmin = await sessao('SUPER_ADMIN');
+    await patch(c.empresaId, superAdmin.headers, '2', [
+      { codigo: 'CLIENTES', habilitado: false },
+    ]);
+    const sem = await sessao('OPERACIONAL', c.empresaId, c.filialId);
+    expect((await emitir(comando, sem.headers)).json().code).toBe(
+      'MODULE_DISABLED',
+    );
+    await pool.query(`CREATE FUNCTION public.falha_emissao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'falha'; END $$;
+    CREATE TRIGGER falha_emissao BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW WHEN (NEW.entidade='ORCAMENTO') EXECUTE FUNCTION public.falha_emissao()`);
+    try {
+      expect((await emitir()).statusCode).toBe(500);
+      expect((await consultar()).json().estado).toBe('RASCUNHO');
+    } finally {
+      await pool.query(
+        'DROP TRIGGER falha_emissao ON public.eventos_auditoria; DROP FUNCTION public.falha_emissao()',
+      );
+    }
+    const outro = { ...comando, chaveIdempotencia: randomUUID() };
+    const respostas = await Promise.all([emitir(), emitir(outro)]);
+    expect(respostas.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([201, 409]);
+    const emitido = respostas.find((r) => r.statusCode === 201)!.json();
+    expect(emitido).toMatchObject({
+      estado: 'EMITIDO',
+      versaoComercial: 1,
+      cliente: { nome: 'Lia', documento: '***.***.***-25' },
+      total: '3949.80',
+    });
+    expect(JSON.stringify(emitido)).not.toMatch(
+      /52998224725|precoCusto|saldoLivre|capturadoEm|justificativa/,
+    );
+    await db.produto.update({
+      where: { id: c.a.id },
+      data: { nome: 'Outro', precoVenda: '100.00', excluidoEm: new Date() },
+    });
+    await db.cliente.update({
+      where: { id: cliente.id },
+      data: { nome: 'Outro' },
+    });
+    expect((await consultar(sem.headers)).json()).toEqual(emitido);
+    const conexao = await runtime.connect();
+    try {
+      await conexao.query('BEGIN');
+      await conexao.query(
+        `SELECT set_config('app.current_empresa_id',$1,true),
+        set_config('app.current_filial_id',$2,true), set_config('app.current_usuario_id',$3,true),
+        set_config('app.current_perfil','OPERACIONAL',true), set_config('app.current_access','READ_WRITE',true)`,
+        [c.empresaId, c.filialId, c.colega.usuario.id],
+      );
+      expect(
+        (await conexao.query('SELECT * FROM itens_versao_orcamento')).rowCount,
+      ).toBe(2);
+      await expect(
+        conexao.query(`INSERT INTO itens_versao_orcamento
+        SELECT orcamento_id,empresa_id,filial_id,comercial,gen_random_uuid(),3,nome,atributos,quantidade,
+          preco_unitario,capturado_em,autorizado_ate,origem,total FROM itens_versao_orcamento LIMIT 1`),
+      ).rejects.toMatchObject({ code: '42501' });
+    } finally {
+      await conexao.query('ROLLBACK');
+      conexao.release();
+    }
+    const vencedor = respostas[0].statusCode === 201 ? comando : outro;
+    expect((await emitir(vencedor)).json()).toEqual(emitido);
+    expect(
+      (await emitir({ ...vencedor, validade: detalhe.janelaValidade.minima }))
+        .statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url,
+          headers: c.colega.headers,
+          payload: {
+            ...c.dados,
+            chaveIdempotencia: randomUUID(),
+            versaoEsperada: 1,
+          },
+        })
+      ).statusCode,
+    ).toBe(409);
+  }, 15000);
+
+  it('Orçamentos aceita hoje, recusa 91 dias e expira na virada sem rotina', async () => {
+    const c = await cenarioOrcamento();
+    const salvo = (await c.criar()).json();
+    const url = c.url + '/' + salvo.id;
+    const headers = c.vendedor.headers;
+    const ler = async () =>
+      (await app.inject({ method: 'GET', url, headers })).json();
+    const detalhe = await ler();
+    const { minima, maxima } = detalhe.janelaValidade;
+    const emitir = (validade: string) =>
+      app.inject({
+        method: 'POST',
+        url: url + '/emitir',
+        headers,
+        payload: {
+          chaveIdempotencia: randomUUID(),
+          versaoEsperada: 1,
+          validade,
+          itens: detalhe.conferenciaPrecos.itens.map(
+            (p: { produtoId: string; vigente: { referencia: string } }) => ({
+              produtoId: p.produtoId,
+              referencia: p.vigente.referencia,
+            }),
+          ),
+        },
+      });
+    const depois = new Date(Date.parse(maxima) + 86400000);
+    expect((await emitir(depois.toISOString().slice(0, 10))).statusCode).toBe(
+      400,
+    );
+    await db.produto.update({
+      where: { id: c.a.id },
+      data: { excluidoEm: new Date() },
+    });
+    expect((await emitir(minima)).statusCode).toBe(400);
+    await db.produto.update({
+      where: { id: c.a.id },
+      data: { excluidoEm: null },
+    });
+    const emissao = (await emitir(minima)).json();
+    expect(emissao).toMatchObject({ cliente: null, estado: 'EMITIDO' });
+    expect(Date.parse(emissao.validadeAte)).toBe(
+      Date.parse(minima + 'T23:59:59.999-03:00'),
+    );
+    // Desloca apenas o histórico sintético, mantendo a sessão real dentro do prazo.
+    await pool.query(
+      `UPDATE versoes_orcamento SET emitido_em=emitido_em-interval '1 day',
+      validade_ate=validade_ate-interval '1 day' WHERE orcamento_id=$1`,
+      [salvo.id],
+    );
+    expect((await ler()).estado).toBe('EXPIRADO');
+    expect(
+      (await app.inject({ method: 'GET', url: c.url, headers })).json().itens[0]
+        .estado,
+    ).toBe('EXPIRADO');
+  });
   it('Orçamentos consulta saldo próprio livre e salva seis cadeiras com quatro livres', async () => {
     const c = await cenarioOrcamento();
     const { empresaId, filialId } = c;
@@ -941,7 +1105,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       const resposta = obter(nome).response.find((r) => r.name === exemplo)!;
       const req = resposta.originalRequest;
       vars.chaveIdempotencia = randomUUID();
-      if (req.method === 'PATCH')
+      if (req.method === 'PATCH' || nome === 'Emitir orçamento')
         vars.orcamentoVersaoOperacao = vars.orcamentoVersao;
       const enviar = () =>
         app.inject({
@@ -989,7 +1153,11 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
             Date.parse(conferida.itens[0].capturadoEm),
         ).toBe(604800000);
       }
-      if ('clienteVinculado' in esperado) {
+      if ('versaoComercial' in esperado) {
+        expect(real.itens[0]).toEqual({...esperado.itens[0],nome:c.a.nome});
+        expect(real.total).toBe('2750.00');
+        expect((await enviar()).json()).toEqual(real);
+      } else if ('clienteVinculado' in esperado) {
         expect(real.clienteVinculado).toBe(esperado.clienteVinculado);
         expect(real.total).toBe(esperado.total);
         expect(real.itens[0]).toEqual({
@@ -1089,11 +1257,13 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       'Sem acesso a Estoque',
       semEstoque.headers,
     );
-    await executar(
+    const detalhe = await executar(
       'Consultar rascunho',
       'Sem acesso a Estoque',
       semEstoque.headers,
     );
+    vars.orcamentoValidade = detalhe.janelaValidade.sugerida;
+    await executar('Emitir orçamento','Emissão sem cliente',semEstoque.headers);
   });
   it('Orçamentos compartilha o cliente empresarial e preserva o vínculo sem acesso cadastral', async () => {
     const c = await cenarioOrcamento();
@@ -1456,6 +1626,17 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       },
     });
     expect(autorizado.body).not.toContain(motivo);
+    const rascunho=(await ler()).json();
+    const emitir=(headers:typeof admin.headers,justificativaPreco?:string)=>app.inject({
+      method:'POST',url:c.url+'/'+id+'/emitir',headers,payload:{
+        chaveIdempotencia:randomUUID(), versaoEsperada:3, validade:rascunho.janelaValidade.maxima,justificativaPreco,
+        itens:rascunho.conferenciaPrecos.itens.map((p:{produtoId:string;vigente:{referencia:string}})=>({
+          produtoId:p.produtoId,referencia:p.vigente.referencia,escolhaPreco:p.produtoId===c.a.id?'ANTERIOR':'VIGENTE',
+        })),
+      },
+    });
+    expect((await emitir(c.vendedor.headers,motivo)).statusCode).toBe(403);
+    expect((await emitir(admin.headers)).statusCode).toBe(400);
     await db.produto.update({
       where: { id: c.a.id },
       data: { excluidoEm: new Date() },
@@ -1464,6 +1645,14 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     expect((await editar(atuais, 3, admin.headers, motivo)).statusCode).toBe(
       409,
     );
+    await db.produto.update({where:{id:c.a.id},data:{excluidoEm:null}});
+    const documento = await emitir(admin.headers,motivo);
+    expect(documento.statusCode).toBe(201);
+    expect(documento.body).not.toContain(motivo);
+    expect(documento.json()).toMatchObject({versao:3,versaoComercial:1});
+    const evento=await db.eventoAuditoria.findFirstOrThrow({where:{entidadeId:id,acao:'EMITIR_ORCAMENTO'}});
+    expect(evento).toMatchObject({atorUsuarioId:admin.usuario.id,depois:{excecoesPreco:[{produtoId:c.a.id,justificativa:motivo}]}});
+    expect((await db.itemVersaoOrcamento.findFirstOrThrow({where:{orcamentoId:id,produtoId:c.a.id}})).autorizadoAte.toISOString()).toBe(documento.json().validadeAte);
   });
   it('Orçamentos isola filiais e empresas com RLS forçada, FKs e privilégios mínimos', async () => {
     const c = await cenarioOrcamento();
@@ -1549,6 +1738,8 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
         'orcamentos',
         'edicoes_orcamento',
         'itens_orcamento',
+      'versoes_orcamento',
+      'itens_versao_orcamento',
       ]) {
         expect(
           (await conexao.query('SELECT 1 FROM public.' + tabela)).rows,
@@ -1569,6 +1760,8 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       'orcamentos',
       'edicoes_orcamento',
       'itens_orcamento',
+      'versoes_orcamento',
+      'itens_versao_orcamento',
     ]) {
       const { rows } = await runtime.query(
         "SELECT relrowsecurity AND relforcerowsecurity AS rls, has_table_privilege(oid,'UPDATE,DELETE,TRUNCATE') AS altera FROM pg_class WHERE oid=$1::regclass",
