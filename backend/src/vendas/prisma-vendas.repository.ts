@@ -567,9 +567,15 @@ export class PrismaVendasTransaction
           vendaId,
           removidoEm: null,
         },
+        include: { origem: { select: { itemId: true } } },
       });
       if (!item)
         throw new ApplicationError('NOT_FOUND', 'Item não encontrado.');
+      if (item.origem)
+        throw new ApplicationError(
+          'CONFLICT',
+          'Para alterar itens do orçamento, cancele a tentativa e revise a proposta.',
+        );
       anterior = item.quantidade;
       if (quantidade === anterior) {
         const reservadas = await this.tx.reservaVenda.findMany({
@@ -781,6 +787,7 @@ export class PrismaVendasTransaction
         id: true,
         produtoId: true,
         localId: true,
+        origem: { select: { itemId: true } },
         local: projetarDetalhe ? { select: { descricao: true } } : false,
         nomeProduto: true,
         controleEstoque: true,
@@ -802,8 +809,10 @@ export class PrismaVendasTransaction
         custo: admin ? { select: { precoCusto: true } } : false,
       },
     });
-    const itens = rows.map(({ precoUnitario, reservas, custo, local, ...item }) => ({
+    const vinculada = rows.some((row) => row.origem !== null);
+    const itens = rows.map(({ precoUnitario, reservas, custo, local, origem, ...item }) => ({
       ...item,
+      ...(vinculada ? { origem: origem ? 'ORCAMENTO' as const : 'ADICIONAL' as const } : {}),
       ...(local ? { localDescricao: local.descricao } : {}),
       ...valoresHistoricos(
         admin ? 'ADMINISTRADOR' : 'OPERACIONAL',

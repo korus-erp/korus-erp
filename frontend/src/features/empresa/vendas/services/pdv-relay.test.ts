@@ -16,6 +16,29 @@ function consultar(filial: string, origem = origin, filtro: Record<string, unkno
   });
 }
 
+test("B04 preserva a origem do carrinho e o conflito ao remover uma linha protegida", async () => {
+  const vendaId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const itemId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const itens = [{ id: itemId, origem: "ORCAMENTO" }, { origem: "ADICIONAL" }];
+  const path = origin + "/api/empresa/pdv/" + vendaId;
+  const query = "?filialId=" + filialId;
+  const send = vi.fn<typeof fetch>(async (url, options) => {
+    if (String(url) === base + "/auth/session") return Response.json(sessao);
+    if (options?.method === "DELETE") {
+      expect(String(url)).toBe(`${base}/empresas/${empresaId}/filiais/${filialId}/vendas/${vendaId}/itens/${itemId}`);
+      expect(new Headers(options.headers).get("idempotency-key")).toBe(produtoId);
+      return Response.json({ code: "CONFLICT" }, { status: 409 });
+    }
+    return Response.json({ itens });
+  });
+  const detalhe = await relayPdv(new Request(path + query, { headers: { cookie } }), base, [vendaId], send);
+  expect(await detalhe.json()).toEqual({ itens });
+  const remover = new Request(path + "/itens/" + itemId + query, {
+    method: "DELETE", headers: { cookie, origin, "Idempotency-Key": produtoId, "X-Versao-Esperada": "2" },
+  });
+  expect((await relayPdv(remover, base, [vendaId, "itens", itemId], send)).status).toBe(409);
+});
+
 test.each([
   ["codigo", "produtos", "codigoBarras"],
   ["imei", "unidades-fisicas", "imei"],

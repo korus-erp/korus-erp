@@ -28,6 +28,37 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+test("B04 distingue cadeiras de origem e adicionais e oferece ações só para a linha extra", async () => {
+  const item = { produtoId: "cadeira", localId: "sala", nomeProduto: "Cadeira",
+    controleEstoque: "QUANTIDADE", unidadesIds: [], reservas: [{ estado: "ATIVA" }] };
+  const itens = [
+    { ...item, id: "proposta", localDescricao: "Salão", origem: "ORCAMENTO", quantidade: 2, precoUnitario: "200.00" },
+    { ...item, id: "proposta2", localId: "deposito", localDescricao: "Depósito", origem: "ORCAMENTO", quantidade: 2, precoUnitario: "200.00" },
+    { ...item, id: "extra", localDescricao: "Salão", origem: "ADICIONAL", quantidade: 2, precoUnitario: "250.00" },
+  ];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.startsWith("/api/empresa/caixas?")) return Response.json([caixa]);
+    if (init?.method === "POST") return Response.json({ venda, repetida: false });
+    return Response.json({ ...venda, subtotal: "1300.00", itens });
+  }));
+  const user = userEvent.setup();
+  render(<ToastProvider><PdvScreen clientesHabilitados={false} filialId={filialId} vendedor="Marina" /></ToastProvider>);
+  await user.selectOptions(await screen.findByLabelText("Caixa aberto"), caixa.id);
+  await user.click(screen.getByRole("button", { name: "Iniciar atendimento" }));
+  const propostas = await screen.findAllByText("Do orçamento");
+  expect(propostas).toHaveLength(2);
+  for (const [indice, rotulo] of propostas.entries()) {
+    const linha = within(rotulo.closest<HTMLElement>("tr,li")!);
+    expect(linha.queryByRole("button")).toBeNull();
+    expect(linha.getByText(indice ? "Depósito" : "Salão")).toBeTruthy();
+  }
+  expect(screen.getByText(/cancele o atendimento e revise a proposta/i)).toBeTruthy();
+  const extra = within(screen.getByText("Adicional").closest<HTMLElement>("tr,li")!);
+  expect(extra.getByRole("button", { name: "Editar" })).toHaveProperty("disabled", false);
+  await user.click(extra.getByRole("button", { name: "Mais ações para Cadeira" }));
+  expect(screen.getByRole("menuitem", { name: "Remover" })).toBeTruthy();
+});
+
 test("revisar cliente repõe documento, nome e telefone informados", async () => {
   let vinculado = false;
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {

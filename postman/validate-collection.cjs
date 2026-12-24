@@ -264,6 +264,18 @@ function verifyExamples(item, route, label) {
 
 function verifyContracts(item, route, label, test, input) {
   const examples = verifyExamples(item, route, label);
+  if (route.controller === 'VendasController' && route.action === 'consultar') {
+    ensure(examples.some(({ response }) => response.itens.some(i => i.origem === 'ORCAMENTO') &&
+      response.itens.some(i => i.origem === 'ADICIONAL')), label + ': demonstre as duas origens');
+  }
+  if (route.controller === 'VendasController' && ['incluir', 'editar', 'remover'].includes(route.action)) {
+    for (const { response: { carrinho }, name } of examples) {
+      ensure(carrinho.itens.some(i => i.origem === 'ORCAMENTO') &&
+        carrinho.itens.every(i => ['ORCAMENTO', 'ADICIONAL'].includes(i.origem)), name + ': origem inválida');
+      const alvo = carrinho.itens.find(i => i.id === carrinho.itemId);
+      ensure(route.action === 'remover' ? !alvo : alvo?.origem === 'ADICIONAL', name + ': confira o adicional');
+    }
+  }
   const consolidated = route.controller === 'ConsultaOrcamentosController';
   if (consolidated && ['consultar','versao'].includes(route.action)) {
     for (const {name, response} of examples)

@@ -375,6 +375,8 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
       </div>
       <Card className="min-w-0">
         <h2 className="flex items-center gap-2 p-4 font-semibold"><ShoppingCart size={18} /> Carrinho</h2>
+        {venda.itens.some(item => item.origem === "ORCAMENTO") &&
+          <p className="px-4 pb-4 text-sm text-muted">Para alterar os itens do orçamento, cancele o atendimento e revise a proposta.</p>}
         {!venda.itens.length ? <EmptyState title="Carrinho vazio" description="Lance um produto para reservar estoque." /> :
           <Table aria-label="Carrinho"><TableHeader><TableRow>
             <TableHead>Produto</TableHead><TableHead>Local</TableHead><TableHead mobileFullWidth>Unidade física</TableHead>
@@ -398,14 +400,17 @@ export function PdvScreen({ filialId, filialNome, empresaNome, vendedor, adminis
               }),
             };
             return <TableRow key={item.id}>
-              <TableCell>{item.nomeProduto}{produtosConhecidos[item.produtoId]?.codigoBarras &&
+              <TableCell>{item.nomeProduto}
+                {item.origem && <span className="block text-xs text-muted">{item.origem === "ORCAMENTO" ? "Do orçamento" : "Adicional"}</span>}
+                {produtosConhecidos[item.produtoId]?.codigoBarras &&
                 <span className="block text-xs text-muted">{produtosConhecidos[item.produtoId].codigoBarras}</span>}</TableCell>
-              <TableCell>{locais[item.localId] ?? "Local de estoque"}</TableCell>
+              <TableCell>{locais[item.localId] ?? item.localDescricao ?? "Local de estoque"}</TableCell>
               <TableCell>{item.unidadesIds.map((id, indice) => unidadesConhecidas[id]?.imeis.join(", ") || "Unidade " + (indice + 1)).join(" · ") || "—"}</TableCell>
               <TableCell>{item.quantidade}</TableCell><TableCell>{formatarSaldo(item.precoUnitario)}</TableCell>
               <TableCell>{moeda(item.precoUnitario, item.quantidade)}</TableCell>
               <TableCell>{restante === 0 ? "Prazo encerrado" : item.reservas.some(reserva => reserva.estado === "ATIVA") ? "Ativa" : "Encerrada"}</TableCell>
-              <TableCell><RecordActions record={item.nomeProduto} actions={remocaoPendente ? [remover, editar] : [editar, remover]} /></TableCell>
+              <TableCell>{item.origem === "ORCAMENTO" ? <span className="text-sm text-muted">Item protegido</span> :
+                <RecordActions record={item.nomeProduto} actions={remocaoPendente ? [remover, editar] : [editar, remover]} />}</TableCell>
             </TableRow>;
           })}</TableBody></Table>}
       </Card>
