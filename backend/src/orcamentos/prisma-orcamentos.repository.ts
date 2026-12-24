@@ -252,11 +252,40 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
         where: { ...this.leitura, orcamentoId, comercial: { gt: comercial } },
         select: { comercial: true },
       }));
+    const verVenda =
+      this.ctx.scope === 'FILIAL' &&
+      (await this.modulos.possuiCapacidade('VENDAS_CAIXA'));
+    const registros = await this.tx.conversaoOrcamento.findMany({
+      where: { ...this.leitura, orcamentoId, comercial: v.comercial },
+      orderBy: [{ criadaEm: 'asc' }, { vendaId: 'asc' }],
+      select: {
+        criadaEm: true,
+        estado: true,
+        vendaId: verVenda,
+        venda: verVenda && { select: { estado: true } },
+      },
+    });
+    const tentativas = registros.map(
+      ({ criadaEm, estado, vendaId, venda }) => ({
+        criadaEm,
+        estado,
+        ...(verVenda ? { vendaId } : {}),
+        // A situação comercial de um carrinho aberto é calculada pelo PDV.
+        ...(verVenda && estado !== 'ATIVA'
+          ? { situacaoVenda: venda.estado }
+          : {}),
+      }),
+    );
+    const vinculada = tentativas.find((t) => t.estado !== 'ENCERRADA');
     const estado = ultima.justificativaCancelamento
       ? 'CANCELADO'
       : substituida
         ? 'SUBSTITUIDA'
-        : situacao(v.validadeAte, new Date());
+        : vinculada?.estado === 'ATIVA'
+          ? 'EM_CONVERSAO'
+          : vinculada?.estado === 'CONCLUIDA'
+            ? 'CONVERTIDO'
+            : situacao(v.validadeAte, new Date());
     return {
       id: orcamentoId,
       numero: 'ORC-' + String(v.edicao.orcamento.numero).padStart(6, '0'),
@@ -269,6 +298,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
         ultima.versao > v.versao &&
         ultima.justificativaDescarte === null,
       estado,
+      ...(tentativas.length ? { tentativas } : {}),
       ...(estado === 'CANCELADO' && substituida ? { substituida: true } : {}),
       podeCancelar:
         estado === 'EMITIDO' &&

@@ -140,6 +140,12 @@ export type Documento = Omit<
   versaoAtual: number;
   revisaoAtiva: boolean;
   estado: string;
+  tentativas?: Array<{
+    criadaEm: Date;
+    estado: string;
+    vendaId?: string;
+    situacaoVenda?: string;
+  }>;
   podeCancelar: boolean;
   substituida?: boolean;
   clienteVinculado: boolean;

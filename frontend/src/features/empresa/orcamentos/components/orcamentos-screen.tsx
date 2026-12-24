@@ -25,6 +25,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, LoadingState, ErrorState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import {
+  estadosOrcamento,
   reais,
   identificacao,
   type Detalhe, type Documento,
@@ -197,7 +198,7 @@ function Lista({ api, filiais }: { api: Api; filiais: Filiais }) {
                     <TableCell className="[overflow-wrap:anywhere]">{identificacao(r.cliente, r.clienteVinculado)}</TableCell>
                     <TableCell>{r.validadeAte ? new Date(r.validadeAte).toLocaleDateString("pt-BR", {timeZone:"America/Sao_Paulo"}) : "Sem validade"}</TableCell>
                     <TableCell>{r.vendedor ?? "Indisponível"}</TableCell>
-                    <TableCell>{r.estado === "CANCELADO" ? "Cancelado" : r.estado === "EMITIDO" ? "Emitido" : r.estado === "EXPIRADO" ? "Expirado" : "Rascunho"}
+                    <TableCell>{estadosOrcamento[r.estado]}
                       {r.versaoComercial ? <p>Versão {r.versaoComercial}</p> : <p>Edição {r.versao}</p>}
                       {r.revisaoAtiva && <p className="font-semibold">Revisão em elaboração</p>}
                     </TableCell>

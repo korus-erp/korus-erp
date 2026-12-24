@@ -41,6 +41,7 @@ function situacao(d: Documento) {
   const estados = new Map([
     ['EXPIRADO', 'ORÇAMENTO EXPIRADO'],
     ['CANCELADO', 'ORÇAMENTO CANCELADO'],
+    ['EM_CONVERSAO', 'ORÇAMENTO EM CONVERSÃO'],
     ['CONVERTIDO', 'ORÇAMENTO CONVERTIDO'],
   ]);
   return [

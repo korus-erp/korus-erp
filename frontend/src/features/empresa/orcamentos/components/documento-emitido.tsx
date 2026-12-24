@@ -1,3 +1,4 @@
+import { ResponsiveRecordContent } from "@/components/ui/record-card";
 import { CancelarOrcamento } from "./cancelar-orcamento";
 import { gerarUuid } from "@/lib/uuid";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +25,8 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
+  estadosOrcamento,
+  situacoesVenda,
   identificacao,
   reais,
   type Documento,
@@ -168,7 +171,7 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
               ? "VERSÃO SUBSTITUÍDA"
               : d.estado === "EXPIRADO"
                 ? "ORÇAMENTO EXPIRADO"
-                : "Emitido"}
+                : estadosOrcamento[d.estado]}
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
@@ -179,6 +182,32 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
               </Button>
               <Button disabled={ocupado} onClick={() => executar("baixar")}>Baixar PDF</Button>
             </div>
+            {!!d.tentativas?.length && (
+              <section aria-label="Tentativas de conversão" className="space-y-2">
+                <h3 className="font-semibold">Tentativas de conversão</h3>
+                <ol className="divide-y divide-line rounded-card border border-line bg-surface">
+                  {d.tentativas.map((t, i) => {
+                    const titulo = "Tentativa " + (i + 1);
+                    const situacao = t.estado === "ATIVA" ? "Em conversão" :
+                      t.estado === "CONCLUIDA" ? "Convertido" : "Encerrada sem conversão";
+                    const campos = [
+                      { label: "Data", value: data(t.criadaEm) },
+                      { label: "Situação", value: situacao },
+                      ...(t.situacaoVenda ? [{ label: "Venda", value: situacoesVenda[t.situacaoVenda] }] : []),
+                    ];
+                    return (
+                      <li key={t.vendaId ?? i} className="px-4">
+                        <ResponsiveRecordContent title={titulo} titleLabel="Tentativa" fields={campos}
+                          desktop={<div className="flex flex-wrap gap-4 py-4">
+                            <strong>{titulo}</strong>
+                            {campos.map(({ label, value }) => <span key={label}>{label} · {value}</span>)}
+                          </div>} />
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            )}
             {pdf && (
               <Dialog open onOpenChange={(aberto) => { if (!aberto) setPdf(undefined); }}>
                 <DialogContent className="max-w-5xl">
@@ -361,7 +390,7 @@ function DetalheEmitido({ documento, fechar, api, abrir, descartada, cancelado }
                       Versão atual
                     </Button>
                   </>
-                ) : !api.somenteLeitura && d.estado !== "CANCELADO" && (
+                ) : !api.somenteLeitura && (d.estado === "EMITIDO" || d.estado === "EXPIRADO") && (
                   <>
                     {d.podeCancelar && <CancelarOrcamento api={api} alvo={d} bloqueado={ocupado} cancelado={cancelado} />}
                     {d.revisaoAtiva && (

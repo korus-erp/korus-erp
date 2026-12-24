@@ -12663,7 +12663,7 @@
                   "pm.test('Versão comercial', () => {",
                   "  pm.response.to.have.status(200);",
                   "  pm.expect(pm.response.json().versaoComercial).to.equal(Number(pm.environment.get('orcamentoComercial')));",
-                  "  pm.expect(pm.response.json().estado).to.be.oneOf(['EMITIDO','EXPIRADO','SUBSTITUIDA','CANCELADO']);",
+                  "  pm.expect(pm.response.json().estado).to.be.oneOf(['EMITIDO','EM_CONVERSAO','CONVERTIDO','EXPIRADO','SUBSTITUIDA','CANCELADO']);",
                   "});"
                 ]
               }
@@ -12697,7 +12697,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Consultar versão do orçamento na filial selecionada. "
+            "description": "Consultar versão do orçamento na filial selecionada. O histórico de tentativas inclui a situação da venda somente com VENDAS_CAIXA."
           },
           "response": [
             {
@@ -12730,7 +12730,7 @@
                 "auth": {
                   "type": "noauth"
                 },
-                "description": "Consultar versão do orçamento na filial selecionada. "
+                "description": "Consultar versão do orçamento na filial selecionada. O histórico de tentativas inclui a situação da venda somente com VENDAS_CAIXA."
               },
               "status": "OK",
               "code": 200,
@@ -12741,6 +12741,48 @@
                 }
               ],
               "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"SUBSTITUIDA\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\",\n  \"versaoAtual\": 5,\n  \"revisaoAtiva\": false,\n  \"podeCancelar\": false\n}"
+            },
+            {
+              "name": "Conversão seguida de devolução parcial",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/versoes/{{orcamentoComercial}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "versoes",
+                    "{{orcamentoComercial}}"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Consultar versão do orçamento na filial selecionada. O histórico de tentativas inclui a situação da venda somente com VENDAS_CAIXA."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"CONVERTIDO\",\n  \"versao\": 2,\n  \"total\": \"2600.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\",\n  \"versaoAtual\": 2,\n  \"revisaoAtiva\": false,\n  \"podeCancelar\": false,\n  \"tentativas\": [\n    {\n      \"criadaEm\": \"2026-12-24T12:01:00.000Z\",\n      \"estado\": \"ENCERRADA\",\n      \"vendaId\": \"33333333-0000-4000-8000-000000000002\",\n      \"situacaoVenda\": \"EXPIRADA\"\n    },\n    {\n      \"criadaEm\": \"2026-12-24T13:00:00.000Z\",\n      \"estado\": \"CONCLUIDA\",\n      \"vendaId\": \"33333333-0000-4000-8000-000000000003\",\n      \"situacaoVenda\": \"DEVOLVIDA_PARCIAL\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -13280,7 +13322,7 @@
                   "pm.test('Consulta sem edição', () => {",
                   "  pm.response.to.have.status(200);",
                   "  pm.expect(pm.response.json().podeCancelar).to.equal(false);",
-                  "  pm.expect(pm.response.json().estado).to.be.oneOf(['RASCUNHO','EMITIDO','EXPIRADO','CANCELADO']);",
+                  "  pm.expect(pm.response.json().estado).to.be.oneOf(['RASCUNHO','EMITIDO','EM_CONVERSAO','CONVERTIDO','EXPIRADO','CANCELADO']);",
                   "});"
                 ]
               }
@@ -13364,7 +13406,7 @@
                   "pm.test('Versão comercial', () => {",
                   "  pm.response.to.have.status(200);",
                   "  pm.expect(pm.response.json().versaoComercial).to.equal(Number(pm.environment.get('orcamentoComercial')));",
-                  "  pm.expect(pm.response.json().estado).to.be.oneOf(['EMITIDO','EXPIRADO','SUBSTITUIDA','CANCELADO']);",
+                  "  pm.expect(pm.response.json().estado).to.be.oneOf(['EMITIDO','EM_CONVERSAO','CONVERTIDO','EXPIRADO','SUBSTITUIDA','CANCELADO']);",
                   "});"
                 ]
               }
