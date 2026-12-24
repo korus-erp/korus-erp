@@ -1,3 +1,6 @@
+import { buffer } from 'node:stream/consumers';
+import { PublicacaoService } from '../white-label/publicacao.service.js';
+import { pdfPublicado } from './pdf.js';
 import { filtrosOrcamento } from './filtros.js';
 import { comandoCancelamento, comandoRevisao } from './revisao.js';
 import { comandoEmissao, formalizar, janelaValidade } from './emissao.js';
@@ -98,7 +101,29 @@ function projetarSaldo(saldos: Map<string, number | null>, produtoId: string) {
 
 @Injectable()
 export class OrcamentosService {
-  constructor(private readonly repo: OrcamentosRepository) {}
+  constructor(
+    private readonly repo: OrcamentosRepository,
+    private readonly publicacao: PublicacaoService,
+  ) {}
+
+  async pdf(ctx: TenantAuthorizationContext, id: string, comercial: string) {
+    const d = await this.versao(ctx, id, comercial);
+    const bytes = await pdfPublicado(d, async () => {
+      const marca = await this.publicacao.consultar(ctx);
+      if (!marca?.temLogo) return marca;
+      const { midia, stream } = await this.publicacao.abrir(
+        ctx,
+        ctx.empresaId,
+        'logo',
+        marca.versao,
+      );
+      return {
+        tema: marca.tema,
+        logo: { bytes: await buffer(stream), mime: midia.mime },
+      };
+    });
+    return { bytes, nome: d.numero + '-v' + d.versaoComercial + '.pdf' };
+  }
   listar(
     ctx: TenantAuthorizationContext,
     query: unknown,

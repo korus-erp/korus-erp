@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   Req,
+  StreamableFile,
 } from '@nestjs/common';
 import type {
   AuthorizationRequest,
@@ -50,6 +51,24 @@ export class OrcamentosController {
       req.authorizationContext as FilialAuthorizationContext,
       id,
     );
+  }
+  @Get(':id/versoes/:comercial/pdf')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async pdf(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Param('comercial') comercial: string,
+  ) {
+    const { bytes, nome } = await this.service.pdf(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      comercial,
+    );
+    return new StreamableFile(bytes, {
+      type: 'application/pdf',
+      disposition: 'inline; filename="' + nome + '"',
+    });
   }
   @Get(':id/versoes/:comercial')
   @Header('Cache-Control', 'no-store')
@@ -190,6 +209,25 @@ export class ConsultaOrcamentosController {
       req.authorizationContext as ConsolidatedAuthorizationContext,
       id,
     );
+  }
+  @RequireConsolidatedRead()
+  @Get(':id/versoes/:comercial/pdf')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async pdf(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Param('comercial') comercial: string,
+  ) {
+    const { bytes, nome } = await this.service.pdf(
+      req.authorizationContext as ConsolidatedAuthorizationContext,
+      id,
+      comercial,
+    );
+    return new StreamableFile(bytes, {
+      type: 'application/pdf',
+      disposition: 'inline; filename="' + nome + '"',
+    });
   }
   @RequireConsolidatedRead()
   @Get(':id/versoes/:comercial')

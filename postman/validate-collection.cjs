@@ -236,6 +236,14 @@ function verifyExamples(item, route, label) {
       ensure(!example.body, `${name}: HTTP 204 não aceita corpo`);
       continue;
     }
+    if (route.action === 'pdf' && route.controller.endsWith('OrcamentosController')) {
+      const headers = Object.fromEntries(example.header.map(h => [h.key, h.value]));
+      ensure(example.body === null && headers['Content-Type'] === 'application/pdf' &&
+        headers['Cache-Control'] === 'private, no-store' && headers['Content-Disposition']?.endsWith('.pdf"'),
+        name + ': documente a resposta PDF privada');
+      examples.push({ name });
+      continue;
+    }
     const body = parseExample(example.body, name);
     ensure(body && typeof body === 'object', `${name}: resposta JSON inválida`);
     const documento = route.controller === 'OrcamentosController' && route.action === 'consultar' && body.versaoComercial;
@@ -278,6 +286,10 @@ function verifyContracts(item, route, label, test, input) {
       `${label}: preserve a versão original na repetição`);
   }
   ensure(examples.length, `${label}: exemplo de sucesso ausente`);
+  if (budgets && route.action === 'pdf') {
+    ensure(test.includes('%PDF-') && test.includes('no-store'), label + ': valide o PDF privado');
+    return;
+  }
   const scenarios = new Set();
   const escolhasPreco = new Set();
   const disponibilidade = new Set();

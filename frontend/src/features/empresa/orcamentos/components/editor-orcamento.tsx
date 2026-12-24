@@ -1,3 +1,4 @@
+import { PreviaOrcamento } from "./previa-orcamento";
 import { CancelarOrcamento } from "./cancelar-orcamento";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -635,6 +636,10 @@ export function EditorOrcamento({ api, inicial, fechar, concluir, exibir, cancel
           </Button>
           {atual?.podeCancelar && !atual.revisaoAtiva && !descarte && (
             <CancelarOrcamento alvo={atual} api={api} bloqueado={ocupado || pendente || conflito} cancelado={cancelado} />
+          )}
+          {janela && atual && !descarte && subtotal !== null && total !== null && (
+            <PreviaOrcamento atual={atual} itens={itensCalculados} subtotal={subtotal} total={total}
+              bloqueada={ocupado || !!alterado || conflito} />
           )}
           {janela && !descarte && (
             <Button variant="secondary" disabled={ocupado || !!bloqueio || validadeInvalida || !justificativaValida || conflito || total === null}

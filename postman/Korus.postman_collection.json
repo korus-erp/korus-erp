@@ -13439,6 +13439,212 @@
               "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"SUBSTITUIDA\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\",\n  \"versaoAtual\": 5,\n  \"revisaoAtiva\": false,\n  \"podeCancelar\": false\n}"
             }
           ]
+        },
+        {
+          "name": "Baixar PDF da versão",
+          "id": "83cd6d80-16e6-4146-b88f-ea6b7ef85f14",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PDF privado', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('-v' + pm.environment.get('orcamentoComercial') + '.pdf');",
+                  "  pm.expect(pm.response.text().slice(0, 5)).to.equal('%PDF-');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/versoes/{{orcamentoComercial}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "versoes",
+                "{{orcamentoComercial}}",
+                "pdf"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Use Send and Download após emitir. A versão comercial permanece fixa e a marca segue a publicação atual. Filial selecionada."
+          },
+          "response": [
+            {
+              "name": "PDF emitido (arquivo binário omitido)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/pdf"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/versoes/{{orcamentoComercial}}/pdf",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "versoes",
+                    "{{orcamentoComercial}}",
+                    "pdf"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Use Send and Download após emitir. A versão comercial permanece fixa e a marca segue a publicação atual. Filial selecionada."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/pdf"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                },
+                {
+                  "key": "Content-Disposition",
+                  "value": "inline; filename=\"ORC-000123-v2.pdf\""
+                }
+              ],
+              "body": null
+            }
+          ]
+        },
+        {
+          "name": "Baixar PDF da versão consolidada",
+          "id": "2bec201c-55e5-485b-93cd-b25be794dc60",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PDF privado', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "  pm.expect(pm.response.headers.get('Content-Disposition')).to.include('-v' + pm.environment.get('orcamentoComercial') + '.pdf');",
+                  "  pm.expect(pm.response.text().slice(0, 5)).to.equal('%PDF-');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos/{{orcamentoId}}/versoes/{{orcamentoComercial}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "versoes",
+                "{{orcamentoComercial}}",
+                "pdf"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Use Send and Download após emitir. A versão comercial permanece fixa e a marca segue a publicação atual. Administrador em Todas as filiais ativas."
+          },
+          "response": [
+            {
+              "name": "PDF emitido (arquivo binário omitido)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/pdf"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/orcamentos/{{orcamentoId}}/versoes/{{orcamentoComercial}}/pdf",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "versoes",
+                    "{{orcamentoComercial}}",
+                    "pdf"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Use Send and Download após emitir. A versão comercial permanece fixa e a marca segue a publicação atual. Administrador em Todas as filiais ativas."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/pdf"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                },
+                {
+                  "key": "Content-Disposition",
+                  "value": "inline; filename=\"ORC-000123-v2.pdf\""
+                }
+              ],
+              "body": null
+            }
+          ]
         }
       ]
     }
