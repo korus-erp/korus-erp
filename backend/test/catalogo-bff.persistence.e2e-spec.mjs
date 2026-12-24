@@ -1083,7 +1083,7 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         credencial: { create: { senhaHash: await criarHashDeSenha('senha-de-teste') } },
       } });
       const categoria = await database.categoria.create({ data: { nome: 'Demonstração', empresaId } });
-      const [cadeira] = await Promise.all([
+      const [cadeira, notebook] = await Promise.all([
         database.produto.create({ data: { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'QUANTIDADE', nome: 'Cadeira', precoVenda: '649.95' } }),
         database.produto.create({ data: { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'UNIDADES', nome: 'Notebook', precoVenda: '2499.90' } }),
       ]);
@@ -1094,9 +1094,26 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         quantidade: 4, origem: 'Demonstração de Orçamentos', custoUnitario: '10.00', chaveIdempotencia: randomUUID(),
       }, gestor);
       await smokeOrcamentos({
-        origem: origin, backendUrl, filialId, vendedor: emails.OPERACIONAL, colega: email,
+        origem: origin, backendUrl, filialId, vendedor: emails.OPERACIONAL, colega: email, administrador: emails.ADMINISTRADOR,
+        alterarPrecos: () => database.$transaction([
+          database.produto.update({ where: { id: notebook.id }, data: { precoVenda: '2600.00' } }),
+          database.produto.update({ where: { id: cadeira.id }, data: { precoVenda: '600.00' } }),
+        ]),
+        vencerCaptura: async () => {
+          const orcamento = await database.orcamento.findUniqueOrThrow({ where: { empresaId_numero: { empresaId, numero: 2n } } });
+          await database.itemOrcamento.updateMany({
+            where: { orcamentoId: orcamento.id, versao: 2, produtoId: notebook.id },
+            data: { capturadoEm: new Date(Date.now() - 8 * 86_400_000) },
+          });
+        },
         desativarEstoque: () => configurar('2', [{ codigo: 'ESTOQUE', habilitado: false }]),
       });
+      const orcamento = await database.orcamento.findUniqueOrThrow({ where: { empresaId_numero: { empresaId, numero: 2n } } });
+      const eventos = await database.eventoAuditoria.findMany({
+        where: { entidadeId: orcamento.id, acao: 'EDITAR_ORCAMENTO' }, orderBy: { ocorridoEm: 'asc' },
+      });
+      expect(eventos).toHaveLength(2);
+      expect(eventos.at(-1).depois).toMatchObject({ excecoesPreco: [{ precoUnitario: '2499.90', justificativa: 'Manter condição negociada' }] });
       const saldo = await database.saldoLocal.findFirstOrThrow({ where: { produtoId: cadeira.id, localId: local.id } });
       expect(saldo.quantidade).toBe(4);
       expect(await database.reservaVenda.count({ where: { produtoId: cadeira.id } })).toBe(0);

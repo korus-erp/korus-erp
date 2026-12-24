@@ -1,8 +1,9 @@
 import type { AuditRepository } from '../audit/audit.repository.js';
 import type { FilialAuthorizationContext } from '../authorization/authorization-context.js';
-import type { calcular, paginacao, pesquisa, Captura } from './rascunho.js';
+import type { calcular, paginacao, pesquisa } from './rascunho.js';
+import type { Captura } from './precos.js';
 type Pagina = ReturnType<typeof paginacao>;
-type Proposta = ReturnType<typeof calcular>;
+export type Proposta = Omit<ReturnType<typeof calcular>, 'excecoes'>;
 export type Resumo = {
   clienteId: string | null;
   id: string;
@@ -29,7 +30,7 @@ export interface OrcamentosTransaction {
       total: number;
     }
   >;
-  catalogo(ids: string[]): Promise<Captura[]>;
+  catalogo(ids: string[], bloquear?: boolean): Promise<Captura[]>;
   saldosLivres(ids: string[]): Promise<Map<string, number | null>>;
   consultar(id: string, versao?: number): Promise<Detalhe>;
   bloquear(escopo: string): Promise<void>;

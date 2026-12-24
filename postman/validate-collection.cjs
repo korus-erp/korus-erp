@@ -267,6 +267,7 @@ function verifyContracts(item, route, label, test, input) {
   }
   ensure(examples.length, `${label}: exemplo de sucesso ausente`);
   const scenarios = new Set();
+  const escolhasPreco = new Set();
   const disponibilidade = new Set();
   for (const { name, payload, response } of examples) {
     if (selection || registration) {
@@ -294,6 +295,8 @@ function verifyContracts(item, route, label, test, input) {
     const page = ['listar','produtos'].includes(route.action);
     if (page) ensure(Array.isArray(response.itens) && response.itens.length &&
       ['pagina','limite','total'].every(k => Number.isInteger(response[k])), `${name}: página inválida`);
+    if (route.action === 'produtos' && Array.isArray(payload?.produtoIds) &&
+      payload.produtoIds.includes('{{produtoId}}')) scenarios.add('produtoIds');
     for (const record of page ? response.itens : [response]) {
       if (route.action === 'produtos') {
         ensure(record.produtoId && record.referencia && record.nome && record.precoUnitario,
@@ -305,11 +308,38 @@ function verifyContracts(item, route, label, test, input) {
       verifySelection(record.cliente, name);
       ensure(record.id && record.versao && record.total && (page || record.itens?.length),
         `${name}: rascunho incompleto`);
+      if (route.action === 'consultar') {
+        const conferencia = record.conferenciaPrecos;
+        ensure(typeof conferencia?.podeAutorizarExcecao === 'boolean' &&
+          Array.isArray(conferencia.itens) && conferencia.itens.length === record.itens.length,
+          `${name}: conferência de preços ausente`);
+        for (const [i, preco] of conferencia.itens.entries()) {
+          ensure(preco.produtoId === record.itens[i].produtoId &&
+            (preco.vigente !== null) === record.itens[i].catalogoVigente &&
+            typeof preco.exigeExcecao === 'boolean' && Number.isFinite(Date.parse(preco.capturadoEm)) &&
+            Number.isFinite(Date.parse(preco.preservarAte)) &&
+            (preco.vigente === null || (typeof preco.vigente?.precoUnitario === 'string' &&
+              /^[a-f0-9]{64}$/.test(preco.vigente?.referencia))),
+            `${name}: conferência de preços inválida`);
+        }
+      }
       if (write) {
         scenarios.add(payload.clienteId);
         if (payload.clienteId) ensure(record.cliente, `${name}: cliente solicitado ausente`);
         if (payload.clienteId === null || (!payload.clienteId && route.action === 'criar'))
           ensure(!record.clienteVinculado, `${name}: vínculo inesperado`);
+        if (route.action === 'editar') {
+          for (const [i, escolha] of payload.itens.entries()) {
+            if (escolha.referencia !== '{{orcamentoReferenciaPreco}}') continue;
+            const aplicado = record.itens[i]?.precoUnitario;
+            ensure(/^\d+\.\d{2}$/.test(aplicado), `${name}: preço aplicado ausente`);
+            if (escolha.escolhaPreco === 'ANTERIOR') {
+              escolhasPreco.add(payload.justificativaPreco?.trim() ? 'excecao' : 'anterior');
+            } else if (escolha.escolhaPreco === 'VIGENTE') {
+              escolhasPreco.add('vigente');
+            }
+          }
+        }
       }
     }
   }
@@ -317,10 +347,16 @@ function verifyContracts(item, route, label, test, input) {
     ensure(disponibilidade.size === 2 && test.includes('saldoLivre'),
       `${label}: cubra saldoLivre com e sem Estoque autorizado`);
   if (selection) ensure(scenarios.size === 2 && test.includes('cliente.documento'), `${label}: cubra seleção e ausência`);
+  if (route.action === 'produtos') ensure(scenarios.has('produtoIds'), `${label}: cubra a conferência por ID`);
   if (write) {
     ensure(scenarios.has('{{clienteId}}') && scenarios.has(undefined),
       `${label}: cubra comandos com e sem clienteId`);
-    if (route.action === 'editar') ensure(scenarios.has(null), `${label}: cubra remoção explícita`);
+    if (route.action === 'editar') {
+      ensure(scenarios.has(null), `${label}: cubra remoção explícita`);
+      ensure(escolhasPreco.has('anterior') && escolhasPreco.has('excecao') && escolhasPreco.has('vigente'),
+        `${label}: cubra adoção do preço vigente, preservação e exceção justificada`);
+      ensure(test.includes('item.precoUnitario'), `${label}: confira os preços aplicados`);
+    }
     ensure(test.includes('clienteVinculado') && test.includes('dados.clienteId'), `${label}: teste o vínculo`);
   }
 }

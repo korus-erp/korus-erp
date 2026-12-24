@@ -15,6 +15,7 @@ import {
   pesquisa,
   uuid,
 } from './rascunho.js';
+import { conferirPreco } from './precos.js';
 
 async function projetarClientes<T extends Resumo>(
   tx: OrcamentosTransaction,
@@ -77,19 +78,30 @@ export class OrcamentosService {
   }
   consultar(ctx: FilialAuthorizationContext, id: string) {
     return this.repo.transaction(ctx, async (tx) => {
-      const detalhe = await publico(tx, await tx.consultar(uuid(id)));
-      const ids = detalhe.itens.map((i) => i.produtoId);
-      const vigentes = new Set(
-        (await tx.catalogo(ids)).map((p) => p.produtoId),
-      );
-      const saldos = await tx.saldosLivres([...vigentes]);
+      const detalhe = await tx.consultar(uuid(id));
+      const catalogo = await tx.catalogo(detalhe.itens.map((i) => i.produtoId));
+      const vigentes = new Map(catalogo.map((p) => [p.produtoId, p]));
+      const saldos = await tx.saldosLivres([...vigentes.keys()]);
+      const resposta = await publico(tx, detalhe);
+      const agora = new Date();
       return {
-        ...detalhe,
-        itens: detalhe.itens.map((i) => ({
-          ...i,
-          catalogoVigente: vigentes.has(i.produtoId),
-          ...projetarSaldo(saldos, i.produtoId),
+        ...resposta,
+        itens: resposta.itens.map((item) => ({
+          ...item,
+          catalogoVigente: vigentes.has(item.produtoId),
+          ...projetarSaldo(saldos, item.produtoId),
         })),
+        conferenciaPrecos: {
+          podeAutorizarExcecao: ctx.perfil === 'ADMINISTRADOR',
+          itens: detalhe.itens.map((item) => ({
+            produtoId: item.produtoId,
+            ...conferirPreco(
+              item,
+              vigentes.get(item.produtoId),
+              agora,
+            ),
+          })),
+        },
       };
     });
   }
@@ -116,13 +128,19 @@ export class OrcamentosService {
         if (id) await tx.bloquear('orcamento:' + id);
         const anterior = id ? await tx.consultar(id) : null;
         if (anterior && anterior.versao !== dados.versaoEsperada) conflito();
-        const novos = dados.itens
-          .map((l) => l.produtoId)
-          .filter((p) => !anterior?.itens.some((i) => i.produtoId === p));
-        const proposta = calcular(
+        const catalogo = await tx.catalogo(
+          dados.itens.map((l) => l.produtoId),
+          true,
+        );
+        const { excecoes, ...proposta } = calcular(
           dados,
-          await tx.catalogo(novos),
+          catalogo,
           anterior?.itens,
+          {
+            etapa: 'RASCUNHO',
+            agora: new Date(),
+            administrador: ctx.perfil === 'ADMINISTRADOR',
+          },
         );
         const versao = (anterior?.versao ?? 0) + 1;
         const clienteId =
@@ -149,7 +167,12 @@ export class OrcamentosService {
                 clienteId: anterior.clienteId,
               }
             : null,
-          depois: { versao, produtos: proposta.itens.length, clienteId },
+          depois: {
+            versao,
+            produtos: proposta.itens.length,
+            clienteId,
+            ...(excecoes.length ? { excecoesPreco: excecoes } : {}),
+          },
         });
         return publico(tx, await tx.consultar(orcamentoId, versao));
       },

@@ -968,6 +968,27 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
         expect(real.cliente).toEqual(
           esperado.cliente ? { ...esperado.cliente, id: vars.clienteId } : null,
         );
+      if ('conferenciaPrecos' in esperado) {
+        const { conferenciaPrecos: conferida } = real;
+        const precoEsperado = esperado.conferenciaPrecos.itens[0];
+        expect(conferida).toMatchObject({
+          podeAutorizarExcecao: esperado.conferenciaPrecos.podeAutorizarExcecao,
+          itens: [
+            {
+              produtoId: c.a.id,
+              vigente: {
+                precoUnitario: precoEsperado.vigente.precoUnitario,
+                referencia: expect.stringMatching(/^[a-f0-9]{64}$/),
+              },
+              exigeExcecao: precoEsperado.exigeExcecao,
+            },
+          ],
+        });
+        expect(
+          Date.parse(conferida.itens[0].preservarAte) -
+            Date.parse(conferida.itens[0].capturadoEm),
+        ).toBe(604800000);
+      }
       if ('clienteVinculado' in esperado) {
         expect(real.clienteVinculado).toBe(esperado.clienteVinculado);
         expect(real.total).toBe(esperado.total);
@@ -1000,6 +1021,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     await executar('Salvar rascunho', 'Criar sem cliente');
     await executar('Salvar rascunho', 'Criar com cliente');
     await executar('Consultar rascunho', 'Detalhe com cliente');
+    const administrador = await sessao('ADMINISTRADOR', c.empresaId);
     const admin = await sessao('SUPER_ADMIN');
     expect(
       (
@@ -1011,6 +1033,31 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     const sem = await sessao('OPERACIONAL', c.empresaId, c.filialId);
     await executar('Consultar rascunho', 'Sem acesso a Clientes', sem.headers);
     await executar('Editar rascunho', 'Preservar o vínculo');
+    await db.produto.update({
+      where: { id: c.a.id },
+      data: { precoVenda: '2600.00' },
+    });
+    const catalogo = await app.inject({
+      method: 'POST',
+      url: c.url + '/produtos',
+      headers: c.vendedor.headers,
+      payload: { busca: c.a.nome },
+    });
+    vars.orcamentoReferenciaPreco = catalogo.json().itens[0].referencia;
+    await executar('Editar rascunho', 'Preservar preço anterior');
+    await pool.query(
+      "UPDATE itens_orcamento SET capturado_em = now() - interval '8 days' WHERE orcamento_id=$1 AND versao=$2",
+      [vars.orcamentoId, Number(vars.orcamentoVersao)],
+    );
+    await executar(
+      'Editar rascunho',
+      'Autorizar exceção de preço vencido',
+      administrador.headers,
+    );
+    await db.produto.update({
+      where: { id: c.a.id },
+      data: { precoVenda: '2499.90' },
+    });
     const outro = await db.cliente.create({
       data: { empresaId: c.empresaId, cpf: '52998224725' },
     });
@@ -1022,6 +1069,12 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       'Selecionar produto do catálogo',
       'Produto disponível para cotação',
     );
+    const porId = await executar('Selecionar produto do catálogo', 'Conferir produtos por ID');
+    expect(porId.itens.map((item: { produtoId: string }) => item.produtoId)).toEqual([c.a.id]);
+    await db.produto.update({ where: { id: c.a.id }, data: { precoVenda: '2600.00' } });
+    const vigente = await executar('Selecionar produto do catálogo', 'Conferir produtos por ID');
+    vars.orcamentoReferenciaPreco = vigente.itens[0].referencia;
+    await executar('Editar rascunho', 'Adotar preço vigente');
     expect(
       (
         await patch(c.empresaId, admin.headers, '3', [
@@ -1187,6 +1240,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       where: { id: a.id },
       data: { nome: 'Outro', precoVenda: '1.00' },
     });
+    const { conferenciaPrecos } = (await abrir()).json();
     const editar = (s: typeof vendedor, versaoEsperada: number) =>
       app.inject({
         method: 'PATCH',
@@ -1194,6 +1248,15 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
         headers: s.headers,
         payload: {
           ...dados,
+          itens: dados.itens.map((item) =>
+            item.produtoId === a.id
+              ? {
+                  ...item,
+                  referencia: conferenciaPrecos.itens[0].vigente.referencia,
+                  escolhaPreco: 'ANTERIOR',
+                }
+              : item,
+          ),
           frete: '0',
           versaoEsperada,
           chaveIdempotencia: randomUUID(),
@@ -1260,11 +1323,161 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       ).toEqual([]);
     }
   });
+  it('Orçamentos confere aumentos e reduções, rejeita catálogo obsoleto e audita a exceção com rollback', async () => {
+    const c = await cenarioOrcamento();
+    const admin = await sessao('ADMINISTRADOR', c.empresaId);
+    const criado = await c.criar();
+    expect(criado.statusCode).toBe(201);
+    const id = criado.json().id;
+    const url = c.url + '/' + id;
+    const ler = (headers = c.vendedor.headers) =>
+      app.inject({ method: 'GET', url, headers });
+    const conferir = async (headers = c.vendedor.headers) =>
+      (await ler(headers)).json().conferenciaPrecos;
+    const editar = (
+      referencias: string[],
+      versaoEsperada: number,
+      headers = c.vendedor.headers,
+      justificativaPreco?: string,
+    ) =>
+      app.inject({
+        method: 'PATCH',
+        url,
+        headers,
+        payload: {
+          ...c.dados,
+          chaveIdempotencia: randomUUID(),
+          versaoEsperada,
+          justificativaPreco,
+          itens: c.dados.itens.map((i, indice) => ({
+            ...i,
+            referencia: referencias[indice],
+            escolhaPreco: indice === 0 ? 'ANTERIOR' : 'VIGENTE',
+          })),
+        },
+      });
+    const referencias = async () =>
+      (await conferir()).itens.map(
+        (i: { vigente: { referencia: string } }) => i.vigente.referencia,
+      );
+    const obsoletas = await referencias();
+    const mudanca = await pool.connect();
+    try {
+      const bloqueador = (
+        await mudanca.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')
+      ).rows[0].pid;
+      await mudanca.query('BEGIN');
+      await mudanca.query('UPDATE produtos SET preco_venda=2600 WHERE id=$1', [
+        c.a.id,
+      ]);
+      await mudanca.query('UPDATE produtos SET preco_venda=600 WHERE id=$1', [
+        c.b.id,
+      ]);
+      const pendente = editar(obsoletas, 1);
+      try {
+        await expect
+          .poll(
+            async () =>
+              (
+                await pool.query(
+                  'SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND $1=ANY(pg_blocking_pids(pid))',
+                  [bloqueador],
+                )
+              ).rowCount,
+          )
+          .toBeGreaterThan(0);
+      } finally {
+        await mudanca.query('COMMIT');
+        expect((await pendente).statusCode).toBe(409);
+      }
+    } finally {
+      mudanca.release();
+    }
+    expect((await ler()).json()).toMatchObject({
+      versao: 1,
+      conferenciaPrecos: {
+        podeAutorizarExcecao: false,
+        itens: [
+          { vigente: { precoUnitario: '2600.00' }, exigeExcecao: false },
+          { vigente: { precoUnitario: '600.00' }, exigeExcecao: false },
+        ],
+      },
+    });
+    const atuais = await referencias();
+    const editado = await editar(atuais, 1);
+    expect(editado.statusCode).toBe(200);
+    expect(editado.json()).toMatchObject({
+      total: '3849.90',
+      itens: [{ precoUnitario: '2499.90' }, { precoUnitario: '600.00' }],
+    });
+    await pool.query(
+      "UPDATE itens_orcamento SET capturado_em = now() - interval '8 days' WHERE orcamento_id=$1 AND produto_id=$2 AND versao=2",
+      [id, c.a.id],
+    );
+    expect(await conferir(admin.headers)).toMatchObject({
+      podeAutorizarExcecao: true,
+      itens: [{ exigeExcecao: true }, { exigeExcecao: false }],
+    });
+    const motivo = 'Manter condição negociada';
+    expect(
+      (await editar(atuais, 2, c.vendedor.headers, motivo)).statusCode,
+    ).toBe(403);
+    expect((await editar(atuais, 2, admin.headers)).statusCode).toBe(400);
+    await pool.query(`CREATE FUNCTION public.falha_preco_orc() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Falha sintética'; END $$;
+      CREATE TRIGGER falha_preco_orc BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW WHEN (NEW.entidade='ORCAMENTO') EXECUTE FUNCTION public.falha_preco_orc()`);
+    try {
+      expect((await editar(atuais, 2, admin.headers, motivo)).statusCode).toBe(
+        500,
+      );
+      expect((await ler()).json().versao).toBe(2);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER falha_preco_orc ON public.eventos_auditoria; DROP FUNCTION public.falha_preco_orc',
+      );
+    }
+    const autorizado = await editar(atuais, 2, admin.headers, motivo);
+    expect(autorizado.statusCode).toBe(200);
+    expect(autorizado.json().versao).toBe(3);
+    const auditoria = await db.eventoAuditoria.findMany({
+      where: { entidadeId: id },
+    });
+    expect(auditoria).toHaveLength(3);
+    expect(
+      auditoria.find((e) => e.atorUsuarioId === admin.usuario.id),
+    ).toMatchObject({
+      depois: {
+        excecoesPreco: [
+          {
+            produtoId: c.a.id,
+            precoUnitario: '2499.90',
+            justificativa: motivo,
+          },
+        ],
+      },
+    });
+    expect(autorizado.body).not.toContain(motivo);
+    await db.produto.update({
+      where: { id: c.a.id },
+      data: { excluidoEm: new Date() },
+    });
+    expect((await conferir()).itens[0].vigente).toBeNull();
+    expect((await editar(atuais, 3, admin.headers, motivo)).statusCode).toBe(
+      409,
+    );
+  });
   it('Orçamentos isola filiais e empresas com RLS forçada, FKs e privilégios mínimos', async () => {
     const c = await cenarioOrcamento();
     const { id } = (await c.criar()).json();
     expect(id).toBeTruthy();
     const outra = await cenarioOrcamento();
+    const catalogo = await app.inject({
+      method: 'POST',
+      url: c.url + '/produtos',
+      headers: c.vendedor.headers,
+      payload: { produtoIds: [c.a.id, outra.a.id], limite: 100 },
+    });
+    expect(catalogo.statusCode).toBe(200);
+    expect(catalogo.json().itens.map((item: { produtoId: string }) => item.produtoId)).toEqual([c.a.id]);
     expect((await outra.criar()).json().numero).toBe('ORC-000001');
     expect(
       (

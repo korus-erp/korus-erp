@@ -1,6 +1,8 @@
 import { autenticarNoBff, comNavegadorDeTeste } from './browser-smoke.mjs';
 
-export async function smokeOrcamentos({ origem, backendUrl, filialId, vendedor, colega, desativarEstoque }) {
+export async function smokeOrcamentos({
+  origem, backendUrl, filialId, vendedor, colega, administrador, alterarPrecos, vencerCaptura, desativarEstoque,
+}) {
   await comNavegadorDeTeste({ origem, backendUrl }, async ({ enviar, definirSessao, aguardarPagina, capturar }) => {
     const url = origem + '/app/orcamentos?filialId=' + filialId;
     const clicar = (rotulo) => aguardarPagina(rotulo, `(() => {
@@ -74,14 +76,70 @@ export async function smokeOrcamentos({ origem, backendUrl, filialId, vendedor, 
         await capturar('mobile-total');
       }
     }
+    await clicar('Voltar à lista');
+    await alterarPrecos();
+    await clicar('Abrir ORC-000002');
+    const precoAnterior = `[...document.querySelectorAll('fieldset')].find(
+      f => f.querySelector(':scope > legend')?.textContent.includes('Notebook')
+    )?.querySelectorAll('input[type=radio]')[1]`;
+    const focarPrecoAnterior = `(() => {
+      const radio = ${precoAnterior};
+      radio.scrollIntoView({ block: 'center' });
+      radio.focus();
+      return document.activeElement === radio;
+    })()`;
+    const selecionarAnterior = async () => {
+      await aguardarPagina('foco no preço anterior', focarPrecoAnterior);
+      const tecla = { key: ' ', code: 'Space', windowsVirtualKeyCode: 32 };
+      await enviar('Input.dispatchKeyEvent', { type: 'keyDown', ...tecla });
+      await enviar('Input.dispatchKeyEvent', { type: 'keyUp', ...tecla });
+      await aguardarPagina('preço anterior selecionado pelo teclado', `Boolean((${precoAnterior})?.checked)`);
+    };
+    await aguardarPagina('aumento em um produto e redução em outro', `(() => {
+      const d = document.querySelector('[role=dialog]');
+      const grupos = [...(d?.querySelectorAll('fieldset') ?? [])].filter(f => f.querySelector(':scope > legend'));
+      return grupos.length === 2 && grupos.every(f => f.querySelector('input[type=radio]')?.checked) &&
+        d.innerText.includes('2.600,00') && d.innerText.includes('600,00') &&
+        d.innerText.includes('6.350,00') &&
+        d.innerText.includes('Disponibilidade parcial · 4 livres na filial') && d.scrollWidth <= d.clientWidth;
+    })()`);
+    await aguardarPagina('foco na comparação mobile', focarPrecoAnterior);
+    await capturar('mobile-precos-vigentes');
+    await selecionarAnterior();
+    await aguardarPagina('total com escolhas mistas', "document.querySelector('[role=dialog]')?.innerText.includes('6.249,90')");
+    await clicar('Salvar rascunho');
+    await aguardarPagina('lista com novo total', "document.body.innerText.includes('6.249,90') && !document.querySelector('[role=dialog]')");
+    await vencerCaptura();
+    await clicar('Abrir ORC-000002');
+    await aguardarPagina('operacional sem autorização para preservar preço vencido', `Boolean((${precoAnterior})?.disabled)`);
+    await enviar('Runtime.evaluate', { expression: `(${precoAnterior}).scrollIntoView({ block: 'center' })` });
+    await capturar('mobile-excecao-operacional');
+
+    await definirSessao(await autenticarNoBff(origem, administrador));
+    await dimensoes(1440, 1000);
+    await enviar('Page.navigate', { url });
+    await clicar('Abrir ORC-000002');
+    await aguardarPagina('administrador pode preservar o preço vencido', `Boolean((${precoAnterior}) && !(${precoAnterior}).disabled)`);
+    await selecionarAnterior();
+    await aguardarPagina('justificativa e salvamento bloqueado', `Boolean(document.querySelector('#justificativa-preco') &&
+      [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Salvar rascunho')?.disabled)`);
+    await enviar('Runtime.evaluate', { expression: "document.getElementById('justificativa-preco').focus()" });
+    await enviar('Input.insertText', { text: 'Manter condição negociada' });
+    await aguardarPagina('tabela com ações visíveis no desktop', `(() => {
+      const tabela = document.querySelector('[role=dialog] table');
+      return tabela && tabela.parentElement.scrollWidth <= tabela.parentElement.clientWidth;
+    })()`);
+    await capturar('desktop-excecao-administrador');
+    await clicar('Salvar rascunho');
+    await aguardarPagina('salvamento administrativo', "document.body.innerText.includes('ORC-000002 salvo') && !document.querySelector('[role=dialog]')");
     await desativarEstoque();
     await definirSessao(await autenticarNoBff(origem, colega));
     await enviar('Page.navigate', { url });
-    await aguardarPagina('lista em nova sessão', "!document.querySelector('[role=dialog]') && document.body?.innerText.includes('ORC-000002')");
+    await aguardarPagina('lista em nova sessão', "!document.querySelector('[role=dialog]') && document.body?.innerText.includes('ORC-000002') && document.body.innerText.includes('6.249,90')");
     await clicar('Abrir ORC-000002');
     await aguardarPagina('detalhe sem Estoque', `(() => {
       const d = document.querySelector('[role=dialog]');
-      return d?.innerText.includes('6.549,60') && !d.innerText.includes('livres na filial');
+      return d?.innerText.includes('6.350,00') && d.innerText.includes('Preço alterado') && !d.innerText.includes('livres na filial');
     })()`);
     await clicar('Buscar');
     await aguardarPagina('catálogo sem Estoque', "!!document.querySelector('button[aria-label=\"Adicionar Cadeira\"]') && !document.body.innerText.includes('livres na filial')");

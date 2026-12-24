@@ -72,3 +72,28 @@ test("protege a seleção do catálogo e preserva MODULE_DISABLED sem cache", as
     expect.objectContaining({ method: "POST", cache: "no-store" }),
   );
 });
+
+test("repassa as escolhas por produto em PATCH e preserva o conflito sem cache", async () => {
+  const id = crypto.randomUUID();
+  const payload = {
+    chaveIdempotencia: crypto.randomUUID(),
+    versaoEsperada: 2,
+    justificativaPreco: "Condição negociada",
+    itens: [{ produtoId: crypto.randomUUID(), quantidade: 1, referencia: "a".repeat(64), escolhaPreco: "ANTERIOR" }],
+  };
+  const montar = (origin: string) => new Request(base + "/api/empresa", {
+    method: "PATCH",
+    headers: { origin, cookie: "korus_session=" + "a".repeat(43), "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const erro = { statusCode: 409, code: "CONFLICT", message: "A operação conflita com o estado atual do recurso.", requestId: "r1" };
+  const enviar = vi.fn<typeof fetch>().mockResolvedValue(Response.json(erro, { status: 409 }));
+  const args = { ...params, recurso: [id] };
+  expect((await relayOrcamentos(montar("http://localhost:4000"), base, args, enviar)).status).toBe(403);
+  expect(enviar).not.toHaveBeenCalled();
+  const resposta = await relayOrcamentos(montar(base), base, args, enviar);
+  expect(resposta.status).toBe(409);
+  expect(resposta.headers.get("cache-control")).toContain("no-store");
+  expect(await resposta.json()).toEqual(erro);
+  expect(JSON.parse(String(enviar.mock.calls[0][1]?.body))).toEqual(payload);
+});

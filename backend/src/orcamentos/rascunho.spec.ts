@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { calcular, comando, paginacao } from './rascunho.js';
+import { referencia, resolverPreco } from './precos.js';
 
 const a = randomUUID(),
   b = randomUUID();
@@ -97,4 +98,159 @@ it('distingue preservação, remoção e vínculo por ID sem aceitar dados pesso
   expect(comando({ ...base, clienteId: a }, true).clienteId).toBe(a);
   expect(() => comando({ ...base, clienteId: '123' }, true)).toThrow();
   expect(() => comando({ ...base, documento: '123' }, true)).toThrow();
+});
+
+it('preserva a captura até o fim do sétimo dia e exige exceção depois', () => {
+  const capturadoEm = new Date('2026-12-24T15:00:00Z');
+  const anterior = { ...produto(a, '100.00'), capturadoEm };
+  const vigente = { ...produto(a, '120.00'), capturadoEm };
+  const entrada = {
+    chaveIdempotencia,
+    versaoEsperada: 1,
+    itens: [
+      {
+        ...itens[0],
+        referencia: referencia(vigente),
+        escolhaPreco: 'ANTERIOR',
+      },
+    ],
+  };
+  const resolver = (
+    agora: string,
+    administrador = false,
+    justificativa?: string,
+  ) =>
+    calcular(
+      comando({ ...entrada, justificativaPreco: justificativa }, true),
+      [vigente],
+      [anterior],
+      {
+        etapa: 'RASCUNHO',
+        agora: new Date(agora),
+        administrador,
+      },
+    );
+  expect(resolver('2026-12-31T15:00:00.000Z').itens[0]).toMatchObject({
+    precoUnitario: '100.00',
+    capturadoEm,
+  });
+  expect(() => resolver('2026-12-31T15:00:00.001Z')).toThrow();
+  expect(() => resolver('2026-12-31T15:00:00.001Z', true)).toThrow();
+  expect(
+    resolver('2026-12-31T15:00:00.001Z', true, 'Oferta negociada').excecoes,
+  ).toMatchObject([{ produtoId: a, justificativa: 'Oferta negociada' }]);
+});
+
+it('mantém o prazo original em revisões sucessivas até uma extensão justificada ou um preço vigente', () => {
+  const capturadoEm = new Date('2026-12-24T15:00:00Z');
+  const anterior = { ...produto(a, '100.00'), capturadoEm };
+  const agora = new Date('2026-12-25T12:00:00Z');
+  const vigente = { ...produto(a, '120.00'), capturadoEm: agora };
+  const escolha = {
+    escolhaPreco: 'ANTERIOR' as const,
+    referencia: referencia(vigente),
+  };
+  const prazoOriginal = new Date('2027-01-24T02:59:59.999Z');
+  const inicial = resolverPreco(escolha, vigente, anterior, {
+    etapa: 'EMISSAO',
+    agora,
+    validadeAte: prazoOriginal,
+    administrador: false,
+  });
+  expect(inicial).toMatchObject({
+    produto: anterior,
+    autorizadoAte: prazoOriginal,
+  });
+  const emitirRevisao = (
+    validadeAte: Date,
+    snapshot = inicial,
+    administrador = false,
+    justificativa?: string,
+  ) =>
+    resolverPreco(
+      escolha,
+      vigente,
+      { ...snapshot.produto, autorizadoAte: snapshot.autorizadoAte },
+      {
+        etapa: 'REVISAO',
+        agora: new Date('2027-01-03T12:00:00Z'),
+        validadeAte,
+        administrador,
+        justificativa,
+      },
+    );
+  const reduzida = emitirRevisao(new Date('2027-01-08T02:59:59.999Z'));
+  expect(reduzida.autorizadoAte).toBe(prazoOriginal);
+  expect(emitirRevisao(prazoOriginal, reduzida).autorizadoAte).toBe(
+    prazoOriginal,
+  );
+  const extensao = new Date('2027-02-01T02:59:59.999Z');
+  expect(() => emitirRevisao(extensao, reduzida)).toThrow();
+  expect(() => emitirRevisao(extensao, reduzida, true)).toThrow();
+  expect(() => emitirRevisao(extensao, reduzida, true, ' '.repeat(3))).toThrow(
+    /1 a 500 caracteres/,
+  );
+  expect(() =>
+    emitirRevisao(extensao, reduzida, true, 'a'.repeat(501)),
+  ).toThrow(/1 a 500 caracteres/);
+  expect(() =>
+    resolverPreco(escolha, vigente, anterior, {
+      etapa: 'REVISAO',
+      agora,
+      validadeAte: extensao,
+      administrador: false,
+    }),
+  ).toThrow(/prazo autorizado/);
+  expect(
+    emitirRevisao(extensao, reduzida, true, 'Condição renegociada'),
+  ).toMatchObject({
+    produto: anterior,
+    autorizadoAte: extensao,
+    excecao: { justificativa: 'Condição renegociada' },
+  });
+  expect(
+    resolverPreco(
+      { referencia: referencia(vigente) },
+      vigente,
+      {
+        ...anterior,
+        autorizadoAte: prazoOriginal,
+      },
+      { etapa: 'REVISAO', agora, validadeAte: extensao, administrador: false },
+    ),
+  ).toMatchObject({ produto: vigente, autorizadoAte: extensao });
+});
+
+it('exige referência vigente na emissão e orienta a substituir o produto excluído', () => {
+  const anterior = produto(a, '100.00');
+  const vigente = produto(a, '120.00');
+  const emissao = {
+    etapa: 'EMISSAO' as const,
+    agora: new Date(),
+    validadeAte: new Date(),
+    administrador: true,
+  };
+  expect(() =>
+    resolverPreco(
+      { referencia: referencia(anterior) },
+      vigente,
+      anterior,
+      emissao,
+    ),
+  ).toThrow('Confira novamente os preços do catálogo.');
+  expect(() => resolverPreco({}, vigente, anterior, emissao)).toThrow();
+  expect(() => resolverPreco({}, undefined, anterior, emissao)).toThrow(
+    'Remova ou substitua os produtos excluídos',
+  );
+  expect(() =>
+    resolverPreco(
+      {
+        escolhaPreco: 'ANTERIOR',
+        referencia: referencia(vigente),
+      },
+      vigente,
+      undefined,
+      emissao,
+    ),
+  ).toThrow('Produto novo usa o preço vigente');
 });

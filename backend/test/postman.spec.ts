@@ -18,6 +18,7 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     clienteId: '22222222-2222-4222-8222-222222222222',
     produtoId: '33333333-3333-4333-8333-333333333333',
     orcamentoVersaoOperacao: '1',
+    orcamentoReferenciaPreco: 'a'.repeat(64),
   };
   const regras: Record<string, (entrada: unknown) => unknown> = {
     'Cadastrar cliente': cadastrarCliente,
@@ -115,4 +116,20 @@ it('exige que o PATCH mantenha a versão original para repetição', () => {
   expect(() => validar(colecao)).toThrow(
     /Editar rascunho.*orcamentoVersaoOperacao/,
   );
+});
+
+it('exige conferência no detalhe e exemplo de preservação com justificativa', () => {
+  const { colecao, obter } = inventario();
+  const detalhe = obter('Consultar rascunho').response[0];
+  const original = detalhe.body;
+  const incompleto = JSON.parse(original);
+  delete incompleto.conferenciaPrecos.itens[0].vigente.referencia;
+  detalhe.body = JSON.stringify(incompleto);
+  expect(() => validar(colecao)).toThrow(/conferência de preços inválida/);
+  detalhe.body = original;
+  const editar = obter('Editar rascunho');
+  editar.response = editar.response.filter(
+    (r) => r.name !== 'Autorizar exceção de preço vencido',
+  );
+  expect(() => validar(colecao)).toThrow(/exceção justificada/);
 });
