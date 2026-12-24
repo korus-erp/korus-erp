@@ -46,6 +46,11 @@ async function publico(tx: OrcamentosTransaction, d: Detalhe) {
   };
 }
 
+function projetarSaldo(saldos: Map<string, number | null>, produtoId: string) {
+  const saldoLivre = saldos.get(produtoId);
+  return saldoLivre === undefined ? {} : { saldoLivre };
+}
+
 @Injectable()
 export class OrcamentosService {
   constructor(private readonly repo: OrcamentosRepository) {}
@@ -56,12 +61,37 @@ export class OrcamentosService {
     });
   }
   produtos(ctx: FilialAuthorizationContext, input: unknown) {
-    return this.repo.transaction(ctx, (tx) => tx.produtos(pesquisa(input)));
+    return this.repo.transaction(ctx, async (tx) => {
+      const pagina = await tx.produtos(pesquisa(input));
+      const saldos = await tx.saldosLivres(
+        pagina.itens.map((p) => p.produtoId),
+      );
+      return {
+        ...pagina,
+        itens: pagina.itens.map((p) => ({
+          ...p,
+          ...projetarSaldo(saldos, p.produtoId),
+        })),
+      };
+    });
   }
   consultar(ctx: FilialAuthorizationContext, id: string) {
-    return this.repo.transaction(ctx, async (tx) =>
-      publico(tx, await tx.consultar(uuid(id))),
-    );
+    return this.repo.transaction(ctx, async (tx) => {
+      const detalhe = await publico(tx, await tx.consultar(uuid(id)));
+      const ids = detalhe.itens.map((i) => i.produtoId);
+      const vigentes = new Set(
+        (await tx.catalogo(ids)).map((p) => p.produtoId),
+      );
+      const saldos = await tx.saldosLivres([...vigentes]);
+      return {
+        ...detalhe,
+        itens: detalhe.itens.map((i) => ({
+          ...i,
+          catalogoVigente: vigentes.has(i.produtoId),
+          ...projetarSaldo(saldos, i.produtoId),
+        })),
+      };
+    });
   }
   salvar(ctx: FilialAuthorizationContext, input: unknown, alvo?: string) {
     return this.repo.transaction(

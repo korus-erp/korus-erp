@@ -11,8 +11,9 @@ export type Produto = {
   nome: string;
   precoUnitario: string;
   referencia?: string;
+  saldoLivre?: number | null;
 };
-export type Item = Produto & { quantidade: number };
+export type Item = Produto & { quantidade: number; catalogoVigente?: boolean };
 export type Resumo = {
   cliente: ClienteSelecao | null;
   clienteVinculado: boolean;
@@ -38,15 +39,38 @@ export type Pagina<T> = {
 
 export const quantidadeValida = (n: number) =>
   Number.isInteger(n) && n > 0 && n <= 2147483647;
-export function incluir(itens: Item[], produto: Produto) {
+export function disponibilidade({ catalogoVigente, saldoLivre, quantidade }: Item) {
+  if (catalogoVigente === false) return "Produto excluído do catálogo";
+  if (saldoLivre === undefined) return null;
+  if (saldoLivre === null) return "Saldo indisponível para consulta";
+  const saldo = `${saldoLivre.toLocaleString("pt-BR")} ${saldoLivre === 1 ? "livre" : "livres"} na filial`;
+  if (!quantidadeValida(quantidade)) return saldo;
+  if (saldoLivre === 0) return `Sem disponibilidade · ${saldo}`;
+  return `${saldoLivre >= quantidade ? "Disponibilidade suficiente" : "Disponibilidade parcial"} · ${saldo}`;
+}
+
+export function atualizarSaldos(itens: Item[], produtos: Produto[]) {
+  return itens.map((item) => {
+    const produto = produtos.find((p) => p.produtoId === item.produtoId);
+    return produto
+      ? { ...item, catalogoVigente: true, saldoLivre: produto.saldoLivre }
+      : item;
+  });
+}
+
+export function incluir(itens: Item[], produto: Produto, anteriores: Item[] = []) {
   const atual = itens.find((i) => i.produtoId === produto.produtoId);
-  if (!atual)
-    return itens.length >= 200
-      ? null
-      : [...itens, { ...produto, quantidade: 1 }];
+  if (!atual) {
+    if (itens.length >= 200) return null;
+    const { nome, precoUnitario, referencia } =
+      anteriores.find((i) => i.produtoId === produto.produtoId) ?? produto;
+    return [...itens, { ...produto, nome, precoUnitario, referencia, quantidade: 1 }];
+  }
   if (!quantidadeValida(atual.quantidade + 1)) return null;
   return itens.map((i) =>
-    i === atual ? { ...i, quantidade: i.quantidade + 1 } : i,
+    i === atual
+      ? { ...i, quantidade: i.quantidade + 1, saldoLivre: produto.saldoLivre, catalogoVigente: true }
+      : i,
   );
 }
 const centavos = (s: string) => BigInt(s.replace(".", ""));

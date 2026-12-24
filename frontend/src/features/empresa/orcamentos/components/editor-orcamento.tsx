@@ -23,7 +23,9 @@ import {
 } from "@/components/ui/dialog";
 import { gerarUuid } from "@/lib/uuid";
 import {
+  atualizarSaldos,
   calcularPrevia,
+  disponibilidade,
   identificacao,
   incluir,
   linha,
@@ -66,6 +68,8 @@ function Itens({
       <TableBody>
         {itens.map((i) => {
           const total = linha(i);
+          const status = disponibilidade(i);
+          const statusId = status ? "disponibilidade-" + i.produtoId : undefined;
           return (
             <TableRow key={i.produtoId}>
               <TableCell>{i.nome}</TableCell>
@@ -77,7 +81,7 @@ function Itens({
                   inputMode="numeric"
                   maxLength={10}
                   aria-invalid={!quantidadeValida(i.quantidade)}
-                  aria-describedby={!quantidadeValida(i.quantidade) ? "erro-quantidade" : undefined}
+                  aria-describedby={[statusId, !quantidadeValida(i.quantidade) && "erro-quantidade"].filter(Boolean).join(" ") || undefined}
                   value={i.quantidade || ""}
                   onChange={(e) => {
                     const valor = e.target.value;
@@ -89,6 +93,11 @@ function Itens({
                       );
                   }}
                 />
+                {status && (
+                  <p id={statusId} aria-live="polite" className="mt-1 max-w-44 text-xs text-muted">
+                    {status}
+                  </p>
+                )}
               </TableCell>
               <TableCell className="break-words tabular-nums">
                 {total === null ? "Quantidade inválida" : reais(total)}
@@ -269,11 +278,9 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
             />
             <SeletorProdutos
               api={api}
+              aoConsultar={(produtos) => setItens((atuais) => atualizarSaldos(atuais, produtos))}
               adicionar={(p) => {
-                const novos = incluir(
-                  itens,
-                  atual?.itens.find((i) => i.produtoId === p.produtoId) ?? p,
-                );
+                const novos = incluir(itens, p, atual?.itens);
                 if (novos) atualizar(novos);
                 else
                   setErro(

@@ -58,6 +58,7 @@ test("consolida seleções, confirma saída e salva explicitamente sem enviar pr
   });
   await user.click(adicionar);
   await user.click(adicionar);
+  expect(screen.queryByText(/livres na filial|sem disponibilidade/i)).toBeNull();
   expect(screen.getAllByText("R$ 1.299,90").length).toBeGreaterThan(0);
   expect(fetch).toHaveBeenCalledTimes(2);
   await user.keyboard("{Escape}");
@@ -84,6 +85,82 @@ test("consolida seleções, confirma saída e salva explicitamente sem enviar pr
       referencia: produto.referencia,
     },
   ]);
+});
+
+test("compara seis cadeiras com quatro livres e permite salvar a quantidade pedida", async () => {
+  const user = userEvent.setup();
+  const cadeira = { ...produto, nome: "Cadeira", saldoLivre: 4 };
+  const esgotado = {
+    ...produto,
+    produtoId: crypto.randomUUID(),
+    nome: "Banco",
+    saldoLivre: 0,
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pagina([]))
+    .mockResolvedValueOnce(pagina([cadeira, esgotado]))
+    .mockResolvedValueOnce(Response.json(salvo))
+    .mockResolvedValueOnce(pagina([salvo]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />, {
+    wrapper: ToastProvider,
+  });
+
+  await user.click(screen.getByRole("button", { name: "Novo orçamento" }));
+  await user.click(screen.getByRole("button", { name: "Buscar" }));
+  await user.click(await screen.findByRole("button", { name: "Adicionar Cadeira" }));
+  expect(screen.getByText(/Disponibilidade suficiente.*4 livres na filial/)).toBeTruthy();
+
+  const quantidade = screen.getByRole("textbox", { name: "Quantidade de Cadeira" });
+  await user.clear(quantidade);
+  await user.type(quantidade, "6");
+  expect(screen.getByText(/Disponibilidade parcial.*4 livres na filial/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Adicionar Banco" }));
+  expect(screen.getByText(/Sem disponibilidade.*0 livres na filial/)).toBeTruthy();
+
+  await user.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+  expect(await screen.findByText("ORC-000001 salvo")).toBeTruthy();
+  expect(JSON.parse(fetch.mock.calls[2][1].body).itens).toEqual([
+    { produtoId: cadeira.produtoId, quantidade: 6, referencia: cadeira.referencia },
+    { produtoId: esgotado.produtoId, quantidade: 1, referencia: esgotado.referencia },
+  ]);
+});
+
+test("distingue produto excluído do catálogo ao reabrir um orçamento", async () => {
+  const user = userEvent.setup();
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json({
+      ...salvo,
+      itens: [{ ...salvo.itens[0], catalogoVigente: false }],
+    }));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByRole("button", { name: "Abrir ORC-000001" }));
+  expect(await screen.findByText("Produto excluído do catálogo")).toBeTruthy();
+  expect(screen.queryByText(/sem disponibilidade/i)).toBeNull();
+});
+
+test("atualiza o saldo de uma linha existente ao consultar o produto novamente", async () => {
+  const user = userEvent.setup();
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json({
+      ...salvo,
+      itens: [{ ...salvo.itens[0], quantidade: 6, catalogoVigente: true, saldoLivre: 4 }],
+    }))
+    .mockResolvedValueOnce(pagina([{ ...produto, precoUnitario: "750.00", saldoLivre: 6 }]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByRole("button", { name: "Abrir ORC-000001" }));
+  expect(await screen.findByText(/Disponibilidade parcial.*4 livres na filial/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Buscar" }));
+  expect(await screen.findByText(/Disponibilidade suficiente.*6 livres na filial/)).toBeTruthy();
+  expect(screen.getByDisplayValue("6")).toBeTruthy();
+  const proposta = screen.getByRole("table", { name: "Produtos da proposta" });
+  expect(within(proposta).getByText("R$ 649,95")).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Salvar rascunho" }).disabled).toBe(true);
 });
 test("mantém a entrada ao revisar uma edição concorrente", async () => {
   const user = userEvent.setup();

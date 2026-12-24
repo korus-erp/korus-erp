@@ -1061,15 +1061,21 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
     async () => {
       const { smokeOrcamentos } = await import('./orcamentos-browser-smoke.mjs');
       await session('SUPER_ADMIN');
-      const ativacao = await fetch(backendUrl + `/super-admin/empresas/${empresaId}/modulos`, {
-        method: 'PATCH',
-        headers: { cookie: cookies.get('SUPER_ADMIN'), origin, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          versaoEsperada: '1', justificativa: 'Validação de Orçamentos',
-          alteracoes: [{ codigo: 'ORCAMENTOS', habilitado: true }],
-        }),
-      });
-      expect(ativacao.status).toBe(200);
+      const configurar = async (versaoEsperada, alteracoes) => {
+        const resposta = await fetch(backendUrl + `/super-admin/empresas/${empresaId}/modulos`, {
+          method: 'PATCH',
+          headers: { cookie: cookies.get('SUPER_ADMIN'), origin, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            versaoEsperada, justificativa: 'Validação de Orçamentos', alteracoes,
+          }),
+        });
+        expect(resposta.status, await resposta.text()).toBe(200);
+      };
+      await configurar('1', [
+        { codigo: 'ORCAMENTOS', habilitado: true },
+        { codigo: 'ORDENS_SERVICO', habilitado: false },
+        { codigo: 'VENDAS_CAIXA', habilitado: false },
+      ]);
       const email = `colega-${suffix}@example.test`;
       await database.usuario.create({ data: {
         nome: 'Colega da filial', email, empresaId, filialId, perfil: 'OPERACIONAL',
@@ -1077,11 +1083,23 @@ describe('catálogo: serviços frontend → BFF → HTTP real → PostgreSQL/RLS
         credencial: { create: { senhaHash: await criarHashDeSenha('senha-de-teste') } },
       } });
       const categoria = await database.categoria.create({ data: { nome: 'Demonstração', empresaId } });
-      await database.produto.createMany({ data: [
-        { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'UNIDADES', nome: 'Notebook', precoVenda: '2499.90' },
-        { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'QUANTIDADE', nome: 'Monitor', precoVenda: '649.95' },
-      ] });
-      await smokeOrcamentos({ origem: origin, backendUrl, filialId, vendedor: emails.OPERACIONAL, colega: email });
+      const [cadeira] = await Promise.all([
+        database.produto.create({ data: { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'QUANTIDADE', nome: 'Cadeira', precoVenda: '649.95' } }),
+        database.produto.create({ data: { empresaId, filialId, categoriaId: categoria.id, controleEstoque: 'UNIDADES', nome: 'Notebook', precoVenda: '2499.90' } }),
+      ]);
+      const local = await database.localEstoque.findFirstOrThrow({ where: { empresaId, filialId, protegido: true } });
+      const gestor = await session('ADMINISTRADOR');
+      await estoqueRequest(filialId, 'movimentos', {}, {
+        tipo: 'ENTRADA', produtoId: cadeira.id, localId: local.id, classificacao: 'PROPRIO_LOJA',
+        quantidade: 4, origem: 'Demonstração de Orçamentos', custoUnitario: '10.00', chaveIdempotencia: randomUUID(),
+      }, gestor);
+      await smokeOrcamentos({
+        origem: origin, backendUrl, filialId, vendedor: emails.OPERACIONAL, colega: email,
+        desativarEstoque: () => configurar('2', [{ codigo: 'ESTOQUE', habilitado: false }]),
+      });
+      const saldo = await database.saldoLocal.findFirstOrThrow({ where: { produtoId: cadeira.id, localId: local.id } });
+      expect(saldo.quantidade).toBe(4);
+      expect(await database.reservaVenda.count({ where: { produtoId: cadeira.id } })).toBe(0);
     },
     180_000,
   );
