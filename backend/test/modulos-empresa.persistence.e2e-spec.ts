@@ -718,7 +718,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
-  async function prepararConversao(apenasCadeiras = false) {
+  async function prepararConversao(apenasCadeiras = false, precoCadeira = '200.00') {
     const c = await cenarioOrcamento();
     const { empresaId, filialId, a, b } = c;
     const where = { empresaId, filialId };
@@ -741,7 +741,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       where: { id: b.id },
       data: {
         nome: 'Cadeira',
-        ...(apenasCadeiras && { precoVenda: '200.00' }),
+        ...(apenasCadeiras && { precoVenda: precoCadeira }),
       },
     });
     for (const [produtoId, quantidadeDisponivel] of [
@@ -1177,6 +1177,180 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       aprovacaoId: null,
       elegivelComercialmente: false,
     });
+  });
+
+  async function prepararAjuste(catalogo: string, proprio = false) {
+    const { c, admin, converter, id, payload, sala } = await prepararConversao(true, '1125.00');
+    const headers = proprio ? admin.headers : c.colega.headers;
+    const preco = (precoVenda: string) =>
+      db.produto.update({ where: { id: c.b.id }, data: { precoVenda } });
+    await preco(catalogo);
+    const resposta = await converter(id, payload, headers);
+    expect(resposta.statusCode, resposta.body).toBe(201);
+    const { vendaId } = resposta.json();
+    const vendas = c.url.replace('/orcamentos', '/vendas');
+    const url = vendas + '/' + vendaId;
+    const consultar = async () => (await app.inject({ method: 'GET', url, headers })).json();
+    const politica = async (versaoEsperada = 0) => {
+      const r = await app.inject({
+        method: 'PUT', url: vendas + '/politica', headers: admin.headers,
+        payload: {
+          chaveIdempotencia: randomUUID(), versaoEsperada, escopo: 'FILIAL',
+          limiteDescontoPercentual: '10.00', limiteAcrescimoPercentual: '10.00',
+        },
+      });
+      expect(r.statusCode, r.body).toBe(200);
+    };
+    await politica();
+    const comando = (caminho: string, versaoEsperada: number, dados: object, autor = headers) =>
+      app.inject({
+        method: caminho === 'ajuste-comercial' ? 'PUT' : 'POST',
+        url: url + '/' + caminho, headers: autor,
+        payload: { chaveIdempotencia: randomUUID(), versaoEsperada, ...dados },
+      });
+    const solicitar = async (versao: number) => {
+      const r = await comando('aprovacoes', versao, { justificativa: 'Oferta de balcão' });
+      expect(r.statusCode, r.body).toBe(201);
+      return r.json().carrinho.aprovacaoId as string;
+    };
+    const decidir = (pedido: string, versao: number, decisao = 'APROVAR', autor = admin.headers) =>
+      comando('aprovacoes/' + pedido + '/decisao', versao, { decisao, justificativa: 'Conferência' }, autor);
+    const concluir = (versao: number, valorRecebido: string) =>
+      comando('conclusao', versao, { pagamentos: [{ meio: 'DINHEIRO', valorRecebido }] });
+    const fila = async (estado: string) => {
+      // Exercita o relay do frontend mantendo a confirmação isolada sem porta HTTP pública.
+      const caminho = '../../frontend/src/features/empresa/vendas/services/pdv-relay.ts';
+      const { relayPdv } = await import(new URL(caminho, import.meta.url).href);
+      const enviar = async (destino: URL, opcoes: RequestInit) => {
+        const r = await app.inject({
+          method: 'GET',
+          url: destino.pathname + destino.search,
+          headers: Object.fromEntries(new Headers(opcoes.headers)),
+        });
+        return new Response(r.body, { status: r.statusCode, headers: { 'Content-Type': 'application/json' } });
+      };
+      const urlFila = origin + '/api/empresa/pdv/aprovacoes?filialId=' + c.filialId + '&estado=' + estado;
+      const r: Response = await relayPdv(
+        new Request(urlFila, { headers: admin.headers }), origin, ['aprovacoes'], enviar,
+      );
+      expect(r.status).toBe(200);
+      return r.json();
+    };
+    const adicionar = (versao: number) =>
+      comando('itens', versao, { produtoId: c.b.id, localId: sala.id, quantidade: 1 });
+    return { preco, consultar, comando, solicitar, decidir, concluir, fila, headers, politica, vendaId, adicionar };
+  }
+
+  it('B05 preserva R$ 4.500 frente a R$ 5.000 e conclui por R$ 4.050 somente após decisão', async () => {
+    const f = await prepararAjuste('1250.00');
+    const { expiraEm, comercial } = await f.consultar();
+    expect(comercial).toMatchObject({ exigeAprovacao: false, elegivelComercialmente: true });
+    await f.preco('1125.00');
+    const ajuste = await f.comando('ajuste-comercial', 2, {
+      tipo: 'DESCONTO', modalidade: 'PERCENTUAL', valor: '10.00',
+    });
+    expect(ajuste.statusCode, ajuste.body).toBe(200);
+    const calculo = {
+      subtotal: '4500.00', totalLiquido: '4050.00', valorMonetario: '450.00',
+      limite: '10.00', exigeAprovacao: true, divergenciaPrecoOrcamento: true,
+    };
+    const { obter } = inventario();
+    const exemplo = (nome: string) => JSON.parse(obter(nome).response[0].body);
+    for (const nome of ['Definir ajuste comercial', 'Solicitar aprovação', 'Decidir aprovação'])
+      expect(exemplo(nome).carrinho).toMatchObject(calculo);
+    expect(exemplo('Consultar fila de aprovações').itens[0].fotografia).toMatchObject(calculo);
+    expect(ajuste.json().carrinho).toMatchObject({ ...calculo, elegivelComercialmente: false });
+    expect((await f.concluir(3, '4050.00')).statusCode).toBe(409);
+    const pedido = await f.solicitar(3);
+    const fila = await f.fila('PENDENTE');
+    const documentada = exemplo('Consultar fila de aprovações').itens[0];
+    expect(Object.keys(fila.itens[0]).sort()).toEqual(Object.keys(documentada).sort());
+    expect(fila).toMatchObject({
+      itens: [{ id: pedido, fotografia: calculo, justificativa: 'Oferta de balcão' }],
+    });
+    expect((await f.decidir(pedido, 4, 'APROVAR', f.headers)).statusCode).toBe(403);
+    expect((await f.decidir(pedido, 4)).statusCode).toBe(200);
+    expect(await f.consultar()).toMatchObject({
+      expiraEm, itens: [{ precoUnitario: '1125.00' }],
+      comercial: { ...calculo, estadoAprovacao: 'APROVADA', elegivelComercialmente: true },
+    });
+    const fim = await f.concluir(5, '4050.00');
+    expect(fim.statusCode, fim.body).toBe(200);
+    expect(fim.json().carrinho.comercial).toMatchObject({ ...calculo, aprovacaoId: pedido });
+  });
+
+  it('B05 bloqueia inclusão na espera e invalida a aprovação excepcional após mudança de itens', async () => {
+    const f = await prepararAjuste('1250.00');
+    await f.comando('ajuste-comercial', 2, {
+      tipo: 'DESCONTO', modalidade: 'PERCENTUAL', valor: '10.00',
+    });
+    const pedido = await f.solicitar(3);
+    expect((await f.adicionar(4)).statusCode).toBe(409);
+    expect((await f.decidir(pedido, 4)).statusCode).toBe(200);
+    const extra = await f.adicionar(5);
+    expect(extra.statusCode, extra.body).toBe(201);
+    expect(extra.json().carrinho.comercial).toMatchObject({
+      estadoAprovacao: 'INVALIDADA', elegivelComercialmente: false, exigeAprovacao: true,
+      subtotal: '5750.00', valorMonetario: '575.00', totalLiquido: '5175.00',
+    });
+    expect((await f.concluir(6, '5175.00')).statusCode).toBe(409);
+  });
+
+  it('B05 aplica a política comum quando a divergência só surge depois da conversão', async () => {
+    const f = await prepararAjuste('1125.00');
+    await f.preco('1250.00');
+    const ajuste = await f.comando('ajuste-comercial', 2, {
+      tipo: 'DESCONTO', modalidade: 'FIXO', valor: '450.00',
+    });
+    expect(ajuste.json().carrinho).toMatchObject({
+      exigeAprovacao: false, elegivelComercialmente: true,
+    });
+    expect((await f.concluir(3, '4050.00')).statusCode).toBe(200);
+  });
+
+  it('B05 rejeita acréscimo abaixo do limite e exige nova decisão explícita do administrador vendedor', async () => {
+    const f = await prepararAjuste('1000.00', true);
+    const ajuste = await f.comando('ajuste-comercial', 2, {
+      tipo: 'ACRESCIMO', modalidade: 'FIXO', valor: '0.01',
+    });
+    expect(ajuste.json().carrinho).toMatchObject({ exigeAprovacao: true, totalLiquido: '4500.01' });
+    const primeiro = await f.solicitar(3);
+    expect((await f.decidir(primeiro, 4, 'REJEITAR')).statusCode).toBe(200);
+    expect((await f.concluir(5, '4500.01')).statusCode).toBe(409);
+    const segundo = await f.solicitar(5);
+    expect((await f.decidir(segundo, 6)).json().carrinho.autoaprovacao).toBe(true);
+    expect(await f.fila('REJEITADA')).toMatchObject({
+      itens: [{ id: primeiro, justificativaDecisao: 'Conferência' }],
+    });
+    const eventos = await db.eventoAuditoria.findMany({
+      where: { entidadeId: f.vendaId, acao: { in: ['APROVAR_AJUSTE', 'REJEITAR_AJUSTE'] } },
+    });
+    expect(eventos.map((e) => e.acao).sort()).toEqual(['APROVAR_AJUSTE', 'REJEITAR_AJUSTE']);
+    expect(JSON.stringify(eventos)).not.toContain('Conferência');
+    expect((await f.concluir(7, '4500.01')).statusCode).toBe(200);
+  });
+
+  it('B05 invalida por versão de política e bloqueia decisão após expiração', async () => {
+    const f = await prepararAjuste('1250.00');
+    await f.comando('ajuste-comercial', 2, {
+      tipo: 'ACRESCIMO', modalidade: 'PERCENTUAL', valor: '10.00',
+    });
+    const primeiro = await f.solicitar(3);
+    expect((await f.decidir(primeiro, 4)).statusCode).toBe(200);
+    await f.politica(1);
+    expect((await f.concluir(5, '4950.00')).statusCode).toBe(409);
+    expect((await f.consultar()).comercial.estadoAprovacao).toBe('INVALIDADA');
+    const segundo = await f.solicitar(5);
+    await pool.query(
+      "UPDATE vendas SET expira_em=clock_timestamp()-interval '1 second' WHERE id=$1",
+      [f.vendaId],
+    );
+    await pool.query(
+      'UPDATE reservas_venda SET expira_em=v.expira_em FROM vendas v WHERE v.id=venda_id AND v.id=$1',
+      [f.vendaId],
+    );
+    expect((await f.decidir(segundo, 6)).statusCode).toBe(409);
+    expect((await f.fila('INVALIDADA')).total).toBe(2);
   });
 
   it('B02 confirma uma única venda, reserva integralmente e abre o carrinho no PDV pelo preço histórico', async () => {

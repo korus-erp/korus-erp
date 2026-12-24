@@ -13,7 +13,7 @@ import { selectPdv, selectPdvInterativo } from "./select-pdv";
 type Solicitacao = {
   id: string; vendaId: string; solicitanteId: string; solicitadaEm: string; estado: string;
   versaoAtual: number; justificativa: string; justificativaDecisao: string | null;
-  fotografia: { subtotal: string; valorMonetario: string; totalLiquido: string; limite: string };
+  fotografia: { divergenciaPrecoOrcamento?: boolean; ajuste: { tipo: "DESCONTO" | "ACRESCIMO" }; subtotal: string; valorMonetario: string; totalLiquido: string; limite: string };
 };
 type Pagina = { itens: Solicitacao[]; total: number; pagina: number; limite: number };
 type Decisao = { path: string; body: { decisao: string; justificativa?: string; chaveIdempotencia: string; versaoEsperada: number } };
@@ -53,7 +53,7 @@ export function PdvAprovacoes({ filialId, onClose }: { filialId: string; onClose
   const protegido = ocupado || !!pendente;
   return <Dialog open onOpenChange={open => { if (!open && !protegido) onClose(); }}>
     <DialogContent className="sm:max-w-4xl" onEscapeKeyDown={e => { if (protegido) e.preventDefault(); }} onInteractOutside={e => { if (protegido) e.preventDefault(); }}>
-      <DialogHeader><DialogTitle>Aprovações de descontos</DialogTitle><DialogDescription>Solicitações da filial ativa</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>Aprovações de descontos e acréscimos</DialogTitle><DialogDescription>Solicitações da filial ativa</DialogDescription></DialogHeader>
       <DialogBody className="space-y-5">
         {erro && <p role="alert" className="rounded-control bg-danger/10 p-3 text-sm text-danger">{erro}</p>}
         {pendente && <Button loading={ocupado} onClick={() => void enviar(pendente)}>Confirmar resultado da decisão</Button>}
@@ -61,8 +61,9 @@ export function PdvAprovacoes({ filialId, onClose }: { filialId: string; onClose
           <Button variant="secondary" disabled={protegido} onClick={() => { setSelecionada(null); setDecisao(""); }}>Voltar à fila</Button>
           <h2 className="font-semibold">Venda …{selecionada.vendaId.slice(-8)}</h2>
           <p className="text-sm text-muted">Solicitada em {formatarDataCaixa(new Date(selecionada.solicitadaEm))}</p>
+          {selecionada.fotografia.divergenciaPrecoOrcamento && <p className="text-sm">Um preço do orçamento diferia do catálogo na conversão. Todo ajuste adicional exige aprovação.</p>}
           <dl className="grid min-w-0 gap-4 sm:grid-cols-2">
-            {Object.entries({ "Total original": formatarSaldo(selecionada.fotografia.subtotal), "Ajuste solicitado": formatarSaldo(selecionada.fotografia.valorMonetario), "Total após ajuste": formatarSaldo(selecionada.fotografia.totalLiquido), "Limite aplicável": selecionada.fotografia.limite + "%", Estado: selecionada.estado }).map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="text-sm">{v}</dd></div>)}
+            {Object.entries({ "Total original": formatarSaldo(selecionada.fotografia.subtotal), [selecionada.fotografia.ajuste.tipo === "DESCONTO" ? "Desconto" : "Acréscimo"]: formatarSaldo(selecionada.fotografia.valorMonetario), "Total após ajuste": formatarSaldo(selecionada.fotografia.totalLiquido), "Limite aplicável": selecionada.fotografia.limite + "%", Estado: selecionada.estado }).map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="text-sm">{v}</dd></div>)}
           </dl>
           <p className="break-words text-sm"><strong>Justificativa</strong><br />{selecionada.justificativa}</p>
           {selecionada.justificativaDecisao && <p className="break-words text-sm">{selecionada.justificativaDecisao}</p>}

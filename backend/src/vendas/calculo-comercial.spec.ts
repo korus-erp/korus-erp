@@ -29,6 +29,25 @@ describe('MVP-17', () => {
   };
   const controle = { chaveIdempotencia: randomUUID(), versaoEsperada: 1 };
   const venda = randomUUID();
+  it.each(['5000.00', '4000.00'])(
+    'B05 exige decisão para ajuste adicional com catálogo de %s na conversão',
+    (precoCatalogo) => {
+      const origem = [{ precoUnitario: '4500.00', precoCatalogo }];
+      expect(calcular('4500.00', null, politica, origem)).toMatchObject({
+        totalLiquido: '4500.00',
+        exigeAprovacao: false,
+      });
+      expect(calcular('4500.00', desconto, politica, origem)).toMatchObject({
+        totalLiquido: '4050.00',
+        limite: '10.00',
+        exigeAprovacao: true,
+        divergenciaPrecoOrcamento: true,
+      });
+      expect(
+        calcular('4500.00', { tipo: 'ACRESCIMO', modalidade: 'FIXO', valor: '0.01' }, politica, origem),
+      ).toMatchObject({ totalLiquido: '4500.01', exigeAprovacao: true });
+    },
+  );
   it('não cria ajustes implícitos', () => {
     expect(calcular('10.00', null, padrao)).toMatchObject({
       valorMonetario: '0.00',

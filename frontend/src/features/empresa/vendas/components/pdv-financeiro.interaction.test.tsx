@@ -61,3 +61,17 @@ test("conclui sem cliente com PIX e dinheiro, preservando o comando após respos
   ] });
   expect(screen.getByText("Troco confirmado").nextElementSibling?.textContent).toMatch(/10,00/);
 });
+
+test("B05 explica por que o desconto no limite exige decisão e pede justificativa", async () => {
+  const comercial = { ...venda.comercial!, totalLiquido: "90.00", valorMonetario: "10.00",
+    divergenciaPrecoOrcamento: true, exigeAprovacao: true, elegivelComercialmente: false,
+    ajuste: { tipo: "DESCONTO", modalidade: "PERCENTUAL", valor: "10.00" } as const };
+  render(<PdvFinanceiro clientesHabilitados venda={{ ...venda, comercial }} filialId="filial" vendedor="Ana" checkout={false}
+    onCheckout={vi.fn()} onVenda={vi.fn()} onNovo={vi.fn()} onProtegido={vi.fn()} bloqueado={false} />);
+  expect(screen.getByText(/preço do orçamento diferia do catálogo na conversão/i)).toBeTruthy();
+  expect(screen.queryByText(/excede o limite/)).toBeNull();
+  const solicitar = screen.getByRole<HTMLButtonElement>("button", { name: "Solicitar aprovação" });
+  expect(solicitar.disabled).toBe(true);
+  await userEvent.setup().type(screen.getByLabelText("Justificativa da solicitação"), "Oferta");
+  expect(solicitar.disabled).toBe(false);
+});

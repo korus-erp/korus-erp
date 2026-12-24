@@ -65,6 +65,7 @@ export function calcular(
   subtotal: string,
   ajuste: Ajuste | null,
   politica: Politica,
+  origens: readonly { precoUnitario: string; precoCatalogo: string }[] = [],
 ) {
   const base = centavos(subtotal);
   const desconto = ajuste?.tipo === 'DESCONTO';
@@ -80,6 +81,9 @@ export function calcular(
   if ((percentual && informado > 10000n) || (!percentual && informado > base))
     throw new RevisarAjusteError();
   const valor = percentual ? aplicar(base, informado) : informado;
+  const divergencia = origens.some(
+    (o) => centavos(o.precoUnitario) !== centavos(o.precoCatalogo),
+  );
   return {
     subtotal,
     ajuste,
@@ -87,7 +91,8 @@ export function calcular(
     totalLiquido: decimal(desconto ? base - valor : base + valor),
     limite,
     limiteMonetario: decimal(teto),
-    exigeAprovacao: informado > (percentual ? taxa : teto),
+    ...(divergencia ? { divergenciaPrecoOrcamento: true } : {}),
+    exigeAprovacao: (divergencia && ajuste !== null) || informado > (percentual ? taxa : teto),
   };
 }
 

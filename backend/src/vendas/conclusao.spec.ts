@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { concluirVenda, hashComando } from './venda.js';
 import { liquidar, ratear, chaveFilha } from './conclusao.js';
-import { centavos, decimal } from './calculo-comercial.js';
+import { calcular as calcularAjuste, centavos, decimal, padrao, subtotal } from './calculo-comercial.js';
 
 const id = randomUUID(),
   chaveIdempotencia = randomUUID();
@@ -90,6 +90,27 @@ describe('MVP-18', () => {
     );
     expect(chaveFilha(id, 'caixa', 1)).not.toBe(chaveFilha(id, 'estoque', 1));
   });
+  it('B05 rateia o ajuste global entre origem e adicional com desempate por unidade', () => {
+    const itens = [
+      { id: 'origem', precoUnitario: '1.00', quantidade: 2, unidadesIds: ['b', 'a'] },
+      { id: 'adicional', precoUnitario: '1.00', quantidade: 1, unidadesIds: [] },
+    ];
+    const calculo = calcularAjuste(
+      subtotal(itens),
+      { tipo: 'DESCONTO', modalidade: 'PERCENTUAL', valor: '0.50' },
+      { ...padrao, limiteDescontoPercentual: '10.00' },
+      [{ precoUnitario: '1.00', precoCatalogo: '1.50' }],
+    );
+    expect(calculo).toMatchObject({ totalLiquido: '2.98', exigeAprovacao: true });
+    expect(ratear(itens, calculo)).toEqual([
+      {
+        itemId: 'origem', ajusteRateado: '0.01', liquido: '1.99',
+        unidades: [{ unidadeId: 'a', liquido: '1.00' }, { unidadeId: 'b', liquido: '0.99' }],
+      },
+      { itemId: 'adicional', ajusteRateado: '0.01', liquido: '0.99', unidades: [] },
+    ]);
+  });
+
   it('conserva centavos em excessos, resíduos, preços zero e desconto integral', () => {
     const itens = [0, 1, 1, 1, 1, 7].map((n, i) => ({
       id: String(i),

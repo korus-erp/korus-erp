@@ -264,6 +264,14 @@ function verifyExamples(item, route, label) {
 
 function verifyContracts(item, route, label, test, input) {
   const examples = verifyExamples(item, route, label);
+  if (route.controller === 'VendasController' && ['ajustar', 'solicitar', 'fila', 'decidir'].includes(route.action)) {
+    ensure(examples.some(({ response }) => {
+      const c = response.carrinho ?? response.itens?.[0]?.fotografia;
+      return c?.divergenciaPrecoOrcamento === true && c.exigeAprovacao === true &&
+        c.subtotal === '4500.00' && c.ajuste?.valor === '10.00' && c.limite === '10.00' &&
+        c.totalLiquido === '4050.00';
+    }), label + ': demonstre a aprovação por divergência de preço');
+  }
   if (route.controller === 'VendasController' && route.action === 'consultar') {
     ensure(examples.some(({ response }) => response.itens.some(i => i.origem === 'ORCAMENTO') &&
       response.itens.some(i => i.origem === 'ADICIONAL')), label + ': demonstre as duas origens');

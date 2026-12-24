@@ -1,4 +1,4 @@
-import { editarItem, removerItem } from '../src/vendas/venda.js';
+import { ajustar, decidir, solicitar, editarItem, removerItem } from '../src/vendas/venda.js';
 import { entradaConferencia } from '../src/orcamentos/conferencia.js';
 import { filtrosOrcamento } from '../src/orcamentos/filtros.js';
 import { comandoCancelamento, comandoRevisao } from '../src/orcamentos/revisao.js';
@@ -50,6 +50,9 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     orcamentoReferenciaPreco: 'a'.repeat(64),
   };
   const regras: Record<string, (entrada: unknown) => unknown> = {
+    'Definir ajuste comercial': (input) => ajustar(valores.produtoId, input),
+    'Solicitar aprovação': (input) => solicitar(valores.produtoId, input),
+    'Decidir aprovação': (input) => decidir(valores.produtoId, valores.localId, input),
     'Incluir item da venda': (input) =>
       editarItem('55555555-5555-4555-8555-555555555555', input),
     'Alterar item da venda': (input) =>
@@ -245,4 +248,22 @@ it('exige exemplo binário privado nas duas rotas de PDF de orçamento', () => {
     item.response[0].body = '{}';
     expect(() => validar(colecao)).toThrow(/PDF/);
   }
+});
+
+it('B05 exige aprovação no exemplo Postman mesmo dentro do limite', () => {
+  const { colecao, obter } = inventario();
+  const exemplo = obter('Definir ajuste comercial').response[0];
+  const recibo = JSON.parse(exemplo.body);
+  recibo.carrinho.exigeAprovacao = false;
+  exemplo.body = JSON.stringify(recibo);
+  expect(() => validar(colecao)).toThrow(/divergência/);
+});
+
+it('B05 rejeita item da fila sem a versão para decisão', () => {
+  const { colecao, obter } = inventario();
+  const exemplo = obter('Consultar fila de aprovações').response[0];
+  const fila = JSON.parse(exemplo.body);
+  delete fila.itens[0].versaoAtual;
+  exemplo.body = JSON.stringify(fila);
+  expect(() => validar(colecao)).toThrow(/campo ausente: versaoAtual/);
 });
