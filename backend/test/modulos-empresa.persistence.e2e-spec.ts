@@ -776,6 +776,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     await executar('Salvar rascunho', 'Criar sem cliente');
     await executar('Salvar rascunho', 'Criar com cliente');
     await executar('Consultar rascunho', 'Detalhe com cliente');
+    const administrador = await sessao('ADMINISTRADOR', c.empresaId);
     const admin = await sessao('SUPER_ADMIN');
     expect(
       (
@@ -803,7 +804,6 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       "UPDATE itens_orcamento SET capturado_em = now() - interval '8 days' WHERE orcamento_id=$1 AND versao=$2",
       [vars.orcamentoId, Number(vars.orcamentoVersao)],
     );
-    const administrador = await sessao('ADMINISTRADOR', c.empresaId);
     await executar(
       'Editar rascunho',
       'Autorizar exceção de preço vencido',
