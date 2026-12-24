@@ -64,7 +64,6 @@ describe('White-label administrativo com PostgreSQL e RLS', () => {
   let fixture: PrismaClient;
   let pool: Pool;
   let runtime: Pool;
-  let disponibilidadeOriginal: boolean | undefined;
 
   beforeAll(async () => {
     if (!process.env.TEST_DATABASE_URL || !process.env.TEST_MIGRATION_DATABASE_URL) {
@@ -72,11 +71,6 @@ describe('White-label administrativo com PostgreSQL e RLS', () => {
     }
     pool = new Pool({ connectionString: process.env.TEST_MIGRATION_DATABASE_URL });
     runtime = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
-    const { rows: [catalogo] } = await pool.query<{ disponivel: boolean }>(
-      "SELECT disponivel FROM public.modulos_catalogo WHERE codigo = 'WHITE_LABEL'",
-    );
-    disponibilidadeOriginal = catalogo.disponivel;
-    await pool.query("UPDATE public.modulos_catalogo SET disponivel = true WHERE codigo = 'WHITE_LABEL'");
     fixture = new PrismaClient({ adapter: new PrismaPg(pool) });
     const config = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
     const modulo = await Test.createTestingModule({ imports: [AppModule] })
@@ -93,9 +87,6 @@ describe('White-label administrativo com PostgreSQL e RLS', () => {
   afterAll(async () => {
     await app?.close();
     await fixture?.$disconnect();
-    if (disponibilidadeOriginal !== undefined) {
-      await pool.query("UPDATE public.modulos_catalogo SET disponivel = $1 WHERE codigo = 'WHITE_LABEL'", [disponibilidadeOriginal]);
-    }
     await pool?.end();
     await runtime?.end();
   });
@@ -114,27 +105,42 @@ describe('White-label administrativo com PostgreSQL e RLS', () => {
     return { origin, cookie: `korus_session=${cookie.value}` };
   }
 
-  async function criarEmpresa(whiteLabel = false) {
+  function criarEmpresa() {
     const cadastro = cadastroPersistidoParaTeste();
-    const empresa = await fixture.empresa.create({
+    return fixture.empresa.create({
       data: {
         ...cadastro,
         filiais: { create: { nome: 'Matriz', cnpj: cadastro.cnpj, endereco: 'Endereço', contato: 'Contato' } },
       },
       include: { filiais: true },
     });
-    if (whiteLabel) {
-      await pool.query("UPDATE public.empresas_modulos SET habilitado = true WHERE empresa_id = $1 AND codigo = 'WHITE_LABEL'", [empresa.id]);
-    }
-    return empresa;
+  }
+
+  async function definirHabilitacao(
+    headers: Awaited<ReturnType<typeof entrar>>,
+    empresaId: string,
+    versaoEsperada: string,
+    habilitado: boolean,
+  ) {
+    const resposta = await app.inject({
+      method: 'PATCH', url: `/super-admin/empresas/${empresaId}/modulos`, headers,
+      payload: { versaoEsperada, alteracoes: [{ codigo: 'WHITE_LABEL', habilitado }] },
+    });
+    expect(resposta.statusCode, resposta.body).toBe(200);
   }
 
   it('isola rascunhos por empresa, limita a edição ao Super Admin e publica uma única revisão concorrente', async () => {
-    const a = await criarEmpresa(true);
-    const b = await criarEmpresa(true);
+    const a = await criarEmpresa();
+    const b = await criarEmpresa();
     const c = await criarEmpresa();
     const admin = await entrar();
-    const acessosTenant = [await entrar(a.id), await entrar(a.id, a.filiais[0].id)];
+    await definirHabilitacao(admin, a.id, '1', true);
+    await definirHabilitacao(admin, b.id, '1', true);
+    const filial = await fixture.filial.create({ data: {
+      empresaId: a.id, nome: 'Norte', cnpj: `${a.cnpj.slice(0, 8)}000200`,
+      endereco: 'Endereço', contato: 'Contato',
+    } });
+    const acessosTenant = [await entrar(a.id), await entrar(a.id, a.filiais[0].id), await entrar(a.id, filial.id)];
     const base = (id: string) => `/super-admin/empresas/${id}/white-label`;
     const consultaInicial = await app.inject({ method: 'GET', url: base(b.id), headers: admin });
     expect(consultaInicial.json()).toMatchObject({ publicada: null, revisao: 0 });
@@ -190,11 +196,7 @@ describe('White-label administrativo com PostgreSQL e RLS', () => {
     }
     expect((await projetar(await entrar(b.id))).json()).toMatchObject({ empresa: b.id, publicacao: { tema: { nome: 'Empresa B' } } });
     expect((await projetar(await entrar(c.id))).json()).toEqual({ empresa: c.id, publicacao: null });
-    const desligada = await app.inject({
-      method: 'PATCH', url: `/super-admin/empresas/${a.id}/modulos`, headers: admin,
-      payload: { versaoEsperada: '1', alteracoes: [{ codigo: 'WHITE_LABEL', habilitado: false }] },
-    });
-    expect(desligada.statusCode, desligada.body).toBe(200);
+    await definirHabilitacao(admin, a.id, '2', false);
     expect((await projetar(acessosTenant[0])).json()).toMatchObject({ publicacao: { versao: 2 } });
     const novaSessao = await entrar(a.id);
     expect((await projetar(novaSessao)).json()).toEqual({ empresa: a.id, publicacao: null });
@@ -203,6 +205,15 @@ describe('White-label administrativo com PostgreSQL e RLS', () => {
     });
     expect(midiaDesabilitada.statusCode).toBe(403);
     expect(midiaDesabilitada.json()).toMatchObject({ code: 'MODULE_DISABLED' });
+    const consultaDesligada = await app.inject({ method: 'GET', url: base(a.id), headers: admin });
+    expect(consultaDesligada.statusCode).toBe(200);
+    expect(consultaDesligada.json()).toMatchObject({ habilitado: false, publicada: { versao: 2 } });
+    const previaDesligada = await app.inject({ method: 'GET', url: `${base(a.id)}/preview`, headers: admin });
+    expect(previaDesligada.statusCode).toBe(403);
+    expect(previaDesligada.json()).toMatchObject({ code: 'MODULE_DISABLED' });
+    await definirHabilitacao(admin, a.id, '3', true);
+    expect((await projetar(novaSessao)).json()).toEqual({ empresa: a.id, publicacao: null });
+    expect((await projetar(await entrar(a.id))).json()).toMatchObject({ publicacao: { versao: 2 } });
     expect((await projetar(admin)).statusCode).toBe(403);
     expect((await app.inject({ method: 'GET', url: '/empresa/white-label/publicado' })).statusCode).toBe(401);
     const sessao = await app.inject({ method: 'GET', url: '/auth/session', headers: admin });
@@ -217,8 +228,9 @@ describe('White-label administrativo com PostgreSQL e RLS', () => {
   });
 
   it('recebe mídia validada via HTTP e preserva a publicação se o armazenamento falhar', async () => {
-    const empresa = await criarEmpresa(true);
+    const empresa = await criarEmpresa();
     const admin = await entrar();
+    await definirHabilitacao(admin, empresa.id, '1', true);
     const base = `/super-admin/empresas/${empresa.id}/white-label`;
     const publicada = await app.inject({
       method: 'POST', url: `${base}/publicar`, headers: admin, payload: { revisao: 0 },

@@ -9,7 +9,7 @@ Identidade visual vigente da empresa após publicação pelo Super Admin. É com
 _Evitar_: rascunho, prévia, tema por filial.
 
 **Marca padrão Korus**:
-Identidade usada no login, no ambiente Super Admin e em superfícies sem tema válido aplicável. Pode substituir apenas o ativo indisponível de um tema que continua válido.
+Identidade usada no login, no ambiente Super Admin e em superfícies sem tema válido aplicável. Se um tema válido omite um ativo opcional, usa-se o equivalente Korus para esse ativo. Se falha o carregamento de um ativo publicado usado pela superfície, a superfície usa a identidade Korus integralmente.
 
 **Cadastro de cliente**:
 Registro de uma pessoa física ou jurídica, identificada por CPF ou CNPJ dentro da empresa e compartilhada pelas suas filiais. Pode conter um endereço cadastral com bairro.

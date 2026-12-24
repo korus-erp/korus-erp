@@ -8,6 +8,7 @@ const whiteLabel = '20261222010000_white_label_administrativo';
 const fotografia = '20261222020000_fotografia_modular_sessao';
 const enforcement = '20261222030000_enforcement_operacional_os';
 const confirmacao = '20261222040000_modulos_justificativa_opcional';
+const disponibilidadeWhiteLabel = '20261223024000_disponibilizar_white_label';
 const dir = new URL('../prisma/migrations/', import.meta.url);
 const sql = (nome) =>
   readFileSync(new URL(nome + '/migration.sql', dir), 'utf8');
@@ -187,6 +188,19 @@ export async function proveModularMigration(migrationUrl) {
       ator_usuario_id: superAdmin, depois: { versao: '3', modulos: { CLIENTES: true } },
     });
     console.log('[migração de confirmação] Preserva histórico e audita o novo lote sem justificativa.');
+
+    const catalogo = async () => (await db.query(`SELECT codigo, disponivel, padrao_habilitado
+      FROM public.modulos_catalogo ORDER BY codigo`)).rows;
+    const antesDaLiberacao = await snapshot();
+    const configuracoesAntesDaLiberacao = await configuracoes();
+    const catalogoAnterior = await catalogo();
+    await db.query(sql(disponibilidadeWhiteLabel));
+    assert.deepEqual(await catalogo(), catalogoAnterior.map((modulo) => modulo.codigo === 'WHITE_LABEL'
+      ? { codigo: 'WHITE_LABEL', disponivel: true, padrao_habilitado: false }
+      : modulo));
+    assert.deepEqual(await snapshot(), antesDaLiberacao);
+    assert.deepEqual(await configuracoes(), configuracoesAntesDaLiberacao);
+    console.log('[migração de White-label] Apenas a disponibilidade técnica muda. Temas, mídia, sessões e configurações por empresa preservados.');
   } finally {
     await db.query('ROLLBACK');
     db.release();
