@@ -118,6 +118,10 @@ export async function smokeOrcamentos({
       [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Salvar rascunho')?.disabled)`);
     await enviar('Runtime.evaluate', { expression: "document.getElementById('justificativa-preco').focus()" });
     await enviar('Input.insertText', { text: 'Manter condição negociada' });
+    await aguardarPagina('tabela com ações visíveis no desktop', `(() => {
+      const tabela = document.querySelector('[role=dialog] table');
+      return tabela && tabela.parentElement.scrollWidth <= tabela.parentElement.clientWidth;
+    })()`);
     await capturar('desktop-excecao-administrador');
     await clicar('Salvar rascunho');
     await aguardarPagina('salvamento administrativo', "document.body.innerText.includes('ORC-000002 salvo') && !document.querySelector('[role=dialog]')");

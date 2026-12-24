@@ -64,12 +64,12 @@ function Itens({
       </p>
     );
   return (
-    <Table>
+    <Table className="min-w-0">
       <TableCaption className="sr-only">Produtos da proposta</TableCaption>
       <TableHeader>
         <TableRow>
           <TableHead>Produto</TableHead>
-          <TableHead>Unitário</TableHead>
+          <TableHead mobileFullWidth>Unitário</TableHead>
           <TableHead>Quantidade</TableHead>
           <TableHead>Total</TableHead>
           <TableHead mobileRole="actions" className="text-right">
@@ -82,7 +82,7 @@ function Itens({
           const total = linha(paraSalvar);
           return (
             <TableRow key={i.produtoId}>
-              <TableCell>{i.nome}</TableCell>
+              <TableCell className="[overflow-wrap:anywhere]">{i.nome}</TableCell>
               <TableCell>
                 <PrecoDoItem
                   item={i}
