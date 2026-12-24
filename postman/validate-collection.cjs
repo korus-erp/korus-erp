@@ -259,6 +259,9 @@ function verifyContracts(item, route, label, test, input) {
   const selection = route.controller === 'ClientesController' && route.action === 'selecionar';
   const registration = route.controller === 'ClientesController' && route.action === 'criar';
   if (!budgets && !selection && !registration) return;
+  if (budgets && ['consultar', 'versao'].includes(route.action)) {
+    ensure(test.includes("'CANCELADO'"), label + ': confira o estado CANCELADO');
+  }
   const write = budgets && ['criar', 'editar'].includes(route.action);
   if (write) {
     ensure(input?.clienteId === '{{clienteId}}', `${label}: documente clienteId no comando principal`);
@@ -275,6 +278,13 @@ function verifyContracts(item, route, label, test, input) {
     if (budgets && route.action === 'consultar' && response.versaoComercial) {
       ensure(['EMITIDO','EXPIRADO'].includes(response.estado) && response.validadeAte,
         name + ': versão comercial inválida');
+      continue;
+    }
+    if (budgets && route.action === 'cancelar') {
+      ensure(response.estado === 'CANCELADO' && Number.isInteger(response.versao) &&
+        payload.chaveIdempotencia === '{{chaveIdempotencia}}' && Number.isInteger(payload.versaoEsperada) &&
+        (payload.comercialEsperada === null || Number.isInteger(payload.comercialEsperada)) &&
+        payload.confirmado === true && payload.justificativa?.trim(), name + ': cancelamento inválido');
       continue;
     }
     if (budgets && ['revisar','descartar'].includes(route.action)) {

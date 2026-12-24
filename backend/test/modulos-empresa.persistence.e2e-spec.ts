@@ -684,6 +684,253 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
+  it('Orçamentos cancela somente com autoria ou administração e reverte falha de auditoria', async () => {
+    const c = await cenarioOrcamento();
+    const { id, numero } = (await c.criar()).json();
+    const url = c.url + '/' + id;
+    const ler = async (headers = c.vendedor.headers) =>
+      (await app.inject({ method: 'GET', url, headers })).json();
+    const dados = {
+      versaoEsperada: 1,
+      comercialEsperada: null,
+      chaveIdempotencia: randomUUID(),
+      confirmado: true,
+      justificativa: 'Desistência sintética',
+    };
+    const cancelar = (extra = {}, headers = c.vendedor.headers, alvo = url) =>
+      app.inject({
+        method: 'POST',
+        url: alvo + '/cancelar',
+        headers,
+        payload: { ...dados, ...extra },
+      });
+    expect(await ler(c.colega.headers)).toMatchObject({
+      numero,
+      podeCancelar: false,
+    });
+    expect((await cancelar({}, c.colega.headers)).statusCode).toBe(403);
+    const filial = await db.filial.create({
+      data: {
+        ...primeiraFilial(cadastroPersistidoParaTeste().cnpj),
+        empresaId: c.empresaId,
+      },
+    });
+    const admin = await sessao('ADMINISTRADOR', c.empresaId);
+    const outra = url.replace(c.filialId, filial.id);
+    expect((await cancelar({}, c.vendedor.headers, outra)).statusCode).toBe(
+      403,
+    );
+    expect((await cancelar({}, admin.headers, outra)).statusCode).toBe(404);
+    expect(
+      (await cancelar({}, admin.headers, url.replace(c.filialId, 'todas')))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await cancelar(
+          {},
+          admin.headers,
+          url.replace('/filiais/' + c.filialId, ''),
+        )
+      ).statusCode,
+    ).toBe(404);
+    for (const justificativa of [' ', 'a'.repeat(501)])
+      expect((await cancelar({ justificativa })).statusCode).toBe(400);
+    expect((await cancelar({ versaoEsperada: 2 })).statusCode).toBe(409);
+    await pool.query(`CREATE FUNCTION public.falha_cancelar_orc() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'falha'; END $$;
+      CREATE TRIGGER falha_cancelar_orc BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW WHEN (NEW.acao='CANCELAR_ORCAMENTO') EXECUTE FUNCTION public.falha_cancelar_orc()`);
+    try {
+      expect((await cancelar()).statusCode).toBe(500);
+      expect(await ler()).toMatchObject({
+        estado: 'RASCUNHO',
+        versao: 1,
+        podeCancelar: true,
+      });
+    } finally {
+      await pool.query(
+        'DROP TRIGGER falha_cancelar_orc ON public.eventos_auditoria; DROP FUNCTION public.falha_cancelar_orc',
+      );
+    }
+    const respostas = await Promise.all([cancelar(), cancelar()]);
+    for (const resposta of respostas) {
+      expect(resposta.statusCode).toBe(201);
+      expect(resposta.json()).toEqual({ estado: 'CANCELADO', versao: 2 });
+    }
+    expect((await cancelar({ justificativa: 'Outra' })).statusCode).toBe(409);
+    expect(
+      (await cancelar({ chaveIdempotencia: randomUUID(), versaoEsperada: 2 }))
+        .statusCode,
+    ).toBe(409);
+    expect(await ler()).toMatchObject({
+      estado: 'CANCELADO',
+      numero,
+      versao: 2,
+      podeCancelar: false,
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'PATCH',
+          url,
+          headers: c.vendedor.headers,
+          payload: {
+            ...c.dados,
+            versaoEsperada: 2,
+            chaveIdempotencia: randomUUID(),
+          },
+        })
+      ).statusCode,
+    ).toBe(409);
+    const eventos = await db.eventoAuditoria.findMany({
+      where: { entidadeId: id, acao: 'CANCELAR_ORCAMENTO' },
+    });
+    expect(eventos).toHaveLength(1);
+    expect(eventos[0].atorUsuarioId).toBe(c.vendedor.usuario.id);
+    expect(JSON.stringify(eventos)).not.toContain(dados.justificativa);
+    expect(
+      await db.edicaoOrcamento.findFirstOrThrow({
+        where: { orcamentoId: id, versao: 2 },
+      }),
+    ).toMatchObject({
+      autorId: c.vendedor.usuario.id,
+      salvaEm: expect.any(Date),
+      justificativaCancelamento: dados.justificativa,
+    });
+    const conexao = await runtime.connect();
+    try {
+      await conexao.query('BEGIN');
+      await conexao.query(
+        `SELECT set_config('app.current_empresa_id',$1,true),
+          set_config('app.current_filial_id',$2,true), set_config('app.current_usuario_id',$3,true),
+          set_config('app.current_perfil','OPERACIONAL',true), set_config('app.current_access','READ_WRITE',true)`,
+        [c.empresaId, c.filialId, c.vendedor.usuario.id],
+      );
+      await expect(
+        conexao.query(
+          `INSERT INTO itens_orcamento
+         SELECT orcamento_id,empresa_id,filial_id,versao,gen_random_uuid(),3,nome,
+           quantidade,preco_unitario,capturado_em,total FROM itens_orcamento
+         WHERE orcamento_id=$1 AND versao=2 LIMIT 1`,
+          [id],
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+    } finally {
+      await conexao.query('ROLLBACK');
+      conexao.release();
+    }
+  });
+  it('Orçamentos cancela ou emite uma única vez e mantém o histórico durante revisão', async () => {
+    const c = await cenarioOrcamento();
+    const admin = await sessao('ADMINISTRADOR', c.empresaId);
+    const { id } = (await c.criar()).json();
+    const url = c.url + '/' + id;
+    const ler = async (sufixo = '') =>
+      (
+        await app.inject({
+          method: 'GET',
+          url: url + sufixo,
+          headers: c.vendedor.headers,
+        })
+      ).json();
+    const enviar = (
+      acao: string,
+      dados: object,
+      headers = c.vendedor.headers,
+    ) =>
+      app.inject({
+        method: 'POST',
+        url: url + '/' + acao,
+        headers,
+        payload: {
+          versaoEsperada: 1,
+          chaveIdempotencia: randomUUID(),
+          ...dados,
+        },
+      });
+    const { janelaValidade, conferenciaPrecos } = await ler();
+    const emissao = {
+      validade: janelaValidade.sugerida,
+      itens: conferenciaPrecos.itens.map(
+        (p: { produtoId: string; vigente: { referencia: string } }) => ({
+          produtoId: p.produtoId,
+          referencia: p.vigente.referencia,
+        }),
+      ),
+    };
+    const cancelar = {
+      confirmado: true,
+      justificativa: 'Encerrado',
+      comercialEsperada: null,
+    };
+    const v1 = (await enviar('emitir', emissao, c.colega.headers)).json();
+    expect(v1.podeCancelar).toBe(false);
+    expect((await enviar('cancelar', cancelar)).statusCode).toBe(409);
+    expect((await enviar('revisar', {})).statusCode).toBe(201);
+    expect(
+      (
+        await enviar(
+          'cancelar',
+          { ...cancelar, comercialEsperada: 1, versaoEsperada: 2 },
+          admin.headers,
+        )
+      ).statusCode,
+    ).toBe(201);
+    for (const sufixo of ['', '/versoes/1'])
+      expect(await ler(sufixo)).toMatchObject({
+        estado: 'CANCELADO',
+        revisaoAtiva: false,
+        podeCancelar: false,
+        itens: v1.itens,
+        total: v1.total,
+      });
+    expect((await ler('/revisao')).statusCode).toBe(404);
+    expect((await enviar('revisar', { versaoEsperada: 3 })).statusCode).toBe(
+      409,
+    );
+    expect(
+      (
+        await enviar('descartar', {
+          versaoEsperada: 3,
+          confirmado: true,
+          justificativa: 'teste',
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (await enviar('emitir', { ...emissao, versaoEsperada: 3 })).statusCode,
+    ).toBe(409);
+    const outro = (
+      await c.criar({ ...c.dados, chaveIdempotencia: randomUUID() })
+    ).json();
+    const corrida = (acao: string, dados: object) =>
+      app.inject({
+        method: 'POST',
+        url: c.url + '/' + outro.id + '/' + acao,
+        headers: c.vendedor.headers,
+        payload: {
+          versaoEsperada: 1,
+          chaveIdempotencia: randomUUID(),
+          ...dados,
+        },
+      });
+    const resultados = await Promise.all([
+      corrida('cancelar', cancelar),
+      corrida('emitir', emissao),
+    ]);
+    expect(resultados.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
+    const lista = (
+      await app.inject({
+        method: 'GET',
+        url: c.url,
+        headers: c.vendedor.headers,
+      })
+    ).json();
+    expect(lista.itens).toContainEqual(
+      expect.objectContaining({ id, estado: 'CANCELADO', revisaoAtiva: false }),
+    );
+  });
   it('Orçamentos revisa uma vez, descarta com outro autor e preserva a emissão', async () => {
     const c = await cenarioOrcamento();
     const salvo = (await c.criar()).json();
@@ -1297,7 +1544,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       const resposta = obter(nome).response.find((r) => r.name === exemplo)!;
       const req = resposta.originalRequest;
       vars.chaveIdempotencia = randomUUID();
-      if (req.method === 'PATCH' || ['Emitir orçamento','Iniciar revisão','Descartar revisão'].includes(nome))
+      if (req.method === 'PATCH' || ['Emitir orçamento','Iniciar revisão','Descartar revisão','Cancelar orçamento'].includes(nome))
         vars.orcamentoVersaoOperacao = vars.orcamentoVersao;
       const enviar = () =>
         app.inject({
@@ -1465,6 +1712,9 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     }
     expect((await emitir()).versaoComercial).toBe(2);
     expect((await executar('Consultar versão','Consultar versão',semEstoque.headers)).estado).toBe('SUBSTITUIDA');
+    expect((await executar('Cancelar orçamento','Cancelar orçamento')).estado).toBe('CANCELADO');
+    const historico = await app.inject({method:'GET',url:c.url+'/'+vars.orcamentoId+'/versoes/1',headers:c.vendedor.headers});
+    expect(historico.json()).toMatchObject({estado:'CANCELADO',substituida:true});
   });
   it('Orçamentos compartilha o cliente empresarial e preserva o vínculo sem acesso cadastral', async () => {
     const c = await cenarioOrcamento();

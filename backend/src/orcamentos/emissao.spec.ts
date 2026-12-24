@@ -48,6 +48,7 @@ it('revisão mais curta conserva o prazo autorizado do preço histórico', () =>
     clienteId: null,
     criadoEm: agora,
     estado: 'RASCUNHO',
+    podeCancelar: true,
     frete: '0.00',
     subtotal: '50.00',
     total: '50.00',

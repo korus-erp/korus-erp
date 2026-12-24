@@ -26,7 +26,9 @@ export type ComparacaoPreco = {
 };
 export type ItemParaSalvar = Item & { escolhaPreco?: EscolhaPreco };
 export type Resumo = {
-  estado: "RASCUNHO" | "EMITIDO" | "EXPIRADO" | "SUBSTITUIDA";
+  estado: "RASCUNHO" | "EMITIDO" | "EXPIRADO" | "SUBSTITUIDA" | "CANCELADO";
+  podeCancelar?: boolean;
+  substituida?: boolean;
   revisaoAtiva?: boolean;
   cliente: Pick<ClienteSelecao, "nome" | "documento"> | null;
   clienteVinculado: boolean;

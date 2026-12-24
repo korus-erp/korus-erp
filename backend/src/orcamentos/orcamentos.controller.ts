@@ -73,6 +73,19 @@ export class OrcamentosController {
       'INICIAR',
     );
   }
+  @Post(':id/cancelar')
+  @Header('Cache-Control', 'no-store')
+  cancelar(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.service.cancelar(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      input,
+    );
+  }
   @Post(':id/descartar')
   @Header('Cache-Control', 'no-store')
   descartar(

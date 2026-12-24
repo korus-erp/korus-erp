@@ -1,4 +1,4 @@
-import { comandoRevisao } from '../src/orcamentos/revisao.js';
+import { comandoCancelamento, comandoRevisao } from '../src/orcamentos/revisao.js';
 import { comandoEmissao } from '../src/orcamentos/emissao.js';
 import { createRequire } from 'node:module';
 import { inventario, preencher } from './postman.fixture.js';
@@ -31,6 +31,7 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     'Salvar rascunho': (input) => comando(input, false),
     'Editar rascunho': (input) => comando(input, true),
     'Emitir orçamento': comandoEmissao,
+    'Cancelar orçamento': comandoCancelamento,
     'Iniciar revisão': (entrada) => comandoRevisao(entrada, 'INICIAR'),
     'Descartar revisão': (entrada) => comandoRevisao(entrada, 'DESCARTAR'),
     'Listar rascunhos': paginacao,
@@ -154,4 +155,11 @@ it('exige situação substituída no exemplo de histórico', () => {
   const resposta = obter('Consultar versão').response[0];
   resposta.body = resposta.body.replace('SUBSTITUIDA', 'EMITIDO');
   expect(() => validar(colecao)).toThrow(/versão histórica/);
+});
+
+it.each(['Consultar rascunho', 'Consultar versão'])('exige o estado cancelado em %s', (nome) => {
+  const { colecao, obter } = inventario();
+  const script = obter(nome).event.find((e) => e.listen === 'test')!.script;
+  script.exec = script.exec.map((linha) => linha.replaceAll("CANCELADO", "ANTIGO"));
+  expect(() => validar(colecao)).toThrow(/CANCELADO/);
 });

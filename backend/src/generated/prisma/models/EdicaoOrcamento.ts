@@ -41,6 +41,7 @@ export type EdicaoOrcamentoSumAggregateOutputType = {
 };
 
 export type EdicaoOrcamentoMinAggregateOutputType = {
+  justificativaCancelamento: string | null;
   justificativaDescarte: string | null;
   clienteId: string | null;
   orcamentoId: string | null;
@@ -58,6 +59,7 @@ export type EdicaoOrcamentoMinAggregateOutputType = {
 };
 
 export type EdicaoOrcamentoMaxAggregateOutputType = {
+  justificativaCancelamento: string | null;
   justificativaDescarte: string | null;
   clienteId: string | null;
   orcamentoId: string | null;
@@ -75,6 +77,7 @@ export type EdicaoOrcamentoMaxAggregateOutputType = {
 };
 
 export type EdicaoOrcamentoCountAggregateOutputType = {
+  justificativaCancelamento: number;
   justificativaDescarte: number;
   clienteId: number;
   orcamentoId: number;
@@ -107,6 +110,7 @@ export type EdicaoOrcamentoSumAggregateInputType = {
 };
 
 export type EdicaoOrcamentoMinAggregateInputType = {
+  justificativaCancelamento?: true;
   justificativaDescarte?: true;
   clienteId?: true;
   orcamentoId?: true;
@@ -124,6 +128,7 @@ export type EdicaoOrcamentoMinAggregateInputType = {
 };
 
 export type EdicaoOrcamentoMaxAggregateInputType = {
+  justificativaCancelamento?: true;
   justificativaDescarte?: true;
   clienteId?: true;
   orcamentoId?: true;
@@ -141,6 +146,7 @@ export type EdicaoOrcamentoMaxAggregateInputType = {
 };
 
 export type EdicaoOrcamentoCountAggregateInputType = {
+  justificativaCancelamento?: true;
   justificativaDescarte?: true;
   clienteId?: true;
   orcamentoId?: true;
@@ -256,6 +262,7 @@ export type EdicaoOrcamentoGroupByArgs<
 };
 
 export type EdicaoOrcamentoGroupByOutputType = {
+  justificativaCancelamento: string | null;
   justificativaDescarte: string | null;
   clienteId: string | null;
   orcamentoId: string;
@@ -297,6 +304,8 @@ export type EdicaoOrcamentoWhereInput = {
   AND?: Prisma.EdicaoOrcamentoWhereInput | Prisma.EdicaoOrcamentoWhereInput[];
   OR?: Prisma.EdicaoOrcamentoWhereInput[];
   NOT?: Prisma.EdicaoOrcamentoWhereInput | Prisma.EdicaoOrcamentoWhereInput[];
+  justificativaCancelamento?:
+    Prisma.StringNullableFilter<'EdicaoOrcamento'> | string | null;
   justificativaDescarte?:
     Prisma.StringNullableFilter<'EdicaoOrcamento'> | string | null;
   clienteId?: Prisma.UuidNullableFilter<'EdicaoOrcamento'> | string | null;
@@ -344,6 +353,7 @@ export type EdicaoOrcamentoWhereInput = {
 };
 
 export type EdicaoOrcamentoOrderByWithRelationInput = {
+  justificativaCancelamento?: Prisma.SortOrderInput | Prisma.SortOrder;
   justificativaDescarte?: Prisma.SortOrderInput | Prisma.SortOrder;
   clienteId?: Prisma.SortOrderInput | Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
@@ -372,6 +382,8 @@ export type EdicaoOrcamentoWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.EdicaoOrcamentoWhereInput | Prisma.EdicaoOrcamentoWhereInput[];
     OR?: Prisma.EdicaoOrcamentoWhereInput[];
     NOT?: Prisma.EdicaoOrcamentoWhereInput | Prisma.EdicaoOrcamentoWhereInput[];
+    justificativaCancelamento?:
+      Prisma.StringNullableFilter<'EdicaoOrcamento'> | string | null;
     justificativaDescarte?:
       Prisma.StringNullableFilter<'EdicaoOrcamento'> | string | null;
     clienteId?: Prisma.UuidNullableFilter<'EdicaoOrcamento'> | string | null;
@@ -422,6 +434,7 @@ export type EdicaoOrcamentoWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type EdicaoOrcamentoOrderByWithAggregationInput = {
+  justificativaCancelamento?: Prisma.SortOrderInput | Prisma.SortOrder;
   justificativaDescarte?: Prisma.SortOrderInput | Prisma.SortOrder;
   clienteId?: Prisma.SortOrderInput | Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
@@ -451,6 +464,10 @@ export type EdicaoOrcamentoScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.EdicaoOrcamentoScalarWhereWithAggregatesInput
     | Prisma.EdicaoOrcamentoScalarWhereWithAggregatesInput[];
+  justificativaCancelamento?:
+    | Prisma.StringNullableWithAggregatesFilter<'EdicaoOrcamento'>
+    | string
+    | null;
   justificativaDescarte?:
     | Prisma.StringNullableWithAggregatesFilter<'EdicaoOrcamento'>
     | string
@@ -491,6 +508,7 @@ export type EdicaoOrcamentoScalarWhereWithAggregatesInput = {
 };
 
 export type EdicaoOrcamentoCreateInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   versao: number;
   chave: string;
@@ -508,6 +526,7 @@ export type EdicaoOrcamentoCreateInput = {
 };
 
 export type EdicaoOrcamentoUncheckedCreateInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   clienteId?: string | null;
   orcamentoId: string;
@@ -527,6 +546,8 @@ export type EdicaoOrcamentoUncheckedCreateInput = {
 };
 
 export type EdicaoOrcamentoUpdateInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -560,6 +581,8 @@ export type EdicaoOrcamentoUpdateInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -595,6 +618,7 @@ export type EdicaoOrcamentoUncheckedUpdateInput = {
 };
 
 export type EdicaoOrcamentoCreateManyInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   clienteId?: string | null;
   orcamentoId: string;
@@ -612,6 +636,8 @@ export type EdicaoOrcamentoCreateManyInput = {
 };
 
 export type EdicaoOrcamentoUpdateManyMutationInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -640,6 +666,8 @@ export type EdicaoOrcamentoUpdateManyMutationInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateManyInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -698,6 +726,7 @@ export type EdicaoOrcamentoOrcamentoIdVersaoEmpresaIdFilialIdCompoundUniqueInput
   };
 
 export type EdicaoOrcamentoCountOrderByAggregateInput = {
+  justificativaCancelamento?: Prisma.SortOrder;
   justificativaDescarte?: Prisma.SortOrder;
   clienteId?: Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
@@ -722,6 +751,7 @@ export type EdicaoOrcamentoAvgOrderByAggregateInput = {
 };
 
 export type EdicaoOrcamentoMaxOrderByAggregateInput = {
+  justificativaCancelamento?: Prisma.SortOrder;
   justificativaDescarte?: Prisma.SortOrder;
   clienteId?: Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
@@ -739,6 +769,7 @@ export type EdicaoOrcamentoMaxOrderByAggregateInput = {
 };
 
 export type EdicaoOrcamentoMinOrderByAggregateInput = {
+  justificativaCancelamento?: Prisma.SortOrder;
   justificativaDescarte?: Prisma.SortOrder;
   clienteId?: Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
@@ -1150,6 +1181,7 @@ export type EdicaoOrcamentoUpdateOneRequiredWithoutEmissoesNestedInput = {
 };
 
 export type EdicaoOrcamentoCreateWithoutAutorInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   versao: number;
   chave: string;
@@ -1166,6 +1198,7 @@ export type EdicaoOrcamentoCreateWithoutAutorInput = {
 };
 
 export type EdicaoOrcamentoUncheckedCreateWithoutAutorInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   clienteId?: string | null;
   orcamentoId: string;
@@ -1233,6 +1266,8 @@ export type EdicaoOrcamentoScalarWhereInput = {
   NOT?:
     | Prisma.EdicaoOrcamentoScalarWhereInput
     | Prisma.EdicaoOrcamentoScalarWhereInput[];
+  justificativaCancelamento?:
+    Prisma.StringNullableFilter<'EdicaoOrcamento'> | string | null;
   justificativaDescarte?:
     Prisma.StringNullableFilter<'EdicaoOrcamento'> | string | null;
   clienteId?: Prisma.UuidNullableFilter<'EdicaoOrcamento'> | string | null;
@@ -1266,6 +1301,7 @@ export type EdicaoOrcamentoScalarWhereInput = {
 };
 
 export type EdicaoOrcamentoCreateWithoutClienteInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   versao: number;
   chave: string;
@@ -1282,6 +1318,7 @@ export type EdicaoOrcamentoCreateWithoutClienteInput = {
 };
 
 export type EdicaoOrcamentoUncheckedCreateWithoutClienteInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   orcamentoId: string;
   filialId: string;
@@ -1342,6 +1379,7 @@ export type EdicaoOrcamentoUpdateManyWithWhereWithoutClienteInput = {
 };
 
 export type EdicaoOrcamentoCreateWithoutOrcamentoInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   versao: number;
   chave: string;
@@ -1358,6 +1396,7 @@ export type EdicaoOrcamentoCreateWithoutOrcamentoInput = {
 };
 
 export type EdicaoOrcamentoUncheckedCreateWithoutOrcamentoInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   clienteId?: string | null;
   autorId: string;
@@ -1417,6 +1456,7 @@ export type EdicaoOrcamentoUpdateManyWithWhereWithoutOrcamentoInput = {
 };
 
 export type EdicaoOrcamentoCreateWithoutItensInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   versao: number;
   chave: string;
@@ -1433,6 +1473,7 @@ export type EdicaoOrcamentoCreateWithoutItensInput = {
 };
 
 export type EdicaoOrcamentoUncheckedCreateWithoutItensInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   clienteId?: string | null;
   orcamentoId: string;
@@ -1479,6 +1520,8 @@ export type EdicaoOrcamentoUpdateToOneWithWhereWithoutItensInput = {
 };
 
 export type EdicaoOrcamentoUpdateWithoutItensInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -1511,6 +1554,8 @@ export type EdicaoOrcamentoUpdateWithoutItensInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateWithoutItensInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1545,6 +1590,7 @@ export type EdicaoOrcamentoUncheckedUpdateWithoutItensInput = {
 };
 
 export type EdicaoOrcamentoCreateWithoutEmissoesInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   versao: number;
   chave: string;
@@ -1561,6 +1607,7 @@ export type EdicaoOrcamentoCreateWithoutEmissoesInput = {
 };
 
 export type EdicaoOrcamentoUncheckedCreateWithoutEmissoesInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   clienteId?: string | null;
   orcamentoId: string;
@@ -1607,6 +1654,8 @@ export type EdicaoOrcamentoUpdateToOneWithWhereWithoutEmissoesInput = {
 };
 
 export type EdicaoOrcamentoUpdateWithoutEmissoesInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -1639,6 +1688,8 @@ export type EdicaoOrcamentoUpdateWithoutEmissoesInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateWithoutEmissoesInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1673,6 +1724,7 @@ export type EdicaoOrcamentoUncheckedUpdateWithoutEmissoesInput = {
 };
 
 export type EdicaoOrcamentoCreateManyAutorInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   clienteId?: string | null;
   orcamentoId: string;
@@ -1688,6 +1740,8 @@ export type EdicaoOrcamentoCreateManyAutorInput = {
 };
 
 export type EdicaoOrcamentoUpdateWithoutAutorInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -1720,6 +1774,8 @@ export type EdicaoOrcamentoUpdateWithoutAutorInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateWithoutAutorInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1753,6 +1809,8 @@ export type EdicaoOrcamentoUncheckedUpdateWithoutAutorInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateManyWithoutAutorInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1784,6 +1842,7 @@ export type EdicaoOrcamentoUncheckedUpdateManyWithoutAutorInput = {
 };
 
 export type EdicaoOrcamentoCreateManyClienteInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   orcamentoId: string;
   filialId: string;
@@ -1799,6 +1858,8 @@ export type EdicaoOrcamentoCreateManyClienteInput = {
 };
 
 export type EdicaoOrcamentoUpdateWithoutClienteInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -1831,6 +1892,8 @@ export type EdicaoOrcamentoUpdateWithoutClienteInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateWithoutClienteInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1864,6 +1927,8 @@ export type EdicaoOrcamentoUncheckedUpdateWithoutClienteInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateManyWithoutClienteInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1895,6 +1960,7 @@ export type EdicaoOrcamentoUncheckedUpdateManyWithoutClienteInput = {
 };
 
 export type EdicaoOrcamentoCreateManyOrcamentoInput = {
+  justificativaCancelamento?: string | null;
   justificativaDescarte?: string | null;
   clienteId?: string | null;
   autorId: string;
@@ -1909,6 +1975,8 @@ export type EdicaoOrcamentoCreateManyOrcamentoInput = {
 };
 
 export type EdicaoOrcamentoUpdateWithoutOrcamentoInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -1941,6 +2009,8 @@ export type EdicaoOrcamentoUpdateWithoutOrcamentoInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateWithoutOrcamentoInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1973,6 +2043,8 @@ export type EdicaoOrcamentoUncheckedUpdateWithoutOrcamentoInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateManyWithoutOrcamentoInput = {
+  justificativaCancelamento?:
+    Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   justificativaDescarte?:
     Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2057,6 +2129,7 @@ export type EdicaoOrcamentoSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    justificativaCancelamento?: boolean;
     justificativaDescarte?: boolean;
     clienteId?: boolean;
     orcamentoId?: boolean;
@@ -2087,6 +2160,7 @@ export type EdicaoOrcamentoSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    justificativaCancelamento?: boolean;
     justificativaDescarte?: boolean;
     clienteId?: boolean;
     orcamentoId?: boolean;
@@ -2113,6 +2187,7 @@ export type EdicaoOrcamentoSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    justificativaCancelamento?: boolean;
     justificativaDescarte?: boolean;
     clienteId?: boolean;
     orcamentoId?: boolean;
@@ -2135,6 +2210,7 @@ export type EdicaoOrcamentoSelectUpdateManyAndReturn<
 >;
 
 export type EdicaoOrcamentoSelectScalar = {
+  justificativaCancelamento?: boolean;
   justificativaDescarte?: boolean;
   clienteId?: boolean;
   orcamentoId?: boolean;
@@ -2155,6 +2231,7 @@ export type EdicaoOrcamentoOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'justificativaCancelamento'
   | 'justificativaDescarte'
   | 'clienteId'
   | 'orcamentoId'
@@ -2213,6 +2290,7 @@ export type $EdicaoOrcamentoPayload<
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      justificativaCancelamento: string | null;
       justificativaDescarte: string | null;
       clienteId: string | null;
       orcamentoId: string;
@@ -2374,8 +2452,8 @@ export interface EdicaoOrcamentoDelegate<
    * // Get first 10 EdicaoOrcamentos
    * const edicaoOrcamentos = await prisma.edicaoOrcamento.findMany({ take: 10 })
    *
-   * // Only select the `justificativaDescarte`
-   * const edicaoOrcamentoWithJustificativaDescarteOnly = await prisma.edicaoOrcamento.findMany({ select: { justificativaDescarte: true } })
+   * // Only select the `justificativaCancelamento`
+   * const edicaoOrcamentoWithJustificativaCancelamentoOnly = await prisma.edicaoOrcamento.findMany({ select: { justificativaCancelamento: true } })
    *
    */
   findMany<T extends EdicaoOrcamentoFindManyArgs>(
@@ -2442,9 +2520,9 @@ export interface EdicaoOrcamentoDelegate<
    *   ]
    * })
    *
-   * // Create many EdicaoOrcamentos and only return the `justificativaDescarte`
-   * const edicaoOrcamentoWithJustificativaDescarteOnly = await prisma.edicaoOrcamento.createManyAndReturn({
-   *   select: { justificativaDescarte: true },
+   * // Create many EdicaoOrcamentos and only return the `justificativaCancelamento`
+   * const edicaoOrcamentoWithJustificativaCancelamentoOnly = await prisma.edicaoOrcamento.createManyAndReturn({
+   *   select: { justificativaCancelamento: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -2573,9 +2651,9 @@ export interface EdicaoOrcamentoDelegate<
    *   ]
    * })
    *
-   * // Update zero or more EdicaoOrcamentos and only return the `justificativaDescarte`
-   * const edicaoOrcamentoWithJustificativaDescarteOnly = await prisma.edicaoOrcamento.updateManyAndReturn({
-   *   select: { justificativaDescarte: true },
+   * // Update zero or more EdicaoOrcamentos and only return the `justificativaCancelamento`
+   * const edicaoOrcamentoWithJustificativaCancelamentoOnly = await prisma.edicaoOrcamento.updateManyAndReturn({
+   *   select: { justificativaCancelamento: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -2888,6 +2966,10 @@ export interface Prisma__EdicaoOrcamentoClient<
  * Fields of the EdicaoOrcamento model
  */
 export interface EdicaoOrcamentoFieldRefs {
+  readonly justificativaCancelamento: Prisma.FieldRef<
+    'EdicaoOrcamento',
+    'String'
+  >;
   readonly justificativaDescarte: Prisma.FieldRef<'EdicaoOrcamento', 'String'>;
   readonly clienteId: Prisma.FieldRef<'EdicaoOrcamento', 'String'>;
   readonly orcamentoId: Prisma.FieldRef<'EdicaoOrcamento', 'String'>;

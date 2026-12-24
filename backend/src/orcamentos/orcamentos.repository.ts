@@ -21,7 +21,7 @@ export type Resumo = {
   estado: string;
   historico?: { nome: string | null; documento: string } | null;
 };
-export type Detalhe = Resumo & Proposta;
+export type Detalhe = Resumo & Proposta & { podeCancelar: boolean };
 export interface OrcamentosTransaction {
   propostaEmitida(
     id: string,
@@ -69,6 +69,7 @@ export interface OrcamentosTransaction {
     proposta: Proposta & {
       clienteId: string | null;
       justificativaDescarte?: string;
+      justificativaCancelamento?: string;
     },
   ): Promise<string>;
 }

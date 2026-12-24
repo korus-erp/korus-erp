@@ -710,3 +710,94 @@ test("inicia revisão e bloqueia a extensão da condição anterior pelo vendedo
   expect(fetch.mock.calls[2][0]).toContain("/revisar");
   expect(fetch.mock.calls[3][0]).toContain("/revisao");
 });
+
+test("confirma cancelamento pelo teclado, devolve foco e reabre somente para leitura", async () => {
+  const user = userEvent.setup();
+  const cancelado = { ...salvo, estado: "CANCELADO", versao: 2 };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json({ ...salvo, podeCancelar: true }))
+    .mockResolvedValueOnce(Response.json({ estado: "CANCELADO", versao: 2 }))
+    .mockResolvedValueOnce(pagina([cancelado]))
+    .mockResolvedValueOnce(Response.json(cancelado));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />, {
+    wrapper: ToastProvider,
+  });
+  const abrir = () =>
+    screen.findByRole("button", { name: "Abrir " + salvo.numero });
+  await user.click(await abrir());
+  const botao = await screen.findByRole("button", {
+    name: "Cancelar orçamento",
+  });
+  await user.click(botao);
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(document.activeElement).toBe(botao));
+  await user.keyboard("{Enter}");
+  const motivo = await screen.findByLabelText("Justificativa do cancelamento");
+  expect(document.activeElement).toBe(motivo);
+  const confirmar = screen.getByRole("button", {
+    name: "Confirmar cancelamento",
+  });
+  expect(confirmar.hasAttribute("disabled")).toBe(true);
+  await user.type(motivo, "Desistência");
+  await user.keyboard("{Tab}{Tab}{Enter}");
+  await screen.findByText("Cancelado");
+  const retorno = await abrir();
+  await waitFor(() => expect(document.activeElement).toBe(retorno));
+  expect(fetch.mock.calls[2][0]).toMatch(/\/cancelar$/);
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toMatchObject({
+    confirmado: true,
+    justificativa: "Desistência",
+    versaoEsperada: 1,
+    comercialEsperada: null,
+  });
+  await user.click(await abrir());
+  expect(await screen.findByText(/ORÇAMENTO CANCELADO/)).toBeTruthy();
+  expect(screen.queryByText("Salvar rascunho")).toBeNull();
+  expect(screen.queryByText("Cancelar orçamento")).toBeNull();
+});
+
+test("reconfere a versão após conflito sem apagar a justificativa", async () => {
+  const user = userEvent.setup();
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json({ ...salvo, podeCancelar: true }))
+    .mockResolvedValueOnce(Response.json({}, { status: 409 }))
+    .mockResolvedValueOnce(
+      Response.json({
+        ...salvo,
+        versao: 2,
+        podeCancelar: true,
+        observacoes: "Dados revistos",
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ estado: "CANCELADO", versao: 3 }))
+    .mockResolvedValueOnce(
+      pagina([{ ...salvo, estado: "CANCELADO", versao: 3 }]),
+    );
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />, {
+    wrapper: ToastProvider,
+  });
+  await user.click(
+    await screen.findByRole("button", { name: "Abrir " + salvo.numero }),
+  );
+  await user.click(await screen.findByText("Cancelar orçamento"));
+  await user.type(
+    await screen.findByLabelText("Justificativa do cancelamento"),
+    "Desistência",
+  );
+  await user.click(screen.getByText("Confirmar cancelamento"));
+  await user.click(await screen.findByText("Conferir versão atual"));
+  expect(await screen.findByText("Dados revistos")).toBeTruthy();
+  expect(screen.getByDisplayValue("Desistência")).toBeTruthy();
+  await user.click(screen.getByText("Confirmar cancelamento"));
+  await screen.findByText("Cancelado");
+  expect(JSON.parse(fetch.mock.calls[4][1].body)).toMatchObject({
+    versaoEsperada: 2,
+    justificativa: "Desistência",
+  });
+});

@@ -1,3 +1,4 @@
+import { CancelarOrcamento } from "./cancelar-orcamento";
 import { useEffect, useRef, useState } from "react";
 import {
   Table,
@@ -144,6 +145,7 @@ function Itens({
 }
 
 type Props = {
+  cancelado: () => void;
   api: Api;
   inicial: Detalhe | null;
   fechar: () => void;
@@ -152,7 +154,7 @@ type Props = {
 };
 type Descarte = "sair" | "voltar" | "substituir";
 
-export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Props) {
+export function EditorOrcamento({ api, inicial, fechar, concluir, exibir, cancelado }: Props) {
   const [atual, setAtual] = useState(inicial);
   const [validade, setValidade] = useState(inicial?.janelaValidade?.sugerida ?? "");
   const [confirmando, setConfirmando] = useState(false);
@@ -311,6 +313,10 @@ export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Prop
         atual?.revisaoAtiva ? api.revisao(atual.id) : atual ? api.consultar(atual.id) : null,
         api.conferirNovos(novos),
       ]);
+      if (recebida?.estado === "CANCELADO") {
+        setErro("Orçamento cancelado. Volte à lista para consultar o histórico.");
+        return;
+      }
       if (recebida && "versaoComercial" in recebida) {
         setErro("Esta proposta já foi emitida. Volte à lista e abra o orçamento para consultar o documento.");
         setConflito(false);
@@ -627,6 +633,9 @@ export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Prop
           >
             {atual?.revisaoAtiva ? "Salvar revisão" : "Salvar rascunho"}
           </Button>
+          {atual?.podeCancelar && !atual.revisaoAtiva && !descarte && (
+            <CancelarOrcamento alvo={atual} api={api} bloqueado={ocupado || pendente || conflito} cancelado={cancelado} />
+          )}
           {janela && !descarte && (
             <Button variant="secondary" disabled={ocupado || !!bloqueio || validadeInvalida || !justificativaValida || conflito || total === null}
               onClick={() => setConfirmando(true)}>{atual?.revisaoAtiva ? "Emitir revisão" : "Emitir orçamento"}</Button>

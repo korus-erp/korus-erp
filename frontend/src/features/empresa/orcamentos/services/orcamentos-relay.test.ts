@@ -123,7 +123,7 @@ test("protege revisão e histórico por método, versão e origem", async () => 
     expect(resposta.status).toBe(200);
     expect(resposta.headers.get("cache-control")).toContain("no-store");
   }
-  for (const acao of ["revisar", "descartar"]) {
+  for (const acao of ["revisar", "descartar", "cancelar"]) {
     const alvo = { ...params, recurso: [id, acao] };
     expect(
       (
@@ -149,5 +149,5 @@ test("protege revisão e histórico por método, versão e origem", async () => 
       )
     ).status,
   ).toBe(404);
-  expect(enviar).toHaveBeenCalledTimes(4);
+  expect(enviar).toHaveBeenCalledTimes(5);
 });

@@ -56,6 +56,14 @@ export function orcamentos(empresaId: string, filialId: string, clientesHabilita
     consultar: (id: string) => enviar<Detalhe | Documento>(base + "/" + id),
     versao: (id:string,numero:number)=>enviar<Documento>(base+"/"+id+"/versoes/"+numero),
     revisao: (id:string)=>enviar<Detalhe>(base+"/"+id+"/revisao"),
+    cancelar: (d: Detalhe | Documento, chaveIdempotencia: string, justificativa: string) =>
+      enviar<{ estado: "CANCELADO"; versao: number }>(base + "/" + d.id + "/cancelar", "POST", {
+        chaveIdempotencia,
+        versaoEsperada: "versaoAtual" in d ? d.versaoAtual : d.versao,
+        comercialEsperada: "versaoComercial" in d ? d.versaoComercial : null,
+        confirmado: true,
+        justificativa,
+      }),
     revisar: (d:Documento,chaveIdempotencia:string,justificativa?:string)=>
       enviar<{versao:number}>(base+"/"+d.id+(justificativa===undefined?"/revisar":"/descartar"),"POST",{
         chaveIdempotencia,versaoEsperada:d.versaoAtual,...(justificativa===undefined?{}:{confirmado:true,justificativa}),
