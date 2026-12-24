@@ -129,6 +129,8 @@ export const ModelName = {
   ItemOrcamento: 'ItemOrcamento',
   VersaoOrcamento: 'VersaoOrcamento',
   ItemVersaoOrcamento: 'ItemVersaoOrcamento',
+  ConversaoOrcamento: 'ConversaoOrcamento',
+  OrigemItemVenda: 'OrigemItemVenda',
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -1400,6 +1402,36 @@ export const ItemVersaoOrcamentoScalarFieldEnum = {
 
 export type ItemVersaoOrcamentoScalarFieldEnum =
   (typeof ItemVersaoOrcamentoScalarFieldEnum)[keyof typeof ItemVersaoOrcamentoScalarFieldEnum];
+
+export const ConversaoOrcamentoScalarFieldEnum = {
+  vendaId: 'vendaId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  orcamentoId: 'orcamentoId',
+  comercial: 'comercial',
+  conversorId: 'conversorId',
+  chave: 'chave',
+  hash: 'hash',
+  criadaEm: 'criadaEm',
+  estado: 'estado',
+} as const;
+
+export type ConversaoOrcamentoScalarFieldEnum =
+  (typeof ConversaoOrcamentoScalarFieldEnum)[keyof typeof ConversaoOrcamentoScalarFieldEnum];
+
+export const OrigemItemVendaScalarFieldEnum = {
+  itemId: 'itemId',
+  vendaId: 'vendaId',
+  empresaId: 'empresaId',
+  filialId: 'filialId',
+  orcamentoId: 'orcamentoId',
+  comercial: 'comercial',
+  produtoId: 'produtoId',
+  precoCatalogo: 'precoCatalogo',
+} as const;
+
+export type OrigemItemVendaScalarFieldEnum =
+  (typeof OrigemItemVendaScalarFieldEnum)[keyof typeof OrigemItemVendaScalarFieldEnum];
 
 export const SortOrder = {
   asc: 'asc',

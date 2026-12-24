@@ -7,7 +7,7 @@ import { chaveFilha, liquidar, ratear, type Conclusao } from './conclusao.js';
 import { PrismaComercial } from './prisma-comercial.js';
 import { subtotal, centavos, decimal } from './calculo-comercial.js';
 import { clientePublico } from './venda.js';
-import type { Item } from './vendas.repository.js';
+import type { Item, LinhaProposta, VendaProposta } from './vendas.repository.js';
 import type { ComandoComercial, filtroFila } from './venda.js';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
@@ -66,7 +66,9 @@ function paginar({ pagina, limite }: Pagina) {
   return { skip: (pagina - 1) * limite, take: limite };
 }
 
-class PrismaVendasTransaction implements VendasTransaction {
+export class PrismaVendasTransaction
+  implements VendasTransaction, VendaProposta
+{
   readonly posVenda: PrismaPosVenda;
   readonly auditoria;
   readonly caixa: CaixaPagamentoVendaParticipant;
@@ -161,6 +163,80 @@ class PrismaVendasTransaction implements VendasTransaction {
       RETURNING id,caixa_id AS "caixaId",vendedor_id AS "vendedorId",cliente_id AS "clienteId",
         estado,versao,criada_em AS "criadaEm",expira_em AS "expiraEm",concluida_em AS "concluidaEm"`;
     return venda;
+  }
+
+  async bloquearConversao(
+    caixaId: string,
+    linhas: Pick<LinhaProposta, 'produtoId' | 'localId' | 'unidades'>[],
+  ) {
+    await this.reservas.bloquearSelecao(linhas);
+    await this.caixa.bloquearCaixaAberto(caixaId);
+  }
+
+  async abrirProposta(
+    caixaId: string,
+    clienteId: string | null,
+    validade: Date,
+    linhas: LinhaProposta[],
+  ) {
+    if (clienteId) await this.exigirClientes();
+    if ((await this.reservas.agora()) > validade)
+      throw new ApplicationError('CONFLICT', 'Proposta vencida.');
+    const venda = await this.criar(caixaId);
+    const vendaId = venda.id;
+    let expiraEm: Date | null = null;
+    const origens = [];
+    for (const linha of linhas) {
+      const { produtoId, unidades, precoCatalogo } = linha;
+      const item = await this.inserirLinha(vendaId, linha);
+      expiraEm = await this.reservas.ajustar(
+        { ...item, unidadesIds: unidades.length ? unidades : undefined },
+        expiraEm,
+        async () => (await this.politica()).prazoReservaMinutos,
+      );
+      origens.push({ itemId: item.id, produtoId, precoCatalogo });
+    }
+    const agora = await this.reservas.agora();
+    if (!expiraEm || agora > validade)
+      throw new ApplicationError('CONFLICT', 'Proposta vencida.');
+    exigirVigencia(expiraEm, agora);
+    await this.tx.venda.update({
+      where: { ...this.escopo, id: vendaId, versao: venda.versao },
+      data: {
+        clienteId,
+        expiraEm,
+        versao: { increment: 1 },
+        versaoComercial: { increment: 1 },
+      },
+      select: { id: true },
+    });
+    return { vendaId, origens };
+  }
+
+  private async inserirLinha(
+    vendaId: string,
+    {
+      produtoId,
+      localId,
+      quantidade,
+      nome,
+      controle,
+      precoUnitario,
+    }: Omit<LinhaProposta, 'precoCatalogo' | 'unidades'>,
+  ) {
+    const item = {
+      id: randomUUID(),
+      ...this.escopo,
+      vendaId,
+      produtoId,
+      localId,
+      quantidade,
+    };
+    await this.tx
+      .$executeRaw`INSERT INTO public.itens_venda(id,empresa_id,filial_id,venda_id,produto_id,local_id,quantidade,nome_produto,controle_estoque,preco_unitario)
+      VALUES(${item.id}::uuid,${item.empresaId}::uuid,${item.filialId}::uuid,${vendaId}::uuid,${produtoId}::uuid,${localId}::uuid,
+      ${quantidade},${nome},${controle},${precoUnitario}::numeric)`;
+    return item;
   }
 
   async consultar(id: string, bloquear = false) {
@@ -475,18 +551,14 @@ class PrismaVendasTransaction implements VendasTransaction {
         }))
       )
         throw new ApplicationError('CONFLICT', 'Local indisponível.');
-      item = {
-        id: randomUUID(),
-        ...this.escopo,
-        vendaId,
+      item = await this.inserirLinha(vendaId, {
         produtoId,
         localId,
         quantidade,
-      };
-      await this.tx
-        .$executeRaw`INSERT INTO public.itens_venda(id,empresa_id,filial_id,venda_id,produto_id,local_id,quantidade,nome_produto,controle_estoque,preco_unitario)
-        VALUES(${item.id}::uuid,${item.empresaId}::uuid,${item.filialId}::uuid,${vendaId}::uuid,${produtoId}::uuid,${localId}::uuid,
-          ${quantidade},${produto.nome},${produto.controleEstoque},${produto.precoVenda})`;
+        nome: produto.nome,
+        controle: produto.controleEstoque,
+        precoUnitario: produto.precoVenda.toFixed(2),
+      });
     } else {
       item = await this.tx.itemVenda.findFirst({
         where: {

@@ -24,3 +24,14 @@ export class PublicValidationError extends ApplicationError {
     super('VALIDATION', publicMessage);
   }
 }
+
+/** O transporte só expõe a posição na proposta e as quantidades conferidas. */
+export class SaldoPropostaInsuficienteError extends ApplicationError {
+  constructor(
+    readonly posicao: number,
+    readonly solicitado: number,
+    readonly disponivel: number,
+  ) {
+    super('CONFLICT', 'Saldo insuficiente na conversão.');
+  }
+}

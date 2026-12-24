@@ -326,6 +326,7 @@ export type ItemVersaoOrcamentoWhereInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  origens?: Prisma.OrigemItemVendaListRelationFilter;
   emissao?: Prisma.XOR<
     Prisma.VersaoOrcamentoScalarRelationFilter,
     Prisma.VersaoOrcamentoWhereInput
@@ -351,6 +352,7 @@ export type ItemVersaoOrcamentoOrderByWithRelationInput = {
   autorizadoAte?: Prisma.SortOrder;
   origem?: Prisma.SortOrder;
   total?: Prisma.SortOrder;
+  origens?: Prisma.OrigemItemVendaOrderByRelationAggregateInput;
   emissao?: Prisma.VersaoOrcamentoOrderByWithRelationInput;
   produto?: Prisma.ProdutoOrderByWithRelationInput;
 };
@@ -391,6 +393,7 @@ export type ItemVersaoOrcamentoWhereUniqueInput = Prisma.AtLeast<
       | runtime.DecimalJsLike
       | number
       | string;
+    origens?: Prisma.OrigemItemVendaListRelationFilter;
     emissao?: Prisma.XOR<
       Prisma.VersaoOrcamentoScalarRelationFilter,
       Prisma.VersaoOrcamentoWhereInput
@@ -471,6 +474,7 @@ export type ItemVersaoOrcamentoCreateInput = {
   autorizadoAte: Date | string;
   origem: string;
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  origens?: Prisma.OrigemItemVendaCreateNestedManyWithoutPropostaInput;
   emissao: Prisma.VersaoOrcamentoCreateNestedOneWithoutItensInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutItensEmitidosInput;
 };
@@ -490,6 +494,7 @@ export type ItemVersaoOrcamentoUncheckedCreateInput = {
   autorizadoAte: Date | string;
   origem: string;
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  origens?: Prisma.OrigemItemVendaUncheckedCreateNestedManyWithoutPropostaInput;
 };
 
 export type ItemVersaoOrcamentoUpdateInput = {
@@ -512,6 +517,7 @@ export type ItemVersaoOrcamentoUpdateInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  origens?: Prisma.OrigemItemVendaUpdateManyWithoutPropostaNestedInput;
   emissao?: Prisma.VersaoOrcamentoUpdateOneRequiredWithoutItensNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensEmitidosNestedInput;
 };
@@ -541,6 +547,7 @@ export type ItemVersaoOrcamentoUncheckedUpdateInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  origens?: Prisma.OrigemItemVendaUncheckedUpdateManyWithoutPropostaNestedInput;
 };
 
 export type ItemVersaoOrcamentoCreateManyInput = {
@@ -696,6 +703,11 @@ export type ItemVersaoOrcamentoSumOrderByAggregateInput = {
   quantidade?: Prisma.SortOrder;
   precoUnitario?: Prisma.SortOrder;
   total?: Prisma.SortOrder;
+};
+
+export type ItemVersaoOrcamentoScalarRelationFilter = {
+  is?: Prisma.ItemVersaoOrcamentoWhereInput;
+  isNot?: Prisma.ItemVersaoOrcamentoWhereInput;
 };
 
 export type ItemVersaoOrcamentoCreateNestedManyWithoutProdutoInput = {
@@ -927,6 +939,32 @@ export type ItemVersaoOrcamentoUpdateatributosInput = {
   push?: string | string[];
 };
 
+export type ItemVersaoOrcamentoCreateNestedOneWithoutOrigensInput = {
+  create?: Prisma.XOR<
+    Prisma.ItemVersaoOrcamentoCreateWithoutOrigensInput,
+    Prisma.ItemVersaoOrcamentoUncheckedCreateWithoutOrigensInput
+  >;
+  connectOrCreate?: Prisma.ItemVersaoOrcamentoCreateOrConnectWithoutOrigensInput;
+  connect?: Prisma.ItemVersaoOrcamentoWhereUniqueInput;
+};
+
+export type ItemVersaoOrcamentoUpdateOneRequiredWithoutOrigensNestedInput = {
+  create?: Prisma.XOR<
+    Prisma.ItemVersaoOrcamentoCreateWithoutOrigensInput,
+    Prisma.ItemVersaoOrcamentoUncheckedCreateWithoutOrigensInput
+  >;
+  connectOrCreate?: Prisma.ItemVersaoOrcamentoCreateOrConnectWithoutOrigensInput;
+  upsert?: Prisma.ItemVersaoOrcamentoUpsertWithoutOrigensInput;
+  connect?: Prisma.ItemVersaoOrcamentoWhereUniqueInput;
+  update?: Prisma.XOR<
+    Prisma.XOR<
+      Prisma.ItemVersaoOrcamentoUpdateToOneWithWhereWithoutOrigensInput,
+      Prisma.ItemVersaoOrcamentoUpdateWithoutOrigensInput
+    >,
+    Prisma.ItemVersaoOrcamentoUncheckedUpdateWithoutOrigensInput
+  >;
+};
+
 export type ItemVersaoOrcamentoCreateWithoutProdutoInput = {
   posicao: number;
   nome: string;
@@ -937,6 +975,7 @@ export type ItemVersaoOrcamentoCreateWithoutProdutoInput = {
   autorizadoAte: Date | string;
   origem: string;
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  origens?: Prisma.OrigemItemVendaCreateNestedManyWithoutPropostaInput;
   emissao: Prisma.VersaoOrcamentoCreateNestedOneWithoutItensInput;
 };
 
@@ -952,6 +991,7 @@ export type ItemVersaoOrcamentoUncheckedCreateWithoutProdutoInput = {
   autorizadoAte: Date | string;
   origem: string;
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  origens?: Prisma.OrigemItemVendaUncheckedCreateNestedManyWithoutPropostaInput;
 };
 
 export type ItemVersaoOrcamentoCreateOrConnectWithoutProdutoInput = {
@@ -1041,6 +1081,7 @@ export type ItemVersaoOrcamentoCreateWithoutEmissaoInput = {
   autorizadoAte: Date | string;
   origem: string;
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  origens?: Prisma.OrigemItemVendaCreateNestedManyWithoutPropostaInput;
   produto: Prisma.ProdutoCreateNestedOneWithoutItensEmitidosInput;
 };
 
@@ -1055,6 +1096,7 @@ export type ItemVersaoOrcamentoUncheckedCreateWithoutEmissaoInput = {
   autorizadoAte: Date | string;
   origem: string;
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  origens?: Prisma.OrigemItemVendaUncheckedCreateNestedManyWithoutPropostaInput;
 };
 
 export type ItemVersaoOrcamentoCreateOrConnectWithoutEmissaoInput = {
@@ -1100,6 +1142,116 @@ export type ItemVersaoOrcamentoUpdateManyWithWhereWithoutEmissaoInput = {
   >;
 };
 
+export type ItemVersaoOrcamentoCreateWithoutOrigensInput = {
+  posicao: number;
+  nome: string;
+  atributos?: Prisma.ItemVersaoOrcamentoCreateatributosInput | string[];
+  quantidade: number;
+  precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  capturadoEm: Date | string;
+  autorizadoAte: Date | string;
+  origem: string;
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  emissao: Prisma.VersaoOrcamentoCreateNestedOneWithoutItensInput;
+  produto: Prisma.ProdutoCreateNestedOneWithoutItensEmitidosInput;
+};
+
+export type ItemVersaoOrcamentoUncheckedCreateWithoutOrigensInput = {
+  orcamentoId: string;
+  empresaId: string;
+  filialId: string;
+  comercial: number;
+  produtoId: string;
+  posicao: number;
+  nome: string;
+  atributos?: Prisma.ItemVersaoOrcamentoCreateatributosInput | string[];
+  quantidade: number;
+  precoUnitario: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  capturadoEm: Date | string;
+  autorizadoAte: Date | string;
+  origem: string;
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+};
+
+export type ItemVersaoOrcamentoCreateOrConnectWithoutOrigensInput = {
+  where: Prisma.ItemVersaoOrcamentoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.ItemVersaoOrcamentoCreateWithoutOrigensInput,
+    Prisma.ItemVersaoOrcamentoUncheckedCreateWithoutOrigensInput
+  >;
+};
+
+export type ItemVersaoOrcamentoUpsertWithoutOrigensInput = {
+  update: Prisma.XOR<
+    Prisma.ItemVersaoOrcamentoUpdateWithoutOrigensInput,
+    Prisma.ItemVersaoOrcamentoUncheckedUpdateWithoutOrigensInput
+  >;
+  create: Prisma.XOR<
+    Prisma.ItemVersaoOrcamentoCreateWithoutOrigensInput,
+    Prisma.ItemVersaoOrcamentoUncheckedCreateWithoutOrigensInput
+  >;
+  where?: Prisma.ItemVersaoOrcamentoWhereInput;
+};
+
+export type ItemVersaoOrcamentoUpdateToOneWithWhereWithoutOrigensInput = {
+  where?: Prisma.ItemVersaoOrcamentoWhereInput;
+  data: Prisma.XOR<
+    Prisma.ItemVersaoOrcamentoUpdateWithoutOrigensInput,
+    Prisma.ItemVersaoOrcamentoUncheckedUpdateWithoutOrigensInput
+  >;
+};
+
+export type ItemVersaoOrcamentoUpdateWithoutOrigensInput = {
+  posicao?: Prisma.IntFieldUpdateOperationsInput | number;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  atributos?: Prisma.ItemVersaoOrcamentoUpdateatributosInput | string[];
+  quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
+  precoUnitario?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  capturadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  autorizadoAte?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  origem?: Prisma.StringFieldUpdateOperationsInput | string;
+  total?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  emissao?: Prisma.VersaoOrcamentoUpdateOneRequiredWithoutItensNestedInput;
+  produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensEmitidosNestedInput;
+};
+
+export type ItemVersaoOrcamentoUncheckedUpdateWithoutOrigensInput = {
+  orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
+  empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  comercial?: Prisma.IntFieldUpdateOperationsInput | number;
+  produtoId?: Prisma.StringFieldUpdateOperationsInput | string;
+  posicao?: Prisma.IntFieldUpdateOperationsInput | number;
+  nome?: Prisma.StringFieldUpdateOperationsInput | string;
+  atributos?: Prisma.ItemVersaoOrcamentoUpdateatributosInput | string[];
+  quantidade?: Prisma.IntFieldUpdateOperationsInput | number;
+  precoUnitario?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  capturadoEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  autorizadoAte?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  origem?: Prisma.StringFieldUpdateOperationsInput | string;
+  total?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+};
+
 export type ItemVersaoOrcamentoCreateManyProdutoInput = {
   orcamentoId: string;
   comercial: number;
@@ -1134,6 +1286,7 @@ export type ItemVersaoOrcamentoUpdateWithoutProdutoInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  origens?: Prisma.OrigemItemVendaUpdateManyWithoutPropostaNestedInput;
   emissao?: Prisma.VersaoOrcamentoUpdateOneRequiredWithoutItensNestedInput;
 };
 
@@ -1159,6 +1312,7 @@ export type ItemVersaoOrcamentoUncheckedUpdateWithoutProdutoInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  origens?: Prisma.OrigemItemVendaUncheckedUpdateManyWithoutPropostaNestedInput;
 };
 
 export type ItemVersaoOrcamentoUncheckedUpdateManyWithoutProdutoInput = {
@@ -1218,6 +1372,7 @@ export type ItemVersaoOrcamentoUpdateWithoutEmissaoInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  origens?: Prisma.OrigemItemVendaUpdateManyWithoutPropostaNestedInput;
   produto?: Prisma.ProdutoUpdateOneRequiredWithoutItensEmitidosNestedInput;
 };
 
@@ -1242,6 +1397,7 @@ export type ItemVersaoOrcamentoUncheckedUpdateWithoutEmissaoInput = {
     | runtime.DecimalJsLike
     | number
     | string;
+  origens?: Prisma.OrigemItemVendaUncheckedUpdateManyWithoutPropostaNestedInput;
 };
 
 export type ItemVersaoOrcamentoUncheckedUpdateManyWithoutEmissaoInput = {
@@ -1267,6 +1423,44 @@ export type ItemVersaoOrcamentoUncheckedUpdateManyWithoutEmissaoInput = {
     | string;
 };
 
+/**
+ * Count Type ItemVersaoOrcamentoCountOutputType
+ */
+
+export type ItemVersaoOrcamentoCountOutputType = {
+  origens: number;
+};
+
+export type ItemVersaoOrcamentoCountOutputTypeSelect<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  origens?: boolean | ItemVersaoOrcamentoCountOutputTypeCountOrigensArgs;
+};
+
+/**
+ * ItemVersaoOrcamentoCountOutputType without action
+ */
+export type ItemVersaoOrcamentoCountOutputTypeDefaultArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the ItemVersaoOrcamentoCountOutputType
+   */
+  select?: Prisma.ItemVersaoOrcamentoCountOutputTypeSelect<ExtArgs> | null;
+};
+
+/**
+ * ItemVersaoOrcamentoCountOutputType without action
+ */
+export type ItemVersaoOrcamentoCountOutputTypeCountOrigensArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  where?: Prisma.OrigemItemVendaWhereInput;
+};
+
 export type ItemVersaoOrcamentoSelect<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
@@ -1286,8 +1480,11 @@ export type ItemVersaoOrcamentoSelect<
     autorizadoAte?: boolean;
     origem?: boolean;
     total?: boolean;
+    origens?: boolean | Prisma.ItemVersaoOrcamento$origensArgs<ExtArgs>;
     emissao?: boolean | Prisma.VersaoOrcamentoDefaultArgs<ExtArgs>;
     produto?: boolean | Prisma.ProdutoDefaultArgs<ExtArgs>;
+    _count?:
+      boolean | Prisma.ItemVersaoOrcamentoCountOutputTypeDefaultArgs<ExtArgs>;
   },
   ExtArgs['result']['itemVersaoOrcamento']
 >;
@@ -1383,8 +1580,11 @@ export type ItemVersaoOrcamentoInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  origens?: boolean | Prisma.ItemVersaoOrcamento$origensArgs<ExtArgs>;
   emissao?: boolean | Prisma.VersaoOrcamentoDefaultArgs<ExtArgs>;
   produto?: boolean | Prisma.ProdutoDefaultArgs<ExtArgs>;
+  _count?:
+    boolean | Prisma.ItemVersaoOrcamentoCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type ItemVersaoOrcamentoIncludeCreateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
@@ -1407,6 +1607,7 @@ export type $ItemVersaoOrcamentoPayload<
 > = {
   name: 'ItemVersaoOrcamento';
   objects: {
+    origens: Prisma.$OrigemItemVendaPayload<ExtArgs>[];
     emissao: Prisma.$VersaoOrcamentoPayload<ExtArgs>;
     produto: Prisma.$ProdutoPayload<ExtArgs>;
   };
@@ -1998,6 +2199,17 @@ export interface Prisma__ItemVersaoOrcamentoClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  origens<T extends Prisma.ItemVersaoOrcamento$origensArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.ItemVersaoOrcamento$origensArgs<ExtArgs>>,
+  ): Prisma.PrismaPromise<
+    | runtime.Types.Result.GetResult<
+        Prisma.$OrigemItemVendaPayload<ExtArgs>,
+        T,
+        'findMany',
+        GlobalOmitOptions
+      >
+    | Null
+  >;
   emissao<T extends Prisma.VersaoOrcamentoDefaultArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.VersaoOrcamentoDefaultArgs<ExtArgs>>,
   ): Prisma.Prisma__VersaoOrcamentoClient<
@@ -2549,6 +2761,37 @@ export type ItemVersaoOrcamentoDeleteManyArgs<
    * Limit how many ItemVersaoOrcamentos to delete.
    */
   limit?: number;
+};
+
+/**
+ * ItemVersaoOrcamento.origens
+ */
+export type ItemVersaoOrcamento$origensArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the OrigemItemVenda
+   */
+  select?: Prisma.OrigemItemVendaSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the OrigemItemVenda
+   */
+  omit?: Prisma.OrigemItemVendaOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrigemItemVendaInclude<ExtArgs> | null;
+  where?: Prisma.OrigemItemVendaWhereInput;
+  orderBy?:
+    | Prisma.OrigemItemVendaOrderByWithRelationInput
+    | Prisma.OrigemItemVendaOrderByWithRelationInput[];
+  cursor?: Prisma.OrigemItemVendaWhereUniqueInput;
+  take?: number;
+  skip?: number;
+  distinct?:
+    | Prisma.OrigemItemVendaScalarFieldEnum
+    | Prisma.OrigemItemVendaScalarFieldEnum[];
 };
 
 /**

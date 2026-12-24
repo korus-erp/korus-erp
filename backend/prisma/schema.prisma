@@ -420,6 +420,7 @@ model IdentificadorImei {
 }
 
 model Usuario {
+  conversoes ConversaoOrcamento[]
   emissoes VersaoOrcamento[]
   orcamentos Orcamento[]
   edicoesOrcamento EdicaoOrcamento[]
@@ -1425,6 +1426,7 @@ model Cliente {
 }
 
 model Venda {
+  conversao ConversaoOrcamento?
   clienteNomeConclusao String? @map("cliente_nome_conclusao")
   clienteDocumentoConclusao String? @map("cliente_documento_conclusao") @db.VarChar(14)
   posVenda OperacaoPosVenda[]
@@ -1514,6 +1516,7 @@ model ChaveVenda {
 }
 
 model ItemVenda {
+  origem OrigemItemVenda?
   devolucoes ItemPosVenda[]
   @@unique([id, empresaId, filialId, vendaId, produtoId], map: "item_pos_venda_escopo")
   ajusteRateado Decimal? @map("ajuste_rateado") @db.Decimal(30,2)
@@ -1832,6 +1835,7 @@ model ItemOrcamento {
 }
 
 model VersaoOrcamento {
+  conversoes ConversaoOrcamento[]
   transacao Unsupported("xid8") @default(dbgenerated("pg_current_xact_id()"))
   orcamentoId String @map("orcamento_id") @db.Uuid
   empresaId String @map("empresa_id") @db.Uuid
@@ -1867,6 +1871,7 @@ model VersaoOrcamento {
 }
 
 model ItemVersaoOrcamento {
+  origens OrigemItemVenda[]
   orcamentoId String @map("orcamento_id") @db.Uuid
   empresaId String @map("empresa_id") @db.Uuid
   filialId String @map("filial_id") @db.Uuid
@@ -1886,4 +1891,43 @@ model ItemVersaoOrcamento {
   @@id([orcamentoId, comercial, produtoId])
   @@unique([orcamentoId, comercial, posicao])
   @@map("itens_versao_orcamento")
+}
+
+model ConversaoOrcamento {
+  vendaId String @id @map("venda_id") @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  orcamentoId String @map("orcamento_id") @db.Uuid
+  comercial Int
+  conversorId String @map("conversor_id") @db.Uuid
+  chave String @db.Uuid
+  hash String @db.Char(64)
+  criadaEm DateTime @default(dbgenerated("clock_timestamp()")) @map("criada_em") @db.Timestamptz(3)
+  transacao Unsupported("xid8") @default(dbgenerated("pg_current_xact_id()"))
+  estado String @default("ATIVA")
+  venda Venda @relation(fields:[vendaId,empresaId,filialId],references:[id,empresaId,filialId],onDelete: Restrict,onUpdate: Restrict)
+  conversor Usuario @relation(fields:[conversorId,empresaId],references:[id,empresaId],onDelete: Restrict,onUpdate: Restrict)
+  versao VersaoOrcamento @relation(fields:[orcamentoId,comercial,empresaId,filialId],references:[orcamentoId,comercial,empresaId,filialId],onDelete: Restrict,onUpdate: Restrict)
+  origens OrigemItemVenda[]
+  @@unique([vendaId,empresaId,filialId])
+  @@unique([empresaId,filialId,conversorId,chave])
+  @@unique([vendaId,empresaId,filialId,orcamentoId,comercial])
+  @@map("conversoes_orcamento")
+}
+
+model OrigemItemVenda {
+  itemId String @id @map("item_id") @db.Uuid
+  vendaId String @map("venda_id") @db.Uuid
+  empresaId String @map("empresa_id") @db.Uuid
+  filialId String @map("filial_id") @db.Uuid
+  orcamentoId String @map("orcamento_id") @db.Uuid
+  comercial Int
+  produtoId String @map("produto_id") @db.Uuid
+  precoCatalogo Decimal @map("preco_catalogo") @db.Decimal(11,2)
+  item ItemVenda @relation(fields:[itemId,empresaId,filialId,vendaId,produtoId],references:[id,empresaId,filialId,vendaId,produtoId],onDelete: Restrict,onUpdate: Restrict)
+  conversao ConversaoOrcamento @relation(fields:[vendaId,empresaId,filialId,orcamentoId,comercial],references:[vendaId,empresaId,filialId,orcamentoId,comercial],onDelete: Restrict,onUpdate: Restrict)
+  proposta ItemVersaoOrcamento @relation(fields:[orcamentoId,comercial,produtoId],references:[orcamentoId,comercial,produtoId],onDelete: Restrict,onUpdate: Restrict)
+  @@index([vendaId])
+  @@unique([itemId,empresaId,filialId,vendaId,produtoId], map:"origem_item_escopo")
+  @@map("origens_itens_venda")
 }

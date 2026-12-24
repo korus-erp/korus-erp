@@ -82,4 +82,6 @@ export type * from './models/EdicaoOrcamento.js';
 export type * from './models/ItemOrcamento.js';
 export type * from './models/VersaoOrcamento.js';
 export type * from './models/ItemVersaoOrcamento.js';
+export type * from './models/ConversaoOrcamento.js';
+export type * from './models/OrigemItemVenda.js';
 export type * from './commonInputTypes.js';

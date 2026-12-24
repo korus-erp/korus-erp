@@ -234,3 +234,15 @@ test("só aceita PDF privado por versão, com sessão na filial ou no consolidad
  enviar.mockResolvedValueOnce(Response.json({statusCode:403,code:"MODULE_DISABLED",message:"Indisponível",requestId:"r1"},{status:403}));
  expect((await (await relayOrcamentos(req,base,args,enviar)).json()).code).toBe("MODULE_DISABLED");
 });
+
+test("B02 mantém a confirmação inacessível pelo BFF até a liberação integrada", async () => {
+  const enviar = vi.fn();
+  const resposta = await relayOrcamentos(
+    request(),
+    base,
+    { ...params, recurso: [crypto.randomUUID(), "converter"] },
+    enviar,
+  );
+  expect(resposta.status).toBe(404);
+  expect(enviar).not.toHaveBeenCalled();
+});
