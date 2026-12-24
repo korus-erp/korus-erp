@@ -45,6 +45,10 @@ export async function smokeClientes({
         ['desktop', 1440, 1000],
         ['mobile', 390, 850],
       ]) {
+        const { result: documentoAnterior } = await pagina('Runtime.evaluate', {
+          expression: 'performance.timeOrigin',
+          returnByValue: true,
+        });
         await pagina('Emulation.setDeviceMetricsOverride', {
           width,
           height,
@@ -54,33 +58,23 @@ export async function smokeClientes({
         await pagina('Page.navigate', {
           url: `${origem}/app/clientes?filialId=${filialId}`,
         });
-        const layout = await aguardarPagina(
-          `listagem de Clientes em ${nome}`,
+        await aguardarPagina(
+          `listagem e ações de Clientes visíveis em ${nome} (${width}px)`,
           `(() => {
-            if (!document.body?.innerText.includes(${JSON.stringify(cliente)})) return null;
-            const labels = ['Buscar', 'Localizar', 'Cadastrar cliente'];
+            if (performance.timeOrigin === ${JSON.stringify(documentoAnterior.value)} ||
+                !document.body?.innerText.includes(${JSON.stringify(cliente)}) ||
+                window.innerWidth !== ${width} ||
+                document.documentElement.scrollWidth > window.innerWidth) return false;
+            const labels = ['Buscar', 'Limpar filtros', 'Cadastrar cliente'];
             const botoes = [...document.querySelectorAll('button')];
-            return {
-              largura: window.innerWidth,
-              cabe: document.documentElement.scrollWidth <= window.innerWidth,
-              visiveis: labels.every((label) => botoes.some((botao) => {
-                const area = botao.getBoundingClientRect();
-                return botao.textContent.trim() === label && area.width > 0
-                  && area.left >= 0 && area.right <= window.innerWidth
-                  && area.top >= 0 && area.bottom <= window.innerHeight;
-              }))
-            };
+            return labels.every((label) => botoes.some((botao) => {
+              const area = botao.getBoundingClientRect();
+              return botao.textContent.trim() === label && area.width > 0 && area.height > 0
+                && area.left >= 0 && area.right <= window.innerWidth
+                && area.top >= 0 && area.bottom <= window.innerHeight;
+            }));
           })()`,
         );
-        const largura =
-          typeof layout.largura === 'number'
-            ? `${layout.largura}px`
-            : 'indisponível';
-        if (layout.largura !== width || !layout.cabe || !layout.visiveis) {
-          throw new Error(
-            `Layout ${nome}: largura esperada ${width}px, medida ${largura}; página e ações devem caber na viewport.`,
-          );
-        }
         await capturar(nome);
       }
     },

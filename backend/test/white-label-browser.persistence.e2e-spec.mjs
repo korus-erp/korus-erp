@@ -208,7 +208,9 @@ async function painelCarregado(width, nome) {
   return imagem.naturalWidth > 0;
 }
 
-async function ensaiarPublicacao(navegador, origem, empresaId, emails, signal) {
+async function ensaiarPublicacao(navegador, origem, empresa, emails, signal) {
+  const empresaId = empresa.id;
+  const filialId = empresa.filiais[0].id;
   const { enviar, definirSessao, aguardarPagina, capturar } = navegador;
   const viewport = ({ width, height }) =>
     enviar('Emulation.setDeviceMetricsOverride', {
@@ -284,7 +286,7 @@ async function ensaiarPublicacao(navegador, origem, empresaId, emails, signal) {
   });
   for (const tamanho of viewports) {
     await viewport(tamanho);
-    await navegar('/app/dashboard');
+    await navegar(`/app/dashboard?filialId=${encodeURIComponent(filialId)}`);
     await aguardarPagina(
       `painel e mídia em ${tamanho.nome}`,
       `(${painelCarregado.toString()})(${tamanho.width}, ${JSON.stringify(tema.nome)})`,
@@ -368,6 +370,7 @@ it.runIf(process.env.KORUS_BROWSER_WHITE_LABEL === '1')(
     const backendUrl = await app.getUrl();
     const cadastro = cadastroPersistidoParaTeste();
     empresa = await banco.empresa.create({
+      include: { filiais: { select: { id: true } } },
       data: {
         ...cadastro,
         nomeFantasia: 'Empresa sintética do smoke',
@@ -384,7 +387,7 @@ it.runIf(process.env.KORUS_BROWSER_WHITE_LABEL === '1')(
     const emails = await criarUsuarios(banco, empresa.id);
     signal.throwIfAborted();
     ensaio = comNavegadorDeTeste({ origem, backendUrl, signal }, (navegador) =>
-      ensaiarPublicacao(navegador, origem, empresa.id, emails, signal),
+      ensaiarPublicacao(navegador, origem, empresa, emails, signal),
     );
     await ensaio;
   },
