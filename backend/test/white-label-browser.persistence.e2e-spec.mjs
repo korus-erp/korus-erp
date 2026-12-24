@@ -69,8 +69,9 @@ async function criarUsuarios(banco, empresaId) {
   return { superior, administrador };
 }
 
-function clienteBff(origem, cookie) {
+function clienteBff(origem, cookie, signal) {
   return async (rota, { method = 'GET', body, arquivo = false } = {}) => {
+    signal.throwIfAborted();
     const resposta = await fetch(new URL(rota, origem), {
       method,
       headers: {
@@ -178,7 +179,7 @@ function camposEstaveis(width, visiveis = false) {
   return dentro && window.innerWidth === width;
 }
 
-function painelCarregado(width, nome) {
+async function painelCarregado(width, nome) {
   const main = document.querySelector('main[data-shell-content]');
   if (
     !main?.innerText.includes('Produtos ativos') ||
@@ -200,10 +201,14 @@ function painelCarregado(width, nome) {
     window.innerWidth === width &&
     document.documentElement.scrollWidth <= width &&
     (width >= 1024 || main.getBoundingClientRect().left < 2);
-  return dadosProntos && layoutEstavel;
+  if (!dadosProntos || !layoutEstavel) return false;
+  const imagem = new Image();
+  imagem.src = favicons[0].href;
+  await imagem.decode();
+  return imagem.naturalWidth > 0;
 }
 
-async function ensaiarPublicacao(navegador, origem, empresaId, emails) {
+async function ensaiarPublicacao(navegador, origem, empresaId, emails, signal) {
   const { enviar, definirSessao, aguardarPagina, capturar } = navegador;
   const viewport = ({ width, height }) =>
     enviar('Emulation.setDeviceMetricsOverride', {
@@ -220,7 +225,8 @@ async function ensaiarPublicacao(navegador, origem, empresaId, emails) {
       `
     (() => {
       const botao = [...document.querySelectorAll('button')].find(
-        item => item.textContent.trim() === ${JSON.stringify(rotulo)} && !item.disabled,
+        item => (item.getAttribute('aria-label') ?? item.textContent.trim()) === ${JSON.stringify(rotulo)} &&
+          !item.disabled && item.getClientRects().length > 0,
       );
       if (!botao) return false;
       botao.click();
@@ -230,7 +236,7 @@ async function ensaiarPublicacao(navegador, origem, empresaId, emails) {
     );
 
   const superior = await autenticarNoBff(origem, emails.superior);
-  await prepararRascunho(clienteBff(origem, superior), empresaId);
+  await prepararRascunho(clienteBff(origem, superior, signal), empresaId);
   await definirSessao(superior);
   await viewport(viewports[0]);
   await navegar(`/admin/empresas/${empresaId}/white-label`);
@@ -269,7 +275,7 @@ async function ensaiarPublicacao(navegador, origem, empresaId, emails) {
 
   const administrador = await autenticarNoBff(origem, emails.administrador);
   await definirSessao(administrador);
-  const bff = clienteBff(origem, administrador);
+  const bff = clienteBff(origem, administrador, signal);
   await expect(
     bff('/api/empresa/white-label/publicado'),
   ).resolves.toMatchObject({
@@ -285,11 +291,22 @@ async function ensaiarPublicacao(navegador, origem, empresaId, emails) {
     );
     await capturar(`empresa-${tamanho.nome}`);
   }
+  await clicar('Abrir menu principal');
+  await aguardarPagina(
+    'logo visível no menu mobile',
+    `
+    (() => {
+      const logo = document.querySelector('[role="dialog"] [data-shell-logo] img');
+      return logo?.alt === ${JSON.stringify(tema.nome)} &&
+        logo.complete && logo.naturalWidth > 0 && logo.getBoundingClientRect().width > 0;
+    })()
+  `,
+  );
 }
 
 it.runIf(process.env.KORUS_BROWSER_WHITE_LABEL === '1')(
   'valida White-label publicado em desktop e mobile com mídia real',
-  async ({ onTestFinished }) => {
+  async ({ onTestFinished, signal }) => {
     validarBancoDescartavel(process.env.TEST_DATABASE_URL, 'korus_runtime');
     validarBancoDescartavel(
       process.env.TEST_MIGRATION_DATABASE_URL,
@@ -308,8 +325,10 @@ it.runIf(process.env.KORUS_BROWSER_WHITE_LABEL === '1')(
     const banco = new PrismaClient({ adapter: new PrismaPg(pool) });
     let app;
     let empresa;
+    let ensaio;
     onTestFinished(async () => {
       try {
+        if (ensaio) await Promise.allSettled([ensaio]);
         if (app && empresa) {
           const armazenamento = app.get(WhiteLabelStorage);
           const midias = await banco.whiteLabelMidia.findMany({
@@ -333,7 +352,7 @@ it.runIf(process.env.KORUS_BROWSER_WHITE_LABEL === '1')(
         await banco.$disconnect();
         await pool.end();
       }
-    });
+    }, 90_000);
 
     const auth = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origem });
     const modulo = await Test.createTestingModule({ imports: [AppModule] })
@@ -363,9 +382,11 @@ it.runIf(process.env.KORUS_BROWSER_WHITE_LABEL === '1')(
       },
     });
     const emails = await criarUsuarios(banco, empresa.id);
-    await comNavegadorDeTeste({ origem, backendUrl }, (navegador) =>
-      ensaiarPublicacao(navegador, origem, empresa.id, emails),
+    signal.throwIfAborted();
+    ensaio = comNavegadorDeTeste({ origem, backendUrl, signal }, (navegador) =>
+      ensaiarPublicacao(navegador, origem, empresa.id, emails, signal),
     );
+    await ensaio;
   },
   240_000,
 );

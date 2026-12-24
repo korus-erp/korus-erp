@@ -211,22 +211,25 @@ describe('estoque HTTP/PostgreSQL', () => {
     };
   }
 
-  async function post(
+  function post(
     headers: Record<string, string>,
     target: string,
     payload: Record<string, unknown>,
   ) {
-    if (
-      payload.classificacao === 'PROPRIO_LOJA' &&
-      payload.localId === undefined
-    ) {
-      const filialId = target.split('/')[4];
-      const local = await database.localEstoque.findFirstOrThrow({
-        where: { filialId, protegido: true },
-      });
-      payload = { ...payload, localId: local.id };
-    }
-    return requisitar({ method: 'POST', url: target, headers, payload });
+    return operacoes.acompanhar((async () => {
+      sinalCaso.throwIfAborted();
+      if (
+        payload.classificacao === 'PROPRIO_LOJA' &&
+        payload.localId === undefined
+      ) {
+        const filialId = target.split('/')[4];
+        const local = await database.localEstoque.findFirstOrThrow({
+          where: { filialId, protegido: true },
+        });
+        payload = { ...payload, localId: local.id };
+      }
+      return requisitar({ method: 'POST', url: target, headers, payload });
+    })());
   }
 
   async function get(headers: Record<string, string>, target: string) {

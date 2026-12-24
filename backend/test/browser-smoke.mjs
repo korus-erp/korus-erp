@@ -16,6 +16,22 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const frontend = fileURLToPath(new URL('../../frontend/', import.meta.url));
 const windows = process.platform === 'win32';
+const ambienteLocal = new Set([
+  'PATH',
+  'HOME',
+  'USERPROFILE',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'SYSTEMROOT',
+  'SYSTEMDRIVE',
+  'COMSPEC',
+  'TEMP',
+  'TMP',
+  'TMPDIR',
+  'LANG',
+  'LC_ALL',
+  'XDG_RUNTIME_DIR',
+]);
 
 async function prepararFrontend(temporario) {
   const destino = join(temporario, 'frontend');
@@ -217,8 +233,16 @@ export async function autenticarNoBff(origem, email, senha = 'senha-de-teste') {
   return cookie;
 }
 
-export async function comNavegadorDeTeste({ origem, backendUrl }, executar) {
+export async function comNavegadorDeTeste(
+  { origem, backendUrl, signal },
+  executar,
+) {
   const executavel = navegadorInstalado();
+  const ambiente = Object.fromEntries(
+    Object.entries(process.env).filter(([chave]) =>
+      ambienteLocal.has(chave.toUpperCase()),
+    ),
+  );
   const temporario = await mkdtemp(join(tmpdir(), 'korus-browser-smoke-'));
   if (dirname(resolve(temporario)) !== resolve(tmpdir())) {
     throw new Error(
@@ -248,18 +272,12 @@ export async function comNavegadorDeTeste({ origem, backendUrl }, executar) {
         cwd: frontendTemporario,
         stdio: 'inherit',
         env: {
-          ...Object.fromEntries(
-            Object.entries(process.env).filter(
-              ([chave]) =>
-                !chave.startsWith('WHITE_LABEL_R2_') &&
-                !chave.startsWith('TEST_') &&
-                !chave.endsWith('DATABASE_URL'),
-            ),
-          ),
+          ...ambiente,
           NODE_ENV: 'development',
           KORUS_BACKEND_URL: backendUrl,
           KORUS_PUBLIC_BACKEND_URL: backendUrl,
           AUTH_TRUSTED_ORIGINS: origem,
+          BFF_PROXY_SECRET: process.env.BFF_PROXY_SECRET,
           BFF_IP_SOURCE: 'local-proxy',
           NEXT_TELEMETRY_DISABLED: '1',
         },
@@ -269,6 +287,7 @@ export async function comNavegadorDeTeste({ origem, backendUrl }, executar) {
       'inicialização do frontend',
       next,
       async () => {
+        signal?.throwIfAborted();
         try {
           return (
             await fetch(`${origem}/login`, {
@@ -291,12 +310,13 @@ export async function comNavegadorDeTeste({ origem, backendUrl }, executar) {
         `--user-data-dir=${perfil}`,
         'about:blank',
       ],
-      { stdio: 'ignore' },
+      { stdio: 'ignore', env: ambiente },
     );
     const devTools = await aguardar(
       'inicialização do navegador',
       browser,
       async () => {
+        signal?.throwIfAborted();
         const [porta, caminho] = await readFile(
           join(perfil, 'DevToolsActivePort'),
           'utf8',
@@ -315,6 +335,7 @@ export async function comNavegadorDeTeste({ origem, backendUrl }, executar) {
       'aba do navegador',
       browser,
       async () => {
+        signal?.throwIfAborted();
         const abas = await fetch(
           `http://127.0.0.1:${devTools.porta}/json/list`,
           {
@@ -327,11 +348,15 @@ export async function comNavegadorDeTeste({ origem, backendUrl }, executar) {
       },
     );
     cdpPagina = await conectarNavegador(socketPagina);
-    const pagina = (metodo, params) => cdpPagina.enviar(metodo, params);
+    const pagina = (metodo, params) => {
+      signal?.throwIfAborted();
+      return cdpPagina.enviar(metodo, params);
+    };
 
     return await executar({
       enviar: pagina,
       async definirSessao(cookie) {
+        signal?.throwIfAborted();
         await cdp.enviar('Storage.clearCookies');
         await cdp.enviar('Storage.setCookies', {
           cookies: [
@@ -354,6 +379,7 @@ export async function comNavegadorDeTeste({ origem, backendUrl }, executar) {
               'Runtime.evaluate',
               {
                 returnByValue: true,
+                awaitPromise: true,
                 expression,
               },
             );
