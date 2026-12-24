@@ -32,7 +32,7 @@ Lista e detalhe incluem `clienteVinculado` e `cliente`. Com acesso e vínculo, a
 
 A busca inclui todo produto vigente da filial, inclusive com saldo zero. O detalhe do rascunho informa `catalogoVigente` por linha e preserva a captura de produtos excluídos logicamente. A busca e o detalhe incluem `saldoLivre` somente para produtos vigentes quando a fotografia da sessão autoriza ESTOQUE. O Estoque calcula o saldo próprio livre nos locais ativos da filial e desconta reservas ativas. Trânsito e terceiros ficam fora da contagem. Em produtos individualizados, a consulta usa unidades conferidas e observa a reconciliação. `0` indica ausência de saldo livre. `null` indica que a composição não permite afirmar um saldo confiável.
 
-O editor compara a quantidade digitada com o último saldo consultado. A informação é atualizada ao buscar produtos ou reabrir o rascunho. O saldo não faz parte de comandos, recibos de salvamento, listas ou documentos comerciais. A consulta não usa o filtro do PDV e funciona sem VENDAS_CAIXA.
+O editor compara a quantidade digitada com o último saldo consultado. Uma busca atualiza as linhas cujos produtos aparecem na página de resultados. Reabrir o rascunho atualiza todas as linhas. O saldo é uma projeção exclusiva da busca e do detalhe autorizados. A consulta é independente de VENDAS_CAIXA.
 
 ## Demonstração sintética
 

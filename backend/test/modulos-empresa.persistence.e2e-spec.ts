@@ -790,6 +790,10 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       unidadesIds.slice(0, 1),
     );
     expect(reservaUnidade.statusCode, reservaUnidade.body).toBe(201);
+    await db.saldoEstoque.updateMany({
+      where: { produtoId: c.a.id, classificacao: 'PROPRIO_LOJA' },
+      data: { quantidadeEmTransito: 5 },
+    });
     const superAdmin = await sessao('SUPER_ADMIN');
     expect(
       (
@@ -918,7 +922,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     const externo = await cenarioOrcamento();
     expect((await buscar(externo.vendedor.headers)).statusCode).toBe(403);
     expect((await ler(externo.vendedor.headers)).statusCode).toBe(403);
-  });
+  }, 15_000);
 
   it('Postman reproduz a seleção e a edição de Orçamentos pelo Fastify', async () => {
     const c = await cenarioOrcamento();

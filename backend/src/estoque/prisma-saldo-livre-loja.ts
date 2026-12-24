@@ -20,7 +20,7 @@ export async function consultarSaldoLivreLoja(
           ${reservaLocal}
           WHERE sl.produto_id = p.id
         )
-        WHEN ${composicaoCoerente(Prisma.sql`p.id`)} THEN (
+        WHEN ${composicaoCoerente(Prisma.sql`p.id`, 'PROPRIO_LOJA')} THEN (
           SELECT count(*)::int
           FROM public.unidades_fisicas u
           JOIN public.locais_estoque l ON l.id = u.local_atual_id AND l.ativo

@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { gerarUuid } from "@/lib/uuid";
 import {
+  atualizarSaldos,
   calcularPrevia,
   disponibilidade,
   identificacao,
@@ -277,11 +278,9 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
             />
             <SeletorProdutos
               api={api}
+              aoConsultar={(produtos) => setItens((atuais) => atualizarSaldos(atuais, produtos))}
               adicionar={(p) => {
-                const captura = atual?.itens.find((i) => i.produtoId === p.produtoId);
-                const novos = incluir(itens, captura
-                  ? { ...p, nome: captura.nome, precoUnitario: captura.precoUnitario, referencia: captura.referencia }
-                  : p);
+                const novos = incluir(itens, p, atual?.itens);
                 if (novos) atualizar(novos);
                 else
                   setErro(

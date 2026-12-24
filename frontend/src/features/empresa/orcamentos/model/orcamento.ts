@@ -48,12 +48,24 @@ export function disponibilidade({ catalogoVigente, saldoLivre, quantidade }: Ite
   if (saldoLivre === 0) return `Sem disponibilidade · ${saldo}`;
   return `${saldoLivre >= quantidade ? "Disponibilidade suficiente" : "Disponibilidade parcial"} · ${saldo}`;
 }
-export function incluir(itens: Item[], produto: Produto) {
+
+export function atualizarSaldos(itens: Item[], produtos: Produto[]) {
+  return itens.map((item) => {
+    const produto = produtos.find((p) => p.produtoId === item.produtoId);
+    return produto
+      ? { ...item, catalogoVigente: true, saldoLivre: produto.saldoLivre }
+      : item;
+  });
+}
+
+export function incluir(itens: Item[], produto: Produto, anteriores: Item[] = []) {
   const atual = itens.find((i) => i.produtoId === produto.produtoId);
-  if (!atual)
-    return itens.length >= 200
-      ? null
-      : [...itens, { ...produto, quantidade: 1 }];
+  if (!atual) {
+    if (itens.length >= 200) return null;
+    const { nome, precoUnitario, referencia } =
+      anteriores.find((i) => i.produtoId === produto.produtoId) ?? produto;
+    return [...itens, { ...produto, nome, precoUnitario, referencia, quantidade: 1 }];
+  }
   if (!quantidadeValida(atual.quantidade + 1)) return null;
   return itens.map((i) =>
     i === atual

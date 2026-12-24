@@ -10916,10 +10916,14 @@
                   "  pm.response.to.be.json;",
                   "});",
                   "if (pm.response.code === 200 && pm.response.json().itens.length) pm.environment.set('produtoId', pm.response.json().itens[0].produtoId);",
-                  "pm.test('Catálogo sem custo', () => pm.response.json().itens.forEach(p => pm.expect(p).to.have.all.keys('produtoId','nome','precoUnitario','referencia')));",
-                  "if (pm.response.code === 200) pm.response.json().itens.forEach(item => {",
-                  "  if (item.saldoLivre !== undefined && item.saldoLivre !== null) pm.expect(item.saldoLivre).to.be.at.least(0);",
-                  "});"
+                  "pm.test('Projeção mínima do catálogo com saldo opcional', () => pm.response.json().itens.forEach(item => {",
+                  "  const chaves = ['produtoId', 'nome', 'precoUnitario', 'referencia'];",
+                  "  if (Object.hasOwn(item, 'saldoLivre')) {",
+                  "    chaves.push('saldoLivre');",
+                  "    pm.expect(item.saldoLivre === null || (Number.isInteger(item.saldoLivre) && item.saldoLivre >= 0)).to.be.true;",
+                  "  }",
+                  "  pm.expect(item).to.have.all.keys(chaves);",
+                  "}));"
                 ]
               }
             }
@@ -11329,10 +11333,16 @@
                   "    }",
                   "  });",
                   "});",
-                  "if (pm.response.code === 200) pm.response.json().itens.forEach(item => {",
+                  "pm.test('Situação de catálogo e saldo opcional por item', () => pm.response.json().itens.forEach(item => {",
+                  "  const chaves = ['produtoId', 'nome', 'precoUnitario', 'quantidade', 'total', 'catalogoVigente'];",
                   "  pm.expect(item.catalogoVigente).to.be.a('boolean');",
-                  "  if (item.saldoLivre !== undefined && item.saldoLivre !== null) pm.expect(item.saldoLivre).to.be.at.least(0);",
-                  "});"
+                  "  if (Object.hasOwn(item, 'saldoLivre')) {",
+                  "    chaves.push('saldoLivre');",
+                  "    pm.expect(item.catalogoVigente).to.be.true;",
+                  "    pm.expect(item.saldoLivre === null || (Number.isInteger(item.saldoLivre) && item.saldoLivre >= 0)).to.be.true;",
+                  "  }",
+                  "  pm.expect(item).to.have.all.keys(chaves);",
+                  "}));"
                 ]
               }
             }
@@ -11481,7 +11491,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 1,\n  \"total\": \"2499.90\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"0.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\",\n      \"catalogoVigente\": true\n    }\n  ]\n}"
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 4,\n  \"total\": \"2649.90\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2499.90\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2499.90\",\n      \"quantidade\": 1,\n      \"total\": \"2499.90\",\n      \"catalogoVigente\": true\n    }\n  ]\n}"
             }
           ]
         },

@@ -18,9 +18,11 @@ import { mensagem, type Api } from "../services/orcamentos-http";
 export function SeletorProdutos({
   api,
   adicionar,
+  aoConsultar,
 }: {
   api: Api;
   adicionar: (p: Produto) => void;
+  aoConsultar: (produtos: Produto[]) => void;
 }) {
   const [busca, setBusca] = useState("");
   const [termo, setTermo] = useState("");
@@ -33,7 +35,9 @@ export function SeletorProdutos({
     setErro("");
     setResultado(undefined);
     try {
-      setResultado(await api.buscar(texto, pagina));
+      const paginaProdutos = await api.buscar(texto, pagina);
+      setResultado(paginaProdutos);
+      aoConsultar(paginaProdutos.itens);
       setTermo(texto);
     } catch (e) {
       setErro(mensagem(e));

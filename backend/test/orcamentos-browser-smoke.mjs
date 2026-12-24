@@ -68,6 +68,8 @@ export async function smokeOrcamentos({ origem, backendUrl, filialId, vendedor, 
       })()`);
       await capturar(nome);
       if (nome === 'mobile') {
+        await enviar('Runtime.evaluate', { expression: `document.querySelector('input[aria-label="Quantidade de Cadeira"]').scrollIntoView({ block: 'center' })` });
+        await capturar('mobile-disponibilidade');
         await enviar('Runtime.evaluate', { expression: "document.querySelector('#frete').scrollIntoView({ block: 'center' })" });
         await capturar('mobile-total');
       }
