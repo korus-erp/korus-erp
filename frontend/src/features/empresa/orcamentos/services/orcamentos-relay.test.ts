@@ -105,3 +105,49 @@ test("emissão exige POST com Origin local e UUID", async () => {
   expect((await relayOrcamentos(request(),base,alvo,enviar)).status).toBe(201);
   expect(enviar).toHaveBeenCalledTimes(1);
 });
+
+test("protege revisão e histórico por método, versão e origem", async () => {
+  const id = crypto.randomUUID();
+  const enviar = vi.fn(async () => Response.json({ estado: "SUBSTITUIDA" }));
+  const get = new Request(base, { headers: request().headers });
+  for (const recurso of [
+    [id, "versoes", "1"],
+    [id, "revisao"],
+  ]) {
+    const resposta = await relayOrcamentos(
+      get,
+      base,
+      { ...params, recurso },
+      enviar,
+    );
+    expect(resposta.status).toBe(200);
+    expect(resposta.headers.get("cache-control")).toContain("no-store");
+  }
+  for (const acao of ["revisar", "descartar"]) {
+    const alvo = { ...params, recurso: [id, acao] };
+    expect(
+      (
+        await relayOrcamentos(
+          request("https://externo.com"),
+          base,
+          alvo,
+          enviar,
+        )
+      ).status,
+    ).toBe(403);
+    expect((await relayOrcamentos(request(), base, alvo, enviar)).status).toBe(
+      200,
+    );
+  }
+  expect(
+    (
+      await relayOrcamentos(
+        get,
+        base,
+        { ...params, recurso: [id, "versoes", ".."] },
+        enviar,
+      )
+    ).status,
+  ).toBe(404);
+  expect(enviar).toHaveBeenCalledTimes(4);
+});

@@ -2,7 +2,7 @@ import type {
   Detalhe, Documento,
   Pagina,
   Produto,
-  Resumo,
+  ResumoLista,
   ItemParaSalvar,
 } from "../model/orcamento";
 
@@ -52,8 +52,14 @@ export function orcamentos(empresaId: string, filialId: string, clientesHabilita
   return {
     contextoClientes: clientesHabilitados ? { empresaId, filialId } : null,
     listar: (pagina: number) =>
-      enviar<Pagina<Resumo>>(base + "?pagina=" + pagina),
+      enviar<Pagina<ResumoLista>>(base + "?pagina=" + pagina),
     consultar: (id: string) => enviar<Detalhe | Documento>(base + "/" + id),
+    versao: (id:string,numero:number)=>enviar<Documento>(base+"/"+id+"/versoes/"+numero),
+    revisao: (id:string)=>enviar<Detalhe>(base+"/"+id+"/revisao"),
+    revisar: (d:Documento,chaveIdempotencia:string,justificativa?:string)=>
+      enviar<{versao:number}>(base+"/"+d.id+(justificativa===undefined?"/revisar":"/descartar"),"POST",{
+        chaveIdempotencia,versaoEsperada:d.versaoAtual,...(justificativa===undefined?{}:{confirmado:true,justificativa}),
+      }),
     emitir: (atual: Detalhe, chaveIdempotencia: string, validade: string, itens: ItemParaSalvar[], justificativaPreco?: string) =>
       enviar<Documento>(base + "/" + atual.id + "/emitir", "POST", {
         chaveIdempotencia, validade, versaoEsperada: atual.versao, justificativaPreco,

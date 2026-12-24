@@ -10946,7 +10946,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"total\": 1,\n  \"itens\": [\n    {\n      \"id\": \"33333333-0000-4000-8000-000000000001\",\n      \"numero\": \"ORC-000001\",\n      \"criadoEm\": \"2026-12-24T11:00:00.000Z\",\n      \"vendedor\": \"Vendedor de teste\",\n      \"versao\": 2,\n      \"total\": \"2750.00\",\n      \"clienteVinculado\": false,\n      \"cliente\": null,\n      \"estado\": \"EMITIDO\"\n    }\n  ]\n}"
+              "body": "{\n  \"pagina\": 1,\n  \"limite\": 20,\n  \"total\": 1,\n  \"itens\": [\n    {\n      \"id\": \"33333333-0000-4000-8000-000000000001\",\n      \"numero\": \"ORC-000001\",\n      \"criadoEm\": \"2026-12-24T11:00:00.000Z\",\n      \"vendedor\": \"Vendedor de teste\",\n      \"versao\": 2,\n      \"total\": \"2750.00\",\n      \"clienteVinculado\": false,\n      \"cliente\": null,\n      \"estado\": \"EMITIDO\",\n      \"versaoComercial\": 1,\n      \"revisaoAtiva\": false,\n      \"validadeAte\": \"2027-01-01T02:59:59.999Z\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -11457,7 +11457,8 @@
                   "  pm.expect(conferenciaPrecos.podeAutorizarExcecao).to.be.a('boolean');",
                   "  pm.expect(conferenciaPrecos.itens.map(i => i.produtoId)).to.eql(itens.map(i => i.produtoId));",
                   "});",
-                  "} else { pm.test('Versão comercial', () => pm.expect(pm.response.json().versaoComercial).to.be.above(0)); }"
+                  "} else { pm.test('Versão comercial', () => pm.expect(pm.response.json().versaoComercial).to.be.above(0)); }",
+                  "if (pm.response.json().versaoAtual) pm.environment.set('orcamentoVersao',pm.response.json().versaoAtual);"
                 ]
               }
             }
@@ -11645,7 +11646,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"EMITIDO\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\"\n}"
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"EMITIDO\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\",\n  \"versaoAtual\": 2,\n  \"revisaoAtiva\": false\n}"
             }
           ]
         },
@@ -12231,7 +12232,508 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"EMITIDO\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\"\n}"
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"EMITIDO\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\",\n  \"versaoAtual\": 2,\n  \"revisaoAtiva\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Iniciar revisão",
+          "id": "0b76fa68-a882-4274-b790-3c9205bd80b4",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) pm.environment.set('orcamentoVersaoOperacao', pm.environment.get('orcamentoVersao'));",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Revisão registrada', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().versao).to.equal(Number(pm.environment.get('orcamentoVersaoOperacao')) + 1);",
+                  "  pm.environment.set('orcamentoVersao',pm.response.json().versao);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"versaoEsperada\": {{orcamentoVersaoOperacao}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/revisar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "revisar"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Iniciar revisão do orçamento na filial selecionada. Use novaOperacao=sim para um novo comando."
+          },
+          "response": [
+            {
+              "name": "Iniciar revisão",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"versaoEsperada\": {{orcamentoVersaoOperacao}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/revisar",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "revisar"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Iniciar revisão do orçamento na filial selecionada. Use novaOperacao=sim para um novo comando."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"versao\": 3\n}"
+            }
+          ]
+        },
+        {
+          "name": "Consultar revisão",
+          "id": "e93da155-acb7-4ad2-9a9d-0535f29330f7",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status esperado e resposta JSON', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.to.be.json;",
+                  "});",
+                  "if (pm.response.json().estado === 'RASCUNHO') {",
+                  "  pm.environment.set('orcamentoValidade', pm.response.json().janelaValidade.sugerida);",
+                  "if (pm.response.code === 200) {",
+                  "  const rascunho = pm.response.json();",
+                  "  pm.environment.set('orcamentoId', rascunho.id);",
+                  "  pm.environment.set('orcamentoVersao', rascunho.versao);",
+                  "  const selecionado = rascunho.conferenciaPrecos.itens.find(i => i.produtoId === pm.environment.get('produtoId'));",
+                  "  pm.environment.set('orcamentoReferenciaPreco', selecionado?.vigente?.referencia ?? '');",
+                  "}",
+                  "pm.test('Identificação do orçamento', () => {",
+                  "  const registros = [pm.response.json()];",
+                  "  registros.forEach(r => {",
+                  "    pm.expect(r.clienteVinculado).to.be.a('boolean');",
+                  "    pm.expect(r).not.to.have.property('clienteId');",
+                  "    const cliente = r.cliente;",
+                  "    if (cliente !== null) pm.expect(r.clienteVinculado).to.be.true;",
+                  "    if (cliente !== null) {",
+                  "      if (r.estado !== 'RASCUNHO') { pm.expect(cliente).to.have.all.keys('nome', 'documento'); return; }",
+                  "      pm.expect(cliente).to.have.all.keys('id', 'nome', 'documento');",
+                  "      pm.expect(cliente.id).to.be.a('string');",
+                  "      pm.expect(cliente.nome === null || typeof cliente.nome === 'string').to.be.true;",
+                  "      pm.expect(cliente.documento).to.match(/^(?:\\*{3}\\.\\*{3}\\.\\*{3}|\\*{2}\\.\\*{3}\\.\\*{3}\\/\\*{4})-\\d{2}$/);",
+                  "    }",
+                  "  });",
+                  "});",
+                  "pm.test('Situação de catálogo e saldo opcional por item', () => pm.response.json().itens.forEach(item => {",
+                  "  const chaves = ['produtoId', 'nome', 'precoUnitario', 'quantidade', 'total', 'catalogoVigente'];",
+                  "  pm.expect(item.catalogoVigente).to.be.a('boolean');",
+                  "  if (Object.hasOwn(item, 'saldoLivre')) {",
+                  "    chaves.push('saldoLivre');",
+                  "    pm.expect(item.catalogoVigente).to.be.true;",
+                  "    pm.expect(item.saldoLivre === null || (Number.isInteger(item.saldoLivre) && item.saldoLivre >= 0)).to.be.true;",
+                  "  }",
+                  "  pm.expect(item).to.have.all.keys(chaves);",
+                  "}));",
+                  "pm.test('Conferência de preços por produto', () => {",
+                  "  const { itens, conferenciaPrecos } = pm.response.json();",
+                  "  pm.expect(conferenciaPrecos.podeAutorizarExcecao).to.be.a('boolean');",
+                  "  pm.expect(conferenciaPrecos.itens.map(i => i.produtoId)).to.eql(itens.map(i => i.produtoId));",
+                  "});",
+                  "} else { pm.test('Versão comercial', () => pm.expect(pm.response.json().versaoComercial).to.be.above(0)); }",
+                  "pm.test('Revisão ativa', () => pm.expect(pm.response.json().revisaoAtiva).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/revisao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "revisao"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consultar revisão do orçamento na filial selecionada. "
+          },
+          "response": [
+            {
+              "name": "Consultar revisão",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/revisao",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "revisao"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Consultar revisão do orçamento na filial selecionada. "
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"criadoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"RASCUNHO\",\n  \"versao\": 3,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"catalogoVigente\": true\n    }\n  ],\n  \"conferenciaPrecos\": {\n    \"podeAutorizarExcecao\": false,\n    \"itens\": [\n      {\n        \"produtoId\": \"22222222-0000-4000-8000-000000000001\",\n        \"capturadoEm\": \"2026-12-24T12:00:00.000Z\",\n        \"preservarAte\": \"2027-01-01T02:59:59.999Z\",\n        \"vigente\": {\n          \"precoUnitario\": \"2600.00\",\n          \"referencia\": \"5d712297f38e759ea6a0a76d73f18dc722610cb57c81da165dd568d4c68eb039\"\n        },\n        \"exigeExcecao\": false,\n        \"precoDaProposta\": true,\n        \"precoAnterior\": \"2600.00\"\n      }\n    ]\n  },\n  \"janelaValidade\": {\n    \"minima\": \"2026-12-24\",\n    \"sugerida\": \"2026-12-31\",\n    \"maxima\": \"2027-03-24\"\n  },\n  \"revisaoAtiva\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "Descartar revisão",
+          "id": "45021d11-ddea-4852-ab82-7c78ae398fa1",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const novo = pm.environment.get('novaOperacao') === 'sim';",
+                  "const dono = pm.environment.get('chaveOperacao');",
+                  "if (novo) pm.environment.set('orcamentoVersaoOperacao', pm.environment.get('orcamentoVersao'));",
+                  "if (novo) { pm.environment.set('chaveIdempotencia', pm.variables.replaceIn('{{$guid}}')); pm.environment.set('chaveOperacao', pm.info.requestId); pm.environment.set('novaOperacao','nao'); }",
+                  "else if (!pm.environment.get('chaveIdempotencia') || dono !== pm.info.requestId) { console.warn('Defina novaOperacao=sim para iniciar uma nova operação lógica; repetições preservam a chave.'); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Revisão registrada', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().versao).to.equal(Number(pm.environment.get('orcamentoVersaoOperacao')) + 1);",
+                  "  pm.environment.set('orcamentoVersao',pm.response.json().versao);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"versaoEsperada\": {{orcamentoVersaoOperacao}},\n  \"confirmado\": true,\n  \"justificativa\": \"Cliente manteve a proposta anterior\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/descartar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "descartar"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Descartar revisão do orçamento na filial selecionada. Use novaOperacao=sim para um novo comando."
+          },
+          "response": [
+            {
+              "name": "Descartar revisão",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{origin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"chaveIdempotencia\": \"{{chaveIdempotencia}}\",\n  \"versaoEsperada\": {{orcamentoVersaoOperacao}},\n  \"confirmado\": true,\n  \"justificativa\": \"Cliente manteve a proposta anterior\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/descartar",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "descartar"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Descartar revisão do orçamento na filial selecionada. Use novaOperacao=sim para um novo comando."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"versao\": 4\n}"
+            }
+          ]
+        },
+        {
+          "name": "Consultar versão",
+          "id": "4c6546f4-1075-453b-9b27-911e794bba91",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Versão comercial', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().versaoComercial).to.equal(Number(pm.environment.get('orcamentoComercial')));",
+                  "  pm.expect(pm.response.json().estado).to.be.oneOf(['EMITIDO','EXPIRADO','SUBSTITUIDA']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/versoes/{{orcamentoComercial}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "empresas",
+                "{{empresaId}}",
+                "filiais",
+                "{{filialId}}",
+                "orcamentos",
+                "{{orcamentoId}}",
+                "versoes",
+                "{{orcamentoComercial}}"
+              ],
+              "query": []
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Consultar versão do orçamento na filial selecionada. "
+          },
+          "response": [
+            {
+              "name": "Consultar versão",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/empresas/{{empresaId}}/filiais/{{filialId}}/orcamentos/{{orcamentoId}}/versoes/{{orcamentoComercial}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "empresas",
+                    "{{empresaId}}",
+                    "filiais",
+                    "{{filialId}}",
+                    "orcamentos",
+                    "{{orcamentoId}}",
+                    "versoes",
+                    "{{orcamentoComercial}}"
+                  ],
+                  "query": []
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "description": "Consultar versão do orçamento na filial selecionada. "
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"33333333-0000-4000-8000-000000000001\",\n  \"numero\": \"ORC-000001\",\n  \"vendedor\": \"Vendedor de teste\",\n  \"estado\": \"SUBSTITUIDA\",\n  \"versao\": 2,\n  \"total\": \"2750.00\",\n  \"clienteVinculado\": false,\n  \"cliente\": null,\n  \"subtotal\": \"2600.00\",\n  \"frete\": \"150.00\",\n  \"observacoes\": null,\n  \"itens\": [\n    {\n      \"nome\": \"Notebook\",\n      \"precoUnitario\": \"2600.00\",\n      \"quantidade\": 1,\n      \"total\": \"2600.00\",\n      \"atributos\": []\n    }\n  ],\n  \"versaoComercial\": 1,\n  \"emitidoEm\": \"2026-12-24T12:00:00.000Z\",\n  \"validadeAte\": \"2027-01-01T02:59:59.999Z\",\n  \"empresa\": \"Loja\",\n  \"filial\": \"Centro\",\n  \"cnpj\": \"11222333000181\",\n  \"endereco\": \"Rua de teste\",\n  \"contato\": \"Contato de teste\",\n  \"responsavel\": \"Ana\",\n  \"condicoes\": \"Orçamento válido até 31/12/2026. A disponibilidade dos produtos será confirmada no momento da compra. O frete apresentado é estimado e está sujeito à confirmação. Este orçamento não representa reserva de estoque, confirmação de pagamento ou documento fiscal.\",\n  \"versaoAtual\": 5,\n  \"revisaoAtiva\": false\n}"
             }
           ]
         }

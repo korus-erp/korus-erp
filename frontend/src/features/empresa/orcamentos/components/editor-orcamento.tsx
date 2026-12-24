@@ -184,8 +184,9 @@ export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Prop
   const [ocupado, setOcupado] = useState(false);
   const chave = useRef<string | null>(null);
   const { linhas, itensCalculados, elegiveis, mudou, preservando, precisaJustificar } =
-    prepararPrecos(itens, atual?.conferenciaPrecos, escolhas);
+    prepararPrecos(itens, atual?.conferenciaPrecos, escolhas, validade);
   const justificativaValida = !precisaJustificar || (
+    !!atual?.conferenciaPrecos?.podeAutorizarExcecao &&
     !!justificativa.trim() && Array.from(justificativa.normalize("NFC").trim()).length <= 500
   );
   const erroJustificativa = precisaJustificar && !!justificativa && !justificativaValida;
@@ -307,7 +308,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Prop
       const persistidos = new Set(atual?.itens.map((item) => item.produtoId));
       const novos = itens.filter((item) => !persistidos.has(item.produtoId)).map((item) => item.produtoId);
       const [recebida, produtos] = await Promise.all([
-        atual ? api.consultar(atual.id) : null,
+        atual?.revisaoAtiva ? api.revisao(atual.id) : atual ? api.consultar(atual.id) : null,
         api.conferirNovos(novos),
       ]);
       if (recebida && "versaoComercial" in recebida) {
@@ -383,7 +384,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Prop
                 (atual.vendedor ?? "Indisponível") +
                 ". "
               : ""}
-            Rascunho sem reserva de estoque ou cobrança.
+            {atual?.revisaoAtiva ? "Revisão em elaboração. A emissão anterior permanece válida até vencer ou ser substituída." : "Rascunho sem reserva de estoque ou cobrança."}
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
@@ -433,7 +434,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Prop
                 alterar={atualizar}
                 remover={removerItem}
               />
-              {precisaJustificar && (
+              {precisaJustificar && atual?.conferenciaPrecos?.podeAutorizarExcecao && (
                 <div className="space-y-2">
                   <Label htmlFor="justificativa-preco">Justificativa da exceção de preço</Label>
                   <Textarea
@@ -574,7 +575,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Prop
             <div className="space-y-3">
               <p role="alert" className="text-sm">
                 Emitir {atual?.numero} por {reais(total)} até {validade.split("-").reverse().join("/")}?
-                Os dados e preços ficarão fixos nesta versão. A emissão não reserva estoque.
+                Os dados e preços ficarão fixos nesta versão. {atual?.revisaoAtiva && "A nova versão substituirá a anterior. "}A emissão não reserva estoque.
               </p>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="secondary" disabled={ocupado} onClick={() => setConfirmando(false)}>Voltar</Button>
@@ -624,11 +625,11 @@ export function EditorOrcamento({ api, inicial, fechar, concluir, exibir }: Prop
             disabled={(!edicaoPendente && !mudou) || !itens.length || total === null || longo || !justificativaValida || produtoIndisponivel}
             onClick={salvar}
           >
-            Salvar rascunho
+            {atual?.revisaoAtiva ? "Salvar revisão" : "Salvar rascunho"}
           </Button>
           {janela && !descarte && (
             <Button variant="secondary" disabled={ocupado || !!bloqueio || validadeInvalida || !justificativaValida || conflito || total === null}
-              onClick={() => setConfirmando(true)}>Emitir orçamento</Button>
+              onClick={() => setConfirmando(true)}>{atual?.revisaoAtiva ? "Emitir revisão" : "Emitir orçamento"}</Button>
           )}
           </>}
         </DialogFooter>

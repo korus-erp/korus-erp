@@ -1,4 +1,4 @@
-# Orçamentos comerciais · A01–A05 (#160–#164)
+# Orçamentos comerciais · A01–A06 (#160–#165)
 
 Em **Orçamentos → Lista → Novo orçamento** ou **Abrir**, selecione produtos, ajuste quantidades, confira o frete e as observações e escolha **Salvar rascunho**. A lista mantém a página ao voltar. Há confirmação de saída com alterações e revisão em conflito. Salvar persiste o rascunho. Emitir confirma a proposta comercial. A01 não exige cliente nem caixa. As demais jornadas do [adendo ORC](../../../docs/requisitos/02-catalogo-de-requisitos.md#adendo-orc--orçamentos-comerciais-bloco-a) têm tickets próprios.
 
@@ -46,6 +46,23 @@ No rascunho, GET inclui `janelaValidade: { minima, sugerida, maxima }` em AAAA-M
 Envie `{ chaveIdempotencia, versaoEsperada, validade, itens: [{ produtoId, referencia, escolhaPreco? }], justificativaPreco? }`. Informe uma referência vigente por produto da edição salva. A escolha padrão é VIGENTE. ANTERIOR segue a regra de sete dias do rascunho e a exceção administrativa com justificativa. A autorização registrada cobre toda a validade comercial. Produto excluído exige remoção ou substituição. Cliente vinculado exige CLIENTES até a emissão, salvo remoção explícita anterior. Mudanças concorrentes e alterações após emissão retornam 409. Uma repetição idêntica autorizada retorna a mesma versão.
 
 O POST e o GET após emissão retornam `{ id, numero, versao, versaoComercial, estado, emitidoEm, validadeAte, empresa, filial, cnpj, endereco, contato, vendedor, responsavel, clienteVinculado, cliente, itens, subtotal, frete, total, observacoes, condicoes }`. A versão técnica identifica a edição de origem. A primeira versão comercial é 1. Os instantes são ISO. Cada linha contém nome, atributos comerciais, quantidade, precoUnitario e total. Lista e detalhe preservam nome e documento mascarado do cliente, sem ID cadastral, inclusive sem CLIENTES. Não há saldo, custos, autorizações internas ou efeitos de venda. Se a apresentação falhar, reabra o orçamento pela lista. O PDF pertence à A09.
+
+## Revisão e histórico (#165)
+
+No detalhe de uma emissão, **Iniciar revisão** cria a edição a partir da última versão comercial. **Retomar revisão** recupera o trabalho da equipe. Salve alterações de quantidade, frete, cliente e observações e reabra para emitir. A lista apresenta uma linha por orçamento com os valores da última emissão, `versaoComercial`, `validadeAte` e `revisaoAtiva` quando já houve emissão. O detalhe da emissão inclui `versao` da edição de origem, `versaoAtual` para novos comandos e `revisaoAtiva`. O contrato transacional `documento(id)` informa se há revisão em elaboração para consumidores autorizados.
+
+| Método e sufixo | Entrada | Saída |
+| --- | --- | --- |
+| POST /:id/revisar | chaveIdempotencia e versaoEsperada | 201 com versao da edição aberta |
+| GET /:id/revisao | UUID | 200 detalhe editável com revisaoAtiva, 404 se ausente |
+| POST /:id/descartar | chaveIdempotencia, versaoEsperada, confirmado igual a true e justificativa de 1 a 500 caracteres | 201 com versao técnica após descarte |
+| GET /:id/versoes/:comercial | UUID e inteiro positivo | 200 documento da versão solicitada com situação atual ou 404 |
+
+A revisão usa PATCH e POST /:id/emitir com a versão técnica da edição ativa. Na conferência, `precoDaProposta: true` indica que `precoAnterior` e `preservarAte` vêm da última emissão, inclusive depois de salvar com o preço vigente. Escolher o vigente inicia outra captura. Preservar o preço anterior mantém o prazo de origem mesmo ao emitir com validade mais curta. Após o vencimento ou para estender o prazo, exige-se Administrador com justificativa de preço. A emissão revalida produtos, referências e prazos. Produtos excluídos exigem remoção ou substituição antes de emitir.
+
+Cada comando de revisão usa a mesma trava transacional do orçamento e a mesma proteção de repetição. As edições são incrementais. A última edição posterior à última emissão indica revisão aberta, salvo quando contém a justificativa de descarte. O descarte registra autor, motivo e instante na edição e audita a transição sem copiar texto livre para o evento. A emissão acrescenta a versão comercial seguinte junto com seus itens e auditoria. Toda versão comercial com sucessora passa a ser exibida como SUBSTITUIDA. **Versão anterior**, **Próxima versão** e **Versão atual** permitem consultar o histórico com a identificação mascarada original, inclusive sem CLIENTES.
+
+No smoke abaixo, o colega emite e abre uma revisão. O vendedor original a descarta, abre outra e emite a versão 2. O histórico mostra a primeira versão substituída.
 
 ## Disponibilidade informativa
 

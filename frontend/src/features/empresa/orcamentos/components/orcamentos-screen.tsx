@@ -24,7 +24,7 @@ import {
   identificacao,
   type Detalhe, type Documento,
   type Pagina,
-  type Resumo,
+  type ResumoLista,
 } from "../model/orcamento";
 import { mensagem, orcamentos, type Api } from "../services/orcamentos-http";
 import { EditorOrcamento } from "./editor-orcamento";
@@ -67,7 +67,7 @@ export function OrcamentosScreen({
 function Lista({ api }: { api: Api }) {
   const notify = useToast();
   const [consulta, setConsulta] = useState({ pagina: 1 });
-  const [resultado, setResultado] = useState<Pagina<Resumo> | string>();
+  const [resultado, setResultado] = useState<Pagina<ResumoLista> | string>();
   const [editor, setEditor] = useState<Detalhe | Documento | null>();
   const [abrindo, setAbrindo] = useState<string>();
   const [erro, setErro] = useState("");
@@ -165,7 +165,10 @@ function Lista({ api }: { api: Api }) {
                     </TableCell>
                     <TableCell>{identificacao(r.cliente, r.clienteVinculado)}</TableCell>
                     <TableCell>{r.vendedor ?? "Indisponível"}</TableCell>
-                    <TableCell>{r.estado === "EMITIDO" ? "Emitido" : r.estado === "EXPIRADO" ? "Expirado" : "Rascunho"}</TableCell>
+                    <TableCell>{r.estado === "EMITIDO" ? "Emitido" : r.estado === "EXPIRADO" ? "Expirado" : "Rascunho"}
+                      {r.versaoComercial && <p>Versão {r.versaoComercial}</p>}
+                      {r.revisaoAtiva && <p className="font-semibold">Revisão em elaboração</p>}
+                    </TableCell>
                     <TableCell className="break-words tabular-nums">
                       {reais(r.total)}
                     </TableCell>
@@ -189,7 +192,13 @@ function Lista({ api }: { api: Api }) {
         )}
       </Card>
       {editor && "versaoComercial" in editor ? (
-        <DocumentoEmitido documento={editor} fechar={() => setEditor(undefined)} />
+        <DocumentoEmitido documento={editor} api={api} fechar={() => setEditor(undefined)}
+          abrir={(dados) => {setEditor(dados);carregar(consulta.pagina);}}
+          descartada={() => {
+            setEditor(undefined);
+            carregar(consulta.pagina);
+            notify({type:"success", title:"Revisão descartada", message:"A validade da proposta foi mantida."});
+          }} />
       ) : editor !== undefined && (
         <EditorOrcamento
           api={api}
@@ -205,7 +214,7 @@ function Lista({ api }: { api: Api }) {
             notify({
               type: "success",
               title: d.numero + " salvo",
-              message: "Rascunho salvo com total de " + reais(d.total) + ".",
+              message: (editor?.revisaoAtiva ? "Revisão salva" : "Rascunho salvo") + " com total de " + reais(d.total) + ".",
             });
             carregar(editor ? consulta.pagina : 1);
           }}

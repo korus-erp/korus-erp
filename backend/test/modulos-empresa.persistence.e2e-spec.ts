@@ -684,6 +684,197 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
+  it('Orçamentos revisa uma vez, descarta com outro autor e preserva a emissão', async () => {
+    const c = await cenarioOrcamento();
+    const salvo = (await c.criar()).json();
+    const url = c.url + '/' + salvo.id;
+    const ler = async (sufixo = '', headers = c.vendedor.headers) =>
+      (await app.inject({ method: 'GET', url: url + sufixo, headers })).json();
+    const enviar = (
+      acao: string,
+      versaoEsperada: number,
+      dados: object = {},
+      headers = c.vendedor.headers,
+    ) =>
+      app.inject({
+        method: acao ? 'POST' : 'PATCH',
+        url: url + acao,
+        headers,
+        payload: { versaoEsperada, chaveIdempotencia: randomUUID(), ...dados },
+      });
+    const { janelaValidade, conferenciaPrecos } = await ler();
+    const emissao = {
+      validade: janelaValidade.minima,
+      itens: conferenciaPrecos.itens.map(
+        (p: { produtoId: string; vigente: { referencia: string } }) => ({
+          produtoId: p.produtoId,
+          referencia: p.vigente.referencia,
+        }),
+      ),
+    };
+    const v1 = (await enviar('/emitir', 1, emissao)).json();
+    expect(v1.versaoComercial).toBe(1);
+    const comandos = [c.vendedor, c.colega].map(({ headers }) => {
+      const chaveIdempotencia = randomUUID();
+      return () => enviar('/revisar', 1, { chaveIdempotencia }, headers);
+    });
+    const corrida = await Promise.all(comandos.map((enviar) => enviar()));
+    const repetir = comandos[corrida.findIndex((r) => r.statusCode === 201)];
+    expect((await repetir()).json()).toEqual({ versao: 2 });
+    expect(corrida.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
+    expect(await ler('/revisao')).toMatchObject({ versao: 2, total: v1.total });
+    expect(await ler()).toMatchObject({ versaoComercial: 1, revisaoAtiva: true });
+    const descarte = {
+      confirmado: true,
+      justificativa: 'Cliente preferiu a primeira',
+      chaveIdempotencia: randomUUID(),
+    };
+    expect((await enviar('/descartar', 2, { confirmado: true })).statusCode).toBe(
+      400,
+    );
+    for (let i = 0; i < 2; i++)
+      expect(
+        (await enviar('/descartar', 2, descarte, c.colega.headers)).statusCode,
+      ).toBe(201);
+    expect((await repetir()).json()).toEqual({ versao: 2 });
+    expect(
+      await db.eventoAuditoria.count({
+        where: { entidadeId: salvo.id, acao: 'INICIAR_REVISAO_ORCAMENTO' },
+      }),
+    ).toBe(1);
+    expect(await ler()).toMatchObject({
+      versaoAtual: 3,
+      revisaoAtiva: false,
+      validadeAte: v1.validadeAte,
+      numero: v1.numero,
+    });
+    expect((await enviar('/emitir', 2, emissao)).statusCode).toBe(409);
+    expect((await enviar('/revisar', 3)).statusCode).toBe(201);
+    await db.produto.update({
+      where: { id: c.b.id },
+      data: { excluidoEm: new Date() },
+    });
+    expect((await ler('/revisao')).itens[1].catalogoVigente).toBe(false);
+    expect((await enviar('/emitir', 4, emissao)).statusCode).toBe(400);
+    await db.produto.update({
+      where: { id: c.b.id },
+      data: { excluidoEm: null },
+    });
+    const listar = async () =>
+      (
+        await app.inject({
+          method: 'GET',
+          url: c.url,
+          headers: c.vendedor.headers,
+        })
+      ).json().itens;
+    expect(await listar()).toMatchObject([
+      { revisaoAtiva: true, versaoComercial: 1, total: v1.total },
+    ]);
+    await db.produto.update({
+      where: { id: c.a.id },
+      data: { precoVenda: '3000.00' },
+    });
+    const revisao = await ler('/revisao');
+    const itens = [
+      {
+        produtoId: c.a.id,
+        referencia: revisao.conferenciaPrecos.itens[0].vigente.referencia,
+        escolhaPreco: 'ANTERIOR',
+      },
+      emissao.itens[1],
+    ];
+    const nova = { validade: janelaValidade.sugerida, itens };
+    expect(
+      (
+        await enviar('', 4, {
+          frete: '50.00',
+          itens: itens.map((i) => ({
+            ...i,
+            escolhaPreco: 'VIGENTE',
+            quantidade: 1,
+          })),
+        })
+      ).statusCode,
+    ).toBe(200);
+    const reaberta = await ler('/revisao');
+    expect(reaberta.itens[0].precoUnitario).toBe('3000.00');
+    expect(reaberta.conferenciaPrecos.itens[0]).toMatchObject({
+      precoDaProposta: true,
+      precoAnterior: '2499.90',
+      preservarAte: v1.validadeAte,
+    });
+    expect((await enviar('/emitir', 5, nova)).statusCode).toBe(403);
+    await pool.query(
+      "UPDATE versoes_orcamento SET validade_ate=validade_ate-interval '1 day',emitido_em=emitido_em-interval '1 day' WHERE orcamento_id=$1",
+      [salvo.id],
+    );
+    await pool.query(
+      "UPDATE itens_versao_orcamento SET autorizado_ate=autorizado_ate-interval '1 day' WHERE orcamento_id=$1 AND comercial=1",
+      [salvo.id],
+    );
+    expect(await ler()).toMatchObject({ estado: 'EXPIRADO', revisaoAtiva: true });
+    expect(
+      (await enviar('/emitir', 5, { ...nova, validade: janelaValidade.minima }))
+        .statusCode,
+    ).toBe(403);
+    const admin = await sessao('ADMINISTRADOR', c.empresaId);
+    expect((await enviar('/emitir', 5, nova, admin.headers)).statusCode).toBe(
+      400,
+    );
+    const autorizada = { ...nova, justificativaPreco: 'Acordo comercial' };
+    await pool.query(`CREATE FUNCTION public.falha_revisao() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'falha'; END $$;
+        CREATE TRIGGER falha_revisao BEFORE INSERT ON public.eventos_auditoria FOR EACH ROW WHEN (NEW.acao='EMITIR_ORCAMENTO') EXECUTE FUNCTION public.falha_revisao()`);
+    try {
+      expect(
+        (await enviar('/emitir', 5, autorizada, admin.headers)).statusCode,
+      ).toBe(500);
+      expect(await ler()).toMatchObject({
+        versaoComercial: 1,
+        revisaoAtiva: true,
+        estado: 'EXPIRADO',
+      });
+    } finally {
+      await pool.query(
+        'DROP TRIGGER falha_revisao ON public.eventos_auditoria; DROP FUNCTION public.falha_revisao()',
+      );
+    }
+    const v2 = (await enviar('/emitir', 5, autorizada, admin.headers)).json();
+    expect(v2).toMatchObject({
+      numero: v1.numero,
+      versaoComercial: 2,
+      total: '3199.85',
+      revisaoAtiva: false,
+    });
+    expect(await ler('/versoes/1')).toMatchObject({
+      estado: 'SUBSTITUIDA',
+      total: v1.total,
+      responsavel: v1.responsavel,
+    });
+    expect(await listar()).toMatchObject([
+      { revisaoAtiva: false, versaoComercial: 2, total: v2.total },
+    ]);
+    await enviar('/revisar', 5);
+    expect(
+      (
+        await enviar('/emitir', 6, { ...nova, validade: janelaValidade.minima })
+      ).json(),
+    ).toMatchObject({ versaoComercial: 3, total: v2.total });
+    await enviar('/revisar', 6);
+    expect((await ler('/revisao')).conferenciaPrecos.itens[0].preservarAte).toBe(
+      v2.validadeAte,
+    );
+    const concorrentes = await Promise.all([
+      enviar('/descartar', 7, { ...descarte, chaveIdempotencia: randomUUID() }),
+      enviar('/emitir', 7, nova),
+    ]);
+    expect(concorrentes.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
+  }, 20000);
+
   it('Orçamentos emite uma vez, reverte falha de auditoria e preserva o documento sem acesso cadastral', async () => {
     const c = await cenarioOrcamento();
     const cliente = await db.cliente.create({
@@ -747,6 +938,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       data: { nome: 'Outro' },
     });
     expect((await consultar(sem.headers)).json()).toEqual(emitido);
+    expect((await app.inject({method:'GET',url:url+'/versoes/1',headers:sem.headers})).json()).toEqual(emitido);
     const conexao = await runtime.connect();
     try {
       await conexao.query('BEGIN');
@@ -1105,7 +1297,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       const resposta = obter(nome).response.find((r) => r.name === exemplo)!;
       const req = resposta.originalRequest;
       vars.chaveIdempotencia = randomUUID();
-      if (req.method === 'PATCH' || nome === 'Emitir orçamento')
+      if (req.method === 'PATCH' || ['Emitir orçamento','Iniciar revisão','Descartar revisão'].includes(nome))
         vars.orcamentoVersaoOperacao = vars.orcamentoVersao;
       const enviar = () =>
         app.inject({
@@ -1148,7 +1340,8 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
             },
           ],
         });
-        expect(
+        if (real.revisaoAtiva) expect(conferida.itens[0]).toMatchObject({preservarAte:vars.validadeOriginal,precoDaProposta:precoEsperado.precoDaProposta,precoAnterior:precoEsperado.precoAnterior});
+        else expect(
           Date.parse(conferida.itens[0].preservarAte) -
             Date.parse(conferida.itens[0].capturadoEm),
         ).toBe(604800000);
@@ -1263,7 +1456,15 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       semEstoque.headers,
     );
     vars.orcamentoValidade = detalhe.janelaValidade.sugerida;
-    await executar('Emitir orçamento','Emissão sem cliente',semEstoque.headers);
+    const emitir=()=>executar('Emitir orçamento','Emissão sem cliente',semEstoque.headers);
+    vars.validadeOriginal=(await emitir()).validadeAte;
+    vars.orcamentoComercial='1';
+    for(const nome of ['Iniciar revisão','Consultar revisão','Descartar revisão','Iniciar revisão']){
+      const recibo=await executar(nome,nome,semEstoque.headers);
+      vars.orcamentoVersao=String(recibo.versao);
+    }
+    expect((await emitir()).versaoComercial).toBe(2);
+    expect((await executar('Consultar versão','Consultar versão',semEstoque.headers)).estado).toBe('SUBSTITUIDA');
   });
   it('Orçamentos compartilha o cliente empresarial e preserva o vínculo sem acesso cadastral', async () => {
     const c = await cenarioOrcamento();

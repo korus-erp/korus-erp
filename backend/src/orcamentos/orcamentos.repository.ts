@@ -23,6 +23,10 @@ export type Resumo = {
 };
 export type Detalhe = Resumo & Proposta;
 export interface OrcamentosTransaction {
+  propostaEmitida(
+    id: string,
+    comercial: number,
+  ): Promise<Proposta & { clienteId: string | null }>;
   emissor(): Promise<Emissor>;
   documento(id: string, comercial?: number): Promise<Documento | null>;
   reciboEmissao(
@@ -31,6 +35,7 @@ export interface OrcamentosTransaction {
   emitir(
     id: string,
     versao: number,
+    comercial: number,
     chave: string,
     hash: string,
     emissao: Emissao,
@@ -61,7 +66,10 @@ export interface OrcamentosTransaction {
     versao: number,
     chave: string,
     hash: string,
-    proposta: Proposta & { clienteId: string | null },
+    proposta: Proposta & {
+      clienteId: string | null;
+      justificativaDescarte?: string;
+    },
   ): Promise<string>;
 }
 export abstract class OrcamentosRepository {

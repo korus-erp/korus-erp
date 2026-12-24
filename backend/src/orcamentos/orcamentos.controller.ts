@@ -37,6 +37,56 @@ export class OrcamentosController {
       id,
     );
   }
+  @Get(':id/versoes/:comercial')
+  @Header('Cache-Control', 'no-store')
+  versao(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Param('comercial') comercial: string,
+  ) {
+    return this.service.versao(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      comercial,
+    );
+  }
+  @Get(':id/revisao')
+  @Header('Cache-Control', 'no-store')
+  revisao(@Req() req: AuthorizationRequest, @Param('id') id: string) {
+    return this.service.consultar(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      true,
+    );
+  }
+  @Post(':id/revisar')
+  @Header('Cache-Control', 'no-store')
+  revisar(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.service.revisar(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      input,
+      'INICIAR',
+    );
+  }
+  @Post(':id/descartar')
+  @Header('Cache-Control', 'no-store')
+  descartar(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.service.revisar(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      input,
+      'DESCARTAR',
+    );
+  }
   @Post('produtos')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
