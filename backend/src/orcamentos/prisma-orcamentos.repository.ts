@@ -125,10 +125,16 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
       itens: rows.map((o) => resumo(o, o.edicoes[0], nomes)),
     };
   }
-  async produtos({ busca, pagina, limite }: ReturnType<typeof pesquisa>) {
+  async produtos({
+    busca,
+    produtoIds,
+    pagina,
+    limite,
+  }: ReturnType<typeof pesquisa>) {
     const where: Prisma.ProdutoWhereInput = {
       ...this.escopo,
       excluidoEm: null,
+      id: produtoIds ? { in: produtoIds } : undefined,
       nome: { contains: busca.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' },
     };
     const total = await this.tx.produto.count({ where });

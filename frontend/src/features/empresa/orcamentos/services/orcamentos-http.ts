@@ -60,6 +60,13 @@ export function orcamentos(empresaId: string, filialId: string, clientesHabilita
         pagina,
         limite: 5,
       }),
+    async conferirNovos(produtoIds: string[]) {
+      const lotes = [produtoIds.slice(0, 100), produtoIds.slice(100)].filter((lote) => lote.length);
+      const resultados = await Promise.all(lotes.map((lote) =>
+        enviar<Pagina<Produto>>(base + "/produtos", "POST", { produtoIds: lote, limite: 100 }),
+      ));
+      return resultados.flatMap((pagina) => pagina.itens);
+    },
     salvar: (
       atual: Detalhe | null,
       chaveIdempotencia: string,

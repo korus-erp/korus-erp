@@ -9,16 +9,23 @@ const dataHora = new Intl.DateTimeFormat("pt-BR", {
 export function PrecoDoItem({
   item,
   comparacao,
+  novoIndisponivel,
+  mudou,
   escolha,
   podeAutorizar,
   escolher,
 }: {
   item: Item;
   comparacao?: ComparacaoPreco;
+  novoIndisponivel: boolean;
+  mudou: boolean;
   escolha: EscolhaPreco;
   podeAutorizar: boolean;
   escolher: (escolha: EscolhaPreco) => void;
 }) {
+  if (novoIndisponivel) {
+    return <p className="text-sm text-danger">Produto excluído. Remova ou substitua antes de salvar.</p>;
+  }
   if (!comparacao) return reais(item.precoUnitario);
   if (!comparacao.vigente) {
     return (
@@ -28,8 +35,7 @@ export function PrecoDoItem({
       </div>
     );
   }
-  if (comparacao.vigente.precoUnitario === item.precoUnitario)
-    return reais(item.precoUnitario);
+  if (!mudou) return reais(item.precoUnitario);
   const opcoes = [
     { id: "VIGENTE", texto: "Preço vigente", valor: comparacao.vigente.precoUnitario },
     { id: "ANTERIOR", texto: "Preço anterior", valor: item.precoUnitario },

@@ -824,6 +824,12 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       'Selecionar produto do catálogo',
       'Produto disponível para cotação',
     );
+    const porId = await executar('Selecionar produto do catálogo', 'Conferir produtos por ID');
+    expect(porId.itens.map((item: { produtoId: string }) => item.produtoId)).toEqual([c.a.id]);
+    await db.produto.update({ where: { id: c.a.id }, data: { precoVenda: '2600.00' } });
+    const vigente = await executar('Selecionar produto do catálogo', 'Conferir produtos por ID');
+    vars.orcamentoReferenciaPreco = vigente.itens[0].referencia;
+    await executar('Editar rascunho', 'Adotar preço vigente');
   });
   it('Orçamentos compartilha o cliente empresarial e preserva o vínculo sem acesso cadastral', async () => {
     const c = await cenarioOrcamento();
@@ -1181,6 +1187,14 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     const { id } = (await c.criar()).json();
     expect(id).toBeTruthy();
     const outra = await cenarioOrcamento();
+    const catalogo = await app.inject({
+      method: 'POST',
+      url: c.url + '/produtos',
+      headers: c.vendedor.headers,
+      payload: { produtoIds: [c.a.id, outra.a.id], limite: 100 },
+    });
+    expect(catalogo.statusCode).toBe(200);
+    expect(catalogo.json().itens.map((item: { produtoId: string }) => item.produtoId)).toEqual([c.a.id]);
     expect((await outra.criar()).json().numero).toBe('ORC-000001');
     expect(
       (

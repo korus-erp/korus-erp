@@ -28,6 +28,17 @@ export type ContextoPreco = {
 
 const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 
+export function normalizarJustificativaPreco(valor: unknown) {
+  if (valor === undefined) return;
+  const texto = typeof valor === 'string' ? valor.normalize('NFC').trim() : '';
+  if (!texto || Array.from(texto).length > 500 || texto.includes('\0')) {
+    throw new PublicValidationError(
+      'Informe uma justificativa de 1 a 500 caracteres para a exceção de preço.',
+    );
+  }
+  return texto;
+}
+
 export function referencia(p: Omit<Captura, 'capturadoEm'>) {
   return createHash('sha256')
     .update(JSON.stringify([p.produtoId, p.nome, p.precoUnitario]))
@@ -72,9 +83,6 @@ export function resolverPreco(
       'Remova ou substitua os produtos excluídos antes de emitir.',
     );
   }
-  if (!vigente && !anterior) {
-    throw new ApplicationError('NOT_FOUND', 'Produto indisponível.');
-  }
   if (
     (escolha.referencia &&
       (!vigente || escolha.referencia !== referencia(vigente))) ||
@@ -87,6 +95,9 @@ export function resolverPreco(
       'CONFLICT',
       'Confira novamente os preços do catálogo.',
     );
+  }
+  if (!vigente && !anterior) {
+    throw new ApplicationError('NOT_FOUND', 'Produto indisponível.');
   }
   if (escolha.escolhaPreco === 'ANTERIOR' && !anterior) {
     throw new PublicValidationError(
@@ -104,6 +115,12 @@ export function resolverPreco(
   }
   // Rascunhos podem manter a linha excluída para que a substituição seja explícita.
   const produto = anterior!;
+  if (contexto.etapa === 'REVISAO' && !produto.autorizadoAte) {
+    throw new ApplicationError(
+      'INTERNAL',
+      'O preço da versão anterior deve ter prazo autorizado.',
+    );
+  }
   const limite = prazoPreco(produto);
   const excecao =
     vigente &&
@@ -118,7 +135,7 @@ export function resolverPreco(
         'Preservar este preço exige Administrador.',
       );
     }
-    justificativa = contexto.justificativa;
+    justificativa = normalizarJustificativaPreco(contexto.justificativa);
     if (!justificativa) {
       throw new PublicValidationError(
         'Informe a justificativa para preservar o preço anterior.',

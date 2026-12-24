@@ -74,7 +74,7 @@ export async function smokeOrcamentos({
     await alterarPrecos();
     await clicar('Abrir ORC-000002');
     const precoAnterior = `[...document.querySelectorAll('fieldset')].find(
-      f => f.querySelector('legend')?.textContent.includes('Notebook')
+      f => f.querySelector(':scope > legend')?.textContent.includes('Notebook')
     )?.querySelectorAll('input[type=radio]')[1]`;
     const focarPrecoAnterior = `(() => {
       const radio = ${precoAnterior};
@@ -91,7 +91,7 @@ export async function smokeOrcamentos({
     };
     await aguardarPagina('aumento em um produto e redução em outro', `(() => {
       const d = document.querySelector('[role=dialog]');
-      const grupos = [...(d?.querySelectorAll('fieldset') ?? [])].filter(f => f.querySelector('legend'));
+      const grupos = [...(d?.querySelectorAll('fieldset') ?? [])].filter(f => f.querySelector(':scope > legend'));
       return grupos.length === 2 && grupos.every(f => f.querySelector('input[type=radio]')?.checked) &&
         d.innerText.includes('2.600,00') && d.innerText.includes('600,00') &&
         d.innerText.includes('3.950,00') && d.scrollWidth <= d.clientWidth;

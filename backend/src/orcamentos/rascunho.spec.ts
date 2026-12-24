@@ -187,6 +187,20 @@ it('mantém o prazo original em revisões sucessivas até uma extensão justific
   const extensao = new Date('2027-02-01T02:59:59.999Z');
   expect(() => emitirRevisao(extensao, reduzida)).toThrow();
   expect(() => emitirRevisao(extensao, reduzida, true)).toThrow();
+  expect(() => emitirRevisao(extensao, reduzida, true, ' '.repeat(3))).toThrow(
+    /1 a 500 caracteres/,
+  );
+  expect(() =>
+    emitirRevisao(extensao, reduzida, true, 'a'.repeat(501)),
+  ).toThrow(/1 a 500 caracteres/);
+  expect(() =>
+    resolverPreco(escolha, vigente, anterior, {
+      etapa: 'REVISAO',
+      agora,
+      validadeAte: extensao,
+      administrador: false,
+    }),
+  ).toThrow(/prazo autorizado/);
   expect(
     emitirRevisao(extensao, reduzida, true, 'Condição renegociada'),
   ).toMatchObject({

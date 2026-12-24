@@ -10,7 +10,7 @@ Base `/empresas/:empresaId/filiais/:filialId/orcamentos`, prefixada por `/api/em
 | --- | --- | --- |
 | GET | pagina, limite | 200 página de resumos, criação e ID decrescentes |
 | GET /:id | UUID | 200 detalhe |
-| POST /produtos | { busca?, pagina?, limite? } | 200 página de { produtoId, nome, precoUnitario, referencia } do catálogo vigente por nome |
+| POST /produtos | { busca?, produtoIds?, pagina?, limite? } | 200 página de { produtoId, nome, precoUnitario, referencia } do catálogo vigente, filtrável por nome e por até 100 UUIDs |
 | POST | comando | 201 detalhe |
 | PATCH /:id | comando completo com versaoEsperada | 200 detalhe |
 
@@ -32,11 +32,11 @@ Lista e detalhe incluem `clienteVinculado` e `cliente`. Com acesso e vínculo, a
 
 O GET do detalhe acrescenta `conferenciaPrecos: { podeAutorizarExcecao, itens: [{ produtoId, capturadoEm, preservarAte, exigeExcecao, vigente }] }`. Datas são instantes ISO. `vigente` contém `{ precoUnitario, referencia }` ou é `null` para produto excluído. POST e PATCH retornam o conteúdo da edição gravada, inclusive ao repetir a chave.
 
-No PATCH, envie a referência do GET para comparar linhas mantidas. Uma linha com preço alterado e referência válida usa por padrão o preço vigente. Envie `escolhaPreco: "ANTERIOR"` para preservar a captura ou `"VIGENTE"` para capturar novamente o preço do catálogo. O servidor aceita apenas escolhas e referências e resolve os valores na transação autorizada. Preço alterado sem referência e referência divergente recebem 409. Uma linha de rascunho com produto excluído continua visível para remoção ou substituição explícita.
+No PATCH, envie a referência do GET para comparar linhas mantidas. Uma linha com preço alterado e referência válida usa por padrão o preço vigente. Envie `escolhaPreco: "ANTERIOR"` para preservar a captura ou `"VIGENTE"` para capturar novamente o preço do catálogo. `escolhaPreco` exige referência e os campos `escolhaPreco` e `justificativaPreco` são exclusivos do PATCH. O servidor aceita apenas escolhas e referências e resolve os valores na transação autorizada. Preço alterado sem referência e referência divergente recebem 409. Para revisar itens ainda não salvos, consulte `POST /produtos` por ID. Uma linha persistida de rascunho com produto excluído continua visível para remoção ou substituição explícita.
 
 Preservar mantém o instante de origem da captura. O prazo do rascunho termina sete dias corridos após esse instante, inclusive no instante limite. Depois, o Administrador precisa informar `justificativaPreco` de 1 a 500 caracteres para salvar a escolha. A auditoria registra autor, produto, preço, instante da captura, prazo anterior e justificativa na mesma transação. Salvar a exceção preserva o preço no rascunho e mantém o prazo original para a nova conferência.
 
-`resolverPreco` recebe a captura anterior, o catálogo relido e o perfil autorizado. Emissão e revisão usam a mesma política com a validade formal já calculada no fim do dia em Brasília. A emissão inicial devolve o prazo da validade formal. Uma revisão leva o prazo autorizado com a captura anterior. Estender esse prazo ou preservar após seu vencimento exige justificativa administrativa. Adotar o vigente inicia outra captura. O chamador que emite deve gravar o prazo e a captura devolvidos junto com a versão comercial e a auditoria. A validação comercial rejeita produto excluído com orientação de remoção ou substituição.
+`resolverPreco` recebe a captura anterior, o catálogo relido e o perfil autorizado. Emissão e revisão usam a mesma política com a validade formal já calculada no fim do dia em Brasília. Use `EMISSAO` para a primeira autorização formal de uma captura. Use `REVISAO` para preservar uma captura de versão comercial, informando o prazo autorizado nela. Estender esse prazo ou preservar após seu vencimento exige justificativa administrativa. Adotar o vigente inicia outra captura. O chamador que emite deve gravar o prazo e a captura devolvidos junto com a versão comercial e a auditoria. A validação comercial rejeita produto excluído com orientação de remoção ou substituição.
 
 ## Demonstração sintética
 

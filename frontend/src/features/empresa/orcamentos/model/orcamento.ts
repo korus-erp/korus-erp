@@ -42,6 +42,51 @@ export type Detalhe = Resumo & {
     itens: ComparacaoPreco[];
   };
 };
+
+export function prepararPrecos(
+  itens: Item[],
+  conferencia: Detalhe["conferenciaPrecos"],
+  escolhas: Record<string, EscolhaPreco>,
+) {
+  const porProduto = new Map(conferencia?.itens.map((preco) => [preco.produtoId, preco]));
+  const linhas = itens.map((item) => {
+    const comparacao = porProduto.get(item.produtoId);
+    const vigente = comparacao?.vigente;
+    const mudou = !!vigente && vigente.precoUnitario !== item.precoUnitario;
+    const preservar = mudou && escolhas[item.produtoId] === "ANTERIOR";
+    const paraSalvar: ItemParaSalvar = vigente ? {
+      ...item,
+      precoUnitario: preservar ? item.precoUnitario : vigente.precoUnitario,
+      referencia: vigente.referencia,
+      escolhaPreco: preservar ? "ANTERIOR" : undefined,
+    } : item;
+    return { item, comparacao, mudou, preservar, paraSalvar };
+  });
+  const alteradas = linhas.filter((linha) => linha.mudou);
+  return {
+    linhas,
+    itensCalculados: linhas.map((linha) => linha.paraSalvar),
+    elegiveis: alteradas.filter((linha) => !linha.comparacao?.exigeExcecao),
+    mudou: alteradas.length > 0,
+    preservando: alteradas.some((linha) => linha.preservar),
+    precisaJustificar: alteradas.some((linha) => linha.preservar && linha.comparacao?.exigeExcecao),
+  };
+}
+
+export function conservarEscolhasRevisadas(
+  anterior: Detalhe["conferenciaPrecos"],
+  atual: Detalhe["conferenciaPrecos"],
+  escolhas: Record<string, EscolhaPreco>,
+) {
+  const porProduto = new Map(anterior?.itens.map((preco) => [preco.produtoId, preco.vigente?.referencia]));
+  return Object.fromEntries(
+    (atual?.itens ?? [])
+      .filter((preco) => escolhas[preco.produtoId] && preco.vigente &&
+        preco.vigente.referencia === porProduto.get(preco.produtoId) &&
+        (!preco.exigeExcecao || atual?.podeAutorizarExcecao))
+      .map((preco) => [preco.produtoId, escolhas[preco.produtoId]]),
+  );
+}
 export type Pagina<T> = {
   itens: T[];
   pagina: number;

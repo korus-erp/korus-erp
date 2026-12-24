@@ -1,5 +1,6 @@
 import { ApplicationError } from '../common/errors/application-error.js';
 import {
+  normalizarJustificativaPreco,
   resolverPreco,
   type Captura,
   type ContextoPreco,
@@ -49,10 +50,25 @@ export function paginacao(input: unknown) {
   };
 }
 export function pesquisa(input: unknown) {
-  const { busca = '', ...p } = campos(input, ['pagina', 'limite', 'busca']);
+  const {
+    busca = '',
+    produtoIds,
+    ...p
+  } = campos(input, ['pagina', 'limite', 'busca', 'produtoIds']);
   if (typeof busca !== 'string' || busca.length > 200 || /\p{Cc}/u.test(busca))
     invalido();
-  return { ...paginacao(p), busca: busca.trim() };
+  if (
+    produtoIds !== undefined &&
+    (!Array.isArray(produtoIds) ||
+      produtoIds.length < 1 ||
+      produtoIds.length > 100)
+  )
+    invalido();
+  return {
+    ...paginacao(p),
+    busca: busca.trim(),
+    produtoIds: produtoIds ? [...new Set(produtoIds.map(uuid))] : undefined,
+  };
 }
 function centavos(s: unknown) {
   if (typeof s !== 'string' || !/^\d{1,9}(?:\.\d+)?$/.test(s)) invalido();
@@ -84,19 +100,7 @@ export function comando(input: unknown, editar: boolean) {
     'observacoes',
     ...(editar ? ['versaoEsperada', 'justificativaPreco'] : []),
   ]);
-  if (
-    justificativaPreco !== undefined &&
-    typeof justificativaPreco !== 'string'
-  )
-    invalido();
-  const justificativa = justificativaPreco?.normalize('NFC').trim();
-  if (
-    justificativaPreco !== undefined &&
-    (!justificativa ||
-      Array.from(justificativa).length > 500 ||
-      justificativa.includes('\0'))
-  )
-    invalido();
+  const justificativa = normalizarJustificativaPreco(justificativaPreco);
   if (!Array.isArray(itens) || !itens.length) invalido();
   const linhas = new Map<string, Entrada>();
   for (const item of itens) {
