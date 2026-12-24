@@ -38,7 +38,7 @@ export function PrecoDoItem({
   if (!mudou) return reais(item.precoUnitario);
   const opcoes = [
     { id: "VIGENTE", texto: "Preço vigente", valor: comparacao.vigente.precoUnitario },
-    { id: "ANTERIOR", texto: "Preço anterior", valor: item.precoUnitario },
+    { id: "ANTERIOR", texto: "Preço anterior", valor: comparacao.precoAnterior ?? item.precoUnitario },
   ] as const;
   return (
     <fieldset className="space-y-1" aria-describedby={`prazo-preco-${item.produtoId}`}>
@@ -57,7 +57,9 @@ export function PrecoDoItem({
       ))}
       <p id={`prazo-preco-${item.produtoId}`} className="text-xs text-muted">
         {comparacao.exigeExcecao
-          ? "Prazo vencido. A preservação exige Administrador e justificativa."
+          ? comparacao.precoDaProposta
+            ? `Estender a condição de ${dataHora.format(new Date(comparacao.preservarAte))} exige Administrador e justificativa.`
+            : "Prazo vencido. A preservação exige Administrador e justificativa."
           : `Preço anterior pode ser preservado até ${dataHora.format(new Date(comparacao.preservarAte))} (Brasília).`}
       </p>
     </fieldset>

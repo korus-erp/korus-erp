@@ -1,4 +1,11 @@
-import { janelaValidade, validarValidade, situacao } from './emissao.js';
+import { referencia } from './precos.js';
+import {
+  formalizar,
+  comandoEmissao,
+  janelaValidade,
+  validarValidade,
+  situacao,
+} from './emissao.js';
 
 it('conta dias civis em Brasília e vence na virada local', () => {
   const agora = new Date('2026-12-25T02:59:59.999Z');
@@ -17,4 +24,58 @@ it('conta dias civis em Brasília e vence na virada local', () => {
   for (const data of ['2026-12-23', '2027-03-25', '2027-02-29', '']) {
     expect(() => validarValidade(data, agora)).toThrow();
   }
+});
+
+it('revisão mais curta conserva o prazo autorizado do preço histórico', () => {
+  const agora = new Date('2026-12-24T12:00:00Z');
+  const produtoId = '00000000-0000-4000-8000-000000000001';
+  const autorizadoAte = validarValidade('2026-12-31', agora);
+  const anterior = {
+    produtoId,
+    nome: 'Mesa',
+    precoUnitario: '50.00',
+    capturadoEm: agora,
+    autorizadoAte,
+    quantidade: 1,
+    total: '50.00',
+  };
+  const vigente = { ...anterior, precoUnitario: '60.00', atributos: [] };
+  const detalhe = {
+    id: produtoId,
+    numero: 'ORC-000001',
+    versao: 2,
+    vendedor: 'Ana',
+    clienteId: null,
+    criadoEm: agora,
+    estado: 'RASCUNHO',
+    frete: '0.00',
+    subtotal: '50.00',
+    total: '50.00',
+    observacoes: null,
+    itens: [anterior],
+  };
+  const emitir = (validade: string) =>
+    formalizar(
+      detalhe,
+      comandoEmissao({
+        chaveIdempotencia: produtoId,
+        versaoEsperada: 2,
+        validade,
+        itens: [
+          {
+            produtoId,
+            escolhaPreco: 'ANTERIOR',
+            referencia: referencia(vigente),
+          },
+        ],
+      }),
+      [vigente],
+      agora,
+      false,
+    );
+  expect(emitir('2026-12-25').itens[0]).toMatchObject({
+    autorizadoAte,
+    precoUnitario: '50.00',
+  });
+  expect(() => emitir('2027-01-01')).toThrow();
 });

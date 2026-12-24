@@ -28,7 +28,7 @@ const routeVariables = {
   ContasAdministrativasController: { id: 'usuarioId' },
   OperacionaisController: { id: 'usuarioId' },
   CategoriasController: { id: 'categoriaId' },
-  OrcamentosController: { id: 'orcamentoId' },
+  OrcamentosController: { id: 'orcamentoId', comercial:'orcamentoComercial' },
   ClientesController: { id: 'clienteId' },
   ClientesConsolidadosController: { id: 'clienteId' },
   ProdutosController: { id: 'produtoId' },
@@ -275,6 +275,20 @@ function verifyContracts(item, route, label, test, input) {
     if (budgets && route.action === 'consultar' && response.versaoComercial) {
       ensure(['EMITIDO','EXPIRADO'].includes(response.estado) && response.validadeAte,
         name + ': versão comercial inválida');
+      continue;
+    }
+    if (budgets && ['revisar','descartar'].includes(route.action)) {
+      ensure(Number.isInteger(response.versao) && payload.chaveIdempotencia==='{{chaveIdempotencia}}' &&
+        Number.isInteger(payload.versaoEsperada) && (route.action!=='descartar' || (payload.confirmado===true && payload.justificativa?.trim())), name + ': comando de revisão inválido');
+      continue;
+    }
+    if (budgets && route.action==='revisao') {
+      const preco=response.conferenciaPrecos?.itens[0];
+      ensure(response.revisaoAtiva===true && preco?.precoDaProposta===true && preco.precoAnterior==='2600.00' &&
+        Number.isFinite(Date.parse(preco.preservarAte)), name + ': preço histórico ausente');
+    }
+    if (budgets && route.action==='versao') {
+      ensure(response.estado==='SUBSTITUIDA' && response.versaoComercial>0, name + ': versão histórica inválida');
       continue;
     }
     if (budgets && route.action === 'emitir') {

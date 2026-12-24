@@ -3,6 +3,7 @@ import {
   normalizarJustificativaPreco,
   resolverPreco,
   type Captura,
+  type PrecoAnterior,
   type ContextoPreco,
   type EscolhaPreco,
 } from './precos.js';
@@ -31,7 +32,7 @@ export function campos(input: unknown, permitidos: string[]) {
     invalido();
   return input as Record<string, unknown>;
 }
-function inteiro(n: unknown, max = 2147483647) {
+export function inteiro(n: unknown, max = 2147483647) {
   if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > max)
     invalido();
   return n;
@@ -156,7 +157,7 @@ export type Comando = ReturnType<typeof comando>;
 export function calcular(
   dados: Comando,
   catalogo: Captura[],
-  anteriores: Captura[] = [],
+  anteriores: PrecoAnterior[] = [],
   contexto: ContextoPreco = {
     etapa: 'RASCUNHO',
     agora: new Date(),
@@ -167,11 +168,18 @@ export function calcular(
   const excecoes: NonNullable<ReturnType<typeof resolverPreco>['excecao']>[] =
     [];
   const itens = dados.itens.map((linha) => {
-    const { produto, excecao } = resolverPreco(
+    const anterior = anteriores.find((p) => p.produtoId === linha.produtoId);
+    const { produto, excecao, autorizadoAte } = resolverPreco(
       linha,
       catalogo.find((p) => p.produtoId === linha.produtoId),
-      anteriores.find((p) => p.produtoId === linha.produtoId),
-      { ...contexto, justificativa: dados.justificativaPreco },
+      anterior,
+      contexto.etapa === 'EMISSAO' && anterior?.autorizadoAte
+        ? {
+            ...contexto,
+            etapa: 'REVISAO',
+            justificativa: dados.justificativaPreco,
+          }
+        : { ...contexto, justificativa: dados.justificativaPreco },
     );
     if (excecao) excecoes.push(excecao);
     const total = centavos(produto.precoUnitario) * BigInt(linha.quantidade);
@@ -181,6 +189,7 @@ export function calcular(
       nome: produto.nome,
       precoUnitario: produto.precoUnitario,
       capturadoEm: produto.capturadoEm,
+      autorizadoAte,
       quantidade: linha.quantidade,
       total: dinheiro(total),
     };

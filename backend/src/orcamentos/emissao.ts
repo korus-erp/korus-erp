@@ -118,7 +118,7 @@ export function formalizar(
       ...item,
       atributos: catalogo.find((p) => p.produtoId === item.produtoId)!
         .atributos,
-      autorizadoAte: validadeAte,
+      autorizadoAte: item.autorizadoAte ?? validadeAte,
       origem: linhas[i].escolhaPreco ?? 'VIGENTE',
     })),
   };
@@ -137,6 +137,8 @@ export type Documento = Omit<
   numero: string;
   versao: number;
   versaoComercial: number;
+  versaoAtual: number;
+  revisaoAtiva: boolean;
   estado: string;
   clienteVinculado: boolean;
   cliente: { nome: string | null; documento: string } | null;

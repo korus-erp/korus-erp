@@ -81,11 +81,12 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
   async emitir(
     orcamentoId: string,
     versao: number,
+    comercial: number,
     chave: string,
     hash: string,
     emissao: Emissao,
   ) {
-    const alvo = { ...this.escopo, orcamentoId, comercial: 1 };
+    const alvo = { ...this.escopo, orcamentoId, comercial };
     const { itens, ...dados } = emissao;
     await this.tx.versaoOrcamento.create({
       data: {
@@ -105,6 +106,31 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
       })),
     });
   }
+  async propostaEmitida(orcamentoId: string, comercial: number) {
+    const v = await this.tx.versaoOrcamento.findFirstOrThrow({
+      where: { ...this.escopo, orcamentoId, comercial },
+      include: {
+        edicao: { select: { clienteId: true } },
+        itens: { orderBy: { posicao: 'asc' } },
+      },
+    });
+    return {
+      clienteId: v.edicao.clienteId,
+      frete: v.frete.toFixed(2),
+      subtotal: v.subtotal.toFixed(2),
+      total: v.total.toFixed(2),
+      observacoes: v.observacoes,
+      itens: v.itens.map((i) => ({
+        produtoId: i.produtoId,
+        nome: i.nome,
+        precoUnitario: i.precoUnitario.toFixed(2),
+        total: i.total.toFixed(2),
+        quantidade: i.quantidade,
+        capturadoEm: i.capturadoEm,
+        autorizadoAte: i.autorizadoAte,
+      })),
+    };
+  }
   async documento(
     orcamentoId: string,
     comercial?: number,
@@ -118,12 +144,28 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
       },
     });
     if (!v) return null;
+    const ultima = await this.tx.edicaoOrcamento.findFirstOrThrow({
+      where: { ...this.escopo, orcamentoId },
+      orderBy: { versao: 'desc' },
+      select: { versao: true, justificativaDescarte: true },
+    });
+    const substituida =
+      comercial !== undefined &&
+      !!(await this.tx.versaoOrcamento.findFirst({
+        where: { ...this.escopo, orcamentoId, comercial: { gt: comercial } },
+        select: { comercial: true },
+      }));
     return {
       id: orcamentoId,
       numero: 'ORC-' + String(v.edicao.orcamento.numero).padStart(6, '0'),
       versao: v.versao,
       versaoComercial: v.comercial,
-      estado: situacao(v.validadeAte, new Date()),
+      versaoAtual: ultima.versao,
+      revisaoAtiva:
+        !substituida &&
+        ultima.versao > v.versao &&
+        ultima.justificativaDescarte === null,
+      estado: substituida ? 'SUBSTITUIDA' : situacao(v.validadeAte, new Date()),
       emitidoEm: v.emitidoEm,
       validadeAte: v.validadeAte,
       vendedor: v.vendedor,
@@ -209,22 +251,29 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
             versao: true,
             total: true,
             clienteId: true,
-            emissoes: {
-              select: {
-                validadeAte: true,
-                total: true,
-                vendedor: true,
-                clienteNome: true,
-                documentoMascarado: true,
-              },
-              take: 1,
-            },
+            justificativaDescarte: true,
           },
           orderBy: { versao: 'desc' },
           take: 1,
         },
       },
     });
+    const emissoes = await this.tx.versaoOrcamento.findMany({
+      where: { ...this.escopo, orcamentoId: { in: rows.map((o) => o.id) } },
+      orderBy: [{ orcamentoId: 'asc' }, { comercial: 'desc' }],
+      distinct: ['orcamentoId'],
+      select: {
+        orcamentoId: true,
+        comercial: true,
+        versao: true,
+        validadeAte: true,
+        total: true,
+        vendedor: true,
+        clienteNome: true,
+        documentoMascarado: true,
+      },
+    });
+    const porId = new Map(emissoes.map((v) => [v.orcamentoId, v]));
     const nomes = await this.vendedores(rows.map((o) => o.vendedorId));
     return {
       pagina,
@@ -232,10 +281,15 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
       total,
       itens: rows.map((o) => {
         const base = resumo(o, o.edicoes[0], nomes);
-        const v = o.edicoes[0].emissoes[0];
+        const v = porId.get(o.id);
         if (!v) return base;
         return {
           ...base,
+          versaoComercial: v.comercial,
+          validadeAte: v.validadeAte,
+          revisaoAtiva:
+            base.versao > v.versao &&
+            o.edicoes[0].justificativaDescarte === null,
           estado: situacao(v.validadeAte, new Date()),
           total: v.total.toFixed(2),
           vendedor: v.vendedor,
@@ -341,6 +395,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
         precoUnitario: i.precoUnitario.toFixed(2),
         total: i.total.toFixed(2),
         capturadoEm: i.capturadoEm,
+        autorizadoAte: undefined,
       })),
     };
   }
@@ -349,7 +404,10 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
     versao: number,
     chave: string,
     hash: string,
-    proposta: Proposta & { clienteId: string | null },
+    proposta: Proposta & {
+      clienteId: string | null;
+      justificativaDescarte?: string;
+    },
   ) {
     let orcamentoId = id;
     if (!orcamentoId) {
@@ -372,7 +430,16 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
       data: { ...alvo, ...valores, autorId: this.ctx.usuarioId, chave, hash },
     });
     await this.tx.itemOrcamento.createMany({
-      data: itens.map((i, index) => ({ ...alvo, ...i, posicao: index + 1 })),
+      data: itens.map((i, index) => ({
+        ...alvo,
+        produtoId: i.produtoId,
+        nome: i.nome,
+        quantidade: i.quantidade,
+        capturadoEm: i.capturadoEm,
+        precoUnitario: i.precoUnitario,
+        total: i.total,
+        posicao: index + 1,
+      })),
     });
     return orcamentoId;
   }

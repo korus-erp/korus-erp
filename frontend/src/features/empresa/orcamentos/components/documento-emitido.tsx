@@ -1,4 +1,8 @@
-import { Component } from "react";
+import { gerarUuid } from "@/lib/uuid";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { ErroOrcamento, mensagem, type Api } from "../services/orcamentos-http";
+import { Component, useState, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -18,12 +22,23 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { identificacao, reais, type Documento } from "../model/orcamento";
+import {
+  identificacao,
+  reais,
+  type Documento,
+  type Detalhe,
+} from "../model/orcamento";
 
 const data = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
-type Props = { documento: Documento; fechar: () => void };
+type Props = {
+  documento: Documento;
+  fechar: () => void;
+  api: Api;
+  abrir: (d: Detalhe) => void;
+  descartada: () => void;
+};
 
 export class DocumentoEmitido extends Component<Props, { falha: boolean }> {
   state = { falha: false };
@@ -59,12 +74,67 @@ export class DocumentoEmitido extends Component<Props, { falha: boolean }> {
   }
 }
 
-function DetalheEmitido({ documento: d, fechar }: Props) {
+function DetalheEmitido({ documento, fechar, api, abrir, descartada }: Props) {
+  const [d, setDocumento] = useState(documento);
+  const [motivo, setMotivo] = useState<string>();
+  const [conflito, setConflito] = useState(false);
+  const [revisao, setRevisao] = useState<Detalhe>();
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const chave = useRef<string | null>(null);
+  const substituida = d.estado === "SUBSTITUIDA";
+  async function executar(
+    acao:
+      "conferir" | "anterior" | "atual" | "editar" | "descartar" | "proxima",
+  ) {
+    if (ocupado) return;
+    setErro("");
+    setOcupado(true);
+    try {
+      if (acao === "conferir") {
+        const atual = await api.revisao(d.id);
+        setRevisao(atual);
+        setDocumento({ ...d, versaoAtual: atual.versao });
+        chave.current = null;
+        setConflito(false);
+      } else if (acao === "atual") {
+        const atual = await api.consultar(d.id);
+        if ("versaoComercial" in atual) setDocumento(atual);
+      } else if (acao === "anterior" || acao === "proxima") {
+        setDocumento(
+          await api.versao(
+            d.id,
+            d.versaoComercial + (acao === "anterior" ? -1 : 1),
+          ),
+        );
+      } else if (acao === "descartar") {
+        chave.current ??= gerarUuid();
+        await api.revisar(d, chave.current, motivo!.trim());
+        descartada();
+      } else {
+        if (!d.revisaoAtiva) {
+          chave.current ??= gerarUuid();
+          await api.revisar(d, chave.current);
+        }
+        abrir(await api.revisao(d.id));
+      }
+    } catch (e) {
+      if (
+        acao === "descartar" &&
+        e instanceof ErroOrcamento &&
+        e.status === 409
+      )
+        setConflito(true);
+      setErro(mensagem(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
   return (
     <Dialog
       open
       onOpenChange={(aberto) => {
-        if (!aberto) fechar();
+        if (!aberto && !ocupado) fechar();
       }}
     >
       <DialogContent className="max-w-4xl">
@@ -72,11 +142,35 @@ function DetalheEmitido({ documento: d, fechar }: Props) {
           <DialogTitle>Orçamento — documento não fiscal</DialogTitle>
           <DialogDescription>
             {d.numero} · Versão {d.versaoComercial} ·{" "}
-            {d.estado === "EXPIRADO" ? "ORÇAMENTO EXPIRADO" : "Emitido"}
+            {substituida
+              ? "VERSÃO SUBSTITUÍDA"
+              : d.estado === "EXPIRADO"
+                ? "ORÇAMENTO EXPIRADO"
+                : "Emitido"}
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
           <div className="space-y-4 text-sm [overflow-wrap:anywhere]">
+            {revisao && motivo !== undefined && (
+              <section className="rounded-card bg-subtle p-3">
+                <h3 className="font-semibold">
+                  Revisão atualizada · {reais(revisao.total)}
+                </h3>
+                <p>
+                  {identificacao(revisao.cliente, revisao.clienteVinculado)}
+                </p>
+                <ul>
+                  {revisao.itens.map((item) => (
+                    <li key={item.produtoId}>
+                      {item.quantidade} × {item.nome} ·{" "}
+                      {reais(item.precoUnitario)} por unidade
+                    </li>
+                  ))}
+                </ul>
+                <p>Frete estimado · {reais(revisao.frete)}</p>
+                <p>{revisao.observacoes}</p>
+              </section>
+            )}
             <section>
               <h3 className="font-semibold">
                 {d.empresa} · {d.filial}
@@ -130,7 +224,119 @@ function DetalheEmitido({ documento: d, fechar }: Props) {
           </div>
         </DialogBody>
         <DialogFooter>
-          <Button onClick={fechar}>Voltar à lista</Button>
+          <div
+            aria-busy={ocupado}
+            className="flex w-full flex-wrap items-center justify-end gap-2"
+          >
+            {erro && (
+              <p role="alert" className="w-full text-sm text-danger">
+                {erro}
+              </p>
+            )}
+            {motivo !== undefined ? (
+              <>
+                <p className="w-full text-sm">
+                  Descartar a revisão de {d.numero}? A versão{" "}
+                  {d.versaoComercial} e sua validade serão mantidas. Evite dados
+                  pessoais.
+                </p>
+                {conflito && (
+                  <Button
+                    variant="secondary"
+                    disabled={ocupado}
+                    onClick={() => executar("conferir")}
+                  >
+                    Conferir revisão atualizada
+                  </Button>
+                )}
+                {revisao && (
+                  <p role="status">
+                    Confira a revisão atualizada de {reais(revisao.total)} no
+                    início do documento antes de confirmar.
+                  </p>
+                )}
+                <Label htmlFor="motivo-descarte">
+                  Justificativa do descarte
+                </Label>
+                <Textarea
+                  id="motivo-descarte"
+                  autoFocus
+                  value={motivo}
+                  disabled={ocupado}
+                  maxLength={500}
+                  onChange={(e) => {
+                    chave.current = null;
+                    setMotivo(e.target.value);
+                  }}
+                />
+                <Button
+                  variant="secondary"
+                  disabled={ocupado}
+                  onClick={() => setMotivo(undefined)}
+                >
+                  Voltar
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={conflito || !motivo.trim()}
+                  loading={ocupado}
+                  onClick={() => executar("descartar")}
+                >
+                  Confirmar descarte
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" disabled={ocupado} onClick={fechar}>
+                  Voltar à lista
+                </Button>
+                {d.versaoComercial > 1 && (
+                  <Button
+                    variant="secondary"
+                    disabled={ocupado}
+                    onClick={() => executar("anterior")}
+                  >
+                    Versão anterior
+                  </Button>
+                )}
+                {substituida ? (
+                  <>
+                    <Button
+                      variant="secondary"
+                      disabled={ocupado}
+                      onClick={() => executar("proxima")}
+                    >
+                      Próxima versão
+                    </Button>
+                    <Button
+                      disabled={ocupado}
+                      onClick={() => executar("atual")}
+                    >
+                      Versão atual
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    {d.revisaoAtiva && (
+                      <Button
+                        variant="destructive"
+                        disabled={ocupado}
+                        onClick={() => setMotivo("")}
+                      >
+                        Descartar revisão
+                      </Button>
+                    )}
+                    <Button
+                      disabled={ocupado}
+                      onClick={() => executar("editar")}
+                    >
+                      {d.revisaoAtiva ? "Retomar revisão" : "Iniciar revisão"}
+                    </Button>
+                  </>
+                )}
+              </>
+            )}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -61,6 +61,10 @@ Para trocar, selecione outro cliente antes de **Editar rascunho**. Para remover,
 
 Abra **Consultar rascunho** para preencher a validade sugerida e a referência do produto. O exemplo de **Emitir orçamento** considera uma proposta salva com um produto. Use `novaOperacao=sim` uma vez. Em caso de dúvida sobre a resposta, repita o mesmo comando sem modificar os dados nem a chave. A consulta passa a devolver a versão comercial preservada. A emissão dispensa saldo e caixa.
 
+## Revisões de orçamento
+
+Após emitir, execute **Consultar rascunho** para obter a versão técnica atual. Use **Iniciar revisão**, **Consultar revisão** e, se necessário, **Editar rascunho**. Para encerrar a edição sem emitir, preencha a justificativa e confirme em **Descartar revisão**. Para substituir a proposta, consulte novamente a revisão, confira a validade e use **Emitir orçamento**. Cada nova mutação requer `novaOperacao=sim`. Em **Consultar versão**, `orcamentoComercial` identifica a emissão desejada e começa em 1. A consulta de uma versão anterior à última retorna SUBSTITUIDA.
+
 ## Atualização do inventário
 
 O [registro dos campos do inventário](campos-inventario.json) usa a chave `Controller.método`. Mantenha `body` e `query` com as chaves do exemplo principal, inclusive filtros desmarcados. Para exemplos de sucesso em JSON, registre `response` e, nas páginas ou detalhes com itens, `items`. Esses campos são exigidos na documentação do cenário escolhido. Um campo opcional no HTTP continua opcional. Confira a regra no backend antes de alterar o registro. Não regenere o registro às cegas a partir da coleção.

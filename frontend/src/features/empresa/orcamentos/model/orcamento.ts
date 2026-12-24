@@ -21,10 +21,13 @@ export type ComparacaoPreco = {
   preservarAte: string;
   vigente: { precoUnitario: string; referencia: string } | null;
   exigeExcecao: boolean;
+  precoDaProposta?: boolean;
+  precoAnterior?: string;
 };
 export type ItemParaSalvar = Item & { escolhaPreco?: EscolhaPreco };
 export type Resumo = {
-  estado: "RASCUNHO" | "EMITIDO" | "EXPIRADO";
+  estado: "RASCUNHO" | "EMITIDO" | "EXPIRADO" | "SUBSTITUIDA";
+  revisaoAtiva?: boolean;
   cliente: Pick<ClienteSelecao, "nome" | "documento"> | null;
   clienteVinculado: boolean;
   id: string;
@@ -34,8 +37,10 @@ export type Resumo = {
   total: string;
   versao: number;
 };
+export type ResumoLista = Resumo & {versaoComercial?:number; validadeAte?:string};
 export type Documento = Omit<Resumo,"criadoEm"> & {
   versaoComercial: number;
+  versaoAtual: number;
   emitidoEm: string;
   validadeAte: string;
   empresa: string;
@@ -67,16 +72,21 @@ export function prepararPrecos(
   itens: Item[],
   conferencia: Detalhe["conferenciaPrecos"],
   escolhas: Record<string, EscolhaPreco>,
+  validade?: string,
 ) {
   const porProduto = new Map(conferencia?.itens.map((preco) => [preco.produtoId, preco]));
   const linhas = itens.map((item) => {
-    const comparacao = porProduto.get(item.produtoId);
+    const preco = porProduto.get(item.produtoId);
+    const estendePrazo = preco?.precoDaProposta && validade &&
+      validade > new Date(preco.preservarAte).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+    const comparacao = estendePrazo ? { ...preco, exigeExcecao: true } : preco;
     const vigente = comparacao?.vigente;
-    const mudou = !!vigente && vigente.precoUnitario !== item.precoUnitario;
+    const anterior = comparacao?.precoAnterior ?? item.precoUnitario;
+    const mudou = !!vigente && vigente.precoUnitario !== anterior;
     const preservar = mudou && escolhas[item.produtoId] === "ANTERIOR";
     const paraSalvar: ItemParaSalvar = vigente ? {
       ...item,
-      precoUnitario: preservar ? item.precoUnitario : vigente.precoUnitario,
+      precoUnitario: preservar ? anterior : vigente.precoUnitario,
       referencia: vigente.referencia,
       escolhaPreco: preservar ? "ANTERIOR" : undefined,
     } : item;

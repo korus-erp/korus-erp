@@ -157,5 +157,36 @@ export async function smokeOrcamentos({
       return d?.innerText.includes('Notebook') && d.scrollWidth <= d.clientWidth;
     })()`);
     await capturar('mobile-emitido');
+    await clicar('Iniciar revisão');
+    await aguardarPagina('revisão mobile', "document.querySelector('[role=dialog]')?.innerText.includes('Salvar revisão')");
+    await clicar('Voltar à lista');
+    await definirSessao(await autenticarNoBff(origem, vendedor));
+    await enviar('Page.navigate', { url });
+    await aguardarPagina('lista com revisão', "document.body?.innerText.includes('Revisão em elaboração') && !document.querySelector('[role=dialog]')");
+    await clicar('Abrir ORC-000002');
+    await clicar('Descartar revisão');
+    await aguardarPagina('justificativa do descarte', "!!document.getElementById('motivo-descarte')");
+    await enviar('Runtime.evaluate', { expression: "document.getElementById('motivo-descarte').focus()" });
+    await enviar('Input.insertText', { text: 'Cliente preferiu manter a proposta' });
+    await capturar('mobile-descarte');
+    await clicar('Confirmar descarte');
+    await aguardarPagina('descarte por outro vendedor', "document.body.innerText.includes('Revisão descartada') && !document.querySelector('[role=dialog]')");
+    await clicar('Abrir ORC-000002');
+    await clicar('Iniciar revisão');
+    await clicar('Emitir revisão');
+    await clicar('Confirmar emissão');
+    await aguardarPagina('segunda emissão', "document.querySelector('[role=dialog]')?.innerText.includes('Versão 2')");
+    await aguardarPagina('segunda emissão sem notificações sobrepostas', "!document.body.innerText.includes('Revisão descartada') && !document.body.innerText.includes('Versão comercial 2 registrada')");
+    await capturar('mobile-segunda-emissao');
+    await clicar('Versão anterior');
+    await aguardarPagina('histórico mobile', `(() => {
+      const d = document.querySelector('[role=dialog]');
+      return d?.innerText.includes('VERSÃO SUBSTITUÍDA') && d.innerText.includes('6.350,00') &&
+        d.innerText.includes('Colega da filial') && d.scrollWidth <= d.clientWidth;
+    })()`);
+    await capturar('mobile-historico');
+    await dimensoes(1440, 1000);
+    await aguardarPagina('histórico desktop', "window.innerWidth === 1440 && !!document.querySelector('[role=dialog] table')");
+    await capturar('desktop-historico');
   });
 }

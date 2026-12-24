@@ -1,3 +1,4 @@
+import { comandoRevisao } from './revisao.js';
 import { comandoEmissao, formalizar, janelaValidade } from './emissao.js';
 import { ApplicationError } from '../common/errors/application-error.js';
 import { Injectable } from '@nestjs/common';
@@ -10,6 +11,7 @@ import {
   type Resumo,
 } from './orcamentos.repository.js';
 import {
+  inteiro,
   calcular,
   comando,
   conflito,
@@ -69,6 +71,22 @@ async function publico(tx: OrcamentosTransaction, d: Detalhe) {
   };
 }
 
+// Uma edição salva pode ter adotado o catálogo. A oferta anterior continua
+// disponível para comparação até a próxima emissão.
+async function referenciasDePreco(
+  tx: OrcamentosTransaction,
+  detalhe: Detalhe,
+  comercial?: number,
+) {
+  if (!comercial) return detalhe.itens;
+  const original = await tx.propostaEmitida(detalhe.id, comercial);
+  const porProduto = new Map(original.itens.map((i) => [i.produtoId, i]));
+  return detalhe.itens.map((item) => {
+    const oferta = porProduto.get(item.produtoId);
+    return oferta ? { ...oferta, quantidade: item.quantidade } : item;
+  });
+}
+
 function projetarSaldo(saldos: Map<string, number | null>, produtoId: string) {
   const saldoLivre = saldos.get(produtoId);
   return saldoLivre === undefined ? {} : { saldoLivre };
@@ -98,18 +116,103 @@ export class OrcamentosService {
       };
     });
   }
-  consultar(ctx: FilialAuthorizationContext, id: string) {
+  versao(ctx: FilialAuthorizationContext, id: string, comercial: string) {
+    return this.repo.transaction(ctx, async (tx) => {
+      if (!/^[1-9]\d{0,9}$/.test(comercial))
+        throw new ApplicationError('VALIDATION', 'Versão inválida.');
+      const documento = await tx.documento(
+        uuid(id),
+        inteiro(Number(comercial)),
+      );
+      if (!documento)
+        throw new ApplicationError('NOT_FOUND', 'Versão indisponível.');
+      return documento;
+    });
+  }
+  revisar(
+    ctx: FilialAuthorizationContext,
+    alvo: string,
+    input: unknown,
+    acao: 'INICIAR' | 'DESCARTAR',
+  ) {
+    return this.repo.transaction(
+      ctx,
+      async (tx) => {
+        const id = uuid(alvo);
+        const comando = comandoRevisao(input, acao);
+        const { versaoEsperada, justificativaDescarte } = comando;
+        const descartar = acao === 'DESCARTAR';
+        const { chave, hash } = await bloquearComando(
+          tx,
+          ctx.usuarioId,
+          id,
+          comando,
+        );
+        if (await tx.reciboEmissao(chave)) conflito();
+        const repetido = await tx.recibo(chave);
+        if (repetido) {
+          if (repetido.hash !== hash) conflito();
+          return { versao: repetido.versao };
+        }
+        await tx.bloquear('orcamento:' + id);
+        const atual = await tx.consultar(id);
+        const documento = await tx.documento(id);
+        if (
+          !documento ||
+          atual.versao !== versaoEsperada ||
+          documento.revisaoAtiva !== descartar
+        )
+          conflito();
+        const versao = versaoEsperada + 1;
+        const proposta = await tx.propostaEmitida(
+          id,
+          documento.versaoComercial,
+        );
+        await tx.salvar(id, versao, chave, hash, {
+          ...proposta,
+          justificativaDescarte,
+        });
+        await tx.auditoria.append({
+          ator: { tipo: 'USUARIO', usuarioId: ctx.usuarioId },
+          acao: acao + '_REVISAO_ORCAMENTO',
+          entidade: 'ORCAMENTO',
+          entidadeId: id,
+          resultado: 'SUCESSO',
+          escopo: 'OPERACIONAL',
+          empresaId: ctx.empresaId,
+          filialId: ctx.filialId,
+          antes: { versao: versaoEsperada, revisaoAtiva: descartar },
+          depois: {
+            versao,
+            revisaoAtiva: !descartar,
+            versaoComercial: documento.versaoComercial,
+          },
+        });
+        return { versao };
+      },
+      true,
+    );
+  }
+  consultar(ctx: FilialAuthorizationContext, id: string, revisao = false) {
     return this.repo.transaction(ctx, async (tx) => {
       const documento = await tx.documento(uuid(id));
-      if (documento) return documento;
+      if (revisao && !documento?.revisaoAtiva)
+        throw new ApplicationError('NOT_FOUND', 'Revisão indisponível.');
+      if (documento && !revisao) return documento;
       const detalhe = await tx.consultar(uuid(id));
       const catalogo = await tx.catalogo(detalhe.itens.map((i) => i.produtoId));
       const vigentes = new Map(catalogo.map((p) => [p.produtoId, p]));
       const saldos = await tx.saldosLivres([...vigentes.keys()]);
       const resposta = await publico(tx, detalhe);
+      const referencias = await referenciasDePreco(
+        tx,
+        detalhe,
+        documento?.versaoComercial,
+      );
       const agora = new Date();
       return {
         ...resposta,
+        ...(revisao ? { revisaoAtiva: true } : {}),
         janelaValidade: janelaValidade(agora),
         itens: resposta.itens.map((item) => ({
           ...item,
@@ -118,9 +221,12 @@ export class OrcamentosService {
         })),
         conferenciaPrecos: {
           podeAutorizarExcecao: ctx.perfil === 'ADMINISTRADOR',
-          itens: detalhe.itens.map((item) => ({
+          itens: referencias.map((item) => ({
             produtoId: item.produtoId,
             ...conferirPreco(item, vigentes.get(item.produtoId), agora),
+            ...(item.autorizadoAte
+              ? { precoDaProposta: true, precoAnterior: item.precoUnitario }
+              : {}),
           })),
         },
       };
@@ -146,11 +252,13 @@ export class OrcamentosService {
         }
         await tx.bloquear('orcamento:' + id);
         const anterior = await tx.consultar(id);
+        const vigente = await tx.documento(id);
         if (
           anterior.versao !== dados.versaoEsperada ||
-          (await tx.documento(id))
+          (vigente && !vigente.revisaoAtiva)
         )
           conflito();
+        const comercial = (vigente?.versaoComercial ?? 0) + 1;
         const catalogo = await tx.catalogo(
           anterior.itens.map((i) => i.produtoId),
           true,
@@ -163,15 +271,20 @@ export class OrcamentosService {
         if (clienteId && !cliente)
           throw new ApplicationError('NOT_FOUND', 'Cliente indisponível.');
         const emissor = await tx.emissor();
+        const itens = await referenciasDePreco(
+          tx,
+          anterior,
+          vigente?.versaoComercial,
+        );
         if (!anterior.vendedor) conflito();
         const { excecoes, ...proposta } = formalizar(
-          anterior,
+          { ...anterior, itens },
           dados,
           catalogo,
           new Date(),
           ctx.perfil === 'ADMINISTRADOR',
         );
-        await tx.emitir(id, anterior.versao, chave, hash, {
+        await tx.emitir(id, anterior.versao, comercial, chave, hash, {
           ...emissor,
           ...proposta,
           vendedor: anterior.vendedor,
@@ -187,16 +300,20 @@ export class OrcamentosService {
           escopo: 'OPERACIONAL',
           empresaId: ctx.empresaId,
           filialId: ctx.filialId,
-          antes: { versao: anterior.versao, estado: 'RASCUNHO' },
+          antes: {
+            versao: anterior.versao,
+            estado: vigente?.estado ?? 'RASCUNHO',
+            ...(vigente ? { versaoComercial: vigente.versaoComercial } : {}),
+          },
           depois: {
-            versaoComercial: 1,
+            versaoComercial: comercial,
             estado: 'EMITIDO',
             validade: dados.validade,
             total: proposta.total,
             ...(excecoes.length ? { excecoesPreco: excecoes } : {}),
           },
         });
-        return (await tx.documento(id, 1))!;
+        return (await tx.documento(id, comercial))!;
       },
       true,
     );
@@ -224,7 +341,8 @@ export class OrcamentosService {
           );
         }
         if (id) await tx.bloquear('orcamento:' + id);
-        if (id && (await tx.documento(id))) conflito();
+        const vigente = id ? await tx.documento(id) : null;
+        if (vigente && !vigente.revisaoAtiva) conflito();
         const anterior = id ? await tx.consultar(id) : null;
         if (anterior && anterior.versao !== dados.versaoEsperada) conflito();
         const catalogo = await tx.catalogo(
@@ -234,7 +352,9 @@ export class OrcamentosService {
         const { excecoes, ...proposta } = calcular(
           dados,
           catalogo,
-          anterior?.itens,
+          anterior
+            ? await referenciasDePreco(tx, anterior, vigente?.versaoComercial)
+            : undefined,
           {
             etapa: 'RASCUNHO',
             agora: new Date(),

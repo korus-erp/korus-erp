@@ -1,3 +1,4 @@
+import { comandoRevisao } from '../src/orcamentos/revisao.js';
 import { comandoEmissao } from '../src/orcamentos/emissao.js';
 import { createRequire } from 'node:module';
 import { inventario, preencher } from './postman.fixture.js';
@@ -30,6 +31,8 @@ it('valida comandos e exemplos da coleção com as regras reais do backend', () 
     'Salvar rascunho': (input) => comando(input, false),
     'Editar rascunho': (input) => comando(input, true),
     'Emitir orçamento': comandoEmissao,
+    'Iniciar revisão': (entrada) => comandoRevisao(entrada, 'INICIAR'),
+    'Descartar revisão': (entrada) => comandoRevisao(entrada, 'DESCARTAR'),
     'Listar rascunhos': paginacao,
   };
   for (const [nome, validarEntrada] of Object.entries(regras)) {
@@ -144,4 +147,11 @@ it('exige a versão comercial na resposta de emissão', () => {
   delete resposta.versaoComercial;
   exemplo.body = JSON.stringify(resposta);
   expect(() => validar(colecao)).toThrow(/versaoComercial/);
+});
+
+it('exige situação substituída no exemplo de histórico', () => {
+  const { colecao, obter } = inventario();
+  const resposta = obter('Consultar versão').response[0];
+  resposta.body = resposta.body.replace('SUBSTITUIDA', 'EMITIDO');
+  expect(() => validar(colecao)).toThrow(/versão histórica/);
 });

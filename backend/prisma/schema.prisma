@@ -1785,6 +1785,7 @@ model Orcamento {
 }
 
 model EdicaoOrcamento {
+  justificativaDescarte String? @map("justificativa_descarte") @db.VarChar(500)
   emissoes VersaoOrcamento[]
   clienteId String? @map("cliente_id") @db.Uuid
   cliente Cliente? @relation(fields: [clienteId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)

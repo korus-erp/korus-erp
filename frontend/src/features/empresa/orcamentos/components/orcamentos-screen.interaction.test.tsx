@@ -581,3 +581,132 @@ test("confirma descarte da validade e distingue emissão de falha de apresentaç
   expect(await screen.findByText(/ORÇAMENTO EXPIRADO/)).toBeTruthy();
   expect(fetch.mock.calls.filter(([,options])=>options.method==="POST")).toHaveLength(1);
 });
+
+test("navega pela versão substituída e confirma descarte da revisão com motivo", async () => {
+  const user = userEvent.setup();
+  const atual = {
+    ...salvo,
+    versaoAtual: 4,
+    revisaoAtiva: true,
+    versaoComercial: 2,
+    estado: "EMITIDO",
+    emitidoEm: "2026-12-24T15:00:00Z",
+    validadeAte: "2027-01-01T02:59:59.999Z",
+    responsavel: "Ana",
+    itens: [{ ...salvo.itens[0], atributos: [] }],
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pagina([atual]))
+    .mockResolvedValueOnce(Response.json(atual))
+    .mockResolvedValueOnce(
+      Response.json({
+        ...atual,
+        estado: "SUBSTITUIDA",
+        versaoComercial: 1,
+        revisaoAtiva: false,
+        responsavel: "Bia",
+      }),
+    )
+    .mockResolvedValueOnce(Response.json(atual))
+    .mockResolvedValueOnce(Response.json({code:"CONFLICT"},{status:409}))
+    .mockResolvedValueOnce(Response.json({...salvo,versao:5,revisaoAtiva:true}))
+    .mockResolvedValueOnce(Response.json({ versao: 6 }, { status: 201 }))
+    .mockResolvedValueOnce(pagina([{ ...atual, revisaoAtiva: false }]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />, {
+    wrapper: ToastProvider,
+  });
+  await user.click(
+    await screen.findByRole("button", { name: "Abrir ORC-000001" }),
+  );
+  await user.click(screen.getByText("Versão anterior"));
+  expect(await screen.findByText(/VERSÃO SUBSTITUÍDA/)).toBeTruthy();
+  expect(screen.getByText(/Responsável pela emissão · Bia/)).toBeTruthy();
+  expect(screen.queryByText("Descartar revisão")).toBeNull();
+  await user.click(screen.getByText("Versão atual"));
+  await user.click(await screen.findByText("Descartar revisão"));
+  expect(
+    (screen.getByText("Confirmar descarte") as HTMLButtonElement).disabled,
+  ).toBe(true);
+  await user.type(
+    screen.getByLabelText("Justificativa do descarte"),
+    "Condição mantida",
+  );
+  await user.click(screen.getByText("Confirmar descarte"));
+  await user.click(await screen.findByText("Conferir revisão atualizada"));
+  expect((screen.getByLabelText("Justificativa do descarte") as HTMLTextAreaElement).value).toBe("Condição mantida");
+  await user.click(screen.getByText("Confirmar descarte"));
+  expect(JSON.parse(fetch.mock.calls[6][1].body)).toMatchObject({versaoEsperada:5,justificativa:"Condição mantida"});
+  expect(fetch.mock.calls[2][0]).toContain("/versoes/1");
+  expect(fetch.mock.calls[4][0]).toContain("/descartar");
+  expect(JSON.parse(fetch.mock.calls[4][1].body)).toMatchObject({
+    versaoEsperada: 4,
+    confirmado: true,
+    justificativa: "Condição mantida",
+  });
+});
+
+test("inicia revisão e bloqueia a extensão da condição anterior pelo vendedor", async () => {
+  const user = userEvent.setup();
+  const atual = {
+    ...salvo,
+    versaoAtual: 1,
+    revisaoAtiva: false,
+    versaoComercial: 1,
+    estado: "EMITIDO",
+    emitidoEm: "2026-12-24T15:00:00Z",
+    validadeAte: "2026-12-26T02:59:59.999Z",
+    responsavel: "Ana",
+    itens: [{ ...salvo.itens[0], atributos: [] }],
+  };
+  const detalhe = {
+    ...salvo,
+    versao: 2,
+    revisaoAtiva: true,
+    janelaValidade: {
+      minima: "2026-12-24",
+      sugerida: "2026-12-31",
+      maxima: "2027-03-24",
+    },
+    conferenciaPrecos: {
+      podeAutorizarExcecao: false,
+      itens: [
+        {
+          produtoId: produto.produtoId,
+          precoDaProposta: true, precoAnterior: "499.00",
+          preservarAte: atual.validadeAte,
+          exigeExcecao: false,
+          vigente: { ...produto, precoUnitario: "800.00" },
+        },
+      ],
+    },
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(pagina([atual]))
+    .mockResolvedValueOnce(Response.json(atual))
+    .mockResolvedValueOnce(Response.json({ versao: 2 }, { status: 201 }))
+    .mockResolvedValueOnce(Response.json(detalhe))
+    .mockResolvedValueOnce(pagina([atual]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />, {
+    wrapper: ToastProvider,
+  });
+  await user.click(
+    await screen.findByRole("button", { name: "Abrir ORC-000001" }),
+  );
+  await user.click(screen.getByText("Iniciar revisão"));
+  const anterior = (await screen.findByRole("radio", {
+    name: /Preço anterior/,
+  })) as HTMLInputElement;
+  expect(screen.getByText(/Preço anterior · R\$ 499,00/)).toBeTruthy();
+  expect(anterior.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText(/Validade da proposta/), {
+    target: { value: "2026-12-25" },
+  });
+  await user.click(anterior);
+  expect(anterior.checked).toBe(true);
+  expect(fetch.mock.calls[2][0]).toContain("/revisar");
+  expect(fetch.mock.calls[3][0]).toContain("/revisao");
+});

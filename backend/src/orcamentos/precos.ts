@@ -11,7 +11,7 @@ export type Captura = {
   capturadoEm: Date;
 };
 
-type PrecoAnterior = Captura & { autorizadoAte?: Date };
+export type PrecoAnterior = Captura & { autorizadoAte?: Date };
 
 export type EscolhaPreco = {
   referencia?: string;
@@ -147,7 +147,7 @@ export function resolverPreco(
     autorizadoAte:
       validadeAte && produto.autorizadoAte && !excecao
         ? produto.autorizadoAte
-        : validadeAte,
+        : (validadeAte ?? produto.autorizadoAte),
     excecao: justificativa && {
       produtoId: produto.produtoId,
       precoUnitario: produto.precoUnitario,
