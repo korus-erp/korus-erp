@@ -70,7 +70,7 @@ Somente o vendedor original ainda autorizado ou o Administrador na filial ativa 
 
 Envie `POST /:id/cancelar` com `chaveIdempotencia` UUID, `confirmado: true`, `justificativa` de 1 a 500 caracteres e o par de versões observado. Use `versaoEsperada` igual a `versao` do rascunho ou `versaoAtual` do documento e `comercialEsperada` igual a null no rascunho ou à última `versaoComercial`. Emitir conserva a versão técnica. Conferir o par sob a trava comum evita cancelar uma nova emissão por engano. Sucesso e repetição idêntica autorizada retornam 201 com `{ estado: "CANCELADO", versao }`. Versões divergentes, nova tentativa após o encerramento e chave reutilizada com conteúdo distinto retornam 409.
 
-A edição técnica final conserva autor, instante, motivo e conteúdo. A política de inserção de itens exige que os itens de encerramento sejam gravados na mesma transação. O novo identificador de transação fica nulo em edições anteriores à migração. O evento CANCELAR_ORCAMENTO registra a transição sem texto livre. A lista, o detalhe e cada versão comercial passam a exibir CANCELADO. Uma versão histórica com sucessora mantém `substituida: true` para reimpressão. O rascunho cancelado retorna os dados salvos sem conferência de preços, saldo ou janela de emissão. A proteção durante conversão ativa cabe a B03.
+A edição técnica final conserva autor, instante, motivo e conteúdo. A política de inserção de itens exige que os itens de encerramento sejam gravados na mesma transação. O novo identificador de transação fica nulo em edições anteriores à migração. O evento CANCELAR_ORCAMENTO registra a transição sem texto livre. A lista, o detalhe e cada versão comercial passam a exibir CANCELADO. Uma versão histórica com sucessora mantém `substituida: true` para reimpressão. O rascunho cancelado retorna os dados salvos sem conferência de preços, saldo ou janela de emissão. Durante a tentativa ativa ou após a conclusão, o cancelamento do orçamento é bloqueado.
 
 No smoke abaixo, o colega emite sem poder cancelar. O vendedor original confirma o cancelamento da segunda emissão e consulta a primeira no histórico. Na suíte Fastify, filtre por `Orçamentos cancela` para conferir autorização por ID, rejeição de edição, corrida com emissão, repetição e rollback.
 
@@ -89,7 +89,7 @@ O GET da lista aceita somente paginação. Use POST `/pesquisar` para combinar f
 | numero | Número exato em texto, como 1 ou ORC-000001 |
 | nome, vendedor | Trecho literal do nome exibido, sem distinguir maiúsculas de minúsculas |
 | documento | CPF ou CNPJ exato, normalizado pelo contrato de Clientes |
-| estado | RASCUNHO, EMITIDO, EXPIRADO ou CANCELADO |
+| estado | RASCUNHO, EMITIDO, EM_CONVERSAO, CONVERTIDO, EXPIRADO ou CANCELADO |
 | criacao, validade | Dia em Brasília, AAAA-MM-DD |
 | filialId | UUID opcional somente no consolidado |
 | pagina, limite | Mesmos limites do GET |
@@ -141,7 +141,7 @@ Uma linha por produto e local, quantidade inteira positiva. A soma de cada produ
 
 **Resposta 200 privada sem cache.** Número, versão técnica atual, versão comercial, validade, frete e total. Em `itens`, produtoId, nome, quantidade, precoUnitario e total de origem, precoAtual ou null, divergente, controle, disponivel e locais com localId, descricao, disponivel e unidades. Em `caixas`, id e abertaEm. `situacaoCliente` vale SEM_VINCULO, VINCULADO, SEM_ACESSO ou INDISPONIVEL. Só VINCULADO projeta `cliente` com id, nome e documento mascarado. Nos dois últimos casos orientar revisão ou continuidade sem identificação. Valores monetários em strings com duas casas.
 
-`impedimentos` inclui o estado diferente de EMITIDO (inclusive SUBSTITUIDA, EXPIRADO e CANCELADO), REVISAO, FRETE, PRODUTO, CAIXA, SALDO e/ou DISTRIBUICAO. Somente a seleção completa sem impedimentos resulta em `apta: true`. A leitura não fixa disponibilidade, preço contemporâneo ou autorização para outra operação. O impedimento CONVERSAO indica que o vínculo já bloqueia uma tentativa nova. A exposição das situações EM CONVERSÃO e CONVERTIDO ao longo do ciclo da venda depende de B03. A validação aceita exclusivamente EMITIDO.
+`impedimentos` inclui o estado diferente de EMITIDO (inclusive SUBSTITUIDA, EXPIRADO e CANCELADO), REVISAO, FRETE, PRODUTO, CAIXA, SALDO e/ou DISTRIBUICAO. Somente a seleção completa sem impedimentos resulta em `apta: true`. A leitura não fixa disponibilidade, preço contemporâneo ou autorização para outra operação. O impedimento CONVERSAO indica que o vínculo já bloqueia uma tentativa nova. A validação aceita exclusivamente EMITIDO.
 
 ## B02 · Confirmação no ambiente isolado
 
@@ -151,6 +151,16 @@ Revalidar após bloqueios conforme Documento 03 §17.7, serializar origem e chav
 
 A tentativa em `conversoes_orcamento` registra a venda, a versão comercial, o conversor e a chave por autor e filial. A chave compartilha a trava dos demais comandos de Orçamentos. A versão conserva o vínculo com o orçamento e o vendedor original. A venda identifica o iniciador e mantém o autor da conclusão vazio. Cada linha de `origens_itens_venda` liga um item físico ao produto da emissão e guarda o preço do catálogo observado sob bloqueio. A comparação comercial usa essa referência fixa.
 
-A confirmação bloqueia a chave e o orçamento. Após validar a seleção, bloqueia produtos, locais, saldos, unidades e caixa antes da nova conferência. Vendas cria o carrinho com o cliente autorizado por ID ou sem identificação. Estoque ajusta as reservas pelo prazo da primeira inclusão. Orçamentos grava a tentativa, os vínculos e o evento CONVERTER_ORCAMENTO na mesma transação. O índice parcial impede outra tentativa ativa ou concluída para a origem. O encerramento das tentativas pelo ciclo da venda cabe a B03.
+A confirmação bloqueia a chave e o orçamento. Após validar a seleção, bloqueia produtos, locais, saldos, unidades e caixa antes da nova conferência. Vendas cria o carrinho com o cliente autorizado por ID ou sem identificação. Estoque ajusta as reservas pelo prazo da primeira inclusão. Orçamentos grava a tentativa, os vínculos e o evento CONVERTER_ORCAMENTO na mesma transação. O índice parcial impede outra tentativa ativa ou concluída para a origem.
 
 Em `backend/`, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts --test-name=B02`. A prova abre no PDV uma unidade de R$ 2.499,90 e seis cadeiras de R$ 649,95 distribuídas entre salão e depósito. O preço atual da cadeira é R$ 700,00. O subtotal permanece R$ 6.399,60. A repetição recupera a mesma venda. A suíte também força falhas na última reserva, na auditoria e no commit e verifica que a mesma chave pode ser reutilizada após rollback.
+
+## Ciclo de conversão (#171)
+
+O detalhe e a reimpressão mostram a situação da versão consultada. A lista e o filtro usam a versão atual. Enquanto houver tentativa ATIVA, o orçamento fica EM_CONVERSAO, mesmo que a validade comercial termine. Cancelar o orçamento, iniciar revisão ou abrir outra venda retorna 409. Uma revisão em elaboração também impede a confirmação até emissão ou descarte.
+
+A transição da venda encerra a tentativa na mesma transação do estoque, caixa e auditoria de Vendas. Expiração técnica ou cancelamento antes da conclusão deixa a tentativa ENCERRADA e a proposta EMITIDO ou EXPIRADO conforme a validade original. Repetir a chave recupera a abertura anterior. Uma nova tentativa exige outra chave e proposta elegível. A conclusão dentro do prazo da reserva fixa a tentativa CONCLUIDA e o orçamento CONVERTIDO, inclusive após cancelamento posterior ou devolução.
+
+Quando há tentativas para a versão, o detalhe inclui `tentativas` em ordem cronológica com `criadaEm` e `estado`. A consulta da filial com VENDAS_CAIXA acrescenta `vendaId` e, após o encerramento da tentativa, `situacaoVenda` segundo o contrato de Vendas. O consolidado omite esses dois campos. O PDF não expõe tentativas nem dados do PDV. Sem ORCAMENTOS na sessão, o PDV continua com suas próprias permissões e o vínculo interno acompanha a venda.
+
+Para reproduzir em `backend/`, execute `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts --test-name=B03`. A prova expira o primeiro carrinho, cria outro, simula a passagem da data comercial na versão persistida, conclui por R$ 6.399,60 e devolve uma cadeira por R$ 649,95. Verifica duas tentativas e uma única conversão. A confirmação permanece restrita à aplicação de teste até #174.

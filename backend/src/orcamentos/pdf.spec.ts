@@ -107,6 +107,7 @@ it('usa a publicação da sessão a cada reimpressão e restaura toda a marca se
 
 it.each([
   ['EXPIRADO', 'ORÇAMENTO EXPIRADO'],
+  ['EM_CONVERSAO', 'ORÇAMENTO EM CONVERSÃO'],
   ['CONVERTIDO', 'ORÇAMENTO CONVERTIDO'],
 ])('sinaliza %s sem presumir vínculo', async (estado, aviso) => {
   const pdf = await PDFDocument.load(

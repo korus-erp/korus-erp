@@ -248,7 +248,7 @@ function verifyExamples(item, route, label) {
     ensure(body && typeof body === 'object', `${name}: resposta JSON inválida`);
     const documento = route.controller === 'OrcamentosController' && route.action === 'consultar' && body.versaoComercial;
     const contrato = documento ? fields['OrcamentosController.emitir'] : route.fields;
-    verifyKeys(Object.keys(body), contrato?.response, name);
+    verifyKeys(Object.keys(body).filter(key => !contrato?.responseOptional?.includes(key)), contrato?.response, name);
     if (contrato.items) {
       ensure(Array.isArray(body.itens) && body.itens.length, `${name}: itens ausentes`);
       for (const row of body.itens) {
@@ -296,7 +296,7 @@ function verifyContracts(item, route, label, test, input) {
   const disponibilidade = new Set();
   for (const { name, payload, response } of examples) {
     if (budgets && route.action === 'consultar' && response.versaoComercial) {
-      ensure(['EMITIDO','EXPIRADO'].includes(response.estado) && response.validadeAte,
+      ensure(['EMITIDO','EXPIRADO','EM_CONVERSAO','CONVERTIDO'].includes(response.estado) && response.validadeAte,
         name + ': versão comercial inválida');
       continue;
     }
@@ -332,7 +332,12 @@ function verifyContracts(item, route, label, test, input) {
         Number.isFinite(Date.parse(preco.preservarAte)), name + ': preço histórico ausente');
     }
     if (budgets && route.action==='versao') {
-      ensure(response.estado==='SUBSTITUIDA' && response.versaoComercial>0, name + ': versão histórica inválida');
+      if (response.estado === 'CONVERTIDO') {
+        ensure(response.frete === '0.00' && !response.podeCancelar &&
+          response.tentativas?.length === 2 && response.tentativas[0].estado === 'ENCERRADA' &&
+          response.tentativas[1].estado === 'CONCLUIDA' && response.tentativas[1].situacaoVenda === 'DEVOLVIDA_PARCIAL',
+          name + ': histórico de conversão inválido');
+      } else ensure(response.estado==='SUBSTITUIDA' && response.versaoComercial>0, name + ': versão histórica inválida');
       continue;
     }
     if (budgets && route.action === 'emitir') {

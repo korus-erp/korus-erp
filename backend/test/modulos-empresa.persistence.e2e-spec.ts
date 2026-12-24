@@ -1,3 +1,4 @@
+import { ExpirarVendasService } from '../src/vendas/expirar-vendas.service.js';
 import { Body, Controller, Header, Param, Post, Req } from '@nestjs/common';
 import { AuthorizationModule } from '../src/authorization/authorization.module.js';
 import { RequireFilialAccess } from '../src/authorization/authorization.decorators.js';
@@ -1027,6 +1028,252 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     ).toBe(409);
   }, 30000);
 
+  it.each(['EMITIDO', 'EXPIRADO'])(
+    'B03 devolve a proposta a %s após cancelamento prévio',
+    async (destino) => {
+      const { c, id, converter, payload } = await prepararConversao();
+      const headers = c.colega.headers;
+      const detalhe = async () =>
+        (
+          await app.inject({ method: 'GET', url: c.url + '/' + id, headers })
+        ).json();
+      const { vendaId } = (await converter()).json();
+      expect(await detalhe()).toMatchObject({
+        estado: 'EM_CONVERSAO',
+        podeCancelar: false,
+        tentativas: [{ vendaId, estado: 'ATIVA' }],
+      });
+      const url = c.url.replace('/orcamentos', '/vendas/') + vendaId;
+      const venda = (await app.inject({ method: 'GET', url, headers })).json();
+      if (destino === 'EXPIRADO')
+        await pool.query(
+          "UPDATE versoes_orcamento SET validade_ate=validade_ate-interval '1 day',emitido_em=emitido_em-interval '1 day' WHERE orcamento_id=$1",
+          [id],
+        );
+      const cancelamento = await app.inject({
+        method: 'POST',
+        url: url + '/cancelamento',
+        headers,
+        payload: {
+          versaoEsperada: venda.versao,
+          chaveIdempotencia: randomUUID(),
+        },
+      });
+      expect(cancelamento.statusCode, cancelamento.body).toBe(200);
+      expect(await detalhe()).toMatchObject({
+        estado: destino,
+        tentativas: [
+          { vendaId, estado: 'ENCERRADA', situacaoVenda: 'CANCELADA' },
+        ],
+      });
+      expect(
+        (await converter(id, { ...payload, chaveIdempotencia: randomUUID() }))
+          .statusCode,
+      ).toBe(destino === 'EMITIDO' ? 201 : 409);
+    },
+    30000,
+  );
+
+  it.each(['revisar', 'cancelar'])(
+    'B03 serializa confirmação contra %s',
+    async (acao) => {
+      const { c, id, converter, where } = await prepararConversao();
+      const disputar = () =>
+        app.inject({
+          method: 'POST',
+          url: c.url + '/' + id + '/' + acao,
+          headers: c.vendedor.headers,
+          payload: {
+            chaveIdempotencia: randomUUID(),
+            versaoEsperada: 1,
+            ...(acao === 'cancelar'
+              ? {
+                  comercialEsperada: 1,
+                  confirmado: true,
+                  justificativa: 'Desistência',
+                }
+              : {}),
+          },
+        });
+      const [venda, edicao] = await Promise.all([converter(), disputar()]);
+      expect(
+        [venda.statusCode, edicao.statusCode].sort((a, b) => a - b),
+      ).toEqual([201, 409]);
+      expect(await db.venda.count({ where })).toBe(
+        venda.statusCode === 201 ? 1 : 0,
+      );
+      if (venda.statusCode === 201)
+        expect((await disputar()).statusCode).toBe(409);
+      else expect((await converter()).statusCode).toBe(409);
+    },
+    30000,
+  );
+
+  it.each(['devolucoes', 'cancelamento'])(
+    'B03 expira, tenta novamente, conclui após a virada e preserva o vínculo em %s',
+    async (acao) => {
+      const { c, id, converter, payload, where, caixa, admin, unidade } =
+        await prepararConversao();
+      const superAdmin = await sessao('SUPER_ADMIN');
+      const configurar = async (versao: string, habilitado: boolean) => {
+        const resp = await patch(c.empresaId, superAdmin.headers, versao, [
+          { codigo: 'ORCAMENTOS', habilitado },
+        ]);
+        expect(resp.statusCode, resp.body).toBe(200);
+      };
+      const proposta = c.url + '/' + id;
+      const ler = (url: string, headers = admin.headers) =>
+        app.inject({ method: 'GET', url, headers });
+      const primeira = (await converter()).json().vendaId;
+      await configurar('2', false);
+      const sem = await sessao('ADMINISTRADOR', c.empresaId);
+      for (const sufixo of ['', '/versoes/1', '/versoes/1/pdf'])
+        expect((await ler(proposta + sufixo, sem.headers)).json().code).toBe(
+          'MODULE_DISABLED',
+        );
+      expect((await converter(id, payload, sem.headers)).json().code).toBe(
+        'MODULE_DISABLED',
+      );
+      await pool.query(
+        "UPDATE vendas SET expira_em=clock_timestamp()-interval '1 second' WHERE id=$1",
+        [primeira],
+      );
+      await pool.query(
+        'UPDATE reservas_venda SET expira_em=v.expira_em FROM vendas v WHERE v.id=venda_id AND v.id=$1',
+        [primeira],
+      );
+      const job = new ExpirarVendasService();
+      job.conectar(process.env.TEST_VENDAS_EXPIRACAO_URL!);
+      try {
+        expect(await job.executar()).toBeGreaterThan(0);
+      } finally {
+        await job.onModuleDestroy();
+      }
+      expect(
+        await db.reservaVenda.count({ where: { ...where, estado: 'ATIVA' } }),
+      ).toBe(0);
+      expect((await ler(proposta)).json().estado).toBe('EMITIDO');
+      await configurar('3', true);
+      expect((await ler(proposta, sem.headers)).json().code).toBe(
+        'MODULE_DISABLED',
+      );
+      const reativada = await sessao('ADMINISTRADOR', c.empresaId);
+      const nova = () =>
+        converter(
+          id,
+          { ...payload, chaveIdempotencia: randomUUID() },
+          reativada.headers,
+        );
+      const segunda = await nova();
+      expect(segunda.statusCode, segunda.body).toBe(201);
+      const { vendaId } = segunda.json();
+      expect(vendaId).not.toBe(primeira);
+      await configurar('4', false);
+      const url = c.url.replace('/orcamentos', '/vendas/') + vendaId;
+      const venda = (await ler(url, sem.headers)).json();
+      await pool.query(
+        "UPDATE versoes_orcamento SET validade_ate=validade_ate-interval '1 day',emitido_em=emitido_em-interval '1 day' WHERE orcamento_id=$1",
+        [id],
+      );
+      expect((await ler(proposta)).json().estado).toBe('EM_CONVERSAO');
+      const post = (operacao: string, dados: object) =>
+        app.inject({
+          method: 'POST',
+          url: url + '/' + operacao,
+          headers: sem.headers,
+          payload: { ...dados, chaveIdempotencia: randomUUID() },
+        });
+      const conclusao = await post('conclusao', {
+        versaoEsperada: venda.versao,
+        pagamentos: [{ meio: 'DINHEIRO', valorRecebido: '6399.60' }],
+      });
+      expect(conclusao.statusCode, conclusao.body).toBe(200);
+      expect((await ler(proposta)).json().estado).toBe('CONVERTIDO');
+      expect(
+        await db.reservaVenda.count({
+          where: { vendaId, estado: 'CONSUMIDA' },
+        }),
+      ).toBe(3);
+      const devolver = acao === 'devolucoes';
+      const itens = venda.itens as Array<{
+        id: string;
+        produtoId: string;
+        quantidade: number;
+      }>;
+      const resultado = 'PENDENTE_INSPECAO';
+      const pos = await post(acao, {
+        versaoEsperada: conclusao.json().venda.versao,
+        caixaId: caixa.id,
+        justificativa: 'Retorno sintético',
+        estornos: [
+          {
+            pagamentoOriginalId: conclusao.json().carrinho.pagamentos[0].id,
+            valor: devolver ? '649.95' : '6399.60',
+          },
+        ],
+        ...(devolver
+          ? {
+              itens: [
+                {
+                  itemVendaId: itens.find((i) => i.produtoId === c.b.id)!.id,
+                  quantidade: 1,
+                  resultado,
+                },
+              ],
+            }
+          : {
+              destinacoes: itens.map((i) => ({
+                itemVendaId: i.id,
+                quantidade: i.quantidade,
+                resultado,
+                ...(i.produtoId === c.a.id
+                  ? { unidadesIds: [unidade.id] }
+                  : {}),
+              })),
+            }),
+      });
+      expect(pos.statusCode, pos.body).toBe(devolver ? 201 : 200);
+      expect((await ler(proposta)).json()).toMatchObject({
+        estado: 'CONVERTIDO',
+        podeCancelar: false,
+        tentativas: [
+          { vendaId: primeira, estado: 'ENCERRADA', situacaoVenda: 'EXPIRADA' },
+          {
+            vendaId,
+            estado: 'CONCLUIDA',
+            situacaoVenda: devolver ? 'DEVOLVIDA_PARCIAL' : 'CANCELADA',
+          },
+        ],
+      });
+      const consolidado = '/empresas/' + c.empresaId + '/orcamentos';
+      const documento = (await ler(consolidado + '/' + id)).json();
+      expect(documento.estado).toBe('CONVERTIDO');
+      expect(documento.tentativas).toHaveLength(2);
+      expect(JSON.stringify(documento)).not.toContain(vendaId);
+      expect(documento.tentativas[1]).not.toHaveProperty('situacaoVenda');
+      const pagina = await app.inject({
+        method: 'POST',
+        url: consolidado + '/pesquisar',
+        headers: admin.headers,
+        payload: { estado: 'CONVERTIDO' },
+      });
+      expect(pagina.json()).toMatchObject({
+        total: 1,
+        itens: [{ id, estado: 'CONVERTIDO' }],
+      });
+      expect((await nova()).statusCode).toBe(409);
+      const movimentos = await db.caixaMovimento.findMany({
+        where,
+        orderBy: { ocorridoEm: 'asc' },
+      });
+      expect(movimentos.map((m) => [m.tipo, m.valor.toFixed(2)])).toEqual([
+        ['PAGAMENTO_VENDA', '6399.60'],
+        ['ESTORNO_VENDA', devolver ? '649.95' : '6399.60'],
+      ]);
+    },
+    45000,
+  );
+
   it.each(['mesma proposta', 'último saldo'])(
     'B02 serializa duas conversões disputando %s',
     async (disputa) => {
@@ -1126,6 +1373,10 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       ).statusCode,
     ).toBe(200);
     const novo = await sessao('OPERACIONAL', c.empresaId, c.filialId);
+    const semVendas = await app.inject({ method: 'GET', url: c.url + '/' + id, headers: novo.headers });
+    expect(semVendas.json()).toMatchObject({ estado: 'EM_CONVERSAO', tentativas: [{ estado: 'ATIVA' }] });
+    expect(semVendas.json().tentativas[0]).not.toHaveProperty('vendaId');
+    expect(semVendas.json().tentativas[0]).not.toHaveProperty('situacaoVenda');
     expect((await converter(id, semCliente, novo.headers)).json().code).toBe(
       'MODULE_DISABLED',
     );

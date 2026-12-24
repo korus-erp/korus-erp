@@ -649,6 +649,45 @@ test("confirma descarte da validade e distingue emissão de falha de apresentaç
   expect(fetch.mock.calls.filter(([,options])=>options.method==="POST")).toHaveLength(1);
 });
 
+test.each([
+  ["EM_CONVERSAO", "Em conversão", "ATIVA", undefined, "Em conversão"],
+  ["CONVERTIDO", "Convertido", "CONCLUIDA", "DEVOLVIDA_PARCIAL", "Devolução parcial"],
+])("exibe %s e preserva apenas a consulta e a reimpressão", async (estado, rotulo, tentativa, situacaoVenda, resultado) => {
+  const d = {
+    ...salvo, estado, versaoAtual: 1, versaoComercial: 1,
+    emitidoEm: "2026-12-24T15:00:00Z", validadeAte: "2027-01-01T02:59:59.999Z",
+    itens: [{ ...salvo.itens[0], atributos: [] }],
+    tentativas: [
+      { estado: "ENCERRADA", criadaEm: "2026-12-25T15:00:00Z", situacaoVenda: "EXPIRADA" },
+      { estado: tentativa, criadaEm: "2026-12-26T15:00:00Z", situacaoVenda },
+    ],
+  };
+  const media = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal("matchMedia", () => media);
+  const fetch = vi.fn().mockResolvedValueOnce(pagina([])).mockResolvedValueOnce(pagina([d])).mockResolvedValueOnce(Response.json(d));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />, { wrapper: ToastProvider });
+  const user = userEvent.setup();
+  await screen.findByText("Nenhum orçamento salvo");
+  await user.selectOptions(screen.getByLabelText("Situação"), estado);
+  await user.click(screen.getByRole("button", { name: "Buscar" }));
+  const abrir = await screen.findByRole("button", { name: "Abrir ORC-000001" });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ pagina: 1, estado });
+  expect(screen.getByRole("cell", { name: new RegExp(rotulo) })).toBeTruthy();
+  abrir.focus();
+  await userEvent.keyboard("{Enter}");
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(/Expirada/)).toBeTruthy();
+  await act(async () => {
+    media.matches = true;
+    media.dispatchEvent(new Event("change"));
+  });
+  expect(dialog.getByRole("heading", { name: "Tentativa 2" })).toBeTruthy();
+  expect(dialog.getByText(resultado)).toBeTruthy();
+  expect(dialog.getByText("Baixar PDF")).toBeTruthy();
+  expect(dialog.queryByRole("button", { name: /revisão|Cancelar orçamento|Converter/i })).toBeNull();
+});
+
 test("navega pela versão substituída e confirma descarte da revisão com motivo", async () => {
   const user = userEvent.setup();
   const atual = {

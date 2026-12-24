@@ -25,8 +25,26 @@ export type ComparacaoPreco = {
   precoAnterior?: string;
 };
 export type ItemParaSalvar = Item & { escolhaPreco?: EscolhaPreco };
+export const estadosOrcamento = {
+  RASCUNHO: "Rascunho",
+  EMITIDO: "Emitido",
+  EM_CONVERSAO: "Em conversão",
+  CONVERTIDO: "Convertido",
+  EXPIRADO: "Expirado",
+  SUBSTITUIDA: "Versão substituída",
+  CANCELADO: "Cancelado",
+};
+
+export const situacoesVenda = {
+  CANCELADA: "Cancelada",
+  EXPIRADA: "Expirada",
+  CONCLUIDA: "Concluída",
+  DEVOLVIDA_PARCIAL: "Devolução parcial",
+  DEVOLVIDA_INTEGRAL: "Devolução integral",
+};
+
 export type Resumo = {
-  estado: "RASCUNHO" | "EMITIDO" | "EXPIRADO" | "SUBSTITUIDA" | "CANCELADO";
+  estado: keyof typeof estadosOrcamento;
   podeCancelar?: boolean;
   substituida?: boolean;
   revisaoAtiva?: boolean;
@@ -44,6 +62,12 @@ export type Filtros = Partial<Record<"numero"|"vendedor"|"nome"|"documento"|"est
 export type ResumoLista = Resumo & {filial?:string;versaoComercial?:number; validadeAte?:string};
 export type Documento = Omit<Resumo,"criadoEm"> & {
   versaoComercial: number;
+  tentativas?: {
+    criadaEm: string;
+    estado: "ATIVA" | "ENCERRADA" | "CONCLUIDA";
+    vendaId?: string;
+    situacaoVenda?: keyof typeof situacoesVenda;
+  }[];
   versaoAtual: number;
   emitidoEm: string;
   validadeAte: string;

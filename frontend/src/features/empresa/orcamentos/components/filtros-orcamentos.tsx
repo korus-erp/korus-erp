@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { Filtros, Filiais } from "../model/orcamento";
+import { estadosOrcamento, type Filtros, type Filiais } from "../model/orcamento";
 
 const estilo =
   "h-11 w-full min-w-0 cursor-pointer rounded-md border border-line bg-surface px-3 text-sm focus-visible:outline-2 disabled:cursor-not-allowed";
@@ -69,10 +69,9 @@ export function FiltrosOrcamentos({
           <Label htmlFor="orc-estado">Situação</Label>
           <select id="orc-estado" name="estado" className={estilo}>
             <option value="">Todas as situações</option>
-            <option value="RASCUNHO">Rascunho</option>
-            <option value="EMITIDO">Emitido</option>
-            <option value="EXPIRADO">Expirado</option>
-            <option value="CANCELADO">Cancelado</option>
+            {Object.entries(estadosOrcamento).map(([estado, rotulo]) =>
+              estado !== "SUBSTITUIDA" && <option key={estado} value={estado}>{rotulo}</option>,
+            )}
           </select>
         </div>
         <div className="space-y-2">

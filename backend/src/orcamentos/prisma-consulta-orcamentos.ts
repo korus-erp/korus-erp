@@ -58,6 +58,8 @@ export async function consultarPagina(
       e.versao > v.versao AND e.justificativa_descarte IS NULL AND e.justificativa_cancelamento IS NULL AS "revisaoAtiva",
       CASE WHEN e.justificativa_cancelamento IS NOT NULL THEN 'CANCELADO'
            WHEN v.comercial IS NULL THEN 'RASCUNHO'
+           WHEN tentativa.estado = 'ATIVA' THEN 'EM_CONVERSAO'
+           WHEN tentativa.estado = 'CONCLUIDA' THEN 'CONVERTIDO'
            WHEN v.validade_ate < CURRENT_TIMESTAMP THEN 'EXPIRADO' ELSE 'EMITIDO' END AS estado,
       coalesce(v.total,e.total)::text AS total, e.cliente_id AS "clienteId",
       v.cliente_nome AS nome, v.documento_mascarado AS documento
@@ -70,6 +72,9 @@ export async function consultarPagina(
       SELECT versao, comercial, validade_ate, vendedor, cliente_nome, documento_mascarado, total
       FROM public.versoes_orcamento WHERE orcamento_id=o.id ORDER BY comercial DESC LIMIT 1
     ) v ON true
+    LEFT JOIN public.conversoes_orcamento tentativa
+      ON tentativa.orcamento_id=o.id AND tentativa.comercial=v.comercial
+      AND tentativa.estado IN ('ATIVA','CONCLUIDA')
     LEFT JOIN vendedores u ON u.id=o.vendedor_id
     ${
       nome || documento

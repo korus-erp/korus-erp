@@ -66,6 +66,8 @@ export function filtrosOrcamento(input: unknown, consolidado: boolean) {
     estado !== undefined &&
     estado !== 'RASCUNHO' &&
     estado !== 'EMITIDO' &&
+    estado !== 'EM_CONVERSAO' &&
+    estado !== 'CONVERTIDO' &&
     estado !== 'EXPIRADO' &&
     estado !== 'CANCELADO'
   )
