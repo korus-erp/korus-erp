@@ -1396,6 +1396,7 @@ enum VendaEstado {
 }
 
 model Cliente {
+  edicoesOrcamento EdicaoOrcamento[]
   versao Int @default(1)
   enderecoCep String? @map("endereco_cep") @db.VarChar(8)
   enderecoLogradouro String? @map("endereco_logradouro") @db.VarChar(120)
@@ -1782,6 +1783,9 @@ model Orcamento {
 }
 
 model EdicaoOrcamento {
+  clienteId String? @map("cliente_id") @db.Uuid
+  cliente Cliente? @relation(fields: [clienteId, empresaId], references: [id, empresaId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([clienteId, empresaId])
   orcamentoId String @map("orcamento_id") @db.Uuid
   empresaId String @map("empresa_id") @db.Uuid
   filialId String @map("filial_id") @db.Uuid

@@ -47,9 +47,10 @@ async function enviar<T>(
   if (!resposta.ok) throw new ErroOrcamento(resposta.status, body.code);
   return body;
 }
-export function orcamentos(empresaId: string, filialId: string) {
+export function orcamentos(empresaId: string, filialId: string, clientesHabilitados: boolean) {
   const base = `/api/empresa/empresas/${empresaId}/filiais/${filialId}/orcamentos`;
   return {
+    contextoClientes: clientesHabilitados ? { empresaId, filialId } : null,
     listar: (pagina: number) =>
       enviar<Pagina<Resumo>>(base + "?pagina=" + pagina),
     consultar: (id: string) => enviar<Detalhe>(base + "/" + id),
@@ -65,12 +66,14 @@ export function orcamentos(empresaId: string, filialId: string) {
       itens: Item[],
       frete: string,
       observacoes: string,
+      clienteId?: string | null,
     ) =>
       enviar<Detalhe>(
         atual ? base + "/" + atual.id : base,
         atual ? "PATCH" : "POST",
         {
           chaveIdempotencia,
+          clienteId,
           versaoEsperada: atual?.versao,
           frete,
           observacoes: observacoes || null,

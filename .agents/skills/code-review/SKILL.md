@@ -57,6 +57,8 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn both sub-agents in parallel
 
+For Korus HTTP changes, include [Postman maintenance](../../../postman/README.md#atualização-do-inventário) in the Standards brief. Check changes to routes, inputs, queries, responses, status codes and access rules, including changes outside controllers. Compare each affected operation with collection requests, examples, assertions, coverage and environments. Report stale contracts even if the route inventory passes. Run `npm run postman:validate` in `backend/` and report its result.
+
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
 
 **Standards sub-agent prompt** should include:

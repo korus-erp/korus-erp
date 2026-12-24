@@ -34,7 +34,8 @@ export default async function OrcamentosPage({
     <RouteAccess ambiente="empresa" capacidade="ORCAMENTOS">
       {identity?.empresaId && (
         <OrcamentosScreen
-          key={filialId}
+          key={[identity.empresaId, identity.usuarioId, filialId, identity.capacidades?.includes("CLIENTES")].join(":")}
+          clientesHabilitados={identity.capacidades?.includes("CLIENTES") === true}
           empresaId={identity.empresaId}
           filialId={filialId ?? null}
         />

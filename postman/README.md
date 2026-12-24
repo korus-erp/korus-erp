@@ -49,13 +49,31 @@ Após o teste público, limpe `osPublicToken`, `conviteToken`, `recuperacaoToken
 
 A collection chama o backend diretamente. No frontend, as rotas `/api/empresa/white-label/publicado` e `/api/empresa/white-label/publicado/:tipo` encaminham o cookie da sessão. A rota `/api/publico/ordens-servico/proposta/logo` encaminha `X-OS-Token`. Ao receber `404` do backend para o favicon, o frontend responde com `302` para a marca padrão do Korus.
 
+## Clientes no orçamento
+
+Em uma filial de teste com ORCAMENTOS, CATALOGO e CLIENTES, execute **Selecionar cliente para orçamento**. Se o documento estiver ausente, execute **Cadastrar cliente** com o mesmo documento. A seleção e o cadastro alimentam `clienteId`. Uma busca sem resultado limpa essa variável.
+
+Em **Orçamentos comerciais**, selecione um produto e confira `produtoId`. Marque `novaOperacao=sim` para **Salvar rascunho**. A resposta define `orcamentoId` e `orcamentoVersao`. Consulte o rascunho antes de editar e confira os itens, pois o PATCH envia a proposta completa.
+
+Para trocar, selecione outro cliente antes de **Editar rascunho**. Para remover, envie `"clienteId": null`. Omitir o campo mantém o vínculo ou cria sem identificação. Cada nova edição requer nova chave. Sem CLIENTES, omita o campo ou remova o vínculo. Um rascunho vinculado retorna `clienteVinculado: true` e `cliente: null` até recuperar o acesso. Os exemplos salvos mostram as variações.
+
 ## Atualização do inventário
+
+O [registro dos campos do inventário](campos-inventario.json) usa a chave `Controller.método`. Mantenha `body` e `query` com as chaves do exemplo principal, inclusive filtros desmarcados. Para exemplos de sucesso em JSON, registre `response` e, nas páginas ou detalhes com itens, `items`. Esses campos são exigidos na documentação do cenário escolhido. Um campo opcional no HTTP continua opcional. Confira a regra no backend antes de alterar o registro. Não regenere o registro às cegas a partir da coleção.
+
+No PATCH de orçamento, `orcamentoVersaoOperacao` guarda a versão lida ao iniciar a operação. Assim, a resposta pode atualizar `orcamentoVersao` sem alterar o corpo de uma repetição. Preserve também os IDs e os demais campos até esclarecer o resultado.
 
 1. No PR de cada módulo, confira o contrato e os decorators do controller. Para cada endpoint da API, mantenha um item de inventário na collection e uma linha em [COBERTURA.md](COBERTURA.md). Use no Postman URLs estruturadas com o host `{{baseUrl}}`.
 2. Registre método, status, corpo, sessão, `Origin` em mutações e os cenários válidos. Se houver novos parâmetros, declare as variáveis nos dois environments. Mantenha senhas, tokens e códigos de confirmação vazios nos arquivos versionados.
 3. Se a interface consumir a rota pelo BFF, confira o mapeamento para a API e execute os testes do handler ou relay e do backend que cobrem a operação. Anote casos em que o BFF muda o caminho, deriva contexto da sessão ou trata um método localmente.
 4. Na raiz, após instalar as dependências do backend, execute `node postman/validate-collection.cjs`. O CI do backend executa esse mesmo comando nos PRs. Para comprovar comportamento HTTP real, use as suítes automatizadas com banco descartável ou execute requisições pontuais em homologação autorizada.
 
+Em `backend/`, `npm run postman:validate` executa o validador do CI. `npm run check` começa pela mesma verificação e inclui lint, tipos, testes unitários, E2E e build. Execute a persistência separadamente com Docker. Para reproduzir a jornada da #161, use `npm run test:persistence:isolated -- --test-file=./test/modulos-empresa.persistence.e2e-spec.ts '--test-name=Postman'`.
+
+Ao alterar um contrato, inclusive em serviços ou validadores, mantenha os exemplos de sucesso e suas requisições originais junto da operação. Atualize as verificações específicas em [validate-collection.cjs](validate-collection.cjs), exercite as entradas com os validadores reais em [postman.spec.ts](../backend/test/postman.spec.ts) e compare os exemplos às respostas HTTP na suíte do módulo. Inclua um teste que falhe com a coleção desatualizada. Use dados sintéticos.
+
 ## Limites
+
+O inventário confere a presença do corpo declarado, sintaxe JSON, parâmetros nomeados nos decorators, status esperado e presença de testes. Regras definidas em entradas `unknown` exigem cobertura explícita. A verificação detalhada de exemplos cobre Orçamentos, cadastro e seleção de Clientes. Scripts da coleção são inspecionados sem executá-los. O teste Fastify envia os dados sintéticos diretamente à aplicação.
 
 A collection foi comparada estaticamente com controllers e módulos registrados. Execute `node postman/validate-collection.cjs` na raiz, com as dependências do backend já instaladas, para verificar método, URL estruturada e caminho real de todas as requisições, inclusive as cópias do fluxo e os exemplos de resposta. O comando falha se houver URL vazia, rota ausente ou duplicada, variável não definida ou desvio no inventário. Os exemplos e scripts não comprovam integração com um backend/banco em execução. Os códigos padrão seguem decorators `@HttpCode` e comportamento NestJS (`POST` 201, demais métodos 200), com exceções explícitas como login 200, logout 204 e convites 202. Alguns estados e dependências exigem preparo manual: caixa aberto, produto e local elegíveis, proposta vigente e versão correta, revisão de importação CSV ou base de reconciliação. Para SMTP, consulte a configuração antes de salvar ou testar: a resposta fornece `smtpVersao`, e o teste de envio requer configuração válida. Consulte [COBERTURA.md](COBERTURA.md) para todas as rotas.

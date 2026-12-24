@@ -24,6 +24,7 @@ import {
 import { gerarUuid } from "@/lib/uuid";
 import {
   calcularPrevia,
+  identificacao,
   incluir,
   linha,
   quantidadeValida,
@@ -33,11 +34,7 @@ import {
 } from "../model/orcamento";
 import { ErroOrcamento, mensagem, type Api } from "../services/orcamentos-http";
 import { SeletorProdutos } from "./seletor-produtos";
-
-const confirmar = () =>
-  window.confirm(
-    "Sair sem salvar? As alterações deste orçamento serão descartadas.",
-  );
+import { SeletorCliente } from "./seletor-cliente";
 
 function Itens({
   itens,
@@ -119,14 +116,23 @@ type Props = {
   fechar: () => void;
   concluir: (d: Detalhe) => void;
 };
+type Descarte = "sair" | "voltar" | "substituir";
+
 export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   const [atual, setAtual] = useState(inicial);
+  const [escolha, setEscolha] = useState<Detalhe["cliente"]>();
   const [itens, setItens] = useState<Item[]>(inicial?.itens ?? []);
   const [frete, setFrete] = useState(
     inicial?.frete.replace(".", ",") ?? "0,00",
   );
   const [texto, setTexto] = useState(inicial?.observacoes ?? "");
   const [pendente, setPendente] = useState(false);
+  const [descarte, setDescarte] = useState<Descarte | null>(null);
+  const voltando = useRef(false);
+  const continuar = useRef<HTMLButtonElement>(null);
+  const avisoDescarte = useRef<HTMLDivElement>(null);
+  const observacoes = useRef<HTMLTextAreaElement>(null);
+  const focoAnterior = useRef<HTMLElement | null>(null);
   const [erro, setErro] = useState("");
   const [conflito, setConflito] = useState(false);
   const [revisao, setRevisao] = useState<Detalhe>();
@@ -134,6 +140,22 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
   const chave = useRef<string | null>(null);
   const { subtotal, decimal, total } = calcularPrevia(itens, frete);
   const longo = Array.from(texto.normalize("NFC")).length > 2000;
+
+  useEffect(() => {
+    if (descarte) continuar.current?.focus();
+  }, [descarte]);
+
+  function pedirDescarte(acao: Descarte) {
+    const foco = document.activeElement;
+    if (foco instanceof HTMLElement && !avisoDescarte.current?.contains(foco))
+      focoAnterior.current = foco;
+    setDescarte(acao);
+  }
+
+  function continuarEditando() {
+    setDescarte(null);
+    focoAnterior.current?.focus();
+  }
 
   useEffect(() => {
     if (!pendente) return;
@@ -145,9 +167,10 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
     const estado = window.history.state;
     // O App Router pode trocar de tela sem descarregar o documento.
     function voltar(event: PopStateEvent) {
-      if (window.location.href === url || (!ocupado && confirmar())) return;
+      if (voltando.current || window.location.href === url) return;
       event.stopImmediatePropagation();
       window.history.pushState(estado, "", url);
+      if (!ocupado) pedirDescarte("voltar");
     }
     window.addEventListener("beforeunload", avisar);
     window.addEventListener("popstate", voltar, true);
@@ -167,15 +190,18 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
     setItens(novos);
   }
   function sair() {
-    if (!ocupado && (!pendente || confirmar())) fechar();
+    if (ocupado) return;
+    if (pendente) pedirDescarte("sair");
+    else fechar();
   }
   async function salvar() {
     if (ocupado || !decimal || !itens.length || total === null || longo) return;
     setOcupado(true);
+    setDescarte(null);
     setErro("");
     chave.current ??= gerarUuid();
     try {
-      concluir(await api.salvar(atual, chave.current, itens, decimal, texto));
+      concluir(await api.salvar(atual, chave.current, itens, decimal, texto, escolha === null ? null : escolha?.id));
     } catch (e) {
       setErro(mensagem(e));
       setConflito(e instanceof ErroOrcamento && e.status === 409);
@@ -195,8 +221,9 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
     }
   }
   function aplicar(d: Detalhe) {
-    if (!confirmar()) return;
+    setDescarte(null);
     setAtual(d);
+    setEscolha(undefined);
     setItens(d.itens);
     setFrete(d.frete.replace(".", ","));
     setTexto(d.observacoes ?? "");
@@ -205,12 +232,16 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
     setRevisao(undefined);
     setConflito(false);
     setErro("");
+    observacoes.current?.focus();
   }
   return (
     <Dialog
       open
       onOpenChange={(aberto) => {
-        if (!aberto) sair();
+        if (!aberto) {
+          if (descarte) continuarEditando();
+          else sair();
+        }
       }}
     >
       <DialogContent className="max-w-4xl" closeDisabled={ocupado}>
@@ -227,6 +258,15 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
         </DialogHeader>
         <DialogBody>
           <fieldset disabled={ocupado} className="min-w-0 space-y-5">
+            <SeletorCliente
+              contexto={api.contextoClientes}
+              cliente={escolha === undefined ? atual?.cliente ?? null : escolha}
+              vinculado={escolha === undefined ? !!atual?.clienteVinculado : !!escolha}
+              escolher={(cliente) => {
+                alterar();
+                setEscolha(cliente);
+              }}
+            />
             <SeletorProdutos
               api={api}
               adicionar={(p) => {
@@ -256,6 +296,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
               <div className="space-y-2">
                 <Label htmlFor="observacoes">Observações para o cliente</Label>
                 <Textarea
+                  ref={observacoes}
                   id="observacoes"
                   rows={5}
                   value={texto}
@@ -323,6 +364,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
                 <h3 className="font-semibold">
                   Versão salva · {revisao.versao}
                 </h3>
+                <p>{identificacao(revisao.cliente, revisao.clienteVinculado)}</p>
                 <ul>
                   {revisao.itens.map((i) => (
                     <li key={i.produtoId}>
@@ -336,7 +378,7 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
                 <p className="whitespace-pre-wrap break-words">
                   {revisao.observacoes}
                 </p>
-                <Button variant="secondary" onClick={() => aplicar(revisao)}>
+                <Button variant="secondary" onClick={() => pedirDescarte("substituir")}>
                   Substituir minha edição pela versão salva
                 </Button>
               </section>
@@ -344,6 +386,40 @@ export function EditorOrcamento({ api, inicial, fechar, concluir }: Props) {
           </fieldset>
         </DialogBody>
         <DialogFooter>
+          {descarte && (
+            <div ref={avisoDescarte} className="w-full space-y-2 rounded-card border border-line bg-subtle p-3">
+              <p role="alert" className="text-sm">
+                As alterações deste orçamento não foram salvas.
+                {descarte === "substituir"
+                  ? " Ao carregar a versão salva, sua edição será descartada."
+                  : " Ao sair, sua edição será descartada."}
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button ref={continuar} variant="secondary" onClick={continuarEditando}>
+                  Continuar editando
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={ocupado}
+                  onClick={() => {
+                    if (descarte === "substituir") {
+                      if (revisao) aplicar(revisao);
+                      return;
+                    }
+                    fechar();
+                    if (descarte === "voltar") {
+                      voltando.current = true;
+                      window.history.back();
+                    }
+                  }}
+                >
+                  {descarte === "substituir"
+                    ? "Descartar e carregar versão salva"
+                    : "Descartar e sair"}
+                </Button>
+              </div>
+            </div>
+          )}
           <Button variant="ghost" disabled={ocupado} onClick={sair}>
             Voltar à lista
           </Button>

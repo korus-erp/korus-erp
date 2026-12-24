@@ -1,4 +1,5 @@
-import { act, render, screen, cleanup, waitFor } from "@testing-library/react";
+import { act, render, screen, cleanup, waitFor, within } from "@testing-library/react";
+import { ToastProvider } from "@/components/ui/toast";
 import userEvent from "@testing-library/user-event";
 import { vi, afterEach, test, expect } from "vitest";
 import { OrcamentosScreen } from "./orcamentos-screen";
@@ -47,7 +48,9 @@ test("consolida seleções, confirma saída e salva explicitamente sem enviar pr
     .mockResolvedValueOnce(Response.json(salvo))
     .mockResolvedValueOnce(pagina([salvo]));
   vi.stubGlobal("fetch", fetch);
-  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />, {
+    wrapper: ToastProvider,
+  });
   await user.click(await screen.findByText("Novo orçamento"));
   await user.click(screen.getByRole("button", { name: "Buscar" }));
   const adicionar = await screen.findByRole("button", {
@@ -57,16 +60,23 @@ test("consolida seleções, confirma saída e salva explicitamente sem enviar pr
   await user.click(adicionar);
   expect(screen.getAllByText("R$ 1.299,90").length).toBeGreaterThan(0);
   expect(fetch).toHaveBeenCalledTimes(2);
-  vi.spyOn(window, "confirm").mockReturnValue(false);
   await user.keyboard("{Escape}");
-  expect(window.confirm).toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toMatch(/não foram salvas/);
+  const continuar = screen.getByRole("button", { name: "Continuar editando" });
+  expect(document.activeElement).toBe(continuar);
+  await user.click(continuar);
   const url = location.href;
-  window.history.replaceState({}, "", "/app/dashboard");
-  window.dispatchEvent(new PopStateEvent("popstate"));
-  expect(window.confirm).toHaveBeenCalledTimes(2);
+  act(() => {
+    window.history.replaceState({}, "", "/app/dashboard");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  expect(screen.getByRole("alert").textContent).toMatch(/não foram salvas/);
   expect(location.href).toBe(url);
   await user.click(screen.getByText("Salvar rascunho"));
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
+  const toast = within(screen.getByRole("region", { name: "Notificações" }));
+  expect(await toast.findByText("ORC-000001 salvo")).toBeTruthy();
+  expect(toast.getByText("Sucesso")).toBeTruthy();
   expect(JSON.parse(fetch.mock.calls[2][1].body).itens).toEqual([
     {
       produtoId: produto.produtoId,
@@ -98,6 +108,42 @@ test("mantém a entrada ao revisar uma edição concorrente", async () => {
   await user.click(await screen.findByText("Revisar versão salva"));
   expect(await screen.findByText("Outra versão")).toBeTruthy();
   expect(screen.getByDisplayValue("Meu texto")).toBeTruthy();
+  await user.click(screen.getByText("Substituir minha edição pela versão salva"));
+  expect(screen.getByText(/Ao carregar a versão salva/)).toBeTruthy();
+  expect(screen.getByDisplayValue("Meu texto")).toBeTruthy();
+  await user.click(screen.getByText("Descartar e carregar versão salva"));
+  expect(document.activeElement).toBe(screen.getByDisplayValue("Outra versão"));
+});
+
+test.each(["lista", "histórico"])("avisa no formulário antes de sair via %s", async (saida) => {
+  const user = userEvent.setup();
+  const origem = window.location.href;
+  const estado = window.history.state;
+  const destino = "/app/dashboard";
+  if (saida === "histórico") {
+    window.history.replaceState({}, "", destino);
+    window.history.pushState(estado, "", origem);
+  }
+  const fetch = vi.fn().mockResolvedValueOnce(pagina([]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByText("Novo orçamento"));
+  await user.type(screen.getByLabelText("Observações para o cliente"), "Minha edição");
+  if (saida === "lista") {
+    await user.click(screen.getByText("Voltar à lista"));
+  } else {
+    window.history.back();
+  }
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(window.location.href).toBe(origem);
+  expect(screen.getByDisplayValue("Minha edição")).toBeTruthy();
+  await user.click(screen.getByText("Descartar e sair"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  if (saida === "histórico") {
+    await waitFor(() => expect(window.location.pathname).toBe(destino));
+    window.history.replaceState(estado, "", origem);
+  }
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test("preserva a ação e o nome longo na ficha mobile e na tabela", async () => {
@@ -134,4 +180,105 @@ test("volta à mesma página ao fechar o detalhe", async () => {
   await user.click(await screen.findByText("Voltar à lista"));
   expect(screen.getByText("Página 2 de 2")).toBeTruthy();
   expect(fetch.mock.calls[1][0]).toContain("?pagina=2");
+});
+
+test("cadastra após busca exata sem perder a proposta e envia somente o vínculo", async () => {
+  const user = userEvent.setup();
+  const id = crypto.randomUUID();
+  const documento = "52998224725";
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(pagina([salvo]))
+    .mockResolvedValueOnce(Response.json(salvo))
+    .mockResolvedValueOnce(Response.json({ cliente: null }))
+    .mockResolvedValueOnce(Response.json({ id, nome: null, cpf: documento }))
+    .mockResolvedValueOnce(Response.json(salvo))
+    .mockResolvedValueOnce(pagina([salvo]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} clientesHabilitados />);
+  await user.click(await screen.findByRole("button", { name: "Abrir ORC-000001" }));
+  await user.type(await screen.findByLabelText("Observações para o cliente"), "Entrega");
+  const frete = screen.getByLabelText(/Frete estimado/);
+  await user.clear(frete);
+  await user.type(frete, "10,00");
+  await user.click(screen.getByText("Identificar cliente"));
+  await user.type(screen.getByLabelText("CPF ou CNPJ"), documento + "{Enter}");
+  expect(fetch.mock.calls[2][0]).toMatch(/clientes\/selecao$/);
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ documento });
+  await user.click(await screen.findByText("Cadastrar cliente"));
+  await user.click(screen.getByText("Cancelar"));
+  await user.click(screen.getByText("Cadastrar cliente"));
+  await user.click(screen.getByText("Salvar cliente"));
+  expect(await screen.findByText(/Cliente identificado.*-25/)).toBeTruthy();
+  await user.click(screen.getByText("Salvar rascunho"));
+  const body = fetch.mock.calls[4][1].body;
+  expect(body).not.toContain(documento);
+  expect(JSON.parse(body)).toMatchObject({ clienteId: id, frete: "10.00", observacoes: "Entrega",
+    itens: [{ produtoId: produto.produtoId, quantidade: 1 }] });
+});
+
+test("após duplicidade, permite repetir a busca pelo mesmo CPF e vincular o cadastro existente", async () => {
+  const user = userEvent.setup();
+  const cliente = { id: crypto.randomUUID(), nome: "Ana", documento: "***.***.***-25" };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(pagina([]))
+    .mockResolvedValueOnce(Response.json({ cliente: null }))
+    .mockResolvedValueOnce(Response.json({}, { status: 409 }))
+    .mockResolvedValueOnce(Response.json({ cliente }));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} clientesHabilitados />);
+  await user.click(await screen.findByText("Novo orçamento"));
+  await user.click(screen.getByText("Identificar cliente"));
+  await user.type(screen.getByLabelText("CPF ou CNPJ"), "52998224725{Enter}");
+  await user.click(await screen.findByText("Cadastrar cliente"));
+  await user.click(screen.getByText("Salvar cliente"));
+  expect(await screen.findByText(/Já existe um cliente/)).toBeTruthy();
+  await user.click(screen.getByText("Cancelar"));
+  await user.click(screen.getByText("Localizar"));
+  expect(fetch.mock.calls[3][1].body).toBe(fetch.mock.calls[1][1].body);
+  await user.click(await screen.findByText("Vincular cliente"));
+  expect(await screen.findByText(/Ana.*-25/)).toBeTruthy();
+});
+
+test("sem Clientes, informa a restrição e só remove o vínculo por ação explícita", async () => {
+  const user = userEvent.setup();
+  const oculto = { ...salvo, cliente: null, clienteVinculado: true };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(pagina([oculto]))
+    .mockResolvedValueOnce(Response.json(oculto))
+    .mockResolvedValueOnce(Response.json({}, { status: 500 }))
+    .mockResolvedValueOnce(Response.json(salvo))
+    .mockResolvedValueOnce(pagina([salvo]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} />);
+  await user.click(await screen.findByRole("button", { name: "Abrir ORC-000001" }));
+  expect(await screen.findByText(/Para emitir/)).toBeTruthy();
+  expect(screen.queryByText("Trocar cliente")).toBeNull();
+  await user.type(screen.getByLabelText("Observações para o cliente"), "Teste");
+  await user.click(screen.getByText("Salvar rascunho"));
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).not.toHaveProperty("clienteId");
+  await user.click(screen.getByText("Remover cliente"));
+  await user.click(screen.getByText("Salvar rascunho"));
+  expect(JSON.parse(fetch.mock.calls[3][1].body).clienteId).toBeNull();
+  expect(fetch.mock.calls.every(([url]) => !url.includes("/clientes"))).toBe(true);
+});
+
+test("troca a seleção após conferir o CNPJ mascarado", async () => {
+  const user = userEvent.setup();
+  const cliente = { id: crypto.randomUUID(), nome: "Loja", documento: "**.***.***/****-12" };
+  const anterior = { ...salvo, clienteVinculado: true, cliente: { ...cliente, id: crypto.randomUUID(), nome: "Ana" } };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(pagina([anterior]))
+    .mockResolvedValueOnce(Response.json(anterior))
+    .mockResolvedValueOnce(Response.json({ cliente }))
+    .mockResolvedValueOnce(Response.json(salvo))
+    .mockResolvedValueOnce(pagina([salvo]));
+  vi.stubGlobal("fetch", fetch);
+  render(<OrcamentosScreen empresaId={empresaId} filialId={filialId} clientesHabilitados />);
+  await user.click(await screen.findByRole("button", { name: "Abrir ORC-000001" }));
+  await user.click(await screen.findByText("Trocar cliente"));
+  await user.type(screen.getByLabelText("CPF ou CNPJ"), "00.000.000/E08G-12{Enter}");
+  expect(await screen.findByText(/Loja.*-12/)).toBeTruthy();
+  await user.click(screen.getByText("Vincular cliente"));
+  await user.click(screen.getByText("Salvar rascunho"));
+  expect(JSON.parse(fetch.mock.calls[3][1].body).clienteId).toBe(cliente.id);
 });

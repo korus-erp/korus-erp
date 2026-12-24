@@ -16,8 +16,10 @@ import { Button } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/page-title";
 import { Card } from "@/components/ui/card";
 import { EmptyState, LoadingState, ErrorState } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import {
   reais,
+  identificacao,
   type Detalhe,
   type Pagina,
   type Resumo,
@@ -26,15 +28,17 @@ import { mensagem, orcamentos, type Api } from "../services/orcamentos-http";
 import { EditorOrcamento } from "./editor-orcamento";
 
 export function OrcamentosScreen({
+  clientesHabilitados = false,
   empresaId,
   filialId,
 }: {
   empresaId: string;
   filialId: string | null;
+  clientesHabilitados?: boolean;
 }) {
   const api = useMemo(
-    () => (filialId ? orcamentos(empresaId, filialId) : null),
-    [empresaId, filialId],
+    () => (filialId ? orcamentos(empresaId, filialId, clientesHabilitados) : null),
+    [empresaId, filialId, clientesHabilitados],
   );
   return (
     <div className="space-y-6">
@@ -59,12 +63,12 @@ export function OrcamentosScreen({
   );
 }
 function Lista({ api }: { api: Api }) {
+  const notify = useToast();
   const [consulta, setConsulta] = useState({ pagina: 1 });
   const [resultado, setResultado] = useState<Pagina<Resumo> | string>();
   const [editor, setEditor] = useState<Detalhe | null>();
   const [abrindo, setAbrindo] = useState<string>();
   const [erro, setErro] = useState("");
-  const [sucesso, setSucesso] = useState("");
   useEffect(() => {
     let ativa = true;
     api.listar(consulta.pagina).then(
@@ -85,7 +89,6 @@ function Lista({ api }: { api: Api }) {
   }
   async function abrir(id: string) {
     setErro("");
-    setSucesso("");
     setAbrindo(id);
     try {
       setEditor(await api.consultar(id));
@@ -104,7 +107,6 @@ function Lista({ api }: { api: Api }) {
           onClick={() => {
             setEditor(null);
             setErro("");
-            setSucesso("");
           }}
         >
           <Plus size={18} aria-hidden />
@@ -116,7 +118,6 @@ function Lista({ api }: { api: Api }) {
           {erro}
         </p>
       )}
-      {sucesso && <p role="status">{sucesso}</p>}
       <Card className="overflow-hidden">
         {!resultado ? (
           <LoadingState message="Consultando orçamentos…" />
@@ -142,6 +143,7 @@ function Lista({ api }: { api: Api }) {
                 <TableRow>
                   <TableHead>Número</TableHead>
                   <TableHead>Criação</TableHead>
+                  <TableHead>Cliente</TableHead>
                   <TableHead>Vendedor original</TableHead>
                   <TableHead>Situação</TableHead>
                   <TableHead>Total</TableHead>
@@ -159,6 +161,7 @@ function Lista({ api }: { api: Api }) {
                         timeZone: "America/Sao_Paulo",
                       })}
                     </TableCell>
+                    <TableCell>{identificacao(r.cliente, r.clienteVinculado)}</TableCell>
                     <TableCell>{r.vendedor ?? "Indisponível"}</TableCell>
                     <TableCell>Rascunho</TableCell>
                     <TableCell className="break-words tabular-nums">
@@ -190,9 +193,11 @@ function Lista({ api }: { api: Api }) {
           fechar={() => setEditor(undefined)}
           concluir={(d) => {
             setEditor(undefined);
-            setSucesso(
-              d.numero + " salvo como rascunho por " + reais(d.total) + ".",
-            );
+            notify({
+              type: "success",
+              title: d.numero + " salvo",
+              message: "Rascunho salvo com total de " + reais(d.total) + ".",
+            });
             carregar(editor ? consulta.pagina : 1);
           }}
         />

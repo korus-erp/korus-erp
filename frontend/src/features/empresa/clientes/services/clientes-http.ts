@@ -2,6 +2,7 @@ import {
   filtrosClientes,
   paginaBuscaExata,
   type ClienteDetalhe,
+  type ClienteSelecao,
   type ClienteEditavel,
   type ConsultaClientes,
   type PaginaClientes,
@@ -51,6 +52,12 @@ export async function listarClientes(ctx: Contexto, consulta: ConsultaClientes, 
 
 export function consultarCliente(ctx: Contexto, id: string, signal?: AbortSignal) {
   return requisitar<ClienteDetalhe>(`${base(ctx)}/${id}`, { signal });
+}
+
+export function selecionarCliente(ctx: { empresaId: string; filialId: string }, documento: string) {
+  return requisitar<{ cliente: ClienteSelecao | null }>(
+    base(ctx) + "/selecao", corpo("POST", { documento }),
+  );
 }
 
 export function buscarCliente(ctx: Contexto, documento: string, signal?: AbortSignal) {

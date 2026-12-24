@@ -3,7 +3,8 @@ import type { FilialAuthorizationContext } from '../authorization/authorization-
 import type { calcular, paginacao, pesquisa, Captura } from './rascunho.js';
 type Pagina = ReturnType<typeof paginacao>;
 type Proposta = ReturnType<typeof calcular>;
-type Resumo = {
+export type Resumo = {
+  clienteId: string | null;
   id: string;
   numero: string;
   vendedor: string | null;
@@ -14,11 +15,15 @@ type Resumo = {
 };
 export type Detalhe = Resumo & Proposta;
 export interface OrcamentosTransaction {
+  validarCliente(id: string): Promise<void>;
+  clientes(
+    ids: string[],
+  ): Promise<
+    Map<string, { id: string; nome: string | null; documento: string }>
+  >;
   readonly auditoria: AuditRepository;
   listar(p: Pagina): Promise<Pagina & { itens: Resumo[]; total: number }>;
-  produtos(
-    p: ReturnType<typeof pesquisa>,
-  ): Promise<
+  produtos(p: ReturnType<typeof pesquisa>): Promise<
     Pagina & {
       itens: Array<Omit<Captura, 'capturadoEm'> & { referencia: string }>;
       total: number;
@@ -35,7 +40,7 @@ export interface OrcamentosTransaction {
     versao: number,
     chave: string,
     hash: string,
-    proposta: Proposta,
+    proposta: Proposta & { clienteId: string | null },
   ): Promise<string>;
 }
 export abstract class OrcamentosRepository {

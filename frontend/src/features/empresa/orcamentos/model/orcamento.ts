@@ -1,4 +1,10 @@
 import { moedaParaDecimal } from "@/lib/moeda";
+import type { ClienteSelecao } from "@/features/empresa/clientes/model/cliente";
+
+export function identificacao(cliente: ClienteSelecao | null, vinculado: boolean) {
+  if (cliente) return (cliente.nome || "Cliente identificado") + " · " + cliente.documento;
+  return vinculado ? "Cliente vinculado sem acesso cadastral" : "Cliente não identificado";
+}
 
 export type Produto = {
   produtoId: string;
@@ -8,6 +14,8 @@ export type Produto = {
 };
 export type Item = Produto & { quantidade: number };
 export type Resumo = {
+  cliente: ClienteSelecao | null;
+  clienteVinculado: boolean;
   id: string;
   numero: string;
   criadoEm: string;

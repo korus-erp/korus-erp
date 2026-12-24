@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('../backend/node_modules/typescript');
+const fields = require('./campos-inventario.json');
 
 const project = path.resolve(__dirname, '..');
 const sourceRoot = path.join(project, 'backend', 'src');
@@ -133,7 +134,12 @@ function controllerRoutes(name, file) {
             ? { id: 'devolucaoId' } : routeVariables[name];
           const postmanPath = route.replace(/:([A-Za-z][A-Za-z0-9]*)/g,
             (_, variable) => `{{${variables?.[variable] ?? variable}}}`);
-          result.push({ method, route, raw: `{{baseUrl}}${postmanPath}`, controller: name });
+          const params = (kind) => member.parameters.map((p) => decorator(p, kind)).filter(Boolean)
+            .flatMap((entry) => decoratorPaths(entry, kind));
+          const status = decorator(member, 'HttpCode')?.expression.arguments[0];
+          result.push({ method, route, raw: `{{baseUrl}}${postmanPath}`, controller: name,
+            action: member.name.getText(), body: params('Body'), query: params('Query'),
+            status: status ? Number(status.getText()) : method === 'POST' ? 201 : 200 });
         }
       }
     }
@@ -156,20 +162,174 @@ function verifyUrl(url, expected, label) {
   `${label}: query inválida`);
 }
 
-function run() {
+function parseExample(raw, label) {
+  try {
+    return JSON.parse(raw.replace(/([:\[,]\s*){{[\w$]+}}(?=\s*[,}\]])/g, '$1 1'));
+  } catch {
+    throw new Error(`${label}: JSON inválido`);
+  }
+}
+
+function verifyKeys(keys, expected, label) {
+  ensure(expected, `${label}: registre os campos em campos-inventario.json`);
+  for (const key of expected) ensure(keys.includes(key), `${label}: campo ausente: ${key}`);
+  for (const key of keys) ensure(expected.includes(key), `${label}: campo não previsto: ${key}`);
+}
+
+function verifyInput(req, route, label, primary = true) {
+  const keys = (req.url.query ?? []).map((q) => q.key);
+  ensure(new Set(keys).size === keys.length, `${label}: query duplicada`);
+  ensure(keys.every((key) => key && (route.query.includes('') || route.query.includes(key))),
+    `${label}: query não declarada`);
+  for (const key of route.query.filter(Boolean))
+    ensure(keys.includes(key), `${label}: query ausente: ${key}`);
+  if (primary && (route.query.length || route.fields?.query)) {
+    ensure(route.query.length, `${label}: @Query removido`);
+    verifyKeys(keys, route.fields?.query, `${label} / query`);
+  }
+  if (route.body.length || route.fields?.body) {
+    const binary = route.controller === 'WhiteLabelController' && route.action === 'enviar';
+    ensure(req.body?.mode === (binary ? 'file' : 'raw'), `${label}: corpo ausente ou formato incorreto`);
+    ensure(route.body.length, `${label}: @Body removido`);
+  }
+  if (req.body?.mode === 'raw') {
+    const body = parseExample(req.body.raw, label);
+    ensure(body && typeof body === 'object' && !Array.isArray(body), `${label}: objeto JSON esperado`);
+    if (primary) verifyKeys(Object.keys(body), route.fields?.body, label);
+    for (const key of route.body.filter(Boolean))
+      ensure(body && Object.hasOwn(body, key), `${label}: campo ausente: ${key}`);
+    if (route.controller === 'OrcamentosController' && ['criar', 'editar'].includes(route.action)) {
+      ensure(body?.chaveIdempotencia === '{{chaveIdempotencia}}',
+        `${label}: use {{chaveIdempotencia}}`);
+      ensure(Array.isArray(body.itens) && body.itens.length > 0 &&
+        body.itens.every((i) => i?.produtoId && Number.isInteger(i.quantidade) && i.quantidade > 0),
+        `${label}: itens exigem produtoId e quantidade`);
+      if (route.action === 'editar') ensure(Number.isInteger(body.versaoEsperada) &&
+        req.body.raw.includes('{{orcamentoVersaoOperacao}}'), `${label}: use orcamentoVersaoOperacao`);
+      ensure(body.clienteId === undefined || body.clienteId === null || body.clienteId === '{{clienteId}}',
+        `${label}: clienteId inválido`);
+    }
+    return body;
+  }
+}
+
+function verifySelection(cliente, label) {
+  if (cliente === null) return;
+  ensure(cliente && Object.keys(cliente).sort().join(',') === 'documento,id,nome' &&
+    typeof cliente.id === 'string' && (cliente.nome === null || typeof cliente.nome === 'string') &&
+    /^(?:\*{3}\.\*{3}\.\*{3}|\*{2}\.\*{3}\.\*{3}\/\*{4})-\d{2}$/.test(cliente.documento),
+    `${label}: seleção mínima exige id, nome e documento mascarado`);
+}
+
+function verifyExamples(item, route, label) {
+  const examples = [];
+  for (const example of item.response ?? []) {
+    const name = `${label} / ${example.name}`;
+    ensure(example.originalRequest?.method === route.method, `${name}: exemplo com método diferente`);
+    verifyUrl(example.originalRequest.url, route.raw, name);
+    const payload = verifyInput(example.originalRequest, route, name, false);
+    ensure(Number.isInteger(example.code), `${name}: status inválido`);
+    if (example.code < 200 || example.code >= 300) continue;
+    ensure(example.code === route.status, `${name}: exemplo diverge de HTTP ${route.status}`);
+    if (example.code === 204) {
+      ensure(!example.body, `${name}: HTTP 204 não aceita corpo`);
+      continue;
+    }
+    const body = parseExample(example.body, name);
+    ensure(body && typeof body === 'object', `${name}: resposta JSON inválida`);
+    verifyKeys(Object.keys(body), route.fields?.response, name);
+    if (route.fields.items) {
+      ensure(Array.isArray(body.itens) && body.itens.length, `${name}: itens ausentes`);
+      for (const row of body.itens) verifyKeys(Object.keys(row), route.fields.items, name);
+    }
+    examples.push({ name, payload, response: body });
+  }
+  if (route.fields?.response) ensure(examples.length, `${label}: exemplo de sucesso ausente`);
+  return examples;
+}
+
+function verifyContracts(item, route, label, test, input) {
+  const examples = verifyExamples(item, route, label);
+  const budgets = route.controller === 'OrcamentosController';
+  const selection = route.controller === 'ClientesController' && route.action === 'selecionar';
+  const registration = route.controller === 'ClientesController' && route.action === 'criar';
+  if (!budgets && !selection && !registration) return;
+  const write = budgets && ['criar', 'editar'].includes(route.action);
+  if (write) {
+    ensure(input?.clienteId === '{{clienteId}}', `${label}: documente clienteId no comando principal`);
+    const before = item.event.find(e => e.listen === 'prerequest')?.script.exec.join('\n');
+    ensure(before?.includes('novaOperacao'), `${label}: falta controle de idempotência`);
+    if (route.action === 'editar') ensure(before.includes("if (novo) pm.environment.set('orcamentoVersaoOperacao'"),
+      `${label}: preserve a versão original na repetição`);
+  }
+  ensure(examples.length, `${label}: exemplo de sucesso ausente`);
+  const scenarios = new Set();
+  for (const { name, payload, response } of examples) {
+    if (selection || registration) {
+      ensure(typeof input?.documento === 'string' && typeof payload?.documento === 'string',
+        `${name}: documento ausente`);
+      if (selection) {
+        ensure(Object.keys(response).join() === 'cliente', `${name}: resposta de seleção inválida`);
+        verifySelection(response.cliente, name);
+        scenarios.add(response.cliente === null ? 'ausente' : 'encontrado');
+      } else ensure(response.id && response.versao, `${name}: cadastro incompleto`);
+      continue;
+    }
+    const page = ['listar','produtos'].includes(route.action);
+    if (page) ensure(Array.isArray(response.itens) && response.itens.length &&
+      ['pagina','limite','total'].every(k => Number.isInteger(response[k])), `${name}: página inválida`);
+    for (const record of page ? response.itens : [response]) {
+      if (route.action === 'produtos') {
+        ensure(record.produtoId && record.referencia && record.nome && record.precoUnitario,
+          `${name}: produto incompleto`);
+        continue;
+      }
+      ensure(typeof record.clienteVinculado === 'boolean' && !Object.hasOwn(record, 'clienteId') &&
+        (record.clienteVinculado || record.cliente === null), `${name}: vínculo inválido`);
+      verifySelection(record.cliente, name);
+      ensure(record.id && record.versao && record.total && (page || record.itens?.length),
+        `${name}: rascunho incompleto`);
+      if (write) {
+        scenarios.add(payload.clienteId);
+        if (payload.clienteId) ensure(record.cliente, `${name}: cliente solicitado ausente`);
+        if (payload.clienteId === null || (!payload.clienteId && route.action === 'criar'))
+          ensure(!record.clienteVinculado, `${name}: vínculo inesperado`);
+      }
+    }
+  }
+  if (selection) ensure(scenarios.size === 2 && test.includes('cliente.documento'), `${label}: cubra seleção e ausência`);
+  if (write) {
+    ensure(scenarios.has('{{clienteId}}') && scenarios.has(undefined),
+      `${label}: cubra comandos com e sem clienteId`);
+    if (route.action === 'editar') ensure(scenarios.has(null), `${label}: cubra remoção explícita`);
+    ensure(test.includes('clienteVinculado') && test.includes('dados.clienteId'), `${label}: teste o vínculo`);
+  }
+}
+
+function controllerInventory() {
   const bootstrap = fs.readFileSync(path.join(sourceRoot, 'bootstrap.ts'), 'utf8');
   ensure(!/\.setGlobalPrefix\s*\(|\.enableVersioning\s*\(/.test(bootstrap),
     'Bootstrap adicionou prefixo global ou versionamento; revise caminhos esperados');
   visitModule(path.join(sourceRoot, 'app.module.ts'));
   const routes = [...controllers].flatMap(([name, file]) => controllerRoutes(name, file));
   const expected = new Map();
+  const operations = new Set();
   for (const route of routes) {
+    const operation = route.controller + '.' + route.action;
+    route.fields = fields[operation];
+    operations.add(operation);
     const key = `${route.method} ${route.raw}`;
     ensure(!expected.has(key), `Rota registrada em duplicidade: ${key}`);
     expected.set(key, route);
   }
 
-  const collection = readJson(collectionFile);
+  for (const operation of Object.keys(fields)) ensure(operations.has(operation),
+    `Remova o contrato obsoleto de campos-inventario.json: ${operation}`);
+  return expected;
+}
+
+function run(collection) {
+  const expected = controllerInventory();
   ensure(collection.info?.schema === 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
     'Schema da collection não é v2.1');
   ensure(Array.isArray(collection.item), 'Collection sem itens');
@@ -200,6 +360,8 @@ function run() {
     const route = expected.get(key);
     ensure(route, `${label}: método/caminho inexistente no backend: ${key}`);
     verifyUrl(req.url, route.raw, label);
+    const primary = !folder.includes('Fluxo guiado — OS e autorização de orçamento');
+    const input = verifyInput(req, route, label, primary);
     ensure(Array.isArray(req.header), `${label}: headers inválidos`);
     ensure(req.auth?.type === 'noauth', `${label}: autenticação inesperada`);
     const headers = new Map(req.header.map((header) => [header.key.toLowerCase(), header.value]));
@@ -212,15 +374,21 @@ function run() {
       `${label}: X-OS-Token indevido ou ausente`);
     if (publicRoute) ensure(item.protocolProfileBehavior?.disableCookies === true,
       `${label}: cookie jar público não desabilitado`);
-    ensure(item.event?.some((event) => event.listen === 'test'), `${label}: teste Postman ausente`);
-    if (!folder.includes('Fluxo guiado — OS e autorização de orçamento')) {
+    for (const event of item.event ?? []) {
+      const code = event.script.exec.join('\n');
+      const script = ts.createSourceFile('postman.js', code, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+      ensure(!script.parseDiagnostics.length, `${label}: script ${event.listen} inválido`);
+    }
+    const test = item.event?.find((event) => event.listen === 'test')?.script?.exec?.join('\n');
+    ensure(test && /pm\.test\s*\(/.test(test), `${label}: teste Postman ausente`);
+    verifyContracts(item, route, label, test, input);
+    if (primary) {
+      ensure(test.includes(`.status(${route.status})`) ||
+        test.includes(`[${route.status},202]).to.include(pm.response.code)`),
+        `${label}: teste deve conferir HTTP ${route.status}`);
       inventory.set(key, (inventory.get(key) || 0) + 1);
     }
-    for (const response of item.response || []) {
-      ensure(response.originalRequest?.method === req.method, `${label}: exemplo com método diferente`);
-      verifyUrl(response.originalRequest.url, route.raw, `${label} / exemplo`);
-      exampleCount++;
-    }
+    exampleCount += item.response?.length ?? 0;
   }
   for (const [key] of expected) ensure(inventory.get(key) === 1,
     `Inventário deve ter uma requisição para ${key}; recebeu ${inventory.get(key) || 0}`);
@@ -244,16 +412,19 @@ function run() {
 
   const coverage = fs.readFileSync(path.join(__dirname, 'COBERTURA.md'), 'utf8');
   const coverageRows = coverage.split('\n').filter((line) => line.startsWith('| `'));
-  ensure(coverageRows.length === routes.length,
-    `COBERTURA.md tem ${coverageRows.length} linhas para ${routes.length} rotas`);
-  for (const route of routes) ensure(coverageRows.some((line) =>
+  ensure(coverageRows.length === expected.size,
+    `COBERTURA.md tem ${coverageRows.length} linhas para ${expected.size} rotas`);
+  for (const route of expected.values()) ensure(coverageRows.some((line) =>
     line.startsWith(`| \`${route.controller}\` | \`${route.method}\` | \`${route.route}\` |`)),
   `COBERTURA.md omite ${route.method} ${route.route}`);
 
-  console.log(`Aprovado: ${controllers.size} controllers, ${routes.length} rotas únicas, ${requests.length} requisições, ${exampleCount} exemplos, ${keys[0].size} variáveis.`);
+  return `Aprovado: ${controllers.size} controllers, ${expected.size} rotas únicas, ${requests.length} requisições, ${exampleCount} exemplos, ${keys[0].size} variáveis.`;
 }
 
-try { run(); } catch (error) {
+module.exports = run;
+if (require.main === module) try {
+  console.log(run(readJson(collectionFile)));
+} catch (error) {
   console.error(`Falha na validação Postman: ${error.message}`);
   process.exitCode = 1;
 }

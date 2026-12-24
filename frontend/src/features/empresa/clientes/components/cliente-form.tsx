@@ -21,14 +21,16 @@ import { ClientesRequestError } from "../services/clientes-http";
 
 export function ClienteForm({
   cliente,
+  documentoInicial = "",
   salvar,
   revisar,
   fechar,
   onOcupado,
 }: {
   cliente?: ClienteDetalhe;
+  documentoInicial?: string;
   salvar: (dados: Partial<ClienteEditavel>, documento: string, versao?: number) => Promise<void>;
-  revisar: (id: string) => Promise<ClienteDetalhe>;
+  revisar?: (id: string) => Promise<ClienteDetalhe>;
   fechar: () => void;
   onOcupado: (valor: boolean) => void;
 }) {
@@ -41,7 +43,7 @@ export function ClienteForm({
   const [atual, setAtual] = useState<ClienteDetalhe>();
   const [versaoRevisada, setVersaoRevisada] = useState<ClienteDetalhe>();
   const [documentoDigitado, setDocumentoDigitado] = useState(
-    cliente ? documentoFormatado(cliente) : "",
+    cliente ? documentoFormatado(cliente) : documentoInicial,
   );
   const [telefoneDigitado, setTelefoneDigitado] = useState(cliente?.telefone ?? "");
   const pendente = useRef(false);
@@ -101,7 +103,11 @@ export function ClienteForm({
             ? error.message
             : "Confira os dados de identificação, contato e endereço.",
         });
-      } else if (status === 403)
+      } else if (error instanceof ClientesRequestError && error.code === "MODULE_DISABLED")
+        setErro({ mensagem: "O módulo Clientes está indisponível nesta sessão." });
+      else if (status === 401)
+        setErro({ mensagem: "Entre novamente para continuar." });
+      else if (status === 403)
         setErro({ mensagem: "Seu acesso atual não permite salvar este cadastro." });
       else setErro({ mensagem: "Não foi possível salvar o cadastro. Tente novamente." });
     } finally {
@@ -112,7 +118,7 @@ export function ClienteForm({
   }
 
   async function carregarVersao() {
-    if (!cliente || pendente.current) return;
+    if (!cliente || !revisar || pendente.current) return;
     pendente.current = true;
     setOcupado(true);
     onOcupado(true);

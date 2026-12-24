@@ -41,6 +41,7 @@ export type EdicaoOrcamentoSumAggregateOutputType = {
 };
 
 export type EdicaoOrcamentoMinAggregateOutputType = {
+  clienteId: string | null;
   orcamentoId: string | null;
   empresaId: string | null;
   filialId: string | null;
@@ -56,6 +57,7 @@ export type EdicaoOrcamentoMinAggregateOutputType = {
 };
 
 export type EdicaoOrcamentoMaxAggregateOutputType = {
+  clienteId: string | null;
   orcamentoId: string | null;
   empresaId: string | null;
   filialId: string | null;
@@ -71,6 +73,7 @@ export type EdicaoOrcamentoMaxAggregateOutputType = {
 };
 
 export type EdicaoOrcamentoCountAggregateOutputType = {
+  clienteId: number;
   orcamentoId: number;
   empresaId: number;
   filialId: number;
@@ -101,6 +104,7 @@ export type EdicaoOrcamentoSumAggregateInputType = {
 };
 
 export type EdicaoOrcamentoMinAggregateInputType = {
+  clienteId?: true;
   orcamentoId?: true;
   empresaId?: true;
   filialId?: true;
@@ -116,6 +120,7 @@ export type EdicaoOrcamentoMinAggregateInputType = {
 };
 
 export type EdicaoOrcamentoMaxAggregateInputType = {
+  clienteId?: true;
   orcamentoId?: true;
   empresaId?: true;
   filialId?: true;
@@ -131,6 +136,7 @@ export type EdicaoOrcamentoMaxAggregateInputType = {
 };
 
 export type EdicaoOrcamentoCountAggregateInputType = {
+  clienteId?: true;
   orcamentoId?: true;
   empresaId?: true;
   filialId?: true;
@@ -244,6 +250,7 @@ export type EdicaoOrcamentoGroupByArgs<
 };
 
 export type EdicaoOrcamentoGroupByOutputType = {
+  clienteId: string | null;
   orcamentoId: string;
   empresaId: string;
   filialId: string;
@@ -283,6 +290,7 @@ export type EdicaoOrcamentoWhereInput = {
   AND?: Prisma.EdicaoOrcamentoWhereInput | Prisma.EdicaoOrcamentoWhereInput[];
   OR?: Prisma.EdicaoOrcamentoWhereInput[];
   NOT?: Prisma.EdicaoOrcamentoWhereInput | Prisma.EdicaoOrcamentoWhereInput[];
+  clienteId?: Prisma.UuidNullableFilter<'EdicaoOrcamento'> | string | null;
   orcamentoId?: Prisma.UuidFilter<'EdicaoOrcamento'> | string;
   empresaId?: Prisma.UuidFilter<'EdicaoOrcamento'> | string;
   filialId?: Prisma.UuidFilter<'EdicaoOrcamento'> | string;
@@ -310,6 +318,10 @@ export type EdicaoOrcamentoWhereInput = {
     | number
     | string;
   observacoes?: Prisma.StringNullableFilter<'EdicaoOrcamento'> | string | null;
+  cliente?: Prisma.XOR<
+    Prisma.ClienteNullableScalarRelationFilter,
+    Prisma.ClienteWhereInput
+  > | null;
   autor?: Prisma.XOR<
     Prisma.UsuarioScalarRelationFilter,
     Prisma.UsuarioWhereInput
@@ -322,6 +334,7 @@ export type EdicaoOrcamentoWhereInput = {
 };
 
 export type EdicaoOrcamentoOrderByWithRelationInput = {
+  clienteId?: Prisma.SortOrderInput | Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -334,6 +347,7 @@ export type EdicaoOrcamentoOrderByWithRelationInput = {
   subtotal?: Prisma.SortOrder;
   total?: Prisma.SortOrder;
   observacoes?: Prisma.SortOrderInput | Prisma.SortOrder;
+  cliente?: Prisma.ClienteOrderByWithRelationInput;
   autor?: Prisma.UsuarioOrderByWithRelationInput;
   orcamento?: Prisma.OrcamentoOrderByWithRelationInput;
   itens?: Prisma.ItemOrcamentoOrderByRelationAggregateInput;
@@ -346,6 +360,7 @@ export type EdicaoOrcamentoWhereUniqueInput = Prisma.AtLeast<
     AND?: Prisma.EdicaoOrcamentoWhereInput | Prisma.EdicaoOrcamentoWhereInput[];
     OR?: Prisma.EdicaoOrcamentoWhereInput[];
     NOT?: Prisma.EdicaoOrcamentoWhereInput | Prisma.EdicaoOrcamentoWhereInput[];
+    clienteId?: Prisma.UuidNullableFilter<'EdicaoOrcamento'> | string | null;
     orcamentoId?: Prisma.UuidFilter<'EdicaoOrcamento'> | string;
     empresaId?: Prisma.UuidFilter<'EdicaoOrcamento'> | string;
     filialId?: Prisma.UuidFilter<'EdicaoOrcamento'> | string;
@@ -374,6 +389,10 @@ export type EdicaoOrcamentoWhereUniqueInput = Prisma.AtLeast<
       | string;
     observacoes?:
       Prisma.StringNullableFilter<'EdicaoOrcamento'> | string | null;
+    cliente?: Prisma.XOR<
+      Prisma.ClienteNullableScalarRelationFilter,
+      Prisma.ClienteWhereInput
+    > | null;
     autor?: Prisma.XOR<
       Prisma.UsuarioScalarRelationFilter,
       Prisma.UsuarioWhereInput
@@ -388,6 +407,7 @@ export type EdicaoOrcamentoWhereUniqueInput = Prisma.AtLeast<
 >;
 
 export type EdicaoOrcamentoOrderByWithAggregationInput = {
+  clienteId?: Prisma.SortOrderInput | Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -415,6 +435,8 @@ export type EdicaoOrcamentoScalarWhereWithAggregatesInput = {
   NOT?:
     | Prisma.EdicaoOrcamentoScalarWhereWithAggregatesInput
     | Prisma.EdicaoOrcamentoScalarWhereWithAggregatesInput[];
+  clienteId?:
+    Prisma.UuidNullableWithAggregatesFilter<'EdicaoOrcamento'> | string | null;
   orcamentoId?: Prisma.UuidWithAggregatesFilter<'EdicaoOrcamento'> | string;
   empresaId?: Prisma.UuidWithAggregatesFilter<'EdicaoOrcamento'> | string;
   filialId?: Prisma.UuidWithAggregatesFilter<'EdicaoOrcamento'> | string;
@@ -457,12 +479,14 @@ export type EdicaoOrcamentoCreateInput = {
   subtotal: runtime.Decimal | runtime.DecimalJsLike | number | string;
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
   observacoes?: string | null;
+  cliente?: Prisma.ClienteCreateNestedOneWithoutEdicoesOrcamentoInput;
   autor: Prisma.UsuarioCreateNestedOneWithoutEdicoesOrcamentoInput;
   orcamento: Prisma.OrcamentoCreateNestedOneWithoutEdicoesInput;
   itens?: Prisma.ItemOrcamentoCreateNestedManyWithoutEdicaoInput;
 };
 
 export type EdicaoOrcamentoUncheckedCreateInput = {
+  clienteId?: string | null;
   orcamentoId: string;
   empresaId: string;
   filialId: string;
@@ -502,12 +526,14 @@ export type EdicaoOrcamentoUpdateInput = {
     | number
     | string;
   observacoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cliente?: Prisma.ClienteUpdateOneWithoutEdicoesOrcamentoNestedInput;
   autor?: Prisma.UsuarioUpdateOneRequiredWithoutEdicoesOrcamentoNestedInput;
   orcamento?: Prisma.OrcamentoUpdateOneRequiredWithoutEdicoesNestedInput;
   itens?: Prisma.ItemOrcamentoUpdateManyWithoutEdicaoNestedInput;
 };
 
 export type EdicaoOrcamentoUncheckedUpdateInput = {
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -539,6 +565,7 @@ export type EdicaoOrcamentoUncheckedUpdateInput = {
 };
 
 export type EdicaoOrcamentoCreateManyInput = {
+  clienteId?: string | null;
   orcamentoId: string;
   empresaId: string;
   filialId: string;
@@ -580,6 +607,7 @@ export type EdicaoOrcamentoUpdateManyMutationInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateManyInput = {
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -635,6 +663,7 @@ export type EdicaoOrcamentoOrcamentoIdVersaoEmpresaIdFilialIdCompoundUniqueInput
   };
 
 export type EdicaoOrcamentoCountOrderByAggregateInput = {
+  clienteId?: Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -657,6 +686,7 @@ export type EdicaoOrcamentoAvgOrderByAggregateInput = {
 };
 
 export type EdicaoOrcamentoMaxOrderByAggregateInput = {
+  clienteId?: Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -672,6 +702,7 @@ export type EdicaoOrcamentoMaxOrderByAggregateInput = {
 };
 
 export type EdicaoOrcamentoMinOrderByAggregateInput = {
+  clienteId?: Prisma.SortOrder;
   orcamentoId?: Prisma.SortOrder;
   empresaId?: Prisma.SortOrder;
   filialId?: Prisma.SortOrder;
@@ -803,6 +834,116 @@ export type EdicaoOrcamentoUncheckedUpdateManyWithoutAutorNestedInput = {
   updateMany?:
     | Prisma.EdicaoOrcamentoUpdateManyWithWhereWithoutAutorInput
     | Prisma.EdicaoOrcamentoUpdateManyWithWhereWithoutAutorInput[];
+  deleteMany?:
+    | Prisma.EdicaoOrcamentoScalarWhereInput
+    | Prisma.EdicaoOrcamentoScalarWhereInput[];
+};
+
+export type EdicaoOrcamentoCreateNestedManyWithoutClienteInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.EdicaoOrcamentoCreateWithoutClienteInput,
+        Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput
+      >
+    | Prisma.EdicaoOrcamentoCreateWithoutClienteInput[]
+    | Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput[];
+  connectOrCreate?:
+    | Prisma.EdicaoOrcamentoCreateOrConnectWithoutClienteInput
+    | Prisma.EdicaoOrcamentoCreateOrConnectWithoutClienteInput[];
+  createMany?: Prisma.EdicaoOrcamentoCreateManyClienteInputEnvelope;
+  connect?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+};
+
+export type EdicaoOrcamentoUncheckedCreateNestedManyWithoutClienteInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.EdicaoOrcamentoCreateWithoutClienteInput,
+        Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput
+      >
+    | Prisma.EdicaoOrcamentoCreateWithoutClienteInput[]
+    | Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput[];
+  connectOrCreate?:
+    | Prisma.EdicaoOrcamentoCreateOrConnectWithoutClienteInput
+    | Prisma.EdicaoOrcamentoCreateOrConnectWithoutClienteInput[];
+  createMany?: Prisma.EdicaoOrcamentoCreateManyClienteInputEnvelope;
+  connect?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+};
+
+export type EdicaoOrcamentoUpdateManyWithoutClienteNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.EdicaoOrcamentoCreateWithoutClienteInput,
+        Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput
+      >
+    | Prisma.EdicaoOrcamentoCreateWithoutClienteInput[]
+    | Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput[];
+  connectOrCreate?:
+    | Prisma.EdicaoOrcamentoCreateOrConnectWithoutClienteInput
+    | Prisma.EdicaoOrcamentoCreateOrConnectWithoutClienteInput[];
+  upsert?:
+    | Prisma.EdicaoOrcamentoUpsertWithWhereUniqueWithoutClienteInput
+    | Prisma.EdicaoOrcamentoUpsertWithWhereUniqueWithoutClienteInput[];
+  createMany?: Prisma.EdicaoOrcamentoCreateManyClienteInputEnvelope;
+  set?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+  disconnect?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+  delete?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+  connect?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+  update?:
+    | Prisma.EdicaoOrcamentoUpdateWithWhereUniqueWithoutClienteInput
+    | Prisma.EdicaoOrcamentoUpdateWithWhereUniqueWithoutClienteInput[];
+  updateMany?:
+    | Prisma.EdicaoOrcamentoUpdateManyWithWhereWithoutClienteInput
+    | Prisma.EdicaoOrcamentoUpdateManyWithWhereWithoutClienteInput[];
+  deleteMany?:
+    | Prisma.EdicaoOrcamentoScalarWhereInput
+    | Prisma.EdicaoOrcamentoScalarWhereInput[];
+};
+
+export type EdicaoOrcamentoUncheckedUpdateManyWithoutClienteNestedInput = {
+  create?:
+    | Prisma.XOR<
+        Prisma.EdicaoOrcamentoCreateWithoutClienteInput,
+        Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput
+      >
+    | Prisma.EdicaoOrcamentoCreateWithoutClienteInput[]
+    | Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput[];
+  connectOrCreate?:
+    | Prisma.EdicaoOrcamentoCreateOrConnectWithoutClienteInput
+    | Prisma.EdicaoOrcamentoCreateOrConnectWithoutClienteInput[];
+  upsert?:
+    | Prisma.EdicaoOrcamentoUpsertWithWhereUniqueWithoutClienteInput
+    | Prisma.EdicaoOrcamentoUpsertWithWhereUniqueWithoutClienteInput[];
+  createMany?: Prisma.EdicaoOrcamentoCreateManyClienteInputEnvelope;
+  set?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+  disconnect?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+  delete?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+  connect?:
+    | Prisma.EdicaoOrcamentoWhereUniqueInput
+    | Prisma.EdicaoOrcamentoWhereUniqueInput[];
+  update?:
+    | Prisma.EdicaoOrcamentoUpdateWithWhereUniqueWithoutClienteInput
+    | Prisma.EdicaoOrcamentoUpdateWithWhereUniqueWithoutClienteInput[];
+  updateMany?:
+    | Prisma.EdicaoOrcamentoUpdateManyWithWhereWithoutClienteInput
+    | Prisma.EdicaoOrcamentoUpdateManyWithWhereWithoutClienteInput[];
   deleteMany?:
     | Prisma.EdicaoOrcamentoScalarWhereInput
     | Prisma.EdicaoOrcamentoScalarWhereInput[];
@@ -953,11 +1094,13 @@ export type EdicaoOrcamentoCreateWithoutAutorInput = {
   subtotal: runtime.Decimal | runtime.DecimalJsLike | number | string;
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
   observacoes?: string | null;
+  cliente?: Prisma.ClienteCreateNestedOneWithoutEdicoesOrcamentoInput;
   orcamento: Prisma.OrcamentoCreateNestedOneWithoutEdicoesInput;
   itens?: Prisma.ItemOrcamentoCreateNestedManyWithoutEdicaoInput;
 };
 
 export type EdicaoOrcamentoUncheckedCreateWithoutAutorInput = {
+  clienteId?: string | null;
   orcamentoId: string;
   filialId: string;
   versao: number;
@@ -1022,6 +1165,7 @@ export type EdicaoOrcamentoScalarWhereInput = {
   NOT?:
     | Prisma.EdicaoOrcamentoScalarWhereInput
     | Prisma.EdicaoOrcamentoScalarWhereInput[];
+  clienteId?: Prisma.UuidNullableFilter<'EdicaoOrcamento'> | string | null;
   orcamentoId?: Prisma.UuidFilter<'EdicaoOrcamento'> | string;
   empresaId?: Prisma.UuidFilter<'EdicaoOrcamento'> | string;
   filialId?: Prisma.UuidFilter<'EdicaoOrcamento'> | string;
@@ -1051,7 +1195,7 @@ export type EdicaoOrcamentoScalarWhereInput = {
   observacoes?: Prisma.StringNullableFilter<'EdicaoOrcamento'> | string | null;
 };
 
-export type EdicaoOrcamentoCreateWithoutOrcamentoInput = {
+export type EdicaoOrcamentoCreateWithoutClienteInput = {
   versao: number;
   chave: string;
   hash: string;
@@ -1061,10 +1205,84 @@ export type EdicaoOrcamentoCreateWithoutOrcamentoInput = {
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
   observacoes?: string | null;
   autor: Prisma.UsuarioCreateNestedOneWithoutEdicoesOrcamentoInput;
+  orcamento: Prisma.OrcamentoCreateNestedOneWithoutEdicoesInput;
+  itens?: Prisma.ItemOrcamentoCreateNestedManyWithoutEdicaoInput;
+};
+
+export type EdicaoOrcamentoUncheckedCreateWithoutClienteInput = {
+  orcamentoId: string;
+  filialId: string;
+  autorId: string;
+  versao: number;
+  chave: string;
+  hash: string;
+  salvaEm?: Date | string;
+  frete: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  subtotal: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  observacoes?: string | null;
+  itens?: Prisma.ItemOrcamentoUncheckedCreateNestedManyWithoutEdicaoInput;
+};
+
+export type EdicaoOrcamentoCreateOrConnectWithoutClienteInput = {
+  where: Prisma.EdicaoOrcamentoWhereUniqueInput;
+  create: Prisma.XOR<
+    Prisma.EdicaoOrcamentoCreateWithoutClienteInput,
+    Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput
+  >;
+};
+
+export type EdicaoOrcamentoCreateManyClienteInputEnvelope = {
+  data:
+    | Prisma.EdicaoOrcamentoCreateManyClienteInput
+    | Prisma.EdicaoOrcamentoCreateManyClienteInput[];
+  skipDuplicates?: boolean;
+};
+
+export type EdicaoOrcamentoUpsertWithWhereUniqueWithoutClienteInput = {
+  where: Prisma.EdicaoOrcamentoWhereUniqueInput;
+  update: Prisma.XOR<
+    Prisma.EdicaoOrcamentoUpdateWithoutClienteInput,
+    Prisma.EdicaoOrcamentoUncheckedUpdateWithoutClienteInput
+  >;
+  create: Prisma.XOR<
+    Prisma.EdicaoOrcamentoCreateWithoutClienteInput,
+    Prisma.EdicaoOrcamentoUncheckedCreateWithoutClienteInput
+  >;
+};
+
+export type EdicaoOrcamentoUpdateWithWhereUniqueWithoutClienteInput = {
+  where: Prisma.EdicaoOrcamentoWhereUniqueInput;
+  data: Prisma.XOR<
+    Prisma.EdicaoOrcamentoUpdateWithoutClienteInput,
+    Prisma.EdicaoOrcamentoUncheckedUpdateWithoutClienteInput
+  >;
+};
+
+export type EdicaoOrcamentoUpdateManyWithWhereWithoutClienteInput = {
+  where: Prisma.EdicaoOrcamentoScalarWhereInput;
+  data: Prisma.XOR<
+    Prisma.EdicaoOrcamentoUpdateManyMutationInput,
+    Prisma.EdicaoOrcamentoUncheckedUpdateManyWithoutClienteInput
+  >;
+};
+
+export type EdicaoOrcamentoCreateWithoutOrcamentoInput = {
+  versao: number;
+  chave: string;
+  hash: string;
+  salvaEm?: Date | string;
+  frete: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  subtotal: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  observacoes?: string | null;
+  cliente?: Prisma.ClienteCreateNestedOneWithoutEdicoesOrcamentoInput;
+  autor: Prisma.UsuarioCreateNestedOneWithoutEdicoesOrcamentoInput;
   itens?: Prisma.ItemOrcamentoCreateNestedManyWithoutEdicaoInput;
 };
 
 export type EdicaoOrcamentoUncheckedCreateWithoutOrcamentoInput = {
+  clienteId?: string | null;
   autorId: string;
   versao: number;
   chave: string;
@@ -1129,11 +1347,13 @@ export type EdicaoOrcamentoCreateWithoutItensInput = {
   subtotal: runtime.Decimal | runtime.DecimalJsLike | number | string;
   total: runtime.Decimal | runtime.DecimalJsLike | number | string;
   observacoes?: string | null;
+  cliente?: Prisma.ClienteCreateNestedOneWithoutEdicoesOrcamentoInput;
   autor: Prisma.UsuarioCreateNestedOneWithoutEdicoesOrcamentoInput;
   orcamento: Prisma.OrcamentoCreateNestedOneWithoutEdicoesInput;
 };
 
 export type EdicaoOrcamentoUncheckedCreateWithoutItensInput = {
+  clienteId?: string | null;
   orcamentoId: string;
   empresaId: string;
   filialId: string;
@@ -1200,11 +1420,13 @@ export type EdicaoOrcamentoUpdateWithoutItensInput = {
     | number
     | string;
   observacoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cliente?: Prisma.ClienteUpdateOneWithoutEdicoesOrcamentoNestedInput;
   autor?: Prisma.UsuarioUpdateOneRequiredWithoutEdicoesOrcamentoNestedInput;
   orcamento?: Prisma.OrcamentoUpdateOneRequiredWithoutEdicoesNestedInput;
 };
 
 export type EdicaoOrcamentoUncheckedUpdateWithoutItensInput = {
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
   empresaId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1235,6 +1457,7 @@ export type EdicaoOrcamentoUncheckedUpdateWithoutItensInput = {
 };
 
 export type EdicaoOrcamentoCreateManyAutorInput = {
+  clienteId?: string | null;
   orcamentoId: string;
   filialId: string;
   versao: number;
@@ -1271,11 +1494,13 @@ export type EdicaoOrcamentoUpdateWithoutAutorInput = {
     | number
     | string;
   observacoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cliente?: Prisma.ClienteUpdateOneWithoutEdicoesOrcamentoNestedInput;
   orcamento?: Prisma.OrcamentoUpdateOneRequiredWithoutEdicoesNestedInput;
   itens?: Prisma.ItemOrcamentoUpdateManyWithoutEdicaoNestedInput;
 };
 
 export type EdicaoOrcamentoUncheckedUpdateWithoutAutorInput = {
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -1305,6 +1530,7 @@ export type EdicaoOrcamentoUncheckedUpdateWithoutAutorInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateManyWithoutAutorInput = {
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
   filialId?: Prisma.StringFieldUpdateOperationsInput | string;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
@@ -1332,7 +1558,110 @@ export type EdicaoOrcamentoUncheckedUpdateManyWithoutAutorInput = {
   observacoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
+export type EdicaoOrcamentoCreateManyClienteInput = {
+  orcamentoId: string;
+  filialId: string;
+  autorId: string;
+  versao: number;
+  chave: string;
+  hash: string;
+  salvaEm?: Date | string;
+  frete: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  subtotal: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  total: runtime.Decimal | runtime.DecimalJsLike | number | string;
+  observacoes?: string | null;
+};
+
+export type EdicaoOrcamentoUpdateWithoutClienteInput = {
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  chave?: Prisma.StringFieldUpdateOperationsInput | string;
+  hash?: Prisma.StringFieldUpdateOperationsInput | string;
+  salvaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  frete?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  subtotal?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  total?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  observacoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  autor?: Prisma.UsuarioUpdateOneRequiredWithoutEdicoesOrcamentoNestedInput;
+  orcamento?: Prisma.OrcamentoUpdateOneRequiredWithoutEdicoesNestedInput;
+  itens?: Prisma.ItemOrcamentoUpdateManyWithoutEdicaoNestedInput;
+};
+
+export type EdicaoOrcamentoUncheckedUpdateWithoutClienteInput = {
+  orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  autorId?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  chave?: Prisma.StringFieldUpdateOperationsInput | string;
+  hash?: Prisma.StringFieldUpdateOperationsInput | string;
+  salvaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  frete?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  subtotal?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  total?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  observacoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  itens?: Prisma.ItemOrcamentoUncheckedUpdateManyWithoutEdicaoNestedInput;
+};
+
+export type EdicaoOrcamentoUncheckedUpdateManyWithoutClienteInput = {
+  orcamentoId?: Prisma.StringFieldUpdateOperationsInput | string;
+  filialId?: Prisma.StringFieldUpdateOperationsInput | string;
+  autorId?: Prisma.StringFieldUpdateOperationsInput | string;
+  versao?: Prisma.IntFieldUpdateOperationsInput | number;
+  chave?: Prisma.StringFieldUpdateOperationsInput | string;
+  hash?: Prisma.StringFieldUpdateOperationsInput | string;
+  salvaEm?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+  frete?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  subtotal?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  total?:
+    | Prisma.DecimalFieldUpdateOperationsInput
+    | runtime.Decimal
+    | runtime.DecimalJsLike
+    | number
+    | string;
+  observacoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+};
+
 export type EdicaoOrcamentoCreateManyOrcamentoInput = {
+  clienteId?: string | null;
   autorId: string;
   versao: number;
   chave: string;
@@ -1368,11 +1697,13 @@ export type EdicaoOrcamentoUpdateWithoutOrcamentoInput = {
     | number
     | string;
   observacoes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+  cliente?: Prisma.ClienteUpdateOneWithoutEdicoesOrcamentoNestedInput;
   autor?: Prisma.UsuarioUpdateOneRequiredWithoutEdicoesOrcamentoNestedInput;
   itens?: Prisma.ItemOrcamentoUpdateManyWithoutEdicaoNestedInput;
 };
 
 export type EdicaoOrcamentoUncheckedUpdateWithoutOrcamentoInput = {
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   autorId?: Prisma.StringFieldUpdateOperationsInput | string;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
   chave?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1401,6 +1732,7 @@ export type EdicaoOrcamentoUncheckedUpdateWithoutOrcamentoInput = {
 };
 
 export type EdicaoOrcamentoUncheckedUpdateManyWithoutOrcamentoInput = {
+  clienteId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
   autorId?: Prisma.StringFieldUpdateOperationsInput | string;
   versao?: Prisma.IntFieldUpdateOperationsInput | number;
   chave?: Prisma.StringFieldUpdateOperationsInput | string;
@@ -1470,6 +1802,7 @@ export type EdicaoOrcamentoSelect<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    clienteId?: boolean;
     orcamentoId?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -1482,6 +1815,7 @@ export type EdicaoOrcamentoSelect<
     subtotal?: boolean;
     total?: boolean;
     observacoes?: boolean;
+    cliente?: boolean | Prisma.EdicaoOrcamento$clienteArgs<ExtArgs>;
     autor?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
     orcamento?: boolean | Prisma.OrcamentoDefaultArgs<ExtArgs>;
     itens?: boolean | Prisma.EdicaoOrcamento$itensArgs<ExtArgs>;
@@ -1496,6 +1830,7 @@ export type EdicaoOrcamentoSelectCreateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    clienteId?: boolean;
     orcamentoId?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -1508,6 +1843,7 @@ export type EdicaoOrcamentoSelectCreateManyAndReturn<
     subtotal?: boolean;
     total?: boolean;
     observacoes?: boolean;
+    cliente?: boolean | Prisma.EdicaoOrcamento$clienteArgs<ExtArgs>;
     autor?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
     orcamento?: boolean | Prisma.OrcamentoDefaultArgs<ExtArgs>;
   },
@@ -1519,6 +1855,7 @@ export type EdicaoOrcamentoSelectUpdateManyAndReturn<
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
   {
+    clienteId?: boolean;
     orcamentoId?: boolean;
     empresaId?: boolean;
     filialId?: boolean;
@@ -1531,6 +1868,7 @@ export type EdicaoOrcamentoSelectUpdateManyAndReturn<
     subtotal?: boolean;
     total?: boolean;
     observacoes?: boolean;
+    cliente?: boolean | Prisma.EdicaoOrcamento$clienteArgs<ExtArgs>;
     autor?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
     orcamento?: boolean | Prisma.OrcamentoDefaultArgs<ExtArgs>;
   },
@@ -1538,6 +1876,7 @@ export type EdicaoOrcamentoSelectUpdateManyAndReturn<
 >;
 
 export type EdicaoOrcamentoSelectScalar = {
+  clienteId?: boolean;
   orcamentoId?: boolean;
   empresaId?: boolean;
   filialId?: boolean;
@@ -1556,6 +1895,7 @@ export type EdicaoOrcamentoOmit<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
+  | 'clienteId'
   | 'orcamentoId'
   | 'empresaId'
   | 'filialId'
@@ -1574,6 +1914,7 @@ export type EdicaoOrcamentoInclude<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  cliente?: boolean | Prisma.EdicaoOrcamento$clienteArgs<ExtArgs>;
   autor?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   orcamento?: boolean | Prisma.OrcamentoDefaultArgs<ExtArgs>;
   itens?: boolean | Prisma.EdicaoOrcamento$itensArgs<ExtArgs>;
@@ -1583,6 +1924,7 @@ export type EdicaoOrcamentoIncludeCreateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  cliente?: boolean | Prisma.EdicaoOrcamento$clienteArgs<ExtArgs>;
   autor?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   orcamento?: boolean | Prisma.OrcamentoDefaultArgs<ExtArgs>;
 };
@@ -1590,6 +1932,7 @@ export type EdicaoOrcamentoIncludeUpdateManyAndReturn<
   ExtArgs extends runtime.Types.Extensions.InternalArgs =
     runtime.Types.Extensions.DefaultArgs,
 > = {
+  cliente?: boolean | Prisma.EdicaoOrcamento$clienteArgs<ExtArgs>;
   autor?: boolean | Prisma.UsuarioDefaultArgs<ExtArgs>;
   orcamento?: boolean | Prisma.OrcamentoDefaultArgs<ExtArgs>;
 };
@@ -1600,12 +1943,14 @@ export type $EdicaoOrcamentoPayload<
 > = {
   name: 'EdicaoOrcamento';
   objects: {
+    cliente: Prisma.$ClientePayload<ExtArgs> | null;
     autor: Prisma.$UsuarioPayload<ExtArgs>;
     orcamento: Prisma.$OrcamentoPayload<ExtArgs>;
     itens: Prisma.$ItemOrcamentoPayload<ExtArgs>[];
   };
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
+      clienteId: string | null;
       orcamentoId: string;
       empresaId: string;
       filialId: string;
@@ -1765,8 +2110,8 @@ export interface EdicaoOrcamentoDelegate<
    * // Get first 10 EdicaoOrcamentos
    * const edicaoOrcamentos = await prisma.edicaoOrcamento.findMany({ take: 10 })
    *
-   * // Only select the `orcamentoId`
-   * const edicaoOrcamentoWithOrcamentoIdOnly = await prisma.edicaoOrcamento.findMany({ select: { orcamentoId: true } })
+   * // Only select the `clienteId`
+   * const edicaoOrcamentoWithClienteIdOnly = await prisma.edicaoOrcamento.findMany({ select: { clienteId: true } })
    *
    */
   findMany<T extends EdicaoOrcamentoFindManyArgs>(
@@ -1833,9 +2178,9 @@ export interface EdicaoOrcamentoDelegate<
    *   ]
    * })
    *
-   * // Create many EdicaoOrcamentos and only return the `orcamentoId`
-   * const edicaoOrcamentoWithOrcamentoIdOnly = await prisma.edicaoOrcamento.createManyAndReturn({
-   *   select: { orcamentoId: true },
+   * // Create many EdicaoOrcamentos and only return the `clienteId`
+   * const edicaoOrcamentoWithClienteIdOnly = await prisma.edicaoOrcamento.createManyAndReturn({
+   *   select: { clienteId: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -1964,9 +2309,9 @@ export interface EdicaoOrcamentoDelegate<
    *   ]
    * })
    *
-   * // Update zero or more EdicaoOrcamentos and only return the `orcamentoId`
-   * const edicaoOrcamentoWithOrcamentoIdOnly = await prisma.edicaoOrcamento.updateManyAndReturn({
-   *   select: { orcamentoId: true },
+   * // Update zero or more EdicaoOrcamentos and only return the `clienteId`
+   * const edicaoOrcamentoWithClienteIdOnly = await prisma.edicaoOrcamento.updateManyAndReturn({
+   *   select: { clienteId: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -2180,6 +2525,19 @@ export interface Prisma__EdicaoOrcamentoClient<
   GlobalOmitOptions = {},
 > extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: 'PrismaPromise';
+  cliente<T extends Prisma.EdicaoOrcamento$clienteArgs<ExtArgs> = {}>(
+    args?: Prisma.Subset<T, Prisma.EdicaoOrcamento$clienteArgs<ExtArgs>>,
+  ): Prisma.Prisma__ClienteClient<
+    runtime.Types.Result.GetResult<
+      Prisma.$ClientePayload<ExtArgs>,
+      T,
+      'findUniqueOrThrow',
+      GlobalOmitOptions
+    > | null,
+    null,
+    ExtArgs,
+    GlobalOmitOptions
+  >;
   autor<T extends Prisma.UsuarioDefaultArgs<ExtArgs> = {}>(
     args?: Prisma.Subset<T, Prisma.UsuarioDefaultArgs<ExtArgs>>,
   ): Prisma.Prisma__UsuarioClient<
@@ -2255,6 +2613,7 @@ export interface Prisma__EdicaoOrcamentoClient<
  * Fields of the EdicaoOrcamento model
  */
 export interface EdicaoOrcamentoFieldRefs {
+  readonly clienteId: Prisma.FieldRef<'EdicaoOrcamento', 'String'>;
   readonly orcamentoId: Prisma.FieldRef<'EdicaoOrcamento', 'String'>;
   readonly empresaId: Prisma.FieldRef<'EdicaoOrcamento', 'String'>;
   readonly filialId: Prisma.FieldRef<'EdicaoOrcamento', 'String'>;
@@ -2740,6 +3099,28 @@ export type EdicaoOrcamentoDeleteManyArgs<
    * Limit how many EdicaoOrcamentos to delete.
    */
   limit?: number;
+};
+
+/**
+ * EdicaoOrcamento.cliente
+ */
+export type EdicaoOrcamento$clienteArgs<
+  ExtArgs extends runtime.Types.Extensions.InternalArgs =
+    runtime.Types.Extensions.DefaultArgs,
+> = {
+  /**
+   * Select specific fields to fetch from the Cliente
+   */
+  select?: Prisma.ClienteSelect<ExtArgs> | null;
+  /**
+   * Omit specific fields from the Cliente
+   */
+  omit?: Prisma.ClienteOmit<ExtArgs> | null;
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ClienteInclude<ExtArgs> | null;
+  where?: Prisma.ClienteWhereInput;
 };
 
 /**
