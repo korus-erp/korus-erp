@@ -23,7 +23,7 @@ Com as dependências do backend e do frontend já instaladas e Docker iniciado, 
 npm run test:browser:clientes
 ```
 
-O runner aplica as migrations em PostgreSQL descartável, inicia Fastify e Next.js, cadastra um cliente sintético pelo BFF e verifica a listagem em um navegador Chromium com viewports de 1440 e 390 pixels. A checagem exige a largura efetiva esperada e os controles **Buscar**, **Localizar** e **Cadastrar cliente** inteiros na área visível. As duas capturas ficam em um diretório temporário cujo caminho é exibido ao final.
+O runner aplica as migrations em PostgreSQL descartável, inicia Fastify e Next.js, cadastra um cliente sintético pelo BFF e verifica a listagem em um navegador Chromium com viewports de 1440 e 390 pixels. A checagem exige a largura efetiva esperada e os controles **Buscar**, **Limpar filtros** e **Cadastrar cliente** inteiros na área visível. As duas capturas ficam em um diretório temporário cujo caminho é exibido ao final.
 
 Use `KORUS_BROWSER_EXECUTABLE` para apontar para um Chromium já instalado em local alternativo e `KORUS_BROWSER_OUTPUT_DIR` para escolher o diretório pai das capturas. A sessão, a cópia temporária do frontend, o perfil do navegador, os servidores e o banco descartável pertencem à execução.
 
