@@ -207,3 +207,30 @@ export abstract class VendasRepository {
     fn: (tx: VendasTransaction) => Promise<T>,
   ): Promise<T>;
 }
+
+export type LinhaProposta = {
+  produtoId: string;
+  localId: string;
+  quantidade: number;
+  unidades: string[];
+  precoUnitario: string;
+  precoCatalogo: string;
+  nome: string;
+  controle: string;
+};
+
+export interface VendaProposta {
+  bloquearConversao(
+    caixaId: string,
+    linhas: Pick<LinhaProposta, 'produtoId' | 'localId' | 'unidades'>[],
+  ): Promise<void>;
+  abrirProposta(
+    caixaId: string,
+    clienteId: string | null,
+    validade: Date,
+    linhas: LinhaProposta[],
+  ): Promise<{
+    vendaId: string;
+    origens: { itemId: string; produtoId: string; precoCatalogo: string }[];
+  }>;
+}

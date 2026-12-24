@@ -1,3 +1,12 @@
+import { Body, Controller, Header, Param, Post, Req } from '@nestjs/common';
+import { AuthorizationModule } from '../src/authorization/authorization.module.js';
+import { RequireFilialAccess } from '../src/authorization/authorization.decorators.js';
+import type {
+  AuthorizationRequest,
+  FilialAuthorizationContext,
+} from '../src/authorization/authorization-context.js';
+import { OrcamentosService } from '../src/orcamentos/orcamentos.service.js';
+import { OrcamentosModule } from '../src/orcamentos/orcamentos.module.js';
 import { PDFDocument, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import { randomUUID } from 'node:crypto';
 import { inventario, preencher } from './postman.fixture.js';
@@ -22,6 +31,26 @@ import {
   cadastroEmpresaParaTeste,
   cadastroPersistidoParaTeste,
 } from './empresa-cadastro.fixture.js';
+
+// Somente a aplicação isolada monta o comando antes da liberação em B06.
+@Controller('empresas/:empresaId/filiais/:filialId/orcamentos')
+@RequireFilialAccess()
+class ConfirmacaoIsolada {
+  constructor(private readonly service: OrcamentosService) {}
+  @Post(':id/converter')
+  @Header('Cache-Control', 'private, no-store')
+  confirmar(
+    @Req() req: AuthorizationRequest,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.service.converter(
+      req.authorizationContext as FilialAuthorizationContext,
+      id,
+      input,
+    );
+  }
+}
 
 const origin = 'http://localhost:3000';
 const senha = 'senha-local-para-teste';
@@ -61,7 +90,10 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
     db = new PrismaClient({ adapter: new PrismaPg(pool) });
     senhaHash = await criarHashDeSenha(senha);
     const auth = new AuthConfig({ AUTH_TRUSTED_ORIGINS: origin });
-    const module = await Test.createTestingModule({ imports: [AppModule] })
+    const module = await Test.createTestingModule({
+      imports: [AppModule, AuthorizationModule, OrcamentosModule],
+      controllers: [ConfirmacaoIsolada],
+    })
       .overrideProvider(DatabaseConfig)
       .useValue({ url: TEST_DATABASE_URL })
       .overrideProvider(AuthConfig)
@@ -685,7 +717,7 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       app.inject({ method: 'POST', url, headers: vendedor.headers, payload });
     return { empresaId, filialId, vendedor, colega, url, a, b, dados, criar };
   }
-  it('B01 confere a oferta integral entre locais sem reservar, vender ou movimentar caixa', async () => {
+  async function prepararConversao() {
     const c = await cenarioOrcamento();
     const { empresaId, filialId, a, b } = c;
     const where = { empresaId, filialId };
@@ -822,6 +854,371 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       }),
       fisica: await db.unidadeFisica.findMany({ where }),
     });
+    const payload = {
+      ...versoes,
+      caixaId: caixa.id,
+      distribuicao,
+      chaveIdempotencia: randomUUID(),
+      confirmado: true,
+    };
+    const converter = (
+      alvo = id,
+      dados: object = payload,
+      headers = c.colega.headers,
+    ) =>
+      app.inject({
+        method: 'POST',
+        url: c.url + '/' + alvo + '/converter',
+        headers,
+        payload: dados,
+      });
+    return {
+      c,
+      where,
+      admin,
+      caixas,
+      caixa,
+      sala,
+      deposito,
+      unidade,
+      cliente,
+      emitir,
+      id,
+      comFrete,
+      versoes,
+      distribuicao,
+      conferir,
+      efeitos,
+      payload,
+      converter,
+    };
+  }
+  it('B02 confirma uma única venda, reserva integralmente e abre o carrinho no PDV pelo preço histórico', async () => {
+    const { c, where, cliente, id, converter, payload, efeitos } =
+      await prepararConversao();
+    const antes = await efeitos();
+    const [resposta, repetida] = await Promise.all([converter(), converter()]);
+    expect(repetida.json()).toEqual(resposta.json());
+    expect(resposta.statusCode, resposta.body).toBe(201);
+    const { vendaId } = resposta.json();
+    expect(resposta.json()).toEqual({ vendaId, estado: 'EM_ANDAMENTO' });
+    expect((await converter()).json()).toEqual(resposta.json());
+    expect(
+      (await converter(id, { ...payload, chaveIdempotencia: randomUUID() }))
+        .statusCode,
+    ).toBe(409);
+    const carrinho = await app.inject({
+      method: 'GET',
+      url: c.url.replace('/orcamentos', '/vendas/') + vendaId,
+      headers: c.colega.headers,
+    });
+    expect(carrinho.statusCode, carrinho.body).toBe(200);
+    expect(carrinho.json()).toMatchObject({
+      vendedorId: c.colega.usuario.id,
+      clienteId: cliente.id,
+      estado: 'EM_ANDAMENTO',
+      subtotal: '6399.60',
+    });
+    expect(carrinho.json().itens).toHaveLength(3);
+    const reservas = await db.reservaVenda.findMany({ where });
+    expect(reservas).toHaveLength(3);
+    expect(new Set(reservas.map((r) => r.expiraEm.toISOString()))).toEqual(
+      new Set([carrinho.json().expiraEm]),
+    );
+    expect(await efeitos()).toMatchObject({
+      vendas: 1,
+      reservas: 3,
+      movimentos: antes.movimentos,
+      saldos: antes.saldos,
+      fisica: antes.fisica,
+    });
+    expect(await db.movimentoEstoque.count({ where })).toBe(0);
+    expect(await db.pagamentoVenda.count({ where })).toBe(0);
+    expect(await db.conversaoOrcamento.findMany({ where })).toMatchObject([
+      {
+        orcamentoId: id,
+        comercial: 1,
+        vendaId,
+        conversorId: c.colega.usuario.id,
+        estado: 'ATIVA',
+      },
+    ]);
+    const origens = await db.origemItemVenda.findMany({
+      where: { ...where, produtoId: c.b.id },
+      include: { item: true },
+    });
+    expect(
+      origens.map((o) => [
+        o.precoCatalogo.toFixed(2),
+        o.item.precoUnitario.toFixed(2),
+      ]),
+    ).toEqual([
+      ['700.00', '649.95'],
+      ['700.00', '649.95'],
+    ]);
+    const eventos = await db.eventoAuditoria.findMany({
+      where: { ...where, acao: 'CONVERTER_ORCAMENTO' },
+    });
+    expect(eventos).toMatchObject([
+      {
+        atorUsuarioId: c.colega.usuario.id,
+        entidadeId: id,
+        depois: { vendaId },
+      },
+    ]);
+    for (const dado of [
+      '52998224725',
+      'Lia',
+      cliente.id,
+      payload.distribuicao[0].unidades![0],
+    ])
+      expect(JSON.stringify(eventos)).not.toContain(dado);
+    const outro = await cenarioOrcamento();
+    await expect(
+      pool.query(
+        'UPDATE origens_itens_venda SET produto_id=$1 WHERE item_id=$2',
+        [outro.b.id, origens[0].itemId],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
+    await expect(
+      pool.query(
+        'UPDATE conversoes_orcamento SET conversor_id=$1 WHERE venda_id=$2',
+        [outro.vendedor.usuario.id, vendaId],
+      ),
+    ).rejects.toMatchObject({ code: '23503' });
+    const conexao = await runtime.connect();
+    try {
+      await conexao.query('BEGIN');
+      for (const escopo of [c, outro]) {
+        await conexao.query(
+          `SELECT set_config('app.current_empresa_id',$1,true),
+          set_config('app.current_filial_id',$2,true),set_config('app.current_usuario_id',$3,true),
+          set_config('app.current_perfil','OPERACIONAL',true),set_config('app.current_access','READ_WRITE',true)`,
+          [escopo.empresaId, escopo.filialId, escopo.colega.usuario.id],
+        );
+        for (const [tabela, total] of [
+          ['conversoes_orcamento', 1],
+          ['origens_itens_venda', 3],
+        ] as const) {
+          expect(
+            (await conexao.query('SELECT 1 FROM public.' + tabela)).rowCount,
+          ).toBe(escopo === c ? total : 0);
+        }
+      }
+    } finally {
+      await conexao.query('ROLLBACK');
+      conexao.release();
+    }
+    expect(
+      (await converter(id, { ...payload, comercialEsperada: 2 })).statusCode,
+    ).toBe(409);
+    expect(
+      (await converter(id, payload, outro.colega.headers)).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: c.url + '/' + id + '/revisar',
+          headers: c.vendedor.headers,
+          payload: { versaoEsperada: 1, chaveIdempotencia: randomUUID() },
+        })
+      ).statusCode,
+    ).toBe(409);
+  }, 30000);
+
+  it.each(['mesma proposta', 'último saldo'])(
+    'B02 serializa duas conversões disputando %s',
+    async (disputa) => {
+      const { id, emitir, converter, payload, c, where } =
+        await prepararConversao();
+      const alvo = disputa === 'mesma proposta' ? id : await emitir('0.00');
+      const respostas = await Promise.all([
+        converter(),
+        converter(
+          alvo,
+          { ...payload, chaveIdempotencia: randomUUID() },
+          c.vendedor.headers,
+        ),
+      ]);
+      expect(respostas.map((r) => r.statusCode).sort((a, b) => a - b)).toEqual([
+        201, 409,
+      ]);
+      if (disputa === 'último saldo') {
+        const conflito = respostas.find((r) => r.statusCode === 409)!;
+        expect(conflito.json()).toMatchObject({
+          code: 'CONFLICT',
+          message: 'Item 1 sem saldo suficiente. Solicitado 1, disponível 0.',
+        });
+      }
+      expect(await db.conversaoOrcamento.count({ where })).toBe(1);
+      expect(await db.venda.count({ where })).toBe(1);
+      expect(await db.reservaVenda.count({ where })).toBe(3);
+      expect(await db.movimentoEstoque.count({ where })).toBe(0);
+    },
+    30000,
+  );
+
+  it('B02 reverte a última reserva, a auditoria e o commit sem consumir a chave', async () => {
+    const { where, converter, efeitos } = await prepararConversao();
+    const antes = await efeitos();
+    for (const [tabela, evento] of [
+      [
+        'reservas_venda',
+        'CREATE TRIGGER falha_b02 BEFORE INSERT ON reservas_venda FOR EACH ROW WHEN (NEW.quantidade=4)',
+      ],
+      [
+        'eventos_auditoria',
+        "CREATE TRIGGER falha_b02 BEFORE INSERT ON eventos_auditoria FOR EACH ROW WHEN (NEW.acao='CONVERTER_ORCAMENTO')",
+      ],
+      [
+        'conversoes_orcamento',
+        'CREATE CONSTRAINT TRIGGER falha_b02 AFTER INSERT ON conversoes_orcamento DEFERRABLE INITIALLY DEFERRED FOR EACH ROW',
+      ],
+    ]) {
+      await pool.query(`CREATE FUNCTION public.falha_b02() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Falha sintética'; END $$;
+        ${evento} EXECUTE FUNCTION public.falha_b02()`);
+      try {
+        const resposta = await converter();
+        expect(resposta.statusCode, resposta.body).toBe(500);
+        expect(resposta.body).not.toContain('sintética');
+        expect(await efeitos()).toEqual(antes);
+        expect(await db.conversaoOrcamento.count({ where })).toBe(0);
+        expect(await db.origemItemVenda.count({ where })).toBe(0);
+        expect(
+          await db.eventoAuditoria.count({
+            where: { ...where, acao: 'CONVERTER_ORCAMENTO' },
+          }),
+        ).toBe(0);
+      } finally {
+        await pool.query(
+          'DROP TRIGGER falha_b02 ON public.' +
+            tabela +
+            '; DROP FUNCTION public.falha_b02()',
+        );
+      }
+    }
+    expect((await converter()).statusCode).toBe(201);
+  }, 30000);
+
+  it('B02 exige ciência para continuar sem o cliente e revalida os módulos mesmo no replay', async () => {
+    const { c, id, converter, payload, where } = await prepararConversao();
+    const admin = await sessao('SUPER_ADMIN');
+    expect(
+      (
+        await patch(c.empresaId, admin.headers, '2', [
+          { codigo: 'CLIENTES', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const { headers, usuario } = await sessao('OPERACIONAL', c.empresaId, c.filialId);
+    expect((await converter(id, payload, headers)).statusCode).toBe(409);
+    const semCliente = { ...payload, prosseguirSemCliente: true };
+    expect((await converter(id, semCliente, headers)).statusCode).toBe(201);
+    expect(await db.venda.findMany({ where })).toMatchObject([
+      { clienteId: null },
+    ]);
+    expect(
+      (
+        await patch(c.empresaId, admin.headers, '3', [
+          { codigo: 'VENDAS_CAIXA', habilitado: false },
+        ])
+      ).statusCode,
+    ).toBe(200);
+    const novo = await sessao('OPERACIONAL', c.empresaId, c.filialId);
+    expect((await converter(id, semCliente, novo.headers)).json().code).toBe(
+      'MODULE_DISABLED',
+    );
+    expect((await converter(id, semCliente, headers)).statusCode).toBe(201);
+    await db.sessao.updateMany({
+      where: { usuarioId: usuario.id },
+      data: { lastActivityAt: new Date(Date.now() - 16 * 60_000) },
+    });
+    expect((await converter(id, semCliente, headers)).statusCode).toBe(401);
+  }, 30000);
+
+  it('B02 rejeita frete, preço injetado, versão obsoleta, UUID indisponível, expiração e caixa fechado', async () => {
+    const {
+      converter,
+      id,
+      comFrete,
+      payload,
+      unidade,
+      caixas,
+      caixa,
+      admin,
+      efeitos,
+      emitir,
+    } = await prepararConversao();
+    expect((await converter(comFrete)).statusCode).toBe(409);
+    expect(
+      (await converter(id, { ...payload, precoUnitario: '0.01' })).statusCode,
+    ).toBe(400);
+    expect(
+      (await converter(id, { ...payload, versaoEsperada: 3 })).statusCode,
+    ).toBe(409);
+    expect(
+      (
+        await converter(id, {
+          ...payload,
+          distribuicao: payload.distribuicao.slice(1),
+        })
+      ).statusCode,
+    ).toBe(409);
+    await db.unidadeFisica.update({
+      where: { id: unidade.id },
+      data: { conferida: false, classificacaoAtual: null, localAtualId: null },
+    });
+    expect((await converter()).statusCode).toBe(409);
+    await db.unidadeFisica.update({
+      where: { id: unidade.id },
+      data: {
+        conferida: true,
+        classificacaoAtual: 'PROPRIO_LOJA',
+        localAtualId: unidade.localAtualId,
+      },
+    });
+    await pool.query(
+      "UPDATE versoes_orcamento SET validade_ate=validade_ate-interval '1 day',emitido_em=emitido_em-interval '1 day' WHERE orcamento_id=$1",
+      [id],
+    );
+    expect((await converter()).statusCode).toBe(409);
+    const vigente = await emitir('0.00');
+    const fechamento = await app.inject({
+      method: 'POST',
+      url: caixas + '/' + caixa.id + '/fechamento',
+      headers: admin.headers,
+      payload: {
+        chaveIdempotencia: randomUUID(),
+        contagens: {
+          DINHEIRO: '0.00',
+          PIX: '0.00',
+          CARTAO_DEBITO: '0.00',
+          CARTAO_CREDITO: '0.00',
+        },
+      },
+    });
+    expect(fechamento.statusCode).toBe(201);
+    expect((await converter(vigente)).statusCode).toBe(409);
+    expect(await efeitos()).toMatchObject({ vendas: 0, reservas: 0 });
+  });
+  it('B01 confere a oferta integral entre locais sem reservar, vender ou movimentar caixa', async () => {
+    const {
+      c,
+      where,
+      admin,
+      caixas,
+      caixa,
+      deposito,
+      cliente,
+      id,
+      comFrete,
+      versoes,
+      distribuicao,
+      conferir,
+      efeitos,
+    } = await prepararConversao();
+    const { empresaId, filialId, b } = c;
     const antes = await efeitos();
     const exemplo = inventario().obter('Conferir proposta').response[0];
     const consulta = await conferir(
@@ -918,6 +1315,10 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
         )
       ).json().code,
     ).toBe('MODULE_DISABLED');
+    const semVendas = await sessao('OPERACIONAL', empresaId, filialId);
+    const negada = await conferir({}, id, semVendas.headers);
+    expect(negada.statusCode).toBe(403);
+    expect(negada.json().code).toBe('MODULE_DISABLED');
     expect((await conferir()).json().apta).toBe(true);
     const revisao = await app.inject({
       method: 'POST',
@@ -2730,6 +3131,8 @@ describe('fundação modular via Fastify e PostgreSQL restrito', () => {
       'itens_orcamento',
       'versoes_orcamento',
       'itens_versao_orcamento',
+      'conversoes_orcamento',
+      'origens_itens_venda',
     ]) {
       const { rows } = await runtime.query(
         "SELECT relrowsecurity AND relforcerowsecurity AS rls, has_table_privilege(oid,'UPDATE,DELETE,TRUNCATE') AS altera FROM pg_class WHERE oid=$1::regclass",

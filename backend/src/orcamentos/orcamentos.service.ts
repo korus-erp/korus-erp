@@ -1,11 +1,18 @@
-import { conferirDistribuicao, entradaConferencia } from './conferencia.js';
+import {
+  entradaConversao,
+  conferirDistribuicao,
+  entradaConferencia,
+} from './conferencia.js';
 import { buffer } from 'node:stream/consumers';
 import { PublicacaoService } from '../white-label/publicacao.service.js';
 import { pdfPublicado } from './pdf.js';
 import { filtrosOrcamento } from './filtros.js';
 import { comandoCancelamento, comandoRevisao } from './revisao.js';
 import { comandoEmissao, formalizar, janelaValidade } from './emissao.js';
-import { ApplicationError } from '../common/errors/application-error.js';
+import {
+  ApplicationError,
+  SaldoPropostaInsuficienteError,
+} from '../common/errors/application-error.js';
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type {
@@ -110,87 +117,220 @@ export class OrcamentosService {
   conferir(ctx: FilialAuthorizationContext, id: string, input: unknown) {
     return this.repo.transaction(ctx, async (tx) => {
       const acesso = await tx.autorizarConferencia();
-      const dados = entradaConferencia(input);
-      const doc = await tx.documento(uuid(id), dados.comercialEsperada);
-      if (!doc)
-        throw new ApplicationError('NOT_FOUND', 'Emissão não encontrada.');
-      if (doc.versaoAtual !== dados.versaoEsperada) conflito();
-      const proposta = await tx.propostaEmitida(doc.id, doc.versaoComercial);
-      const { clienteId } = proposta;
-      const cliente =
-        clienteId && acesso.clientes
-          ? ((await tx.clientes([clienteId])).get(clienteId) ?? null)
-          : null;
-      const situacaoCliente = !clienteId
-        ? 'SEM_VINCULO'
-        : !acesso.clientes
-          ? 'SEM_ACESSO'
-          : cliente
-            ? 'VINCULADO'
-            : 'INDISPONIVEL';
-      const { caixas, catalogo, locais } = await tx.opcoesConferencia(
-        proposta.itens.map((i) => i.produtoId),
-      );
-      const impedimentos = new Set<string>();
-      if (doc.estado !== 'EMITIDO') impedimentos.add(doc.estado);
-      if (doc.revisaoAtiva) impedimentos.add('REVISAO');
-      if (doc.frete !== '0.00') impedimentos.add('FRETE');
-      if (
-        !caixas.length ||
-        (dados.caixaId && !caixas.some((c) => c.id === dados.caixaId))
-      )
-        impedimentos.add('CAIXA');
-      const itens = proposta.itens.map(
-        ({ produtoId, nome, quantidade, precoUnitario, total }) => {
-          const produto = catalogo.find((p) => p.id === produtoId);
-          if (!produto) impedimentos.add('PRODUTO');
-          const opcoes = locais
-            .filter((l) => l.produtoId === produtoId)
-            .map(({ localId, descricao, disponivel, unidades }) => ({
-              localId,
-              descricao,
-              unidades,
-              disponivel:
-                produto?.controle === 'UNIDADES'
-                  ? Math.min(disponivel, unidades.length)
-                  : disponivel,
-            }));
-          const disponivel = opcoes.reduce((s, l) => s + l.disponivel, 0);
-          if (produto && disponivel < quantidade) impedimentos.add('SALDO');
-          return {
-            produtoId,
-            nome,
-            quantidade,
-            precoUnitario,
-            total,
-            precoAtual: produto?.preco ?? null,
-            divergente: !!produto && produto.preco !== precoUnitario,
-            controle: produto?.controle ?? null,
-            disponivel,
-            locais: opcoes,
-          };
-        },
-      );
-      if (
-        dados.distribuicao &&
-        !conferirDistribuicao(itens, dados.distribuicao)
-      )
-        impedimentos.add('DISTRIBUICAO');
-      return {
-        numero: doc.numero,
-        versaoAtual: doc.versaoAtual,
-        versaoComercial: doc.versaoComercial,
-        validadeAte: doc.validadeAte,
-        frete: doc.frete,
-        total: doc.total,
-        situacaoCliente,
-        cliente,
-        itens,
-        caixas,
-        impedimentos: [...impedimentos],
-        apta: !!dados.distribuicao && impedimentos.size === 0,
-      };
+      return this.avaliar(tx, id, entradaConferencia(input), acesso);
     });
+  }
+
+  private async avaliar(
+    tx: OrcamentosTransaction,
+    id: string,
+    dados: ReturnType<typeof entradaConferencia>,
+    acesso: { clientes: boolean },
+  ) {
+    const doc = await tx.documento(uuid(id), dados.comercialEsperada);
+    if (!doc)
+      throw new ApplicationError('NOT_FOUND', 'Emissão não encontrada.');
+    if (doc.versaoAtual !== dados.versaoEsperada) conflito();
+    const proposta = await tx.propostaEmitida(doc.id, doc.versaoComercial);
+    const { clienteId } = proposta;
+    const cliente =
+      clienteId && acesso.clientes
+        ? ((await tx.clientes([clienteId])).get(clienteId) ?? null)
+        : null;
+    const situacaoCliente = !clienteId
+      ? 'SEM_VINCULO'
+      : !acesso.clientes
+        ? 'SEM_ACESSO'
+        : cliente
+          ? 'VINCULADO'
+          : 'INDISPONIVEL';
+    const { caixas, catalogo, locais } = await tx.opcoesConferencia(
+      proposta.itens.map((i) => i.produtoId),
+    );
+    const impedimentos = new Set<string>();
+    if (await tx.conversaoExistente(doc.id)) impedimentos.add('CONVERSAO');
+    if (doc.estado !== 'EMITIDO') impedimentos.add(doc.estado);
+    if (doc.revisaoAtiva) impedimentos.add('REVISAO');
+    if (doc.frete !== '0.00') impedimentos.add('FRETE');
+    if (
+      !caixas.length ||
+      (dados.caixaId && !caixas.some((c) => c.id === dados.caixaId))
+    )
+      impedimentos.add('CAIXA');
+    const itens = proposta.itens.map(
+      ({ produtoId, nome, quantidade, precoUnitario, total }) => {
+        const produto = catalogo.find((p) => p.id === produtoId);
+        if (!produto) impedimentos.add('PRODUTO');
+        const opcoes = locais
+          .filter((l) => l.produtoId === produtoId)
+          .map(({ localId, descricao, disponivel, unidades }) => ({
+            localId,
+            descricao,
+            unidades,
+            disponivel:
+              produto?.controle === 'UNIDADES'
+                ? Math.min(disponivel, unidades.length)
+                : disponivel,
+          }));
+        const disponivel = opcoes.reduce((s, l) => s + l.disponivel, 0);
+        if (produto && disponivel < quantidade) impedimentos.add('SALDO');
+        return {
+          produtoId,
+          nome,
+          quantidade,
+          precoUnitario,
+          total,
+          precoAtual: produto?.preco ?? null,
+          divergente: !!produto && produto.preco !== precoUnitario,
+          controle: produto?.controle ?? null,
+          disponivel,
+          locais: opcoes,
+        };
+      },
+    );
+    if (dados.distribuicao && !conferirDistribuicao(itens, dados.distribuicao))
+      impedimentos.add('DISTRIBUICAO');
+    return {
+      numero: doc.numero,
+      versaoAtual: doc.versaoAtual,
+      versaoComercial: doc.versaoComercial,
+      validadeAte: doc.validadeAte,
+      frete: doc.frete,
+      total: doc.total,
+      situacaoCliente,
+      cliente,
+      itens,
+      caixas,
+      impedimentos: [...impedimentos],
+      apta: !!dados.distribuicao && impedimentos.size === 0,
+    };
+  }
+
+  private exigirDisponibilidade(
+    proposta: Awaited<ReturnType<OrcamentosService['avaliar']>>,
+    dados: ReturnType<typeof entradaConversao>,
+  ) {
+    if (proposta.apta) return;
+    if (
+      proposta.impedimentos.every((i) => i === 'SALDO' || i === 'DISTRIBUICAO')
+    ) {
+      for (const [indice, item] of proposta.itens.entries()) {
+        if (item.disponivel < item.quantidade)
+          throw new SaldoPropostaInsuficienteError(
+            indice + 1,
+            item.quantidade,
+            item.disponivel,
+          );
+        for (const linha of dados.distribuicao) {
+          if (linha.produtoId !== item.produtoId) continue;
+          const local = item.locais.find((l) => l.localId === linha.localId);
+          if (local && local.disponivel < linha.quantidade)
+            throw new SaldoPropostaInsuficienteError(
+              indice + 1,
+              linha.quantidade,
+              local.disponivel,
+            );
+        }
+      }
+    }
+    conflito();
+  }
+
+  converter(
+    ctx: FilialAuthorizationContext,
+    orcamentoId: string,
+    input: unknown,
+  ) {
+    return this.repo.transaction(
+      ctx,
+      async (tx) => {
+        const vendas = await tx.vendas();
+        const id = uuid(orcamentoId);
+        const dados = entradaConversao(input);
+        const { chave, hash } = await bloquearComando(
+          tx,
+          ctx.usuarioId,
+          id,
+          dados,
+        );
+        await tx.bloquear('orcamento:' + id);
+        const acesso = await tx.autorizarConferencia();
+        if ((await tx.recibo(chave)) || (await tx.reciboEmissao(chave)))
+          conflito();
+        const anterior = await tx.reciboConversao(chave);
+        const estado = 'EM_ANDAMENTO' as const;
+        if (anterior) {
+          if (anterior.hash !== hash) conflito();
+          return { vendaId: anterior.vendaId, estado };
+        }
+        const { distribuicao, caixaId, comercialEsperada } = dados;
+        // Não bloquear estoque ou caixa por uma seleção externa ou já inválida.
+        this.exigirDisponibilidade(
+          await this.avaliar(tx, id, dados, acesso),
+          dados,
+        );
+        await vendas.bloquearConversao(caixaId, distribuicao);
+        const proposta = await this.avaliar(
+          tx,
+          id,
+          dados,
+          await tx.autorizarConferencia(),
+        );
+        this.exigirDisponibilidade(proposta, dados);
+        const semAcesso =
+          proposta.situacaoCliente === 'SEM_ACESSO' ||
+          proposta.situacaoCliente === 'INDISPONIVEL';
+        if (semAcesso !== dados.prosseguirSemCliente) conflito();
+        const itens = new Map(proposta.itens.map((i) => [i.produtoId, i]));
+        const linhas = distribuicao.map((l) => {
+          const item = itens.get(l.produtoId);
+          if (!item?.controle || !item.precoAtual) conflito();
+          return {
+            ...l,
+            nome: item.nome,
+            controle: item.controle,
+            precoUnitario: item.precoUnitario,
+            precoCatalogo: item.precoAtual,
+          };
+        });
+        const abertura = await vendas.abrirProposta(
+          caixaId,
+          proposta.cliente?.id ?? null,
+          proposta.validadeAte,
+          linhas,
+        );
+        await tx.vincularConversao(
+          id,
+          comercialEsperada,
+          chave,
+          hash,
+          abertura,
+        );
+        const { vendaId } = abertura;
+        await tx.auditoria.append({
+          ator: { tipo: 'USUARIO', usuarioId: ctx.usuarioId },
+          acao: 'CONVERTER_ORCAMENTO',
+          entidade: 'ORCAMENTO',
+          entidadeId: id,
+          resultado: 'SUCESSO',
+          escopo: 'OPERACIONAL',
+          empresaId: ctx.empresaId,
+          filialId: ctx.filialId,
+          antes: { estado: 'EMITIDO', versaoComercial: comercialEsperada },
+          depois: {
+            estado: 'EM_CONVERSAO',
+            vendaId,
+            caixaId,
+            total: proposta.total,
+            linhas: linhas.length,
+            clienteVinculado: !!proposta.cliente,
+            divergencia: proposta.itens.some((i) => i.divergente),
+          },
+        });
+        return { vendaId, estado };
+      },
+      true,
+    );
   }
 
   async pdf(ctx: TenantAuthorizationContext, id: string, comercial: string) {
@@ -268,12 +408,17 @@ export class OrcamentosService {
         );
         await tx.bloquear('orcamento:' + id);
         const atual = await tx.consultar(id);
+        if (await tx.conversaoExistente(id)) conflito();
         if (!atual.podeCancelar)
           throw new ApplicationError(
             'AUTHORIZATION',
             'Cancelamento não autorizado.',
           );
-        if (await tx.reciboEmissao(chave)) conflito();
+        if (
+          (await tx.reciboEmissao(chave)) ||
+          (await tx.reciboConversao(chave))
+        )
+          conflito();
         const repetido = await tx.recibo(chave);
         if (repetido) {
           if (repetido.hash !== hash) conflito();
@@ -340,7 +485,11 @@ export class OrcamentosService {
           id,
           comando,
         );
-        if (await tx.reciboEmissao(chave)) conflito();
+        if (
+          (await tx.reciboEmissao(chave)) ||
+          (await tx.reciboConversao(chave))
+        )
+          conflito();
         const repetido = await tx.recibo(chave);
         if (repetido) {
           if (repetido.hash !== hash) conflito();
@@ -350,6 +499,7 @@ export class OrcamentosService {
         const atual = await tx.consultar(id);
         const documento = await tx.documento(id);
         if (
+          (await tx.conversaoExistente(id)) ||
           !documento ||
           documento.estado === 'CANCELADO' ||
           atual.versao !== versaoEsperada ||
@@ -439,7 +589,8 @@ export class OrcamentosService {
           id,
           dados,
         );
-        if (await tx.recibo(chave)) conflito();
+        if ((await tx.recibo(chave)) || (await tx.reciboConversao(chave)))
+          conflito();
         const recibo = await tx.reciboEmissao(chave);
         if (recibo) {
           if (recibo.hash !== hash || recibo.orcamentoId !== id) conflito();
@@ -527,7 +678,11 @@ export class OrcamentosService {
           id,
           dados,
         );
-        if (await tx.reciboEmissao(chave)) conflito();
+        if (
+          (await tx.reciboEmissao(chave)) ||
+          (await tx.reciboConversao(chave))
+        )
+          conflito();
         const repetido = await tx.recibo(chave);
         if (repetido) {
           if (repetido.hash !== hash) conflito();

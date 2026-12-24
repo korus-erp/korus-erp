@@ -424,3 +424,13 @@ export type VersaoOrcamento = Prisma.VersaoOrcamentoModel;
  *
  */
 export type ItemVersaoOrcamento = Prisma.ItemVersaoOrcamentoModel;
+/**
+ * Model ConversaoOrcamento
+ *
+ */
+export type ConversaoOrcamento = Prisma.ConversaoOrcamentoModel;
+/**
+ * Model OrigemItemVenda
+ *
+ */
+export type OrigemItemVenda = Prisma.OrigemItemVendaModel;

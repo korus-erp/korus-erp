@@ -1,3 +1,6 @@
+import { EstoqueService } from '../estoque/estoque.service.js';
+import { PrismaVendasTransaction } from '../vendas/prisma-vendas.repository.js';
+import type { VendaProposta } from '../vendas/vendas.repository.js';
 import { opcoesConferencia } from './prisma-conferencia.js';
 import { consultarPagina } from './prisma-consulta-orcamentos.js';
 import type { FiltrosOrcamento } from './filtros.js';
@@ -74,7 +77,8 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
   constructor(
     private readonly tx: Prisma.TransactionClient,
     private readonly ctx: TenantAuthorizationContext,
-    audit: PrismaAuditRepositoryFactory,
+    private readonly audit: PrismaAuditRepositoryFactory,
+    private readonly motor: EstoqueService,
     private readonly modulos: AutorizacaoModular,
   ) {
     this.auditoria = audit.forTransaction(tx);
@@ -86,7 +90,58 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
           : { in: [...ctx.activeFilialIds] },
     };
   }
+  async vendas(): Promise<VendaProposta> {
+    if (this.ctx.scope !== 'FILIAL')
+      throw new ApplicationError(
+        'AUTHORIZATION',
+        'Selecione a filial de origem.',
+      );
+    const { clientes } = await this.autorizarConferencia();
+    return new PrismaVendasTransaction(
+      this.tx,
+      this.ctx,
+      this.audit,
+      this.motor,
+      this.modulos,
+      clientes,
+    );
+  }
+  reciboConversao(chave: string) {
+    return this.tx.conversaoOrcamento.findFirst({
+      where: { ...this.escopo, conversorId: this.ctx.usuarioId, chave },
+      select: { hash: true, vendaId: true },
+    });
+  }
+  async conversaoExistente(orcamentoId: string) {
+    return !!(await this.tx.conversaoOrcamento.findFirst({
+      where: {
+        ...this.escopo,
+        orcamentoId,
+        estado: { in: ['ATIVA', 'CONCLUIDA'] },
+      },
+      select: { vendaId: true },
+    }));
+  }
+  async vincularConversao(
+    orcamentoId: string,
+    comercial: number,
+    chave: string,
+    hash: string,
+    { vendaId, origens }: Awaited<ReturnType<VendaProposta['abrirProposta']>>,
+  ) {
+    const alvo = { ...this.escopo, vendaId, orcamentoId, comercial };
+    // O runtime não pode escrever o estado nem o identificador da transação.
+    await this.tx.$executeRaw`INSERT INTO public.conversoes_orcamento
+      (venda_id, empresa_id, filial_id, orcamento_id, comercial, conversor_id, chave, hash)
+      VALUES (${vendaId}::uuid, ${alvo.empresaId}::uuid, ${alvo.filialId}::uuid,
+        ${orcamentoId}::uuid, ${comercial}, ${this.ctx.usuarioId}::uuid, ${chave}::uuid, ${hash})`;
+    await this.tx.origemItemVenda.createMany({
+      data: origens.map((o) => ({ ...alvo, ...o })),
+    });
+  }
   async autorizarConferencia() {
+    await this.modulos.exigirCapacidade('ORCAMENTOS');
+    await this.modulos.exigirCapacidade('CATALOGO');
     await this.modulos.exigirCapacidade('VENDAS_CAIXA');
     await this.modulos.exigirCapacidade('ESTOQUE');
     return { clientes: await this.modulos.possuiCapacidade('CLIENTES') };
@@ -444,6 +499,7 @@ class PrismaOrcamentosTransaction implements OrcamentosTransaction {
 export class PrismaOrcamentosRepository extends OrcamentosRepository {
   constructor(
     private readonly executor: AuthorizedTenantTransactionExecutor,
+    private readonly motor: EstoqueService,
     private readonly audit: PrismaAuditRepositoryFactory,
   ) {
     super();
@@ -456,7 +512,15 @@ export class PrismaOrcamentosRepository extends OrcamentosRepository {
     const op = prismaTransactionOperation(async (tx, modulos) => {
       await modulos.exigirCapacidade('ORCAMENTOS');
       await modulos.exigirCapacidade('CATALOGO');
-      return fn(new PrismaOrcamentosTransaction(tx, ctx, this.audit, modulos));
+      return fn(
+        new PrismaOrcamentosTransaction(
+          tx,
+          ctx,
+          this.audit,
+          this.motor,
+          modulos,
+        ),
+      );
     });
     return escrita
       ? this.executor.write(ctx, op)

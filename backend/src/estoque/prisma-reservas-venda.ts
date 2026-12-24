@@ -41,6 +41,30 @@ export class PrismaReservasVenda {
     });
   }
 
+  async bloquearSelecao(
+    linhas: { produtoId: string; localId: string; unidades: string[] }[],
+  ) {
+    const produtos = linhas.map((l) => l.produtoId);
+    const unidades = linhas.flatMap((l) => l.unidades);
+    const { empresaId, filialId } = this.escopo;
+    // A conclusão também bloqueia os produtos em ordem antes do caixa.
+    await this.tx
+      .$queryRaw`SELECT id FROM public.produtos WHERE empresa_id=${empresaId}::uuid
+      AND filial_id=${filialId}::uuid AND id=ANY(${produtos}::uuid[]) ORDER BY id FOR UPDATE`;
+    for (const { produtoId, localId } of [...linhas].sort((a, b) =>
+      a.localId.localeCompare(b.localId),
+    )) {
+      await this.bloquearLocal(produtoId, localId);
+    }
+    await this.tx
+      .$queryRaw`SELECT produto_id FROM public.saldos_estoque WHERE empresa_id=${empresaId}::uuid
+      AND filial_id=${filialId}::uuid AND classificacao='PROPRIO_LOJA'
+      AND produto_id=ANY(${produtos}::uuid[]) ORDER BY produto_id FOR UPDATE`;
+    if (unidades.length)
+      await this.tx.$queryRaw`SELECT id FROM public.unidades_fisicas
+      WHERE empresa_id=${empresaId}::uuid AND filial_id=${filialId}::uuid AND id=ANY(${unidades}::uuid[]) ORDER BY id FOR UPDATE`;
+  }
+
   private async bloquearLocal(produtoId: string, localId: string) {
     const { empresaId, filialId } = this.escopo;
     await this.tx

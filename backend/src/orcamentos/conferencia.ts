@@ -78,3 +78,35 @@ export function conferirDistribuicao(itens: Item[], linhas: Alocacao[]) {
   }
   return itens.every((i) => somas.get(i.produtoId) === i.quantidade);
 }
+
+export function entradaConversao(input: unknown) {
+  const {
+    chaveIdempotencia,
+    confirmado,
+    prosseguirSemCliente = false,
+    ...selecao
+  } = campos(input, [
+    'versaoEsperada',
+    'comercialEsperada',
+    'caixaId',
+    'distribuicao',
+    'chaveIdempotencia',
+    'confirmado',
+    'prosseguirSemCliente',
+  ]);
+  const dados = entradaConferencia(selecao);
+  if (
+    confirmado !== true ||
+    typeof prosseguirSemCliente !== 'boolean' ||
+    !dados.caixaId ||
+    !dados.distribuicao?.length
+  )
+    throw new ApplicationError('VALIDATION', 'Confirme a seleção integral.');
+  return {
+    ...dados,
+    caixaId: dados.caixaId,
+    distribuicao: dados.distribuicao,
+    chaveIdempotencia: uuid(chaveIdempotencia),
+    prosseguirSemCliente,
+  };
+}

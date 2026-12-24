@@ -1,3 +1,4 @@
+import type { VendaProposta } from '../vendas/vendas.repository.js';
 import type { FiltrosOrcamento } from './filtros.js';
 import type {
   Emissao,
@@ -31,6 +32,18 @@ export type LocalConferencia = {
   unidades: string[];
 };
 export interface OrcamentosTransaction {
+  vendas(): Promise<VendaProposta>;
+  reciboConversao(
+    chave: string,
+  ): Promise<{ vendaId: string; hash: string } | null>;
+  conversaoExistente(orcamentoId: string): Promise<boolean>;
+  vincularConversao(
+    orcamentoId: string,
+    comercial: number,
+    chave: string,
+    hash: string,
+    abertura: Awaited<ReturnType<VendaProposta['abrirProposta']>>,
+  ): Promise<void>;
   autorizarConferencia(): Promise<{ clientes: boolean }>;
   opcoesConferencia(ids: string[]): Promise<{
     caixas: { id: string; abertaEm: Date }[];

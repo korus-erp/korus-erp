@@ -1,6 +1,8 @@
 import { Prisma, type PrismaClient } from '../src/generated/prisma/client.js';
 
 const tabelas = [
+  'origens_itens_venda',
+  'conversoes_orcamento',
   'itens_versao_orcamento',
   'versoes_orcamento',
   'itens_orcamento',

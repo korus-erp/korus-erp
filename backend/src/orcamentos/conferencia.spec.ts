@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { conferirDistribuicao, entradaConferencia } from './conferencia.js';
+import {
+  entradaConversao,
+  conferirDistribuicao,
+  entradaConferencia,
+} from './conferencia.js';
 
 describe('Conferência integral', () => {
   const produtoId = '00000000-0000-0000-0000-000000000001';
@@ -11,6 +15,26 @@ describe('Conferência integral', () => {
     quantidade: 2,
     unidades: [unidade, unidade],
   };
+  it('exige confirmação e distribuição explícitas, sem aceitar preço ou cliente do navegador', () => {
+    const comando = {
+      confirmado: true,
+      chaveIdempotencia: unidade,
+      versaoEsperada: 1,
+      comercialEsperada: 1,
+      caixaId: localId,
+      distribuicao: [linha],
+    };
+    for (const alterar of [
+      { confirmado: false },
+      { distribuicao: undefined },
+      { distribuicao: [] },
+      { precoUnitario: '1.00' },
+      { clienteId: unidade },
+      { prosseguirSemCliente: 'true' },
+    ])
+      expect(() => entradaConversao({ ...comando, ...alterar })).toThrow();
+    expect(entradaConversao(comando).caixaId).toBe(localId);
+  });
   const itens = [
     {
       produtoId,

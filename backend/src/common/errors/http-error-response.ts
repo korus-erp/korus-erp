@@ -10,7 +10,7 @@ import {
   StorageUnavailableException,
   STORAGE_UNAVAILABLE_MESSAGE,
 } from './storage-unavailable.js';
-import { ApplicationError, PublicValidationError, type ErrorCategory } from './application-error.js';
+import { ApplicationError, PublicValidationError, SaldoPropostaInsuficienteError, type ErrorCategory } from './application-error.js';
 import { SaldoDinheiroInsuficienteError } from './saldo-dinheiro-insuficiente.js';
 
 const statuses: Record<ErrorCategory, number> = {
@@ -56,6 +56,17 @@ export function httpErrorResponse(error: unknown, requestId: string) {
                 ? 'CONFLICT'
                 : 'VALIDATION';
     }
+  }
+  if (
+    error instanceof SaldoPropostaInsuficienteError &&
+    [error.posicao, error.solicitado, error.disponivel].every(Number.isSafeInteger)
+  ) {
+    return {
+      statusCode,
+      code,
+      message: `Item ${error.posicao} sem saldo suficiente. Solicitado ${error.solicitado}, disponível ${error.disponivel}.`,
+      requestId,
+    };
   }
   return {
     statusCode,

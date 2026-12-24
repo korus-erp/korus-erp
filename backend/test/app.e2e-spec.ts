@@ -58,6 +58,14 @@ describe('AppController (e2e)', () => {
       .expect(404);
   });
 
+  it('mantém a confirmação de conversão ausente da aplicação até B06', async () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    await request(app.getHttpServer())
+      .post(`/empresas/${id}/filiais/${id}/orcamentos/${id}/converter`)
+      .send({ confirmado: true })
+      .expect(404);
+  });
+
   afterEach(async () => {
     await app.close();
   });
